@@ -100,6 +100,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   secondsRoutes?: string[];
   /** #1719: hand-checked branch ends where a row's stop list stops short of its trips' real end (branchEnds.ts). */
   branchEnds?: BranchEndOverride[];
+  /** #2121: publish each row's own departures per period at each of its stops (stopOwnDepartures). */
+  ownDeparturesAtStop?: boolean;
   manualBaseFare?: number;
   /**
    * When true, continue after GTFS validation errors (log only).
@@ -697,7 +699,7 @@ export async function processGtfsBuffer(
     const publishStopData = () => publishStopDataFor({
       feature, isMapless, maplessStopProjection, stopListHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
       departureValues, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent, stopSharersFor,
-      poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop,
+      poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, headsignMap,
       setPublishedStopTiers: lineReaders.setPublishedStopTiers,
     });
 

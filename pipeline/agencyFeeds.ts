@@ -55,6 +55,8 @@ export interface AgencyFeedConfig {
   secondsRoutes?: string[];
   /** #1719: hand-checked branch ends where a row's stop list stops short of its trips' real end (pipeline/branchEnds.ts). */
   branchEnds?: BranchEndOverride[];
+  /** #2121: a row's own-departures floor counts its trips at the stop, not at their origin (stopOwnDepartures). */
+  ownDeparturesAtStop?: boolean;
   timezoneOverride?: string;
   excludeTripHeadsigns?: string[];
   skipLetterSuffixMerge?: boolean;
@@ -189,6 +191,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     bookingRequiredRoutes: agency.bookingRequiredRoutes,
     secondsRoutes: agency.secondsRoutes,
     branchEnds: agency.branchEnds,
+    ownDeparturesAtStop: agency.ownDeparturesAtStop,
     excludeTripHeadsigns: agency.excludeTripHeadsigns,
     skipLetterSuffixMerge: agency.skipLetterSuffixMerge,
     mergeEquivalentShapeVariants: agency.mergeEquivalentShapeVariants,

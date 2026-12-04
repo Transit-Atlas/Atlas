@@ -8,7 +8,9 @@ import { stopReading } from './drawnStops.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import { pieceReadingOverlay, readFeaturePieces } from './pieces.js';
 import type { buildPooledStopMap, StopSharers } from './stopPools.js';
-import type { PeriodKey } from '../shared/config.js';
+import { PERIOD_KEYS, type PeriodKey } from '../shared/config.js';
+import { departuresByPeriod } from '../shared/ownDepartures.js';
+import { computePeriodHeadways } from './headway/periods.js';
 
 type PeriodHw = Record<string, Partial<Record<PeriodKey, number>>>;
 type StopPoint = { stopId: string; t: number; dev2: number };
@@ -29,7 +31,9 @@ export interface StopDataPublishContext {
   stopsById: Map<string, { lat: number; lon: number }>;
   shapePts: [number, number][];
   MAX_STOP_DEV2: number;
-  options: { branchEnds?: readonly BranchEndOverride[] } | undefined;
+  options: { branchEnds?: readonly BranchEndOverride[]; ownDeparturesAtStop?: boolean } | undefined;
+  /** #2121: the row's own trips' times at each stop (read only where an agency sets ownDeparturesAtStop). */
+  headsignMap?: Map<string, number[]> | null;
   allStopHw: Record<string, number>;
   nightOnlyLine: boolean;
   departureValues: {
@@ -67,7 +71,7 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   const {
     feature, isMapless, maplessStopProjection, stopListHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
     departureValues, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent, stopSharersFor,
-    poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop,
+    poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, headsignMap,
   } = ctx;
   // Step 2: project all stops onto this feature's specific shape, then filter to stops
   // within MAX_STOP_DEV_DEG of the shape (excludes stops from other headsign branches).
@@ -122,6 +126,21 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     feature.properties.stopPeriodHeadways = stopPeriodHeadways;
   }
   if (Object.keys(stopPeriodRangeLows).length > 0) feature.properties.stopPeriodRangeLows = stopPeriodRangeLows;
+  // #2121 (an agency's ownDeparturesAtStop only): the row's own trips (its headsign's) at each of its stops, counted and
+  // read per period there, so a stop card's own-departures floor and row number count where the rider boards.
+  if (options?.ownDeparturesAtStop && headsignMap) {
+    const counts: Record<string, Partial<Record<PeriodKey, number>>> = {};
+    const ownHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
+    for (const { stopId } of onShape) {
+      const times = [...new Set(headsignMap.get(stopId) ?? [])].sort((a, b) => a - b);
+      if (times.length === 0) continue;
+      counts[stopId] = departuresByPeriod(times, PERIOD_KEYS);
+      const hw = Object.fromEntries(Object.entries(computePeriodHeadways(times)).filter(([pk, v]) => v != null && (PERIOD_KEYS as readonly string[]).includes(pk)));
+      if (Object.keys(hw).length > 0) ownHw[stopId] = hw;
+    }
+    if (Object.keys(counts).length > 0) feature.properties.stopOwnDepartures = counts;
+    if (Object.keys(ownHw).length > 0) feature.properties.stopOwnPeriodHeadways = ownHw;
+  }
   // CIV-1959 B2 (ATLAS_PIECE_READING=1, off by default): each piece's one reading, for the map's stretch colour. A parallel
   // field: no stop's own published value above changes. Stops that break off, or already read the piece value, have no entry.
   if (pieceReading && departurePooled && ownMember) {

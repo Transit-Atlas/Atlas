@@ -196,6 +196,15 @@ export type StopRowSkip =
   | 'no-matching-stop';
 
 /**
+ * #2121 (an agency's ownDeparturesAtStop): a row the origin count drops is kept when its own trips pass the stop at least
+ * 3 times in the period and the pipeline published its own value there.
+ */
+function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, siblingIds: Set<string>): boolean {
+  return p.stopOwnDepartures != null && !stretchRowWithoutOwnTrips(p, period, siblingIds)
+    && [...siblingIds].some(id => p.stopOwnPeriodHeadways?.[id]?.[period] != null);
+}
+
+/**
  * The one check for every reason a feature gets no row. Called before the stop is matched (no `match`) and again once it is
  * (with `match`). The reasons keep their references: the part-period words of #934 and the kept-line of CIV-3745 (periodText,
  * keepLine) rescue a row from the service reasons only.
@@ -209,6 +218,8 @@ function stopRowSkipReason(
     periodText?: string;
     keepLine?: boolean;
     trips?: ReturnType<typeof rowTrips>;
+    /** #2121: the stop and its siblings, where an agency's ownDeparturesAtStop counts a row's own trips. */
+    siblingIds?: Set<string>;
     match?: { stopHw: number | undefined; matchingStopId: string | undefined };
   },
 ): StopRowSkip | null {
@@ -225,7 +236,8 @@ function stopRowSkipReason(
     // CIV-1069 (rowTrips): the destination has no service of its own and its value is other headsigns' trips.
     if (trips.noOwnService) return 'no-own-service';
     // #1904: a main or tail row's own trips don't run in the period and the route card gives it no number either.
-    if (period !== 'all' && period !== 'overnight' && stretchRowWithoutOwnTrips(p, period as PeriodKey) && branchDisplayPeriodHeadway(p, period) == null) return 'ownless-row';
+    if (period !== 'all' && period !== 'overnight' && stretchRowWithoutOwnTrips(p, period as PeriodKey) && branchDisplayPeriodHeadway(p, period) == null
+      && !(c.siblingIds && keptByOwnTripsAtStop(p, period as PeriodKey, c.siblingIds))) return 'ownless-row';
     // #962: the card's row reads its unsteady direction's worst wait as no regular service.
     if (unsteadyDirectionFallback(p, period, trips)) return 'unsteady-direction';
     return null;
@@ -301,8 +313,13 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // under one destination's name (TTC 102 midday "to Sheppard every 7" from 12 trips a day). The direction's other trips
       // keep their rows, and the Shared stretch row carries the pooled number.
       // Only a row with no number of its own: one the route card gives a number keeps it.
+      // #2121: an agency's ownDeparturesAtStop counts the row's own trips at this stop (stopOwnDepartures), not at their
+      // origin: RIPTA 60's W Main Rd trips pass stop 1340 at 06:46, 07:46 and 08:56, but the first leaves its origin before 6.
+      // A row kept that way needs its own value there too, so it never reads the stop's pooled one.
+      const ownAtStop = period !== 'all' && period !== 'overnight' && branchDisplayPeriodHeadway(p, period) == null
+        && stretchRowWithoutOwnTrips(p, period as PeriodKey) && keptByOwnTripsAtStop(p, period as PeriodKey, siblingIds);
       const keepLine = !periodText && branchReadings && keepsLineWithoutWords(p, period);
-      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips }) != null) continue;
+      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds }) != null) continue;
 
       // Only include features whose shape actually covers any of the sibling stops.
       // CIV-3734 (#2076, Ryan picked "1"): a station's card is the same whichever platform was clicked. Among the station's
@@ -363,7 +380,11 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           // A destination row says how often that destination comes (CIV-918): the branch's own value, the
           // same number its row on the route card shows. The stop's value counts every trip of the
           // direction (504A and 504B together at King and Bay), so it would overstate a destination.
-          rowHeadway: overnight ? overnightRowNumber(p, overnight.contract) : branchDisplayPeriodHeadway(p, period),
+          // #2121: a row kept by its own trips at the stop reads those trips there (RIPTA 60 W Main Rd, not the stop's pooled 31).
+          rowHeadway: overnight ? overnightRowNumber(p, overnight.contract)
+            : ownAtStop ? p.stopOwnPeriodHeadways?.[matchingStopId]?.[period as PeriodKey]
+              ?? Math.min(...[...siblingIds].map(id => p.stopOwnPeriodHeadways?.[id]?.[period as PeriodKey] ?? Infinity))
+            : branchDisplayPeriodHeadway(p, period),
           directionId: dirId,
           ...(overnight ? { overnightCard: true as const } : {}),
           // The card's Overnight row has no part-period words (DECISIONS 2026-10-31), so neither does the stop's.
