@@ -31,8 +31,8 @@ export interface StopDataPublishContext {
   stopsById: Map<string, { lat: number; lon: number }>;
   shapePts: [number, number][];
   MAX_STOP_DEV2: number;
-  options: { branchEnds?: readonly BranchEndOverride[]; ownDeparturesAtStop?: boolean } | undefined;
-  /** #2121: the row's own trips' times at each stop (read only where an agency sets ownDeparturesAtStop). */
+  options: { branchEnds?: readonly BranchEndOverride[] } | undefined;
+  /** #2121: the row's own trips' times at each stop (every agency). */
   headsignMap?: Map<string, number[]> | null;
   allStopHw: Record<string, number>;
   nightOnlyLine: boolean;
@@ -126,9 +126,9 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     feature.properties.stopPeriodHeadways = stopPeriodHeadways;
   }
   if (Object.keys(stopPeriodRangeLows).length > 0) feature.properties.stopPeriodRangeLows = stopPeriodRangeLows;
-  // #2121 (an agency's ownDeparturesAtStop only): the row's own trips (its headsign's) at each of its stops, counted and
+  // #2121: the row's own trips (its headsign's) at each of its stops, counted and
   // read per period there, so a stop card's own-departures floor and row number count where the rider boards.
-  if (options?.ownDeparturesAtStop && headsignMap) {
+  if (headsignMap) {
     const counts: Record<string, Partial<Record<PeriodKey, number>>> = {};
     const ownHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
     for (const { stopId } of onShape) {

@@ -45,7 +45,7 @@ export function stretchRowWithoutOwnTrips(p: {
   if ((p.stretchRole !== 'main' && p.stretchRole !== 'tail') || !p.departuresByHour) return false;
   const edgeStretch = p.stretchPeriodEdge?.[period]?.stretch;
   if (edgeStretch != null && p.stretchCovers?.includes(edgeStretch)) return false;
-  // #2121 (an agency's ownDeparturesAtStop): at a stop, the row's own trips are counted there, not at their origin.
+  // #2121: at a stop, the row's own trips are counted there, not at their origin.
   if (p.stopOwnDepartures && stopIds) {
     const atStops = [...stopIds].filter(id => p.stopOwnDepartures![id] != null).map(id => p.stopOwnDepartures![id][period] ?? 0);
     if (atStops.length > 0) return Math.max(...atStops) < MIN_OWN_DEPARTURES;

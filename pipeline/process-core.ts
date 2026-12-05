@@ -100,8 +100,6 @@ export interface ProcessOptions extends GtfsTransformOptions {
   secondsRoutes?: string[];
   /** #1719: hand-checked branch ends where a row's stop list stops short of its trips' real end (branchEnds.ts). */
   branchEnds?: BranchEndOverride[];
-  /** #2121: publish each row's own departures per period at each of its stops (stopOwnDepartures). */
-  ownDeparturesAtStop?: boolean;
   manualBaseFare?: number;
   /**
    * When true, continue after GTFS validation errors (log only).

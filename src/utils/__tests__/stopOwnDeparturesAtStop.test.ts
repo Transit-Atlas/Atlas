@@ -5,7 +5,7 @@ import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter
 import { buildStopRoutes, stopRowHeadway } from '../../../shared/stopRoutes';
 
 // #2121: RIPTA 60 toward Providence, weekday, at stop 1340 (Marlborough before Thames). Two features from a same-zip
-// process run with ripta's ownDeparturesAtStop on, cut to that stop.
+// process run, cut to that stop.
 const load = () => JSON.parse(readFileSync(join(__dirname, 'fixtures/ripta-60-1340-weekday.json'), 'utf8')).features;
 
 function rowsAt(features: any[]) {

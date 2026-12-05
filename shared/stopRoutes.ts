@@ -196,7 +196,7 @@ export type StopRowSkip =
   | 'no-matching-stop';
 
 /**
- * #2121 (an agency's ownDeparturesAtStop): a row the origin count drops is kept when its own trips pass the stop at least
+ * #2121: a row the origin count drops is kept when its own trips pass the stop at least
  * 3 times in the period and the pipeline published its own value there.
  */
 function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, siblingIds: Set<string>): boolean {
@@ -218,7 +218,7 @@ function stopRowSkipReason(
     periodText?: string;
     keepLine?: boolean;
     trips?: ReturnType<typeof rowTrips>;
-    /** #2121: the stop and its siblings, where an agency's ownDeparturesAtStop counts a row's own trips. */
+    /** #2121: the stop and its siblings, where every agency counts a row's own trips. */
     siblingIds?: Set<string>;
     match?: { stopHw: number | undefined; matchingStopId: string | undefined };
   },
@@ -313,7 +313,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // under one destination's name (TTC 102 midday "to Sheppard every 7" from 12 trips a day). The direction's other trips
       // keep their rows, and the Shared stretch row carries the pooled number.
       // Only a row with no number of its own: one the route card gives a number keeps it.
-      // #2121: an agency's ownDeparturesAtStop counts the row's own trips at this stop (stopOwnDepartures), not at their
+      // #2121: every agency counts the row's own trips at this stop (stopOwnDepartures), not at their
       // origin: RIPTA 60's W Main Rd trips pass stop 1340 at 06:46, 07:46 and 08:56, but the first leaves its origin before 6.
       // A row kept that way needs its own value there too, so it never reads the stop's pooled one.
       const ownAtStop = period !== 'all' && period !== 'overnight' && branchDisplayPeriodHeadway(p, period) == null

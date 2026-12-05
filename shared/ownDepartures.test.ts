@@ -3,7 +3,7 @@ import { departuresByPeriod, stretchRowWithoutOwnTrips } from './ownDepartures';
 
 const hm = (h: number, m: number) => h * 60 + m;
 
-describe('own departures at the stop (#2121, an agency\'s ownDeparturesAtStop)', () => {
+describe('own departures at the stop (#2121)', () => {
   // RIPTA 60 to Providence via W Main Rd, weekday: its trips pass stop 1340 at 06:46, 07:46 and 08:56, but the first
   // leaves its origin before 6, so the origin count for the AM peak is 2.
   const wMain = {

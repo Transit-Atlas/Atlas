@@ -115,7 +115,7 @@ export interface RouteProperties {
   /** #1719: the row's real end stop where stopOrder (all-day stops only) ends short of it (an agency's branchEnds); read by the MCP's branches. */
   endStopId?: string;
   /**
-   * #2121 (an agency's ownDeparturesAtStop only): the row's own departures per period at each of its stops, so the own-
+   * #2121: the row's own departures per period at each of its stops, so the own-
    * departures floor counts trips where the rider boards, not at their origin (RIPTA 60's 06:46 at stop 1340 leaves at 5:5x).
    */
   stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>;
