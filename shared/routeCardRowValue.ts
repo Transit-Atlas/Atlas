@@ -234,7 +234,10 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
   // #934 and D6: the main stretch's row names a late start, an early end or one gap inside
   // steady service, in place of a long wait or "limited"; the dot keeps the filter's colour.
   // A period that is one gap between a few departures (#955) has no cadence to word.
-  const edgeText = !nightRow && hoveredHour == null && variantH === undefined && allDayH == null ? trips.partPeriod : undefined;
+  // CIV-4190: a one-off pattern (tier 'span') the map leaves grey gets no number on its row, in its words either (CIV-1959:
+  // "one-off trips get no number"); its row stays where it is. A pooled row speaks for every pattern on its stretch, so it keeps its own.
+  const oneOffNoNumber = !nightRow && hoveredHour == null && d.tier === 'span' && displayH != null && pooledH === undefined && variantH === undefined && allDayH == null;
+  const edgeText = !nightRow && hoveredHour == null && variantH === undefined && allDayH == null && !oneOffNoNumber ? trips.partPeriod : undefined;
   // #962: a row whose number would be its unsteady direction's worst wait reads no regular service.
   const fallbackUnsteady = !nightRow && displayH === directionH && pooledH === undefined && !uneven && allDayH == null
     && variantH === undefined && unsteadyDirectionFallback(d, period, trips);
@@ -252,7 +255,8 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
     || (trips.noOwnService && variantH === undefined && allDayH == null)
     // #1909: a pooled row speaks for every pattern on its stretch, so its own trips' spacing is no verdict on it (Broome 35
     // Saturday eastbound: two same-path patterns every 120 each, every 60 together).
-    || (trips.waitNotCadence === true && pooledH === undefined));
+    || (trips.waitNotCadence === true && pooledH === undefined)
+    || oneOffNoNumber);
   const isLimited = rowNoRegular
     ? true
     : displayH == null && hoveredHour == null && routeCardDisplayLimited(d, period);
