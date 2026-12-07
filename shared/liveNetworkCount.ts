@@ -62,7 +62,7 @@ export function networkCountAnswer(snap: LiveSnapshotV2 | null, nowSec: number):
 export interface NetworkCountBody { vehicles?: number; noTrip?: number; atGarage?: number; ageSec?: number }
 
 /** Fleet's two live figures: vehicles on a trip ("In service now") and, where the feed reports any, those with none. */
-export interface NetworkCount { onTrip: number; noTrip: number | null; /** CIV-2990: of noTrip, those at a garage, where the count has it and any are. */ atGarage?: number }
+export interface NetworkCount { onTrip: number; noTrip: number | null; /** CIV-2990: of noTrip, those at a garage, where the count has it and any are. */ atGarage?: number; /** CIV-4421: on-trip vehicles by mode, where the recorder split them (a mode with none on the road is absent). */ byMode?: Partial<Record<number, number>> }
 
 /**
  * The counts to show from the reader's answer: null when there is none or it is older than two one-minute steps.

@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Studio's Fleet gives each mode its own row for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
 - **Studio's Fleet heading names the agency it shows ("York Region Transit buses — 86 routes")**: the heading gave only the mode and route count, so another agency's figures could pass unnoticed.
 - **Studio's Live and Fleet open on the city the map is on, and say when it has no data, instead of jumping to another agency (Calgary opened YRT)**: a city no Studio page lists fell through to the agency last used in the browser (#2268).
 - **Night Service and Atlas Studio list a route as running through the night only when it does in every direction (SEPTA T5)**: one direction running at night was enough, so a route whose Overnight read Irregular was listed as every 60 or better (#2230).
