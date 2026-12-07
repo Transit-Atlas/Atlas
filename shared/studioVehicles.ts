@@ -3,7 +3,7 @@
  * cloud rebuild (scripts/studio/studio-builds.ts, CIV-1974), uploaded to the private Live bucket under studio/files/ and read
  * from there by the dev server (STUDIO_VEHICLES_DEV_URL) and the MCP; never in a public deployment.
  */
-import { type PeriodKey } from './config';
+import { type PeriodKey } from './rules/periods';
 import { PUBLIC_TIER_MAXES } from './rules/frequency';
 
 /**
@@ -59,6 +59,11 @@ export interface StudioVehiclesFile {
   feed: string;
   referenceDate: string;
   periods: Partial<Record<PeriodKey, StudioVehicleGroup[]>>;
+  /**
+   * CIV-4421: every route's mode by GTFS route_id (the map's effective mode), so the Live recorder can count the vehicles on the
+   * road by mode for Fleet. Absent in files built before it.
+   */
+  routeModes?: Record<string, number>;
 }
 
 /** An agency's buses-needed file name, in tmp/studio/ (scripts/studio/vehicles-needed.ts writes it; Studio and the MCP read it). */

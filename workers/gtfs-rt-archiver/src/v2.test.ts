@@ -146,6 +146,26 @@ describe('whole-network vehicle counts (CIV-2939)', () => {
   });
 });
 
+describe('per-mode counts (CIV-4421)', () => {
+  it('splits the on-trip count by mode from the agency\'s Studio file, read once per isolate, and leaves it out without one', async () => {
+    const { clearRouteModes } = await import('./routeModes');
+    clearRouteModes();
+    serve();
+    const reads: string[] = [];
+    // Every route is a bus in this map, so the split holds every on-trip vehicle with a route id.
+    const studio = { get: async (key: string) => { reads.push(key); return { json: async () => ({ routeModes: new Proxy({}, { get: () => 3 }) }) }; } } as never;
+    const snap = await snapshotFor(feed, { BUCKET: bucket().BUCKET, STUDIO_BUCKET: studio }, FIXTURE_NOW);
+    expect(snap.network!.byMode!['3']).toBeGreaterThan(0);
+    expect(snap.network!.byMode!['3']).toBeLessThanOrEqual(snap.network!.onTrip);
+    await snapshotFor(feed, { BUCKET: bucket().BUCKET, STUDIO_BUCKET: studio }, FIXTURE_NOW + 60);
+    expect(reads).toEqual([`studio/files/${feed.slug}-vehicles.json`]);
+    clearRouteModes();
+    expect((await snapshotFor(feed, { BUCKET: bucket().BUCKET }, FIXTURE_NOW)).network).not.toHaveProperty('byMode');
+    const missing = { get: async () => null } as never;
+    expect((await snapshotFor(feed, { BUCKET: bucket().BUCKET, STUDIO_BUCKET: missing }, FIXTURE_NOW)).network).not.toHaveProperty('byMode');
+  });
+});
+
 describe('hourly packs (#1815)', () => {
   const feeds: LiveRecorderFeed[] = [{ ...feed, slug: 'hamilton' }, { ...feed, slug: 'ttc', paceSec: 30 }];
   const hourStart = Math.floor(FIXTURE_NOW / 3600) * 3600;

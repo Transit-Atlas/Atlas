@@ -3,6 +3,7 @@ import { MODE_LABEL } from '../../../shared/noticeCopy/audiencePages';
 import { modeLabel } from '../../../shared/modes';
 import { vehiclesWord } from '../../../shared/modeVehicles';
 import { countText } from '../../../shared/numberText';
+import { capitalizeFirst } from '../../../shared/headwayText';
 import type { PeriodKey } from '../../../shared/config';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
 import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, FLEET_MODE_TEXT } from '../../../shared/studioWording';
@@ -34,7 +35,7 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   const shown = hovered ?? modes[0];
   const word = vehiclesWord([shown]);
   const counts = modeScheduledByPeriod(vehicles, shown);
-  const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : fleetPeriodCountText(p, counts[p]!, word));
+  const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetPeriodCountText(p, counts[p]!, word)));
   const hourTitle = (h: number) => periodLine(HOUR_TO_PERIOD[h] as PeriodKey);
   const byMode = runningNow?.byMode;
   const N = fleetNetworkText(modes);
@@ -43,12 +44,12 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   const rows = [
     ...modes.map(m => {
       const sched = scheduledNow?.find(x => x.mode === m)?.scheduled;
-      // The recorder lists only modes with a vehicle on the road: a mode the schedule runs now with none there isn't in the feed.
-      const live = byMode ? byMode[m] ?? (sched ? null : 0) : undefined;
-      return { key: String(m), mode: m as number | null, label: modeLabel(m), live: byMode ? (live == null ? FLEET_MODE_TEXT.noPositions : countText(live)) : '', sched: sched == null ? '' : countText(sched) };
+      // The recorder lists only modes with a vehicle on a trip: a mode it doesn't list has no live positions now (the TTC subway).
+      const live = byMode?.[m];
+      return { key: String(m), mode: m as number | null, label: modeLabel(m), live: byMode ? (live == null ? FLEET_MODE_TEXT.noPositions : countText(live)) : '', sched: countText(sched ?? 0) };
     }),
     // Vehicles with no trip have no route, so no mode: their quieter rows stay whole-network, under the modes (CIV-2939).
-    ...(byMode && runningNow?.noTrip != null ? notOnTripRows(runningNow.noTrip, runningNow.atGarage).map(r => ({ key: r.key, mode: null, label: r.label, live: countText(r.n), sched: '' })) : []),
+    ...(byMode && runningNow?.noTrip != null ? notOnTripRows(runningNow.noTrip, runningNow.atGarage).map(r => ({ key: r.key, mode: null, label: capitalizeFirst(r.label), live: countText(r.n), sched: '' })) : []),
   ];
   const over = (e: MouseEvent) => {
     const tr = (e.target as HTMLElement).closest('tbody tr');
@@ -64,7 +65,8 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
         <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
-          { key: 'sched', header: <span className="block text-right">{R.scheduledNow}</span>, className: 'text-right', cell: r => r.sched },
+          // No weekday figure for the agency's "now" (a weekend): the column is left out, never shown blank.
+          ...(scheduledNow ? [{ key: 'sched', header: <span className="block text-right">{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
       </div>
     </>

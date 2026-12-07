@@ -42,14 +42,20 @@ describe('Fleet by mode (CIV-4421)', () => {
       [modeLabel(100), '20', '25'],
       [modeLabel(0), '150', '188'],
       [modeLabel(3), '900', '1,009'],
-      ['not on a trip', '40', ''],
+      ['Not on a trip', '40', ''],
     ]);
     expect(screen.getAllByText(fleetNetworkText([1, 3]).inServiceNow)).toHaveLength(1);
     expect(screen.getByText(STUDIO_REDESIGN_TEXT.scheduledNow)).toBeTruthy();
     // No combined total anywhere: neither the scheduled sum (1,301) nor the in-service sum.
     expect(container.textContent).not.toMatch(/1,301|1,100/);
-    // The chart follows the first mode: its line reads the subway's trains.
-    expect(container.textContent).toContain('79 trains');
+    // The chart follows the first mode, and its line says which.
+    expect(container.textContent).toContain(FLEET_MODE_TEXT.chartLine(modeLabel(1), '79 trains at midday'));
+  });
+
+  it('leaves the scheduled column out when the agency\'s "now" has no weekday figure, never blank', () => {
+    const { container } = render(<FleetModePanel {...props} scheduledNow={null} runningNow={{ onTrip: 1100, noTrip: null, byMode: { 3: 900 } }} />);
+    expect(container.textContent).not.toContain(STUDIO_REDESIGN_TEXT.scheduledNow);
+    expect([...container.querySelectorAll('tbody tr')].map(tr => tr.querySelectorAll('td').length)).toEqual([1, 1, 1, 1]);
   });
 
   it('keeps the old whole-network row above the modes while the count has no per-mode split', () => {
