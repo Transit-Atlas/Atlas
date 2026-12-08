@@ -138,7 +138,7 @@ export async function createMapExport({ source, lightMode, size = DEFAULT_MAP_EX
 
   context.fillStyle = colors.muted;
   context.font = font(SOURCE_WEIGHT, m.source.size * s);
-  for (const line of plan.source) context.fillText(line.text, plan.portrait ? left : right, footerTop + line.y * s);
+  for (const line of [...plan.source, ...plan.credits]) context.fillText(line.text, plan.portrait ? left : right, footerTop + line.y * s);
 
   context.fillStyle = colors.faint;
   context.font = font(CREDIT_WEIGHT, m.credit.size * s);

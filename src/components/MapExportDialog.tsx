@@ -85,6 +85,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
         key: details.key,
         keyTitle: details.keyTitle,
         citation: details.citation,
+        credits: details.credits,
         lightMode,
         size,
       });

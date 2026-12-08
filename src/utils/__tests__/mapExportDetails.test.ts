@@ -5,6 +5,7 @@ import { COLOR_VISION_HEADWAY_TIERS, HEADWAY_TIERS, getNightServiceColor, getNig
 import {
   buildExportKey,
   buildExportSourceLine,
+  buildExportCredits,
   describeDayAndPeriod,
   describeHeadwayFilter,
   describeMapExport,
@@ -176,3 +177,24 @@ describe('buildExportSourceLine', () => {
     expect(details.citation).toBe('Schedules from the Toronto Transit Commission · updated Oct 10, 2026 · transitatlas.fyi');
   });
 });
+
+// CIV-4490 (Ryan: "Like in the actual exported pic i mean"): the picture carries every required credit of the agencies
+// drawn, in the info panel's words (agencyCredits), each once; none where no agency in view requires one.
+describe('buildExportCredits', () => {
+  const ccBy = { attribution: 'required', name: 'CC BY 4.0', url: 'https://example.org/licence' } as Agency['dataLicense'];
+  const own = { attribution: 'required', name: 'Open Data Licence', url: 'https://example.org/own', credit: 'Contains information licensed under the Open Data Licence.' } as Agency['dataLicense'];
+  const list = [
+    agency('ttc', 'Toronto Transit Commission', { dataLicense: ccBy }),
+    agency('miway', 'MiWay', { dataLicense: own }),
+    agency('brampton', 'Brampton Transit'),
+  ];
+  it('lists each required credit of the agencies drawn, in the info panel\'s words', () => {
+    expect(buildExportCredits(samples({ ttc: 3, miway: 2, brampton: 1 }), list))
+      .toBe('Schedules provided by Toronto Transit Commission under the CC BY 4.0. · Contains information licensed under the Open Data Licence.');
+  });
+  it('leaves out agencies not drawn and gives none where nobody requires one', () => {
+    expect(buildExportCredits(samples({ miway: 2 }), list)).toBe('Contains information licensed under the Open Data Licence.');
+    expect(buildExportCredits(samples({ brampton: 2 }), list)).toBeNull();
+  });
+});
+
