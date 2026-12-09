@@ -162,6 +162,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools compare a route between two dates, naming each schedule's exact date and the change in each part of the day (TTC 29, 2019 to now)**: asked how much frequency changed, an assistant had to line up the years by hand; agencies with no History (OC Transpo, Calgary) now say so plainly.
 - **Corrected-data notices keep their "Technical details" link after a feed update**: the weekly refresh removed the link from five agencies whenever their feed changed.
 - **In a row of option pills, only the picked one is filled**: the others had a grey fill too, so a row looked like several were picked.
+- **Stops that only a route's shorter trips serve now list that route, with the buses that stop there (Calgary MAX Purple at Invermere Dr)**: those stops showed no route although buses stop there.
 - **Studio's Live, Schedules and Vehicles pages show their loading words in the map's own loading pill, bottom right**: they showed a loading card at the top left instead of where every other map says it's loading.
 - **Atlas Studio's AI tools say Live's late and bunched measures describe past service, not right now**: an assistant explained the terms without saying when they were measured.
 - **Atlas Studio's AI tools say when a route's Overnight trips are all the next morning's first (TTC 510)**: "some trips (6)" with no hour read as service in the middle of the night.

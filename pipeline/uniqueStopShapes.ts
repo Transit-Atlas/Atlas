@@ -4,15 +4,16 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 export const MIN_UNIQUE_STOPS = 2;
 
 /**
- * CIV-4727 (switch ATLAS_KEEP_UNIQUE_STOP_SHAPES=1, off by default; needs Ryan's word-for-word OK before it is turned on):
- * the short-turn length filter (shape-selection.ts busAnalysisShapeIds, 75% of the longest shape) drops a shorter shape
- * whatever it serves. Calgary MAX Purple's 4 weekday trips from Chestermere (shape 3070074, 0.61 of the main shape) serve
- * two Invermere Dr stops no kept shape serves, so they had no row at all. With the switch on, a dropped shape stays when
- * it has at least MIN_SCHEDULE_DEPARTURES trips and MIN_UNIQUE_STOPS stops (over all its active trips) no kept shape serves.
- * A kept shape that dedupe folds into a bigger row gives that row stop values at its own stops (featureDedupe, CIV-3943).
+ * CIV-4727 (Ryan, 2026-12-09, picked "1": list the route at stops only its shorter patterns serve): the short-turn length
+ * filter (shape-selection.ts busAnalysisShapeIds, 75% of the longest shape) drops a shorter shape whatever it serves, so
+ * Calgary MAX Purple's 4 weekday trips from Chestermere (shape 3070074, 0.61 of the main shape) left two Invermere Dr stops
+ * with no MP at all. A dropped shape with at least MIN_SCHEDULE_DEPARTURES trips and MIN_UNIQUE_STOPS stops (over all its
+ * active trips) no kept shape serves is noted here; it stays out of the analysis (no row or row figure changes), and its
+ * route direction's row gets stop values at its stops (featureDedupe, CIV-3943). On by default; ATLAS_KEEP_UNIQUE_STOP_SHAPES=0
+ * turns it off.
  */
 export function keepUniqueStopShapesEnabled(value: string | undefined = process.env.ATLAS_KEEP_UNIQUE_STOP_SHAPES): boolean {
-  return value === '1' || value === 'true';
+  return value !== '0' && value !== 'false';
 }
 
 export function withUniqueStopShapes(

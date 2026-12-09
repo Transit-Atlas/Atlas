@@ -41,7 +41,7 @@ export interface ShapeSelectionContext {
   /** CIV-1720: per headsign key, the shapes in shapeFilterForPhase1 that only a day's pick added. */
   dayPickShapes: Map<string, Set<string>>;
   /**
-   * CIV-4727 (switch ATLAS_KEEP_UNIQUE_STOP_SHAPES): per route direction (and per route direction and headsign), the shapes
+   * CIV-4727 (on by default; ATLAS_KEEP_UNIQUE_STOP_SHAPES=0 turns it off): per route direction (and per route direction and headsign), the shapes
    * the short-turn filter drops that serve stops no kept shape serves. They stay out of the analysis (no row or row figure
    * changes); the dedupe gives the row they belong to stop values at their stops (CIV-3943's absorbed patterns).
    */
@@ -293,7 +293,7 @@ export function buildShapeSelectionContext(
     }
     return shapeStops.get(sid) ?? [];
   };
-  // CIV-4727: each shape's stops over all its active trips (not one sample trip), read only with the switch on.
+  // CIV-4727: each shape's stops over all its active trips (not one sample trip), read only when the switch is on (the default).
   let activeShapeStops: Map<string, Set<string>> | null = null;
   const allStopsOfShape = (sid: string): readonly string[] => {
     if (!activeShapeStops) {
@@ -339,7 +339,7 @@ export function buildShapeSelectionContext(
     const shapeEntries = [...counts.entries()]
       .map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) }))
       .filter((e): e is { sid: string; trips: number; len: number } => e.len != null);
-    // CIV-4727 (switch, off by default): notes the shorter shapes serving stops no kept shape serves (stop values only).
+    // CIV-4727 (Ryan picked 1, 2026-12-09): notes the shorter shapes serving stops no kept shape serves (stop values only).
     const analysisShapes = noteUniqueStopShapes(key, keepOrigins(key, counts, busAnalysisShapeIds(shapeEntries)), counts);
     if (analysisShapes.size > 0) routeDirToAnalysisShapes.set(key, analysisShapes);
   }

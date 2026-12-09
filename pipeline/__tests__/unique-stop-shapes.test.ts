@@ -13,12 +13,13 @@ const of = (sid: string) => stops[sid] ?? [];
 const has = (sid: string) => sid in stops;
 
 describe('withUniqueStopShapes (CIV-4727)', () => {
-  it('is off by default: the kept set is returned as is', () => {
-    expect(keepUniqueStopShapesEnabled(undefined)).toBe(false);
+  it('is on by default; off (=0) returns the kept set as is', () => {
+    expect(keepUniqueStopShapesEnabled(undefined)).toBe(true);
+    expect(keepUniqueStopShapesEnabled('0')).toBe(false);
     const kept = new Set(['main']);
     expect(withUniqueStopShapes(kept, counts, of, has, false)).toBe(kept);
   });
-  it('with the switch on, keeps the Chestermere leg (stops no kept shape serves) and never a plain short turn', () => {
+  it('keeps the Chestermere leg (stops no kept shape serves) and never a plain short turn', () => {
     const added = new Set<string>();
     expect([...withUniqueStopShapes(new Set(['main']), counts, of, has, true, added)].sort()).toEqual(['chestermere', 'main']);
     expect([...added]).toEqual(['chestermere']);
