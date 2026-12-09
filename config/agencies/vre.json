@@ -17,9 +17,9 @@
   ],
   "feedUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-61/latest.zip",
-  "lastFeedExpiry": "20270228",
+  "lastFeedExpiry": "20270308",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dale City, Virginia",
     "Centreville, Virginia",
@@ -28,10 +28,10 @@
     "Washington, District of Columbia",
     "Arlington, Virginia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270228",
+  "expiredFeedCheckExpiry": "20270308",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -42,14 +42,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 6,
-      "feedExpiry": "20270228",
+      "feedExpiry": "20270308",
       "routeCount": 2,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -58,12 +58,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
-  "lastPeekedExpiry": "20270228",
+  "lastPeekedExpiry": "20270308",
   "lastServiceWeek": "b07b8012cf9e85bf",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260504",
-  "lastRawArchiveKey": "20270228-f57afdaaee485883",
-  "lastFeedContentKey": "b02c952befd9c628",
+  "lastRawArchiveKey": "20270308-059f67c630c6e8df",
+  "lastFeedContentKey": "46884a86fd52b78b",
   "lastTimetableKey": "083c97f52364f22b",
   "timetableChangedAt": "20261123",
   "shows": {

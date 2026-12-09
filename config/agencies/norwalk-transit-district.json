@@ -10,5 +10,47 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2242/latest.zip",
   "shows": "mac",
   "timezone": "America/New_York",
-  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10057). Dry run: 9 routes, schedule to 20270531."
+  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10057). Dry run: 9 routes, schedule to 20270531.",
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://mystop.norwalktransit.com/InfoPoint/gtfs-zip.ashx",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270531",
+  "feedQuality": {
+    "status": "review",
+    "score": 89,
+    "reasons": [
+      "1 route has stops whose frequency differs from the overall route schedule."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 1,
+      "featureCount": 41,
+      "feedExpiry": "20270531",
+      "routeCount": 9,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 1,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08"
+  },
+  "lastRawArchiveKey": "20270531-95315af7abe653b8",
+  "lastFeedContentKey": "6a7dd9202969bd22",
+  "lastFeedExpiry": "20270531",
+  "lastPeekedExpiry": "20270531",
+  "lastFeedStart": "20261019",
+  "lastFeedVersion": "20261019",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "04e74c2f2b3b1143",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "78443e00216649c8",
+  "timetableChangedAt": "20261208"
 }

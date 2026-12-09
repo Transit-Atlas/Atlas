@@ -17,7 +17,7 @@
   "timezone": "Canada/Eastern",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2603/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300101",
@@ -40,7 +40,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20300101-f9d3ee15e0f86beb",

@@ -16,10 +16,10 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=50",
   "lastFeedExpiry": "20271126",
-  "lastFeedVersion": "202611300/20261129 21:00:00/20261130 04:00:00",
+  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2470/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261130",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271126",
@@ -42,7 +42,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -53,10 +53,10 @@
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=50",
   "lastPeekedExpiry": "20271126",
   "lastServiceWeek": "85d1857c36aaec02",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20271126-621463db7085bab3",
-  "lastFeedContentKey": "42ec4fcb0801168a",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20271126-1e834b5f9bf1319a",
+  "lastFeedContentKey": "9082315975403483",
   "lastTimetableKey": "5b1411e6aee63bdd",
   "timetableChangedAt": "20261123"
 }

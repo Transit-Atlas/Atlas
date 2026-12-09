@@ -17,8 +17,8 @@
   ],
   "feedUrl": "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip",
   "lastFeedExpiry": "20270326",
-  "lastFeedVersion": "20261110-20270326",
-  "lastRefreshedAt": "2026-11-15",
+  "lastFeedVersion": "20261130-20270326",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Shoreline, Washington",
     "Marysville, Washington",
@@ -29,7 +29,7 @@
     "Bellevue, Washington",
     "Sammamish, Washington"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270326",
@@ -54,7 +54,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -63,11 +63,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip",
   "lastPeekedExpiry": "20270326",
-  "lastServiceWeek": "3c3e551ec36b2e91",
-  "feedObtainedAt": "20261114",
-  "lastFeedStart": "20261110",
-  "lastRawArchiveKey": "20270326-7262cd1eb0fcabea",
-  "lastFeedContentKey": "4df12b66f597de8c",
-  "lastTimetableKey": "1482ea7cb0d4b370",
-  "timetableChangedAt": "20261114"
+  "lastServiceWeek": "a833ec9fab6ff542",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
+  "lastRawArchiveKey": "20270326-a01b20642ddec74d",
+  "lastFeedContentKey": "e2bc16121710a047",
+  "lastTimetableKey": "665aa753a5d9e99c",
+  "timetableChangedAt": "20261208"
 }

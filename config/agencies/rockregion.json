@@ -18,14 +18,14 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20251019-9254f70ee7df65fe",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270309",
+  "expiredFeedCheckExpiry": "20270317",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "GTFS validation failed (3 error(s))",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 3,
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 4,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rrmetro.cadavl.com/RRMETRO/GTFS/GTFS_RRMETRO.zip",
   "feedQuality": {
@@ -45,7 +45,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20261231",
   "lastFeedStart": "20261008",

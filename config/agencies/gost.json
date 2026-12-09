@@ -39,5 +39,45 @@
       "issue": "CIV-3762",
       "date": "2026-12-07"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://www.owensound.ca/media/cvddnxpn/gost-static-2026-03-03.zip",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 6,
+      "feedExpiry": "20261231",
+      "routeCount": 1,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08"
+  },
+  "lastRawArchiveKey": "20261231-68bb46080575f2cb",
+  "lastFeedContentKey": "6b9ea799b2338890",
+  "lastFeedExpiry": "20261231",
+  "lastPeekedExpiry": "20261231",
+  "lastFeedStart": "20260101",
+  "lastFeedVersion": "1",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "8507382ad4cb64c6",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "1259cffd93a8a095",
+  "timetableChangedAt": "20261208"
 }

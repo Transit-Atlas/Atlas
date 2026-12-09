@@ -16,12 +16,12 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/morongobasin-ca-us/morongobasin-ca-us.zip",
   "lastFeedExpiry": "20270601",
-  "lastFeedVersion": "UTC: 24-Nov-2026 16:12",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "UTC: 07-Dec-2026 17:06",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Cathedral City, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -49,17 +49,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9ca02d0cda9a2689",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261124",
-  "lastTimetableKey": "f1b3acc16387c910",
-  "timetableChangedAt": "20261130",
-  "lastRawArchiveKey": "20270601-7ba93467787599bb",
-  "lastFeedContentKey": "26dd1381591389ad"
+  "lastServiceWeek": "6405d254d0bb5970",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastTimetableKey": "4573d8f06bccc225",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270601-a11951a442add3e2",
+  "lastFeedContentKey": "41c2b47c3ee079db"
 }

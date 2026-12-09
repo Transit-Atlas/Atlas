@@ -10,12 +10,12 @@
   "region": "Wisconsin",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2246/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20260907",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "20261203",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Racine, Wisconsin"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -37,7 +37,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://racine.connexionz.net/rtt/public/utility/gtfs.aspx",
@@ -46,9 +46,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8a0df6be66844376",
-  "feedObtainedAt": "20260907",
+  "lastServiceWeek": "7b53e931dfc75303",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260906",
-  "lastTimetableKey": "2c7ede0d93c0d5a3",
-  "timetableChangedAt": "20260907"
+  "lastTimetableKey": "ba839836b7d19987",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20271231-5dc3980c7537a491",
+  "lastFeedContentKey": "f5cc597f9fc6a7c1"
 }

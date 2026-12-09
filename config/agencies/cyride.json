@@ -9,8 +9,8 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-923/latest.zip",
   "lastFeedExpiry": "20270514",
-  "lastFeedVersion": "20260827",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "20261202",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Iowa",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-923/latest.zip",
   "bbox": [
@@ -22,30 +22,28 @@
   "cities": [
     "Ames, Iowa"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270514",
   "feedQuality": {
-    "status": "review",
-    "score": 90,
-    "reasons": [
-      "1 minor schedule issue found while reading the feed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 46,
+      "featureCount": 42,
       "feedExpiry": "20270514",
-      "routeCount": 21,
+      "routeCount": 20,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -55,9 +53,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a0b1f32163e879af",
-  "feedObtainedAt": "20260904",
+  "lastServiceWeek": "7ff2636d7885ce11",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260817",
-  "lastTimetableKey": "ed765d9bf141bab9",
-  "timetableChangedAt": "20260904"
+  "lastTimetableKey": "e881985be7aba1ae",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270514-cf7844b0bfebc0b1",
+  "lastFeedContentKey": "9121308c199b60c7"
 }

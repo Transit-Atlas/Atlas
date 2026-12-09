@@ -18,7 +18,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1295/latest.zip",
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "West Sacramento, California",
     "Woodland, California",
@@ -26,8 +26,8 @@
     "Sacramento, California"
   ],
   "timezone": "America/Los_Angeles",
-  "lastRawArchiveKey": "20270630-bfe101dcc0a9d422",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20270630-c8bad02bbf8351e7",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -50,7 +50,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,10 +59,10 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://avl.yctd.org/RealTime/google_transit.zip",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "e5ad0d31cc65b819",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261003",
-  "lastFeedContentKey": "f7651db305e79dca",
-  "lastTimetableKey": "cd18e17d0c3c434d",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "640e54bbb6d34633",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastFeedContentKey": "4889d8b7d39a7aea",
+  "lastTimetableKey": "0d196ca034e6640c",
+  "timetableChangedAt": "20261208"
 }

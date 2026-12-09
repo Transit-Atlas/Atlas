@@ -8,15 +8,15 @@
     -84.51
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-307/latest.zip",
-  "lastFeedExpiry": "20261205",
-  "lastFeedVersion": "gtfs_20261004-20261205_20260929",
+  "lastFeedExpiry": "20270306",
+  "lastFeedVersion": "gtfs_202621206-20270306_20261120",
   "region": "Ohio",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Cincinnati, Ohio",
     "Hamilton, Ohio"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -29,15 +29,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 297,
-      "feedExpiry": "20261205",
+      "featureCount": 301,
+      "feedExpiry": "20270306",
       "routeCount": 53,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -46,11 +46,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-307/latest.zip",
-  "lastPeekedExpiry": "20261205",
-  "lastServiceWeek": "73c25d3c0d185464",
-  "feedObtainedAt": "20260929",
-  "lastFeedStart": "20261004",
-  "lastTimetableKey": "53e7a58f676e909e",
-  "timetableChangedAt": "20260929",
-  "heldFeedStart": "20261206"
+  "lastPeekedExpiry": "20270307",
+  "lastServiceWeek": "a7d466e799aa9d75",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastTimetableKey": "a9a93b16b6daecd3",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270307-188e46bb4401bf61",
+  "lastFeedContentKey": "e2b2afe97702fc7e"
 }

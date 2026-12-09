@@ -17,8 +17,8 @@
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20250927-1abb7aaac18b1cfe",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 5,
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 6,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20261024",
   "lastFeedSourceKind": "configured",
@@ -38,11 +38,11 @@
       "feedExpiry": "20261024"
     },
     "checkedAt": "2026-10-14",
-    "scoredAt": "2026-11-30"
+    "scoredAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20261024",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261024)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 5
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 6
 }

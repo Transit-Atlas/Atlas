@@ -8,10 +8,10 @@
     -93.27
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-205/latest.zip",
-  "lastFeedExpiry": "20270115",
-  "lastFeedVersion": "1795536574",
+  "lastFeedExpiry": "20270122",
+  "lastFeedVersion": "1796316386",
   "region": "Minnesota",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Minneapolis, Minnesota",
     "Saint Paul, Minnesota",
@@ -24,10 +24,10 @@
     "Plymouth, Minnesota",
     "West Coon Rapids, Minnesota"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270115",
+  "expiredFeedCheckExpiry": "20270122",
   "feedQuality": {
     "status": "review",
     "score": 89,
@@ -40,15 +40,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 664,
-      "feedExpiry": "20270115",
+      "featureCount": 665,
+      "feedExpiry": "20270122",
       "routeCount": 126,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -57,12 +57,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-205/latest.zip",
-  "lastPeekedExpiry": "20270115",
-  "lastServiceWeek": "87bbe9403c79bdc4",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20270115-5b016485e98e419e",
-  "lastFeedContentKey": "c834854954ce32a5",
+  "lastPeekedExpiry": "20270122",
+  "lastServiceWeek": "a9486f33f63c088c",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261205",
+  "lastRawArchiveKey": "20270122-6252bee7e63a7f67",
+  "lastFeedContentKey": "6cb8aea662e0d7b4",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -77,6 +77,6 @@
       "reason": "Light rail the feed publishes as route_type 0; listed here because modes are no longer guessed from agency or route names (CIV-2025)"
     }
   ],
-  "lastTimetableKey": "ec196d9cd7adcb8b",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "a4d3f24fb0e4fbd3",
+  "timetableChangedAt": "20261208"
 }

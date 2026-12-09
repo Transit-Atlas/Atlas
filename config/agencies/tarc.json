@@ -16,7 +16,7 @@
     "Louisville, Kentucky"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2662/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -40,7 +40,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20270109",
   "feedRefreshStatus": "current",
@@ -53,5 +54,6 @@
   "lastRawArchiveKey": "20270109-5d5fca9c7b7b5c3a",
   "lastFeedContentKey": "b53d7525d66216a5",
   "lastTimetableKey": "06b6341667df1606",
-  "timetableChangedAt": "20260803"
+  "timetableChangedAt": "20260803",
+  "refusedFeedSha256": "9526ff7238799d7b0bd085db108395702687f21aca98533b048bc54308b8f7cd"
 }

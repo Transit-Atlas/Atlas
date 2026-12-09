@@ -8,21 +8,21 @@
     -118.4077
   ],
   "feedUrl": "https://web.culvercity.org/gtfs/gtfsexport.zip",
-  "lastFeedExpiry": "20261213",
-  "lastFeedVersion": "S1000254_2026.08.05",
+  "lastFeedExpiry": "20270221",
+  "lastFeedVersion": "S1000254_2026.11.30",
   "region": "California",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Mid-City, California",
     "Inglewood, California",
     "Santa Monica, California"
   ],
   "timezone": "America/Los_Angeles",
-  "lastRawArchiveKey": "20261213-b50df610855bea32",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20270221-6dec8cf06b43e6d3",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261213",
+  "expiredFeedCheckExpiry": "20270221",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -33,14 +33,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 44,
-      "feedExpiry": "20261213",
+      "feedExpiry": "20270221",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -48,11 +48,11 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://web.culvercity.org/gtfs/gtfsexport.zip",
-  "lastPeekedExpiry": "20261213",
+  "lastPeekedExpiry": "20270221",
   "lastServiceWeek": "f20907bc8ba459a8",
-  "feedObtainedAt": "20261116",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260713",
-  "lastFeedContentKey": "abc81e46f038b19c",
+  "lastFeedContentKey": "0e176168b93e217d",
   "lastTimetableKey": "fd8f743b7cd0e2c5",
   "timetableChangedAt": "20261116"
 }

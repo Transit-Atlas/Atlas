@@ -7,9 +7,9 @@
     -90.5769
   ],
   "feedUrl": "https://s3.amazonaws.com/etatransit.gtfs/citibuspublic.etaspot.net/gtfs.zip",
-  "lastFeedExpiry": "20271105",
-  "lastFeedVersion": "60",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20271204",
+  "lastFeedVersion": "61",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Iowa",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2304/latest.zip",
   "bbox": [
@@ -22,11 +22,11 @@
     "Davenport, Iowa"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20271105-28d18a2259a76dd9",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20271204-3e901192302e9594",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271105",
+  "expiredFeedCheckExpiry": "20271204",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -36,15 +36,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 41,
-      "feedExpiry": "20271105",
+      "featureCount": 42,
+      "feedExpiry": "20271204",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -52,11 +52,11 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/citibuspublic.etaspot.net/gtfs.zip",
-  "lastPeekedExpiry": "20271105",
-  "lastServiceWeek": "310d5346b1fc0bca",
-  "feedObtainedAt": "20261116",
+  "lastPeekedExpiry": "20271204",
+  "lastServiceWeek": "bc2ba96a76572167",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20221015",
-  "lastFeedContentKey": "478b2b3b58f6e531",
-  "lastTimetableKey": "b914c7f14968a210",
-  "timetableChangedAt": "20261116"
+  "lastFeedContentKey": "dcd00742bbdb6605",
+  "lastTimetableKey": "0be6d24c882c5572",
+  "timetableChangedAt": "20261208"
 }

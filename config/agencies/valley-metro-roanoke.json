@@ -15,13 +15,13 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2274/latest.zip",
   "region": "Virginia",
-  "lastFeedExpiry": "20281204",
+  "lastFeedExpiry": "20281208",
   "lastFeedVersion": "Wasena Bridge Opening",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Roanoke, Virginia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -36,15 +36,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 59,
-      "feedExpiry": "20281204",
-      "routeCount": 31,
+      "featureCount": 63,
+      "feedExpiry": "20281208",
+      "routeCount": 33,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "tripSplits": [
@@ -63,12 +63,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2274/latest.zip",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "33924a542d76916b",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "95a1690e43c18f43",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "unknown-493063d09c9e59a7",
-  "lastFeedContentKey": "9e1a725d2873c3a4",
+  "lastRawArchiveKey": "unknown-b6dbf852f28a5259",
+  "lastFeedContentKey": "94882ac39a1e04e2",
   "noFeedEnd": true,
-  "lastTimetableKey": "2e2c363e1c726491",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "d9450c286be5a2b3",
+  "timetableChangedAt": "20261208"
 }

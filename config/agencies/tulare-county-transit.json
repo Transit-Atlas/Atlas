@@ -10,9 +10,9 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "region": "California",
-  "lastFeedExpiry": "20270501",
-  "lastFeedVersion": "UTC: 13-Oct-2026 00:21",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270430",
+  "lastFeedVersion": "UTC: 02-Dec-2026 17:13",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Tulare, California",
     "Visalia, California",
@@ -20,7 +20,7 @@
     "Delano, California",
     "Fresno, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -29,23 +29,22 @@
     "status": "review",
     "score": 90,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "1 route shape needed adjustment before display."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
-      "shapeAnomalies": 1,
+      "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 69,
-      "feedExpiry": "20270501",
+      "feedExpiry": "20270430",
       "routeCount": 20,
-      "problemShapes": 1,
+      "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,9 +53,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "lastPeekedExpiry": "20270501",
-  "lastServiceWeek": "41dffa00739623aa",
-  "feedObtainedAt": "20261013",
-  "lastFeedStart": "20261012",
-  "lastTimetableKey": "957f2c62e46a359b",
-  "timetableChangedAt": "20261013"
+  "lastServiceWeek": "fd1b5fdf857c2d73",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261202",
+  "lastTimetableKey": "60ad094469b94f63",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270501-fe2915a61102c73f",
+  "lastFeedContentKey": "ef5ffa2e88a02a0f"
 }

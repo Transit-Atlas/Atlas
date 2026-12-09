@@ -19,9 +19,9 @@
     "Mason City, Iowa"
   ],
   "timezone": "America/Chicago",
-  "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "UTC: 20-Jul-2026 20:46",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270701",
+  "lastFeedVersion": "UTC: 08-Dec-2026 19:01",
+  "lastRefreshedAt": "2026-12-08",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -34,29 +34,31 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 6,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20270701",
       "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270101",
+  "expiredFeedCheckExpiry": "20270701",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/masoncity-ia-us/masoncity-ia-us.zip",
-  "lastPeekedExpiry": "20270101",
+  "lastPeekedExpiry": "20270701",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "18e52cddb0871fb2",
-  "feedObtainedAt": "20260720",
-  "lastFeedStart": "20260720",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261208",
   "lastTimetableKey": "d542b9e5fa82f199",
-  "timetableChangedAt": "20260720"
+  "timetableChangedAt": "20260720",
+  "lastRawArchiveKey": "20270701-28dc79318f60af2b",
+  "lastFeedContentKey": "6a743ff355729a61"
 }

@@ -11,12 +11,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7019/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "South Bend, Indiana",
     "Elkhart, Indiana"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,17 +41,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "d85ed8aa4ed3af7f",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261230-7bb928d60792204b",
-  "lastFeedContentKey": "676d7ebaa6ca3b68",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270107-7cd11368faad044b",
+  "lastFeedContentKey": "ec1562da00b3465f",
   "lastTimetableKey": "40b232cab1ddbb52",
   "timetableChangedAt": "20261123"
 }

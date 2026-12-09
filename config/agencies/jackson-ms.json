@@ -12,11 +12,11 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2652/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Jackson, Mississippi"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,17 +41,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "cd0938eca3e1841f",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261230-f76267f028bd5950",
-  "lastFeedContentKey": "fb1f0620f7e95148",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270107-40f33ce8b1cf57c8",
+  "lastFeedContentKey": "e9396f0fcab3edbc",
   "lastTimetableKey": "2487ee6afbb29711",
   "timetableChangedAt": "20261123"
 }

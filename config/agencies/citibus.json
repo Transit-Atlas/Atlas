@@ -17,12 +17,12 @@
   "region": "Texas",
   "lastFeedExpiry": "20270305",
   "lastFeedVersion": "UTC: 10-Oct-2026 00:22",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Lubbock, Texas"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-569/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270305",
@@ -44,7 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,11 +53,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/lubbock-tx-us/lubbock-tx-us.zip",
   "lastPeekedExpiry": "20270305",
-  "lastServiceWeek": "468b7be6cd7c459f",
+  "lastServiceWeek": "13b63ccce1fe01f1",
   "feedObtainedAt": "20261010",
   "lastFeedStart": "20261009",
   "lastRawArchiveKey": "20270305-8d24dc7784f2c829",
   "lastFeedContentKey": "c1157cc4123ae0ab",
   "lastTimetableKey": "b091355c1597b5d7",
-  "timetableChangedAt": "20261010"
+  "timetableChangedAt": "20261010",
+  "listingEndedOn": "20261209"
 }

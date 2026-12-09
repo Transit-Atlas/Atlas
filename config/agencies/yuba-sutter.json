@@ -24,7 +24,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/yubasutter/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,21 +48,21 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastRawArchiveKey": "20261230-3ac4aa7eda267aa0",
-  "lastFeedContentKey": "02aa23cc039151fe",
+  "lastRawArchiveKey": "20270107-6c64d7c356029a04",
+  "lastFeedContentKey": "56b84c86c816fb28",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261129",
+  "lastFeedStart": "20261207",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "8bc797c882825c33",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastTimetableKey": "96d49f8ef64dbea2",
   "timetableChangedAt": "20261127"
 }

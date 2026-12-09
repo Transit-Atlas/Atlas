@@ -18,7 +18,7 @@
   "lastFeedExpiry": "20270213",
   "lastFeedVersion": "August2026IVOMS_20261120",
   "region": "Texas",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Houston, Texas",
     "Alief, Texas",
@@ -32,7 +32,7 @@
     "Baytown, Texas"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2060/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -53,7 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -83,7 +83,7 @@
     }
   ],
   "lastPeekedExpiry": "20270213",
-  "lastServiceWeek": "4fa65cc5fcf3ad4a",
+  "lastServiceWeek": "296270c5bec7e7f3",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20260830",
   "lastRawArchiveKey": "20270109-8e324c60a0f420f6",

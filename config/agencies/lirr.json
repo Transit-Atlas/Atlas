@@ -18,7 +18,7 @@
   "feedUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "GO203_26",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Hempstead, New York",
     "Brentwood, New York",
@@ -31,30 +31,30 @@
     "East Village, New York",
     "Corona, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
   "feedQuality": {
     "status": "review",
-    "score": 83,
+    "score": 92,
     "reasons": [
-      "2 route have stops whose frequency differs from the overall route schedule."
+      "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 3,
-      "featureCount": 125,
+      "routeHeadwayMismatches": 2,
+      "featureCount": 123,
       "feedExpiry": "20270228",
       "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 2,
+      "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -64,11 +64,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",
   "lastPeekedExpiry": "20270228",
-  "lastServiceWeek": "d2d0cf1134776145",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261130",
-  "lastRawArchiveKey": "20270228-e0945a4485d9f25b",
-  "lastFeedContentKey": "de795d095d089032",
-  "lastTimetableKey": "e30751a1af7662fd",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "750483ad3c59bfa5",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261208",
+  "lastRawArchiveKey": "20270228-3d5d3d23cc8cb2ed",
+  "lastFeedContentKey": "1ef919349d4d12ec",
+  "lastTimetableKey": "084388fb057771e3",
+  "timetableChangedAt": "20261208"
 }

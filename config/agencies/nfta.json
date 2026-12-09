@@ -28,16 +28,17 @@
     "Cheektowaga, New York",
     "Niagara Falls, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261205",
+  "expiredFeedCheckExpiry": "20270227",
   "feedQuality": {
-    "status": "review",
-    "score": 88,
+    "status": "degraded",
+    "score": 53,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
-      "1 route has stops whose frequency differs from the overall route schedule."
+      "1 route has stops whose frequency differs from the overall route schedule.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -52,7 +53,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -83,5 +85,6 @@
   "lastRawArchiveKey": "20261205-329522c4cc4682cc",
   "lastFeedContentKey": "11066a2643e8f918",
   "lastTimetableKey": "781145682fbdde77",
-  "timetableChangedAt": "20260827"
+  "timetableChangedAt": "20260827",
+  "refusedFeedSha256": "54294e0b19cd9bcb3056f439549c42684b1619272067a486cf52a8103f82c7a3"
 }

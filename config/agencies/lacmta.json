@@ -17,7 +17,7 @@
   "lastFeedExpiry": "20270401",
   "lastFeedVersion": "",
   "region": "California",
-  "lastRefreshedAt": "2026-12-03",
+  "lastRefreshedAt": "2026-12-08",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
   ],
@@ -36,7 +36,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261203",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -51,7 +51,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 1042,
+      "featureCount": 995,
       "feedExpiry": "20270401",
       "routeCount": 109,
       "problemShapes": 0,
@@ -59,7 +59,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -71,9 +71,9 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-29/latest.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20261217",
+      "feedExpiry": "20261222",
       "feedVersion": null,
-      "rawArchiveKey": "20261217-815fbcc3b54acf74"
+      "rawArchiveKey": "20261222-b5c255043c8fc8a4"
     }
   ],
   "lastPeekedExpiry": "20270401",
@@ -122,5 +122,6 @@
       "issue": "https://github.com/Civic-Minds/Atlas-Internal/issues/1354",
       "date": "2026-12-05"
     }
-  }
+  },
+  "listingEndedOn": "20261212"
 }

@@ -8,9 +8,9 @@
     -119.496
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "202611300/20261129 21:00:00/20261130 04:00:00",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedExpiry": "20270102",
+  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
@@ -22,30 +22,31 @@
     "Kelowna, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270102",
   "feedQuality": {
     "status": "review",
-    "score": 97,
+    "score": 87,
     "reasons": [
+      "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 145,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270102",
       "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -54,12 +55,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47",
-  "lastPeekedExpiry": "20261219",
-  "lastServiceWeek": "2b55aad97c28ae13",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20261219-7e9204c0e0b952fe",
-  "lastFeedContentKey": "fd039c6256726886",
-  "lastTimetableKey": "60b5ce4e8a080b94",
-  "timetableChangedAt": "20261123"
+  "lastPeekedExpiry": "20270102",
+  "lastServiceWeek": "975f40f6bf56c8b3",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270102-e5fd93d10e8b335a",
+  "lastFeedContentKey": "c4615ba3adac82aa",
+  "lastTimetableKey": "142fcae6e6433735",
+  "timetableChangedAt": "20261208"
 }

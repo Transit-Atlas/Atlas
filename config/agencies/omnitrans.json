@@ -9,9 +9,9 @@
   ],
   "feedUrl": "http://www.omnitrans.org/google/google_transit.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "20260810_20260710a",
+  "lastFeedVersion": "20260810_20260710b",
   "region": "California",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "San Bernardino, California",
     "Fontana, California",
@@ -25,7 +25,7 @@
     "Chino, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-97/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -50,15 +50,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "e0426b3f7c4b6dbb",
-  "feedObtainedAt": "20260806",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260810",
   "lastTimetableKey": "1ed682340df61023",
-  "timetableChangedAt": "20260806"
+  "timetableChangedAt": "20260806",
+  "lastRawArchiveKey": "20270103-44cd5e1542af98dd",
+  "lastFeedContentKey": "3069410b1f869e40"
 }

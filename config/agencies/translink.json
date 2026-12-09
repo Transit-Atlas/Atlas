@@ -24,9 +24,9 @@
   "feedUrl": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-696/latest.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "26SEP_20261127",
+  "lastFeedVersion": "26SEP_20261204",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Vancouver, British Columbia",
     "North Vancouver, British Columbia",
@@ -39,7 +39,7 @@
     "Brighouse-City Centre, British Columbia",
     "Langley, British Columbia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -62,7 +62,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -72,11 +72,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "12ad2a6933965ab7",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "d569be62c88b7256",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260907",
-  "lastRawArchiveKey": "20270103-a534b399cf82ddfb",
-  "lastFeedContentKey": "bc07bb02e63d283d",
-  "lastTimetableKey": "7ebcea830c7b0ae9",
-  "timetableChangedAt": "20261130"
+  "lastRawArchiveKey": "20270103-2b05ad42d251cb12",
+  "lastFeedContentKey": "fb484b67eec4182d",
+  "lastTimetableKey": "fd9eed8c43a10f60",
+  "timetableChangedAt": "20261208"
 }

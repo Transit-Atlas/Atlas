@@ -14,10 +14,10 @@
     -78.58
   ],
   "feedUrl": "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip",
-  "lastFeedExpiry": "20261220",
+  "lastFeedExpiry": "20270103",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-726/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Oshawa, Ontario",
     "Ajax, Ontario",
@@ -27,10 +27,10 @@
     "Newmarket, Ontario",
     "Barrie, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270103",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -41,14 +41,14 @@
       "shapeAnomalies": 2,
       "routeHeadwayMismatches": 0,
       "featureCount": 209,
-      "feedExpiry": "20261220",
+      "feedExpiry": "20270103",
       "routeCount": 38,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
@@ -57,14 +57,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20261220",
-  "lastServiceWeek": "49c894d747bfeb45",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261106",
-  "lastRawArchiveKey": "20261220-5f7c292ddabfbebb",
-  "lastFeedContentKey": "7b14cec398cca2e8",
-  "lastTimetableKey": "ce05ee6b123de9b9",
-  "timetableChangedAt": "20261123",
+  "lastPeekedExpiry": "20270103",
+  "lastServiceWeek": "66c0d713bf28470a",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
+  "lastRawArchiveKey": "20270103-536b2ac65f0054bd",
+  "lastFeedContentKey": "d9bcc5f495755625",
+  "lastTimetableKey": "c0ff61cefde60157",
+  "timetableChangedAt": "20261208",
   "shows": {
     "liveMap": "nowhere"
   },

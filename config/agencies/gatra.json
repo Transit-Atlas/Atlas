@@ -20,14 +20,14 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/gatra-ma-us/gatra-ma-us.zip",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 3,
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 4,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20250420",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20250420)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 2,
   "feedQuality": {
     "status": "degraded",
     "score": 65,
@@ -48,7 +48,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-29",
-    "scoredAt": "2026-11-30"
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20250420-53d771f85fe54316",
   "lastFeedContentKey": "1b152273ebb92058",

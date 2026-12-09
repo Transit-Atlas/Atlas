@@ -40,7 +40,7 @@
     "Etobicoke, Ontario",
     "Pickering, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261219",
@@ -64,10 +64,11 @@
       "mismatchRoutes": 5,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://www.yrt.ca/google/google_transit.zip",
+  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
   "lastPeekedExpiry": "20261219",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

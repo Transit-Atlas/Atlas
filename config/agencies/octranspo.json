@@ -20,9 +20,9 @@
   ],
   "feedUrl": "https://oct-gtfs-emasagcnfmcgeham.z01.azurefd.net/public-access/GTFSExport.zip",
   "mdbFeedUrl": "https://oct-gtfs-emasagcnfmcgeham.z01.azurefd.net/public-access/GTFSExport.zip",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "S1000530",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedExpiry": "20270417",
+  "lastFeedVersion": "S1000531--",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Nepean, Ontario",
     "Orléans, Ontario",
@@ -34,31 +34,32 @@
     "Hull, Quebec",
     "Gatineau, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270417",
   "timezone": "Canada/Eastern",
   "feedQuality": {
     "status": "review",
     "score": 99,
     "reasons": [
+      "1 route shape needed adjustment before display.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 0,
+      "shapeAnomalies": 1,
       "routeHeadwayMismatches": 5,
       "featureCount": 745,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270417",
       "routeCount": 177,
-      "problemShapes": 0,
+      "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,12 +67,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oct-gtfs-emasagcnfmcgeham.z01.azurefd.net/public-access/GTFSExport.zip",
-  "lastPeekedExpiry": "20261220",
-  "lastServiceWeek": "48da54d1706377c0",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261127",
-  "lastRawArchiveKey": "20261220-d22f8c7e4eb34a3b",
-  "lastFeedContentKey": "23b6c5c68d433656",
+  "lastPeekedExpiry": "20270417",
+  "lastServiceWeek": "fb7782e77245ee6c",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270123-9ea779af90088c5f",
+  "lastFeedContentKey": "4a32e7475f848889",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -99,6 +100,6 @@
     "credit": "Contains information licensed under the Open Government Licence – City of Ottawa.",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "9c234caf486d97cf",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "f1578532c5a5a666",
+  "timetableChangedAt": "20261208"
 }

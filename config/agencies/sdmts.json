@@ -17,7 +17,7 @@
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "Generated on 20261110",
   "region": "California",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "San Diego, California",
     "Chula Vista, California",
@@ -30,7 +30,7 @@
     "Rancho Penasquitos, California",
     "Escondido, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -46,7 +46,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 507,
+      "featureCount": 505,
       "feedExpiry": "20270130",
       "routeCount": 103,
       "problemShapes": 0,
@@ -54,7 +54,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -89,7 +89,7 @@
     }
   ],
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "3cf36ec2d2af93b4",
+  "lastServiceWeek": "9cf139b1430bd826",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260906",
   "lastRawArchiveKey": "20270130-dec11d09769f01c3",

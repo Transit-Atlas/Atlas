@@ -8,9 +8,9 @@
     -72.29
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
-  "lastFeedExpiry": "20270101",
-  "lastFeedVersion": "UTC: 09-Nov-2026 23:07",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20270630",
+  "lastFeedVersion": "UTC: 03-Dec-2026 18:35",
+  "lastRefreshedAt": "2026-12-08",
   "region": "New Hampshire",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "bbox": [
@@ -19,10 +19,10 @@
     43.73,
     -72.01
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270101",
+  "expiredFeedCheckExpiry": "20270630",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "healthy",
@@ -33,15 +33,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 19,
-      "feedExpiry": "20270101",
-      "routeCount": 9,
+      "featureCount": 27,
+      "feedExpiry": "20270630",
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -49,12 +49,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
-  "lastPeekedExpiry": "20270101",
-  "lastServiceWeek": "559d83b6f977c9d1",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261109",
-  "lastRawArchiveKey": "20270101-e02a8b89501158e4",
-  "lastFeedContentKey": "301988dd3eadc777",
-  "lastTimetableKey": "3b6f0e2e3ba1c87d",
-  "timetableChangedAt": "20261116"
+  "lastPeekedExpiry": "20270630",
+  "lastServiceWeek": "cdc95d08ee2eb086",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
+  "lastRawArchiveKey": "20270630-28e928757aab3760",
+  "lastFeedContentKey": "128e3c0f63057154",
+  "lastTimetableKey": "1919855bbd9a76f5",
+  "timetableChangedAt": "20261208"
 }

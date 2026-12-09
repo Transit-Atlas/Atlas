@@ -23,11 +23,11 @@
     -73.56
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citso/google_transit.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270613",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-742/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Pierrefonds, Quebec",
     "Notre-Dame-de-Grâce, Quebec",
@@ -36,10 +36,10 @@
     "Verdun, Quebec",
     "Ville-Marie, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270613",
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,21 +57,21 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 97,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270613",
       "routeCount": 26,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "ff9ed0c0f2fb6d3e",
-  "feedObtainedAt": "20261001",
-  "lastFeedStart": "20261110",
-  "lastRawArchiveKey": "20270103-35050e30efee34ec",
-  "lastFeedContentKey": "1ce77be8ae610dd6",
-  "lastTimetableKey": "afe5d3e9f06072d0",
-  "timetableChangedAt": "20261001"
+  "lastPeekedExpiry": "20270613",
+  "lastServiceWeek": "a36ff8a203d26b04",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20270613-2a0da4bd6bb46d59",
+  "lastFeedContentKey": "c15d29919d5045ce",
+  "lastTimetableKey": "9192d3ae41b4caa1",
+  "timetableChangedAt": "20261208"
 }

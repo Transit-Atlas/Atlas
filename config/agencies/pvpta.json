@@ -10,10 +10,10 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-35/latest.zip",
   "lastFeedExpiry": "20270122",
-  "lastFeedVersion": "UTC: 22-Oct-2026 22:53",
+  "lastFeedVersion": "UTC: 02-Dec-2026 23:53",
   "region": "California",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261130",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270122",
@@ -37,7 +37,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -46,9 +46,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
   "lastPeekedExpiry": "20270122",
-  "lastServiceWeek": "3d0b265f09d5f463",
-  "feedObtainedAt": "20261102",
-  "lastFeedStart": "20261022",
-  "lastTimetableKey": "98821c2dabfa7088",
-  "timetableChangedAt": "20261102"
+  "lastServiceWeek": "5297b81f6dbfd960",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261202",
+  "lastTimetableKey": "3d618d43aeacce52",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270122-54584e91d164f2be",
+  "lastFeedContentKey": "e211ee598bf0f617"
 }

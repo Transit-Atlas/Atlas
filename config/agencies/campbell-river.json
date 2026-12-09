@@ -10,9 +10,9 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=12",
   "lastFeedExpiry": "20270905",
-  "lastFeedVersion": "202611300/20261129 21:00:00/20261130 04:00:00",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270905",
@@ -33,7 +33,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -44,10 +44,10 @@
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=12",
   "lastPeekedExpiry": "20270905",
   "lastServiceWeek": "239436e1a5b16e43",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20270905-47a7c29efab34d39",
-  "lastFeedContentKey": "1efee1f7cd403c52",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270905-9542dbf7b83b5897",
+  "lastFeedContentKey": "563a8478c7fcd780",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",

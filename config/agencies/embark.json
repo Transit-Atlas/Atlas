@@ -19,10 +19,10 @@
     "Midwest City, Oklahoma",
     "Moore, Oklahoma"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271129",
+  "expiredFeedCheckExpiry": "20271207",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
@@ -43,7 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -67,5 +68,6 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "refusedFeedSha256": "e3d9ca0c8dbc5fe982ce0dcda70e15e2efec83021a9774a3c69795f9d247856a"
 }

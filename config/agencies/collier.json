@@ -17,17 +17,17 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2259/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2259/latest.zip",
-  "lastFeedExpiry": "20261214",
+  "lastFeedExpiry": "20261222",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Bonita Springs, Florida",
     "Lehigh Acres, Florida"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261214",
+  "expiredFeedCheckExpiry": "20261222",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -37,15 +37,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 92,
-      "feedExpiry": "20261214",
+      "featureCount": 93,
+      "feedExpiry": "20261222",
       "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -54,12 +54,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2259/latest.zip",
-  "lastPeekedExpiry": "20261214",
-  "lastServiceWeek": "c95d2f9a107ca466",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261214-54083c2a896e918e",
-  "lastFeedContentKey": "72c8a34397873870",
-  "lastTimetableKey": "b4b7fcf40e3f77bb",
-  "timetableChangedAt": "20261123"
+  "lastPeekedExpiry": "20261222",
+  "lastServiceWeek": "98ace9c63f007625",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20261222-4785b297a5cd860e",
+  "lastFeedContentKey": "b4a525178b27a0bc",
+  "lastTimetableKey": "dc162c0d6be0485c",
+  "timetableChangedAt": "20261208"
 }

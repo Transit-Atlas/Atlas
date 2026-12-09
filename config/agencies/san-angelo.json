@@ -18,8 +18,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5864/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261130",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -46,17 +46,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "3acd3d1ddbc3c11f",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261230-f97e56495cfb29a2",
-  "lastFeedContentKey": "308d576ed6880b0f",
-  "lastTimetableKey": "d51415f5b6388916",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "e16fef6ad26079fb",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270107-032f12e071cf64a7",
+  "lastFeedContentKey": "d940273a32253b3d",
+  "lastTimetableKey": "81b868357218e8d2",
+  "timetableChangedAt": "20261208"
 }

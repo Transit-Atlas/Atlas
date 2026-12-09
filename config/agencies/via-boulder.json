@@ -11,5 +11,47 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2395/latest.zip",
   "shows": "mac",
   "timezone": "America/Denver",
-  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 80285). Dry run: 7 routes, schedule to 20271231."
+  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 80285). Dry run: 7 routes, schedule to 20271231.",
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://passio3.com/viaboulder/passioTransit/gtfs/google_transit.zip",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271231",
+  "feedQuality": {
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 1,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 19,
+      "feedExpiry": "20271231",
+      "routeCount": 7,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08"
+  },
+  "lastRawArchiveKey": "20270107-0c08a1fd9310438c",
+  "lastFeedContentKey": "4a55ca28c1f8791f",
+  "lastFeedExpiry": "20271231",
+  "lastPeekedExpiry": "20271231",
+  "lastFeedStart": "20261207",
+  "lastFeedVersion": "20260917",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "f6b042761deba25b",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "8f138f7bb510ac07",
+  "timetableChangedAt": "20261208"
 }

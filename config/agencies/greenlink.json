@@ -15,16 +15,16 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-490/latest.zip",
   "region": "South Carolina",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedExpiry": "20271124",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedExpiry": "20271202",
   "lastFeedVersion": null,
   "cities": [
     "Greenville, South Carolina"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271124",
+  "expiredFeedCheckExpiry": "20271202",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -35,14 +35,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 54,
-      "feedExpiry": "20271124",
+      "feedExpiry": "20271202",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -51,12 +51,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-490/latest.zip",
-  "lastPeekedExpiry": "20271124",
+  "lastPeekedExpiry": "20271202",
   "lastServiceWeek": "f102fb4fbf3f22b9",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20271124-0feb02a4bbf291ee",
-  "lastFeedContentKey": "254f4dfc06eefb87",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20271202-ae0cb30fdfb442db",
+  "lastFeedContentKey": "a2eae383e23f1dd6",
   "lastTimetableKey": "66c6fdbef5abe6d3",
   "timetableChangedAt": "20261130"
 }

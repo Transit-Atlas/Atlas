@@ -17,13 +17,13 @@
   "feedUrl": "https://www.dashbus.com/wp-content/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271114",
   "lastFeedVersion": "S1000245",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Alexandria, Virginia",
     "Arlington, Virginia",
     "Washington, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271114",
@@ -50,17 +50,17 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "5dee4fe724570ea2",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261115",
-  "lastRawArchiveKey": "20271114-f4ca52d009631272",
-  "lastFeedContentKey": "721dd8feb9c2ac4e",
-  "lastTimetableKey": "3db7b0d1b77a0050",
-  "timetableChangedAt": "20261130"
+  "lastRawArchiveKey": "20271114-2b77000675eea159",
+  "lastFeedContentKey": "08343251950aeab8",
+  "lastTimetableKey": "073638098bd5b4a7",
+  "timetableChangedAt": "20261208"
 }

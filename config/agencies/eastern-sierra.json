@@ -25,10 +25,10 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/easternsierra-ca-us/easternsierra-ca-us.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270630",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -46,7 +46,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20261231-3053be19a71dea6e",
   "lastFeedContentKey": "5c1319626eb6e40e",
@@ -62,5 +63,6 @@
   "lastServiceWeek": "52ca4c00b99ff016",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "bc90183f9f01f231",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "refusedFeedSha256": "0aadefcff7b48e78400ad3ca0b35b479552a24eea8e349794027a5a5b2c2c832"
 }

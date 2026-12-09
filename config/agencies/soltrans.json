@@ -17,8 +17,8 @@
   "feedUrl": "https://soltrans.connexionz.net/rtt/public/resource/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-80/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261129",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "20261201",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Vallejo, California",
     "Fairfield, California",
@@ -29,7 +29,7 @@
     "Vacaville, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -50,7 +50,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -60,11 +60,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://soltrans.connexionz.net/rtt/public/resource/gtfs.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "0c6a685d8638a3c4",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "5941a5ffbdaf80ae",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20271231-c00ad249ed2a84c9",
-  "lastFeedContentKey": "762e90d129718c76",
-  "lastTimetableKey": "c1838201772ee038",
-  "timetableChangedAt": "20261130"
+  "lastRawArchiveKey": "20271231-3ac4fc588c70863d",
+  "lastFeedContentKey": "ada1c81c5439f568",
+  "lastTimetableKey": "6c2163beaa897678",
+  "timetableChangedAt": "20261208"
 }

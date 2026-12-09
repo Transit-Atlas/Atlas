@@ -11,16 +11,16 @@
   "region": "Kentucky",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2067/latest.zip",
   "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "20261110",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedVersion": "20261202",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Lexington-Fayette, Kentucky",
     "Lexington, Kentucky"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270508",
+  "expiredFeedCheckExpiry": "20261219",
   "feedQuality": {
     "status": "review",
     "score": 96,
@@ -40,7 +40,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -50,12 +50,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mystop.lextran.com/InfoPoint/gtfs-zip.ashx",
   "lastPeekedExpiry": "20261219",
-  "lastServiceWeek": "236306d41a5a899d",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261110",
-  "lastRawArchiveKey": "20261219-b5a86b36d2a5a557",
-  "lastFeedContentKey": "83fafa8567c5f734",
-  "lastTimetableKey": "a286b00aa2c7ba8e",
-  "timetableChangedAt": "20261116",
-  "heldFeedStart": "20261220"
+  "lastServiceWeek": "3107f2cd259190ce",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261202",
+  "lastRawArchiveKey": "20261219-9115109e7015f778",
+  "lastFeedContentKey": "651512c6063853c7",
+  "lastTimetableKey": "2893d21ce2894f95",
+  "timetableChangedAt": "20261208"
 }

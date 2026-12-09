@@ -17,13 +17,13 @@
   "feedUrl": "https://transportation-forms.stanford.edu/google/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-59/latest.zip",
   "lastFeedExpiry": "20270926",
-  "lastFeedVersion": "2026-10-03T16:41:58Z+eta155",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "2026-10-03T16:41:58Z+eta167",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Palo Alto, California",
     "Mountain View, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270926",
@@ -44,7 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -55,10 +55,10 @@
   "lastFeedSourceUrl": "https://transportation-forms.stanford.edu/google/google_transit.zip",
   "lastPeekedExpiry": "20270926",
   "lastServiceWeek": "6780a3b9492d0c20",
-  "feedObtainedAt": "20261123",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260901",
-  "lastRawArchiveKey": "20270926-5846a31f0a851fa1",
-  "lastFeedContentKey": "0fdb43058e3fb3bf",
+  "lastRawArchiveKey": "20270926-f956cb4bd02df3ab",
+  "lastFeedContentKey": "d9b618dd9bfe5297",
   "lastTimetableKey": "80f0e67f8625ac79",
   "timetableChangedAt": "20261123"
 }

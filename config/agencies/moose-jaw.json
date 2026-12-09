@@ -13,14 +13,14 @@
   "websiteUrl": "https://moosejaw.ca",
   "timezone": "America/Regina",
   "lastRawArchiveKey": "20240331-79d15cce8428630e",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 11,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20240331",
   "feedRefreshStatus": "stale",
-  "feedRefreshError": "all available feeds expired (latest 20240331)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 9,
+  "feedRefreshError": "not a zip file (got 220 bytes starting 3c68746d)",
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 10,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://moosejaw.ca/wp-content/uploads/2023/11/moosejaw-GTFS.zip"
 }

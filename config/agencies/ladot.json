@@ -16,10 +16,10 @@
     -118.24
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-1210/latest.zip",
-  "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "30-5-20-2026 El Sereno Tripper,47-7/9/2026 Changes,183-Downtown DASH eff 7-11-2026,45-v2 CE 142 Detour and Southeast Regular Route",
+  "lastFeedExpiry": "20281208",
+  "lastFeedVersion": "30-5-20-2026 El Sereno Tripper,47-7/9/2026 Changes,45-CE 142 and 438B changes,183-Downtown DASH eff 7-11-2026",
   "region": "California",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Los Angeles, California",
     "Florence-Graham, California",
@@ -32,7 +32,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -59,26 +59,26 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 225,
-      "feedExpiry": "20281204",
-      "routeCount": 51,
+      "feedExpiry": "20281208",
+      "routeCount": 52,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "d6a4beb14be9f062",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "6b47fcc7c8dfbdb3",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260519",
-  "lastRawArchiveKey": "unknown-1d8875110d4b7335",
-  "lastFeedContentKey": "3ef0e5a5c72bf7a4",
+  "lastRawArchiveKey": "unknown-126dd2210bb659f8",
+  "lastFeedContentKey": "af5438e5d7efbfe6",
   "noFeedEnd": true,
-  "lastTimetableKey": "a90315148f0ff70a",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "5c9269c49d143f5c",
+  "timetableChangedAt": "20261208"
 }

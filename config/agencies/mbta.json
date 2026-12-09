@@ -59,10 +59,10 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
     "status": "review",
     "score": 86,
@@ -84,7 +84,8 @@
       "mismatchRoutes": 6,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -152,5 +153,6 @@
       "issue": "CIV-4187",
       "date": "2026-12-05"
     }
-  }
+  },
+  "refusedFeedSha256": "5252fb7367bbb2c699243e3533eedece65f50f66734eb24f36602827cf90b865"
 }

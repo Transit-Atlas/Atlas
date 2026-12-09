@@ -23,7 +23,7 @@
   "cities": [
     "Haverhill, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -50,9 +50,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
-  "refusedFeedSha256": "388307a07803f58341a07ae2075cd358470275d5b3b7a6f8ca6b28268bfffa36",
+  "refusedFeedSha256": "f7af80b9102cb14911cae724753085794678555d84b087fe8a44c4cbb1b3f7da",
   "lastFeedStart": "20261017",
   "lastTimetableKey": "4f592e17f1dd3383",
   "timetableChangedAt": "20261128"

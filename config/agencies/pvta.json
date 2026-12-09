@@ -27,21 +27,21 @@
       "name": "G1 Chicopee"
     }
   ],
-  "lastFeedExpiry": "20261219",
+  "lastFeedExpiry": "20270306",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2416/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Springfield, Massachusetts",
     "North Chicopee, Massachusetts",
     "Chicopee, Massachusetts",
     "Worcester, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270306",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -53,29 +53,29 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 404,
-      "feedExpiry": "20261219",
-      "routeCount": 61,
+      "featureCount": 399,
+      "feedExpiry": "20270306",
+      "routeCount": 62,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.pvta.com/g_trans/google_transit.zip",
-  "lastPeekedExpiry": "20261219",
+  "lastPeekedExpiry": "20270306",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a1f6f8cccdbcdf70",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261125",
-  "lastRawArchiveKey": "20261219-0b969e1321c5da57",
-  "lastFeedContentKey": "704433a7c4caba88",
-  "lastTimetableKey": "00534d877d4ed003",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "882cb2660670822a",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
+  "lastRawArchiveKey": "20270306-e207893f5471047f",
+  "lastFeedContentKey": "51bc9f09a2888ae2",
+  "lastTimetableKey": "f556a128b38917a9",
+  "timetableChangedAt": "20261208"
 }

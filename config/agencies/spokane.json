@@ -17,12 +17,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-290/latest.zip",
   "lastFeedExpiry": "20270116",
   "lastFeedVersion": "SEPT 2026v4_20261020",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Spokane, Washington",
     "Spokane Valley, Washington"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -45,7 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,7 +54,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.spokanetransit.com/gtfs",
   "lastPeekedExpiry": "20270116",
-  "lastServiceWeek": "4b9cd9a1bdc798a1",
+  "lastServiceWeek": "1efd8c75f209294c",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20260920",
   "lastRawArchiveKey": "20270116-e098649c8a1e5073",

@@ -8,9 +8,9 @@
     -97.03
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/cityofgrandforks-nd-us/cityofgrandforks-nd-us.zip",
-  "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "UTC: 12-Dec-2025 16:45",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270701",
+  "lastFeedVersion": "UTC: 07-Dec-2026 16:55",
+  "lastRefreshedAt": "2026-12-08",
   "region": "North Dakota",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2199/latest.zip",
   "bbox": [
@@ -22,14 +22,14 @@
   "cities": [
     "Grand Forks, North Dakota"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270701",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/cityofgrandforks-nd-us/cityofgrandforks-nd-us.zip",
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20270701",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,22 +40,24 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 22,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20270701",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5416112e6f96cd50",
-  "feedObtainedAt": "20251212",
-  "lastFeedStart": "20251212",
-  "lastTimetableKey": "25bc3894e963283b",
-  "timetableChangedAt": "20251212"
+  "lastServiceWeek": "d7a794f2b8056dd3",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastTimetableKey": "6b9ea0c4ecdf7248",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270701-4f10ebda223cfb93",
+  "lastFeedContentKey": "9dd208d85241c609"
 }

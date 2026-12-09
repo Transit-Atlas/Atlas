@@ -14,16 +14,16 @@
     -115.92
   ],
   "feedUrl": "https://sunlinebus.com/gtfs",
-  "lastFeedExpiry": "20281204",
+  "lastFeedExpiry": "20281208",
   "lastFeedVersion": "Add training route",
   "region": "California",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Cathedral City, California",
     "Indio, California",
     "Palm Desert, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -43,14 +43,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 74,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281208",
       "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,10 +58,10 @@
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "14d07bbf93202acc",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260916",
-  "lastRawArchiveKey": "unknown-d48b15cef4abeb61",
-  "lastFeedContentKey": "a543a3adb0b43511",
+  "lastRawArchiveKey": "unknown-44dd7eef7003e253",
+  "lastFeedContentKey": "89f8371c5dfc3df5",
   "noFeedEnd": true,
   "lastTimetableKey": "704d7872e77a73be",
   "timetableChangedAt": "20261123"

@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtime.rabbittransit.org/InfoPoint/GTFS-Zip.ashx",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",
@@ -42,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20270531-0829c6a43eef3ece",
   "lastFeedContentKey": "1855e6dec6916aef",
@@ -58,5 +59,6 @@
   "lastServiceWeek": "aa6bdf3d739f9f58",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "9a6dc8ed0d3dffc6",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "refusedFeedSha256": "c79af9a209241e07086b0bc8eef158a3aaf8324bd4b1e8125e6a758dedb845ef"
 }

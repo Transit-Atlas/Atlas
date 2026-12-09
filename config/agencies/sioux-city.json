@@ -15,20 +15,20 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-191/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-191/latest.zip",
-  "lastFeedExpiry": "20270101",
-  "lastFeedVersion": "UTC: 09-Jun-2026 21:02",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270701",
+  "lastFeedVersion": "UTC: 07-Dec-2026 18:31",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Sioux City, Iowa"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270101",
+  "expiredFeedCheckExpiry": "20270701",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-191/latest.zip",
-  "lastPeekedExpiry": "20270101",
+  "lastPeekedExpiry": "20270701",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -41,22 +41,24 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 44,
-      "feedExpiry": "20270101",
+      "feedExpiry": "20270701",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "42c4350760707762",
-  "feedObtainedAt": "20260609",
-  "lastFeedStart": "20260609",
-  "lastTimetableKey": "a7b4b91f077cbd4e",
-  "timetableChangedAt": "20260609"
+  "lastServiceWeek": "be6aac20204afb2e",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastTimetableKey": "e73fdb881b6584c4",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270701-b1d4bda1a6dc39c4",
+  "lastFeedContentKey": "cbaf1a39f8796df6"
 }

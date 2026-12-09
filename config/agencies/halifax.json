@@ -25,13 +25,13 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-734/latest.zip",
   "lastFeedExpiry": "20270221",
   "lastFeedVersion": "2026_11_November_20261118",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dartmouth, Nova Scotia",
     "Halifax, Nova Scotia",
     "Lower Sackville, Nova Scotia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -53,7 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-734/latest.zip",
@@ -62,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "38078d038eec4503",
+  "lastServiceWeek": "138921c0909f1ffc",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261130",
   "lastTimetableKey": "2a99f44b91200b35",

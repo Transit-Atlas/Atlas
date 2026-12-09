@@ -18,8 +18,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2075/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261130",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -29,15 +29,15 @@
   "lastPeekedExpiry": "20271231",
   "feedQuality": {
     "status": "review",
-    "score": 80,
+    "score": 90,
     "reasons": [
-      "2 minor schedule issues found while reading the feed."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 2,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 1,
+      "routeHeadwayMismatches": 0,
       "featureCount": 20,
       "feedExpiry": "20271231",
       "routeCount": 10,
@@ -46,17 +46,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4f5c0b1efc3777c3",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261230-a44ae0ca98eb1b59",
-  "lastFeedContentKey": "2102255907e01234",
-  "lastTimetableKey": "72c7783b02f78c61",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "141e90125a7a2829",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270107-84b1a879d18c6947",
+  "lastFeedContentKey": "264084c569104a14",
+  "lastTimetableKey": "86529a30a72b1db8",
+  "timetableChangedAt": "20261208"
 }

@@ -22,11 +22,11 @@
     -73.49
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/mrclm/google_transit.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270613",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-754/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Terrebonne, Quebec",
     "Saint-Louis-de-Terrebonne, Quebec",
@@ -38,10 +38,10 @@
     "Saint-Léonard, Quebec",
     "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270613",
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,19 +59,21 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 113,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270613",
       "routeCount": 37,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "692e39935f5b700d",
-  "feedObtainedAt": "20261027",
-  "lastFeedStart": "20261027",
-  "lastTimetableKey": "5a174f3dfc3935de",
-  "timetableChangedAt": "20261027"
+  "lastPeekedExpiry": "20270613",
+  "lastServiceWeek": "9593657de2b7442d",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
+  "lastTimetableKey": "4d7979a1a76762cc",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270613-49f4f80209e4e9bd",
+  "lastFeedContentKey": "e9b33d5d2432344d"
 }

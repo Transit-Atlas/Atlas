@@ -16,5 +16,47 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-20169/latest.zip",
   "shows": "mac",
   "timezone": "America/New_York",
-  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20169). Dry run: 76 routes, schedule to 20261231."
+  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20169). Dry run: 76 routes, schedule to 20261231.",
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://www.njtransit.com/Trans-Bridge_bus_data.zip",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261231",
+  "feedQuality": {
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 1,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 93,
+      "feedExpiry": "20261231",
+      "routeCount": 76,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08"
+  },
+  "lastRawArchiveKey": "20261231-5eafb2de940e7da5",
+  "lastFeedContentKey": "5bacb0f5ed2571e5",
+  "lastFeedExpiry": "20261231",
+  "lastPeekedExpiry": "20261231",
+  "lastFeedStart": "20260101",
+  "lastFeedVersion": "1",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "8774da0ccd98174b",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "5c4b5f7443a7540b",
+  "timetableChangedAt": "20261208"
 }

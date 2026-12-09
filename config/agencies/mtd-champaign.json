@@ -10,12 +10,12 @@
   "region": "Illinois",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-50060/latest.zip",
   "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "GTFS Feed 09/08/2026 – 19/12/2026 (Generated: 24/11/2026 4:53:42)",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "GTFS Feed 09/08/2026 – 19/12/2026 (Generated: 04/12/2026 8:59:11)",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Champaign, Illinois"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261219",
@@ -39,7 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -49,10 +49,10 @@
   "lastFeedSourceUrl": "https://developer.mtd.org/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20261219",
   "lastServiceWeek": "5579cfe9ed56856b",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260809",
-  "lastRawArchiveKey": "20261219-f97ed710efa53b63",
-  "lastFeedContentKey": "2173c2365f21bf56",
+  "lastRawArchiveKey": "20261219-fee985ad7591f18d",
+  "lastFeedContentKey": "25555f82eff3afcb",
   "lastTimetableKey": "6c864c1242426fc5",
   "timetableChangedAt": "20261130"
 }

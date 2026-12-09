@@ -23,11 +23,11 @@
     -73.38
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/lrrs/google_transit.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270613",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2142/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Brossard, Quebec",
     "Verdun, Quebec",
@@ -35,10 +35,10 @@
     "Le Vieux-Longueuil, Quebec",
     "Le Sud-Ouest, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270613",
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,21 +58,21 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 3,
       "featureCount": 81,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270613",
       "routeCount": 38,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "e4ad35cb2eca9c8f",
-  "feedObtainedAt": "20260827",
-  "lastFeedStart": "20261104",
-  "lastRawArchiveKey": "20270103-48d006fe6bc2ddb3",
-  "lastFeedContentKey": "19e00762e5426d0e",
-  "lastTimetableKey": "98e6c2899a3200dd",
-  "timetableChangedAt": "20260827"
+  "lastPeekedExpiry": "20270613",
+  "lastServiceWeek": "2ae2ecd59b6281aa",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20270613-000c515a9dbfa98f",
+  "lastFeedContentKey": "80572eb94c2167df",
+  "lastTimetableKey": "621da4947c9eb660",
+  "timetableChangedAt": "20261208"
 }

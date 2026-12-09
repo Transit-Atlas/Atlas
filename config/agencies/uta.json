@@ -31,15 +31,16 @@
     "Sandy, Utah",
     "Orem, Utah"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
   "feedQuality": {
-    "status": "review",
-    "score": 90,
+    "status": "degraded",
+    "score": 55,
     "reasons": [
-      "1 minor schedule issue found while reading the feed."
+      "1 minor schedule issue found while reading the feed.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -54,7 +55,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -102,5 +104,6 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "refusedFeedSha256": "d59b8b48b1174ab016a003b38da51509d7ab027940c9fc926c6d6ab8a65f828e"
 }

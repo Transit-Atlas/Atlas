@@ -17,13 +17,13 @@
   "region": "Texas",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Corpus Christi, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270117-8eef8b970355c71c",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20270117-b732f6aed3ec1514",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -43,26 +43,26 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 158,
+      "featureCount": 156,
       "feedExpiry": "20270117",
-      "routeCount": 32,
+      "routeCount": 31,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedStart": "20261130",
-  "lastServiceWeek": "1e993096ea42863b",
-  "feedObtainedAt": "20261130",
-  "lastFeedContentKey": "58c98a70fb27cd25",
+  "lastFeedStart": "20261208",
+  "lastServiceWeek": "9d074450577f60b2",
+  "feedObtainedAt": "20261208",
+  "lastFeedContentKey": "917de3e5b7208c80",
   "dataLicense": {
     "url": "https://www.ccrta.org/knowledge/gtfs-feed",
     "attribution": "required",
     "name": "CC BY 4.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "9a9d63639691674d",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "8790d4a0c012b389",
+  "timetableChangedAt": "20261208"
 }

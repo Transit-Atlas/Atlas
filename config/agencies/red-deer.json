@@ -8,13 +8,13 @@
     -113.811
   ],
   "feedUrl": "https://data.reddeer.ca/datasets/gtfsdatafeed/download/zip",
-  "lastFeedExpiry": "20261205",
-  "lastFeedVersion": "S1000152",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270313",
+  "lastFeedVersion": "S1000153",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Red Deer, Alberta"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -28,27 +28,26 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 119,
-      "feedExpiry": "20261205",
+      "feedExpiry": "20270313",
       "routeCount": 40,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.reddeer.ca/datasets/gtfsdatafeed/download/zip",
-  "lastPeekedExpiry": "20261205",
+  "lastPeekedExpiry": "20270313",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "3a7252dc4472ebc1",
-  "feedObtainedAt": "20260813",
-  "lastFeedStart": "20260830",
-  "heldFeedStart": "20261206",
+  "lastServiceWeek": "914f6db7d347e477",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
   "dataLicense": {
     "url": "https://data.reddeer.ca/About",
     "attribution": "required",
@@ -56,6 +55,8 @@
     "credit": "Contains information licensed under the Open Government Licence – The City of Red Deer",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "abff466fef4f7ab9",
-  "timetableChangedAt": "20260813"
+  "lastTimetableKey": "5e0d6586bca9e1a1",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270313-a3fff22efa0730ee",
+  "lastFeedContentKey": "d10e06ab347800f5"
 }

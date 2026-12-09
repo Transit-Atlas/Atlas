@@ -8,9 +8,9 @@
     -88.75
   ],
   "feedUrl": "http://data.trilliumtransit.com/gtfs/cityofdekalb-il-us/cityofdekalb-il-us.zip",
-  "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "UTC: 19-Oct-2026 16:32",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedExpiry": "20271231",
+  "lastFeedVersion": "UTC: 07-Dec-2026 17:39",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Illinois",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-308/latest.zip",
   "bbox": [
@@ -23,14 +23,14 @@
     "Elgin, Illinois",
     "Aurora, Illinois"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20271231",
   "timezone": "US/Central",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/cityofdekalb-il-us/cityofdekalb-il-us.zip",
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20271231",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -43,24 +43,24 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 38,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20271231",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedStart": "20261019",
+  "lastFeedStart": "20261207",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "e1a0085b647e23e5",
-  "feedObtainedAt": "20261106",
-  "lastRawArchiveKey": "20261231-fe0eb668a4722cb3",
-  "lastFeedContentKey": "1fdc15dd1d5087fd",
-  "lastTimetableKey": "331ad8f531744793",
-  "timetableChangedAt": "20261106"
+  "lastServiceWeek": "7aacf28c9d595014",
+  "feedObtainedAt": "20261208",
+  "lastRawArchiveKey": "20271231-89af2cdcdc8d90ae",
+  "lastFeedContentKey": "9daaa4376fffe1d4",
+  "lastTimetableKey": "5aa96d1616838cee",
+  "timetableChangedAt": "20261208"
 }

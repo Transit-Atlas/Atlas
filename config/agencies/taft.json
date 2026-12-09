@@ -19,14 +19,14 @@
   "lastRefreshedAt": "20260811",
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20220101-b96535fe37ea9e54",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 11,
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 12,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20220101",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20220101)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 9,
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 10,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/taft-ca-us/taft-ca-us.zip"
 }

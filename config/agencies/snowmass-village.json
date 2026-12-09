@@ -46,12 +46,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-22",
-    "scoredAt": "2026-11-30"
+    "scoredAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270129",
+  "expiredFeedCheckExpiry": "20270411",
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +66,5 @@
   "lastFeedStart": "20261019",
   "lastServiceWeek": "3451d72eb8fa7a31",
   "feedObtainedAt": "20261113",
-  "refusedFeedSha256": "ee761c854d335a47240bdf8249ada3146987b9106bda2020cbfa50949c638fc8"
+  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe"
 }

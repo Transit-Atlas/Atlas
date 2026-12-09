@@ -11,5 +11,47 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2256/latest.zip",
   "shows": "mac",
   "timezone": "America/New_York",
-  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 50021). Dry run: 15 routes, schedule to 20280822."
+  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 50021). Dry run: 15 routes, schedule to 20280822.",
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://passio3.com/parta/passioTransit/gtfs/google_transit.zip",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20280822",
+  "feedQuality": {
+    "status": "review",
+    "score": 80,
+    "reasons": [
+      "2 minor schedule issues found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 2,
+      "shapeAnomalies": 1,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 45,
+      "feedExpiry": "20280822",
+      "routeCount": 15,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08"
+  },
+  "lastRawArchiveKey": "20270107-cf1bab1addb9d26e",
+  "lastFeedContentKey": "d993a6d1b1bb9a1f",
+  "lastFeedExpiry": "20280822",
+  "lastPeekedExpiry": "20280822",
+  "lastFeedStart": "20261207",
+  "lastFeedVersion": "20260917",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "09572e8b863a3d5e",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "eb27bb8650ec4b33",
+  "timetableChangedAt": "20261208"
 }

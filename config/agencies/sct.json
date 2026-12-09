@@ -16,16 +16,16 @@
   ],
   "feedUrl": "https://tracksctbus.org/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3115/latest.zip",
-  "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "272-10/31/2026,262-10/31/2026,265-11/19/2026",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedExpiry": "20281208",
+  "lastFeedVersion": "262-10/31/2026,265-11/19/2026,272-12/3/2026",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Brentwood, New York",
     "Levittown, New York",
     "Milford, Connecticut",
     "Stratford, Connecticut"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -39,14 +39,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 127,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281208",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -56,12 +56,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://tracksctbus.org/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "749e16956d345696",
-  "feedObtainedAt": "20261123",
+  "lastServiceWeek": "01b3b55495923173",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261030",
-  "lastRawArchiveKey": "unknown-0cd56c5078d0bd1e",
-  "lastFeedContentKey": "fdca89aac1b0d633",
+  "lastRawArchiveKey": "unknown-2e9ce4cbe1c7e60c",
+  "lastFeedContentKey": "2081d91a120079d1",
   "noFeedEnd": true,
-  "lastTimetableKey": "01412d5f345659d2",
-  "timetableChangedAt": "20261123"
+  "lastTimetableKey": "df574af9d732cd9a",
+  "timetableChangedAt": "20261208"
 }

@@ -15,17 +15,17 @@
     -120.327
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46",
-  "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "202611300/20261129 21:00:00/20261130 04:00:00",
+  "lastFeedExpiry": "20270424",
+  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2551/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Kamloops, British Columbia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270424",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -36,28 +36,28 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 108,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270424",
       "routeCount": 26,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46",
-  "lastPeekedExpiry": "20270103",
-  "lastFeedStart": "20261128",
+  "lastPeekedExpiry": "20270424",
+  "lastFeedStart": "20261206",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f81f0d472d8d26ec",
-  "feedObtainedAt": "20261130",
-  "lastRawArchiveKey": "20270103-4d9b932ab2be0459",
-  "lastFeedContentKey": "69c4009ca63ccb32",
-  "lastTimetableKey": "e35a1bae06464a7f",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "c1a5e22ae91f34e7",
+  "feedObtainedAt": "20261208",
+  "lastRawArchiveKey": "20270424-ad886d22e95ec605",
+  "lastFeedContentKey": "3bc5759f8365e4c7",
+  "lastTimetableKey": "cb55ef41e67b3c43",
+  "timetableChangedAt": "20261208"
 }

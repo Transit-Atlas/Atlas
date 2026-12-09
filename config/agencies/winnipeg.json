@@ -14,18 +14,18 @@
     -96.96
   ],
   "feedUrl": "https://gtfs.winnipegtransit.com/google_transit.zip",
-  "lastFeedExpiry": "20261212",
+  "lastFeedExpiry": "20270410",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-717/latest.zip",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Winnipeg, Manitoba",
     "Fort Garry South, Manitoba"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270410",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -38,26 +38,28 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 332,
-      "feedExpiry": "20261212",
+      "feedExpiry": "20270410",
       "routeCount": 72,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Winnipeg",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.winnipegtransit.com/google_transit.zip",
-  "lastPeekedExpiry": "20261212",
+  "lastPeekedExpiry": "20270410",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8c8af78a54cb58f0",
-  "feedObtainedAt": "20260907",
+  "lastServiceWeek": "adc6e465c456b1cc",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260906",
-  "lastTimetableKey": "0cb8f724d5e0d141",
-  "timetableChangedAt": "20260907"
+  "lastTimetableKey": "ab5ffa3c6a315ff6",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270410-7764fbe274042903",
+  "lastFeedContentKey": "099a5ac102752b57"
 }

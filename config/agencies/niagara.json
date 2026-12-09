@@ -31,7 +31,7 @@
   ],
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "S1000295",
-  "lastRefreshedAt": "2026-11-29",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://nrtransit.ca/",
   "cities": [
     "St. Catharines, Ontario",
@@ -57,9 +57,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -70,7 +70,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://68.71.24.110/gtfs/GTFSExport.zip",
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "c14afd5ac22dbb59",
+  "lastServiceWeek": "2ff54bebb0aef4b6",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "dataLicense": {

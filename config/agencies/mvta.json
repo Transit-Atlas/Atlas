@@ -10,7 +10,7 @@
   "feedUrl": "http://srv.mvta.com/InfoPoint/GTFS-Zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-206/latest.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "20261130",
+  "lastFeedVersion": "20261207",
   "region": "Minnesota",
   "stopRenames": [
     {
@@ -479,7 +479,7 @@
       "to": "Yankee Doodle Rd at Wescott Woodlands SW Corner"
     }
   ],
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Eagan, Minnesota",
     "Burnsville, Minnesota",
@@ -490,7 +490,7 @@
     "Bloomington, Minnesota",
     "Lakeville, Minnesota"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -501,17 +501,17 @@
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 4,
+      "shapeAnomalies": 2,
       "routeHeadwayMismatches": 0,
-      "featureCount": 77,
+      "featureCount": 79,
       "feedExpiry": "20270103",
-      "routeCount": 17,
+      "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -521,11 +521,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://srv.mvta.com/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "46df19ff2e92456e",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261130",
-  "lastRawArchiveKey": "20270103-0a2dd9428c236a5b",
-  "lastFeedContentKey": "967370128d701004",
-  "lastTimetableKey": "f2684535601d1702",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "3c4b549e6581c48e",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270103-d42bf292ba8127d1",
+  "lastFeedContentKey": "1c79f176425e44f1",
+  "lastTimetableKey": "f4653c843b00ce57",
+  "timetableChangedAt": "20261208"
 }

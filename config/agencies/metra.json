@@ -14,10 +14,10 @@
     -87.6298
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2854/latest.zip",
-  "lastFeedExpiry": "20261231",
+  "lastFeedExpiry": "20271231",
   "lastFeedVersion": null,
   "region": "Illinois",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "South Shore, Illinois",
     "Waukegan, Illinois",
@@ -30,14 +30,14 @@
     "Chicago Lawn, Illinois",
     "Skokie, Illinois"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20271231",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2854/latest.zip",
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20271231",
   "feedQuality": {
     "status": "review",
     "score": 73,
@@ -51,24 +51,24 @@
       "shapeAnomalies": 2,
       "routeHeadwayMismatches": 7,
       "featureCount": 86,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20271231",
       "routeCount": 11,
       "problemShapes": 2,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 3,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "fda37d1aea8246ba",
-  "feedObtainedAt": "20261020",
-  "lastFeedStart": "20250101",
-  "lastRawArchiveKey": "20261231-f2230b96e41159e3",
-  "lastFeedContentKey": "6257f695216c8abf",
-  "lastTimetableKey": "290ceb21dc89b209",
-  "timetableChangedAt": "20261020"
+  "lastServiceWeek": "8643cf89b11425b2",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20260101",
+  "lastRawArchiveKey": "20271231-d03e405cf2ceca7f",
+  "lastFeedContentKey": "c6e199f1fd5fe5e7",
+  "lastTimetableKey": "778e01b840a0a158",
+  "timetableChangedAt": "20261208"
 }

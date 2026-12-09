@@ -15,14 +15,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-166/latest.zip",
   "lastFeedExpiry": "20270416",
-  "lastFeedVersion": "2026-12_20261125",
+  "lastFeedVersion": "2026-12_20261130",
   "region": "New Mexico",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Albuquerque, New Mexico",
     "Rio Rancho, New Mexico"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270416",
@@ -44,7 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,11 +53,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-166/latest.zip",
   "lastPeekedExpiry": "20270416",
-  "lastServiceWeek": "da68cf57becbea68",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261125",
-  "lastTimetableKey": "dd38f25d178d13df",
-  "timetableChangedAt": "20261130",
-  "lastRawArchiveKey": "20270416-7d65e7555be882ed",
-  "lastFeedContentKey": "0314ffb9e6de7473"
+  "lastServiceWeek": "ca2651b84da9fb97",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
+  "lastTimetableKey": "e047631b474a5b2d",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270416-7c46d9304889dadd",
+  "lastFeedContentKey": "8a19fd61fc30bb4a"
 }

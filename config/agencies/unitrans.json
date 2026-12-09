@@ -22,12 +22,12 @@
   "feedUrl": "https://unitrans.ucdavis.edu/media/gtfs/Unitrans_GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-82/latest.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "Fall-WinterBrk2026_V1",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedVersion": "Fall-WinterBrk2026_V3",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Davis, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -51,7 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,12 +60,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://unitrans.ucdavis.edu/media/gtfs/Unitrans_GTFS.zip",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "51fb59ab8595be87",
-  "feedObtainedAt": "20261102",
-  "lastFeedStart": "20261023",
-  "lastRawArchiveKey": "20270103-1d73120ea8a66d00",
-  "lastFeedContentKey": "ff706a1c1501378a",
-  "refusedFeedSha256": "4673e95a28e024918272a4f8ff28983801932afd63bbd197672df7a80d832321",
-  "lastTimetableKey": "47e23a3a7e9f0e02",
-  "timetableChangedAt": "20261102"
+  "lastServiceWeek": "ff09eae42d3f553d",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261124",
+  "lastRawArchiveKey": "20270103-396acc9f867d1cca",
+  "lastFeedContentKey": "6acaf50a7af64984",
+  "lastTimetableKey": "74f80afc018dffc5",
+  "timetableChangedAt": "20261208",
+  "listingEndedOn": "20261211"
 }

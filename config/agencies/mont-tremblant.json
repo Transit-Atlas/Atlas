@@ -13,14 +13,14 @@
     -74.56
   ],
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
-  "lastFeedExpiry": "20261223",
-  "lastFeedVersion": "1794319481124",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20261213",
+  "lastFeedVersion": "1796029084600",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://www.villedemont-tremblant.qc.ca",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261223",
+  "expiredFeedCheckExpiry": "20261213",
   "headsignFromLastStop": true,
   "timezone": "America/Toronto",
   "feedQuality": {
@@ -33,14 +33,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 5,
-      "feedExpiry": "20261223",
+      "feedExpiry": "20261213",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -48,12 +48,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
-  "lastPeekedExpiry": "20261223",
-  "lastServiceWeek": "f4fb6d25d920b097",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261116",
-  "lastRawArchiveKey": "20261223-32adf54df052501b",
-  "lastFeedContentKey": "1ab57c940dee44a2",
-  "lastTimetableKey": "dace3dd19ebab79e",
-  "timetableChangedAt": "20261116"
+  "lastPeekedExpiry": "20261213",
+  "lastServiceWeek": "e7d0a33700b2aeea",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20261213-e75738e9e8bac894",
+  "lastFeedContentKey": "ebeef81558632f1b",
+  "lastTimetableKey": "89ba4f6a21e50534",
+  "timetableChangedAt": "20261208"
 }

@@ -14,8 +14,8 @@
   ],
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/3_gtfs.zip",
   "lastFeedExpiry": "20261212",
-  "lastFeedVersion": "S1000138",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedVersion": "S1000138v2",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://www.piercetransit.org",
   "cities": [
     "Tacoma, Washington",
@@ -30,7 +30,7 @@
     "Kent, Washington"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-265/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261212",
@@ -52,7 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,11 +61,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/3_gtfs.zip",
   "lastPeekedExpiry": "20261212",
-  "lastServiceWeek": "b13457bbebd97bc2",
-  "feedObtainedAt": "20261016",
+  "lastServiceWeek": "08217f26bc67e218",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260830",
-  "lastRawArchiveKey": "20261212-66bca616c14a84f0",
-  "lastFeedContentKey": "e3d439938c55a517",
-  "lastTimetableKey": "bde917267f57ca67",
-  "timetableChangedAt": "20261016"
+  "lastRawArchiveKey": "20261212-12d36c73fc2eac47",
+  "lastFeedContentKey": "861a5865ad95b4e2",
+  "lastTimetableKey": "3c4e1dd49aee390a",
+  "timetableChangedAt": "20261208"
 }

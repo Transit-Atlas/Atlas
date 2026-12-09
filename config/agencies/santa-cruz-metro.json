@@ -13,19 +13,19 @@
   ],
   "region": "California",
   "feedUrl": "https://developer.scmetro.org/gtfs.zip",
-  "lastFeedExpiry": "20261216",
-  "lastFeedVersion": "S1000117",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270224",
+  "lastFeedVersion": "S1000117-merged-S1000119",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Santa Cruz, California",
     "Watsonville, California",
     "San Jose, California",
     "Cupertino, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261216",
+  "expiredFeedCheckExpiry": "20270224",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "healthy",
@@ -37,14 +37,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 121,
-      "feedExpiry": "20261216",
+      "feedExpiry": "20270224",
       "routeCount": 27,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -52,10 +52,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://developer.scmetro.org/gtfs.zip",
-  "lastPeekedExpiry": "20261216",
-  "lastServiceWeek": "0fc9980725b8e0e9",
-  "feedObtainedAt": "20261001",
+  "lastPeekedExpiry": "20270224",
+  "lastServiceWeek": "57afa9542168849e",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260910",
-  "lastTimetableKey": "d2f190869299d901",
-  "timetableChangedAt": "20261001"
+  "lastTimetableKey": "1956dde6f812b540",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270224-c85839c6c15014d9",
+  "lastFeedContentKey": "0a4c2ee9fc338086"
 }

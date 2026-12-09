@@ -21,18 +21,18 @@
     -113.82
   ],
   "feedUrl": "https://data.calgary.ca/download/npk7-z3bj/application%2Fzip",
-  "lastFeedExpiry": "20261220",
+  "lastFeedExpiry": "20270314",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-712/latest.zip",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Calgary, Alberta",
     "Airdrie, Alberta"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270314",
   "feedQuality": {
     "status": "review",
     "score": 100,
@@ -45,26 +45,26 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 944,
-      "feedExpiry": "20261220",
+      "feedExpiry": "20270314",
       "routeCount": 261,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.calgary.ca/download/npk7-z3bj/application%2Fzip",
-  "lastPeekedExpiry": "20261220",
+  "lastPeekedExpiry": "20270314",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4d58a79e5837ea1f",
-  "feedObtainedAt": "20261013",
-  "lastFeedStart": "20261013",
+  "lastServiceWeek": "51c3236879c6541a",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -79,6 +79,8 @@
       "reason": "Light rail the feed publishes as route_type 0; listed here because modes are no longer guessed from agency or route names (CIV-2025)"
     }
   ],
-  "lastTimetableKey": "77ca273bbfd483af",
-  "timetableChangedAt": "20261013"
+  "lastTimetableKey": "efb802504c3430dd",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270314-a9f5752221b1999b",
+  "lastFeedContentKey": "0682693f6553ba72"
 }

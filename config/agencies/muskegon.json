@@ -15,8 +15,8 @@
   "feedUrl": "https://muskegon.connexionz.net/rtt/public/resource/gtfs.zip",
   "region": "Michigan",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261110",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedVersion": "20261204",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Muskegon, Michigan",
     "Muskegon Heights, Michigan",
@@ -39,9 +39,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -53,11 +53,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://muskegon.connexionz.net/rtt/public/resource/gtfs.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "74539a7ce5615636",
-  "feedObtainedAt": "20261116",
+  "lastServiceWeek": "002994e7a1e6f3be",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260908",
-  "lastRawArchiveKey": "20271231-5741155d79990ec8",
-  "lastFeedContentKey": "179a4f340fc37f3f",
-  "lastTimetableKey": "fea8b34d81072008",
-  "timetableChangedAt": "20261116"
+  "lastRawArchiveKey": "20271231-0386cc004dabc418",
+  "lastFeedContentKey": "458d2c791fd63154",
+  "lastTimetableKey": "bfbd9f9163d54f68",
+  "timetableChangedAt": "20261208"
 }

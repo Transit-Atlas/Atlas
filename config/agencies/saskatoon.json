@@ -44,10 +44,10 @@
   ],
   "timezone": "America/Regina",
   "lastRawArchiveKey": "20270102-efe9c9b4674be2e6",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270320",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://apps5.saskatoon.ca/data/gtfs/google_transit.zip",
   "feedQuality": {
@@ -67,7 +67,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20270102",
   "feedRefreshStatus": "current",
@@ -79,5 +80,6 @@
   "lastFeedStart": "20260830",
   "lastFeedContentKey": "4d3044851e79577a",
   "lastTimetableKey": "7c42d293cf37f98d",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "heldFeedStart": "20270103"
 }

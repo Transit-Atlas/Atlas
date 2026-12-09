@@ -22,7 +22,7 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-748/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Pierrefonds, Quebec",
     "Notre-Dame-de-Grâce, Quebec",
@@ -35,7 +35,7 @@
     "Verdun, Quebec",
     "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -55,7 +55,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 20,
+      "featureCount": 19,
       "feedExpiry": "20270103",
       "routeCount": 5,
       "problemShapes": 0,
@@ -63,14 +63,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "0a38785762a2f798",
-  "feedObtainedAt": "20261028",
-  "lastFeedStart": "20261119",
-  "lastRawArchiveKey": "20270103-d8af2d31da7d3f7e",
-  "lastFeedContentKey": "3af730d3c5605035",
+  "lastServiceWeek": "0e74a5d27d3b48fd",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261129",
+  "lastRawArchiveKey": "20270103-614dad4ad580e1ef",
+  "lastFeedContentKey": "d6e806d5353fb056",
   "dataLicense": {
     "url": "https://exo.quebec/fr/a-propos/donnees-ouvertes",
     "attribution": "required",

@@ -1,7 +1,6 @@
 {
   "slug": "edmonton",
   "officialName": "Edmonton Transit Service",
-  "issueUrl": "https://github.com/Civic-Minds/Atlas-Internal/issues/1388",
   "commonName": "ETS",
   "shortName": "ETS",
   "websiteUrl": "https://www.edmonton.ca/ets",
@@ -46,15 +45,15 @@
     }
   ],
   "lastFeedExpiry": "20270206",
-  "lastFeedVersion": "261116_1306",
+  "lastFeedVersion": "261126_1307",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-714/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Edmonton, Alberta",
     "St. Albert, Alberta",
     "Sherwood Park, Alberta"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -69,7 +68,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 3,
-      "featureCount": 905,
+      "featureCount": 906,
       "feedExpiry": "20270206",
       "routeCount": 240,
       "problemShapes": 0,
@@ -77,7 +76,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Edmonton",
   "feedRefreshStatus": "current",
@@ -87,9 +86,9 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
   "lastPeekedExpiry": "20270206",
-  "lastServiceWeek": "950382100622f9c6",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261116",
+  "lastServiceWeek": "2712e6e345b59b68",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261126",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -110,8 +109,8 @@
       "reason": "Light rail the feed publishes as route_type 0; listed here because modes are no longer guessed from agency or route names (CIV-2025)"
     }
   ],
-  "lastRawArchiveKey": "20270206-d4ca3796cb093a5b",
-  "lastFeedContentKey": "f4fbea121a1c28ba",
-  "lastTimetableKey": "fc9f79380c6f010a",
-  "timetableChangedAt": "20261123"
+  "lastRawArchiveKey": "20270206-7705458bfcce8392",
+  "lastFeedContentKey": "228dae16f10e0fcb",
+  "lastTimetableKey": "5c58a0e94df3a512",
+  "timetableChangedAt": "20261208"
 }

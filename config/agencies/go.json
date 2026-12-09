@@ -16,8 +16,8 @@
   ],
   "feedUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastFeedExpiry": "20270101",
-  "lastFeedVersion": "20261127101059",
-  "lastRefreshedAt": "2026-11-29",
+  "lastFeedVersion": "20261203115515",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Mississauga, Ontario",
     "Brampton, Ontario",
@@ -37,31 +37,31 @@
       "1": "Westbound"
     }
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
   "feedQuality": {
     "status": "review",
-    "score": 70,
+    "score": 72,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
-      "9 route have stops whose frequency differs from the overall route schedule."
+      "8 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 18,
-      "featureCount": 439,
+      "routeHeadwayMismatches": 15,
+      "featureCount": 409,
       "feedExpiry": "20270101",
       "routeCount": 44,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 9,
+      "mismatchRoutes": 8,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -70,9 +70,9 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastPeekedExpiry": "20270101",
-  "lastServiceWeek": "88bc157ef2a29027",
-  "feedObtainedAt": "20261129",
-  "lastFeedStart": "20261127",
+  "lastServiceWeek": "225540b39086c407",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
   "endSectionRows": [
     {
       "routeShortName": "LW",
@@ -92,8 +92,8 @@
       "reason": "Kitchener line westbound: beyond Bramalea the Kitchener branch runs far less often than the every-30 trunk to Bramalea in the PM peak; its trains skip different stops, so the branch was never read."
     }
   ],
-  "lastRawArchiveKey": "20270101-e448311839e433f9",
-  "lastFeedContentKey": "0b6d27fb170f0efe",
+  "lastRawArchiveKey": "20270101-8892e537cccf26b7",
+  "lastFeedContentKey": "b816d6cf1ae60406",
   "dataLicense": {
     "url": "https://www.gotransit.com/en/partner-with-us/software-developers",
     "attribution": "required",
@@ -102,6 +102,6 @@
     "credit": "Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "679ad7e0c55e636f",
-  "timetableChangedAt": "20261129"
+  "lastTimetableKey": "3e3ac1cf818aac55",
+  "timetableChangedAt": "20261208"
 }

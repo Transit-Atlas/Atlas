@@ -92,7 +92,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270228-bbba2826dd135997",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -119,7 +119,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "modeOverrides": [
     {
@@ -141,5 +142,6 @@
   "lastFeedStart": "20261125",
   "lastFeedContentKey": "9a8b77d66c803241",
   "lastTimetableKey": "672b7d14237da697",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "refusedFeedSha256": "7e5eaf11b77c4550b6d7d66f5555a254aa8e4eea7c3fca95d7248828f96b92a6"
 }

@@ -11,14 +11,14 @@
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": null,
   "region": "Wisconsin",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Milwaukee, Wisconsin",
     "West Allis, Wisconsin"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270306-e60c49b30823e390",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -38,7 +38,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 302,
+      "featureCount": 297,
       "feedExpiry": "20270306",
       "routeCount": 49,
       "problemShapes": 0,
@@ -46,9 +46,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastServiceWeek": "ed877b7fd20710ac",
+  "lastServiceWeek": "907d109a26cb8b6e",
   "lastFeedStart": "20260823",
   "feedObtainedAt": "20261123",
   "lastFeedContentKey": "0382d9e11ba95460",

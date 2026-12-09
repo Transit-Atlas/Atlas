@@ -15,9 +15,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-178/latest.zip",
   "region": "Colorado",
-  "lastFeedExpiry": "20270102",
-  "lastFeedVersion": "Sep26-37381-22-23-20261113-122950",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20270327",
+  "lastFeedVersion": "Sep26-37419-23-24-20261203-104401",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Denver, Colorado",
     "Aurora, Colorado",
@@ -30,10 +30,10 @@
     "Broomfield, Colorado",
     "Westminster, Colorado"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270327",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -43,17 +43,17 @@
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
-      "shapeAnomalies": 2,
+      "shapeAnomalies": 4,
       "routeHeadwayMismatches": 1,
       "featureCount": 723,
-      "feedExpiry": "20270102",
+      "feedExpiry": "20270327",
       "routeCount": 130,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -100,12 +100,12 @@
       "reason": "RTD light rail lines are published as route_type 0 (tram); A, B, G and N are commuter rail and stay as published"
     }
   ],
-  "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "caac2ffd0fffba56",
-  "feedObtainedAt": "20261116",
+  "lastPeekedExpiry": "20270327",
+  "lastServiceWeek": "6f1002e6e0df4d3a",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260927",
-  "lastRawArchiveKey": "20270102-a80cf0a40b2d2828",
-  "lastFeedContentKey": "eb0384bec3656078",
-  "lastTimetableKey": "7078398b09ba2901",
-  "timetableChangedAt": "20261116"
+  "lastRawArchiveKey": "20270327-bad63717cd934350",
+  "lastFeedContentKey": "f5b14786f1cb91d6",
+  "lastTimetableKey": "9153ada9cf218d57",
+  "timetableChangedAt": "20261208"
 }

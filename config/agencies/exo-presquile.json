@@ -17,18 +17,18 @@
     -73.87
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citpi/google_transit.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270613",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-743/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Pierrefonds, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270613",
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -46,27 +46,27 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 49,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270613",
       "routeCount": 19,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "32ef21ecce7c4772",
-  "feedObtainedAt": "20260803",
-  "lastFeedStart": "20261110",
-  "lastRawArchiveKey": "20270103-bcf9c4958f85e717",
-  "lastFeedContentKey": "f6603fe06d5164f8",
+  "lastPeekedExpiry": "20270613",
+  "lastServiceWeek": "fc6eb734a36a91be",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20270613-0dc40e31cc044141",
+  "lastFeedContentKey": "65e83eeed40dc7d7",
   "dataLicense": {
     "url": "https://exo.quebec/fr/a-propos/donnees-ouvertes",
     "attribution": "required",
     "name": "CC BY",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "8342217ce9631a73",
-  "timetableChangedAt": "20260803"
+  "lastTimetableKey": "48d3ac3626524979",
+  "timetableChangedAt": "20261208"
 }

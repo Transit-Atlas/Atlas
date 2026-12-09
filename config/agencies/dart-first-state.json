@@ -17,11 +17,11 @@
   "region": "Delaware",
   "lastFeedExpiry": "20270515",
   "lastFeedVersion": "November 2026_20261029",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Wilmington, Delaware"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270515",
@@ -46,17 +46,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "c6930ba13866c977",
-  "feedObtainedAt": "20261116",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261115",
-  "lastRawArchiveKey": "20270515-cd7a75ca0ee5b9db",
-  "lastFeedContentKey": "ef153dd52b5bfe60",
+  "lastRawArchiveKey": "20270515-3bbfd9f47a81e69e",
+  "lastFeedContentKey": "7e93d1da0cd1b487",
   "lastTimetableKey": "c8fdb99c8dc4cebf",
   "timetableChangedAt": "20261116"
 }

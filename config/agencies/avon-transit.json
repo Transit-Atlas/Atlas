@@ -10,7 +10,7 @@
   "feedUrl": "https://www.avon.org/DocumentCenter/View/25051/TownOfAvon_gtfs",
   "lastFeedExpiry": "20270411",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Avon, Colorado",
     "Beaver Creek, Colorado"
@@ -35,9 +35,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270412",
@@ -48,7 +48,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.avon.org/DocumentCenter/View/25051/TownOfAvon_gtfs",
   "lastPeekedExpiry": "20270412",
-  "lastServiceWeek": "90fc3f28c1fd5361",
+  "lastServiceWeek": "e783144f476a0ed5",
   "feedObtainedAt": "20260513",
   "lastFeedStart": "20261126",
   "lastTimetableKey": "0fc4e4e86c8642b2",

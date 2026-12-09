@@ -17,15 +17,15 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=10",
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "202611300/20261129 21:00:00/20261130 04:00:00",
+  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2528/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Saanich, British Columbia",
     "Nanaimo, British Columbia",
     "Victoria, British Columbia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -46,7 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -57,10 +57,10 @@
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=10",
   "lastPeekedExpiry": "20261231",
   "lastServiceWeek": "009bff1b6c50dba2",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20261231-21472ef9c09d1062",
-  "lastFeedContentKey": "e941a5c055367d89",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20261231-ce398dc23d6da705",
+  "lastFeedContentKey": "8247c6e62e339136",
   "lastTimetableKey": "4779f9fceb82fd45",
   "timetableChangedAt": "20261123"
 }

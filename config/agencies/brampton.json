@@ -1,7 +1,6 @@
 {
   "slug": "brampton",
   "officialName": "Brampton Transit",
-  "issueUrl": "https://github.com/Civic-Minds/Atlas-Internal/issues/1385",
   "websiteUrl": "http://www.bramptontransit.com",
   "dataLicense": {
     "url": "https://creativecommons.org/licenses/by/4.0",
@@ -20,7 +19,13 @@
     43.9,
     -79.52
   ],
-  "branchLinesUnderNoNumberTrunk": ["1", "5", "31", "50", "511"],
+  "branchLinesUnderNoNumberTrunk": [
+    "1",
+    "5",
+    "31",
+    "50",
+    "511"
+  ],
   "exceptionNotes": {
     "shows": {
       "reason": "Its Live map is held back from the public site (set on its Live map place).",
@@ -58,10 +63,10 @@
     }
   ],
   "feedUrl": "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data",
-  "lastFeedExpiry": "20261220",
-  "lastFeedVersion": "20261102",
+  "lastFeedExpiry": "20270228",
+  "lastFeedVersion": "20270104",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1994/latest.zip",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Brampton, Ontario",
     "Etobicoke, Ontario",
@@ -69,10 +74,10 @@
     "Mississauga, Ontario",
     "Caledon, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270228",
   "feedQuality": {
     "status": "review",
     "score": 87,
@@ -85,31 +90,33 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 338,
-      "feedExpiry": "20261220",
-      "routeCount": 70,
+      "featureCount": 339,
+      "feedExpiry": "20270228",
+      "routeCount": 71,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Toronto",
   "timezoneOverride": "America/Toronto",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data",
-  "lastPeekedExpiry": "20261220",
+  "lastPeekedExpiry": "20270228",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d1d0c63c592b9ce5",
-  "feedObtainedAt": "20261015",
-  "lastFeedStart": "20260907",
-  "lastTimetableKey": "c96335e1039eca99",
-  "timetableChangedAt": "20261015",
+  "lastServiceWeek": "32d3dbe193c78e34",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261102",
+  "lastTimetableKey": "c8c712fe2366687f",
+  "timetableChangedAt": "20261208",
   "shows": {
     "liveMap": "nowhere"
-  }
+  },
+  "lastRawArchiveKey": "20270228-cd6277898aea44de",
+  "lastFeedContentKey": "fc7a272f053978d1"
 }

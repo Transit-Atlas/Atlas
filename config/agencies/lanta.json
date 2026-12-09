@@ -11,13 +11,13 @@
   "region": "Pennsylvania",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30010/latest.zip",
   "lastFeedExpiry": "20270124",
-  "lastFeedVersion": "20261014",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "20261201",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Allentown, Pennsylvania",
     "Bethlehem, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270124",
@@ -40,7 +40,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -51,8 +51,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "316ed945400c1431",
-  "feedObtainedAt": "20261014",
-  "lastFeedStart": "20261016",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
   "lastTimetableKey": "e57b59ec5d865ac5",
-  "timetableChangedAt": "20261014"
+  "timetableChangedAt": "20261014",
+  "lastRawArchiveKey": "20270124-d5adca342db34402",
+  "lastFeedContentKey": "8a9b596b9769a7bb"
 }

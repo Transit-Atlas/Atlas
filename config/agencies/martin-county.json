@@ -16,18 +16,18 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-4506/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4506/latest.zip",
-  "lastFeedExpiry": "20261231",
+  "lastFeedExpiry": "20270930",
   "lastFeedVersion": "2026-08-15 Loop adjustment",
-  "lastRefreshedAt": "2026-11-09",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Port Saint Lucie, Florida",
     "Jupiter, Florida",
     "Palm Beach Gardens, Florida"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270930",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -38,24 +38,25 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 10,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20270930",
       "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-4506/latest.zip",
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20270930",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "bd3a58d8ec667776",
-  "feedObtainedAt": "20260814",
-  "lastFeedStart": "20260815"
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20260815",
+  "lastRawArchiveKey": "20270930-21f477dd34c094b0"
 }

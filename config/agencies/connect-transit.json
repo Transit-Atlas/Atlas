@@ -8,9 +8,9 @@
     -88.99
   ],
   "feedUrl": "https://rideconnecttransit.com/gtfs",
-  "lastFeedExpiry": "20281204",
+  "lastFeedExpiry": "20281208",
   "lastFeedVersion": "Christmas Eve,ISU Spring Semester,Regular Service,Winter-Spring 2026/2027 Interim No ISU,Winter-Spring 2026/2027 No ISU",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Illinois",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2267/latest.zip",
   "bbox": [
@@ -23,7 +23,7 @@
     "Bloomington, Illinois",
     "Normal, Illinois"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -37,14 +37,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 96,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281208",
       "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -55,10 +55,10 @@
   "lastFeedSourceUrl": "https://rideconnecttransit.com/gtfs",
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "939d1f69c1e73399",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "unknown-ceb1f865d19197dc",
-  "lastFeedContentKey": "ed4ab2f79e7706b6",
+  "lastRawArchiveKey": "unknown-664544eaa43a0e3d",
+  "lastFeedContentKey": "310e9862a26b6fae",
   "lastTimetableKey": "7a796ee5ca9b560f",
   "timetableChangedAt": "20261130",
   "noFeedEnd": true

@@ -16,8 +16,8 @@
   "feedApiKeyEnvVar": "MUNI_511_API_KEY",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-64/latest.zip",
   "lastFeedExpiry": "20270129",
-  "lastFeedVersion": "20261125",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "20261203",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://wheelsbus.com/",
   "cities": [
     "Livermore, California",
@@ -41,8 +41,8 @@
       "toLon": "-121.738155"
     }
   ],
-  "lastRawArchiveKey": "20270129-b82369f2d7eb7dc6",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20270129-8d8fd3c9635b8271",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270129",
@@ -69,13 +69,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastPeekedExpiry": "20270129",
-  "lastServiceWeek": "e6b84d691a299099",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "7a8e7d810d5311b5",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260921",
-  "lastFeedContentKey": "548ecb3fa76e4aaa",
-  "lastTimetableKey": "560f26b1f9c9983f",
-  "timetableChangedAt": "20261130"
+  "lastFeedContentKey": "75e7ac93ddc38517",
+  "lastTimetableKey": "d200b761f2c2131b",
+  "timetableChangedAt": "20261208"
 }

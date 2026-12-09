@@ -24,8 +24,8 @@
   "feedUrl": "https://gtfs.sanfranciscobayferry.com/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3143/latest.zip",
   "lastFeedExpiry": "20270228",
-  "lastFeedVersion": "2026-11-24",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "2026-12-07",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Chinatown, California",
     "Oakland, California",
@@ -34,7 +34,7 @@
     "South San Francisco, California",
     "Richmond, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -57,7 +57,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -67,11 +67,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5db7c7a4523795e9",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "ce661c549df6b63d",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261102",
-  "lastRawArchiveKey": "20270228-841631cf89c48041",
-  "lastFeedContentKey": "58f3e2d6f2001db6",
-  "lastTimetableKey": "ce7b0ed2c4d11ec6",
-  "timetableChangedAt": "20261130"
+  "lastRawArchiveKey": "20270228-25e437d3f3c287b3",
+  "lastFeedContentKey": "fa6eed38979140ae",
+  "lastTimetableKey": "00889195f977ac24",
+  "timetableChangedAt": "20261208"
 }

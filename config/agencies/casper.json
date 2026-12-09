@@ -9,7 +9,7 @@
   "feedUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Casper, Wyoming",
     "Evansville, Wyoming",
@@ -33,9 +33,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -47,10 +47,10 @@
   "lastFeedSourceUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "093e4234723bf495",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20261230-5c8d054a3414497f",
-  "lastFeedContentKey": "6a4f9f3e044af8f2",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270107-9c38194c02a77380",
+  "lastFeedContentKey": "aebe03f8a9927d71",
   "lastTimetableKey": "06a774148e01f9d5",
   "timetableChangedAt": "20261123"
 }

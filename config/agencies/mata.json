@@ -7,10 +7,10 @@
     -89.9687
   ],
   "feedUrl": "https://gtfs.mata.cadavl.com/MATA/GTFS/GTFS_MATA.zip",
-  "lastFeedExpiry": "20261231",
+  "lastFeedExpiry": "20270101",
   "lastFeedVersion": null,
   "region": "Tennessee",
-  "lastRefreshedAt": "2026-12-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Memphis, Tennessee",
     "New South Memphis, Tennessee",
@@ -19,11 +19,11 @@
     "Cordova, Tennessee"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20261231-d79b7c0da7cec220",
-  "lastFeedCheckAt": "20261202",
+  "lastRawArchiveKey": "20270101-59fe364747432618",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270101",
   "feedQuality": {
     "status": "review",
     "score": 96,
@@ -36,14 +36,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 144,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20270101",
       "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,11 +51,11 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.mata.cadavl.com/MATA/GTFS/GTFS_MATA.zip",
-  "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "fba5aa758fc6f79f",
-  "feedObtainedAt": "20261202",
-  "lastFeedStart": "20261202",
-  "lastFeedContentKey": "c160cdd493c4d742",
-  "lastTimetableKey": "69b515287777a2b0",
-  "timetableChangedAt": "20261202"
+  "lastPeekedExpiry": "20270101",
+  "lastServiceWeek": "9edadace45845f56",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261208",
+  "lastFeedContentKey": "409368fdbdbbfb5e",
+  "lastTimetableKey": "f4be8b4a382ca5e2",
+  "timetableChangedAt": "20261208"
 }

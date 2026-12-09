@@ -31,7 +31,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-57/latest.zip",
   "lastFeedExpiry": "20270110",
   "lastFeedVersion": "2026-10-09_14:57",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "San Jose, California",
     "Santa Clara, California",
@@ -42,7 +42,7 @@
     "Gilroy, California",
     "Palo Alto, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -56,15 +56,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 305,
+      "featureCount": 311,
       "feedExpiry": "20270110",
-      "routeCount": 67,
+      "routeCount": 70,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vta.org/gtfs_vta.zip",
@@ -93,7 +93,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5c07d34969153187",
+  "lastServiceWeek": "1383995047aa3edf",
   "feedObtainedAt": "20261027",
   "lastFeedStart": "20261026",
   "lastRawArchiveKey": "20270110-815b448ad640c55f",

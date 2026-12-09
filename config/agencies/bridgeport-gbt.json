@@ -7,9 +7,9 @@
     -73.19
   ],
   "feedUrl": "http://data.trilliumtransit.com/gtfs/gbt-ct-us/gbt-ct-us.zip",
-  "lastFeedExpiry": "20261227",
-  "lastFeedVersion": "UTC: 23-Sep-2026 14:56",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270627",
+  "lastFeedVersion": "UTC: 04-Dec-2026 17:46",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Connecticut",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-530/latest.zip",
   "bbox": [
@@ -27,10 +27,10 @@
     "Milford, Connecticut",
     "East Norwalk, Connecticut"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261227",
+  "expiredFeedCheckExpiry": "20270627",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "healthy",
@@ -42,14 +42,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 97,
-      "feedExpiry": "20261227",
+      "feedExpiry": "20270627",
       "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,10 +57,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/gbt-ct-us/gbt-ct-us.zip",
-  "lastPeekedExpiry": "20261227",
-  "lastServiceWeek": "87ffc63675bc29ea",
-  "feedObtainedAt": "20260923",
-  "lastFeedStart": "20260923",
-  "lastTimetableKey": "bc7d300192b6f3d6",
-  "timetableChangedAt": "20260923"
+  "lastPeekedExpiry": "20270627",
+  "lastServiceWeek": "752d0d7d36c27d35",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261204",
+  "lastTimetableKey": "c7adfc628a69cb65",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270627-6471c2485c16217b",
+  "lastFeedContentKey": "18fae85e099453cd"
 }

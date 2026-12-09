@@ -9,11 +9,11 @@
     -87.8
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2347/latest.zip",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "20261101",
+  "lastFeedExpiry": "20270320",
+  "lastFeedVersion": "20261206",
   "region": "Illinois",
   "mergeIdenticalShapeIds": true,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Waukegan, Illinois",
     "Des Plaines, Illinois",
@@ -26,10 +26,10 @@
     "Tinley Park, Illinois",
     "Wheaton, Illinois"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270320",
   "timezone": "America/Chicago",
   "feedQuality": {
     "status": "review",
@@ -43,14 +43,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 5,
       "featureCount": 683,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270320",
       "routeCount": 134,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,12 +58,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2347/latest.zip",
-  "lastPeekedExpiry": "20261219",
-  "lastFeedStart": "20261101",
-  "lastServiceWeek": "461a5113e201db3a",
-  "feedObtainedAt": "20261106",
-  "lastTimetableKey": "8c3d3c5f0af3d445",
-  "timetableChangedAt": "20261106",
-  "lastRawArchiveKey": "20261219-185e5406e202462c",
-  "lastFeedContentKey": "ae7b12d7d8050b1a"
+  "lastPeekedExpiry": "20270320",
+  "lastFeedStart": "20261206",
+  "lastServiceWeek": "a6efee3440554981",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "de26a0f0bf91f635",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270320-c55f8f1e66e30cea",
+  "lastFeedContentKey": "308111fd61fbac1d"
 }

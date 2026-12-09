@@ -42,10 +42,10 @@
     "Centreville, Virginia",
     "Reston, Virginia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270327",
+  "expiredFeedCheckExpiry": "20270630",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -65,7 +65,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -99,5 +100,6 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "heldFeedStart": "20261209"
 }

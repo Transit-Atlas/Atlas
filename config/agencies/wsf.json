@@ -14,13 +14,13 @@
     -122.3
   ],
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
-  "lastFeedExpiry": "20261227",
-  "lastFeedVersion": "PST: 10-Nov-2026 12:11",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedExpiry": "20270117",
+  "lastFeedVersion": "PST: 03-Dec-2026 11:02",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261227",
+  "expiredFeedCheckExpiry": "20270117",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
@@ -36,14 +36,14 @@
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 2,
       "featureCount": 114,
-      "feedExpiry": "20261227",
+      "feedExpiry": "20270117",
       "routeCount": 38,
       "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,12 +51,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
-  "lastPeekedExpiry": "20261227",
-  "lastServiceWeek": "8cbf59fbb865fcba",
-  "feedObtainedAt": "20261114",
-  "lastFeedStart": "20261104",
-  "lastRawArchiveKey": "20261227-a83f94a0ea9c3cb4",
-  "lastFeedContentKey": "09617202c4ef2c74",
-  "lastTimetableKey": "1cbfd5d894fe2e1f",
-  "timetableChangedAt": "20261114"
+  "lastPeekedExpiry": "20270117",
+  "lastServiceWeek": "5b121fb0fa59447b",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261125",
+  "lastRawArchiveKey": "20270117-9f5ea80416c9922f",
+  "lastFeedContentKey": "2a89c435c9706f8b",
+  "lastTimetableKey": "07e6affcb9be962d",
+  "timetableChangedAt": "20261208"
 }

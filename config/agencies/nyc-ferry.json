@@ -23,8 +23,8 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261129",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "20261203",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "South Ozone Park, New York",
     "Sheepshead Bay, New York",
@@ -37,7 +37,7 @@
     "Parkchester, New York",
     "Park Slope, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -58,7 +58,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -68,13 +68,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-515/latest.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "724be18f5e8ba726",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "c06c624981096167",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261127",
-  "lastRawArchiveKey": "20271231-52a4666ff6428803",
-  "lastFeedContentKey": "ce5c6c4a376623ad",
-  "lastTimetableKey": "942563ed88ec582e",
-  "timetableChangedAt": "20261130",
+  "lastRawArchiveKey": "20271231-b0cd76e59bfe1ddc",
+  "lastFeedContentKey": "98ecd72cd1c2afe9",
+  "lastTimetableKey": "f57904b277c9e49a",
+  "timetableChangedAt": "20261208",
   "shows": {
     "default": "public",
     "mcp": "nowhere"

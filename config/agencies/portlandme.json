@@ -20,16 +20,16 @@
   ],
   "feedUrl": "https://gtfs.gptd.cadavl.com/GPTD/GTFS/GTFS_GPTD.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2642/latest.zip",
-  "lastFeedExpiry": "20261230",
+  "lastFeedExpiry": "20270107",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Portland, Maine"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261230",
+  "expiredFeedCheckExpiry": "20270107",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,14 +40,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 108,
-      "feedExpiry": "20261230",
+      "feedExpiry": "20270107",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -56,12 +56,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.gptd.cadavl.com/GPTD/GTFS/GTFS_GPTD.zip",
-  "lastPeekedExpiry": "20261230",
+  "lastPeekedExpiry": "20270107",
   "lastServiceWeek": "e3366be060aff127",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261130",
-  "lastRawArchiveKey": "20261230-7dd4b71361990e00",
-  "lastFeedContentKey": "8ff572e89c1dc7c4",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261208",
+  "lastRawArchiveKey": "20270107-ff30d94430248e56",
+  "lastFeedContentKey": "fa5c7291f83f3cee",
   "lastTimetableKey": "bc978b83f252959d",
   "timetableChangedAt": "20261130"
 }

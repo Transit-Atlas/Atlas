@@ -17,14 +17,14 @@
   "feedUrl": "http://ycta.connexionz.net/rtt/public/resource/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-250/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20260823",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "20261207",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Salem, Oregon",
     "Tigard, Oregon",
     "Hillsboro, Oregon"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -45,7 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -56,8 +56,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "dcbfcaff94d8819b",
-  "feedObtainedAt": "20260823",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260822",
   "lastTimetableKey": "59f593cc82e7fac0",
-  "timetableChangedAt": "20260823"
+  "timetableChangedAt": "20260823",
+  "lastRawArchiveKey": "20271231-1448bc0ac88527c0",
+  "lastFeedContentKey": "1987931e78144220"
 }

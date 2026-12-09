@@ -15,7 +15,7 @@
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": null,
   "region": "Tennessee",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Nashville, Tennessee",
     "Hendersonville, Tennessee",
@@ -23,7 +23,7 @@
     "Franklin, Tennessee",
     "Clarksville, Tennessee"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -48,13 +48,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b60f5cc7de8044b7",
+  "lastServiceWeek": "d7207b800b73fe44",
   "feedObtainedAt": "20260930",
   "lastFeedStart": "20261004",
   "lastRawArchiveKey": "20270102-7e6c57f7f20b6608",

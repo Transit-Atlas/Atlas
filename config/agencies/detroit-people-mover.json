@@ -10,11 +10,11 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2281/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Detroit, Michigan"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -47,17 +47,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "dc6cdafa39e3874b",
-  "feedObtainedAt": "20261001",
-  "lastFeedStart": "20241031",
-  "lastRawArchiveKey": "20271231-4ce9ce9e60810a95",
-  "lastFeedContentKey": "c6eeeeacc29d803a",
-  "lastTimetableKey": "541fbd7ab4046380",
-  "timetableChangedAt": "20261001"
+  "lastServiceWeek": "368593d767e90b4b",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20241125",
+  "lastRawArchiveKey": "20271231-b8669fcba7b93159",
+  "lastFeedContentKey": "df3875ff7403073e",
+  "lastTimetableKey": "f1652afd64004a3f",
+  "timetableChangedAt": "20261208"
 }

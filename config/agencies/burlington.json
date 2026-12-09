@@ -27,10 +27,10 @@
     "Burlington, Ontario",
     "Hamilton, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270109",
+  "expiredFeedCheckExpiry": "20270306",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -48,7 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -64,5 +65,6 @@
   "lastRawArchiveKey": "20270109-19580d83833429c1",
   "lastFeedContentKey": "65f12195faaea43a",
   "lastTimetableKey": "862be1c5a4c9ee34",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "heldFeedStart": "20270110"
 }

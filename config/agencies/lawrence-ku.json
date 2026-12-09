@@ -9,7 +9,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2063/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Kansas",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2063/latest.zip",
   "bbox": [
@@ -21,7 +21,7 @@
   "cities": [
     "Lawrence, Kansas"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,17 +48,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "c012908dcd017a93",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "20261229-7fe0a44af39869e2",
-  "lastFeedContentKey": "20ef62743f8e1b7f",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270106-62a598e530a9ebee",
+  "lastFeedContentKey": "61ac1e01028dbd55",
   "lastTimetableKey": "e8b72f07cf5a2b5d",
   "timetableChangedAt": "20261123"
 }

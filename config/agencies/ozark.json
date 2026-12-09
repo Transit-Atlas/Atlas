@@ -18,7 +18,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,7 +42,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20261230-5dc2cbe5f5746d18",
   "lastFeedContentKey": "4392d78e70fed211",
@@ -58,5 +59,6 @@
   "lastServiceWeek": "654e382af3a1ac4b",
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "cdb237c3dfd84a02",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "refusedFeedSha256": "bdba1bca0e4f92e26a00ab675db39ec3e26ed3d4c82d6684fdb1b0779eea48fb"
 }

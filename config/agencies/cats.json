@@ -12,12 +12,12 @@
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": null,
   "region": "North Carolina",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Charlotte, North Carolina",
     "Huntersville, North Carolina"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -31,7 +31,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 306,
+      "featureCount": 312,
       "feedExpiry": "20270131",
       "routeCount": 64,
       "problemShapes": 0,
@@ -39,7 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,11 +56,11 @@
     }
   ],
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "fb15460d382407ef",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261125",
-  "lastRawArchiveKey": "20270131-5bdb3a5820c81915",
-  "lastFeedContentKey": "53283141b33199db",
-  "lastTimetableKey": "2401837a50d8c741",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "32fa51684e881ca2",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270131-62780865db5df3e3",
+  "lastFeedContentKey": "b3eab5d2f00b43f8",
+  "lastTimetableKey": "15dec47985693124",
+  "timetableChangedAt": "20261208"
 }

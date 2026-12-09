@@ -441,12 +441,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastFeedExpiry": "20270131",
-  "lastFeedVersion": "20261102",
-  "lastRefreshedAt": "2026-11-09",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedVersion": "20261208",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -458,15 +458,17 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://godurham.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "dee53ee0ce5048af",
-  "feedObtainedAt": "20261109",
-  "lastFeedStart": "20261102",
+  "lastServiceWeek": "872e5a17d51297a6",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261208",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "411aa28014a89e6b",
-  "timetableChangedAt": "20261109"
+  "lastTimetableKey": "5d8f654cfa2cdc1d",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270131-c6ba121a6913a422",
+  "lastFeedContentKey": "915dbc999cc03687"
 }

@@ -18,14 +18,16 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-94/latest.zip",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 0,
-  "expiredFeedCheckSince": null,
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 1,
+  "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20261201",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -40,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-29",
-    "scoredAt": "2026-11-30"
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20261201-a3147cc01d9a3079",
   "lastFeedContentKey": "3c5035ef39f2e689",
@@ -49,10 +51,10 @@
   "lastFeedStart": "20260930",
   "lastFeedVersion": "UTC: 30-Sep-2026 15:59",
   "lastRefreshedAt": "2026-11-29",
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "all available feeds expired (latest 20261201)",
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 1,
   "lastServiceWeek": "e918dea807d54211",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "86a6f17f5e103bc7",

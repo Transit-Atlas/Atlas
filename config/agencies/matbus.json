@@ -16,13 +16,13 @@
   "feedUrl": "https://ridematbus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-80003/latest.zip",
   "region": "North Dakota",
-  "lastFeedExpiry": "20281204",
+  "lastFeedExpiry": "20281208",
   "lastFeedVersion": "11/30/26 Schedule",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Fargo, North Dakota"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -36,14 +36,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 55,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281208",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -54,10 +54,10 @@
   "lastFeedSourceUrl": "https://ridematbus.com/gtfs",
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "84a9cfdf717986b6",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "unknown-d717fd10f2da23f2",
-  "lastFeedContentKey": "021bc13117dccfc0",
+  "lastRawArchiveKey": "unknown-b69905bea3782374",
+  "lastFeedContentKey": "04c0313935da8d7d",
   "noFeedEnd": true,
   "lastTimetableKey": "7cca8dec26ca82ad",
   "timetableChangedAt": "20261130"

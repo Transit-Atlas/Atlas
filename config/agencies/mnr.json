@@ -25,7 +25,7 @@
   "preprocess": "mnr-bus-pairs",
   "lastFeedExpiry": "20270522",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Greenburgh, New York",
     "Danbury, Connecticut",
@@ -38,7 +38,7 @@
     "East Norwalk, Connecticut",
     "Kings Bridge, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270522",
@@ -65,16 +65,16 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270522",
-  "lastServiceWeek": "04e87c7e0ec02ae9",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261119",
+  "lastServiceWeek": "8867da2894cb60f4",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
   "branchReadCorrections": [
     {
       "routeShortName": "id:2",
@@ -93,8 +93,8 @@
       "reason": "Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read and the route showed the trunk's 61."
     }
   ],
-  "lastRawArchiveKey": "20270522-876cc3f32c3ae0a4",
-  "lastFeedContentKey": "18e142413c4c19ed",
-  "lastTimetableKey": "846c017f25fa08e0",
-  "timetableChangedAt": "20261130"
+  "lastRawArchiveKey": "20270522-49a5bf16b807c185",
+  "lastFeedContentKey": "9ec6c852d9c223b6",
+  "lastTimetableKey": "09ef59a782d5b0a3",
+  "timetableChangedAt": "20261208"
 }

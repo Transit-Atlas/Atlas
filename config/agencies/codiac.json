@@ -15,8 +15,8 @@
   ],
   "feedUrl": "https://www7.moncton.ca/opendata/google_transit.zip",
   "lastFeedExpiry": "20270220",
-  "lastFeedVersion": "2026 Nov 29  to Feb 20 2027",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "2026 Nov 29  to Feb 20 2027 - Corrections",
+  "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://www.codiactranspo.ca/",
   "dataLicense": {
     "url": "https://catalogue-moncton.opendata.arcgis.com/datasets/transit-files-gtfs",
@@ -27,7 +27,7 @@
     "Moncton, New Brunswick"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1111/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -48,7 +48,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "headsignFromLastStop": true,
   "timezone": "America/Halifax",
@@ -59,8 +59,8 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270220",
-  "lastServiceWeek": "458f690420d40c8b",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261111",
-  "lastRawArchiveKey": "20270220-e59cd52b9fd51e1d"
+  "lastServiceWeek": "a218089f009567d4",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261129",
+  "lastRawArchiveKey": "20270220-ac31f1fb4544d51a"
 }

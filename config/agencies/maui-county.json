@@ -19,9 +19,9 @@
     "Maui County, Hawaii"
   ],
   "timezone": "Pacific/Honolulu",
-  "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "FixedRoute_NewCommuterRouteNames",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedExpiry": "20281208",
+  "lastFeedVersion": "MauiBus_KahanaBridgeDetour_2",
+  "lastRefreshedAt": "2026-12-08",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -31,17 +31,17 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 54,
-      "feedExpiry": "20281204",
-      "routeCount": 12,
+      "featureCount": 60,
+      "feedExpiry": "20281208",
+      "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -52,12 +52,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mauibus.org/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "db3544c89b699e4a",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20260921",
-  "lastRawArchiveKey": "unknown-1b51e690700972f5",
-  "lastFeedContentKey": "950d037930656547",
+  "lastServiceWeek": "b2c10179f78fc1de",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "unknown-9a7320c9a7b27ca3",
+  "lastFeedContentKey": "ddcc733985bec532",
   "noFeedEnd": true,
-  "lastTimetableKey": "987b047234d4ed86",
-  "timetableChangedAt": "20261123"
+  "lastTimetableKey": "9fa45776262249ef",
+  "timetableChangedAt": "20261208"
 }

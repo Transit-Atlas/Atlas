@@ -7,9 +7,9 @@
     -86.53
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2066/latest.zip",
-  "lastFeedExpiry": "20271111",
-  "lastFeedVersion": "112",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20271204",
+  "lastFeedVersion": "114",
+  "lastRefreshedAt": "2026-12-08",
   "region": "Indiana",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2066/latest.zip",
   "bbox": [
@@ -21,10 +21,10 @@
   "cities": [
     "Bloomington, Indiana"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271111",
+  "expiredFeedCheckExpiry": "20271204",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -35,14 +35,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 70,
-      "feedExpiry": "20271111",
+      "feedExpiry": "20271204",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -51,12 +51,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2066/latest.zip",
-  "lastPeekedExpiry": "20271111",
-  "lastServiceWeek": "3cc884380a4a1d8b",
-  "feedObtainedAt": "20261116",
+  "lastPeekedExpiry": "20271204",
+  "lastServiceWeek": "3f752c4b15a2baf1",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260823",
-  "lastRawArchiveKey": "20271111-a65c397fb147b37d",
-  "lastFeedContentKey": "9dc2f26f6475feb8",
-  "lastTimetableKey": "17d282764a2c6caa",
-  "timetableChangedAt": "20261116"
+  "lastRawArchiveKey": "20271204-95930302dbdd7f63",
+  "lastFeedContentKey": "580e9c51b042889b",
+  "lastTimetableKey": "26aa8ce8d4c1fe5e",
+  "timetableChangedAt": "20261208"
 }

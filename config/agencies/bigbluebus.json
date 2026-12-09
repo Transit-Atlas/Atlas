@@ -8,10 +8,10 @@
     -118.49
   ],
   "feedUrl": "http://gtfs.bigbluebus.com/current.zip",
-  "lastFeedExpiry": "20261212",
-  "lastFeedVersion": "2026-08(AUG)_20260728",
+  "lastFeedExpiry": "20270403",
+  "lastFeedVersion": "2026-11-30T21:00:51Z",
   "region": "California",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Santa Monica, California",
     "Mid-City, California",
@@ -20,10 +20,10 @@
     "Koreatown, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-37/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -34,25 +34,25 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 80,
-      "feedExpiry": "20261212",
+      "feedExpiry": "20270403",
       "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://gtfs.bigbluebus.com/current.zip",
-  "lastPeekedExpiry": "20261212",
+  "lastPeekedExpiry": "20270403",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "e191d1f9a24a685c",
-  "feedObtainedAt": "20260728",
+  "lastServiceWeek": "8ddd461171ccba58",
+  "feedObtainedAt": "20261208",
   "lastFeedStart": "20260809",
   "dataLicense": {
     "url": "http://gtfs.bigbluebus.com/terms-and-conditions",
@@ -60,6 +60,8 @@
     "name": "ODC-By 1.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "180b49a33355496b",
-  "timetableChangedAt": "20260728"
+  "lastTimetableKey": "4e77f28bc59edb3f",
+  "timetableChangedAt": "20261208",
+  "lastRawArchiveKey": "20270403-24b8ef71aa715f7f",
+  "lastFeedContentKey": "c31f05db71d3619e"
 }

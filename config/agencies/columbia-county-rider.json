@@ -24,7 +24,7 @@
   "shows": "mac",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -46,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-23",
-    "scoredAt": "2026-11-30"
+    "scoredAt": "2026-12-08"
   },
   "lastRawArchiveKey": "20270501-9bb2be59ec0e4c95",
   "lastFeedContentKey": "41736f5c33ea4334",

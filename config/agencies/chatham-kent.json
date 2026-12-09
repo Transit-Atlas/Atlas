@@ -12,28 +12,30 @@
     "Chatham-Kent, Ontario"
   ],
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 87,
+    "reasons": [
+      "1 route shape needed adjustment before display."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 0,
+      "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
       "featureCount": 20,
       "feedExpiry": "20271231",
       "routeCount": 8,
-      "problemShapes": 0,
-      "problemShapeRoutes": 0,
+      "problemShapes": 1,
+      "problemShapeRoutes": 1,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "299",
-  "lastRefreshedAt": "2026-11-23",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedVersion": "300",
+  "lastRefreshedAt": "2026-12-08",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -46,10 +48,10 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-5552/latest.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "132840bd0106c4bc",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261119",
-  "lastRawArchiveKey": "20270217-098779af2bd0ca53",
-  "lastFeedContentKey": "b9e960302e165172",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20270301-518a09a8132050b3",
+  "lastFeedContentKey": "7bdfb34789a99874",
   "lastTimetableKey": "18a47dc6644b21a5",
   "timetableChangedAt": "20261123"
 }

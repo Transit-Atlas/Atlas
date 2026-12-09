@@ -15,10 +15,10 @@
   ],
   "feedUrl": "http://www.dart.org/transitdata/latest/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-152/latest.zip",
-  "lastFeedExpiry": "20261206",
-  "lastFeedVersion": "V761-218-220-20261115",
+  "lastFeedExpiry": "20261220",
+  "lastFeedVersion": "V772-218-220-20261203",
   "region": "Texas",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dallas, Texas",
     "Richardson, Texas",
@@ -32,10 +32,10 @@
     "Frisco, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastFeedCheckAt": "20261202",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270131",
+  "expiredFeedCheckExpiry": "20261220",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -48,14 +48,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 540,
-      "feedExpiry": "20261206",
+      "feedExpiry": "20261220",
       "routeCount": 92,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -101,13 +101,12 @@
       "reason": "Heritage streetcars published as route_type 5 (cable tram)"
     }
   ],
-  "lastPeekedExpiry": "20261206",
-  "lastServiceWeek": "3bddeb03b69d46cf",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261115",
-  "lastRawArchiveKey": "20261206-8b114267ae7b2baa",
-  "lastFeedContentKey": "73e69c31f68b67b6",
-  "lastTimetableKey": "1b50ff78a8cfe523",
-  "timetableChangedAt": "20261123",
-  "heldFeedStart": "20261207"
+  "lastPeekedExpiry": "20261220",
+  "lastServiceWeek": "c6bd6d14a1f3426d",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261203",
+  "lastRawArchiveKey": "20261220-b6336be33e0acdf3",
+  "lastFeedContentKey": "7d041fd2ee2f0059",
+  "lastTimetableKey": "9bca49688cdeec1e",
+  "timetableChangedAt": "20261208"
 }

@@ -21,7 +21,7 @@
   "cities": [
     "Springfield, Missouri"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -43,7 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,5 +55,6 @@
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "e7ec17294bdb0f34",
   "feedObtainedAt": "20260929",
-  "lastFeedStart": "20261004"
+  "lastFeedStart": "20261004",
+  "heldFeedStart": "20261211"
 }

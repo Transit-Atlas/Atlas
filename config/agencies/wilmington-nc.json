@@ -9,8 +9,8 @@
   ],
   "feedUrl": "https://wave.connexionz.net/rtt/public/resource/gtfs.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261109",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "20261203",
+  "lastRefreshedAt": "2026-12-08",
   "region": "North Carolina",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3536/latest.zip",
   "bbox": [
@@ -22,7 +22,7 @@
   "cities": [
     "Wilmington, North Carolina"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -47,18 +47,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b367a982777649ec",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261012",
-  "lastRawArchiveKey": "20271231-ed5764c0c63e6ad5",
-  "lastFeedContentKey": "286e344d5f290fe2",
-  "lastTimetableKey": "10566b2967c8ac4c",
-  "timetableChangedAt": "20261116",
-  "refusedFeedSha256": "8bd808ec7b16eb50bfec3271670f94c79e69d1fed7af3fa2aec5d7c32beb478a"
+  "lastServiceWeek": "7cfe8e0ec5b3ff15",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
+  "lastRawArchiveKey": "20271231-19ec288fba9403a4",
+  "lastFeedContentKey": "c5b7288f125108f9",
+  "lastTimetableKey": "d3799cb69570352f",
+  "timetableChangedAt": "20261208"
 }

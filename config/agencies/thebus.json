@@ -11,11 +11,11 @@
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": "2026.11.13(2612_v7_BusRail_MERGED_Landlines)",
   "region": "Hawaii",
-  "lastRefreshedAt": "2026-11-29",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Honolulu, Hawaii"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -30,7 +30,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 666,
+      "featureCount": 659,
       "feedExpiry": "20270306",
       "routeCount": 118,
       "problemShapes": 0,
@@ -38,7 +38,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08"
   },
   "timezone": "Pacific/Honolulu",
   "feedRefreshStatus": "current",
@@ -48,7 +48,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2350/latest.zip",
   "lastPeekedExpiry": "20270306",
-  "lastServiceWeek": "9ef91c32881d0a52",
+  "lastServiceWeek": "783471b5dbc528a7",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261122",
   "lastTimetableKey": "3d10db77a9b72bbc",

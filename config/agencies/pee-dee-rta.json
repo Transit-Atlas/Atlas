@@ -10,5 +10,38 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40056/latest.zip",
   "shows": "mac",
   "timezone": "America/New_York",
-  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 40056). Dry run: 21 routes, schedule to 20501231."
+  "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 40056). Dry run: 21 routes, schedule to 20501231.",
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://res2.yourwebsite.life/res/605995d1530fd500214c97ba/65d93f37ca8ed2000ecad7f6",
+  "lastFeedCheckAt": "20261208",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20501231",
+  "feedQuality": {
+    "status": "review",
+    "score": 65,
+    "reasons": [
+      "4 minor schedule issues found while reading the feed.",
+      "1 route has stops whose frequency differs from the overall route schedule."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 4,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 2,
+      "featureCount": 43,
+      "feedExpiry": "20501231",
+      "routeCount": 21,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 1,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-08"
+  },
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "pipeline produced 0 route lines",
+  "feedRefreshErrorAt": "20261208",
+  "feedRefreshRetryCount": 1
 }
