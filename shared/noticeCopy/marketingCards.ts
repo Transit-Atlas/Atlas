@@ -84,13 +84,13 @@ export const AI_ASSISTANT_COPY = {
     ask: { title: 'Ask in Your Own Words', text: 'Ask the way you’d ask a colleague, such as “How often does the 504 run on Sunday mornings?” The answer gives the figures and says where they come from.' },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
     example: { title: 'An Example Answer', text: `Asked “How often does the 504 run on Sunday mornings?”, it answered that the first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.` },
-    covers: { title: 'What You Can Ask', text: 'How often each route runs at each time of day and the routes near a corner or station. Where Atlas has the data, the answers cover how a route has changed over the years and the vehicles it needs. Where Atlas records live positions, they also say where vehicles are running close together or far apart right now.' },
+    covers: { title: 'What You Can Ask', text: 'How often each route runs at each time of day and the routes near a corner or station. Where the data exists, the answers cover how a route has changed over the years and the vehicles it needs. Where live positions are recorded, they also say where vehicles are running close together or far apart right now.' },
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     hosted: { title: 'Works with Your AI Tools', text: 'Add Atlas to your existing workplace AI solutions and better understand your data in minutes.', emphasis: 'existing' },
-    privacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
+    privacy: { title: 'Your Questions', text: 'We keep the questions asked through the tool, and delete yours if you ask.' },
   } satisfies Record<string, FeatureCardCopy>,
-  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the map, except ${excluded} whose data terms don’t allow their data to be passed on to other tools.` }),
   /**
    * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
    * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.

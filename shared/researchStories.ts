@@ -108,7 +108,7 @@ export const frequentCoverageText = ({ walk, fifteen, thirty, largest, minPopula
   countryNote: 'Canada is higher at both thresholds in this analysis, but the countries use different population vintages and geographies, so the comparison is descriptive rather than a ranking.',
   baseNote: 'Each country’s percentages use the same population base at both thresholds. Canada uses 2021 Statistics Canada dissemination areas; the United States uses 2020 Census block groups.',
   updated: (date: string | null) => `Date updated: ${date ?? ''}.`,
-  nationalTableCaption: 'Population within a ten-minute walk of frequent transit by frequency threshold',
+  nationalTableCaption: 'Population within a 10-minute walk of frequent transit by frequency threshold',
   citiesTableCaption: `People within a ${walk}-minute walk of frequent service, by city`,
 });
 

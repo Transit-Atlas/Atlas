@@ -192,7 +192,7 @@ export const SETTINGS_SECTION_APPEARANCE = 'Appearance';
 
 export const SETTINGS_SECTION_MAP = 'Map';
 
-export const SETTINGS_SECTION_DATA = 'Data & performance';
+export const SETTINGS_SECTION_DATA = 'Data and performance';
 
 export const SETTINGS_SECTION_ROUTES_SHOWN = 'Routes shown';
 
@@ -230,7 +230,7 @@ export const SELECT_NONE_LABEL = 'None';
 /** The Compare button and its screen-reader name. */
 export const COMPARE_LABEL = FEATURE_NAMES.compare;
 
-export const COMPARE_ARIA_LABEL = 'Compare two maps';
+export const COMPARE_ARIA_LABEL = 'Compare 2 maps';
 
 export const ROUTES_IN_VIEW_LABEL = 'Routes in view';
 
@@ -410,9 +410,9 @@ export const LIVE_EVERY_STOP_LINK = `Every stop, in ${LIVE_FULL_REPORT_VIEW}`;
 /** The Live agency page's section intros (CIV-1795; Ryan, question 11, option a). */
 export const LIVE_AGENCY_ROUTES_INTRO = 'Every route Live covers, worst first.';
 
-export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between two stops and stays up, and the minutes it usually adds there.';
+export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between 2 stops and stays up, and the minutes it usually adds there.';
 
-export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between two stops and stay up.';
+export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between 2 stops and stay up.';
 
 /** The Live vehicle card's delay row (Ryan, CIV-1795 question 2, option a; was "Schedule"). */
 export const LIVE_STATUS_LABEL = 'Status';

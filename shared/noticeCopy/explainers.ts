@@ -38,7 +38,7 @@ export const expiredFeedPanelLead = (agencyName: string, expDateStr?: string): s
 // E1, N25 version (CIV-1051): "ends" before the listing-end date, "ended" from it on. Paragraphs 2 and 3 are N2's.
 export function listingEndedPanelLead(agencyName: string, date: string, ended: boolean): string {
   const { primary } = agencyNames(agencyName).card;
-  return `${agencyPossessiveSentenceStart(primary)} scheduled service for most routes ${ended ? 'ended' : 'ends'} ${date}, and they have not released updated data. The map shows the last full week in their schedule, for every route.`;
+  return `${agencyPossessiveSentenceStart(primary)} scheduled service for most routes ${ended ? 'ended' : 'ends'} ${date}, and they haven’t released updated data. The map shows the last full week in their schedule, for every route.`;
 }
 
 // E2 (Ryan, CIV-1814 item 5, 2026-11-17): the day Atlas added the schedule, as on agency pages, and the cards' status note.
