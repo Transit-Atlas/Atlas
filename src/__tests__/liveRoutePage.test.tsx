@@ -176,7 +176,7 @@ describe('Live route dashboard', () => {
     const text = document.body.textContent ?? '';
     expect(text).toMatch(/We left out 60 of them \(2% of trips seen\)/);
     expect(text).toMatch(/ran far from the time their trip number is scheduled for \(2% of trips\)\. We matched 3 to the trip they fit and left out 4\./);
-    expect(text).toMatch(/Close to the cut-off: 8% of trips left their first stop within 45 seconds of the late or ahead cut-off\./);
+    expect(text).toMatch(/Close to the cutoff: 8% of trips left their first stop within 45 seconds of the late or ahead cutoff\./);
     expect(text).not.toMatch(/300 of them|10% of trips seen|\(4% of trips\)|12% of trips left/);
     unmount();
     clearLiveDashboardCache();

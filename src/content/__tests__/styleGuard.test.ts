@@ -223,6 +223,8 @@ const PENDING: Record<string, string[]> = {};
 const APPROVED_TEXT: Record<string, string[]> = {
   // CIV-4905: the size words of Ryan's CIV-4405 line (OK'd word for word, 2026-12-07), one constant the Docs page reuses.
   'src/pages/AboutDocsPage.tsx': ["'at least 5 stops and 1 km'"],
+  // Live's method term, Ryan's pick word for word (CIV-1795 question 12, option a); CIV-4684 keeps its "cutoff".
+  'shared/liveWording.ts': ["'Close to the cutoff'"],
   // A round figure reads better as "about 1 km"; TriMet's own rule for its Sandy zone.
   'src/apps/live/components/sections/MethodSection.tsx': ['(about 1 km)'],
   'shared/onDemand/onDemandServiceAreasUsFlex.ts': ['within 3 miles of Sandy'],
