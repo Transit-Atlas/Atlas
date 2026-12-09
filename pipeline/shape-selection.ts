@@ -7,6 +7,7 @@ import type { GeoJsonFeature } from './geojson-types.js';
 import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
+import { withUniqueStopShapes } from './uniqueStopShapes.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -310,7 +311,8 @@ export function buildShapeSelectionContext(
     const shapeEntries = [...counts.entries()]
       .map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) }))
       .filter((e): e is { sid: string; trips: number; len: number } => e.len != null);
-    const analysisShapes = keepOrigins(key, counts, busAnalysisShapeIds(shapeEntries));
+    // CIV-4727 (switch, off by default): a shorter shape serving stops no kept shape serves stays.
+    const analysisShapes = withUniqueStopShapes(keepOrigins(key, counts, busAnalysisShapeIds(shapeEntries)), counts, stopsOfShape, sid => shapeById.has(sid));
     if (analysisShapes.size > 0) routeDirToAnalysisShapes.set(key, analysisShapes);
   }
 
@@ -325,7 +327,7 @@ export function buildShapeSelectionContext(
       .map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) }))
       .filter((e): e is { sid: string; trips: number; len: number } => e.len != null);
     if (shapeEntries.length === 0) continue;
-    const analysisShapes = keepOrigins(hKey, hShapeCounts, busAnalysisShapeIds(shapeEntries));
+    const analysisShapes = withUniqueStopShapes(keepOrigins(hKey, hShapeCounts, busAnalysisShapeIds(shapeEntries)), hShapeCounts, stopsOfShape, sid => shapeById.has(sid));
     if (analysisShapes.size === 0) continue;
     const countsByDay = [...activeServiceIdsByDay.keys()]
       .map(dayType => headsignShapeCountsByDay.get(`${hKey}::${dayType}`))
