@@ -158,7 +158,7 @@ export const FEATURE_WAYS = {
     researchers: { title: 'Maps You Can Cite', text: 'Every exported map has a source and a date on it, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   },
   history: {
-    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
+    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they were scheduled then, and open any route to see its frequency over the years.`, beta: true },
   },
   liveMap: {
     live: { title: 'Where Vehicles Are Right Now', text: 'The map shows each vehicle from the agency’s own live data, with the stop it just passed and the next one. Open a route to see how far apart its vehicles are.' },
@@ -184,7 +184,7 @@ export const FEATURE_WAYS = {
   mcp: {
     mcpAsk: { title: 'Ask in Your Own Words', text: `Ask the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures and says where they come from.` },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
-    mcpExample: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
+    mcpExample: { title: 'An Example Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
     // positions": "this is bad editorial"): the limits name the agencies each product covers, not a place Atlas is.
     mcpCovers: { title: 'What You Can Ask', text: `How often each route runs at each time of day, and the routes near a corner or station. For some agencies, the answers also give the vehicles a route needs. For the agencies ${FEATURE_NAMES.history} covers, they show how a route has changed over the years, and for the agencies ${PAGE_NAMES.liveProduct} covers, where vehicles are running close together or far apart right now.` },

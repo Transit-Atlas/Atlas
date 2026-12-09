@@ -99,7 +99,7 @@ const QUESTION_ID = { type: 'string', description: 'An ID you make up for the pe
  */
 const TITLES: Record<string, string> = {
   list_agencies: 'Find agencies', find_route: 'Find an agency or route by name', rank_agencies: 'Rank agencies by frequent routes', route_frequency: 'How often a route runs',
-  routes_at_frequency: 'Routes at a frequency', compare_agencies: 'Compare agencies', routes_near: 'Routes near a place', stop_frequency: 'How often buses come at a stop',
+  routes_at_frequency: 'Routes at a frequency', compare_agencies: 'Compare agencies', routes_near: 'Routes near a place', stop_frequency: 'How often vehicles come at a stop',
   stop_now: 'Live arrivals at a stop', network_now: 'Vehicles out right now', route_history: 'Route history', network_history: 'Network history', buses_needed: 'Vehicles needed', service_amounts: 'Scheduled service amounts', routes_by_hours: 'Routes that end early or start late', route_standards: 'Routes against a frequency and span',
   trip_time: 'Trip time between stops', combined_frequency: 'Combined frequency between stops', transfer_waits: 'Transfer waits at a stop', schedule_changes: 'Schedule changes',
   route_reliability: 'How a route ran against its schedule', route_bunching: 'How evenly vehicles were spaced', route_now: 'How a route is running right now', route_speed: 'How fast a route ran', network_slow_spots: 'Slowest stretches across a network', on_demand_zones: 'On-demand zones', night_service: 'Night service', frequent_coverage: 'People near frequent service', explain_method: 'How Atlas works out its figures',

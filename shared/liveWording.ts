@@ -553,7 +553,7 @@ export const LIVE_STATUS_LABEL = 'Status';
 export const THIS_WEEK_COLUMN = 'This week';
 
 /** The route pages' "Along the route" section intro. */
-export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late cars typically leave it and by how often the gaps between cars are too close or too far apart. Hover or tap a stop for its figures.';
+export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late vehicles typically leave it and by how often the gaps between vehicles are too close or too far apart. Hover or tap a stop for its figures.';
 
 /** The Overview's line above the direction and time-of-day pills. */
 export const LIVE_DIRECTION_PICK_NOTE = 'The direction you pick changes everything below. The figures above are the whole week, both directions.';
@@ -623,7 +623,7 @@ export const LIVE_UNMATCHED_DESTINATION = 'No destination';
 export const VEHICLES_LABEL = 'Vehicles';
 
 /** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
-export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
+export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all Live agencies';
 
 /**
  * The public Live reader's answer when it doesn't serve an agency (workers/atlas-live-read). CIV-4089 (Editorial under

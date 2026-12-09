@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { PAGE_NAMES } from '../../shared/pageNames';
 import { GlossaryTerms, sortGlossary, type GlossaryEntry } from '../components/GlossaryTerms';
 import { FEATURES, PERIOD_LABELS, PUBLIC_TIER_MAXES, TIME_PERIODS } from '../../shared/config';
 import { headwayAmount, headwayEvery, headwayEveryRange, headwayTierLabel, headwayTierNumber } from '../../shared/headwayText';
@@ -445,7 +446,7 @@ export default function AboutDocsPage() {
           </Section>
 
           <Section id="pipeline-changes">
-            <p>Every fix is tested against other agencies before it goes in. New data is compared with what’s live before it publishes.</p>
+            <p>Every fix is tested against other agencies before it goes in. New data is compared with the data already published before it goes out.</p>
             <p>When a source feed changes, Atlas rechecks the correction against the new source. A past exception is not treated as permanent truth, and a newer file is not promoted merely because its date is newer if it fails processing or validation.</p>
           </Section>
 
@@ -516,7 +517,7 @@ export default function AboutDocsPage() {
               <li><strong className="text-[var(--text-primary)]">Annotate.</strong> Publish a quality note when the source problem is real but removing it would hide information Atlas users may need to interpret the result.</li>
               <li><strong className="text-[var(--text-primary)]">Hold for review.</strong> Keep a feature in beta, research or an audit queue when the evidence is not strong enough for the public map.</li>
             </ul>
-            <p>Before new data goes live, Atlas compares each agency with what is live. If routes, stops or service days drop sharply (more than a fifth), service is missing or copied from another agency, or the schedule has ended, that agency’s update is held back and its current data stays. An update is also held when its stops sit far from the agency’s own area, which usually means another agency’s feed. A big change that matches the agency’s own schedule for the same date last year, such as a seasonal schedule coming back, goes through without review. A line that was only renamed isn’t counted as lost. Smaller changes are flagged for review.</p>
+            <p>Before new data is published, Atlas compares each agency with the data already published. If routes, stops or service days drop sharply (more than a fifth), service is missing or copied from another agency, or the schedule has ended, that agency’s update is held back and its current data stays. An update is also held when its stops sit far from the agency’s own area, which usually means another agency’s feed. A big change that matches the agency’s own schedule for the same date last year, such as a seasonal schedule coming back, goes through without review. A line that was only renamed isn’t counted as lost. Smaller changes are flagged for review.</p>
             <p>These checks do not make the underlying agency data perfect. They make the limits visible, prevent known errors from being amplified, and give each correction or research claim a traceable reason for existing.</p>
           </Section>
 
