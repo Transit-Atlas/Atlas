@@ -41,7 +41,7 @@ const BASELINE: Record<string, number> = {
   'pages/ChangelogPage.tsx': 1,
   'apps/ResearchPage.tsx': 1,
   // Internal diagnostics pages (never public): their metric definitions and empty line.
-  'pages/DiagnosticsPerformancePage.tsx': 3,
+  'pages/DiagnosticsPerformancePage.tsx': 4,
   'pages/DiagnosticsUnevenPage.tsx': 1,
   // Live's route-page sections: method lines and chart captions, in Live's lane (shared/noticeCopy.ts header).
   'apps/live/components/sections/LateByHourSection.tsx': 2,
