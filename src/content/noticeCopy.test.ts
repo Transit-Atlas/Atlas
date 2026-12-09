@@ -129,7 +129,7 @@ describe('Live feed notices (CIV-941 #55, #57)', () => {
 
 describe('E1, N25 version (CIV-1051)', () => {
   it('names the agency and switches tense', () => {
-    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data. The map shows the last full week in their schedule, for every route.");
+    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data. The map shows the last full week in their schedule, for every route.");
     expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', true)).toContain('most routes ended Oct 28, 2026,');
   });
 });
