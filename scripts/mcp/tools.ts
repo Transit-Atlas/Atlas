@@ -247,7 +247,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const endedLong = hits.filter(h => endedLongIso(h.end)).slice(0, 40);
     const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
     const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
-    return { matches: hits.length + tieMore, ...(tieMore ? { moreMatching: `${tieMore} more agencies also match "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldNote, ...endedNote, agencies: hits.slice(0, 40).map(a => [a.name, a.region ?? '', a.end ?? ''].join(' | ')), columns: 'name | region | schedule valid through', ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
+    return { matches: hits.length + tieMore, ...(tieMore ? { moreMatching: `${tieMore} more ${tieMore === 1 ? 'agency also matches' : 'agencies also match'} "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldNote, ...endedNote, agencies: hits.slice(0, 40).map(a => [a.name, a.region ?? '', a.end ?? ''].join(' | ')), columns: 'name | region | schedule valid through', ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
   },
   rank_agencies: async (args) => {
     const feeds = await data.rankAgencies();
@@ -366,8 +366,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, figure: `waitMinutes is ${FIGURE_LABELS.typical}`,
       periodsRead: oneWay
-        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its steady branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives one stop\'s departures, so the two can differ (#2025).'
-        : 'The whole route, not one stop: its slower direction\'s main stretch plus its steady branches. stop_frequency gives one stop\'s departures, so the two can differ (#2025).',
+        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives one stop\'s departures, so the two can differ (#2025).'
+        : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches. stop_frequency gives one stop\'s departures, so the two can differ (#2025).',
       // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
       periods: PERIOD_KEYS.map(p => data.periodForAnswer(found.figures[p])),
       runsAllNight: allNight,
@@ -482,7 +482,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       }),
       routes: rows.slice(from, from + size).map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
       ...(rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
-      ...(from + size < rows.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, rows.length - from - size)} routes.` } : {}),
+      ...(from + size < rows.length ? { more: `Call again with offset ${from + size} for the next ${(n => (n === 1 ? 'route' : `${n} routes`))(Math.min(size, rows.length - from - size))}.` } : {}),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
   },
