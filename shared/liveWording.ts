@@ -301,7 +301,7 @@ export const METHOD_GROUPS = {
 /** A Live route page with no measured day, in its subtitle where "data up to Oct 14" would be (Ryan, CIV-1795 question 4, option a). */
 export const NO_DATA_YET = noDataText();
 /** The method line on trips close to the late or ahead cutoff (Ryan, CIV-1795 question 12, option a; was "Near a limit"). */
-export const NEAR_CUTOFF_TERM = 'Close to the cutoff';
+export const NEAR_CUTOFF_TERM = 'Close to the cut-off';
 /** The agency page's method term for its combined figures, and its glossary term (Ryan, CIV-1795 question 13, option a; was "Network figures"). */
 export const AGENCY_FIGURES_TERM = 'Agency figures';
 
