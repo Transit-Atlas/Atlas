@@ -40,6 +40,8 @@ export interface ShapeSelectionContext {
   shapeFilterForPhase1: Map<string, Set<string>>;
   /** CIV-1720: per headsign key, the shapes in shapeFilterForPhase1 that only a day's pick added. */
   dayPickShapes: Map<string, Set<string>>;
+  /** CIV-4727 (switch ATLAS_KEEP_UNIQUE_STOP_SHAPES): the shapes kept only because they serve stops no kept shape serves. */
+  uniqueStopShapes: Set<string>;
   lastStopByTrip: Map<string, string>;
   stopNameById: Map<string, string>;
 }
@@ -287,6 +289,22 @@ export function buildShapeSelectionContext(
     }
     return shapeStops.get(sid) ?? [];
   };
+  // CIV-4727: each shape's stops over all its active trips (not one sample trip), read only with the switch on.
+  let activeShapeStops: Map<string, Set<string>> | null = null;
+  const allStopsOfShape = (sid: string): readonly string[] => {
+    if (!activeShapeStops) {
+      const shapeOfTrip = new Map<string, string>();
+      for (const trip of gtfs.trips ?? []) if (trip.shape_id && activeServiceIds.has(trip.service_id)) shapeOfTrip.set(trip.trip_id, trip.shape_id);
+      activeShapeStops = new Map();
+      for (const st of gtfs.stopTimes ?? []) {
+        const shapeId = shapeOfTrip.get(st.trip_id);
+        if (shapeId == null) continue;
+        (activeShapeStops.get(shapeId) ?? activeShapeStops.set(shapeId, new Set()).get(shapeId)!).add(st.stop_id);
+      }
+    }
+    return [...(activeShapeStops.get(sid) ?? [])];
+  };
+  const uniqueStopShapes = new Set<string>();
   /** CIV-3808: in a named direction (convergingOriginRows) every shape with MIN_TRIPS trips stays, so a short origin line is not dropped as a short turn. */
   const keepOrigins = (key: string, counts: ReadonlyMap<string, number>, picked: Set<string>): Set<string> => {
     // CIV-4854: a hand-checked full-route version under the short-turn cut-off is always read (fullRouteShapes.ts).
@@ -312,7 +330,7 @@ export function buildShapeSelectionContext(
       .map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) }))
       .filter((e): e is { sid: string; trips: number; len: number } => e.len != null);
     // CIV-4727 (switch, off by default): a shorter shape serving stops no kept shape serves stays.
-    const analysisShapes = withUniqueStopShapes(keepOrigins(key, counts, busAnalysisShapeIds(shapeEntries)), counts, stopsOfShape, sid => shapeById.has(sid));
+    const analysisShapes = withUniqueStopShapes(keepOrigins(key, counts, busAnalysisShapeIds(shapeEntries)), counts, allStopsOfShape, sid => shapeById.has(sid), undefined, uniqueStopShapes);
     if (analysisShapes.size > 0) routeDirToAnalysisShapes.set(key, analysisShapes);
   }
 
@@ -327,7 +345,7 @@ export function buildShapeSelectionContext(
       .map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) }))
       .filter((e): e is { sid: string; trips: number; len: number } => e.len != null);
     if (shapeEntries.length === 0) continue;
-    const analysisShapes = withUniqueStopShapes(keepOrigins(hKey, hShapeCounts, busAnalysisShapeIds(shapeEntries)), hShapeCounts, stopsOfShape, sid => shapeById.has(sid));
+    const analysisShapes = withUniqueStopShapes(keepOrigins(hKey, hShapeCounts, busAnalysisShapeIds(shapeEntries)), hShapeCounts, allStopsOfShape, sid => shapeById.has(sid), undefined, uniqueStopShapes);
     if (analysisShapes.size === 0) continue;
     const countsByDay = [...activeServiceIdsByDay.keys()]
       .map(dayType => headsignShapeCountsByDay.get(`${hKey}::${dayType}`))
@@ -348,6 +366,7 @@ export function buildShapeSelectionContext(
     routeDirToAnalysisShapes,
     shapeFilterForPhase1,
     dayPickShapes,
+    uniqueStopShapes,
     lastStopByTrip,
     stopNameById,
   };

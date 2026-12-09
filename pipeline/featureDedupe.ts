@@ -312,6 +312,8 @@ export interface FeatureDedupeContext {
   routeDirToHeadsign: ShapeSelectionContext['routeDirToHeadsign'];
   routeDirToDisplayShape: ShapeSelectionContext['routeDirToDisplayShape'];
   dayPickShapes: ShapeSelectionContext['dayPickShapes'];
+  /** CIV-4727 (switch): shapes kept only for stops no kept shape serves; absorbed into a row, they add their stops (CIV-3943). */
+  uniqueStopShapes?: ShapeSelectionContext['uniqueStopShapes'];
   representativeWeekday: { group: Map<string, DayName>; headsign: Map<string, DayName>; shape: Map<string, DayName> };
   weekdayCounts: { group: Map<string, number[]>; headsign: Map<string, number[]>; shape: Map<string, number[]> };
   metricHeadsign: ReturnType<typeof createMetricHeadsign>['metricHeadsign'];
@@ -358,6 +360,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     routeDirToHeadsign,
     routeDirToDisplayShape,
     dayPickShapes,
+    uniqueStopShapes,
     representativeWeekday,
     weekdayCounts,
     metricHeadsign,
@@ -393,6 +396,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   // rush-hour-only counts, as GO KI's Kitchener trains do) with their stop sequences, to give the kept
   // row a display-only full line. The colours along it count only the trains that run there, per period.
   const fullLineCandidates = new Map<string, Set<string>>();
+  // CIV-4727: per slot, the unrated unique-stop shapes it took (switch on only); their stops join the row's absorbed stops.
+  const uniqueStopCandidates = new Map<string, Set<string>>();
   // CIV-3943: the headsigns each candidate shape came into its slot under, so an absorbed pattern's stops read only the
   // trips signed for the row's destination, never another row's trips that happen to run the same shape.
   const slotShapeHeadsigns = new Map<string, Map<string, Set<string>>>();
@@ -481,6 +486,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       line: hasRouteShape ? points!.map(([lat, lon]) => [lon, lat]) : undefined,
       rushHourOnly: result.rushHourOnly === true,
     };
+    if (hasRouteShape && shapeId && notRated && uniqueStopShapes?.has(shapeId)) {
+      (uniqueStopCandidates.get(dedupeKey) ?? uniqueStopCandidates.set(dedupeKey, new Set()).get(dedupeKey)!).add(shapeId);
+    }
     if (hasRouteShape && shapeId && !notRated) {
       const list = fullLineCandidates.get(dedupeKey) ?? new Set<string>();
       list.add(shapeId);
@@ -630,8 +638,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     if (!keptShape) continue;
     const headsignsOf = (shapeId: string) => [...(slotShapeHeadsigns.get(dedupeKey)?.get(shapeId) ?? [])].sort();
     const drawnHeadsigns = headsignsOf(keptShape);
-    const candidates = fullLineCandidates.get(dedupeKey);
-    const rated = candidates && candidates.size >= 2 ? [...candidates].filter(shapeId => shapeId !== keptShape) : [];
+    // CIV-4727: shapes kept for stops no other shape serves count as rated candidates too (empty while the switch is off).
+    const candidates = new Set([...(fullLineCandidates.get(dedupeKey) ?? []), ...(uniqueStopCandidates.get(dedupeKey) ?? [])]);
+    const rated = candidates.size >= 2 ? [...candidates].filter(shapeId => shapeId !== keptShape) : [];
     const shortTurns = drawnHeadsigns.length === 0 ? [] : ctx.shortTurnShapesOf(`${feature.properties.routeId}::${feature.properties.directionId ?? '0'}`)
       .filter(shapeId => shapeId !== keptShape && !rated.includes(shapeId));
     if (rated.length === 0 && shortTurns.length === 0) continue;

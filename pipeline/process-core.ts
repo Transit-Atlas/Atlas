@@ -175,6 +175,7 @@ export async function processGtfsBuffer(
     routeDirToDisplayShape,
     shapeFilterForPhase1,
     dayPickShapes,
+    uniqueStopShapes,
     lastStopByTrip,
     stopNameById,
   } = shapes;
@@ -292,7 +293,7 @@ export async function processGtfsBuffer(
   // It fills the feature maps and sets above, and the eligible-headsign sets, in place.
   const features = runFeatureDedupe({
     results, gtfs, options, routeById, stopsById, stopTimesByTripId, shapeById, headsignDisplayShape,
-    headsignDisplayShapeByDay, routeDirToHeadsign, routeDirToDisplayShape, dayPickShapes, representativeWeekday,
+    headsignDisplayShapeByDay, routeDirToHeadsign, routeDirToDisplayShape, dayPickShapes, uniqueStopShapes, representativeWeekday,
     weekdayCounts, metricHeadsign, featureMetricHeadsign, routeBaseFares, addsToSharedPool, readsRushPool,
     maplessStopSequence, featureShapeId, absorbedShapesOf, sparseOvernightBranchHw, featureGroupName,
     shortTurnShapesOf: key => shortTurnShapes(shapes, key),

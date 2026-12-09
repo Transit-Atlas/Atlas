@@ -19,7 +19,14 @@ describe('withUniqueStopShapes (CIV-4727)', () => {
     expect(withUniqueStopShapes(kept, counts, of, has, false)).toBe(kept);
   });
   it('with the switch on, keeps the Chestermere leg (stops no kept shape serves) and never a plain short turn', () => {
-    expect([...withUniqueStopShapes(new Set(['main']), counts, of, has, true)].sort()).toEqual(['chestermere', 'main']);
+    const added = new Set<string>();
+    expect([...withUniqueStopShapes(new Set(['main']), counts, of, has, true, added)].sort()).toEqual(['chestermere', 'main']);
+    expect([...added]).toEqual(['chestermere']);
+  });
+  it('needs at least 2 stops no kept shape serves: one odd stop (a platform or detour stop) is not enough', () => {
+    const oneOdd: Record<string, string[]> = { main: ['a', 'b', 'c', 'd'], variant: ['a', 'b', 'x', 'd'] };
+    const n = new Map([['main', 40], ['variant', 10]]);
+    expect([...withUniqueStopShapes(new Set(['main']), n, sid => oneOdd[sid] ?? [], sid => sid in oneOdd, true)]).toEqual(['main']);
   });
   it('needs at least 3 trips', () => {
     const few = new Map([['main', 53], ['chestermere', 2]]);
