@@ -312,7 +312,7 @@ export interface FeatureDedupeContext {
   routeDirToHeadsign: ShapeSelectionContext['routeDirToHeadsign'];
   routeDirToDisplayShape: ShapeSelectionContext['routeDirToDisplayShape'];
   dayPickShapes: ShapeSelectionContext['dayPickShapes'];
-  /** CIV-4727 (switch): shapes kept only for stops no kept shape serves; absorbed into a row, they add their stops (CIV-3943). */
+  /** CIV-4727 (switch): per route direction (and headsign), dropped shapes serving stops no kept shape serves; the row adds their stops (CIV-3943). */
   uniqueStopShapes?: ShapeSelectionContext['uniqueStopShapes'];
   representativeWeekday: { group: Map<string, DayName>; headsign: Map<string, DayName>; shape: Map<string, DayName> };
   weekdayCounts: { group: Map<string, number[]>; headsign: Map<string, number[]>; shape: Map<string, number[]> };
@@ -396,7 +396,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   // rush-hour-only counts, as GO KI's Kitchener trains do) with their stop sequences, to give the kept
   // row a display-only full line. The colours along it count only the trains that run there, per period.
   const fullLineCandidates = new Map<string, Set<string>>();
-  // CIV-4727: per slot, the unrated unique-stop shapes it took (switch on only); their stops join the row's absorbed stops.
+  // CIV-4727: per slot, the dropped unique-stop shapes of its route direction (switch on only); their stops join the row's absorbed stops.
   const uniqueStopCandidates = new Map<string, Set<string>>();
   // CIV-3943: the headsigns each candidate shape came into its slot under, so an absorbed pattern's stops read only the
   // trips signed for the row's destination, never another row's trips that happen to run the same shape.
@@ -486,8 +486,18 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       line: hasRouteShape ? points!.map(([lat, lon]) => [lon, lat]) : undefined,
       rushHourOnly: result.rushHourOnly === true,
     };
-    if (hasRouteShape && shapeId && notRated && uniqueStopShapes?.has(shapeId)) {
-      (uniqueStopCandidates.get(dedupeKey) ?? uniqueStopCandidates.set(dedupeKey, new Set()).get(dedupeKey)!).add(shapeId);
+    const droppedUniqueStopShapes = (hKey && uniqueStopShapes?.get(hKey)) || uniqueStopShapes?.get(key);
+    // Only the dropped shape's trips signed for this row's destination count (absorbedStopValues reads by headsign).
+    const uniqueStopHeadsign = droppedUniqueStopShapes && cleanedForDedup ? metricHeadsign(result.route, cleanedForDedup, result.routeVariant, result.dir) : null;
+    if (hasRouteShape && shapeId && !notRated && droppedUniqueStopShapes && uniqueStopHeadsign != null) {
+      const tripHeadsign = uniqueStopHeadsign;
+      const byShape = slotShapeHeadsigns.get(dedupeKey) ?? new Map<string, Set<string>>();
+      for (const sid of droppedUniqueStopShapes) {
+        if (sid === shapeId) continue;
+        (uniqueStopCandidates.get(dedupeKey) ?? uniqueStopCandidates.set(dedupeKey, new Set()).get(dedupeKey)!).add(sid);
+        byShape.set(sid, (byShape.get(sid) ?? new Set<string>()).add(tripHeadsign));
+      }
+      slotShapeHeadsigns.set(dedupeKey, byShape);
     }
     if (hasRouteShape && shapeId && !notRated) {
       const list = fullLineCandidates.get(dedupeKey) ?? new Set<string>();
