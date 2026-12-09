@@ -51,7 +51,7 @@ const RULES: Rule[] = [
   // (agencies/<slug>/timetable/...), not text anyone reads.
   { name: '"timetable" (say "schedule")', doc: 'TEXT.md', pattern: /\b[Tt]imetabled?\b/, slip: '<Fact label="Gaps off the timetable" />',
     allowed: ['shared/timetable.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
-  { name: '"steady" (say "consistent")', doc: 'TEXT.md', pattern: /\b[Ss]teady\b/, slip: "const t = 'Steady service';",
+  { name: '"steady" or "steadily" (say "consistent", "consistently"; CIV-4779)', doc: 'TEXT.md', pattern: /\b[Ss]tead(?:y|ily)\b/, slip: "const t = 'Steady service';",
     allowed: ['shared/worstDirection.ts'] }, // the all-day pool's `steady` field
   // CIV-211, #933. The data value 'time-limited' is a code name.
   { name: '"Time-limited" (say "Part-time")', doc: 'TEXT.md', pattern: /\bTime-limited\b|\btime-limited (routes?|service)\b/, slip: "label: 'Time-limited routes'" },

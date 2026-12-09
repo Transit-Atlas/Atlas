@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import AboutPage from '../../pages/AboutPage';
 import PlannersPage from '../../pages/PlannersPage';
 import ResearchersPage from '../../pages/ResearchersPage';
-import { ABOUT_HEADLINE, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, dataSourceText, type FeatureCardCopy } from '../../../shared/noticeCopy';
+import { ABOUT_HEADLINE, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, LIVE_PRODUCT_COPY, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, STUDIO_PRODUCT_COPY, dataSourceText, type FeatureCardCopy } from '../../../shared/noticeCopy';
 
 // Ryan's three rules for the feature cards and the pages that show them (CIV-1793; docs/style/TEXT.md, Words):
 // - "The titles should be relatively the same amount of words": at most TITLE_MAX_WORDS (the first card's title has 5).
@@ -58,5 +58,40 @@ describe('feature card copy (CIV-1793)', () => {
       expect([name, container.textContent!.match(BUS)?.[0] ?? null]).toEqual([name, null]);
     }
     expect(BUS.test('It also shows how many buses a frequency needs.')).toBe(true);
+  });
+});
+
+// CIV-4779, under CIV-4713 (Ryan, 2026-12-08: "add atlas to is ok - atlas does xyz is not"; docs/style/TEXT.md): the AI,
+// Live and Studio cards may name Atlas as the product someone adds or uses, never as the one acting. "Atlas" followed by
+// a verb ("Atlas keeps", "Where Atlas has") or "Atlas to <verb>" fails; "Add Atlas to your…", "the Atlas map" and
+// "Atlas’s own figures" pass.
+const PRODUCT_WORDS = /^(?:map|Live|Studio|beta|AI)\b/;
+const atlasActs = (text: string) => [...text.matchAll(/\bAtlas\b(?!['’]s)\s+(to\s+)?([\w’']+)/g)]
+  .filter(([, to, next]) => (to ? !/^(?:your|the|a|an|its|their|our|my|his|her)$/i.test(next) : !PRODUCT_WORDS.test(next)))
+  .map(m => m[0]);
+
+const productCards: FeatureCardCopy[] = [
+  ...Object.values(AI_ASSISTANT_COPY.cards), ...Object.values(LIVE_PRODUCT_COPY.cards), ...Object.values(STUDIO_PRODUCT_COPY.cards),
+  AI_ASSISTANT_COPY.coverage('600', 'two agencies'), AI_ASSISTANT_COPY.tested([{ app: 'Claude', questions: '30 questions' }]),
+  { title: AI_ASSISTANT_COPY.aboutCard.title, text: AI_ASSISTANT_COPY.aboutCard.text },
+];
+
+describe('AI, Live and Studio cards name Atlas only as a product (CIV-4713, CIV-4779)', () => {
+  it('never has Atlas acting in a card body or demo line', () => {
+    const acting = [...productCards.map(c => c.text), LIVE_PRODUCT_COPY.demo, STUDIO_PRODUCT_COPY.demo, AI_ASSISTANT_COPY.access]
+      .flatMap(text => atlasActs(text).map(hit => `${hit}: ${text}`));
+    expect(acting).toEqual([]);
+  });
+
+  it(`keeps every card title to ${TITLE_MAX_WORDS} words or fewer`, () => {
+    for (const { title } of productCards) expect([title, words(title) <= TITLE_MAX_WORDS]).toEqual([title, true]);
+  });
+
+  it('tells the product from the doer', () => {
+    expect(atlasActs('Add Atlas to your existing workplace AI solutions.')).toEqual([]);
+    expect(atlasActs('It answers for the agencies on the Atlas map, with Atlas’s own figures.')).toEqual([]);
+    expect(atlasActs('Atlas keeps your questions.')).toEqual(['Atlas keeps']);
+    expect(atlasActs('Where Atlas has the data, it answers.')).toEqual(['Atlas has']);
+    expect(atlasActs('Their terms don’t allow Atlas to pass their data on.')).toEqual(['Atlas to pass']);
   });
 });
