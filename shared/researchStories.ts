@@ -76,7 +76,7 @@ export const FREQUENT_SERVICE_STORY: ResearchStoryText = {
   ],
   // The story's own headline is its tab (Ryan: left as written), so it keeps its own form rather than "<name> | Transit Atlas".
   tabTitle: `${FREQUENT_STORY_HEADING} ${SITE_NAME}`,
-  description: 'A source-backed look at what frequent service means across transit networks.',
+  description: 'How transit agencies define frequent service, from their own published sources.',
   shareImageAlt: FREQUENT_SERVICE_TITLE,
   // The chart paragraph's sources, after its counts: Walker 2011 and the TCQSM (Ryan approved, 2026-11-15), then two
   // studies (CIV-1626, Ryan approved word for word, 2026-11-17).
