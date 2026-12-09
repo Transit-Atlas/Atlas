@@ -439,7 +439,7 @@ export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the r
 
 export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
 
-export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
+export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so trips that turn back early count too.';
 
 /** The Live charts' axis titles, marks and captions. */
 export const MINUTES_LATE_AXIS = 'Minutes late';

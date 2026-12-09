@@ -27,7 +27,7 @@ export const HIDE_ONE_OFF_SETTING = { label: 'Hide occasional routes', descripti
 export const HIDE_PART_TIME_SETTING = { label: 'Hide part-time routes', description: 'Only at rush hour, evenings or some days.' } as const;
 
 // D6 setting-hide-degraded-feeds (Ryan, CIV-1814 item 30: "1")
-export const HIDE_DEGRADED_FEEDS_SETTING = { label: 'Hide agencies with data-quality problems', description: 'Hides agencies with known data-quality problems. Feeds still being reviewed remain visible.' } as const;
+export const HIDE_DEGRADED_FEEDS_SETTING = { label: 'Hide agencies with data-quality problems', description: 'Hides agencies with known data-quality problems. Agencies whose schedules are still being reviewed stay visible.' } as const;
 
 /** The list the setting opens (CIV-1814 item 30). */
 export const DATA_QUALITY_AGENCIES_TITLE = 'Agencies with data-quality problems';

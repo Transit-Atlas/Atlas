@@ -159,8 +159,8 @@ export default function FreeChildFaresPage() {
               <TileMap tiles={regionTiles} label={`${MAP_TITLE}, for ${regionTiles.length} states and provinces.`} details={mapTableId} />
               <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-primary)]">
                 {AGE_BANDS.map(b => <li key={b.label}><LegendItem color={bandFill(b.mix)}>{b.label}</LegendItem></li>)}
-                <li><LegendItem color="var(--bg-panel)" swatchClassName="ring-1 ring-[var(--border-primary)]">Mix: a tie · –: no age limit</LegendItem></li>
-                <li><LegendItem color="transparent" swatchClassName="border border-dashed border-[var(--text-muted)]">Dashed: only 1 or {MIN_AGE_RULES - 1} agencies with an age limit</LegendItem></li>
+                <li><LegendItem color="var(--bg-panel)" swatchClassName="ring-1 ring-[var(--border-primary)]">Mix means a tie · – means no age limit</LegendItem></li>
+                <li><LegendItem color="transparent" swatchClassName="border border-dashed border-[var(--text-muted)]">Dashed means only 1 or {MIN_AGE_RULES - 1} agencies with an age limit</LegendItem></li>
               </ul>
               <ChartTableDetails id={mapTableId} caption={MAP_TITLE} columns={REGION_COLUMNS} rows={regionRows} rowKey={r => r.region} />
             </div>

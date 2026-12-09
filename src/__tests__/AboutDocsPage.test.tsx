@@ -52,7 +52,7 @@ describe('Docs page in the public build (CIV-1440)', () => {
   const PICK3 = 'The shared stretch, where all branches run, gets its own colour, and each branch gets its own.';
   const PICK5 = 'State and province pages do the same for every agency in one state or province, and link to its main area pages.';
   const PICK6 = 'It never fills in a year Atlas has no schedule for.';
-  const PICK7 = 'Before new data goes live, Atlas compares each agency with what is live.';
+  const PICK7 = 'Before new data is published, Atlas compares each agency with the data already published.';
   const PICK8 = 'A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time.';
 
   /** The page rendered with only the named switches on (every other FEATURES switch off, as in the public build). */
@@ -84,9 +84,9 @@ describe('Docs page in the public build (CIV-1440)', () => {
     }
     // CIV-3574 (#2046): public keeps the slower steady branch deciding (FREQUENCY_RULES rule 3, D1), so the public text says so.
     const pub = await renderWith(['modeTransitions']);
-    expect(pub).toContain('the shared stretch, where all of its branches run, and each branch that runs steadily through the time period, and the slowest of them sets the result');
+    expect(pub).toContain('the shared stretch, where all of its branches run, and each branch that runs consistently through the time period, and the slowest of them sets the result');
     expect(pub).not.toContain('does not set the route’s result');
-    expect(pub).toContain('It and each steadily running branch set the route’s colour and filter result');
+    expect(pub).toContain('It and each consistently running branch set the route’s colour and filter result');
   });
 
   it('describes the card’s branch lines and History’s day chip only where those are on', async () => {

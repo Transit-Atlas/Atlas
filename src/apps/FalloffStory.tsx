@@ -63,7 +63,7 @@ const regionTiles: MapTile[] = noSundayRegions.filter(r => REGION_TILES[r.region
   return {
     key: r.region, abbr, col, row, value: String(r.noSunday), count: r.agencies,
     fill: r.noSunday > 0 ? 'var(--text-muted)' : 'none', darkFill: r.noSunday > 0,
-    sentence: `${r.region}: ${r.noSunday} of ${r.agencies} agencies run no Sunday service.`,
+    sentence: `In ${r.region}, ${r.noSunday} of ${r.agencies} agencies run no Sunday service.`,
   };
 });
 

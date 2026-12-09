@@ -112,7 +112,7 @@ export const LINKED_TO_TITLE = 'Also measured in this stretch';
 export const LINKED_LABEL = 'High';
 export const NOT_LINKED_LABEL = 'Low';
 /** A trip that ends before the line's end: a vehicle card tag and a trip pattern's kind. */
-export const SHORT_TURN_LABEL = 'Short turn';
+export const SHORT_TURN_LABEL = 'Turns back early';
 /** The two kinds of bunching gap, in charts, legends and figures. */
 export const TOO_CLOSE_LABEL = 'Too close together';
 export const TOO_FAR_LABEL = 'Too far apart';
@@ -316,11 +316,11 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 
 /** Under a table whose Bunching row shows two figures: what each is, from the rules' own thresholds (Ryan's wording, 2026-11-18; CIV-1878). */
 export const bunchingSplitNote = (): string =>
-  `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
+  `For bunching, the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, and the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
 /** The same note short, beside the Learn more link that opens Studio's About panel at the Live part (Ryan, 2026-11-19). The map key says the same in its own words. */
 export const bunchingShortNote = (): string =>
-  `Bunching: gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} or over ${GAPPED_FACTOR}× scheduled.`;
+  `Bunching means gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} or over ${GAPPED_FACTOR}× scheduled.`;
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
 export const OPEN_ABOUT_LIVE_EVENT = 'atlas:open-about-live';
@@ -352,10 +352,10 @@ export function excludingText(dates: readonly string[]): string | null {
 /** The days of an "Excluding" label without the word: "Oct 13, 14". */
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
-/** The hover reason, naming the days: "Oct 11 left out: gaps in our recordings that day" ("…those days" for several). Null when none. */
+/** The hover reason, naming the days: "Oct 11 left out because of gaps in our recordings that day" ("…those days" for several). Null when none. */
 export function leftOutReason(dates: readonly string[]): string | null {
   const days = [...new Set(dates)];
-  return days.length ? `${leftOutList(days)} left out: gaps in our recordings ${plural(days.length, 'that day', 'those days')}` : null;
+  return days.length ? `${leftOutList(days)} left out because of gaps in our recordings ${plural(days.length, 'that day', 'those days')}` : null;
 }
 
 /**

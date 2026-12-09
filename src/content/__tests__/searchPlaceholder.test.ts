@@ -17,7 +17,7 @@ describe('search box hints (CIV-1569)', () => {
     expect(SEARCH_VEHICLES_PLACEHOLDER).toBe('Find vehicles…');
     expect(SEARCH_AGENCIES_PLACEHOLDER).toBe('Find agencies…');
     expect(SEARCH_HIDDEN_ROUTES_PLACEHOLDER).toBe('Find hidden routes…');
-    expect(SEARCH_FEEDS_PLACEHOLDER).toBe('Find feeds…');
+    expect(SEARCH_FEEDS_PLACEHOLDER).toBe('Find agencies…');
     expect(PART_TIME_ROUTES_SEARCH).toBe('Find part-time routes…');
     expect(SEARCH_ANY_PLACEHOLDER).toBe('Find…');
     expect(SEARCH_SHORT_PLACEHOLDER).toBe('Find');

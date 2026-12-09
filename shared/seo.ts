@@ -131,7 +131,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   },
   {
     path: HISTORY_PATH,
-    title: tabTitle(PAGE_NAMES.serviceHistory),
+    title: tabTitle(PAGE_NAMES.history),
     description: 'See how scheduled transit service changed over time, using dated snapshots of agency schedules.',
     indexable: false,
     gate: 'history',
