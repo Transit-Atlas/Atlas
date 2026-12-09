@@ -42,7 +42,7 @@ export interface ShapeSelectionContext {
   stopNameById: Map<string, string>;
 }
 
-const SHORT_TURN_LEN_RATIO = 0.75;
+const SHORT_TURN_LEN_RATIO = 0.90;
 
 function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: number }[]): Set<string> {
   if (shapeEntries.length === 0) return new Set();
