@@ -29,7 +29,7 @@ describe('stop_frequency for a route that does not stop there (#2330)', () => {
     expect(res.routeIdsRead).toEqual([]);
     expect(res).not.toHaveProperty('routeNotFound');
     expect(res.routeNotHere).toBe('504');
-    expect(res.routeNotHereNote).toBe("Route 504 doesn't stop at Union Station Streetcar Platform; the routes that do are 29. Atlas gives no figure for 504 here: say it doesn't stop here, and give no other route's figure as 504's.");
+    expect(res.routeNotHereNote).toBe("Route 504 doesn't stop at Union Station Streetcar Platform; the route that does is 29. Atlas gives no figure for 504 here: say it doesn't stop here, and give no other route's figure as 504's.");
   });
 
   it('a route that does stop here gives its figures and no such note', async () => {

@@ -5,6 +5,7 @@
  * notes from being typed inline in scripts/mcp.
  */
 import { headwayEveryList, headwayOrBetter } from '../../shared/headwayText';
+import { countOf } from '../../shared/overflowText';
 import { STUDIO_TARGETS } from '../../shared/studioVehicles';
 import { LIVE_STALE_SEC } from '../../shared/rules/live';
 import { NIGHT_HOURS_LABEL } from '../../shared/nightService';
@@ -18,7 +19,9 @@ export const MCP_ANSWER_NOTES = {
   noRegion: (reg: string) => `Atlas has no agency in a state or province named "${reg}". Give its full name or its short form, such as "Ontario" or "ON".`,
   filterAgencies: 'Filter by name or city, region or country to list them.',
   noAgencyOfMode: (query: unknown, nearest: string, kind: string | null | undefined) => `No agency matches "${query}". The closest is ${nearest}${kind ? ` (a ${kind} agency in Atlas)` : ''}, and Atlas has none of the mode asked for there.`,
-  agencyInRouteNames: (query: unknown, agencies: readonly string[]) => `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
+  agencyInRouteNames: (query: unknown, agencies: readonly string[]) => agencies.length === 1
+    ? `No agency is named "${query}". It appears in route names at ${agencies[0]}, so it may be a service run by that agency.`
+    : `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
   operatorRuns: (operator: string, members: readonly string[]) => `${operator} runs ${members.join(' and ')}; Atlas lists each as its own agency.`,
   firstAgenciesShown: 'First 40 shown; narrow the filter for the rest.',
 
@@ -45,7 +48,7 @@ export const MCP_ANSWER_NOTES = {
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count scheduled time in service only. An agency\'s published revenue hours also include layover at the ends of the line, so they run higher; Atlas has no figure for layover or trips to and from the garage.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
-  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s timetable, so they are not in the total.',
+  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
 
   // buses_needed
@@ -69,11 +72,13 @@ export const MCP_ANSWER_NOTES = {
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
-  routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
+  routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length === 1 ? `; the route that does is ${servingHere[0]}` : servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
 
   // route_history and network_history
   noHistory: "Atlas's History has no data for this agency.",
-  noHistoryRoute: (routes: number | undefined, route: unknown) => `Atlas's History has ${routes} routes for this agency, none matching "${route}".`,
+  noHistoryRoute: (routes: number | undefined, route: unknown) => routes == null
+    ? `Atlas's History has no route matching "${route}" for this agency.`
+    : `Atlas's History has ${countOf(routes, 'route')} for this agency, none matching "${route}".`,
   // #1951: the note gave a cause (the edge-of-period rule) that didn't hold for TTC 504 Late, which runs every 10 until 2 AM.
   routeHistory: 'Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency\'s for the same part of the day: give both and say they disagree, with no cause.',
   networkNotPublished: "Atlas's History has this agency, but its whole-network view isn't published yet. Use route_history for each route asked about.",
