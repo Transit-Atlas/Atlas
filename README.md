@@ -4,7 +4,7 @@ A unified regional transit atlas — multiple analytical map views on processed 
 
 ## Problem
 
-Transit data is published agency by agency as GTFS feeds, so planners can't easily compare service across agencies or see how often a route really runs. Atlas puts any number of feeds on one continuous map, coloured by how often each route actually runs. Frequent service stands out. Everything else fades.
+Transit data is published agency by agency as GTFS feeds, so planners can't easily compare service across agencies or see how often a route is scheduled to run. Atlas puts any number of feeds on one continuous map, coloured by how often each route is scheduled to run. Frequent service stands out. Everything else fades.
 
 ## Features
 
@@ -13,7 +13,7 @@ Transit data is published agency by agency as GTFS feeds, so planners can't easi
 On transitatlas.fyi.
 
 - **Frequency map**: Every route is coloured by a frequency tier worked out per direction from the feed's departure times. A route only earns a tier when every direction passes. Predictable part-time service stays separate from genuinely irregular routes.
-- **Filters**: By agency, mode (bus, rail, ferry and so on), frequency, day (weekday, Saturday, Sunday) and time of day. One setting hides one-off routes such as school runs.
+- **Filters**: By agency, mode (bus, rail, ferry and so on), frequency, day (weekday, Saturday, Sunday) and time of day. One setting hides occasional routes such as school runs.
 - **Search**: Find a route across all agencies by number or name.
 - **Route cards**: Click a route to see its headway through the day, direction by direction, with the periods it does not run regularly.
 - **Stop view**: Click a stop to see every route serving it and its headways.
