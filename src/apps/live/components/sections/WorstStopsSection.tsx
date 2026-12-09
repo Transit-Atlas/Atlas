@@ -90,7 +90,7 @@ export default function WorstStopsSection({ v3, data, dir, uncertain, limit, col
     : stopsRankedLateText(v3.thresholds)}</p>;
   const note = notRanked && hidden.length > 0 && (
     <p className="mt-2 max-w-2xl text-xs text-[var(--text-dim)]">
-      Not ranked: the first {countOf(hidden[0].stops, 'stop')} {hidden.length === 1 ? directionLabels[String(hidden[0].directionId)].toLowerCase() : 'in some directions'}, where delay is less exact (see the note above).
+      The first {countOf(hidden[0].stops, 'stop')} {hidden.length === 1 ? directionLabels[String(hidden[0].directionId)].toLowerCase() : 'in some directions'} aren’t ranked, since delay is less exact there (see the note above).
     </p>
   );
   if (id) return <Section id={id} title={title} shrink={shrink} boundary={boundary}>{introLine}{mapped ?? table}{note}</Section>;

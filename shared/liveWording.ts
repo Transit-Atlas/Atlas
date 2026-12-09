@@ -126,7 +126,7 @@ export const LINKED_TO_TITLE = 'Also measured in this stretch';
 export const LINKED_LABEL = 'High';
 export const NOT_LINKED_LABEL = 'Low';
 /** A trip that ends before the line's end: a vehicle card tag and a trip pattern's kind. */
-export const SHORT_TURN_LABEL = 'Short turn';
+export const SHORT_TURN_LABEL = 'Turns back early';
 /** The two kinds of bunching gap, in charts, legends and figures. */
 export const TOO_CLOSE_LABEL = 'Too close together';
 export const TOO_FAR_LABEL = 'Too far apart';
@@ -340,7 +340,7 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 
 /** Under a table whose Bunching row shows two figures: what each is, from the rules' own thresholds (Ryan's wording, 2026-11-18; CIV-1878). */
 export const bunchingSplitNote = (): string =>
-  `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
+  `For bunching, the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, and the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
@@ -374,8 +374,8 @@ export function excludingText(dates: readonly string[]): string | null {
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
 /**
- * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out: gaps in the recordings
- * that day", "Dec 10 and 11 left out: gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
+ * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out because of gaps in the
+ * recordings that day", "Dec 10 and 11 left out because of gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
  * first person in notices). Null when none.
  */
 export function leftOutReason(dates: readonly string[]): string | null {
@@ -383,7 +383,7 @@ export function leftOutReason(dates: readonly string[]): string | null {
   if (!days.length) return null;
   const parts = leftOutList(days).split(', ');
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `${list} left out: gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
+  return `${list} left out because of gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
 }
 
 /**
@@ -570,7 +570,7 @@ export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the r
 
 export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
 
-export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
+export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so trips that turn back early count too.';
 
 /** The Live charts' axis titles, marks and captions. */
 export const MINUTES_LATE_AXIS = 'Minutes late';

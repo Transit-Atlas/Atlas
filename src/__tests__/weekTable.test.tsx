@@ -12,7 +12,7 @@ const spread = { late: [0.01, 0.2, 0.1], tripTime: [20, 40, 30], extraWait: [0.1
 
 describe('WeekTable', () => {
   const tiles = kpiTiles(weekly, spread);
-  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4 and 11 left out: gaps in the recordings those days" />);
+  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4 and 11 left out because of gaps in the recordings those days" />);
 
   it('is a real table: measures as row headers, This week and Last week as column headers', () => {
     view();
@@ -20,7 +20,7 @@ describe('WeekTable', () => {
     expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Measure', 'Last week', 'This week']);
     // The scope and the days left out sit top right beside the title, as on the late-by-hour chart (Ryan, 2026-11-27).
     // CIV-5473: the note shows the reason (excludingTitle) where a caller passes it.
-    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out: gaps in the recordings those days');
+    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out because of gaps in the recordings those days');
     // CIV-5471: only the measures that moved are rows; the three that match fold into the line under the table.
     expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Bunching']);
   });
@@ -44,7 +44,7 @@ describe('WeekTable', () => {
     expect(screen.getByText('more than 5½ min late')).toBeTruthy();
     expect(screen.getByText('Grey = within normal day-to-day change').getAttribute('title')).toBe('rule');
     // CIV-5473: the reason is shown in words, once, not "Excluding …" with a hover.
-    expect(screen.getAllByText(/left out: gaps in the recordings those days/)).toHaveLength(1);
+    expect(screen.getAllByText(/left out because of gaps in the recordings those days/)).toHaveLength(1);
     expect(screen.queryByText(/Excluding/)).toBeNull();
   });
 });

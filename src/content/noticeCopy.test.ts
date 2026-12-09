@@ -101,8 +101,8 @@ describe('empty and loading states (CIV-957)', () => {
     expect(noSearchMatchText('limited-service routes')).toBe('No limited-service routes match your search.');
     expect(NO_LIMITED_ROUTES_IN_VIEW).toBe('No part-time routes in view.');
     expect(HIDDEN_ROUTES_UNAVAILABLE).toBe('The hidden-route list is unavailable right now.');
-    expect(NO_DEGRADED_FEEDS).toBe('No degraded or unusable feeds are currently recorded.');
-    expect(NO_FEED_MATCHES).toBe('No feeds match your search or filter.');
+    expect(NO_DEGRADED_FEEDS).toBe('No agencies have known data-quality problems right now.');
+    expect(NO_FEED_MATCHES).toBe('No agencies match your search or filter.');
     expect(storyMapLoadingText('MiWay')).toBe('Loading MiWay’s network…');
     expect(storyMapFailedText('MiWay')).toBe('The MiWay network preview is unavailable.');
   });

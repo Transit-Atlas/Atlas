@@ -285,7 +285,7 @@ describe('Live route dashboard', () => {
     expect(screen.queryByText(/riders at Spadina & Queens Quay wait about/)).toBeNull();
     expect(screen.queryByText(/of scheduled trips with a vehicle seen under their trip number \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
     openTopic(SERVICE_DELIVERED_TITLE);
-    expect(screen.getByTitle('Oct 14 left out: gaps in the recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
+    expect(screen.getByTitle('Oct 14 left out because of gaps in the recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
   });
 
   it('says how many runs were left out and why, so the figures are honest about what they cover', async () => {
@@ -302,7 +302,7 @@ describe('Live route dashboard', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Delay at the first few stops is less exact.')).toBeTruthy();
     openTopic(LATE_STOPS_TITLE);
-    expect(screen.getByText(/Not ranked: the first 4 stops/)).toBeTruthy();
+    expect(screen.getByText(/The first 4 stops/)).toBeTruthy();
     // Westbound (direction 1) has 3 fixture stops, all within the first 4, so only eastbound rows are ranked.
     const b2 = fa().getByRole('region', { name: /Stops Most Often Late/ });
     expect(within(b2).queryAllByText('Westbound').length).toBe(0);
