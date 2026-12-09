@@ -155,7 +155,7 @@ export default function FreeChildFaresPage() {
           <section aria-labelledby="free-child-age-map">
             <div className={`${STORY_CHART_PANEL} p-5 sm:p-8`}>
               <h2 id="free-child-age-map" className="text-xs font-black text-[var(--text-primary)]">{MAP_TITLE}</h2>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Each square is one state or province: its most common free age, and its number of agencies.</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Each square is one state or province, with its most common free age and its number of agencies.</p>
               <TileMap tiles={regionTiles} label={`${MAP_TITLE}, for ${regionTiles.length} states and provinces.`} details={mapTableId} />
               <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-primary)]">
                 {AGE_BANDS.map(b => <li key={b.label}><LegendItem color={bandFill(b.mix)}>{b.label}</LegendItem></li>)}

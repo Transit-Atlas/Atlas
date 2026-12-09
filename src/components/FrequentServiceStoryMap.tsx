@@ -267,7 +267,7 @@ export default function FrequentServiceStoryMap({ agencies, stage, frequencyMinu
           </>}
           {stage === 3 && <>
             <h2 className="text-3xl font-black tracking-tight">Now measure how often it comes.</h2>
-            <p className="mt-4 text-base leading-7 text-[var(--text-muted)]">This is frequency, or headway: how long until the next vehicle. When service comes every 10 or 15 minutes, missing one does not have to derail your trip.</p>
+            <p className="mt-4 text-base leading-7 text-[var(--text-muted)]">This is frequency, how long until the next vehicle comes. When service comes every 10 or 15 minutes, missing one does not have to derail your trip.</p>
           </>}
         </div>
       </div>
