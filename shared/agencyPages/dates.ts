@@ -14,7 +14,7 @@ function dateParts(value: string | null | undefined): RegExpExecArray | null {
  */
 // N25 listing-ended (Ryan's exact text, CIV-1011). One definition for the agency page and the map (content/noticeCopy re-exports it).
 // Ryan: "ended is past but ends is upcoming": "ends" before the listing-end date (agency-local), "ended" from it on.
-export const listingEndedNotice = (date: string, ended: boolean) => `This agency’s scheduled service for most routes ${ended ? 'ended' : 'ends'} ${date}, and they have not released updated data.`;
+export const listingEndedNotice = (date: string, ended: boolean) => `This agency’s scheduled service for most routes ${ended ? 'ended' : 'ends'} ${date}, and they haven’t released updated data.`;
 /** Whether the listing-end date (yyyymmdd) has arrived, given today's agency-local yyyymmdd. */
 export const listingEndHasPassed = (listingEndedOn: string, todayYmd: string) => todayYmd >= listingEndedOn;
 // N112 listing-ended-page (Ryan's exact text, CIV-1055): agency pages only, when the timetable has a through date.
