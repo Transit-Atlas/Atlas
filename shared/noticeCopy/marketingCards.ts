@@ -83,7 +83,7 @@ export const AI_ASSISTANT_COPY = {
   cards: {
     ask: { title: 'Ask in Your Own Words', text: 'Ask the way you’d ask a colleague, such as “How often does the 504 run on Sunday mornings?” The answer gives the figures and says where they come from.' },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
-    example: { title: 'An Example Answer', text: `Asked “How often does the 504 run on Sunday mornings?”, the answer said the first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.` },
+    example: { title: 'An Example Answer', text: `Asked “How often does the 504 run on Sunday mornings?”, it answered that the first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.` },
     covers: { title: 'What You Can Ask', text: 'How often each route runs at each time of day and the routes near a corner or station. Where Atlas has the data, the answers cover how a route has changed over the years and the vehicles it needs. Where Atlas records live positions, they also say where vehicles are running close together or far apart right now.' },
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).

@@ -7,7 +7,7 @@
  */
 
 import { LIVE_MAP_TITLE } from './liveWording';
-import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
+import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
 import { titleCase } from './titleCase';
 import { siteModeLabel } from './siteMode';
@@ -131,7 +131,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   },
   {
     path: HISTORY_PATH,
-    title: tabTitle(PAGE_NAMES.history),
+    title: tabTitle(FEATURE_NAMES.history),
     description: 'See how scheduled transit service changed over time, using dated snapshots of agency schedules.',
     indexable: false,
     gate: 'history',
