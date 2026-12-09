@@ -94,7 +94,7 @@ const RULES: Rule[] = [
     allowed: ['shared/headwayText.ts'] },
   // "minutes" only in the exact approved texts in APPROVED_TEXT.
   // CIV-1613: also "Every", "every 10 or 15 minutes" and "15-minute"; the TTC's own "5-minute standard" is its name for a rule.
-  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
+  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard| walk)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
   // #938: a column never mixes units.
   { name: 'a frequency in hours (write "every 90 min")', doc: 'TEXT.md', pattern: /every (\$\{[^}]*\}|\d+|\d+[–-]\d+)(\\u00A0| | )?(hours?|hrs?)\b/, slip: '`every ${h} hours`' },
 
