@@ -40,9 +40,9 @@ Our hosting provider may set a short-lived security cookie to check that a visit
 
 ## Location {#location}
 
-If you choose the locate-me button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to center the map and does not intentionally store them as an Atlas profile.
+If you choose the locate-me button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to centre the map and does not intentionally store them as an Atlas profile.
 
-If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to center the map.
+If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to centre the map.
 
 ## Atlas MCP {#mcp}
 
@@ -60,7 +60,7 @@ For help with Atlas MCP or to have your log deleted, [contact us](/privacy#conta
 
 ## Third-Party Services {#third-party}
 
-Atlas processes public transit schedule data, including GTFS feeds published by transit agencies and data providers. Map tiles and map data are provided through CARTO and OpenStreetMap and are subject to their own terms, licenses, and privacy practices.
+Atlas processes public transit schedule data, including GTFS feeds published by transit agencies and data providers. Map tiles and map data are provided through CARTO and OpenStreetMap and are subject to their own terms, licences, and privacy practices.
 
 Atlas is hosted and delivered through third-party infrastructure. Vercel provides hosting, Web Analytics, and Speed Insights; Cloudflare provides parts of Atlas’s data delivery and storage; Umami provides cookie-free analytics; Google may provide optional Analytics; and CARTO and OpenStreetMap provide map services and data. These providers may process technical request information as part of hosting, security, delivery, analytics, or performance measurement.
 
