@@ -94,7 +94,7 @@ export const AI_ASSISTANT_COPY = {
     hosted: W.mcp.mcpHosted,
     privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
-  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the map, except ${excluded} whose data terms don’t allow their data to be passed on to other tools.` }),
   /**
    * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
    * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.

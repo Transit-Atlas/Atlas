@@ -339,7 +339,7 @@ describe('Live route dashboard', () => {
     renderPage(broken);
     await screen.findByRole('heading', { level: 1, name: 'TTC 505' });
     openTopic(DELAY_STARTS_TITLE);
-    expect(await screen.findByText(/Lateness could not be drawn/)).toBeTruthy();
+    expect(await screen.findByText(/Lateness couldn’t be drawn/)).toBeTruthy();
     openTopic(LATE_BY_HOUR_TITLE);
     expect(fa().getByRole('region', { name: /Late Departures by Hour/ })).toBeTruthy();
     openTopic(METHOD_TITLE);
@@ -377,7 +377,7 @@ describe('Live route dashboard', () => {
     expect(await screen.findByText("The 512 isn’t included yet.")).toBeTruthy();
     unmount();
     renderPage(new Error('down'));
-    expect(await screen.findByText(/did not answer. Start Live with "npm run live"/)).toBeTruthy();
+    expect(await screen.findByText(/didn’t answer. Start Live with "npm run live"/)).toBeTruthy();
   });
 
   it('every route page leads back to the agency page with the Live map’s "← TTC", held and unknown routes too (CIV-1446)', async () => {
