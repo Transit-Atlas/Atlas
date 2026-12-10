@@ -14,6 +14,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { checkMcpRelease } from '../../shared/mcpRelease';
+import { R2_PUBLIC_URL } from '../../shared/config';
 
 export const SYSTEM_PROMPT = 'You are answering a transit question. Use the atlas-studio tools.';
 export const MCP_BETA = 'mcp-client-2025-11-20';
@@ -47,6 +49,25 @@ export function addUsage(t: Tokens, u: { input_tokens?: number | null; output_to
 }
 
 interface Question { id: string; question: string }
+
+/**
+ * The test's conditions, recorded in <prefix>.cost.json (Ryan, 2026-12-10: "we need to make sure to record the conditions
+ * of the test too"): the hosted server's version and whether it sends instructions (the API connector drops them, #1534),
+ * and the data release the MCP reads.
+ */
+async function conditions(url: string) {
+  let server: unknown = null;
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'atlas-api-round', version: '1' } } }) });
+    const text = await res.text();
+    const json = text.trimStart().startsWith('{') ? text : text.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5)).join('');
+    const r = JSON.parse(json)?.result;
+    server = { version: r?.serverInfo?.version ?? null, instructions_chars: (r?.instructions ?? '').length };
+  } catch (e) { server = { error: e instanceof Error ? e.message : String(e) }; }
+  const release = await checkMcpRelease(R2_PUBLIC_URL).then(c => ({ release_kind: c.kind, release_id: c.releaseId, built_at: c.kind === 'ready' ? c.builtAt ?? null : null })).catch(e => ({ release_error: String(e) }));
+  return { server, ...release, mcp_connector: MCP_BETA, server_instructions_reach_model: false, system_prompt: SYSTEM_PROMPT, max_tokens: MAX_TOKENS, effort: 'model default (not sent)', caching: 'cache_control ephemeral on the system block' };
+}
 
 async function main() {
   const { values } = parseArgs({ options: { model: { type: 'string' }, questions: { type: 'string' }, out: { type: 'string' }, only: { type: 'string' } } });
@@ -101,6 +122,8 @@ async function main() {
   }
 
   // First question alone writes the cache; the rest then read it.
+  const started_at = new Date().toISOString();
+  const conds = await conditions(mcpUrl);
   const queue = [...all];
   const first = queue.shift();
   if (first) await ask(first);
@@ -114,6 +137,7 @@ async function main() {
     tokens, cache_rate: Number(cacheRate(tokens).toFixed(4)),
     prices_per_million: { ...PRICES[model], cache_write: PRICES[model].input * 1.25 },
     cost_usd: Number(cost.toFixed(4)),
+    started_at, finished_at: new Date().toISOString(), conditions: conds,
   };
   writeFileSync(`${out}.cost.json`, `${JSON.stringify(summary, null, 2)}\n`);
   console.log(JSON.stringify(summary));
