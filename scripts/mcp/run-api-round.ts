@@ -106,9 +106,15 @@ async function main() {
       addUsage(tokens, res.usage);
       const toolCalls = res.content.filter(b => b.type === 'mcp_tool_use').map(b => ({ name: b.name, input: b.input }));
       const toolErrors = res.content.filter(b => b.type === 'mcp_tool_result' && b.is_error).length;
+      // CIV-4995: each tool result's first words, so a round can show what the model was told (a daily-limit answer, an error).
+      const toolResults = res.content.filter(b => b.type === 'mcp_tool_result').map(b => {
+        const c = (b as { content?: unknown }).content;
+        const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x as { text?: string }).text ?? '').join(' ') : '';
+        return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, 600) };
+      });
       Object.assign(row, {
         answer: res.content.filter(b => b.type === 'text').map(b => b.text).join('\n'),
-        tool_calls: toolCalls, tool_errors: toolErrors, stop_reason: res.stop_reason, usage: res.usage,
+        tool_calls: toolCalls, tool_errors: toolErrors, tool_results: toolResults, stop_reason: res.stop_reason, usage: res.usage,
       });
     } catch (e) {
       errors++;
