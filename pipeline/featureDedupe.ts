@@ -21,6 +21,7 @@ import { joinsAsLeg, type ShapeSelectionContext } from './shape-selection.js';
 import { readsPoolReadOnly } from './sharedStretch.js';
 import { periodSustainedMid } from './stretchPeriods.js';
 import { routeGroupName } from './terminalReadings.js';
+import { OWN_ROW_MIN_DAY_TRIPS } from '../shared/rules/frequency.js';
 import { createShapeLegLookup } from './shapeLegLookup.js';
 import type { createMetricHeadsign } from './originRows.js';
 import type { GeoJsonFeature } from './geojson-types.js';
@@ -65,7 +66,7 @@ export interface DedupePattern {
   departures: number;
   /** #2195: the trips the row shows for the day (departuresInDay), read only by the unratedTieMoreTrips tie-break. */
   dayDepartures?: number;
-  /** CIV-4218: the pattern's stops in order (its shape's trips, or the mapless sequence), read only by the unratedTieMoreTrips tie-break. */
+  /** CIV-4218: the pattern's stops in order (its shape's trips, or the mapless sequence), read by the unratedTieMoreTrips tie-break and the short-turn step (CIV-4916). */
   stops?: readonly string[];
   /** CIV-4218: the shortest gap in minutes between two of the pattern's own trips (its times), null with fewer than two; read only by the unratedTieMoreTrips tie-break. */
   closestTripsMinutes?: number | null;
@@ -122,6 +123,19 @@ function readsAsSameService(midday: number | null, other: number | null): boolea
   return midday != null && other != null && midday <= other * SAME_SERVICE_HEADWAY_RATIO;
 }
 
+/**
+ * CIV-4916: the pattern is a short turn of the other: it ends at a stop the other passes and goes on from, and every one of
+ * its stops is on the other's line (no share threshold: Ryan's words name no number). TTC 305's "Short Turn towards Broadview" (33 stops, ends at stop 2115) beside the
+ * full line to Broadview Station (stop 1759 after it).
+ */
+export function endsPartWayAlong(pattern: DedupePattern, other: DedupePattern): boolean {
+  if (!pattern.stops?.length || !other.stops?.length) return false;
+  const at = other.stops.indexOf(pattern.stops[pattern.stops.length - 1]);
+  if (at < 0 || at >= other.stops.length - 1) return false;
+  const line = new Set(other.stops);
+  return pattern.stops.every(stop => line.has(stop));
+}
+
 /** CIV-4218: the pattern's line ends at a stop the other pattern never reaches (false when either's stops are unknown). */
 function endsOffOther(pattern: DedupePattern, other: DedupePattern): boolean {
   if (!pattern.stops?.length || !other.stops?.length) return false;
@@ -155,6 +169,7 @@ export type DedupeReason =
   | 'midday-over-no-daytime'
   | 'midday-on-same-line'
   | 'daytime-over-thin'
+  | 'full-route-over-short-turn'
   | 'headway';
 export interface DedupeExplanation { decision: DedupeDecision; reason: DedupeReason }
 /** One step: whether the incumbent holds the slot, and whether the candidate would take it. */
@@ -269,6 +284,14 @@ export function explainDedupe(
       takes: (candidate, incumbent) => isThinNoDaytime(incumbent) && candidate.hasDaytime && candidate.headway != null
         && candidate.departures >= MIN_THIN_REPLACING_DEPARTURES,
     },
+
+    // Step 4b (CIV-4916): a short turn (it ends part-way along the other pattern's line) never holds or takes the slot from
+    // the full line to the same destination, when that line is rated and a real sample. TTC 305 weekday eastbound: the
+    // 14-trip short turn read the better median and won, so the row drew 33 stops and left out Broadview Station (1759).
+    // Ryan's rule (2026-12-10): the full version needs OWN_ROW_MIN_DAY_TRIPS trips that day at a regular frequency
+    // (a rated headway).
+    mirrored('full-route-over-short-turn', (winner, loser) => bothTimed && winner.hasShape && loser.hasShape && winner.headway != null
+      && (winner.dayDepartures ?? winner.departures) >= OWN_ROW_MIN_DAY_TRIPS && endsPartWayAlong(loser, winner)),
   ];
   let candidateWon: DedupeReason | null = null;
   for (const step of steps) {
@@ -468,11 +491,10 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       headway: newHeadway,
       departures: new Set(result.times).size,
       dayDepartures: countDayDepartures(result.times),
+      // CIV-4218 (the unratedTieMoreTrips tie-break) and CIV-4916 (a short turn never holds the full line's slot).
+      stops: hasRouteShape && shapeId ? stopSequenceOfShape(result.route, result.dir, shapeId) : maplessSequence,
       // CIV-4218: read only by the unratedTieMoreTrips tie-break, so worked out only where the agency has it on.
-      ...(options?.unratedTieMoreTrips ? {
-        stops: hasRouteShape && shapeId ? stopSequenceOfShape(result.route, result.dir, shapeId) : maplessSequence,
-        closestTripsMinutes: closestTripsMinutes(result.times),
-      } : {}),
+      ...(options?.unratedTieMoreTrips ? { closestTripsMinutes: closestTripsMinutes(result.times) } : {}),
       hasDaytime: result.times.some(t => t >= HEADLINE_WINDOWS.midday.start && t < HEADLINE_WINDOWS.pmPeak.end),
       runsInDay: runsInDay(initialPeriodHeadways),
       runsMidday: initialPeriodHeadways.midday != null,
