@@ -23,6 +23,8 @@ export const MCP_SERVER_NAME = 'atlas-studio';
 export const MAX_TOKENS = 16000;
 export const CONCURRENCY = 3;
 export const MAX_COST_USD = 25;
+/** Turns sent per question when the model pauses mid-turn (stop_reason pause_turn). */
+export const MAX_TURNS = 8;
 
 /** Dollars per million tokens. A cache write is 1.25x input; cache read is the model's own price. */
 export const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
@@ -94,26 +96,36 @@ async function main() {
   async function ask(q: Question) {
     const row: Record<string, unknown> = { id: q.id, question: q.question, model };
     try {
-      const res = await client.beta.messages.create({
-        model,
-        max_tokens: MAX_TOKENS,
-        betas: [MCP_BETA],
-        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-        mcp_servers: [{ type: 'url', url: mcpUrl!, name: MCP_SERVER_NAME }],
-        tools: [{ type: 'mcp_toolset', mcp_server_name: MCP_SERVER_NAME }],
-        messages: [{ role: 'user', content: q.question }],
-      });
-      addUsage(tokens, res.usage);
-      const toolCalls = res.content.filter(b => b.type === 'mcp_tool_use').map(b => ({ name: b.name, input: b.input }));
-      const toolErrors = res.content.filter(b => b.type === 'mcp_tool_result' && b.is_error).length;
+      // CIV-5009: a long task can pause mid-turn (stop_reason pause_turn, the server's tool loop hit its limit); send the
+      // turn back as it stands so the model carries on, up to MAX_TURNS, and read every part's content together.
+      const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: q.question }];
+      const content: Anthropic.Beta.BetaContentBlock[] = [];
+      let res!: Anthropic.Beta.BetaMessage;
+      for (let turn = 0; turn < MAX_TURNS; turn++) {
+        res = await client.beta.messages.create({
+          model,
+          max_tokens: MAX_TOKENS,
+          betas: [MCP_BETA],
+          system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+          mcp_servers: [{ type: 'url', url: mcpUrl!, name: MCP_SERVER_NAME }],
+          tools: [{ type: 'mcp_toolset', mcp_server_name: MCP_SERVER_NAME }],
+          messages,
+        });
+        addUsage(tokens, res.usage);
+        content.push(...res.content);
+        if (res.stop_reason !== 'pause_turn') break;
+        messages.push({ role: 'assistant', content: res.content });
+      }
+      const toolCalls = content.filter(b => b.type === 'mcp_tool_use').map(b => ({ name: b.name, input: b.input }));
+      const toolErrors = content.filter(b => b.type === 'mcp_tool_result' && b.is_error).length;
       // CIV-4995: each tool result's first words, so a round can show what the model was told (a daily-limit answer, an error).
-      const toolResults = res.content.filter(b => b.type === 'mcp_tool_result').map(b => {
+      const toolResults = content.filter(b => b.type === 'mcp_tool_result').map(b => {
         const c = (b as { content?: unknown }).content;
         const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x as { text?: string }).text ?? '').join(' ') : '';
         return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, 600) };
       });
       Object.assign(row, {
-        answer: res.content.filter(b => b.type === 'text').map(b => b.text).join('\n'),
+        answer: content.filter(b => b.type === 'text').map(b => b.text).join('\n'),
         tool_calls: toolCalls, tool_errors: toolErrors, tool_results: toolResults, stop_reason: res.stop_reason, usage: res.usage,
       });
     } catch (e) {
