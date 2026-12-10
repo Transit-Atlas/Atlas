@@ -55,7 +55,7 @@ interface Question { id: string; question: string }
  * of the test too"): the hosted server's version and whether it sends instructions (the API connector drops them, #1534),
  * and the data release the MCP reads.
  */
-async function conditions(url: string) {
+export async function conditions(url: string) {
   let server: unknown = null;
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
