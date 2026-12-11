@@ -63,9 +63,9 @@ describe('SiteFooter', () => {
     flags.live = true;
     flags.aiAssistant = true;
     const product = () => footerGroups().find(g => g.title === FOOTER_HEADINGS.product)?.links ?? [];
-    expect(product().at(-1)).toEqual({ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.aiAssistant });
+    expect(product().at(-1)).toEqual({ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.mcp });
     render(<SiteFooter />);
-    expect(screen.getByRole('link', { name: PAGE_NAMES.aiAssistant })).toHaveAttribute('href', MCP_PRODUCT_PATH);
+    expect(screen.getByRole('link', { name: PAGE_NAMES.mcp })).toHaveAttribute('href', MCP_PRODUCT_PATH);
     flags.aiAssistant = false;
     expect(product().map(l => l.href)).not.toContain(MCP_PRODUCT_PATH);
   });
@@ -75,7 +75,7 @@ describe('SiteFooter', () => {
     flags.live = false;
     flags.aiAssistant = false;
     render(<SiteFooter />);
-    expect(screen.queryByRole('link', { name: PAGE_NAMES.aiAssistant })).toBeNull();
+    expect(screen.queryByRole('link', { name: PAGE_NAMES.mcp })).toBeNull();
   });
 
   it('keeps For Planners and For Researchers out of Product: they are not products (CIV-4300)', () => {
