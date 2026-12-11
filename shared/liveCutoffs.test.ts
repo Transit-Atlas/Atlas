@@ -14,7 +14,7 @@ function counts(delaysSec: number[], gaps: Array<[number, number | null]>): Cuto
   return { lateness: l.steps(), gaps: g.steps(), gapRatio: r.steps() };
 }
 
-describe('planners’ own cut-offs (CIV-1869)', () => {
+describe('planners’ own cutoffs (CIV-1869)', () => {
   // Every whole second from 20 minutes early to 40 late, so each edge is hit exactly.
   const delays = Array.from({ length: 3601 }, (_, i) => i - 1200);
   const gaps: Array<[number, number | null]> = Array.from({ length: 1500 }, (_, i) => [i + 1, i % 7 ? 300 : null]);
@@ -27,7 +27,7 @@ describe('planners’ own cut-offs (CIV-1869)', () => {
     expect(earlyShareAt(c, DEFAULT_CUTOFFS.earlyBeforeMin)!.share).toBeCloseTo(early, 12);
   });
 
-  it('counts exactly at any allowed cut-off, edges included', () => {
+  it('counts exactly at any allowed cutoff, edges included', () => {
     for (const m of [0, 0.5, 3, 7.5, 30]) expect(lateShareAt(c, m)!.share).toBeCloseTo(delays.filter(d => d > m * 60).length / delays.length, 12);
     for (const m of [0, 1, 2.5, 10]) expect(earlyShareAt(c, m)!.share).toBeCloseTo(delays.filter(d => d <= -m * 60).length / delays.length, 12);
     for (const m of [0.5, 2, 4.5, 10]) expect(bunchedShareAt(c, m)!.share).toBeCloseTo(gaps.filter(([g]) => g < m * 60).length / gaps.length, 12);
@@ -39,7 +39,7 @@ describe('planners’ own cut-offs (CIV-1869)', () => {
     expect(gappedShareAt(c, DEFAULT_CUTOFFS.gappedFactor)!.share).toBeCloseTo(gaps.filter(([g, s]) => s && g >= BUNCHED_GAP_SEC && g > GAPPED_FACTOR * s).length / gaps.length, 12);
   });
 
-  it('refuses a cut-off off the steps or out of range, never rounding it', () => {
+  it('refuses a cutoff off the steps or out of range, never rounding it', () => {
     expect(() => cutoffsFrom({ late_after_min: 5.4 })).toThrow(/steps of 0.5/);
     expect(() => cutoffsFrom({ late_after_min: 31 })).toThrow(/between 0 and 30/);
     expect(() => cutoffsFrom({ gapped_factor: 1.1 })).toThrow(/steps of 0.25/);
@@ -48,7 +48,7 @@ describe('planners’ own cut-offs (CIV-1869)', () => {
     expect(cutoffsFrom({ late_after_min: 3 }).custom).toEqual(['lateAfterMin']);
   });
 
-  it('labels each figure with its own cut-off, worded as the standard one is', () => {
+  it('labels each figure with its own cutoff, worded as the standard one is', () => {
     const { cutoffs, custom } = cutoffsFrom({ late_after_min: 3, gapped_factor: 1.5 });
     const f = figuresAtCutoffs(c, cutoffs, custom);
     expect(f.late!.definition).toBe('More than 3 minutes after the scheduled time.');
@@ -61,11 +61,11 @@ describe('planners’ own cut-offs (CIV-1869)', () => {
   it('says plainly when a route file has no counts yet', () => {
     const f = figuresAtCutoffs(undefined, DEFAULT_CUTOFFS, ['lateAfterMin']);
     expect(f.late).toMatchObject({ share: null, count: null, outOf: null });
-    expect(f.late!.note).toMatch(/no figure at this cut-off/);
+    expect(f.late!.note).toMatch(/no figure at this cutoff/);
   });
 
   // #1574: bunched.count on TTC 510 was 23,561, every gap counted, read as the number bunched.
-  it('counts the departures or gaps meeting each cut-off, apart from how many were counted', () => {
+  it('counts the departures or gaps meeting each cutoff, apart from how many were counted', () => {
     const c = counts([0, 0, 600, 600], [[60, 600], [120, 600], [600, 600], [1500, 600]]);
     const f = figuresAtCutoffs(c, { ...DEFAULT_CUTOFFS, bunchedWithinMin: 3, lateAfterMin: 5 }, ['bunchedWithinMin', 'lateAfterMin']);
     expect(f.bunched).toMatchObject({ count: 2, outOf: 4, share: 0.5 });

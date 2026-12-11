@@ -13,7 +13,7 @@ import { titleCase } from './titleCase';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
 import { siteModeLabel } from './siteMode';
 import { ABOUT_PATH, CHANGELOG_PATH, COMPARE_PATH, DOCS_PATH, FREQUENCY_PATH, HISTORY_PATH, LIVE_PATH, PLANNERS_PATH, PRIVACY_PATH, RESEARCH_PATH, RESEARCHERS_PATH, TERMS_PATH } from './pagePaths';
-import { FALLOFF_STORY, FREE_CHILD_FARES_STORY, FREQUENT_SERVICE_STORY, OVERNIGHT_STORY } from './researchStories';
+import { FALLOFF_STORY, FREE_CHILD_FARES_STORY, FREQUENT_SERVICE_STORY, OVERNIGHT_STORY, RESEARCH_INDEX_INTRO } from './researchStories';
 
 // The site's origins are in shared/rules/paths.ts (rules audit, move 6).
 import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL, AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX, FARES_APP_PATH, HOME_PATH } from './rules/paths';
@@ -165,7 +165,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: RESEARCH_PATH,
     title: tabTitle(PAGE_NAMES.research),
-    description: 'Research tools that show the service patterns the everyday frequency map cannot show on its own.',
+    description: RESEARCH_INDEX_INTRO,
     indexable: false,
     gate: 'researchApps',
     prerender: true,

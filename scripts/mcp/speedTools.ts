@@ -94,8 +94,8 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
   const routes = await speedRoutes(a.slug);
   if (routes.length) return { a, routes };
   const note = !LIVE_ARCHIVE_SLUGS.includes(a.slug)
-    ? `Atlas does not record Live data for ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
-    : `Atlas records Live data for ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
+    ? `Atlas Live does not record ${a.name}, so Atlas has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
+    : `Atlas Live records ${a.name}, but Atlas has no speed figures for it yet. It has the published schedule (trip_time).`;
   return { none: { agency: a.name, speed: null, note, scheduleValidThrough: validThrough(a) } };
 }
 

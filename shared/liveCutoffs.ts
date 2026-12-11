@@ -1,10 +1,10 @@
 /**
- * Planners' own late, early, bunched and gapped cut-offs (CIV-1869). Live keeps how late each departure was and how big
- * each gap was, as small counts in fixed steps, so a figure can be worked out again at another cut-off without the
+ * Planners' own late, early, bunched and gapped cutoffs (CIV-1869). Live keeps how late each departure was and how big
+ * each gap was, as small counts in fixed steps, so a figure can be worked out again at another cutoff without the
  * recordings. Defaults stay the shared rules (shared/rules/live.ts); rankings always use them; a figure at a planner's
- * own cut-off is labelled with it.
+ * own cutoff is labelled with it.
  *
- * Steps: lateness in half minutes, gaps in half minutes, a gap against the scheduled gap in quarters. A cut-off must sit
+ * Steps: lateness in half minutes, gaps in half minutes, a gap against the scheduled gap in quarters. A cutoff must sit
  * on a step inside the kept range, so the figure is exact; anything else is refused, never rounded.
  */
 import { BUNCHED_GAP_SEC, CUTOFF_LIMITS, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN } from './rules/live.js';
@@ -15,7 +15,7 @@ export { CUTOFF_LIMITS };
 /** Counts in fixed steps: `counts[k]` is the count in step `start + k`. Leading and trailing empty steps are left out. */
 export interface Steps { start: number; counts: number[] }
 
-/** What a week's figures keep for working out other cut-offs. Absent in files built before CIV-1869. */
+/** What a week's figures keep for working out other cutoffs. Absent in files built before CIV-1869. */
 export interface CutoffCounts {
   /** Trip-start departures by lateness: step i holds delays over (i-1)/2 and up to i/2 minutes. The ends hold everything beyond. */
   lateness: Steps;
@@ -83,7 +83,7 @@ export const DEFAULT_CUTOFFS: Cutoffs = {
   gappedFactor: GAPPED_FACTOR,
 };
 
-/** A planner's cut-offs from tool arguments: each one left out stays the default; each one given is checked and its figure given beside the standard one. */
+/** A planner's cutoffs from tool arguments: each one left out stays the default; each one given is checked and its figure given beside the standard one. */
 export function cutoffsFrom(args: { late_after_min?: unknown; early_before_min?: unknown; bunched_within_min?: unknown; gapped_factor?: unknown }): { cutoffs: Cutoffs; custom: Array<keyof Cutoffs> } {
   const c = { ...DEFAULT_CUTOFFS };
   const custom: Array<keyof Cutoffs> = [];
@@ -102,7 +102,7 @@ export function cutoffsFrom(args: { late_after_min?: unknown; early_before_min?:
 
 const minutes = (n: number) => `${n} ${plural(n, 'minute')}`;
 
-/** Each figure's meaning in words, at any cut-off: the default definitions are these at the defaults. */
+/** Each figure's meaning in words, at any cutoff: the default definitions are these at the defaults. */
 export const lateText = (min: number) => `More than ${minutes(min)} after the scheduled time.`;
 export const earlyText = (min: number) => `${minutes(min)[0].toUpperCase()}${minutes(min).slice(1)} or more before the scheduled time.`;
 // "Under", as the rule counts (shared/bunching.ts) and as Studio's note says ("gaps under 2 min between vehicles").
@@ -131,18 +131,18 @@ export function gappedShareAt(c: CutoffCounts, factor: number): { share: number;
 }
 
 /**
- * One figure at a planner's own cut-off, with the cut-off in words beside it. `share` is null where the file has no counts yet.
- * #1574: `count` is how many departures or gaps meet the cut-off and `outOf` how many were counted (it read as the number
+ * One figure at a planner's own cutoff, with the cutoff in words beside it. `share` is null where the file has no counts yet.
+ * #1574: `count` is how many departures or gaps meet the cutoff and `outOf` how many were counted (it read as the number
  * bunched while holding every gap: 23,561 of 23,561 on TTC 510).
  */
 export interface CustomFigure { share: number | null; count: number | null; outOf: number | null; definition: string; note?: string }
 
-const NO_COUNTS = 'Atlas has no figure at this cut-off for this route yet; the figures above use the standard cut-offs.';
+const NO_COUNTS = 'Atlas has no figure at this cutoff for this route yet; the figures above use the standard cutoffs.';
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
- * The figures at a planner's own cut-offs, one per cut-off they set (CIV-1869), keyed late / early / bunched / gapped.
- * Each says its cut-off in words. Bunched and gapped come separately: at custom cut-offs one gap could count as both, so
+ * The figures at a planner's own cutoffs, one per cutoff they set (CIV-1869), keyed late / early / bunched / gapped.
+ * Each says its cutoff in words. Bunched and gapped come separately: at custom cutoffs one gap could count as both, so
  * no combined share is given.
  */
 export function figuresAtCutoffs(c: CutoffCounts | null | undefined, cut: Cutoffs, custom: ReadonlyArray<keyof Cutoffs>): Partial<Record<'late' | 'early' | 'bunched' | 'gapped', CustomFigure>> {
@@ -158,12 +158,12 @@ export function figuresAtCutoffs(c: CutoffCounts | null | undefined, cut: Cutoff
   return out;
 }
 
-/** A cut-off in minutes as Atlas writes it: "5½ min", "½ min", "2 min" (the half steps the cut-offs go in). */
+/** A cutoff in minutes as Atlas writes it: "5½ min", "½ min", "2 min" (the half steps the cutoffs go in). */
 export function cutoffMinutesText(min: number): string {
   const whole = Math.floor(min), half = min - whole >= 0.5;
   return `${whole || !half ? whole : ''}${half ? '½' : ''} min`;
 }
-/** A gapped cut-off: "2×", "1½×", "2.25×". */
+/** A gapped cutoff: "2×", "1½×", "2.25×". */
 export function cutoffFactorText(f: number): string {
   const whole = Math.floor(f);
   return f - whole === 0.5 ? `${whole}½×` : `${f}×`;

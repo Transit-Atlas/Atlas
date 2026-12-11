@@ -174,11 +174,14 @@ export const FALLOFF_STORY: Pick<ResearchStoryText, 'path' | 'heading' | 'intro'
   heading: FALLOFF_HEADING,
   intro: ({ agencies, morning, sunday, minutes }) => [
     `On a weekday morning, ${decimalText(morning, 1)}% of the route-kilometres Atlas maps have a bus or train ${headwayOrBetter(minutes)}. On Sunday evening, ${decimalText(sunday, 1)}% do.`,
-    `We applied the map’s own test to ${countText(agencies)} agencies, at four times of the week, to see where frequent service holds and where it falls away.`,
+    `We applied the map’s own test to ${countText(agencies)} agencies, at 4 times of the week, to see where frequent service holds and where it falls away.`,
   ],
   tabTitle: tabTitle(titleCase(FALLOFF_HEADING)),
   description: 'How much frequent transit service is left on Sunday evening, compared with a weekday morning.',
 };
+
+/** The /research index's intro line, which is also its preview description (CIV-4684: one line for both). */
+export const RESEARCH_INDEX_INTRO = 'Maps, stories and data that look closer at transit service.';
 
 /** CIV-4897 drafts (dev server only, for Ryan to pick from): each card, heading and intro, filled from the re-checked data. */
 type ResearchPageDraft = Pick<ResearchStoryText, 'path' | 'cardTitle' | 'cardBody' | 'heading' | 'intro'>;

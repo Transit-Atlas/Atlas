@@ -84,7 +84,7 @@ export interface WeekMetrics {
   extraWait: { minutes: number; gaps: number } | null;
   bunching: { share: number; gaps: number; /** Too close (CIV-302); absent in older files. */ bunched?: number; /** Too far apart. */ gapped?: number } | null;
   delivered: { share: number; seen: number; notSeen: number; unknown: number } | null;
-  /** How late each trip-start departure was and how big each gap was, for planners' own cut-offs (CIV-1869). Weeks only; absent in older files. */
+  /** How late each trip-start departure was and how big each gap was, for planners' own cutoffs (CIV-1869). Weeks only; absent in older files. */
   cutoffCounts?: CutoffCounts;
 }
 /** The two weeks for each time of day (CIV-1459), on the same days as the whole day's. */

@@ -58,7 +58,7 @@ describe('Studio product page (CIV-4301)', () => {
 describe('MCP product page (CIV-4543)', () => {
   it('has its title, its cards, Where the Data Comes From and Request a Demo, with no new headings', () => {
     render(<ProductPage product="mcp" />);
-    expect(PAGE_NAMES.aiAssistant).toBe('MCP'); // CIV-4977 (Ryan): "just MCP"
+    expect(PAGE_NAMES.aiAssistant).toBe('Atlas MCP'); // CIV-4977 (Ryan picked 1): matches Atlas Live and Atlas Studio
     expect(screen.getByRole('heading', { level: 1, name: PAGE_NAMES.aiAssistant })).toBeInTheDocument();
     const { ask, covers, hosted, privacy } = AI_ASSISTANT_COPY.cards;
     for (const name of [ask.title, covers.title, hosted.title, privacy.title, DATA_SOURCE_TITLE, 'Request a Demo']) {

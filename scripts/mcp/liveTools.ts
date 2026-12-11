@@ -68,11 +68,11 @@ async function liveRoute(a: { slug: string; name: string }, m: { routes: string[
 }
 
 /**
- * Planners' own cut-offs (CIV-1869, Ryan: defaults stay, rankings use the defaults, a custom cut-off is labelled beside
+ * Planners' own cutoffs (CIV-1869, Ryan: defaults stay, rankings use the defaults, a custom cutoff is labelled beside
  * its figure). The standard figures stay as they are; each week gains `atYourCutoffs`, worked out from the counts the
  * route file keeps, which are then left out of the answer.
  */
-const STANDARD_RANKING = 'Rankings and ranked stops always use the standard cut-offs in definitions.';
+const STANDARD_RANKING = 'Rankings and ranked stops always use the standard cutoffs in definitions.';
 type WeekWithCounts = { cutoffCounts?: CutoffCounts } | null;
 function withoutCounts<T extends WeekWithCounts>(w: T): T {
   if (!w) return w;
@@ -100,7 +100,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const routes = [...r.routes].sort((x, y) => (y.lateShare ?? -1) - (x.lateShare ?? -1)).map(x => ({ route: x.route, name: x.titleLabel, lateShare: x.lateShare, lateShareLastWeek: x.lateLastWeek, departures: x.lateN, bunchedOrGappedShare: x.bunchingShare, deliveredShare: x.deliveredShare }));
       // #2319 (CIV-4542): the routes late more often than last week, listed, so a claim like "the only one" is read, not worked out.
       const lateMore = routes.filter(x => x.lateShare != null && x.lateShareLastWeek != null && x.lateShare > x.lateShareLastWeek).map(x => x.route);
-      return { agency: a.name, ...liveWeeks(live.manifest), measured: 'Whole day, this week, most often late first.', ...(custom.length ? { cutoffs: `${STANDARD_RANKING} Ask about one route for figures at your own cut-off.` } : {}), routes, lateMoreThanLastWeek: lateMore, lateMoreThanLastWeekNote: MCP_ANSWER_NOTES.lateMoreThanLastWeek, held: r.held.map(h => ({ route: h.route, ...(h.reason ? { reason: h.reason } : {}) })), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), source: LIVE_SOURCE };
+      return { agency: a.name, ...liveWeeks(live.manifest), measured: 'Whole day, this week, most often late first.', ...(custom.length ? { cutoffs: `${STANDARD_RANKING} Ask about one route for figures at your own cutoff.` } : {}), routes, lateMoreThanLastWeek: lateMore, lateMoreThanLastWeekNote: MCP_ANSWER_NOTES.lateMoreThanLastWeek, held: r.held.map(h => ({ route: h.route, ...(h.reason ? { reason: h.reason } : {}) })), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), source: LIVE_SOURCE };
     }
     const f = await liveRoute(a, live.manifest, route, live.limits);
     if ('none' in f) return f.none;
@@ -115,7 +115,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, byPartOfDay: bands, ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, byPartOfDay: bands, ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cutoff asked for, worded beside it: share, and count of outOf (count meets the cutoff; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
@@ -130,6 +130,6 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const { cutoffCounts, ...rest } = v;
       return [bandLabel(k), { ...rest, ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
+    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cutoffs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cutoffs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },
 };

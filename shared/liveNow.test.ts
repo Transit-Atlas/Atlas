@@ -58,7 +58,7 @@ describe('a route right now (CIV-1870)', () => {
     expect(d.noneSeen[0]).toMatchObject({ fromStop: 'Trunk 1' });
   });
 
-  it('follows a planner’s own cut-offs', () => {
+  it('follows a planner’s own cutoffs', () => {
     expect(run([['A', NOW - 1760, 'n']], { cutoffs: { ...DEFAULT_CUTOFFS, gappedFactor: 6 } }).directions[0].gappedNow).toHaveLength(0);
     expect(run([['N', NOW - 300, 'n'], ['S', NOW - 180, 's']]).directions[0].bunchedNow).toHaveLength(0);
     expect(run([['N', NOW - 300, 'n'], ['S', NOW - 180, 's']], { cutoffs: { ...DEFAULT_CUTOFFS, bunchedWithinMin: 3 } }).directions[0].bunchedNow).toHaveLength(1);

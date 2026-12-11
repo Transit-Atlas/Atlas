@@ -233,7 +233,7 @@ export const MCP_SETUP = {
       // CIV-4998: Ryan's own steps, from his screenshots in the Admin chat (2026-12-05, Free plan, claude.ai): "in the
       // sidebar theyre called Plugins now", "It asks for permissions for each tool", and the Permissions tab's
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
-      who: 'Any Claude plan, Free included, on claude.ai.',
+      who: 'Works on claude.ai with any Claude plan, including Free.',
       steps: [
         { text: 'Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as Atlas Studio and the sign-in method as No sign-in. Select Add. Your private link looks like this:', code: MCP_LINK },
         { text: 'Let its tools run without asking each time: in Plugins, open Atlas Studio and its Permissions tab, then set the menu beside Read-only tools to Always allow.' },

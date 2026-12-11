@@ -11,7 +11,7 @@ import { REGION_TILES } from '../data/regionTileGrid';
 import { FALLOFF_MINUTES, FREQUENT_MORNING_MIN, FALLOFF_TIMES, HOLD_SHARE, MORNING, SUNDAY_EVENING, falloffStudy, gthaAgencies, holdingNetworks, noSundayRegions, noneOnSundayEvening, periodHours, steepestDrops, whenLabel, type FalloffAgency } from '../data/falloffStory';
 import { STORY_CHART_PANEL, STORY_HEADING, STORY_PARAGRAPH } from '../pages/pageStyles';
 import { longDate } from '../../shared/dateText';
-import { headwayOrBetter } from '../../shared/headwayText';
+import { headwayEveryRange, headwayOrBetter } from '../../shared/headwayText';
 import { countText, decimalText, percentText } from '../../shared/numberText';
 import { FALLOFF_STORY } from '../../shared/researchStories';
 import { AGENCY_COLUMN, FALLOFF_TABLE_COLUMNS } from '../../shared/noticeCopy';
@@ -83,7 +83,7 @@ export default function FalloffStory() {
       sample: <>Every agency on Atlas’s map: {countText(all.agencies)} agencies in Canada and the United States, with {countText(all.routes)} routes and {countText(all.routeKm)} route-kilometres. The lists name agencies with at least {falloffStudy.minKm} route-kilometres.</>,
       sources: <>Atlas’s published schedules, from each agency’s own schedule data, as of {longDate(falloffStudy.date)}.</>,
       whatCounted: <>A route counts when the map draws it {headwayOrBetter(FALLOFF_MINUTES)} at that time, by the map’s own rule: the less frequent direction decides. Each route counts by the length of its longest drawn pattern. Routes the map hides as irregular are left out. {MORNING_LABEL} is {periodHours(MORNING.period)}; {SUNDAY_LABEL} is {periodHours(SUNDAY_EVENING.period)}.</>,
-      limitations: <>These are scheduled trips, not the service that actually ran. A route just past {FALLOFF_MINUTES} minutes doesn’t count, so a network that runs every 16 to 20 minutes on Sunday evening drops out of the figures.</>,
+      limitations: <>These are scheduled trips, not the service that actually ran. A route just past {FALLOFF_MINUTES} minutes doesn’t count, so a network that runs {headwayEveryRange(FALLOFF_MINUTES + 1, 20)} on Sunday evening drops out of the figures.</>,
     }} />
   );
 
@@ -104,7 +104,7 @@ export default function FalloffStory() {
             <div className="mt-8">
               {key}
               <div className="mt-6">{dots(`Share of route-kilometres ${headwayOrBetter(FALLOFF_MINUTES)}, all agencies`, ids.lede, [allPair(FALLOFF_TABLE_COLUMNS.all)])}</div>
-              <ChartTableDetails id={ids.lede} caption="How much is frequent at four times of the week" columns={TIME_COLUMNS} rows={FALLOFF_TIMES} rowKey={t => t.key} />
+              <ChartTableDetails id={ids.lede} caption="How much is frequent at 4 times of the week" columns={TIME_COLUMNS} rows={FALLOFF_TIMES} rowKey={t => t.key} />
             </div>
           </section>
 

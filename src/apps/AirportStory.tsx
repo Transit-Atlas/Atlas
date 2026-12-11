@@ -174,7 +174,7 @@ export default function AirportStory() {
           </StorySection>
 
           <StorySection id="airport-far-heading" heading="How far you can get">
-            <p className={STORY_PARAGRAPH}>From some airports, one ride goes a long way. The bus from Grand Junction’s airport reaches Denver Union Station, 311 km away, six times a day. From Newark, a bus reaches Toms River, 83 km away.</p>
+            <p className={STORY_PARAGRAPH}>From some airports, one ride goes a long way. The bus from Grand Junction’s airport reaches Denver Union Station, 311 km away, 6 times a day. From Newark, a bus reaches Toms River, 83 km away.</p>
           </StorySection>
 
           <StorySection id="airport-find-heading" heading="Find your airport">

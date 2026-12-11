@@ -12,6 +12,7 @@ import { PAGE_NAMES } from '../../shared/pageNames';
 import { DRAFT_TAG } from '../../shared/noticeCopy';
 import { HOVER_TRANSITION } from '../styles';
 import { researchIndexNewestFirst } from '../../shared/researchIndex';
+import { RESEARCH_INDEX_INTRO } from '../../shared/researchStories';
 import { longDate } from '../../shared/dateText';
 
 /** Published research, then stories still being built where they will go once published (dev server only; CIV-1550). */
@@ -23,7 +24,7 @@ export default function ResearchPage() {
     <DocsPageLayout articleClassName="text-sm leading-relaxed text-[var(--text-dim)]">
             <header>
               <PageTitle className="text-[var(--text-primary)]">{PAGE_NAMES.research}</PageTitle>
-              <p className="mt-3">Maps, stories and data that look closer at transit service.</p>
+              <p className="mt-3">{RESEARCH_INDEX_INTRO}</p>
             </header>
             <div className="grid gap-4 sm:grid-cols-2">
               {/* CIV-1789 (Ryan's pick): published research shows About's tile, picture on top, kept straight. A draft has no

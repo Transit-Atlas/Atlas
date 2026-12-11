@@ -271,7 +271,7 @@ export const DEFAULT_LIVE_ARCHIVE_BUCKET = 'atlas-live';
 export const LIVE_ARCHIVE_BUCKET_BY_SLUG: Readonly<Record<string, string>> = {};
 
 /**
- * The cut-offs a planner may set for themselves (CIV-1869), in the units they set them. Steps match the counts Live
+ * The cutoffs a planner may set for themselves (CIV-1869), in the units they set them. Steps match the counts Live
  * keeps (shared/liveCutoffs.ts), so every figure is exact. Ranges settled by the manager (2026-11-18), not by Ryan.
  */
 export const CUTOFF_LIMITS = {

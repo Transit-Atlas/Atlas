@@ -463,7 +463,7 @@ export function rowLineModel(directionId: number, coordinates: readonly [number,
  * along the analysis's line for each direction, each stop against its own timetable gap in the band.
  * Too far apart: a stop where riders have waited over the gapped factor times its scheduled gap since the last vehicle;
  * the longest figure is the longest such wait (else the longest wait at any stop). Bunched: the last two vehicles passed a
- * stop within the bunched cut-off, the later one recently; the shortest figure is the closest such pair at any stop.
+ * stop within the bunched cutoff, the later one recently; the shortest figure is the closest such pair at any stop.
  */
 export interface StopVerdictNow {
   longest: { min: number; tooFar: boolean } | null;

@@ -58,7 +58,7 @@ export interface WeekFigures {
   bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number } | null;
   /** Average wait added at stops served every 15 minutes or better, in minutes. */
   extraWaitMin: number | null;
-  /** How late each departure was and how big each gap was, for figures at a planner's own cut-offs (CIV-1869). Absent in older files. */
+  /** How late each departure was and how big each gap was, for figures at a planner's own cutoffs (CIV-1869). Absent in older files. */
   cutoffCounts?: CutoffCounts;
 }
 

@@ -41,7 +41,7 @@ export type GapKind = 'bunched' | 'gapped' | 'even';
 /**
  * CIV-3735: the one verdict on a gap between two vehicles passing the same stop, for the weekly figures (stopBunching) and
  * every "right now" reader (shared/liveNow.ts routeNow, and through it the Live card, Studio and route_now): bunched under
- * the bunched cut-off, too far apart over the gapped factor times the stop's scheduled gap. Seconds; standard cut-offs
+ * the bunched cutoff, too far apart over the gapped factor times the stop's scheduled gap. Seconds; standard cutoffs
  * unless a planner sets their own.
  */
 export function stopGapKind(gapSec: number, scheduledSec: number | null | undefined, c: Cutoffs = DEFAULT_CUTOFFS): GapKind {
@@ -70,7 +70,7 @@ export function stopBunching(stopId: string, windows: readonly GapWindow[]): Sto
   };
 }
 
-/** Adds a stop's gaps to the counts kept for planners' own cut-offs (CIV-1869): the same gaps stopBunching counts. */
+/** Adds a stop's gaps to the counts kept for planners' own cutoffs (CIV-1869): the same gaps stopBunching counts. */
 export function addGapCounts(windows: readonly GapWindow[], gaps: StepCounter, ratio: StepCounter): void {
   for (const w of windows) {
     const sched = median(w.scheduledGaps);
