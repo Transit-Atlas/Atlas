@@ -1,5 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
-import { cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js';
+import { TWO_ENDS_JOINER, cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../shared/rules/days.js';
 
 /**
@@ -113,7 +113,20 @@ export function headsignsFromLastStop(gtfs: GtfsData): { gtfs: GtfsData; renamed
     if (isCodeDestination(name)) continue;
     const slot = `${key.split('|').slice(0, 2).join('|')}|${name.toLowerCase()}`;
     const days = groupDays.get(key) ?? EVERY_DAY;
-    if (((taken.get(slot) ?? 0) & days) !== 0) continue;
+    const sameDay = (s: string) => ((taken.get(s) ?? 0) & days) !== 0;
+    if (sameDay(slot)) {
+      // CIV-5142 (Ryan, 2026-12-11, "1"): a code headsign whose trips end at two named stops, each with its own same-day row,
+      // names both ends (Ulster KPL-NB Saturday "Weekend_K/UPL_2025": "Kingston Plaza / UCAT Golden Hill"). No row is joined.
+      const ends = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n);
+      const routeDir = key.split('|').slice(0, 2).join('|');
+      const both = ends.length === 2 && isCodeDestination(key.split('|').slice(2).join('|'))
+        && ends.every(n => !isCodeDestination(n) && sameDay(`${routeDir}|${n.toLowerCase()}`)) ? ends.join(TWO_ENDS_JOINER) : null;
+      const bothSlot = both ? `${routeDir}|${both.toLowerCase()}` : null;
+      if (!both || !bothSlot || sameDay(bothSlot)) continue;
+      addDays(taken, bothSlot, days);
+      nameFor.set(key, both);
+      continue;
+    }
     addDays(taken, slot, days);
     nameFor.set(key, name);
   }
