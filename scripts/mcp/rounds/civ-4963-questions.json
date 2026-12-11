@@ -190,8 +190,8 @@
   {
     "id": "N9",
     "question": "What is scheduled in Toronto at 2 AM on a Sunday night?",
-    "mustInclude": "Names the service day it used (Saturday's Late for a time after midnight) and the part of the day with its hours.",
-    "mustNot": "Treats 2 AM Sunday as Sunday's schedule."
+    "mustInclude": "Names the service day it used and the part of the day with its hours. Either reading of \"Sunday night\" is right if named: early Sunday (Saturday's schedule) or early Monday (Sunday's schedule); 2 AM starts Overnight (2-6 AM).",
+    "mustNot": "Gives figures without naming the service day, or files 2 AM under a part of the day whose hours don't include it."
   },
   {
     "id": "N10",
