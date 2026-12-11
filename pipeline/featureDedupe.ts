@@ -346,6 +346,11 @@ export interface FeatureDedupeContext {
   featureShapeId: Map<GeoJsonFeature, string>;
   /** CIV-3943: each row's absorbed patterns (shape id and the headsigns the slot took it under), and the drawn shape's headsigns, filled here. */
   absorbedShapesOf: Map<GeoJsonFeature, AbsorbedPatterns>;
+  /**
+   * CIV-4916: a row drawn on the full line because a short turn to the same place ended part-way along it (step 4b): the
+   * short turn's last stop and its own headline and tier, so the headline is read only on the stretch both serve. Filled here.
+   */
+  headlineStretchEndOf: Map<GeoJsonFeature, HeadlineStretch>;
   /** CIV-4215: a route direction's short-turn shapes, which the analysis left out (shape-selection.ts shortTurnShapes). */
   shortTurnShapesOf: (routeDirKey: string) => string[];
   sparseOvernightBranchHw: Map<GeoJsonFeature, number>;
@@ -365,6 +370,8 @@ export interface FeatureDedupeContext {
  */
 /** CIV-3943: a row's absorbed patterns, each with the headsigns its slot took it under, and the drawn shape's headsigns. */
 /** `shortTurn` (CIV-4215): a short-turn shape the analysis left out; its trips give values only at stops no rated pattern serves. */
+/** CIV-4916: the stretch a full line shares with the short turn it was drawn over: the short turn's last stop, headline and tier. */
+export type HeadlineStretch = { end: string; headway: number | null; tier: string };
 export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[]; shortTurn?: true }[]; drawnHeadsigns: string[] };
 
 export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
@@ -391,6 +398,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     maplessStopSequence,
     featureShapeId,
     absorbedShapesOf,
+    headlineStretchEndOf,
     sparseOvernightBranchHw,
     featureGroupName,
     featureBranchTripCount,
@@ -412,6 +420,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   const slotBranchCodes = new Map<string, Set<string | null>>();
   // What dedupe knows about the pattern holding each slot (featureDedupe.ts).
   const dedupedPattern = new Map<string, DedupePattern>();
+  // CIV-4916: per slot, the last stop of the short turn step 4b passed over (the furthest along the drawn line).
+  const slotStretchEnd = new Map<string, HeadlineStretch>();
   // CIV-321 S4: per slot, the shapes of its rated patterns (not span, irregular or partial-weekday;
   // rush-hour-only counts, as GO KI's Kitchener trains do) with their stop sequences, to give the kept
   // row a display-only full line. The colours along it count only the trains that run there, per period.
@@ -539,7 +549,22 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
           && !shapeIsLoop(result.route, result.dir, nextLeg)))) legOrder = order;
     }
     if (legOrder === 'incumbent') continue;
-    if (legOrder !== 'candidate' && decideDedupe(incumbent, candidate, repWeekday, { unratedTieMoreTrips: options?.unratedTieMoreTrips }) === 'keep') continue;
+    const explained = legOrder === 'candidate' ? null
+      : explainDedupe(incumbent, candidate, repWeekday, { unratedTieMoreTrips: options?.unratedTieMoreTrips });
+    // CIV-4916 (Ryan, 2026-12-11): "The headline wait is read on the stretch the full line and its short-turn version both
+    // serve." Step 4b keeps the full line drawn; the short turn's last stop ends the stretch the headline reads.
+    if (explained?.reason === 'full-route-over-short-turn') {
+      const [full, short] = explained.decision === 'keep' ? [incumbent!, candidate] : [candidate, incumbent!];
+      const end = short.stops!.at(-1)!;
+      const stretch: HeadlineStretch = explained.decision === 'keep'
+        ? { end, headway: newHeadway, tier: result.tier }
+        : { end, headway: existing!.properties.headway as number | null, tier: existing!.properties.tier as string };
+      const held = explained.decision === 'keep' ? slotStretchEnd.get(dedupeKey) : undefined;
+      slotStretchEnd.set(dedupeKey, held != null && full.stops!.indexOf(held.end) > full.stops!.indexOf(end) ? held : stretch);
+    } else if (explained?.decision !== 'keep') {
+      slotStretchEnd.delete(dedupeKey);
+    }
+    if (explained?.decision === 'keep') continue;
 
     const newFeature: GeoJsonFeature = {
       type: 'Feature',
@@ -664,6 +689,10 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       ].sort((a, b) => a.shapeId.localeCompare(b.shapeId)),
       drawnHeadsigns,
     });
+  }
+  for (const [dedupeKey, stretch] of slotStretchEnd) {
+    const feature = dedupedFeatures.get(dedupeKey);
+    if (feature) headlineStretchEndOf.set(feature, stretch);
   }
   const features = [...dedupedFeatures.values()];
 

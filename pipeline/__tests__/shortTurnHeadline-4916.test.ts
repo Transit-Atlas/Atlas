@@ -1,0 +1,27 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { processGtfsBuffer } from '../process-core';
+
+async function fixtureZip(name: string): Promise<Buffer> {
+  const dir = resolve(__dirname, 'fixtures', name);
+  const zip = new JSZip();
+  for (const file of readdirSync(dir)) zip.file(file, readFileSync(resolve(dir, file)));
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+// CIV-4916 (Ryan, 2026-12-11): "The headline wait is read on the stretch the full line and its short-turn version both serve."
+describe('a full line drawn over its short turn reads its headline on the stretch both serve (CIV-4916)', () => {
+  // Real OC Transpo feed (Wednesday service of 2026-12-11, cut to route 86). Toward Antares: 27 trips end at stop 121, and 11
+  // go on to stop 7835 (09:23 to 24:34). The full line is drawn; its own few trips past 121 read every 150 when they set
+  // the headline.
+  it('OC Transpo 86 weekday to Antares: drawn to stop 7835, every 31, not the full line\'s own 150', async () => {
+    const result = await processGtfsBuffer(await fixtureZip('octranspo-86-weekday'), undefined, { slug: 'octranspo' });
+    const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === 1 && p.headsign === 'Antares');
+    expect(row.stopOrder).toContain('7835');
+    expect(row.headway).toBe(31);
+    expect(row.headwayByPeriod).toMatchObject({ amPeak: 30, midday: 30, pmPeak: 29, evening: 30 });
+  }, 20_000);
+});

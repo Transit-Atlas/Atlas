@@ -44,6 +44,9 @@ describe('stops of patterns a row absorbs (CIV-3943)', () => {
     const row = weekdayBroadview(await processGtfsBuffer(await fixtureZip('ttc-305-absorbed-stops'), undefined, { slug: 'ttc' }));
     expect(row.stopOrder).toContain('1759');
     expect(row.stopPeriodHeadways['1759']).toEqual({ overnight: 20 });
+    // CIV-4916 (Ryan, 2026-12-11): "The headline wait is read on the stretch the full line and its short-turn version both
+    // serve." The headline reads to the short turn's end (every 14, as when the short turn was drawn), not the full line's 20.
+    expect(row.headway).toBe(14);
   });
 
   // With the full line under OWN_ROW_MIN_DAY_TRIPS weekday trips, the short turn keeps the row and 1759 is an absorbed stop.

@@ -17,6 +17,7 @@ import type { computeRowStopValues } from './rowStopValues.js';
 import type { StopDepIndex } from './stopDepartureIndex.js';
 import type { chooseStopMap } from './stopMapChoice.js';
 import type { RowLineContext, RowLineReaders } from './rowLineReaders.js';
+import type { HeadlineStretch } from './featureDedupe.js';
 export { makeRowLineReaders, type RowLineContext, type RowLineReaders } from './rowLineReaders.js';
 
 type StopMapChoice = ReturnType<typeof chooseStopMap>;
@@ -55,23 +56,46 @@ export interface RowHeadlineContext {
   otherWeekdayPools: (hsKey: string) => Weekday[];
   nextMorningAt: (route: string, dirId: string | number, day: string, stopId: string, own: readonly number[], headsign?: string | null) => readonly number[];
   MIN_POOLED_TIER_DEPARTURES: number;
+  /**
+   * CIV-4916: on a full line drawn over a short turn, the short turn's last stop and its own headline and tier; the headline
+   * reads only the drawn stops up to that stop.
+   */
+  headlineStretch?: HeadlineStretch;
 }
 
 /**
  * Steps 2-4: publishes the stop data, then sets the row's headline and tier (the no-own-stop-values path, or Step 4).
  * Returns the drawn stops Step 5 reads, or null where processStopRow ends (no own stop values, or no stop data).
  */
-export function applyRowHeadline(ctx: RowHeadlineContext): { onShape: NonNullable<ReturnType<typeof publishStopData>>['onShape'] } | null {
+export function applyRowHeadline(ctx: RowHeadlineContext): {
+  onShape: NonNullable<ReturnType<typeof publishStopData>>['onShape'];
+  /** CIV-4916: the line reader, held to the shared stretch on a full line drawn over a short turn, for Step 5. */
+  servedByFewerTrips: RowLineReaders['servedByFewerTrips'];
+} | null {
   const {
-    lineReaders, feature, shortName, dirId, day, featureHeadsign, featureRoute, coverageStops, ownStopHw, metricStopMap,
+    lineReaders, feature, shortName, dirId, day, featureHeadsign, featureRoute, ownStopHw, metricStopMap,
     stopMetricMap, featureBranchTripCount, shapeMap, headsignMap, stopMap, stopDepsByHeadsignGroup, headsignTripStarts,
     withheldOvernightFeatures, publishStopData, isMapless, allStopHw, allStopHwPlain, allStopMiddayHwPlain, ownFallbackHw,
     dropOffOnlyStops, readStop, branchTerminalTimes, branchPoolTimesAt, otherWeekdayPools, nextMorningAt, MIN_POOLED_TIER_DEPARTURES,
   } = ctx;
-  const {
-    terminalReadTimes, pooledHeadlineTimes, drawnPatternStops, settleStopIds, middayVariant, lineRunsByDay, servedByFewerTrips,
-    floorStopsOf, settleTierOnStops,
-  } = lineReaders;
+  const { terminalReadTimes, pooledHeadlineTimes, settleStopIds, middayVariant, lineRunsByDay, floorStopsOf, settleTierOnStops } = lineReaders;
+  // CIV-4916 (Ryan, 2026-12-11): "The headline wait is read on the stretch the full line and its short-turn version both
+  // serve." On a full line drawn over a short turn (dedupe step 4b), every headline reader sees only the drawn stops up to
+  // the short turn's last stop; the far-end stops keep their own stop values. TTC 305 weekday to Broadview Station: drawn
+  // to stop 1759, read to the short turn's end (every 14, not the full line's own every 20).
+  const stretchEndAt = ctx.headlineStretch ? ctx.coverageStops.findIndex(p => p.stopId === ctx.headlineStretch!.end) : -1;
+  const stretch = stretchEndAt >= 0 ? new Set(ctx.coverageStops.slice(0, stretchEndAt + 1).map(p => p.stopId)) : null;
+  // The headline starts from the short turn's own value and tier, as when it was drawn (OC Transpo 86 weekday to Antares:
+  // the full line's own 151 from its few trips past the short turn's end, not the stretch's every 30).
+  if (stretch) {
+    feature.properties.headway = ctx.headlineStretch!.headway;
+    feature.properties.tier = ctx.headlineStretch!.tier;
+  }
+  const onStretch = <T extends { stopId: string }>(stops: readonly T[]): T[] => stretch ? stops.filter(p => stretch.has(p.stopId)) : [...stops];
+  const coverageStops = onStretch(ctx.coverageStops);
+  const drawnPatternStops = () => onStretch(lineReaders.drawnPatternStops());
+  const servedByFewerTrips = (pool: Parameters<typeof lineReaders.servedByFewerTrips>[0]) =>
+    lineReaders.servedByFewerTrips(pool).filter(stopId => !stretch || stretch.has(stopId));
   if (Object.keys(ownStopHw).length === 0) {
     // No stop gets a headway from this feature's own sample, so Step 4 below never runs and
     // the phase 2 value of the shape that won dedupe would stand. ttc 35A (Mount Dennis) is
@@ -235,7 +259,8 @@ export function applyRowHeadline(ctx: RowHeadlineContext): { onShape: NonNullabl
 
   const published = publishStopData();
   if (!published) return null;
-  const { onShape, stopHeadways } = published;
+  const { stopHeadways } = published;
+  const onShape = onStretch(published.onShape);
 
 
   // Step 4: override feature headway + tier using the terminal stop's headway.
@@ -419,5 +444,5 @@ export function applyRowHeadline(ctx: RowHeadlineContext): { onShape: NonNullabl
     // even when the terminal headway doesn't meet the active threshold (pairs with AI-97 clipping).
     feature.properties.minStopHeadway = hwVals[0] ?? Object.values(stopHeadways).sort((a, b) => a - b)[0];
   }
-  return { onShape };
+  return { onShape, servedByFewerTrips };
 }
