@@ -7,6 +7,7 @@
  *   <dir>/published/history-v2/{slug}/{periodKey}.json   every published sidecar (private archive bucket)
  *   <dir>/zips/{periodKey}.zip                           the feed each was built from
  *   <dir>/sources.json                                   which zip each period got, or why none
+ *   <dir>/versions.json                                  (--plan-only, CIV-5110) every archived zip and MDB dataset
  *
  * A period's zip is, in order: the archived zip whose content hash the sidecar records (feedSha256), an archived
  * zip gtfs/archive/{slug}/ named by the period key, then (MBTA only) MBTA's own archive
@@ -138,6 +139,17 @@ export function mdbDatasetsAsArchive(datasets: readonly MdbDataset[]): ArchiveFe
   });
 }
 
+/** CIV-5110: the MDB feed ids MDB_FEED_IDS names for a slug ("slug=mdb-1+mdb-2,other=mdb-3"), or null when it names none. */
+export function mdbFeedIdsFromEnv(raw: string | undefined, slug: string): string[] | null {
+  for (const part of (raw ?? '').split(',')) {
+    const [s, ids] = part.trim().split('=');
+    if (s !== slug || !ids) continue;
+    const list = ids.split('+').map(id => id.trim()).filter(id => /^mdb-\d+$/.test(id));
+    return list.length ? list : null;
+  }
+  return null;
+}
+
 /**
  * CIV-1862: a period's feed from the Mobility Database, when the archive has none. The feeds in force on refDate;
  * with several, the one downloaded last on or before refDate (the file a run on that date would have read), else
@@ -259,16 +271,31 @@ async function main(): Promise<void> {
   let mdbFeeds: ArchiveFeed[] | null = null;
   let mdbNote = '';
   const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { mdbFeedUrl?: string; feedUrl?: string };
-  const mdbId = mdbFeedIdOf(agencyConfig);
+  // CIV-5110: a read-only listing may name other MDB feed ids for a slug (an agency whose feed moved to a new id, or
+  // whose config names none): MDB_FEED_IDS="hamilton=mdb-2358+mdb-2618,grt=mdb-721+mdb-3150". Only --plan-only reads it.
+  const overrideIds = bools.has('--plan-only') ? mdbFeedIdsFromEnv(process.env.MDB_FEED_IDS, slug) : null;
+  const mdbIds = overrideIds ?? [mdbFeedIdOf(agencyConfig)].filter((id): id is string => id != null);
+  const mdbId = mdbIds.join('+') || null;
   if (!mdbId) mdbNote = 'no Mobility Database feed id in the agency config';
   else if (!process.env.MDB_REFRESH_TOKEN) mdbNote = 'MDB_REFRESH_TOKEN not set';
   else {
     try {
-      mdbFeeds = mdbDatasetsAsArchive(await fetchMdbDatasets(mdbId, process.env.MDB_REFRESH_TOKEN));
+      const datasets: MdbDataset[] = [];
+      for (const id of mdbIds) datasets.push(...await fetchMdbDatasets(id, process.env.MDB_REFRESH_TOKEN));
+      mdbFeeds = mdbDatasetsAsArchive(datasets);
       console.log(`Mobility Database ${mdbId}: ${mdbFeeds.length} distinct dataset(s) with a service window`);
     } catch (error) {
       mdbNote = `Mobility Database ${mdbId}: ${error instanceof Error ? error.message : String(error)}`;
     }
+  }
+  // CIV-5110: --plan-only also lists every feed version Atlas could read for the agency: each archived zip and each
+  // distinct MDB dataset with its service window, so a count of schedules (not only of published periods) can be made.
+  if (bools.has('--plan-only')) {
+    writeFileSync(resolve(out, 'versions.json'), `${JSON.stringify({
+      slug, mdbIds, mdbNote: mdbNote || null,
+      archive: archiveKeys.filter(k => k.endsWith('.zip')),
+      mdb: (mdbFeeds ?? []).map(f => ({ startDate: f.startDate, endDate: f.endDate, version: f.version })).sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    }, null, 2)}\n`);
   }
   if (mdbNote) console.log(`Mobility Database not searched: ${mdbNote}`);
 

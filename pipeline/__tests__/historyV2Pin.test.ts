@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pinnedReadFor, readPinnedSidecars } from '../historyV2Pin.js';
-import { mdbDatasetsAsArchive, mdbFeedIdOf, parseMbtaArchiveIndex, isSupplementalOnly, latestMainSidecar, latestOnlyBackfillArgs, pickLatestPeriodZip, pickMdbSource, pickZipSource } from '../history-v2-fetch-pinned.js';
+import { mdbDatasetsAsArchive, mdbFeedIdOf, parseMbtaArchiveIndex, isSupplementalOnly, latestMainSidecar, latestOnlyBackfillArgs, pickLatestPeriodZip, pickMdbSource, pickZipSource, mdbFeedIdsFromEnv } from '../history-v2-fetch-pinned.js';
 
 // CIV-1430: a pinned rebuild reads each published period at its own refDate.
 describe('pinned History v2 rebuild (CIV-1430)', () => {
@@ -89,5 +89,16 @@ describe('pinned History v2 rebuild (CIV-1430)', () => {
     expect(latestOnlyBackfillArgs([rail], bus)).toEqual(['--bus-only']);
     expect(latestOnlyBackfillArgs([], bus)).toEqual([]);
     expect(latestOnlyBackfillArgs([rail], merged)).toBeNull();
+  });
+});
+
+describe('mdbFeedIdsFromEnv (CIV-5110)', () => {
+  it('reads the ids a listing names for one slug', () => {
+    const raw = 'hamilton=mdb-2358+mdb-2618, grt=mdb-721+mdb-3150';
+    expect(mdbFeedIdsFromEnv(raw, 'hamilton')).toEqual(['mdb-2358', 'mdb-2618']);
+    expect(mdbFeedIdsFromEnv(raw, 'grt')).toEqual(['mdb-721', 'mdb-3150']);
+    expect(mdbFeedIdsFromEnv(raw, 'kingston')).toBeNull();
+    expect(mdbFeedIdsFromEnv(undefined, 'grt')).toBeNull();
+    expect(mdbFeedIdsFromEnv('grt=nonsense', 'grt')).toBeNull();
   });
 });
