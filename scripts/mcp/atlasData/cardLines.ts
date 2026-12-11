@@ -9,7 +9,7 @@ import { keepRowsThatWouldGo } from '../../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../../shared/routeCardTrunk';
 import { directionStretch } from '../../../shared/measuringStop';
 import { PERIOD_KEYS } from '../../../shared/config';
-import { serviceClock, serviceSpan } from './figures';
+import { serviceClock, serviceSpan, withTimetableFirst } from './figures';
 import type { RouteRows } from './routes';
 
 /**
@@ -102,7 +102,15 @@ export interface DirectionSpan {
  * names the direction (labelled, via the card's own model). A card period's "until 12:23 AM" is a departure at the stretch's reference
  * stop; the last trip leaves its first stop earlier, so lastAtLineStop gives that figure beside it. Empty for a one-direction route.
  */
-export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null): DirectionSpan[] {
+/** #1576: one direction's first start from the timetable (tripData's routeFirstDeparture for that GTFS direction). */
+export interface DirectionTimetableFirst { first: number | null; mayBeNightTail: boolean; dayFirst: number | null }
+
+/**
+ * Each direction's span. #1576 (Ottawa 7: "during the 5 AM hour" both ways beside the route's 4:30 AM first): the card's hours
+ * start at 5 AM and are counted where its figures are read, so a direction's exact first trip comes from the timetable for
+ * that direction (timetableFirsts, by GTFS direction id) where it has one, the same replacement the route's service.first takes.
+ */
+export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, timetableFirsts?: ReadonlyMap<number, DirectionTimetableFirst>): DirectionSpan[] {
   const feats = r.rows.filter(p => p && p.routeId != null && !p.isCorridor);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
@@ -110,7 +118,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
   for (const period of PERIOD_KEYS) for (const g of cardModelFor(r, period, context)?.groups ?? []) if (g.boundLabel && !labels.has(g.dirId)) labels.set(g.dirId, g.boundLabel);
   return dirs.map(d => {
     const rows = feats.filter(p => Number(p.directionId ?? 0) === d);
-    const span = serviceSpan({ ...(r as RouteRows), rows });
+    const own = timetableFirsts?.get(d);
+    const span = own ? withTimetableFirst(serviceSpan({ ...(r as RouteRows), rows }), own.first, own.mayBeNightTail, own.dayFirst) : serviceSpan({ ...(r as RouteRows), rows });
     const origin = rows.map(p => p.stopOrder?.[0]).find((s): s is string => !!s);
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];

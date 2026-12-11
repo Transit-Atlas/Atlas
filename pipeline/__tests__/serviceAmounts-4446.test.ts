@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
 import { buildTimetable } from '../timetable';
 import { kmAlongShape, shapeFromLatLon } from '../tripKm';
-import { mergeTimetables, serviceAmountsOf, splitTimetable } from '../../shared/timetable';
+import { firstDepartureOf, mergeTimetables, serviceAmountsOf, splitTimetable } from '../../shared/timetable';
 
 const all = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
 const st = (trip: string, stop: string, seq: number, time: string) => ({ trip_id: trip, stop_id: stop, stop_sequence: String(seq), arrival_time: time, departure_time: time });
@@ -69,5 +69,19 @@ describe('service amounts (CIV-4446)', () => {
     const { kmMeasured: _k, ...old } = t;
     expect(mergeTimetables(t, old).kmMeasured).toBeUndefined();
     expect(splitTimetable(old).index.kmMeasured).toBeUndefined();
+  });
+
+  // #1576: each trip's GTFS direction, so a direction's own first trip can be read (Ottawa 7's 4:30 AM is one direction's).
+  it('records each trip\'s direction, through the merge and the split, and reads one direction\'s first start', () => {
+    const two = { ...asTrips, trips: (asTrips.trips as Array<Record<string, string>>).map((t, i) => ({ ...t, direction_id: i === 0 ? '1' : '0' })) } as unknown as GtfsData;
+    const t = buildTimetable(two);
+    expect(t.directions).toEqual([1, 0, 0]);
+    const index = splitTimetable(t).index;
+    expect(index.directions).toEqual([1, 0, 0]);
+    expect(firstDepartureOf(index, ['f'], 'Weekday', 0)).toBe(8 * 60 + 20);
+    expect(firstDepartureOf(index, ['f'], 'Weekday', 1)).toBe(8 * 60);
+    expect(firstDepartureOf(index, ['f'], 'Weekday')).toBe(8 * 60);
+    expect(mergeTimetables(t, buildTimetable(asTrips)).directions).toEqual([1, 0, 0, -1, -1, -1]);
+    expect(buildTimetable(asTrips).directions).toBeUndefined();
   });
 });

@@ -375,7 +375,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       })),
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
-      ...(allNight ? {} : (() => { const directionSpans = directionSpansFor(r, cardContext, stopName); return directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}; })()),
+      ...(allNight ? {} : await (async () => {
+        // #1576: each direction's exact first trip from the timetable, by GTFS direction.
+        const dirIds = [...new Set(r.rows.filter(p => p && p.routeId != null && !p.isCorridor).map(p => Number(p.directionId ?? 0)))];
+        const firsts = await trips.directionFirstDepartures(a.slug, found.routeIds, dayType, dirIds);
+        const directionSpans = directionSpansFor(r, cardContext, stopName, firsts);
+        return directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {};
+      })()),
       runsAllNight: allNight,
       service: allNight ? await data.allNightServiceOf(a, found) : await routeServiceSpan(a.slug, found, dayType),
       branches: await data.branchesOf(a, dayType, r),

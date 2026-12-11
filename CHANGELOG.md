@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's AI tools give each direction's real first trip**: Ottawa 7 read "during the 5 AM hour" both ways beside the route's 4:30 AM first, since the card's hours start at 5 AM; each direction now takes its own first trip from the timetable ([#1576](https://github.com/Transit-Atlas/Atlas-Internal/issues/1576))
 - **Atlas Studio's trip tools read each agency's current schedule**: trip times, transfer waits, service amounts and first trips came from timetables uploaded once on November 29, so 198 agencies whose schedule changed since were answered from the old one; every rebuild and refresh now uploads them ([#1568](https://github.com/Transit-Atlas/Atlas-Internal/issues/1568))
 - **Atlas Studio's AI tools no longer give 0 km for routes whose km Atlas hasn't measured yet**: TTC 504 and 7 read 0 km with every trip called shapeless, because the published timetables predate km; they now say Atlas has no km figure yet ([#1568](https://github.com/Transit-Atlas/Atlas-Internal/issues/1568))
 - **Atlas Studio's AI tools say a night route on the same street runs overnight only**: TTC 29's answer gave the night 329 a "break" from 6:24 AM to 1:48 AM, its daytime off-hours read as a gap in its service ([#1530](https://github.com/Transit-Atlas/Atlas-Internal/issues/1530))

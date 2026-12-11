@@ -32,6 +32,8 @@ export interface Timetable {
   trips: Array<[route: number, headsign: number, dayMask: number, visits: number[], km?: number]>;
   /** Transit-Atlas/Atlas-Internal#1568: set by builds that measure km; a timetable without it (built before CIV-4446) has no km at all. */
   kmMeasured?: true;
+  /** #1576: each trip's GTFS direction_id (0 or 1, -1 where the feed gives none), one per trip; missing on older builds. */
+  directions?: number[];
   /**
    * CIV-3557: legs whose scheduled time a reported feed problem names as wrong (an impossible speed, on the weekly feed
    * watch): [trip, from position, to position] in the trip's visits, then the whole minutes the timetable allows for the
@@ -64,6 +66,8 @@ export interface TimetableIndex {
   trips: Array<[number, number, number, number, number?, number?, (number | null)?]>;
   /** #1568: the timetable measured km (Timetable.kmMeasured); without it every km is missing, not "no shape". */
   kmMeasured?: true;
+  /** #1576: Timetable.directions, one per trip, so a direction's own first trip can be read. */
+  directions?: number[];
   /** Each place's shard, where places were grouped by where they are (shardFor); a place not listed is found by shardOf. */
   placeShards?: Record<string, number>;
   /** CIV-3557: the timetable's flagged legs (Timetable.flagged). */
@@ -147,7 +151,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.directions ? { directions: t.directions } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}) },
     shards: out,
   };
 }
@@ -164,20 +168,23 @@ export function timetableTripStarts(t: Pick<Timetable, 'trips'>): TimetableIndex
  * the timetable keeps every trip. Null when the timetable has no trip of these routes that day, or no starts (an index
  * released before the starts were added).
  */
-export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number | null {
-  const starts = dayStartsOf(t, routeIds, day);
+export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'directions'>, routeIds: Iterable<string>, day: DayType, direction?: number): number | null {
+  const starts = dayStartsOf(t, routeIds, day, direction);
   return starts.length ? Math.min(...starts) : null;
 }
 
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
-export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
+export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'directions'>, routeIds: Iterable<string>, day: DayType, direction?: number): number[] {
   const want = new Set(routeIds);
   const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
   const starts: number[] = [];
-  for (const [route, , mask, , start] of t.trips) {
-    if (start == null || !routes.has(route) || !(mask & DAY_BIT[day])) continue;
+  // #1576: one GTFS direction only, where asked and the timetable has directions.
+  const dirs = direction != null ? t.directions : undefined;
+  t.trips.forEach(([route, , mask, , start], i) => {
+    if (start == null || !routes.has(route) || !(mask & DAY_BIT[day])) return;
+    if (dirs && dirs[i] !== direction) return;
     starts.push(start);
-  }
+  });
   return starts;
 }
 
@@ -187,8 +194,8 @@ export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeId
  * day's last start a day later (#718's rule; the same day type stands in for the night before). Mason Transit 21's lone
  * 3:25 AM trip, 11 h 25 min after its 4 PM start, is not one; a 0:20 trip after a 23:50 one is.
  */
-export function firstStartMayBeNightTail(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): boolean {
-  const starts = dayStartsOf(t, routeIds, day);
+export function firstStartMayBeNightTail(t: Pick<TimetableIndex, 'routes' | 'trips' | 'directions'>, routeIds: Iterable<string>, day: DayType, direction?: number): boolean {
+  const starts = dayStartsOf(t, routeIds, day, direction);
   if (!starts.length) return false;
   const first = Math.min(...starts), last = Math.max(...starts);
   const gap = first + MINUTES_PER_DAY - last;
@@ -201,10 +208,10 @@ export function firstStartMayBeNightTail(t: Pick<TimetableIndex, 'routes' | 'tri
  * CTA Brown weekday: 0:00 … 1:30 (the night before), then 4:00 AM. Null when the first start isn't a tail, or the starts
  * never break that long (the tail and the day can't be told apart).
  */
-export function dayFirstStartOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number | null {
+export function dayFirstStartOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'directions'>, routeIds: Iterable<string>, day: DayType, direction?: number): number | null {
   const ids = [...routeIds];
-  if (!firstStartMayBeNightTail(t, ids, day)) return null;
-  const starts = dayStartsOf(t, ids, day).sort((a, b) => a - b);
+  if (!firstStartMayBeNightTail(t, ids, day, direction)) return null;
+  const starts = dayStartsOf(t, ids, day, direction).sort((a, b) => a - b);
   for (let i = 1; i < starts.length; i++) if (starts[i] - starts[i - 1] > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) return starts[i];
   return null;
 }
@@ -301,6 +308,8 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   const out: Timetable = { ...main, places: [...main.places], routes: [...main.routes], routeFeeds, headsigns: [...main.headsigns], trips: [...main.trips] };
   // #1568: km is measured for the whole agency only when every feed's timetable measured it.
   if (!extra.kmMeasured) delete out.kmMeasured;
+  // #1576: directions stay one per trip across the merge; a feed built without them reads -1 for each of its trips.
+  if (main.directions || extra.directions) out.directions = [...(main.directions ?? main.trips.map(() => -1)), ...(extra.directions ?? extra.trips.map(() => -1))];
   const index = <T>(list: T[], key: (x: T) => string) => new Map(list.map((x, i) => [key(x), i]));
   const places = index(out.places, x => x), routes = index(out.routes, x => x[0]), headsigns = index(out.headsigns, x => x);
   const add = <T>(list: T[], map: Map<string, number>, k: string, v: T) => { let i = map.get(k); if (i == null) { i = list.length; list.push(v); map.set(k, i); } return i; };

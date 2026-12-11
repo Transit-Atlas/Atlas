@@ -93,7 +93,9 @@ export function periodFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} end the night, the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} start the morning, ${split.morningHours}`
     : `All ${split.morning} start the morning, ${split.morningHours}; the night's last boarding is at ${serviceClock(lastBoarding!)}, so none run in the night`;
-  const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
+  // #1576 (Ottawa 7: its 4:30 AM trip counted "in the 5 AM hour"): the hours are counted where the figures are read.
+  const splitWhere = split ? ' (hours counted where the route\'s figures are read; a trip can leave its first stop earlier)' : '';
+  const meaning = [rangeMeaning, above, splitMeaning && splitMeaning + splitWhere].filter(Boolean).join('. ');
   return {
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),

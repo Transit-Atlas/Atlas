@@ -104,11 +104,16 @@ export function mostCommon(names: Iterable<string>, n = 4): string[] {
 }
 
 /** CIV-3571 (#2044): a route's first departure on a day type from the published timetable, or null (see firstDepartureOf), whether it may be the night before's tail (CIV-3629), and the day's first start after that tail (CIV-3935). */
-export async function routeFirstDeparture(slug: string, routeIds: readonly string[], day: DayType): Promise<{ first: number | null; mayBeNightTail: boolean; dayFirst: number | null }> {
+export async function routeFirstDeparture(slug: string, routeIds: readonly string[], day: DayType, direction?: number): Promise<{ first: number | null; mayBeNightTail: boolean; dayFirst: number | null }> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
-  return index
-    ? { first: firstDepartureOf(index, routeIds, day), mayBeNightTail: firstStartMayBeNightTail(index, routeIds, day), dayFirst: dayFirstStartOf(index, routeIds, day) }
-    : { first: null, mayBeNightTail: false, dayFirst: null };
+  // #1576: a direction's own first needs the timetable's directions; an older build has none, so it gives no figure.
+  if (!index || (direction != null && !index.directions)) return { first: null, mayBeNightTail: false, dayFirst: null };
+  return { first: firstDepartureOf(index, routeIds, day, direction), mayBeNightTail: firstStartMayBeNightTail(index, routeIds, day, direction), dayFirst: dayFirstStartOf(index, routeIds, day, direction) };
+}
+
+/** #1576: each GTFS direction's own first departure (routeFirstDeparture for that direction), keyed by direction id. */
+export async function directionFirstDepartures(slug: string, routeIds: readonly string[], day: DayType, directions: readonly number[]) {
+  return new Map(await Promise.all(directions.map(async d => [d, await routeFirstDeparture(slug, routeIds, day, d)] as const)));
 }
 
 /**

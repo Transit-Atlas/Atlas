@@ -57,4 +57,15 @@ describe('first and last trip per direction (#1513)', () => {
   it('has its own note', () => {
     expect(MCP_ANSWER_NOTES.directionSpans).toContain('lastAtLineStop');
   });
+
+  // #1576 (Ottawa 7: both directions "during the 5 AM hour" beside the route's 4:30 AM first): a direction's own first trip
+  // from the timetable, by GTFS direction, replaces the card's hour, as the route's service.first does.
+  it('takes each direction\'s own first trip from the timetable where it has one, before the card\'s 5 AM start', () => {
+    const own = directionSpansFor(route, labels, nameOf, new Map([[0, { first: 4 * 60 + 30, mayBeNightTail: false, dayFirst: null }], [1, { first: null, mayBeNightTail: false, dayFirst: null }]]));
+    expect(own.find(s => s.direction === 'Westbound')!.first).toBe('4:30 AM');
+    expect(own.find(s => s.direction === 'Eastbound')!.first).toBe(spans.find(s => s.direction === 'Eastbound')!.first);
+    // A later timetable first never replaces the card's exact one (the same rule as the whole line's).
+    const later = directionSpansFor(route, labels, nameOf, new Map([[0, { first: 7 * 60, mayBeNightTail: false, dayFirst: null }]]));
+    expect(later.find(s => s.direction === 'Westbound')!.first).toBe('6:10 AM');
+  });
 });
