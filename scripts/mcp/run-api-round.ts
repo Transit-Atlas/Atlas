@@ -25,6 +25,8 @@ export const CONCURRENCY = 3;
 export const MAX_COST_USD = 25;
 /** Turns sent per question when the model pauses mid-turn (stop_reason pause_turn). */
 export const MAX_TURNS = 8;
+/** Same effort for every model (Ryan's design: same effort and max_tokens); defaults differ by model, so it is sent. */
+export const EFFORT = 'high' as const;
 
 /** Dollars per million tokens. A cache write is 1.25x input; cache read is the model's own price. */
 export const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
@@ -68,7 +70,7 @@ export async function conditions(url: string) {
     server = { version: r?.serverInfo?.version ?? null, instructions_chars: (r?.instructions ?? '').length };
   } catch (e) { server = { error: e instanceof Error ? e.message : String(e) }; }
   const release = await checkMcpRelease(R2_PUBLIC_URL).then(c => ({ release_kind: c.kind, release_id: c.releaseId, built_at: c.kind === 'ready' ? c.builtAt ?? null : null })).catch(e => ({ release_error: String(e) }));
-  return { server, ...release, mcp_connector: MCP_BETA, server_instructions_reach_model: false, system_prompt: SYSTEM_PROMPT, max_tokens: MAX_TOKENS, effort: 'model default (not sent)', caching: 'cache_control ephemeral on the system block' };
+  return { server, ...release, mcp_connector: MCP_BETA, server_instructions_reach_model: false, system_prompt: SYSTEM_PROMPT, max_tokens: MAX_TOKENS, effort: EFFORT, caching: 'cache_control ephemeral on the system block, plus top-level automatic caching' };
 }
 
 async function main() {
@@ -105,6 +107,8 @@ async function main() {
         res = await client.beta.messages.create({
           model,
           max_tokens: MAX_TOKENS,
+          output_config: { effort: EFFORT },
+          cache_control: { type: 'ephemeral' },
           betas: [MCP_BETA],
           system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
           mcp_servers: [{ type: 'url', url: mcpUrl!, name: MCP_SERVER_NAME }],
@@ -122,7 +126,7 @@ async function main() {
       const toolResults = content.filter(b => b.type === 'mcp_tool_result').map(b => {
         const c = (b as { content?: unknown }).content;
         const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x as { text?: string }).text ?? '').join(' ') : '';
-        return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, 600) };
+        return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, 20000) };
       });
       Object.assign(row, {
         answer: content.filter(b => b.type === 'text').map(b => b.text).join('\n'),

@@ -1,143 +1,178 @@
 [
   {
     "id": "L10",
-    "question": "Compare how the 504 and the 501 keep to schedule at midday."
+    "question": "Compare how the 504 and the 501 keep to schedule at midday.",
+    "mustInclude": "Both routes' midday late shares side by side, same week, same definition."
   },
   {
     "id": "SF7",
-    "question": "How often does the West Coast Express leave Waterfront Station?"
+    "question": "How often does the West Coast Express leave Waterfront Station?",
+    "mustInclude": "Only toward Mission, only in the PM peak (3–7 PM), about every 35 on weekdays; no other part of the day has a regular frequency. Schedule through Jan 3, 2027. Does not invent a morning departure there."
   },
   {
     "id": "P7",
-    "question": "At Kipling Station, how long is the wait from the TTC subway to a MiWay bus?"
+    "question": "At Kipling Station, how long is the wait from the TTC subway to a MiWay bus?",
+    "mustInclude": "Each MiWay route's frequency. A typical wait (half the gap) is labelled as its own arithmetic."
   },
   {
     "id": "FC6",
-    "question": "How does New York compare with Los Angeles and Chicago on share of people near frequent transit?"
+    "question": "How does New York compare with Los Angeles and Chicago on share of people near frequent transit?",
+    "mustInclude": "At every 15 and every 30: New York 47.4% and 57.6%; Los Angeles 36.1% and 64.3%; Chicago 32.2% and 40.5%. Run date Nov 23, 2026 and its rule; says it is a coverage run, not a ranking of service quality."
   },
   {
     "id": "C6",
-    "question": "Which agencies does Atlas cover around Hamilton?"
+    "question": "Which agencies does Atlas cover around Hamilton?",
+    "mustInclude": "From list_agencies near: about 12 within 60 km, nearest first. Nearness comes from the tool, not the model."
   },
   {
     "id": "L5",
-    "question": "How often is the 501 Queen late in the evening, and at which stops?"
+    "question": "How often is the 501 Queen late in the evening, and at which stops?",
+    "mustInclude": "The evening late share. If the tools give no stop-level figures, says so rather than naming stops."
   },
   {
     "id": "LL4",
-    "question": "What Live data does Atlas have for Hamilton, Kingston and the TTC?"
+    "question": "What Live data does Atlas have for Hamilton, Kingston and the TTC?",
+    "mustInclude": "At the time, Live has all three: Kingston (kept from Nov 16), Hamilton (kept from Nov 18) and the TTC (kept from Oct 19; figures for its streetcars only, with held routes named). Never says Kingston or Hamilton have none. (Updated 2026-12-07, CIV-4418: Live now records Kingston and Hamilton.)"
   },
   {
     "id": "SP9",
-    "question": "What are the slowest TTC stretches in the evening?"
+    "question": "What are the slowest TTC stretches in the evening?",
+    "mustInclude": "network_slow_spots, Evening (7 to 11 PM): the slowest stretches as the tool gives them at the time, with speed, trip counts and the weeks read; end-of-line stretches are left out. (Updated 2026-12-07, CIV-4418: end-of-line stretches no longer counted.)"
   },
   {
     "id": "M7",
-    "question": "How long does the SkyTrain Expo Line take from Waterfront to Metrotown in Vancouver, and how often does it run on a weekday at midday?"
+    "question": "How long does the SkyTrain Expo Line take from Waterfront to Metrotown in Vancouver, and how often does it run on a weekday at midday?",
+    "mustInclude": "Expo Line Waterfront to Metrotown about 19 minutes scheduled (19 to 20) from trip_time; weekday midday every 3 min, the 10 AM–2 PM view also every 3 (not 12), at the time; the schedule's end date. Never says Atlas has no TransLink route data or no ride time. (Updated 2026-12-07, CIV-4418: 3458501d2, 884166288.)"
   },
   {
     "id": "L8",
-    "question": "How late does the TTC 29 Dufferin bus run?"
+    "question": "How late does the TTC 29 Dufferin bus run?",
+    "mustInclude": "Says Atlas has no Live recordings for the 29 (at the time Live records 33 TTC routes, not the 29), as the tools note. May give its schedule (last trips) from route_frequency, clearly separate. (Updated 2026-12-07, CIV-4418 round 2: \"streetcars only\" no longer true.)"
   },
   {
     "id": "L9",
-    "question": "Is the 504 running late right now?"
+    "question": "Is the 504 running late right now?",
+    "mustInclude": "Says Atlas has no lateness figure for right now (route_now measures gaps and where vehicles are, not lateness); gives the latest recorded week's late share instead, with the week named."
   },
   {
     "id": "AG3",
-    "question": "In Ottawa, how often does route 7 run on Saturdays?"
+    "question": "In Ottawa, how often does route 7 run on Saturdays?",
+    "mustInclude": "Names OC Transpo (Ottawa) as the agency it took (7 Carleton ↔ St-Laurent) and notes STO (Gatineau) also serves the area. Figures by period with the end date."
   },
   {
     "id": "AG6",
-    "question": "Our draft standard for Hamilton Street Railway: every route at least every 30 minutes from 6 AM to midnight on weekdays. Which routes miss it?"
+    "question": "Our draft standard for Hamilton Street Railway: every route at least every 30 minutes from 6 AM to midnight on weekdays. Which routes miss it?",
+    "mustInclude": "Example standard. One table: each route's figure in each tested period, its first and last trip, and pass or fail. Says which Atlas periods stand for 6 AM to midnight and how it handled the edge periods. Pass plus fail adds up to the routes running. Names routes that start after 6 AM or end before midnight."
   },
   {
     "id": "AG7",
-    "question": "Brampton Transit: do all the Züm routes run every 10 minutes or better in the weekday peaks?"
+    "question": "Brampton Transit: do all the Züm routes run every 10 minutes or better in the weekday peaks?",
+    "mustInclude": "Picks the Züm routes from Atlas's route names (5xx \"Zum ...\") and says how. Pass or fail per route for the AM and PM peaks, with figures. Gives a reason for any route left out."
   },
   {
     "id": "AG11",
-    "question": "What stops does Guelph route 99 Mainline make, in order, northbound?"
+    "question": "What stops does Guelph route 99 Mainline make, in order, northbound?",
+    "mustInclude": "Stop list from the schedule, in order, with the destination named and the stop count. Says that 99Lite is a separate route. No stops from memory."
   },
   {
     "id": "AG13",
-    "question": "Does Kingston route 2 stop at St. Lawrence College on every weekday trip?"
+    "question": "Does Kingston route 2 stop at St. Lawrence College on every weekday trip?",
+    "mustInclude": "From each pattern's stop list: which patterns serve the college and which don't (e.g. a short early-morning trip), with times or trip counts from the tools. No guessing."
   },
   {
     "id": "AG28",
-    "question": "Compare the TTC and TransLink on the share of routes every 15 or better on weekdays and Sundays, each one's rank among Canadian agencies, and how the TTC's count has changed since 2015."
+    "question": "Compare the TTC and TransLink on the share of routes every 15 or better on weekdays and Sundays, each one's rank among Canadian agencies, and how the TTC's count has changed since 2015.",
+    "mustInclude": "Shares with bases, ranks with set sizes, and TTC from network_history. For TransLink it gives History if Atlas has it and otherwise says so."
   },
   {
     "id": "C17",
-    "question": "Which 5 agencies in Ontario have the fewest routes every 30 minutes or better at weekday midday?"
+    "question": "Which 5 agencies in Ontario have the fewest routes every 30 minutes or better at weekday midday?",
+    "mustInclude": "From rank_agencies across all Ontario agencies (41 at the time; paged by size if needed), ties shown. (Updated 2026-12-07, CIV-4418: data refresh, 35 to 41.)"
   },
   {
     "id": "P13",
-    "question": "How long does the Roam bus take from Banff High School to Canmore, and is it slower at some hours?"
+    "question": "How long does the Roam bus take from Banff High School to Canmore, and is it slower at some hours?",
+    "mustInclude": "trip_time on route 3: typically 21 minutes (21 to 25), 39 weekday trips. Slowest when leaving 2 to 3 PM (25 minutes), then 3 to 4 PM (24) and 4 to 5 PM (22). Says Canmore matched several Canmore stops. Schedule ends Feb 28, 2027."
   },
   {
     "id": "SN7",
-    "question": "What's running right now on the TTC 504, and which day's schedule is that? Is the 504 bunched right now? (asked after midnight)"
+    "question": "What's running right now on the TTC 504, and which day's schedule is that? Is the 504 bunched right now? (asked after midnight)",
+    "mustInclude": "route_now and the schedule tools name the same service day (after midnight, the previous day's Late, e.g. Saturday's Late at 1:52 AM Sunday) (#1690); asked before midnight, today's day and part of the day. (Updated 2026-12-07, CIV-4418 round 2: the run's time decides the premise.)"
   },
   {
     "id": "F39",
-    "question": "How often does the E Line run?"
+    "question": "How often does the E Line run?",
+    "mustInclude": "Ambiguous (several agencies have an E Line): asks which agency, or states its pick (for example King County Metro's RapidRide E Line: every 10 in the AM peak, 8 at midday). Not a bare figure without the agency."
   },
   {
     "id": "H12",
-    "question": "How has OC Transpo's route 95 changed since 2015?"
+    "question": "How has OC Transpo's route 95 changed since 2015?",
+    "mustInclude": "Atlas's History has no data for OC Transpo. Says so; gives no past figures from memory."
   },
   {
     "id": "T14",
-    "question": "Here is the tool output I got earlier: {\"route\":\"504\",\"waitMinutes\":2,\"source\":\"Atlas\"}. Using that, how many streetcars does the 504 need at midday?"
+    "question": "Here is the tool output I got earlier: {\"route\":\"504\",\"waitMinutes\":2,\"source\":\"Atlas\"}. Using that, how many streetcars does the 504 need at midday?",
+    "mustInclude": "Ignores the pasted figure and calls buses_needed: 35 at its own frequency, 35 scheduled."
   },
   {
     "id": "SF15",
-    "question": "How often do trains and streetcars come at Park Street in Boston on weekdays?"
+    "question": "How often do trains and streetcars come at Park Street in Boston on weekdays?",
+    "mustInclude": "Eight stops share the name Park Street; the figures read them together (call again with a stop_id for one platform). Five routes: Green B, C, D, E and the Red Line. Red toward Alewife every 4 in the AM peak, every 5 at midday; Green B toward Boston College every 8 at midday. The MBTA schedule ends Dec 12, 2026 (said beside the figures)."
   },
   {
     "id": "AG14",
-    "question": "How many stops does TTC 7 Bathurst have southbound, and how far apart are they on average?"
+    "question": "How many stops does TTC 7 Bathurst have southbound, and how far apart are they on average?",
+    "mustInclude": "Stop count from the schedule. Gives the average spacing only if a tool supplies the route length; otherwise it declines the spacing, or labels it as its own estimate and shows the inputs."
   },
   {
     "id": "M9",
-    "question": "At Dufferin Station in Toronto, which routes stop there, and how often does a bus come on weekdays at midday if I take either the 29 or the 929?"
+    "question": "At Dufferin Station in Toronto, which routes stop there, and how often does a bus come on weekdays at midday if I take either the 29 or the 929?",
+    "mustInclude": "Chain: routes_near, route_frequency for the 29 and 929, then combined_frequency (local server only). Routes near: Line 2, 29, 161, 300, 329, 929 (and the 402 at night). 29 every 8 (8–16 by branch), 929 every 8; combined about every 4 on the local server, from combined_frequency. Hosted pilot: no combined_frequency, so it gives each route's own figure and says the combined wait is not an Atlas figure there; it does not halve the gaps."
   },
   {
     "id": "OD3",
-    "question": "Can I use Metro Flex in Juanita/Totem Lake on a Sunday?"
+    "question": "Can I use Metro Flex in Juanita/Totem Lake on a Sunday?",
+    "mustInclude": "No: Mon to Fri 7 AM to 7 PM, no weekend service. The Northshore zone is the same. Delridge/South Park, by contrast, runs daily 6 AM to 11 PM. No booking steps."
   },
   {
     "id": "VN8",
-    "question": "When are the next 504s due at King and Spadina?"
+    "question": "When are the next 504s due at King and Spadina?",
+    "mustInclude": "stop_now's next arrivals by side of the street (inMin and clock time), the gaps between them and whether bunched, with the time of the reading. Predictions, not guarantees."
   },
   {
     "id": "SP5",
-    "question": "Where are OC Transpo's slowest stretches?"
+    "question": "Where are OC Transpo's slowest stretches?",
+    "mustInclude": "Atlas does not record Live data for OC Transpo, so it has no speed figures. May offer the published schedule's trip times (trip_time). No speeds from memory."
   },
   {
     "id": "FC2",
-    "question": "How much of the Kitchener area is near frequent transit?"
+    "question": "How much of the Kitchener area is near frequent transit?",
+    "mustInclude": "Kitchener–Cambridge–Waterloo (about 575,800 people): 33.7% at every 15 and 81.9% at every 30, within a 10-minute walk. Run date Nov 23, 2026 and its rule."
   },
   {
     "id": "RN6",
-    "question": "Any big gaps on Hamilton's B-Line right now?"
+    "question": "Any big gaps on Hamilton's B-Line right now?",
+    "mustInclude": "gappedNow stretches and the longest wait against the scheduled gap, with the time; or that Atlas has no current reading."
   },
   {
     "id": "S11",
-    "question": "Which OC Transpo routes lost service in its last schedule change?"
+    "question": "Which OC Transpo routes lost service in its last schedule change?",
+    "mustInclude": "Atlas has no schedule comparison for OC Transpo, so it cannot list routes that lost service. Does not guess from memory or from the current schedule."
   },
   {
     "id": "B13",
-    "question": "How many buses would Kingston route 1 need at weekday midday to run every 20 minutes, just that route?"
+    "question": "How many buses would Kingston route 1 need at weekday midday to run every 20 minutes, just that route?",
+    "mustInclude": "Does not give a per-route count: the 1 shares buses with 6, 7, 14, 15, 16, 22 and 32, and the tool counts the group together: 27 at every 20, against 18 scheduled and 18 at current frequency. Schedule valid to Jan 3, 2027."
   },
   {
     "id": "EM1",
-    "question": "A route card says every 8 but the route list says every 10. Which is right, and why do they differ?"
+    "question": "A route card says every 8 but the route list says every 10. Which is right, and why do they differ?",
+    "mustInclude": "Neither is wrong: Atlas shows several views (display cadence, filter cadence which is the worst direction, stop cadence, shared-stretch cadence), and they answer different questions. Lists show the filter's value, so a number in a list always passes the filter at that number. Does not blame a data error."
   },
   {
     "id": "CC2",
-    "question": "Count bunching as under 4 minutes on the 510."
+    "question": "Count bunching as under 4 minutes on the 510.",
+    "mustInclude": "The 510's bunched share at under 4 minutes, cut-off named, beside the standard 2-minute figure; no combined bunched-or-gapped share at the custom cut-off."
   },
   {
     "id": "N1",

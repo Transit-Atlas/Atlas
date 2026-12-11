@@ -38,7 +38,7 @@ if (missing.length) throw new Error(`not active bank questions: ${missing.join('
 const drawn = drawRound(activeQuestions(bank).filter(q => !/^N\d+$/.test(q.id)), {  // bank N-ids would collide with the new N1-N15
   n: DRAWN, gradedThisVersion: new Set(FIXED), timesAsked: new Map(), seed: SEED });
 const rows: { id: string; question: string; mustInclude?: string; mustNot?: string }[] = [
-  ...[...FIXED, ...drawn].map(id => ({ id, question: byId.get(id)!.question })),
+  ...[...FIXED, ...drawn].map(id => ({ id, question: byId.get(id)!.question, mustInclude: byId.get(id)!.mustInclude })),
   ...NEW,
 ];
 writeFileSync(resolve(import.meta.dirname, 'civ-4963-questions.json'), `${JSON.stringify(rows, null, 2)}\n`);
