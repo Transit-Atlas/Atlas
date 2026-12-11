@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1181 config exceptions across 372 agencies (105 with reason, link and date); 39 in code.
+1169 config exceptions across 372 agencies (105 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -19,7 +19,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
-| Trips left out by headsign | `excludeTripHeadsigns` | 10 | 12 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
@@ -1129,23 +1128,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR D | — | — | — |
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
-
-## Trips left out by headsign (`excludeTripHeadsigns`)
-
-| Agency | Entry | Reason | Link | Date |
-|---|---|---|---|---|
-| brampton | DROP OFF ONLY - NOT IN SERVICE | — | — | — |
-| brampton | SORRY...NOT IN SERVICE | — | — | — |
-| cata-state-college | Out of Service | — | — | — |
-| edmonton | Sorry Not In Service | — | — | — |
-| fairfax | Not In Service | — | — | — |
-| kingston | Not In Service | — | — | — |
-| norta | Not in Service | — | — | — |
-| saskatoon | Not In Service | — | — | — |
-| saskatoon | Out of Service | — | — | — |
-| timmins | Not in Service | — | — | — |
-| vta | NOT IN SERVICE | — | — | — |
-| westcat | Out of Service | — | — | — |
 
 ## Routes read as on-demand (`onDemandRoutes`)
 

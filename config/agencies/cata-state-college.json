@@ -9,9 +9,6 @@
     -77.86
   ],
   "feedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
-  "excludeTripHeadsigns": [
-    "Out of Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

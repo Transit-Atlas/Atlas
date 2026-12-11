@@ -23,9 +23,6 @@
     -113.2
   ],
   "feedUrl": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
-  "excludeTripHeadsigns": [
-    "Sorry Not In Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

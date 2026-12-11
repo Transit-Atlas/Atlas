@@ -8,10 +8,6 @@
     -106.648
   ],
   "feedUrl": "https://apps5.saskatoon.ca/data/gtfs/google_transit.zip",
-  "excludeTripHeadsigns": [
-    "Not In Service",
-    "Out of Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

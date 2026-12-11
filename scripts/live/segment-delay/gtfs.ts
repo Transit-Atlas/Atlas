@@ -8,6 +8,7 @@ import { canonicalShapeIds, feedForDate, prefixedId } from '../live-gtfs-feeds.j
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js';
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
 import { EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
+import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
 
 export const MULTI = FEEDS.length > 1;
 const stopTimesFileOf = (dir: string) => (existsSync(join(dir, `${ROUTE}-stop_times.txt`)) ? join(dir, `${ROUTE}-stop_times.txt`) : join(dir, 'stop_times.txt'));
@@ -23,9 +24,9 @@ for (const feed of FEEDS) {
     feedTrips = fill.trips;
     console.log(`directions: no direction_id in ${feed.dir}; ${fill.inferred ? 'read from stop order' : fill.synthesized ? 'guessed from shapes and headsigns' : 'left as given'} (pipeline synthesizeMissingDirections)`);
   }
-  // #2279, #2280: the agency's excluded headsigns (Kingston's "Not In Service" deadheads) leave Live's timetable as they leave
+  // #2279, #2280: the agency's excluded headsigns (beyond the every-agency "not in service" / "out of service" rule, CIV-4946) leave Live's timetable as they leave
   // the map's, so they neither set a stop's scheduled gap nor name a direction.
-  for (const t of feedTrips) if (LIVE.excludedHeadsigns.has((t.trip_headsign ?? '').trim().toLowerCase())) excludedTripIds.add(pre(t.trip_id));
+  for (const t of feedTrips) if (isNonPassengerHeadsign(t.trip_headsign) || LIVE.excludedHeadsigns.has((t.trip_headsign ?? '').trim().toLowerCase())) excludedTripIds.add(pre(t.trip_id));
   for (const t of feedTrips) if (EXCLUDE_HEADSIGN != null && (t.trip_headsign ?? '').toLowerCase().includes(EXCLUDE_HEADSIGN)) excludedTripIds.add(pre(t.trip_id));
   if (SEPARATE_SERVICE != null) {
     const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(SEPARATE_SERVICE));

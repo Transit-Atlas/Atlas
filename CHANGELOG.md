@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Buses marked "Not in Service" or "Out of Service" never show as a route or destination, in any city**: these empty trips were left out only for agencies Atlas had listed one by one, so a new feed's could slip through.
 - **Atlas Studio's AI tools count the gaps bunched at your own cut-off, not every gap**: "bunching as under 4 minutes" on TTC 510 gave a count of 23,561, every gap recorded, beside the bunched share; each figure now gives how many meet the cut-off and how many were counted ([#1574](https://github.com/Transit-Atlas/Atlas-Internal/issues/1574))
 - **Atlas Studio's AI tools can rank agencies with the fewest frequent routes first**: "which Ontario agencies have the fewest routes every 30 minutes" only had the most-first list; agencies with no service in that part of the day are named apart instead of being ranked fewest ([#1532](https://github.com/Transit-Atlas/Atlas-Internal/issues/1532))
 - **Atlas Studio's trip tools read each agency's current schedule**: trip times, transfer waits, service amounts and first trips came from timetables uploaded once on November 29, so 198 agencies whose schedule changed since were answered from the old one; every rebuild and refresh now uploads them ([#1568](https://github.com/Transit-Atlas/Atlas-Internal/issues/1568))

@@ -1,5 +1,6 @@
 import type { GtfsData } from '../types/gtfs';
 import type { CorrectionNotice } from '../shared/correctionNotices.js';
+import { isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';
 
 /**
  * A config's `agencyId`: which agency_ids it takes out of a multi-agency feed. One id or a list keeps those agencies;
@@ -138,12 +139,15 @@ export function filterGtfsByExcludedShortNames(gtfs: GtfsData, excludeShortNames
 /** How excludeTripHeadsigns compares a headsign: the whole text, trimmed, any case. */
 const headsignKey = (headsign: string | undefined | null) => (headsign ?? '').trim().toLowerCase();
 
-/** Remove trips whose headsign explicitly says they are not passenger service. */
-export function filterGtfsByExcludedTripHeadsigns(gtfs: GtfsData, excludedHeadsigns: string[]): GtfsData {
+/**
+ * Remove trips that are not passenger service: every agency's trips whose headsign says "not in service" or "out of service"
+ * (CIV-4946), plus any headsign the agency's excludeTripHeadsigns lists (whole text, any case).
+ */
+export function filterGtfsByExcludedTripHeadsigns(gtfs: GtfsData, excludedHeadsigns: readonly string[] = []): GtfsData {
   const excluded = new Set(excludedHeadsigns.map(headsignKey));
   const excludedTripIds = new Set(
     (gtfs.trips ?? [])
-      .filter(trip => excluded.has(headsignKey(trip.trip_headsign)))
+      .filter(trip => isNonPassengerHeadsign(trip.trip_headsign) || excluded.has(headsignKey(trip.trip_headsign)))
       .map(trip => trip.trip_id),
   );
   if (excludedTripIds.size === 0) return gtfs;
@@ -195,7 +199,7 @@ export function staleNonRevenueNoticeRoutes(gtfs: GtfsData, excludedHeadsigns: r
   const named = notices.filter(n => n.type === 'excludedNonRevenueTrips');
   if (!named.length) return [];
   const excluded = new Set(excludedHeadsigns.map(headsignKey));
-  const routesWithExcluded = new Set((gtfs.trips ?? []).filter(trip => excluded.has(headsignKey(trip.trip_headsign))).map(trip => trip.route_id));
+  const routesWithExcluded = new Set((gtfs.trips ?? []).filter(trip => isNonPassengerHeadsign(trip.trip_headsign) || excluded.has(headsignKey(trip.trip_headsign))).map(trip => trip.route_id));
   const corrected = (gtfs.routes ?? []).filter(route => routesWithExcluded.has(route.route_id));
   const stale = new Set<string>();
   for (const notice of named) {
@@ -205,24 +209,3 @@ export function staleNonRevenueNoticeRoutes(gtfs: GtfsData, excludedHeadsigns: r
   return [...stale];
 }
 
-/**
- * CIV-4491: the words in a headsign that say the trip carries no passengers. Only these two: Strategy's sweep of 157 feeds
- * found the broader garage, deadhead and drop-off words on real passenger trips (RFTA, NJ Transit, York Region).
- */
-const NON_PASSENGER_HEADSIGN_WORDS = ['not in service', 'out of service'] as const;
-
-/**
- * CIV-4491: headsigns saying a trip carries no passengers that the agency's excludeTripHeadsigns doesn't cover, with how many
- * trips carry each, most first. For a warning only; nothing is removed.
- */
-export function uncoveredNonPassengerHeadsigns(gtfs: GtfsData, excludedHeadsigns: readonly string[] = []): { headsign: string; trips: number }[] {
-  const excluded = new Set(excludedHeadsigns.map(headsignKey));
-  const counts = new Map<string, number>();
-  for (const trip of gtfs.trips ?? []) {
-    const key = headsignKey(trip.trip_headsign);
-    if (excluded.has(key) || !NON_PASSENGER_HEADSIGN_WORDS.some(words => key.includes(words))) continue;
-    const headsign = (trip.trip_headsign ?? '').trim();
-    counts.set(headsign, (counts.get(headsign) ?? 0) + 1);
-  }
-  return [...counts].map(([headsign, trips]) => ({ headsign, trips })).sort((a, b) => b.trips - a.trips || a.headsign.localeCompare(b.headsign));
-}

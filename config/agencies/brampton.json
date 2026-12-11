@@ -44,10 +44,6 @@
       "date": "2026-12-08"
     }
   },
-  "excludeTripHeadsigns": [
-    "DROP OFF ONLY - NOT IN SERVICE",
-    "SORRY...NOT IN SERVICE"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",
