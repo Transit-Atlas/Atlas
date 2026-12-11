@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { CONTACT_EMAIL } from '../../shared/contact';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import LegalPage, { LEGAL_DOCS } from '../pages/LegalPage';
@@ -16,7 +17,7 @@ describe('LegalPage', () => {
     expect(screen.getByText('Last updated December 7, 2026.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Analytics' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Location' })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'hey@ryanisnota.pro' })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(3);
   });
 
   it('renders the expanded terms with accuracy and regional-rights sections', () => {

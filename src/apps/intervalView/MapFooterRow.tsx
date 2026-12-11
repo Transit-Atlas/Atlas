@@ -5,7 +5,7 @@ import { MapAttribution } from '../../components/Interval/MapAttribution';
 import { contextLayerAvailable } from '../../components/Interval/map/useContextLayer';
 import type { ContextMetric } from '../../utils/contextLayer';
 import { MapErrorsPill } from '../../components/Interval/MapErrorsPill';
-import { HOVER_TRANSITION, MAP_BADGE, MAP_BADGE_COUNT, MAP_BADGE_LABEL, MAP_COUNTS_COMPARE_SLOT, MAP_COUNTS_PHONE_SLOT, MAP_FOOTER_NOTICE_SLOT, MAP_FOOTER_RIGHT_SLOT, MAP_FOOTER_ROW_COMPARE_SLOT, MAP_FOOTER_ROW_SLOT, TRANSITION_SLOW, Z_PANEL } from '../../styles';
+import { HOVER_TRANSITION, MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_COUNT, MAP_BADGE_LABEL, MAP_COUNTS_COMPARE_SLOT, MAP_COUNTS_PHONE_SLOT, MAP_FOOTER_NOTICE_SLOT, MAP_FOOTER_RIGHT_SLOT, MAP_FOOTER_ROW_COMPARE_SLOT, MAP_FOOTER_ROW_SLOT, TRANSITION_SLOW, Z_PANEL } from '../../styles';
 import type { Agency } from '../../App';
 import { countOf, plural } from '../../../shared/overflowText';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
@@ -110,7 +110,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
       )}
       {onDemandFailedInFooter && (
         <div data-map-overlay="notice" className={`${MAP_FOOTER_NOTICE_SLOT} ${Z_PANEL}`}>
-          <div className={`${MAP_BADGE} h-8 px-3 py-1.5 text-xs text-[var(--text-muted)]`}>{ON_DEMAND_AREAS_FAILED}</div>
+          <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`}>{ON_DEMAND_AREAS_FAILED}</div>
         </div>
       )}
       {((stats && (stats.total > 0 || !isLoading)) || researchCounts || researchEmptyNotice || isLoading || isTilesLoading || isBasemapLoading || failedSlugs.size > 0 || phoneErrorsInRow || liveRowOn) && (
@@ -139,7 +139,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
               aria-expanded={!!listedMapErrors && listedMapErrors === failedAgencyLines}
               onClick={() => setListedMapErrors(listedMapErrors === failedAgencyLines ? null : failedAgencyLines)}
               data-map-errors-pill
-              className={`${MAP_BADGE} h-8 max-sm:h-[32px] cursor-pointer`}
+              className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer`}
               title={networksFailedHint([...failedSlugs].map(slug => hintNames.get(slug) ?? slug))}
             >
               <span className={MAP_BADGE_LABEL}>
@@ -150,18 +150,18 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {/* Research modes (Night, Frequent Service): their own whole-route and agency counts, then the colour key, in the same pills. */}
           {researchCounts && (
             <div className="hidden sm:flex gap-2">
-              <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`}>
+              <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                 <span className={MAP_BADGE_COUNT}>{countText(researchCounts.routes)}</span>
                 <span className={MAP_BADGE_LABEL}>{plural(researchCounts.routes, 'route')}</span>
               </div>
-              <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`}>
+              <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                 <span className={MAP_BADGE_COUNT}>{countText(researchCounts.agencies)}</span>
                 <span className={MAP_BADGE_LABEL}>{plural(researchCounts.agencies, 'agency', 'agencies')}</span>
               </div>
             </div>
           )}
           {researchEmptyNotice && (
-            <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`}><span className={MAP_BADGE_LABEL}>{researchEmptyNotice}</span></div>
+            <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{researchEmptyNotice}</span></div>
           )}
           {/* No key in the Night mode: every line is the same colour and width (Ryan, CIV-1070). */}
           {frequentServiceView && <ResearchLegend view="frequent" frequentFrequency={frequentServiceFrequency} />}
@@ -170,12 +170,12 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {/* N39: phones hide the counts, so a view the filters leave empty says so there. */}
           {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady
             && (showMapContext ? (mapContextRouteCount ?? 0) : stats.matching) === 0 && (
-            <div className={`sm:hidden ${MAP_BADGE} h-8 max-sm:h-[32px]`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
+            <div className={`sm:hidden ${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
           )}
           {/* Counts come from the loaded agency data, so they wait for it (the in-view counts come from the tiles). */}
           {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady && (
               <div className="hidden sm:flex gap-2">
-                <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`}>
+                <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                   {showMapContext ? (
                     <button
                       type="button"
@@ -203,7 +203,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     aria-label={`${countOf(mapContextAgencyCount ?? 0, 'agency', 'agencies')} in view`}
                     aria-expanded={mapContextOpen && mapContextView === 'agencies'}
                     title={AGENCIES_IN_VIEW_LABEL}
-                    className={`${MAP_BADGE} h-8 max-sm:h-[32px] cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+                    className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
                   >
                     <span className={MAP_BADGE_COUNT}>{countText(mapContextAgencyCount ?? 0)}</span>
                     {' '}
@@ -211,7 +211,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                   </button>
                 )}
                 {showMatchPercentage && !isLoading && (
-                  <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`}>
+                  <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
                     <span className={MAP_BADGE_COUNT}>
                       {percentText(stats.total > 0 ? stats.matching / stats.total : 0)}
                     </span>
@@ -232,7 +232,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
  *  `down`: Live's "Unable to load" badge in the same spot, without the spinner. */
 function MapLoadingPill({ label, down = false }: { label: string; down?: boolean }) {
   return (
-    <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`} {...(down ? { role: 'status' } : {})}>
+    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(down ? { role: 'status' } : {})}>
       {!down && <Spinner />}
       <span className={MAP_BADGE_LABEL}>{label}</span>
     </div>

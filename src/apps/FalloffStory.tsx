@@ -6,7 +6,7 @@ import { useActivePart } from '../components/charts/useActivePart';
 import ResearchHeader from '../components/research/ResearchHeader';
 import ResearchMethod from '../components/research/ResearchMethod';
 import type { DataTableColumn } from '../components/ui/DataTable';
-import PageShell from '../components/ui/PageShell';
+import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayout';
 import { REGION_TILES } from '../data/regionTileGrid';
 import { FALLOFF_MINUTES, FREQUENT_MORNING_MIN, FALLOFF_TIMES, HOLD_SHARE, MORNING, SUNDAY_EVENING, falloffStudy, gthaAgencies, holdingNetworks, noSundayRegions, noneOnSundayEvening, periodHours, steepestDrops, whenLabel, type FalloffAgency } from '../data/falloffStory';
 import { STORY_CHART_PANEL, STORY_HEADING, STORY_PARAGRAPH } from '../pages/pageStyles';
@@ -15,6 +15,7 @@ import { headwayOrBetter } from '../../shared/headwayText';
 import { countText, decimalText, percentText } from '../../shared/numberText';
 import { FALLOFF_STORY } from '../../shared/researchStories';
 import { AGENCY_COLUMN, FALLOFF_TABLE_COLUMNS } from '../../shared/noticeCopy';
+import FALLOFF_TTC from '../data/falloff-ttc.json';
 
 /**
  * #1074 (CIV-770): how much frequent service is left on Sunday evening, against a weekday morning. On the Frequent service
@@ -87,15 +88,14 @@ export default function FalloffStory() {
   );
 
   return (
-    <PageShell method={method}>
-      <article className="pb-16 pt-10 sm:pt-14">
+    <DocsPageLayout width="wide" method={method}>
         <ResearchHeader
-          width="story"
+          storyIntro
           title={FALLOFF_STORY.heading}
           intro={<>{FALLOFF_STORY.intro!({ agencies: all.agencies, morning: all.weekdayMorning, sunday: all.sundayEvening, minutes: FALLOFF_MINUTES }).map(text => <p key={text}>{text}</p>)}</>}
         />
 
-        <div className="mx-auto mt-16 max-w-4xl space-y-24 sm:mt-24 sm:space-y-32">
+        <div className={`${DOCS_PAGE_COLUMN} mt-16 space-y-24 sm:mt-24 sm:space-y-32`}>
           <section aria-labelledby="falloff-lede-heading" className={`${STORY_CHART_PANEL} p-6 sm:p-10`}>
             <div className="max-w-2xl">
               <h2 id="falloff-lede-heading" className={STORY_HEADING}>Frequent transit is a weekday product.</h2>
@@ -159,6 +159,15 @@ export default function FalloffStory() {
             </div>
           </section>
 
+          {/* CIV-4897: the Sunday drop study (CIV-1555) folded in, rerun on today's data; its fare angle waits on CIV-4900. */}
+          <section aria-labelledby="falloff-ttc-heading" className={`${STORY_CHART_PANEL} p-6 sm:p-10`}>
+            <div className="max-w-2xl">
+              <h2 id="falloff-ttc-heading" className={STORY_HEADING}>In Toronto, the drop is on the buses.</h2>
+              <p className={STORY_PARAGRAPH}>Every subway and LRT line, and every daytime streetcar route but the {FALLOFF_TTC.railException.route} {FALLOFF_TTC.railException.name}, runs {headwayOrBetter(10)} on Sunday evening. Of the {countText(FALLOFF_TTC.routes)} TTC routes that run {headwayOrBetter(FALLOFF_MINUTES)} on a weekday morning but not on Sunday evening, {countText(FALLOFF_TTC.bus)} are buses, and {countText(FALLOFF_TTC.busNotRunning)} of those don’t run on Sunday evening at all: all of them are {FALLOFF_TTC.expressSeries}-series express routes.</p>
+              <p className={STORY_PARAGRAPH}>From Atlas’s map data of {longDate(FALLOFF_TTC.date)}, a newer schedule than the charts above.</p>
+            </div>
+          </section>
+
           <section aria-labelledby="falloff-sunday-heading" className={`${STORY_CHART_PANEL} p-6 sm:p-10`}>
             <div className="max-w-2xl">
               <h2 id="falloff-sunday-heading" className={STORY_HEADING}>Some agencies don’t run on Sunday at all.</h2>
@@ -170,7 +179,6 @@ export default function FalloffStory() {
             </div>
           </section>
         </div>
-      </article>
-    </PageShell>
+    </DocsPageLayout>
   );
 }

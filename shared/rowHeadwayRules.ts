@@ -13,7 +13,8 @@ import { hasNoPeriodService, PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibi
 import { hourlyHeadways } from './routeReadingFields';
 import { buildRouteServiceSummary, metricValueForPeriod } from './routeFacts';
 import { pairedTripPeriodFloor, pairedTripSafeHeadway } from './pairedTripFloor';
-import { EVERY_HOUR_STEADY_RATIO, MIN_SCHEDULE_DEPARTURES, ROW_GAP_WORDS_RATIO, SLOW_START_STEADY_RATIO } from './rules/frequency';
+import { isLongWait } from './oneLongWait';
+import { EVERY_HOUR_STEADY_RATIO, MIN_SCHEDULE_DEPARTURES, SLOW_START_STEADY_RATIO } from './rules/frequency';
 import { rowReadsPeriodEdge, routeCardPeriodShapeText } from './periodEdgeWords';
 import { isOneGapRow } from './routeContract';
 import { hasRegularServiceInPeriod } from './regularService';
@@ -118,7 +119,7 @@ function rowSteadyToPeriodEdge(p: ShapeProperties, period: PeriodKey): boolean {
 
 /**
  * #773 (gap words, Strategy's pick for Ryan, 2026-11-22): a row the all-day grade called infrequent has no cadence in the
- * period when its long gap, at least ROW_GAP_WORDS_RATIO times its number, is over PERIOD_COVERAGE_MAX_HEADWAY, or when its
+ * period when its long gap, a long wait by the shared test (oneLongWait), is over PERIOD_COVERAGE_MAX_HEADWAY, or when its
  * own trips are unsteady and their full-window wait is over it (#962): the card and the lists read "Runs irregularly in this
  * period" (CTA 9 to Vincennes midday, two bursts 313 minutes apart). A shorter gap is named on the card (rowTrips). A row
  * that carries its stretch's words for the period speaks for the stretch and keeps its number.
@@ -129,7 +130,7 @@ export function infrequentRowNoCadence(p: ShapeProperties, period: TimePeriod): 
   // #826: a row that runs in every hour of the period at its cadence has a hand-off at the period edge, not a hole (TTC 927).
   if (median != null && runsEveryHourAt(p, period, median)) return false;
   const longestGap = p.maxGapByPeriod?.[period];
-  if (median != null && longestGap != null && longestGap >= median * ROW_GAP_WORDS_RATIO && longestGap > PERIOD_COVERAGE_MAX_HEADWAY) return true;
+  if (median != null && longestGap != null && isLongWait(longestGap, median) && longestGap > PERIOD_COVERAGE_MAX_HEADWAY) return true;
   const wait = p.periodCoverageHeadway?.[period];
   return p.headwayByPeriodSustained?.[period] === false && median != null && wait != null && wait > median && wait > PERIOD_COVERAGE_MAX_HEADWAY;
 }

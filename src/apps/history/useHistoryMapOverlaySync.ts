@@ -39,5 +39,5 @@ export function useHistoryMapOverlaySync({ pickedRef, active, openAgencyHistory,
       day: view.day,
       opening: !pickedRef.current,
     });
-  }, [active, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay, selectedYear, historyColorMode, view, membersOf]);
+  }, [active, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay, selectedYear, historyColorMode, view, membersOf, pickedRef]);
 }

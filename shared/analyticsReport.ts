@@ -1,10 +1,12 @@
+import { apiPath } from './rules/paths.js';
+import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
  * page reads Google Analytics (the GA4 Data API) through the local API (local-api/analytics.ts), with a read-only
  * service-account key kept on this Mac, never in the browser bundle. The words are new UI text, all here.
  */
 
-export const ANALYTICS_API_URL = '/api/analytics';
+export const ANALYTICS_API_URL = apiPath('analytics');
 /**
  * The page's periods, in days, ending yesterday (today is still filling in). Ryan, 2026-11-22: "Maybe last 14 and 28?",
  * then "instead of a 7/14/28 day switcher ... what if we just showed all that data without needing a switcher": every
@@ -88,7 +90,7 @@ export const ANALYTICS_COPY = {
     report: (status: string) => `Google Analytics answered with an error (${status})`,
     unreachable: 'Google Analytics couldn’t be reached',
   },
-  loading: 'Loading…',
+  loading: LOADING_LABEL,
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
   where: 'Where Visitors Are',

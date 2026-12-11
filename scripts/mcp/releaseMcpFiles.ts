@@ -25,7 +25,8 @@ import { runWithConcurrency } from '../../pipeline/utils';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { agencyShows } from '../../shared/agencyShows.js';
-import { releasePrefixOf, type ReleaseManifest } from '../../pipeline/releaseGuard.js';
+import type { ReleaseManifest } from '../../pipeline/releaseGuard.js';
+import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths.js';
 
 assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
@@ -50,7 +51,7 @@ async function livePointer(): Promise<{ releaseId: string; agencyPrefix: string 
   if (!res.ok) throw new Error(`Could not read atlas/release.json: HTTP ${res.status}.`);
   const live = await res.json() as Partial<ReleaseManifest>;
   if (!live.releaseId || !/^release-[a-z0-9]+$/.test(live.releaseId)) throw new Error('atlas/release.json has no valid releaseId.');
-  const agencyPrefix = `${releasePrefixOf(live as ReleaseManifest)}/agencies`;
+  const agencyPrefix = releaseAgenciesPrefix((live as ReleaseManifest).releaseId);
   if (live.agencyPrefix !== agencyPrefix) throw new Error(`atlas/release.json's agencyPrefix is not ${agencyPrefix}.`);
   return { releaseId: live.releaseId, agencyPrefix };
 }
@@ -130,7 +131,7 @@ const files: string[] = [];
 const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else files.push(relative(out, p)); } };
 walk(out);
 const bytes = files.reduce((n, f) => n + statSync(join(out, f)).size, 0);
-const prefix = `atlas/releases/${releaseId}/mcp`;
+const prefix = releaseMcpPrefix(releaseId);
 // CIV-4852: a publish run's files are new and never change (immutable). --live-release rewrites a live release's files, so
 // they cache for 5 minutes only: the public address (the local server, the Worker without its binding) shows them soon.
 const cacheControl = liveRelease ? 'public, max-age=300' : IMMUTABLE_CACHE_CONTROL;

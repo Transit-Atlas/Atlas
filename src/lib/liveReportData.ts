@@ -46,7 +46,7 @@ export function liveGapsDataUrl(agency: string, route: string): string | null {
 
 /**
  * R2 answers a missing file with an error page, not JSON: read that as "no such route", the API's own answer. The cloud
- * reader answers 404 with only an error ("Live has no cloud recording for this agency."): the same (#1922: Studio Live for
+ * reader answers 404 with only an error (LIVE_READ_NOT_RECORDED or, for an analysis-only agency, LIVE_READ_ANALYSIS_ONLY): the same (#1922: Studio Live for
  * Kingston and the MBTA was an empty box).
  */
 export const liveDataMissing = (r: Response) => r.status === 404 || (fromR2 && !r.ok);

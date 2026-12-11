@@ -25,7 +25,7 @@ describe('map key layout (CIV-4908, CIV-4909, CIV-4910)', () => {
     const src = readFileSync(new URL('../../src/components/Interval/PersistentMapLegend.tsx', import.meta.url), 'utf8');
     expect(src).toMatch(/data-legend-step=\{i\}[^\n]*\n\s*<span data-legend-number=\{i\}>/);
     expect(src.match(/LEGEND_NUMBER_ALIGN = '(justify-start|justify-end)'/)).not.toBeNull();
-    expect(src).toMatch(/\$\{PILL_SEGMENT_HEIGHT\}/);
+    expect(src).toMatch(/\$\{MAP_PILL_HEIGHT\}/);
     expect(src).not.toMatch(/\bh-7\b/);
     expect(src).toMatch(/color: readableTextOn\(tier\.color\)/);
     expect(src).toMatch(/className="w-max"/);

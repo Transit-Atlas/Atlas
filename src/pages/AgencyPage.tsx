@@ -49,6 +49,7 @@ import { endedScheduleHidden, agencyTodayYmd } from '../../shared/feedAvailabili
 import { shortDate } from '../../shared/dateText';
 import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, NO_FREQUENCY_PAGE_BODY, IRREGULAR_PERIOD_SHORT_LABEL, MAP_LINK, VIEW_ON_MAP, SEE_ALL_AGENCIES, ROUTES_FREQUENCY_HEADING, ROUTE_COLUMN, SERVICES_HEADING } from '../../shared/noticeCopy';
 import { periodShapeParts } from '../utils/headwayText';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): AgencyPageData | null {
@@ -173,7 +174,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
 
   if (!agency) {
     return (
-      <EmptyPage title={AGENCY_PAGE_NOT_FOUND_TITLE} body={NO_FREQUENCY_PAGE_BODY} action={<ArrowLink href="/">{MAP_LINK}</ArrowLink>} />
+      <EmptyPage title={AGENCY_PAGE_NOT_FOUND_TITLE} body={NO_FREQUENCY_PAGE_BODY} action={<ArrowLink href={HOME_PATH}>{MAP_LINK}</ArrowLink>} />
     );
   }
 

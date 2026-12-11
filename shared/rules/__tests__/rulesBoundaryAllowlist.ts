@@ -24,26 +24,20 @@ export const KNOWN_COPIES: Record<string, Partial<Record<RuleKind, number>>> = {
   // Not period values: city populations that happen to match a period minute.
   'pipeline/discover-gaps.ts': { 'period-minutes': 2 },
   'pipeline/feedReview.ts': { 'definition': 1 },
-  'pipeline/headway/gaps.ts': { 'definition': 1 },
   'pipeline/route-report.ts': { 'definition': 1 },
-  'pipeline/tripSetRollups.ts': { 'definition': 1 },
-  'scripts/build/build-frequent-weekend-counts.ts': { 'scale-array': 1 },
   // CIV-4885: the share map's own credit pill (inline CSS in the page it renders), not a rules colour.
   'scripts/build/build-share-maps.ts': { 'colour': 2 },
   // CIV-4875: not rule values: an rgb() in a log line and the dark header's [15, 15, 15] as a fallback page colour in a browser check.
   'scripts/audit/check-logo-icon.mjs': { 'colour': 1, 'scale-array': 1 },
   // CIV-4885: the planner pictures' dark theme and pill surfaces, not in shared/rules (light bg and text now import it).
   'scripts/planner-pictures/capture.mts': { 'colour': 2 },
-  'scripts/ops/verify-deployments.mjs': { 'origin': 3 },
   'shared/config.ts': { 'definition': 2 },
   // CIV-1814: the night and frequent-service grades' one home each, replacing four typed copies; they move with step 1.
   'shared/frequentService.ts': { 'scale-array': 1 },
   'shared/liveWording.ts': { 'definition': 1 },
   'shared/nightService.ts': { 'scale-array': 1 },
-  'shared/stopDelay.ts': { 'definition': 1 },
   // Not a period value: a bus time (2:33 AM) in the story's placeholder.
   'src/apps/AirportStory.tsx': { 'period-minutes': 1 },
-  'src/apps/FrequentServiceStory.tsx': { 'scale-array': 1 },
   // CIV-4885: the airport story's invisible hit and casing paints, its grey dots and white rings, and CSS-lookup fallbacks.
   'src/components/AirportStoryMap.tsx': { 'colour': 6 },
   // CIV-4885: the export's own route casing, light and dark (the export has its own paper palette, mapExport.ts).

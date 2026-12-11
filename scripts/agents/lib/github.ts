@@ -8,7 +8,7 @@
 /** The private repo that holds Atlas's GitHub issues (CIV-4572). */
 export const ISSUES_REPO = 'Transit-Atlas/Atlas-Internal';
 /** The public code repo, where issues lived until CIV-4572 and visitors still report. */
-export const CODE_REPO = 'Civic-Minds/Atlas';
+export const CODE_REPO = 'Transit-Atlas/Atlas';
 
 /** The token for ISSUES_REPO: ISSUES_TOKEN in Actions, else GITHUB_TOKEN (a local gh login that can see it). */
 export function issuesToken(): string | undefined {

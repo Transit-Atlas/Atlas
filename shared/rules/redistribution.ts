@@ -57,6 +57,11 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   'broward-transit': 'Broward County Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'sun-tran': 'Sun Tran’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'flint-hills': 'Flint Hills ATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  // CIV-4687 (Strategy, 2026-12-10, rules-licence rule 3): the site terms bar distributing the data without the agency's
+  // consent; on the map and in History, out of the MCP until it gives written permission.
+  'quinte': 'Quinte Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'rtcsnv': 'RTC Southern Nevada’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'rochester-mn': 'Rochester Public Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
 };
 
 const GENERIC_REASON = 'Its data terms don’t allow sharing its data with other tools.';

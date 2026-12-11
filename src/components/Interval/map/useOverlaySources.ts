@@ -16,7 +16,7 @@ export function useGeoJsonFeaturesSource(mapRef: MapRef, mapLoaded: boolean, sou
     const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
     source.setData({ type: 'FeatureCollection', features });
-  }, [features, mapLoaded]);
+  }, [features, mapLoaded, mapRef, sourceId]);
 }
 
 /** On-demand zones and stops, shown whenever there is any to draw. */
@@ -42,7 +42,7 @@ export function useOnDemandSources(
     for (const id of ['on-demand-service-area-fill', 'on-demand-service-area-line', 'on-demand-stop-points']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible);
     }
-  }, [mapLoaded, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug]);
+  }, [mapLoaded, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, mapRef]);
 }
 
 /** The route features the Night Service overlay draws: service in the chosen night window. */
@@ -94,7 +94,7 @@ export function useNightServiceLayer(
     if (map.getLayer('night-service-routes-hit-layer')) {
       map.setLayoutProperty('night-service-routes-hit-layer', 'visibility', nightServiceView ? 'visible' : 'none');
     }
-  }, [nightServiceFeatures, nightServiceView, mapLoaded]);
+  }, [nightServiceFeatures, nightServiceView, mapLoaded, mapRef]);
 }
 
 /** The route features the Frequent Service overlay draws: frequent on every chosen day, with their band. */
@@ -167,5 +167,5 @@ export function useFrequentServiceLayer(
     for (const id of ['frequent-service-routes-layer', 'frequent-service-routes-hit-layer']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', frequentServiceView ? 'visible' : 'none');
     }
-  }, [frequentServiceFeatures, frequentServiceView, mapLoaded]);
+  }, [frequentServiceFeatures, frequentServiceView, mapLoaded, mapRef]);
 }

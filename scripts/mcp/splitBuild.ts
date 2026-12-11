@@ -63,10 +63,11 @@ export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a 
   ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
 }));
 
-/** The ranking files from the index: the agency list, each day's waits, each agency's route names, and the weekday route-name text. */
+/** The ranking files from the index: the agency list, each day's waits, each agency's route names (per agency, and per day for every agency, CIV-4940), and the weekday route-name text. */
 export function rankFiles(index: IndexedAgency[]): Files {
   const files: Files = [[splitPaths.rankAgencies, index.map(rankAgencyOf)]];
   for (const day of DAY_TYPES) files.push([splitPaths.rankWaits(day), Object.fromEntries(index.map(a => [a.slug, waitsOf(a.days[day] ?? [])]))]);
+  for (const day of DAY_TYPES) files.push([splitPaths.rankLabelsDay(day), Object.fromEntries(index.filter(a => a.days[day]).map(a => [a.slug, labelsOf(a.days[day]!)]))]);
   for (const a of index) files.push([splitPaths.rankLabels(a.slug), Object.fromEntries(DAY_TYPES.filter(d => a.days[d]).map(d => [d, labelsOf(a.days[d]!)]))]);
   files.push([splitPaths.routeNameText, Object.fromEntries(index.map(a => [a.slug, labelsOf(a.days.Weekday ?? []).map(([route, name]) => `${route}${name ? ` ${name}` : ''}`).join('\n')]))]);
   return files;

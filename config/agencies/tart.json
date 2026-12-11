@@ -4,10 +4,9 @@
   "commonName": "TART",
   "websiteUrl": "https://www.placer.ca.gov/",
   "dataLicense": {
-    "url": "https://www.placer.ca.gov/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [
@@ -20,7 +19,7 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-94/latest.zip",
   "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 1,
-  "expiredFeedCheckSince": "20260622",
+  "expiredFeedCheckSince": "20261201",
   "expiredFeedCheckExpiry": "20261201",
   "feedQuality": {
     "status": "degraded",

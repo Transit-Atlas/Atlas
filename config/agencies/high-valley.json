@@ -3,10 +3,9 @@
   "officialName": "High Valley Transit",
   "websiteUrl": "https://hvtutah.gov/",
   "dataLicense": {
-    "url": "https://hvtutah.gov/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://hvtutah.gov/terms-of-service",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Utah",
   "center": [
@@ -19,7 +18,7 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-7037/latest.zip",
   "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 1,
-  "expiredFeedCheckSince": "20260622",
+  "expiredFeedCheckSince": "20261206",
   "expiredFeedCheckExpiry": "20261206",
   "feedQuality": {
     "status": "degraded",

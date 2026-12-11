@@ -6,9 +6,10 @@
   "shortName": "ETS",
   "websiteUrl": "https://www.edmonton.ca/ets",
   "dataLicense": {
-    "url": "https://data.strathcona.ca/Transportation/Transit-Bus-Schedule-GTFS-Data-Feed-Zip-File/2ek5-rxs5/data?no_mobile=true",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www.edmonton.ca/sites/default/files/public-files/assets/Web-version2.1-OpenDataAgreement.pdf",
+    "attribution": "optional",
+    "name": "City of Edmonton Open Data Terms of Use v2.1",
+    "checkedOn": "2026-12-10"
   },
   "region": "Alberta",
   "center": [

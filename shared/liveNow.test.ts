@@ -169,8 +169,8 @@ describe('a stop only lone trips serve (CIV-4547)', () => {
     { directionId: 1, headsign: 'Airport', stopOrder: ['c', 'b', 'a'], stopLoneDepartures: { x: [7 * 60 + 5] } },
   ];
   it('names the lone trip’s direction there, as the stop card lists it', () => {
-    expect(loneTripTowards(rows, 'x')).toBe(directionBranchFallback(1, towardHeadsignLabel('Airport')));
-    expect(loneTripTowards(rows, 'x', new Map([[1, 'To the airport']]))).toBe('To the airport');
+    expect(loneTripTowards(rows, 'x')).toEqual({ towards: directionBranchFallback(1, towardHeadsignLabel('Airport')), directionId: 1 });
+    expect(loneTripTowards(rows, 'x', new Map([[1, 'To the airport']]))?.towards).toBe('To the airport');
   });
   it('names nothing at a stop no lone trip serves', () => {
     expect(loneTripTowards(rows, 'a')).toBeNull();

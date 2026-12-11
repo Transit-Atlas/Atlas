@@ -16,7 +16,7 @@ import { ABOUT_PATH, CHANGELOG_PATH, COMPARE_PATH, DOCS_PATH, FREQUENCY_PATH, HI
 import { FALLOFF_STORY, FREE_CHILD_FARES_STORY, FREQUENT_SERVICE_STORY, OVERNIGHT_STORY } from './researchStories';
 
 // The site's origins are in shared/rules/paths.ts (rules audit, move 6).
-import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL, AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX } from './rules/paths';
+import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL, AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX, FARES_APP_PATH, HOME_PATH } from './rules/paths';
 export { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL };
 export { SITE_NAME } from './pageNames';
 /** The home page's tab: the only one that leads with the brand (shared/pageNames.ts tabTitle). */
@@ -67,7 +67,7 @@ export const HOME_DESCRIPTION =
 
 export const SEO_ROUTES: readonly SeoRoute[] = [
   {
-    path: '/',
+    path: HOME_PATH,
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
     indexable: true,
@@ -78,7 +78,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
     indexable: true,
-    canonicalPath: '/',
+    canonicalPath: HOME_PATH,
   },
   {
     path: ABOUT_PATH,
@@ -144,7 +144,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
     indexable: false,
-    canonicalPath: '/',
+    canonicalPath: HOME_PATH,
   },
   {
     path: LIVE_PATH,
@@ -220,7 +220,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
 ];
 
 /** Routes the router knows but that are never reachable by URL (they redirect to the map). */
-export const UNREACHABLE_APP_PATHS: readonly string[] = ['/apps/fares'];
+export const UNREACHABLE_APP_PATHS: readonly string[] = [FARES_APP_PATH];
 
 /** The title's build tag: "[Preview] " on preview, otherwise the mode word in brackets ("[Beta] ", "[Internal] "), none on public. */
 export function seoTitlePrefix(mode: SeoMode): string {
@@ -267,7 +267,7 @@ export interface ResolvedSeo {
 
 export function normalizePath(pathname: string): string {
   const withoutTrailing = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return withoutTrailing || '/';
+  return withoutTrailing || HOME_PATH;
 }
 
 export function findSeoRoute(pathname: string): SeoRoute | undefined {
@@ -290,7 +290,7 @@ export function resolveSeo(pathname: string, ctx: SeoContext): ResolvedSeo {
   return {
     title: `${prefix}${route.title}`,
     description: route.description,
-    canonicalUrl: `${origin}${canonicalPath === '/' ? '/' : canonicalPath}`,
+    canonicalUrl: `${origin}${canonicalPath === HOME_PATH ? HOME_PATH : canonicalPath}`,
     // Beta, preview and dev builds are staging copies: never indexed, on any route.
     noindex: !publicBuild || !route.indexable,
     matchedPath: route.path,
@@ -379,7 +379,7 @@ export function researchPreviewRoutes(flags: SeoFlags): SeoRoute[] {
  */
 export function shellRoutes(flags: SeoFlags): SeoRoute[] {
   const prerendered = new Set(prerenderRoutes(flags).map(r => r.path));
-  return SEO_ROUTES.filter(r => r.path !== '/' && !r.canonicalPath && !prerendered.has(r.path) && routeExistsInBuild(r, flags));
+  return SEO_ROUTES.filter(r => r.path !== HOME_PATH && !r.canonicalPath && !prerendered.has(r.path) && routeExistsInBuild(r, flags));
 }
 
 /** Pages whose text is rendered into static HTML in this build. */
@@ -402,7 +402,7 @@ export function jsonLdDateModified(ld: object): string | null {
 
 /** `extraUrls` are absolute URLs added by a build whose flags enable more pages (agency pages). */
 export function buildSitemapXml(extraUrls: readonly (string | SitemapEntry)[] = []): string {
-  const urls = [...sitemapRoutes().map(r => `${SITE_URL}${r.path === '/' ? '/' : r.path}`), ...extraUrls]
+  const urls = [...sitemapRoutes().map(r => `${SITE_URL}${r.path === HOME_PATH ? HOME_PATH : r.path}`), ...extraUrls]
     .map(u => (typeof u === 'string' ? { loc: u } : u))
     // #1521: lastmod from the same date the page's own markup gives (dateModified), never a build date.
     .map(({ loc, lastmod }) => `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`)
@@ -417,8 +417,14 @@ export const AGENCY_ROUTE_SOURCES: readonly string[] = [`${AGENCY_PATH_PREFIX}:s
 export const AREA_ROUTE_SOURCES: readonly string[] = [`${AREA_PATH_PREFIX}:slug`, `${AREA_PATH_PREFIX}:slug/`];
 /** Same for state and province pages (/region/<slug>, CIV-976). */
 export const REGION_ROUTE_SOURCES: readonly string[] = [`${REGION_PATH_PREFIX}:slug`, `${REGION_PATH_PREFIX}:slug/`];
+/**
+ * CIV-4895 (Ryan picked 1, 2026-12-09: "Live becomes one pattern"): the published Live report pages, one pattern per
+ * depth. Each goes to its own prerendered file, so a Live address with no published page still gets a real 404.
+ */
+export const LIVE_ROUTE_SOURCES: readonly string[] = [`${LIVE_PATH}/:agency`, `${LIVE_PATH}/:agency/`, `${LIVE_PATH}/:agency/:route`, `${LIVE_PATH}/:agency/:route/`];
 
 export function knownRouteSources(): string[] {
-  const paths = [...SEO_ROUTES.map(r => r.path), ...UNREACHABLE_APP_PATHS].filter(p => p !== '/');
-  return ['/', ...paths.flatMap(p => [p, `${p}/`])];
+  // The unreachable app paths (Fares) redirect on the server now (vercel.json, CIV-4895), so the app is never sent them.
+  const paths = SEO_ROUTES.map(r => r.path).filter(p => p !== HOME_PATH);
+  return [HOME_PATH, ...paths.flatMap(p => [p, `${p}/`])];
 }

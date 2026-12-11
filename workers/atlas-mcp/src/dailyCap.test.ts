@@ -21,9 +21,11 @@ describe('daily call cap per link', () => {
     expect(readFileSync(new URL('./index.ts', import.meta.url), 'utf8')).toContain('dailyCapFor(tester.dailyCap, env)');
     expect(readFileSync(new URL('./index.ts', import.meta.url), 'utf8')).toContain('overDailyCap(tester, env)');
   });
-  it('lets Internal links skip the daily cap, shared or their own (CIV-4347)', () => {
+  it('lets Internal links skip the shared daily cap, but keep to a cap of their own (CIV-4347; Ryan 2026-12-10)', () => {
     expect(overDailyCap({ kind: MCP_LINK_KIND_KEPT, dailyCap: null, used: 100_000 }, env)).toBe(false);
-    expect(overDailyCap({ kind: MCP_LINK_KIND_KEPT, dailyCap: 5000, used: 5000 }, env)).toBe(false);
+    // Ryan, 2026-12-10: "Then for internal we should be able to change limits if needed": a set cap applies to Internal too.
+    expect(overDailyCap({ kind: MCP_LINK_KIND_KEPT, dailyCap: 5000, used: 5000 }, env)).toBe(true);
+    expect(overDailyCap({ kind: MCP_LINK_KIND_KEPT, dailyCap: 5000, used: 4999 }, env)).toBe(false);
   });
   it('holds every other kind of link to its cap (CIV-4347)', () => {
     for (const kind of MCP_LINK_KINDS.filter(k => k !== MCP_LINK_KIND_KEPT)) {

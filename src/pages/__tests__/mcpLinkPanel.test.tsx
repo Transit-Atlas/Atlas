@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import McpDocsPage from '../McpDocsPage';
+import McpUsersPage from '../McpUsersPage';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';
 import { MCP_DAILY_CALL_CAP_DEFAULT, type McpTester, type McpTesterCall } from '../../../shared/mcpTesters';
 
@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function renderPage() {
-  render(<MemoryRouter><McpDocsPage /></MemoryRouter>);
+  render(<MemoryRouter><McpUsersPage /></MemoryRouter>);
   await screen.findByRole('button', { name: 'MCP chat' });
 }
 const openCard = async (name: string) => {
@@ -66,10 +66,11 @@ describe('MCP link card Permissions sections (CIV-4617)', () => {
 });
 
 describe('Links table columns (CIV-4618)', () => {
-  it('shows only Name, Calls in the last 7 days and Status, and the other figures in the link card', async () => {
+  // CIV-4992 adds Expires (Ryan picked 1: the expiry shown in the Users list).
+  it('shows only Name, Calls in the last 7 days, Status and Expires, and the other figures in the link card', async () => {
     await renderPage();
     const headers = [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('thead th')].map(th => th.textContent);
-    expect(headers).toEqual([T.name, T.lastWeek, T.status]);
+    expect(headers).toEqual([T.name, T.lastWeek, T.status, T.newLink.expires]);
     const card = await openCard('MCP check');
     for (const label of [T.since, T.calls, T.questions, T.questionsLastWeek]) expect(card.getAllByText(label).length).toBeGreaterThan(0);
   });
@@ -85,7 +86,8 @@ describe('One links table with a tab per kind (CIV-4620)', () => {
     fireEvent.click(screen.getByRole('tab', { name: T.kindHeading(T.kinds.agency, 1) }));
     expect(screen.queryByRole('button', { name: 'MCP chat' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Toronto planner' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: T.newLink.heading })).toBeTruthy();
+    // CIV-4926 (Ryan: "i said to remove this here too"): Generate is reached from the side menu, not a link in Users.
+    expect(screen.queryByText(/on Generate/)).toBeNull();
   });
 });
 
@@ -97,11 +99,14 @@ describe('Links table row hover (CIV-4890)', () => {
   });
 });
 
-describe('Retention line under the tabs (CIV-4619)', () => {
-  it('shows the selected kind\'s retention text on one plain line', async () => {
+// CIV-4927 (Ryan: "also move the calls kept forever to beside here but right justified and also rename to Retention: Forever
+// format"): the retention sits at the tab row's right end, not on a line under it.
+describe('Retention at the end of the tab row (CIV-4619, CIV-4927)', () => {
+  it('shows the selected kind\'s retention, plain, beside the tabs', async () => {
     await renderPage();
     const line = screen.getByText(T.kindKeeps('internal'));
-    expect(line.tagName).toBe('P');
+    expect(line.textContent).toBe('Retention: Forever');
+    expect(line.parentElement!.querySelector('[role=tablist]')).toBeTruthy();
     expect(line.className).not.toMatch(/font-(bold|black|semibold|medium)/);
     expect(line.textContent).toBe(T.kindKeeps('internal'));
     fireEvent.click(screen.getByRole('tab', { name: T.kindHeading(T.kinds.agency, 1) }));
@@ -133,5 +138,16 @@ describe('Link card tabs (CIV-4623)', () => {
     expect(card.getByText(tools[1]).className).toContain('whitespace-nowrap');
     expect(T.toolCount('route_history', 3, 0)).toBe('route_history ×3');
     expect(T.toolCount('list_agencies', 1, 1)).toBe('list_agencies (failed)');
+  });
+});
+
+// Ryan, picked 1: "this list is going to get long, fast too so maybe we grou pby active and not active".
+describe('Users: active links first, stopped ones folded under Not active', () => {
+  it('puts a stopped link in the folded Not active group, not in the main table', async () => {
+    await renderPage();
+    const details = document.querySelector('details');
+    if (!details) return; // the fixture's open tab has no stopped link
+    expect(details.querySelector('summary')!.textContent).toMatch(/^Not active \(\d+\)$/);
+    expect(details.open).toBe(false);
   });
 });

@@ -49,6 +49,11 @@ jobs:
       - name: Check for copied code
         run: npm run check:duplicates
 
+      # CIV-4750: React hook lint (eslint.config.js). rules-of-hooks stays clean; scripts/lint-baseline.json lists today's
+      # exhaustive-deps findings and may only shrink.
+      - name: Check React hook lint
+        run: npm run check:lint
+
       # CIV-4115: no source file grows past its line count today (new files stop at 800). scripts/line-counts-baseline.json
       # may only shrink; `npm run check:line-counts -- --update` lowers it. No dependency.
       - name: Check source file sizes

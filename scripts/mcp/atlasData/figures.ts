@@ -40,6 +40,17 @@ export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Re
  * which give a range where parts of the route differ ("every 5–16 min": every 5 on the busiest part, every 16 on the
  * quietest) and name a long gap where the route card does.
  */
+/**
+ * CIV-4938 (#2342): which part of the route runs at the slower figure the map grades by, in the card's own words ("the trips
+ * to Boundary Loop"), so "every 23 min" beside "every 3 min" doesn't read as a contradiction (TransLink 99 weekday AM peak:
+ * its Boundary Loop short turns run every 23 min, the card's rows every 3). Empty where no single destination has that figure.
+ */
+export function slowestPartWords(rows: RouteRows['rows'], period: PeriodKey, wait: number | null): string {
+  if (wait == null) return '';
+  const parts = [...new Set(rows.filter(p => p?.headsign && (p.headwayByPeriod as Record<string, number | null> | undefined)?.[period] === wait).map(p => String(p.headsign).trim()))];
+  return parts.length === 1 ? ` (the trips to ${parts[0]})` : '';
+}
+
 export function periodFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
   // CIV-2953: the route's one reading (shared/routeReading.ts).
   const reading = routeReading(r.rows, period);
@@ -62,7 +73,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
   // #1787: the reverse of waitBelowShown (RTD 31 weekday AM peak: waitMinutes 60 beside "every 10 min"). The answer names
   // the slower figure the map grades by, so a model neither drops it nor reads it as the whole route's service.
   const above = !edge && waitAboveShown(shown, waitMinutes)
-    ? `Atlas colours and filters this route by ${headwayEvery(waitMinutes)}, the typical wait on its least frequent part or direction, which is slower than anything "shown" gives (${shown}). Give both figures, and say the map grades the route by the slower one.`
+    ? `Atlas colours and filters this route by ${headwayEvery(waitMinutes)}, the typical wait on its least frequent part or direction${slowestPartWords(r.rows, period, waitMinutes)}, which is slower than anything "shown" gives (${shown}). Give both figures, and say the map grades the route by the slower one.`
     : null;
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} end the night, the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} start the morning, ${split.morningHours}`

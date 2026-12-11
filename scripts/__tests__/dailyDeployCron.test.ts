@@ -40,7 +40,7 @@ describe('the daily deploy starts from the Cloudflare cron (CIV-3277)', () => {
     const ok = vi.fn(async () => new Response(null, { status: 204 }));
     await dispatchUptimeCheck({ GITHUB_DISPATCH_TOKEN: 't' }, ok as unknown as typeof fetch);
     const [url, init] = ok.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://api.github.com/repos/Civic-Minds/Atlas/actions/workflows/uptime-check.yml/dispatches');
+    expect(url).toBe('https://api.github.com/repos/Transit-Atlas/Atlas/actions/workflows/uptime-check.yml/dispatches');
     expect(JSON.parse(init.body as string)).toEqual({ ref: 'main', inputs: { dry_run: 'false' } });
   });
 
@@ -52,7 +52,7 @@ describe('the daily deploy starts from the Cloudflare cron (CIV-3277)', () => {
     const ok = vi.fn(async () => new Response(null, { status: 204 }));
     await dispatchDailyDeploy({ GITHUB_DISPATCH_TOKEN: 't' }, ok as unknown as typeof fetch);
     const [url, init] = ok.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://api.github.com/repos/Civic-Minds/Atlas/actions/workflows/vercel-daily-deploy.yml/dispatches');
+    expect(url).toBe('https://api.github.com/repos/Transit-Atlas/Atlas/actions/workflows/vercel-daily-deploy.yml/dispatches');
     expect(JSON.parse(init.body as string)).toEqual({ ref: 'main' });
     const denied = vi.fn(async () => new Response('Bad credentials', { status: 401 }));
     await expect(dispatchDailyDeploy({ GITHUB_DISPATCH_TOKEN: 't' }, denied as unknown as typeof fetch)).rejects.toThrow('401');

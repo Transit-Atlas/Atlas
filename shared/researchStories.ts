@@ -12,11 +12,12 @@ import { FEATURE_ROUTES } from './config';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
 import { SITE_NAME, tabTitle } from './pageNames';
 import { titleCase } from './titleCase';
-import { countText, decimalText } from './numberText';
-import { headwayEveryList, headwayOrBetter } from './headwayText';
+import { countText, countWord, decimalText } from './numberText';
+import { headwayEvery, headwayEveryList, headwayOrBetter } from './headwayText';
 import { freeChildFareStats } from './freeChildFares';
 import { NIGHT_HOURS_LABEL } from './nightService';
 import { clockTime } from './timeText';
+import { researchPagePath, researchStoryPath } from './rules/paths';
 
 export interface ResearchStoryText {
   /** The page's address. */
@@ -132,14 +133,15 @@ export const FREE_CHILD_FARES_STORY: ResearchStoryText = {
 };
 
 /** A draft (dev server only, CIV-1550): its page and card read this too; no tab or preview until it's published. */
-export const AIRPORT_STORY_DRAFT: Pick<ResearchStoryText, 'path' | 'cardTitle' | 'intro'> = {
-  path: '/research/airports/story',
-  // The page's heading is still a dev-only placeholder (AirportStory.tsx, CIV-1814 item 29), so the card uses the page's
-  // working name.
-  cardTitle: 'Airport story',
-  intro: () => [
+export const AIRPORT_STORY_DRAFT: Pick<ResearchStoryText, 'path' | 'cardTitle' | 'heading' | 'intro'> = {
+  path: researchStoryPath('airports'),
+  // CIV-5007: the story's heading, which its card also reads (Editorial draft under CIV-4304; it replaces the dev-only
+  // placeholder and the working name "Airport story").
+  cardTitle: 'Is there a bus when you land?',
+  heading: 'Is there a bus when you land?',
+  intro: ({ airports }) => [
     'You land, walk out of the terminal and look for the bus. Whether one is coming depends on which airport you landed at, and when.',
-    'We checked the 157 passenger airports in the cities Atlas covers. For each one, we counted the hours of the week when a bus or train leaves for downtown within an hour of landing.',
+    `We checked the ${countText(airports)} passenger airports in the cities Atlas covers. For each one, we counted the hours of the week when a bus or train leaves for downtown within an hour of landing.`,
   ],
 };
 
@@ -157,6 +159,69 @@ export const FALLOFF_STORY: Pick<ResearchStoryText, 'path' | 'heading' | 'intro'
   description: 'How much frequent transit service is left on Sunday evening, compared with a weekday morning.',
 };
 
+/** CIV-4897 drafts (dev server only, for Ryan to pick from): each card, heading and intro, filled from the re-checked data. */
+type ResearchPageDraft = Pick<ResearchStoryText, 'path' | 'cardTitle' | 'cardBody' | 'heading' | 'intro'>;
+
+const LATE_TITLE = 'What counts as late?';
+export const LATE_STORY_DRAFT: ResearchPageDraft = {
+  path: researchPagePath('what-counts-as-late'),
+  cardTitle: LATE_TITLE,
+  cardBody: 'How 80 agencies in Canada, the United States and France define a late bus, next to Atlas Live’s own cutoff.',
+  heading: LATE_TITLE,
+  intro: ({ agencies, numeric, gapTest }) => [
+    `Every agency says its buses run on time, but each one decides what "on time" means. We read the published rules of ${countText(agencies)} agencies in Canada, the United States and France.`,
+    `${countText(numeric)} of them publish how early or late a bus may be, in minutes. Only ${countWord(gapTest)} judge a late bus by the gap to the one before it.`,
+  ],
+};
+
+const WAIT_BANDS_TITLE = 'How long you’d wait, city by city';
+export const WAIT_BANDS_DRAFT: ResearchPageDraft = {
+  path: researchPagePath('wait-bands'),
+  cardTitle: WAIT_BANDS_TITLE,
+  cardBody: 'For each agency, how much of its network comes every 10, 15, 20, 30 or 60 minutes, by day and time of day.',
+  heading: WAIT_BANDS_TITLE,
+  intro: ({ agencies }) => [
+    `How long you wait depends on where you are and when. For ${countText(agencies)} agencies, we sorted every route by how often the map shows it running, and added up the route-kilometres in each band.`,
+    'Pick a day and a time of day, then find your city.',
+  ],
+};
+
+const FREQUENT_MEANS_TITLE = 'What “frequent” means to each agency';
+export const FREQUENT_MEANS_DRAFT: ResearchPageDraft = {
+  path: researchPagePath('what-frequent-means'),
+  cardTitle: FREQUENT_MEANS_TITLE,
+  cardBody: 'Each agency’s own definition of frequent service, in its own words, next to the one scale Atlas uses.',
+  heading: FREQUENT_MEANS_TITLE,
+  intro: ({ agencies, fifteen, faster, slower }) => [
+    `Many agencies draw a "frequent network" on their maps, but they don’t all mean the same thing by it. We found ${countText(agencies)} agencies in Canada, the United States and France that publish what their own word means, and checked each one again on its own page.`,
+    `${countText(fifteen)} mean ${headwayEvery(15)}, the line Atlas uses. ${countText(faster)} set a shorter wait, and ${countText(slower)} a longer one, up to every 30.`,
+  ],
+};
+
+/** CIV-4900 (Ryan picked 1): fare data and index pages, no story; every figure with its surveyed-on date, never how to pay. */
+const FARE_BUYS_TITLE = 'What your fare buys';
+export const FARE_BUYS_DRAFT: ResearchPageDraft = {
+  path: researchPagePath('what-your-fare-buys'),
+  cardTitle: FARE_BUYS_TITLE,
+  cardBody: 'Each agency’s adult single fare and fare cap, next to how much frequent service it runs.',
+  heading: FARE_BUYS_TITLE,
+  intro: ({ agencies }) => [
+    `The adult single fare for ${countText(agencies)} agencies, with fare capping where the agency states it, each with the date we surveyed it.`,
+    'Fares are compared only within a country.',
+  ],
+};
+
+const FARE_FREE_TITLE = 'Fare-free service and how often it comes';
+export const FARE_FREE_DRAFT: ResearchPageDraft = {
+  path: researchPagePath('fare-free-frequency'),
+  cardTitle: FARE_FREE_TITLE,
+  cardBody: 'Every fare-free agency, with how often its routes come at midday.',
+  heading: FARE_FREE_TITLE,
+  intro: ({ agencies }) => [
+    `${countText(agencies)} agencies run some or all of their service fare-free. For each, how many of its routes come ${headwayOrBetter(15)} at weekday midday, and the typical wait, each with the date we surveyed its fare.`,
+  ],
+};
+
 /** Every published story, and every draft: the guard test reads these. */
 export const RESEARCH_STORIES: readonly ResearchStoryText[] = [OVERNIGHT_STORY, FREQUENT_SERVICE_STORY, FREE_CHILD_FARES_STORY];
-export const RESEARCH_STORY_DRAFTS = [AIRPORT_STORY_DRAFT, FALLOFF_STORY] as const;
+export const RESEARCH_STORY_DRAFTS = [AIRPORT_STORY_DRAFT, FALLOFF_STORY, LATE_STORY_DRAFT, WAIT_BANDS_DRAFT, FREQUENT_MEANS_DRAFT, FARE_BUYS_DRAFT, FARE_FREE_DRAFT] as const;

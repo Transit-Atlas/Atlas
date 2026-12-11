@@ -121,11 +121,11 @@ export interface NowRouteRow {
  * named as nowDirections names a direction; null where no row has a lone trip at the stop. Lone trips set no frequency,
  * so such a stop has no scheduled gap.
  */
-export function loneTripTowards(rows: readonly NowRouteRow[], stopId: string, names?: ReadonlyMap<number, string>): string | null {
+export function loneTripTowards(rows: readonly NowRouteRow[], stopId: string, names?: ReadonlyMap<number, string>): { towards: string; directionId: number } | null {
   const row = rows.find(r => (r.stopLoneDepartures?.[stopId]?.length ?? 0) > 0);
   if (!row) return null;
   const d = Number(row.directionId);
-  return directionBranchFallback(d, names ? names.get(d) : row.headsign ? towardHeadsignLabel(row.headsign) : undefined);
+  return { towards: directionBranchFallback(d, names ? names.get(d) : row.headsign ? towardHeadsignLabel(row.headsign) : undefined), directionId: d };
 }
 
 /**

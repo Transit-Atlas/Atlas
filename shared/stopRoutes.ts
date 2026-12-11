@@ -121,6 +121,10 @@ export function noTripsAtStopInPeriod(p: ShapeProperties, stopId: string, period
   if (period === 'all') return false;
   // CIV-4841: the stop-edges file says the row has no trips at this stop in the period.
   if (p.stopPeriodEdges?.[stopId]?.[period as PeriodKey]?.[2] === 0) return true;
+  // CIV-5006 (#1544): the row's own destination's buses at this stop (CIV-4832 B, stopOwnDepartures) number none in the period
+  // (Winnipeg BLUE to Downtown at stop 60029 read "16 trips from 6–9 AM" from its trips elsewhere on the route).
+  const own = p.stopOwnDepartures?.[stopId];
+  if (own != null && period !== 'overnight' && !((own[period as PeriodKey] ?? 0) > 0)) return true;
   const wait = p.stopPeriodCoverageHeadways?.[stopId];
   return wait != null && period in wait && wait[period as PeriodKey] == null && typeof p.stopPeriodHeadways?.[stopId]?.[period as PeriodKey] !== 'number';
 }

@@ -6,8 +6,11 @@
   "websiteUrl": "http://www.metrarail.com/",
   "dataLicense": {
     "url": "https://metra.com/gtfs-realtime-api-key-request-license-agreement",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "required",
+    "name": "Metra License Agreement",
+    "credit": "Data provided by Metra. Atlas is not sponsored, affiliated, or operated by Metra.",
+    "updatedLabel": "Data last updated:",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     41.8781,

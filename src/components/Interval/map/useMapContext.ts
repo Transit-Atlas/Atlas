@@ -51,7 +51,7 @@ export function useMapContext(
     // Compare's route counts wait for the map to finish loading rather than report a partial count (#1075).
     if (!canCountRenderedRoutes(map, layers.length)) return;
     renderedRouteKeysRef.current?.(new Set(contextAgencies.flatMap(agency => agency.routes.map(route => route.key))));
-  }, [agencies, mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs]);
+  }, [agencies, mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, mapRef]);
 
   useEffect(() => {
     if (!mapLoaded || (!showMapContext && !reportsRenderedRoutes && !reportsDrawnSlugs)) return;
@@ -67,7 +67,7 @@ export function useMapContext(
       map.off('idle', onIdle);
       map.off('moveend', updateMapContext);
     };
-  }, [mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext]);
+  }, [mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext, mapRef]);
 
   return { mapContextAgencies, mapContextMeasured, mapContextRegionBySlug };
 }

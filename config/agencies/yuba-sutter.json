@@ -4,9 +4,8 @@
   "websiteUrl": "http://www.yubasuttertransit.com/",
   "dataLicense": {
     "url": "https://www.yubasuttertransit.com/general-transit-feed-specification-gtfs",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

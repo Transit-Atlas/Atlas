@@ -3,23 +3,23 @@
  * the read-only atlas-live-read Worker (workers/atlas-live-read), so /apps/live needs nothing running on the Mac. One place
  * for the URL and the origins it answers.
  */
-import { LIVE_READ_ORIGIN } from './rules/paths.js';
+import { LIVE_READ_ORIGIN, liveReadPath } from './rules/paths.js';
 
 /** The Worker's address (workers.dev). */
 export const LIVE_CLOUD_ORIGIN = LIVE_READ_ORIGIN;
 
 /** CIV-2939: the cloud reader's path for an agency's latest whole-network vehicle count (Fleet's "In service now"). */
-export const LIVE_NETWORK_COUNT_PATH = '/live/network-count';
+export const LIVE_NETWORK_COUNT_PATH = liveReadPath('network-count');
 /** Its URL for an agency. */
 export const liveCloudNetworkCountUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}${LIVE_NETWORK_COUNT_PATH}?agency=${encodeURIComponent(slug)}`;
 
 /** CIV-3763: the path for an agency's whole-network counts through its last complete service day of today's day type (Fleet's chart). */
-export const LIVE_NETWORK_BY_HOUR_PATH = '/live/network-count-by-hour';
+export const LIVE_NETWORK_BY_HOUR_PATH = liveReadPath('network-count-by-hour');
 /** Its URL for an agency. */
 export const liveCloudNetworkByHourUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}${LIVE_NETWORK_BY_HOUR_PATH}?agency=${encodeURIComponent(slug)}`;
 
 /** The cloud reader's URL for an agency's vehicles. */
-export const liveCloudVehiclesUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}/live/vehicles?agency=${encodeURIComponent(slug)}`;
+export const liveCloudVehiclesUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}${liveReadPath('vehicles')}?agency=${encodeURIComponent(slug)}`;
 
 /** Atlas's own sites and any localhost port (the dev servers). */
 const ALLOWED_ORIGIN = /^(https:\/\/([a-z0-9-]+\.)*transitatlas\.fyi|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
@@ -32,4 +32,4 @@ export const liveVehiclesCorsOrigin = (origin: string | null): string | null => 
 /** 'speed' (CIV-4074): Studio's Speed files; the cloud reader never serves them (a 404), so only a dev build's local API answers. */
 export type LiveCloudRead = 'segments' | 'dashboard' | 'recent' | 'agency' | 'gaps' | 'stop' | 'lateness' | 'speed';
 export const liveCloudUrl = (what: LiveCloudRead, params: Record<string, string>) =>
-  `${LIVE_CLOUD_ORIGIN}/live/${what}?${new URLSearchParams(params).toString()}`;
+  `${LIVE_CLOUD_ORIGIN}${liveReadPath(what)}?${new URLSearchParams(params).toString()}`;

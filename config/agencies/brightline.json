@@ -3,10 +3,10 @@
   "officialName": "Brightline",
   "websiteUrl": "https://www.gobrightline.com/",
   "dataLicense": {
-    "url": "https://www.gobrightline.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-26"
+    "url": "https://www.gobrightline.com/website-terms-of-use",
+    "attribution": "none",
+    "name": "Brightline website terms of use (site-wide)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Florida",
   "center": [
@@ -60,5 +60,12 @@
   "lastServiceWeek": "02023ea82163ffe4",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "dc7b0654bd1553a6",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "exceptionNotes": {
+    "dataLicense": {
+      "reason": "Brightline’s site terms bar scraping scripts against gobrightline.com; Atlas never runs scripts against that site: its feed comes from the Mobility Database mirror (feedUrl), so the site terms aren’t engaged and it shows as-is everywhere.",
+      "issue": "CIV-4687",
+      "date": "2026-12-10"
+    }
+  }
 }

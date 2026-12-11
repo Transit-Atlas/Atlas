@@ -4,8 +4,10 @@
   "websiteUrl": "http://www.miltontransit.ca/",
   "dataLicense": {
     "url": "https://discover-milton.hub.arcgis.com/pages/disclaimer-and-terms-of-use",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "required",
+    "name": "Open Government Licence – Milton",
+    "credit": "Contains information licensed under the Open Government Licence – Milton",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [

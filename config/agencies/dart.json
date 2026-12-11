@@ -5,9 +5,9 @@
   "shortName": "DART",
   "websiteUrl": "https://www.dart.org",
   "dataLicense": {
-    "url": "https://www.dart.org/transitdata/legalnotices.asp",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "http://www.dart.org/transitdata/legalnotices.asp",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     32.78,

@@ -47,9 +47,10 @@ describe('AirportStory (CIV-1550, dev only)', () => {
     for (const f of ['shared/config.ts', 'shared/rules/flags.ts', 'shared/seo.ts', 'src/data/research.ts']) expect(readFileSync(f, 'utf8')).not.toContain('/research/airports');
   });
 
-  it('shows the scroll story draft: title placeholder, the weekday map section, the follow-up sections and the method', () => {
+  it('shows the scroll story draft: its title, the weekday map section, the follow-up sections and the method', () => {
     render(<AirportStory />);
-    expect(screen.getByRole('heading', { level: 1, name: '[Placeholder: title]' })).toBeInTheDocument();
+    // CIV-5007: the title replaces the placeholder (AIRPORT_STORY_DRAFT.heading).
+    expect(screen.getByRole('heading', { level: 1, name: AIRPORT_STORY_DRAFT.heading })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'One weekday at the airports' })).toBeInTheDocument();
     for (const name of ['[Placeholder: week grid heading]', 'The weekend gap', 'Not quite downtown', 'How far you can get', 'Find your airport']) expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     expect(screen.queryByText(/Before publishing/)).not.toBeInTheDocument();

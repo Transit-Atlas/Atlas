@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
+import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
 import { r2Get } from '../../pipeline/r2.js';
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
 import type { ShapeProperties } from '../../src/hooks/useIntervalStats';
@@ -56,8 +57,9 @@ async function sources(): Promise<Array<{ slug: string; load: () => Promise<{ fe
   if (!existsSync(indexPath)) throw new Error('public/data/index.json is missing (run npm run build:agency-index)');
   const index = JSON.parse(readFileSync(indexPath, 'utf8'));
   const slugs = releaseSlugs(Array.isArray(index) ? index : index.agencies);
+  const agenciesPrefix = releaseAgenciesPrefix(pointer.releaseId);
   return slugs.filter(slug => only.size === 0 || only.has(slug))
-    .map(slug => ({ slug, load: () => getKey(`atlas/releases/${pointer.releaseId}/agencies/${slug}.json`) }));
+    .map(slug => ({ slug, load: () => getKey(`${agenciesPrefix}/${slug}.json`) }));
 }
 
 export async function runCardTextAudit(): Promise<{ findings: CardTextFinding[]; agencies: number; failed: Array<{ slug: string; reason: string }> }> {

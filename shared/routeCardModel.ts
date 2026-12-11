@@ -293,6 +293,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
           // piece's pooled list): a row whose own trips pass rule D keeps its own reading, with its from / until words, under a piece with no number.
           if (t.t === 'limited') {
             if (!shown.value.isLimited && !shown.value.rowNoRegular && rowOwnTripsEven(d, period)) return shown;
+            // CIV-4425: a row already reading its own trips and their hours at the card's stop keeps them; the row's own reading
+            // elsewhere never replaces them (NJ Transit 13T to Irvington Terminal via Clifton Commons, weekday midday: 2 trips, at
+            // 11:54 AM and 12:54 PM, read "every 144 min").
+            if (shown.value.isLimited && !shown.value.rowNoRegular && shown.value.edgeText != null) return shown;
             const ownT = rowOwnTreatment(d, period);
             if (ownT) { const own = branchRowValue(shown.value, ownT, ''); return { ...shown, value: own.value, limitedLabel: undefined, singleLine: true, valueEnd: false }; }
           }

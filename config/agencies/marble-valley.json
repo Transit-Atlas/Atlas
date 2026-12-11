@@ -60,8 +60,9 @@
   "lastRawArchiveKey": "20270328-2cb6ca3ac13de1f8",
   "lastFeedContentKey": "8b8d9a5301936144",
   "dataLicense": {
-    "url": "https://vermont-gtfs.org/",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "url": "http://vermont-gtfs.org/",
+    "attribution": "none",
+    "name": "Vermont GTFS terms and guidelines",
+    "checkedOn": "2026-12-10"
   }
 }

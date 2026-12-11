@@ -187,7 +187,7 @@ describe('public agencies without a release file (#759)', () => {
     { slug: 'yrt', ...refreshed },
     { slug: 'fort-bend', ...refreshed, pmtilesPending: true },
     { slug: 'unregistered-city' },
-    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, shows: 'mac', issueUrl: 'https://github.com/Civic-Minds/Atlas/issues/492' },
+    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, shows: 'mac', issueUrl: 'https://github.com/Transit-Atlas/Atlas/issues/492' },
     { slug: 'new-feed', ...refreshed, staged: true },
   ];
 

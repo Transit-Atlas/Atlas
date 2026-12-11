@@ -14,6 +14,7 @@ import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
 import { COMPARE_PATH, type AppId } from '../utils/appGate';
 import { preloadHistory } from '../utils/historyConfig';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 type PortalRef = (el: HTMLDivElement | null) => void;
 
@@ -84,7 +85,7 @@ export function AppHeaderBar({
             } else if (onGoHome) {
               onGoHome();
             } else {
-              navigate('/');
+              navigate(HOME_PATH);
             }
           }}
           ariaLabel={ATLAS_HOME_LABEL}

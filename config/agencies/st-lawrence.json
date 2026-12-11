@@ -3,10 +3,9 @@
   "officialName": "St. Lawrence County Public Transit",
   "websiteUrl": "https://www.slcnypublictransit.com",
   "dataLicense": {
-    "url": "https://www.slcnypublictransit.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "New York",
   "center": [

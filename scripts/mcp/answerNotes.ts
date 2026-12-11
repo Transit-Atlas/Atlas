@@ -9,6 +9,7 @@ import { STUDIO_TARGETS } from '../../shared/studioVehicles';
 import { LIVE_STALE_SEC } from '../../shared/rules/live';
 import { joinList } from '../../shared/overflowText';
 import { NIGHT_HOURS_LABEL } from '../../shared/nightService';
+import { ALONG_ROUTE_METRES } from '../../shared/rules/limits';
 import { PAGE_NAMES } from '../../shared/pageNames';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
@@ -29,6 +30,8 @@ export const MCP_ANSWER_NOTES = {
 
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
+  // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
+  findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
   // route_frequency
   // Round 4 M7: an assistant added the Expo Line's five branch rows (454) and set them against trip_time's 427 Waterfront to
@@ -41,6 +44,10 @@ export const MCP_ANSWER_NOTES = {
   branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (two trips a minute or less apart count as one): say it is read at that stop. A combined figure holds only between the named stops, and for riders boarding there. waitMinutes and shown are still the whole route's grade.",
   alsoNamed: (asked: unknown, others: readonly NamedRoute[], answer: NamedRoute) =>
     `"${asked}" also names ${others.map(routeAndMode).join(', ')}. This answer is ${routeAndMode(answer)}; say so, name the other, and offer it.`,
+  // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
+  // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
+  otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. When the question names a place rather than ${agency}, name them: they serve the same area.`,
+  variantRoutes: (route: string) => `Separate routes whose number starts with ${route}, with their own figures. Say they are separate, name them, and offer them.`,
   sameName: (agency: string) => `Other ${agency} routes with the same name, often a night or express version on the same street. A rider on this street can use them too; combined_frequency between two stops counts them together.`,
 
   // routes_at_frequency
@@ -112,6 +119,9 @@ export const MCP_ANSWER_NOTES = {
   // an older reading, not the map's grade (Brampton 1 weekday Evening: 20 in History's Dec 2026, 37 on the map today).
   historyOlderReading: (schedules: string) => `These schedules were read the older way: each figure is one direction's own wait in that part of the day, not the map's grade, so it can be shorter than route_frequency's figure for the same schedule: ${schedules}. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.`,
   // CIV-4791: route_history with from_date / to_date, and agencies with no History
+  // CIV-4986 (Atlas-Internal #1541): schedule_changes answered for OC Transpo without saying History has nothing for it, and three
+  // answers offered a year-by-year history Atlas can't give.
+  changesNoHistory: (agency: string) => `Atlas has no History for ${agency}: this comparison of two schedules is the only past one it has. Say so if asked about earlier years, and give no year-by-year history.`,
   noHistoryAgency: (agency: string) => `Atlas has no History for ${agency}, so it has no past schedules to compare. It has today's schedule only: use route_frequency for today's figures, and say the earlier date can't be answered.`,
   historyTwoDates: "comparison names the schedule Atlas used for each date asked, by its exact date (scheduleDate), and says in match whether it is the exact date asked or the nearest Atlas has: say which, with each date. A schedule marked partial has no figure for the parts of the day it names: say so, and give no change for them. byPartOfDay gives both figures and the server's change in minutes (changeMinutes, negative is a shorter wait) with its direction (more often, less often, same): give them as written, never work out a change yourself. A side marked 'carried from earlier schedules' has no schedule kept for that year (older History saved one only when the route's frequency changed): say each part of the day is the earlier schedule's figure, named in fromCarriedFrom or toCarriedFrom. Where a row has measuresDiffer (direction 'not comparable', changeMinutes null), only one schedule stores a shared main stretch, so the slowest waits can't be compared: give both figures as written and the change sentence, which is the main stretch's, and never work out a change between the slowest waits. The change is between the figures' slower numbers (the grade), and the range shown ('every 8–16 min') is explained in historyRange.",
   historyRange: "A range such as 'every 8–16 min' is a route with a busier shared main stretch and slower branches: the first number is how often buses come on the shared stretch, the second is the slowest regular wait, which is the figure the map's grade and the change use. A schedule shows a range only where its data holds a shared-stretch figure for that route, so one schedule can show a range and the next, or an earlier one, a single number: the data gives no reason for that, so give none (TTC 29 shows a range in 2024 and 2026 and a single number in 2025). Do not read a jump between a range and a single number as a change in service.",
@@ -213,6 +223,12 @@ export const MCP_ANSWER_NOTES = {
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
 
   // tripTools.ts
+  /**
+   * CIV-4988 (#1543): a route's trips that leave outside Atlas's periods (before the AM peak starts or after Overnight
+   * ends), named so an answer can reconcile trip_time's count with the stop and route figures, which read the periods only.
+   */
+  tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
+    `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour needs at least two trips. ${TRIP_TIME_ONE_WAY}`,
   tripDepartures: 'Departures from the first stop on trips that go on to the second.',
 
@@ -243,5 +259,10 @@ export const MCP_ANSWER_NOTES = {
   routeStandardsWhole: 'No Atlas period lies wholly inside the span, so the periods it overlaps are tested whole.',
   routeStandardsPeriodsOnly: 'The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas\'s rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.',
   routeStandardsTotals: (tested: number, pass: number, fail: number, notRunning: number, onDay: number) => `${pass} pass and ${fail} fail, ${tested} routes running in these periods; ${notRunning} of the ${onDay} routes on this day have no service in them and are not counted. Pass plus fail is the routes running.`,
+  /** #1512: the routes with some trips but no frequency figure in the span, left out of "running" as routes_at_frequency leaves them out. */
+  routeStandardsSomeTripsOnly: (count: number) => `${count} of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.`,
+  /** #1511: the compact answer's shape: failing routes with figures a page at a time, passing routes by name. */
+  routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. Failing routes (${failing}) are listed with their figures a page at a time (${shown}); passing routes (${passing}) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.`,
+  routeStandardsMore: (offset: number, next: number) => `Call again with offset ${offset} for the next ${next} failing routes.`,
   routeStandardsNeedSpan: 'Give periods (such as ["Midday", "Evening"]) or from_time and to_time (such as "06:00" and "24:00"), and every as minutes.',
 } as const;

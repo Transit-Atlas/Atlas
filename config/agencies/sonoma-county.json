@@ -66,7 +66,8 @@
   "timetableChangedAt": "20261208",
   "dataLicense": {
     "url": "https://sctransit.com/?p=500",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "attribution": "none",
+    "name": "Sonoma County Transit Open GTFS data for Developers terms",
+    "checkedOn": "2026-12-10"
   }
 }

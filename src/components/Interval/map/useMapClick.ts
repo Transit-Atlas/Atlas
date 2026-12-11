@@ -162,7 +162,7 @@ export function useMapClickEvents(
     const onClick = (e: maplibregl.MapMouseEvent) => handleMapClickRef.current(e);
     map.on('click', onClick);
     return () => { map.off('click', onClick); };
-  }, [mapLoaded]);
+  }, [mapLoaded, handleMapClickRef, mapRef]);
 
   // Pointer cursor wherever a click does something: the click handler's own hit rule.
   useEffect(() => {
@@ -177,5 +177,5 @@ export function useMapClickEvents(
       map.off('mousemove', onMouseMove);
       map.getCanvas().style.cursor = '';
     };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, pageViewRef]);
 }

@@ -6,6 +6,9 @@ import { longDate } from '../dateText';
 import { FEATURE_NAMES, PAGE_NAMES } from '../pageNames';
 import { MCP_APP_NAMING_BAR } from '../mcpTestTally';
 import { LATE_ABOVE_MIN } from '../rules/live';
+import { PERIOD_LABELS, TIME_PERIODS, type PeriodKey } from '../rules/periods';
+import { hourRange } from '../timeText';
+import { MIN_HISTORY_DISTINCT_YEARS } from '../historyEligibility';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -45,12 +48,18 @@ export const dataSourceText = (agencies: string, countries: string) =>
   `Atlas covers ${agencies} transit agencies in ${countries}. It reads each agency’s published schedule data and checks most agencies for updates every week, so a service change shows up soon after the agency publishes it. If an agency’s schedule has run out, Atlas says so on the map.`;
 
 /** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
+/** A time of day's clock hours from the map's own settings, e.g. "6–9 AM" (CIV-5017: never typed). */
+const periodHours = (key: PeriodKey): string => {
+  const p = TIME_PERIODS.find(x => x.key === key)!;
+  return hourRange(p.startHour, p.endHour);
+};
+
 export const PLANNERS_COPY = {
   intro: 'See how often every route runs, at every hour, across every agency in the region. It’s built for agency planners, consultants and city and regional staff.',
   cards: {
     frequency: { title: 'See Frequency, Not Just Routes', text: `Every route is coloured by how often it comes, ${headwayEveryList(PUBLIC_TIER_MAXES)} min, or less often. Pick a frequency and only the routes that meet it stay on the map — so you can check your network against your own standard.` },
     // Ryan: "Probably need to be edited later ngl"; the text is unchanged for now.
-    dayTime: { title: 'Service by Day and Time', text: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day from AM peak to overnight, so peak, off-peak and owl service each get their own map. ${FEATURE_NAMES.compare} puts two of them side by side on desktop, and any route opens an hourly chart of how often it comes, from its first trip to its last.` },
+    dayTime: { title: 'Service by Day and Time', text: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day from ${PERIOD_LABELS.amPeak} (${periodHours('amPeak')}) to ${PERIOD_LABELS.overnight.toLowerCase()} (${periodHours('overnight')}), so rush hour, midday and late-night service each get their own map. ${FEATURE_NAMES.compare} puts two of them side by side on desktop, and any route opens an hourly chart of how often it comes, from its first trip to its last.` },
     agencies: { title: 'Every Agency on One Map', text: 'Transit doesn’t stop at an agency’s border, and neither does the map. See every agency’s routes together, or filter to just one.' },
     beforeAfter: { title: 'Before and After a Schedule Change', text: 'Compare two versions of a schedule route by route, for frequency, trips, first and last trips and trip time. Routes are grouped by how much they changed.', beta: true },
     vehiclesNeeded: { title: 'Vehicles Needed at Every Frequency', text: 'Pick a route and a time of day to see how many vehicles it runs now, and how many it would need for more frequent service. Routes that share vehicles are counted together.', beta: true },
@@ -63,7 +72,7 @@ export const PLANNERS_COPY = {
 /** For Researchers: the three cards (History is beta only) and the demo card. Its hero line is ATLAS_INTRO_TEXT. */
 export const RESEARCHERS_COPY = {
   cards: {
-    history: { title: 'How Service Changed, Year by Year', text: 'Past schedules are kept as dated snapshots, so a study of service growth or cuts can start from what was actually scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.', beta: true },
+    history: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
     compareCities: { title: 'Compare Cities on One Map', text: 'Put two maps side by side, each with its own city, day, time of day and frequency. Set one network’s weekday against its Sunday, or one city’s rush hour against another’s.' },
     cite: { title: 'Maps You Can Cite', text: 'Every exported map has a source and a date on it, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   } satisfies Record<string, FeatureCardCopy>,
@@ -140,6 +149,17 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
  * replaces the colon version: "I don't like : for the most part"). The late limit is the shared number (LATE_ABOVE_MIN),
  * written the way he approved it ("5.5 minutes"), never retyped.
  */
+/**
+ * CIV-5019 (Ryan, 2026-12-10, picked 1: a one-line subheading under each product page's title, after the reader panel's
+ * three readers didn't know what "MCP" meant). Editorial wrote the lines under CIV-4304, one form for all three: a short
+ * imperative sentence saying what the page lets you do; the MCP line is Ryan's own example.
+ */
+export const PRODUCT_SUBHEADINGS = {
+  live: 'See where transit is running right now.',
+  studio: 'Look closer at one agency’s service, route by route.',
+  mcp: 'Ask your AI tool about Atlas’s transit data.',
+} as const;
+
 export const LIVE_PRODUCT_COPY = {
   intro: `${PAGE_NAMES.liveProduct} shows where vehicles are right now, and where service runs late or bunches up.`,
   cards: {
@@ -147,7 +167,8 @@ export const LIVE_PRODUCT_COPY = {
     gaps: { title: 'Bunching and Long Gaps', text: 'Live shows where two vehicles run together and where a long gap opens behind them. People wait longest in those gaps, so that is where service feels worst.' },
     week: { title: 'How a Route Did This Week', text: `Each route’s page shows how many trips ran late this week against last week, and at which hours. Late means more than ${LATE_ABOVE_MIN} minutes behind schedule.` },
   } satisfies Record<string, FeatureCardCopy>,
-  demo: 'We’ll walk through your agency’s live service with you and show where people wait longest.',
+  // CIV-5015 (Ryan, 2026-12-10, picked 1, word for word): says what the agency provides, the reader panel's main doubt.
+  demo: 'We’ll walk through your agency’s live service with you, using the live data your agency already publishes.',
 };
 
 /**
@@ -161,7 +182,7 @@ export const STUDIO_PRODUCT_COPY = {
   cards: {
     fleet: { title: PAGE_NAMES.studioVehicles, text: 'Pick a route and a time of day to see how many vehicles it runs now, and how many it would need to run more often. Routes that share vehicles are counted together.' },
     schedules: { title: PAGE_NAMES.studioSchedules, text: PLANNERS_COPY.cards.beforeAfter.text },
-    slowest: { title: 'Slowest Stretches', text: 'See where a route’s vehicles slow down, stretch by stretch and by time of day, from their recorded trips.' },
+    slowest: { title: 'Slowest Stretches', text: `See where a route’s vehicles slow down, stretch by stretch and by time of day, from the trips ${PAGE_NAMES.liveProduct} has recorded.` },
     // CIV-4633: the same card as the AI page's, so the same title.
     ai: { title: AI_ASSISTANT_COPY.cards.hosted.title, text: AI_ASSISTANT_COPY.cards.hosted.text, emphasis: AI_ASSISTANT_COPY.cards.hosted.emphasis },
   } satisfies Record<string, FeatureCardCopy>,

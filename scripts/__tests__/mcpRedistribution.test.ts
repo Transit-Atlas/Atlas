@@ -15,8 +15,9 @@ const store = {
 describe('agencies the MCP may not serve', () => {
   it('lists WMATA with its reason', () => {
     // CIV-2124 (Whitehorse from CIV-2125, St. Cloud from CIV-3245, the 511NY six, Broward, Sun Tran and Flint Hills from CIV-3500):
-    // group A (terms bar sharing) and group C (out until written permission), each with its own reason.
-    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['wmata', 'des-moines', 'nyc-ferry', 'beeline', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'mta-flint', 'max-transit', 'citybus-lafayette', 'cherriots', 'embark', 'uta', 'indygo', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']));
+    // group A (terms bar sharing) and group C (out until written permission), each with its own reason. Quinte, RTC Southern
+    // Nevada and Rochester Public Transit from CIV-4687.
+    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['quinte', 'rtcsnv', 'rochester-mn', 'wmata', 'des-moines', 'nyc-ferry', 'beeline', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'mta-flint', 'max-transit', 'citybus-lafayette', 'cherriots', 'embark', 'uta', 'indygo', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']));
     for (const slug of ['part', 'jfk-airtrain', 'broward-transit', 'sun-tran', 'flint-hills']) expect(redistributionExclusion(slug)?.reason).toMatch(/permission is given\.$|until the agency gives written permission\.$/);
     expect(new Set(Object.values(REDISTRIBUTION_REASONS)).size).toBe(redistributionExcludedSlugs().length);
     // CIV-4187: the reasons are kept beside the setting, never deciding it: exactly the agencies whose MCP setting is "nowhere" have one.

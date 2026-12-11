@@ -4,10 +4,9 @@
   "commonName": "MET Transit",
   "websiteUrl": "https://www.mettransit.org",
   "dataLicense": {
-    "url": "https://www.mettransit.org",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://mettransit.org/real-time-map/how-use-real-time-map-gtfs",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Iowa",
   "center": [

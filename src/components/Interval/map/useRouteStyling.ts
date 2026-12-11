@@ -522,7 +522,7 @@ export function useRouteStyling(
       }
     }
 
-  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs]);
+  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period]);
 
   // Force-reset route paint when selection clears (guards against stuck highlight state).
   useEffect(() => {
@@ -530,5 +530,7 @@ export function useRouteStyling(
     // A selected on-demand zone keeps its own route fade from the main styling effect.
     if (!map || !mapLoaded || selectedRoute || historyOverlay || onDemandFocus) return;
     resetRoutesLayerDefaultPaint(map, period, frequencySegmentOverlayRef.current.partialMatches);
-  }, [selectedRoute, mapLoaded, historyOverlay, onDemandFocus]);
+    // CIV-5032: runs when a selection clears, reading the period then; a period change alone is repainted by the main effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRoute, mapLoaded, historyOverlay, onDemandFocus, mapRef, frequencySegmentOverlayRef]);
 }

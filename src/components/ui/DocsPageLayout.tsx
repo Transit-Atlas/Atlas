@@ -36,15 +36,38 @@ type Props = {
  * The one layout for docs-style pages: page shell, optional section menu, content width and section spacing.
  * The site header stays pinned to the top while scrolling on every page that uses it.
  */
+/**
+ * CIV-4978 (Ryan: "the titles here are in different places and the font looks different idk why"): both widths start the page
+ * at the same place, the same gutter (PageShell wide, the header's own) and the same top gap, so a page's title sits where
+ * every other docs page's does; only the text column's width differs. Guard: docsPageLayoutTitlePlace.test.tsx.
+ */
+const SHELL_VARIANT = 'wide';
+/** The one top gap above a docs-style page's title (also PageHero's, CIV-5005). */
+export const DOCS_TOP_GAP = 'pt-10 sm:pt-14';
+const TOP_GAP = DOCS_TOP_GAP;
+/**
+ * CIV-5005 (Ryan, 2026-12-10: "no page-level width, title style, top gap or menu of its own"): the content column of a wide
+ * docs page whose figures run wider than reading text (research data pages and stories), and the measure of an intro or
+ * hero line (the reading pages' 42rem text column). Pages import these; a guard fails on a page typing its own.
+ */
+export const DOCS_PAGE_COLUMN = 'mx-auto max-w-4xl';
+export const DOCS_PROSE_WIDTH = 'max-w-2xl';
+/**
+ * CIV-5005 (critic: tables narrowed on the shared column, "Every 20 min15 min weekday"): a wide table's panel runs past the
+ * page column, centred, up to the 64rem the widest data pages had, and never past the screen's edge less a 1rem gutter.
+ */
+export const DOCS_WIDE_TABLE = 'relative left-1/2 w-[calc(100vw-2rem)] max-w-5xl -translate-x-1/2';
+
 export default function DocsPageLayout({ width = 'reading', contents, articleClassName = '', method, children }: Props) {
   // A menu with no entries (a page whose data didn't load, #1717) shows nothing, as on pages without one.
-  const menu = contents && contents.items.length > 0 ? contents : undefined;
+  // A page with no sections of its own but links to other pages (the MCP subpages) keeps the menu for those links.
+  const menu = contents && (contents.items.length > 0 || (contents.links?.length ?? 0) > 0 || contents.back) ? contents : undefined;
   if (width === 'wide') {
-    const article = <article className={`pb-16 pt-10 sm:pt-14 ${articleClassName}`.trim()}>{children}</article>;
-    if (!menu) return <PageShell variant="wide" method={method}>{article}</PageShell>;
+    const article = <article className={`pb-16 ${TOP_GAP} ${articleClassName}`.trim()}>{children}</article>;
+    if (!menu) return <PageShell variant={SHELL_VARIANT} method={method}>{article}</PageShell>;
     return (
-      <PageShell variant="wide" method={method}>
-        <MenuGrid menu={menu} columns="lg:grid-cols-[12rem_minmax(0,1fr)]" menuClassName="pt-10 sm:pt-14">{article}</MenuGrid>
+      <PageShell variant={SHELL_VARIANT} method={method}>
+        <MenuGrid menu={menu} columns="lg:grid-cols-[12rem_minmax(0,1fr)]" menuClassName={TOP_GAP}>{article}</MenuGrid>
       </PageShell>
     );
   }
@@ -55,8 +78,8 @@ export default function DocsPageLayout({ width = 'reading', contents, articleCla
     </article>
   );
   return (
-    <PageShell>
-      <MenuGrid menu={menu} columns="lg:grid-cols-[12rem_minmax(0,42rem)]" className="mt-10">{article}</MenuGrid>
+    <PageShell variant={SHELL_VARIANT}>
+      <MenuGrid menu={menu} columns="lg:grid-cols-[12rem_minmax(0,42rem)]" className={TOP_GAP}>{article}</MenuGrid>
     </PageShell>
   );
 }

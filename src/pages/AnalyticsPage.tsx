@@ -19,6 +19,7 @@ import { countText, percentText, signedPercentText } from '../../shared/numberTe
 import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -45,7 +46,7 @@ const SECTIONS = [
   { id: 'analytics-where', label: C.where, nav: C.nav.where },
 ] as const;
 const [OVERVIEW, DAILY, ACTIONS, SOURCES, PAGES, WHERE] = SECTIONS;
-/** Room for a page address such as "/agency/metrostlouis" beside its bar. */
+/** Room for a page address such as "/agencies/metrostlouis" beside its bar. */
 const BAR_LABEL_WIDTH = '11rem';
 const BAR_FILL = 'var(--text-muted)';
 /** Tile shading: Free Child Fares' fill (text-muted mixed into the panel), from faint for one visitor to strong for the most. */
@@ -160,7 +161,7 @@ function Where({ w }: { w: AnalyticsWindow }) {
 }
 
 function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
-  const mapViews = w.pages.find(p => p.name === '/')?.value;
+  const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
     <>
       <PageSection id={OVERVIEW.id} title={OVERVIEW.nav}>
@@ -196,7 +197,7 @@ function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow 
         <div className={`mt-4 ${PANEL}`}>
           {/* The map's views dwarf every other page's (3,222 against 30 over 28 days), so it's a line above the bars. */}
           {mapViews != null && <p className="mb-4 text-xs leading-5 text-[var(--text-primary)]">{C.mapViews(countText(mapViews))}</p>}
-          <Bars heading={C.pages} rows={w.pages.filter(p => p.name !== '/')} nameHeader={C.page} valueHeader={C.views} />
+          <Bars heading={C.pages} rows={w.pages.filter(p => p.name !== HOME_PATH)} nameHeader={C.page} valueHeader={C.views} />
         </div>
       </PageSection>
       <PageSection id={WHERE.id} title={WHERE.nav}>

@@ -35,17 +35,14 @@ describe('ViewLoadingPill', () => {
     expect(screen.getByTestId('pill').textContent).toBe('');
   });
 
-  it("puts Studio's agency-list loading in the map's own pill", () => {
+  // CIV-4705: the agency list loading and a mode still catching up to the address (switching into Studio) show only in the
+  // map's own pill, on every map, never in a mid-screen pill.
+  it("puts every map's agency-list and mode-switch loading in the map's own pill", () => {
     const app = readFileSync(resolve(__dirname, '../App.tsx'), 'utf8');
-    expect(app).toContain(`{inStudio && agenciesLoadState === 'loading' && <ViewLoadingPill what="map" />}`);
+    expect(app).toContain(`{(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}`);
+    expect(app).not.toMatch(/MAP_STATUS_SLOT[^\n]*\n[^\n]*loadingText\(/);
   });
 
-  // CIV-4419: Studio shows no second, mid-screen loading pill beside the map's own one.
-  it('keeps the mid-screen loading pill out of Studio', () => {
-    const app = readFileSync(resolve(__dirname, '../App.tsx'), 'utf8');
-    const beforeStatusPill = app.slice(0, app.indexOf('${MAP_STATUS_SLOT}'));
-    expect(beforeStatusPill.slice(beforeStatusPill.lastIndexOf('{!'))).toMatch(/^\{!inStudio && \(agenciesLoadState === 'loading' \|\| modeCatchingUp\) && \(/);
-  });
   // CIV-4705 (Ryan: "IN STUDIO THE FUCKING LOADING PILL IS STILL NOT IN THE RIGHT PLACR"): Studio's pages said "Loading…"
   // in a sidebar card at the top left. Every Studio loading state goes through ViewLoadingPill, the map's own pill in its
   // shared bottom-right slot; no Studio file draws a loading card, its own pill or its own loading words.

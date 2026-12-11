@@ -21,15 +21,15 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **Narrow fixes, and stop after two rule attempts**
   - What: write pass criteria first, count every change outside the target, hand-check all day types, then stop and report after two rule attempts.
   - Why: broad fixes built from one case regressed other agencies (#263, 32 routes in 18 cities).
-  - Source: [FIXING_PIPELINE_ISSUES.md](../../engineering/FIXING_PIPELINE_ISSUES.md) (enforced for every chat since 2026-10-12), [#263](https://github.com/Civic-Minds/Atlas/issues/263)
+  - Source: [FIXING_PIPELINE_ISSUES.md](../../engineering/FIXING_PIPELINE_ISSUES.md) (enforced for every chat since 2026-10-12), [#263](https://github.com/Transit-Atlas/Atlas/issues/263)
 - **A shared fix is checked on six other agencies in two countries**
   - What: regression and legitimate-case tests, a before and after diff, and six more agencies spanning two countries, all recorded.
   - Why: three spot checks missed 5.2% newly empty values (#279).
-  - Source: [FIXING_PIPELINE_ISSUES.md](../../engineering/FIXING_PIPELINE_ISSUES.md), [FIXING_UI_ISSUES.md](../../engineering/FIXING_UI_ISSUES.md), [#279](https://github.com/Civic-Minds/Atlas/issues/279)
+  - Source: [FIXING_PIPELINE_ISSUES.md](../../engineering/FIXING_PIPELINE_ISSUES.md), [FIXING_UI_ISSUES.md](../../engineering/FIXING_UI_ISSUES.md), [#279](https://github.com/Transit-Atlas/Atlas/issues/279)
 - **The headway validation gate**
   - What: a commit touching shared headway or filter files needs a pipeline test or a "Validated:" line.
   - Why: a written record beats an ephemeral chat; never bypass with --no-verify.
-  - Source: [commit-msg hook](../../../.githooks/commit-msg), [#263](https://github.com/Civic-Minds/Atlas/issues/263), [#279](https://github.com/Civic-Minds/Atlas/issues/279)
+  - Source: [commit-msg hook](../../../.githooks/commit-msg), [#263](https://github.com/Transit-Atlas/Atlas/issues/263), [#279](https://github.com/Transit-Atlas/Atlas/issues/279)
 - **One frequency filter function, every direction must pass**
   - What: the map expression in shared/tileFilterExprs.ts is the single definition; the app reads the same one.
   - Why: the app and the map can never disagree.

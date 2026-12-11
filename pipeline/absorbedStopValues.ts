@@ -15,6 +15,8 @@ export interface AbsorbedStopContext {
   departuresOf: WeakMap<Map<string, number[]>, Map<string, number[]>>;
   childToParent: Map<string, string>;
   ownCoverageStopsOf: Map<GeoJsonFeature, string[]>;
+  /** CIV-4215: the stops each row gained from short-turn patterns only (dropShortTurnStopsOthersServe reads it). */
+  shortTurnStopsOf: Map<GeoJsonFeature, Set<string>>;
   computeStopValues: ReturnType<typeof computeRowStopValues>['computeStopValues'];
 }
 
@@ -27,7 +29,7 @@ export interface AbsorbedStopContext {
 export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
   const {
     feature, day, shortName, isMapless, absorbedShapesOf, featureShapeId, stopDepsByShapeRoute, departuresOf, childToParent,
-    ownCoverageStopsOf, computeStopValues,
+    ownCoverageStopsOf, shortTurnStopsOf, computeStopValues,
   } = ctx;
   return (drawnStations: ReadonlySet<string>) => {
     const absorbed = isMapless ? undefined : absorbedShapesOf.get(feature);
@@ -39,15 +41,23 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       ? [stopDepsByShapeRoute.get(`${shapeId}::${day}::${shortName}`)]
       : headsigns.map(headsign => stopDepsByShapeRoute.get(`${shapeId}::${day}::${shortName}::${headsign}`));
     const departures = new Map<string, number[]>();
-    for (const { shapeId, headsigns } of absorbed.shapes) {
-      for (const map of listsOf(shapeId, headsigns)) {
-        if (!map) continue;
-        const twin = departuresOf.get(map);
-        for (const [stopId, times] of map) {
-          if (drawnStations.has(childToParent.get(stopId) ?? stopId)) continue;
-          departures.set(stopId, [...(departures.get(stopId) ?? []), ...(twin ? twin.get(stopId) ?? [] : times)]);
+    // CIV-4215: rated patterns first; a short-turn pattern's trips then count only at stops no rated pattern serves, so a
+    // stop that already read the rated patterns keeps exactly that value (only stops with no value gain one).
+    const ratedStops = new Set<string>();
+    for (const pass of [false, true]) {
+      for (const { shapeId, headsigns, shortTurn } of absorbed.shapes) {
+        if ((shortTurn === true) !== pass) continue;
+        for (const map of listsOf(shapeId, headsigns)) {
+          if (!map) continue;
+          const twin = departuresOf.get(map);
+          for (const [stopId, times] of map) {
+            if (drawnStations.has(childToParent.get(stopId) ?? stopId)) continue;
+            if (pass && ratedStops.has(stopId)) continue;
+            departures.set(stopId, [...(departures.get(stopId) ?? []), ...(twin ? twin.get(stopId) ?? [] : times)]);
+          }
         }
       }
+      if (!pass) for (const stopId of departures.keys()) ratedStops.add(stopId);
     }
     if (departures.size === 0) return;
     // The drawn pattern's own trips at those stops count too: a stop it serves but that isn't in its drawn station set
@@ -74,6 +84,7 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
       const periods = values.allStopPeriodHw[stopId];
       if (periods && Object.keys(periods).length > 0) periodHw[stopId] = periods;
       coverageHw[stopId] = values.allStopPeriodCoverageHw[stopId];
+      if (!ratedStops.has(stopId)) shortTurnStopsOf.set(feature, (shortTurnStopsOf.get(feature) ?? new Set<string>()).add(stopId));
       added++;
     }
     if (added === 0) return;
@@ -82,4 +93,41 @@ export function makeAbsorbedStopValues(ctx: AbsorbedStopContext) {
     if (Object.keys(periodHw).length > 0) feature.properties.stopPeriodHeadways = periodHw;
     feature.properties.stopPeriodCoverageHeadways = coverageHw;
   };
+}
+
+/**
+ * CIV-4215: a stop a row gained from short-turn trips only keeps that value only where no other row of the same route
+ * and day already has a value there (from its own line or its rated patterns). Where one does, the stop card already lists
+ * the route there, and the short-turn value would change what it shows (GO 21 Saturday at Square One read every 30 for
+ * the timetable's every 34; Freedom L-SAT's loop read one direction's 2 trips for the 5 riders board). Runs after the
+ * row pass, before anything reads the stop keys.
+ */
+export function dropShortTurnStopsOthersServe(features: readonly GeoJsonFeature[], shortTurnStopsOf: Map<GeoJsonFeature, Set<string>>): void {
+  if (shortTurnStopsOf.size === 0) return;
+  const valued = new Map<string, Set<GeoJsonFeature>>();
+  for (const feature of features) {
+    const p = feature.properties;
+    const own = shortTurnStopsOf.get(feature);
+    // A stop where the row's buses only arrive (its end stop) gives riders no departure there, so it doesn't count.
+    const arriveOnly = new Set((p.dropOffOnlyStops as string[] | undefined) ?? []);
+    const key = `${p.routeShortName ?? p.routeId}::${p.day}`;
+    for (const field of ['stopHeadways', 'stopPeriodCoverageHeadways'] as const) {
+      for (const stopId of Object.keys((p[field] as Record<string, unknown> | undefined) ?? {})) {
+        if (own?.has(stopId) || arriveOnly.has(stopId)) continue;
+        const k = `${key}::${stopId}`;
+        valued.set(k, (valued.get(k) ?? new Set<GeoJsonFeature>()).add(feature));
+      }
+    }
+  }
+  for (const [feature, stops] of shortTurnStopsOf) {
+    const p = feature.properties;
+    const key = `${p.routeShortName ?? p.routeId}::${p.day}`;
+    for (const stopId of stops) {
+      if (!valued.get(`${key}::${stopId}`)?.size) continue;
+      for (const field of ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways'] as const) {
+        const map = p[field] as Record<string, unknown> | undefined;
+        if (map && stopId in map) delete map[stopId];
+      }
+    }
+  }
 }

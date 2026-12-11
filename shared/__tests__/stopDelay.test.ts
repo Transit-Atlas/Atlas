@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { adherenceReport, delayBuildup, firstDepartures, lastStopDelay, MAX_STOP_DELAY_SEC, MIN_SAMPLES, stopDelayStats, stopDepartureDelays, type RunDelays, type ScheduledStopTime } from '../stopDelay';
+import { adherenceReport, delayBuildup, firstDepartures, lastStopDelay, MAX_STOP_DELAY_SEC, stopDelayStats, stopDepartureDelays, type RunDelays, type ScheduledStopTime } from '../stopDelay';
+import { LIVE_MIN_SAMPLE } from '../rules/live';
 import { buildShape } from '../shapeProjection';
 import type { Pattern } from '../segmentDelay';
 import { delayStatus, EARLY_AT_OR_BELOW_MIN, LATE_ABOVE_MIN } from '../liveDelayStatus';
@@ -51,11 +52,11 @@ describe('adherenceReport (B1)', () => {
 
 describe('stopDelayStats (B2)', () => {
   it('gives median and 90th percentile per stop, and ranks only stops with enough runs', () => {
-    const many = Array.from({ length: MIN_SAMPLES }, (_, i) => run('2026-10-01', [0, i % 10, 0, 0]));
+    const many = Array.from({ length: LIVE_MIN_SAMPLE }, (_, i) => run('2026-10-01', [0, i % 10, 0, 0]));
     const few = [run('2026-10-02', [0, 20, 0, 0])];
     const stats = stopDelayStats([...many, ...few]);
     const b = stats.find(s => s.stopId === 'B')!;
-    expect(b.n).toBe(MIN_SAMPLES + 1);
+    expect(b.n).toBe(LIVE_MIN_SAMPLE + 1);
     expect(b.ranked).toBe(true);
     expect(b.p90Min).toBe(9);
     const d = stats.find(s => s.stopId === 'D')!;

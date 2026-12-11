@@ -17,6 +17,7 @@ import type { MainStretchByVisits } from './mainStretchByVisits.js';
 import type { EndSectionRow } from './endSectionRows.js';
 import type { DirectionStretches } from './tripSets.js';
 import type { FirstStopPeriodRow } from './firstStopPeriods.js';
+import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
 export interface ProcessOptions extends GtfsTransformOptions {
   slug?: string;
@@ -42,6 +43,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   unratedTieMoreTrips?: boolean;
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
+  /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
+  fullRouteShapes?: FullRouteShapeRow[];
   /** CIV-3964: route directions whose origin rows each read their own trips in every period, night included (pipeline/convergingOrigins.ts). */
   originOwnTripRows?: OriginOwnTripRow[];
   /** CIV-3812: route-directions whose main stretch is the regular pattern with the most stop visits (pipeline/mainStretchByVisits.ts). */

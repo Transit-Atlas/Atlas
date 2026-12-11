@@ -1,18 +1,8 @@
 import { headwayGradeOn, TIER_MAXES } from '../../shared/rules/frequency.js';
 import { medianOfSorted } from '../../shared/segmentStats.js';
 
-/**
- * Tier order for comparisons, best first: every numeric tier of the one grading scale
- * (TIER_MAXES: the public tiers of HEADWAY_TIERS plus the internal 5 and 8) by value,
- * then infrequent, then span. Built from the numbers, not HEADWAY_TIERS' positions: a streetcar
- * graded 8 ranked as unknown (worst), so TTC 504 read tier 8 beside 16 stops graded 15 (CIV-152).
- */
-const NUMERIC_TIERS = TIER_MAXES;
-export const TIER_RANK: Record<string, number> = Object.fromEntries([
-  ...NUMERIC_TIERS.map((max, i) => [String(max), i]),
-  ['infrequent', NUMERIC_TIERS.length],
-  ['span', NUMERIC_TIERS.length + 1],
-]);
+/** Tier order for comparisons, best first (now in shared/rules/frequency.ts, CIV-5027). */
+export { TIER_RANK } from '../../shared/rules/frequency.js';
 
 /** A headway's tier on a given tier scale. */
 export function headwayToTierOn(h: number, tiers: readonly number[]): string {

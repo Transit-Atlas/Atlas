@@ -8,9 +8,9 @@
     -87.5622
   ],
   "feedUrl": "https://metsmyride.evansville.in.gov/GTFS/Static/google_transit.zip",
-  "lastFeedExpiry": "20250115",
-  "lastFeedVersion": "20240618",
-  "lastRefreshedAt": "20260811",
+  "lastFeedExpiry": "20271231",
+  "lastFeedVersion": "2026-10-11",
+  "lastRefreshedAt": "2026-12-10",
   "region": "Indiana",
   "preprocess": "interpolate-untimed-stops",
   "exceptionNotes": {
@@ -31,16 +31,38 @@
     "Evansville, Indiana"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20250115-762408ee68963c10",
+  "lastRawArchiveKey": "20271231-d5165497130372d0",
   "lastFeedCheckAt": "20261210",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "all available feeds expired (latest 20250115)",
-  "feedRefreshErrorAt": "20261012",
-  "feedRefreshRetryCount": 3,
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://metsmyride.evansville.in.gov/GTFS/Static/google_transit.zip",
-  "refusedFeedSha256": "2a08e446d2d7313e8b08eb793d67200e89fb45018f75a28cc7c9f5eb7dc5c314"
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 33,
+      "feedExpiry": "20271231",
+      "routeCount": 19,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-10"
+  },
+  "lastPeekedExpiry": "20271231",
+  "lastFeedStart": "20261005",
+  "lastServiceWeek": "6379477828e0e4be",
+  "feedObtainedAt": "20261209"
 }

@@ -1,8 +1,4 @@
 {
   "about": "CIV-1814: night and frequent-service grade lists and default grades typed outside shared/nightService.ts and shared/frequentService.ts, per file. Import NIGHT_GRADES, FREQUENT_GRADES, DEFAULT_NIGHT_GRADE or DEFAULT_FREQUENT_GRADE instead.",
-  "counts": {
-    "frequent grades scripts/build/build-frequent-weekend-counts.ts": 1,
-    "frequent grades src/apps/FrequentServiceStory.tsx": 1,
-    "frequent grades src/components/FrequentServiceStoryMap.tsx": 4
-  }
+  "counts": {}
 }

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { longDate } from '../../shared/dateText';
+import { FREQUENT_GRADES } from '../../shared/frequentService';
 import { ArrowDown } from 'lucide-react';
 import ArrowLink from '../components/ui/ArrowLink';
 import { trackEvent } from '../lib/analytics';
@@ -13,7 +14,7 @@ import ResearchHeader from '../components/research/ResearchHeader';
 import { frequentCoverageWindows, frequentServiceCoverageUpdated, frequentServiceDefinitionSample, frequentServiceStoryResearchRecord, frequentServiceStoryStats, frequentWeekendCities, frequentWeekendFetched, frequentCoverageWalkMinutes, frequentCoverageFifteen, frequentCoverageThirty } from '../data/frequentServiceStory';
 import FrequentServiceMapPile from '../components/FrequentServiceMapPile';
 import FrequentServiceStoryMap from '../components/FrequentServiceStoryMap';
-import PageShell from '../components/ui/PageShell';
+import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayout';
 import { STORY_CHART_PANEL, STORY_HEADING, STORY_PARAGRAPH, UNDERLINED_LINK } from '../pages/pageStyles';
 import type { Agency } from '../App';
 import { headwayAmount, headwayFilterLabel, headwayOrBetter } from '../../shared/headwayText';
@@ -111,7 +112,7 @@ const torontoWeekend = (() => {
 })();
 
 /** CIV-1603 section 3: weekday and Sunday routes at a threshold (frequent-weekend-counts.json). */
-const WEEKEND_THRESHOLDS = [15, 30] as const;
+const WEEKEND_THRESHOLDS = FREQUENT_GRADES;
 type WeekendThreshold = (typeof WEEKEND_THRESHOLDS)[number];
 type WeekendCity = (typeof frequentWeekendCities)[number];
 const weekendCounts = (city: WeekendCity, minutes: WeekendThreshold) => (minutes === 15
@@ -180,10 +181,9 @@ export default function FrequentServiceStory({ onExploreMap, agencies }: Props) 
   );
 
   return (
-    <PageShell method={method}>
-      <article className="pb-16 pt-10 sm:pt-14">
+    <DocsPageLayout width="wide" method={method}>
         <ResearchHeader
-          width="story"
+          storyIntro
           title={FREQUENT_SERVICE_STORY.heading}
           intro={<>{FREQUENT_SERVICE_STORY.intro!({ agencies: frequentServiceDefinitionSample.agencies }).map(text => <p key={text}>{text}</p>)}</>}
         >
@@ -232,7 +232,7 @@ export default function FrequentServiceStory({ onExploreMap, agencies }: Props) 
           </div>
         </section>
 
-        <div className="mx-auto mt-24 max-w-4xl space-y-24 sm:mt-32 sm:space-y-32">
+        <div className={`${DOCS_PAGE_COLUMN} mt-24 space-y-24 sm:mt-32 sm:space-y-32`}>
           <section aria-labelledby="why-heading" className="mx-auto w-full max-w-[48rem]">
             <div>
               <h2 id="why-heading" className={STORY_HEADING}>Coverage and frequency do different jobs.</h2>
@@ -407,7 +407,6 @@ export default function FrequentServiceStory({ onExploreMap, agencies }: Props) 
             </div>
           </section>
         </div>
-      </article>
-    </PageShell>
+    </DocsPageLayout>
   );
 }

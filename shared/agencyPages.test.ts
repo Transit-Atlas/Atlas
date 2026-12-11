@@ -85,15 +85,15 @@ describe('breadcrumbs and nearby agencies', () => {
 describe('head and structured data', () => {
   it('has a self-referencing canonical and noindex outside public', () => {
     const beta = resolveAgencySeo(TTC, { mode: 'beta' });
-    expect(beta.canonicalUrl).toBe('https://www.transitatlas.fyi/agency/ttc');
+    expect(beta.canonicalUrl).toBe('https://www.transitatlas.fyi/agencies/ttc');
     expect(beta.noindex).toBe(true);
     expect(beta.title.startsWith('[Beta] ')).toBe(true);
     expect(resolveAgencySeo(TTC, { mode: 'public' }).noindex).toBe(false);
-    expect(agencyPagePath('ttc')).toBe('/agency/ttc');
+    expect(agencyPagePath('ttc')).toBe('/agencies/ttc');
   });
 
   it('emits Organization, BreadcrumbList and Dataset, and no FAQ', () => {
-    const ld = agencyPageJsonLd(TTC, 'https://www.transitatlas.fyi/agency/ttc', 'https://www.transitatlas.fyi') as { '@graph': Array<Record<string, unknown>> };
+    const ld = agencyPageJsonLd(TTC, 'https://www.transitatlas.fyi/agencies/ttc', 'https://www.transitatlas.fyi') as { '@graph': Array<Record<string, unknown>> };
     expect(ld['@graph'].map(n => n['@type'])).toEqual(['Organization', 'BreadcrumbList', 'Dataset']);
     expect(ld['@graph'][0].sameAs).toEqual(['https://www.ttc.ca']);
     expect(ld['@graph'][0].areaServed).toEqual({ '@type': 'Place', name: 'Toronto, Ontario, Canada' });
@@ -103,7 +103,7 @@ describe('head and structured data', () => {
 
   it('names a statewide place once when the city is the state itself (#1130)', () => {
     const statewide = { ...TTC, city: 'Colorado', region: 'Colorado', country: 'United States' };
-    const ld = agencyPageJsonLd(statewide, 'https://x/agency/a', 'https://x') as { '@graph': Array<Record<string, unknown>> };
+    const ld = agencyPageJsonLd(statewide, 'https://x/agencies/a', 'https://x') as { '@graph': Array<Record<string, unknown>> };
     expect(ld['@graph'][0].areaServed).toEqual({ '@type': 'Place', name: 'Colorado, United States' });
   });
 });
@@ -281,23 +281,23 @@ describe('agency page search titles (#1291)', () => {
   });
 
   it('adds what tells same-named agencies apart, and leaves a one-of-a-kind name alone', () => {
-    expect(titleOf('/agency/nyct-bus-bronx')).toBe('MTA NYCT Bus (Bronx) Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/nyct-bus-bronx')).toBe('MTA NYCT Bus (Bronx) Frequency: How Often Routes Run | Atlas');
     // The registry bracket is only the short name again, so the place tells them apart.
-    expect(titleOf('/agency/dart')).toBe('DART (Dallas) Frequency: How Often Routes Run | Atlas');
-    expect(titleOf('/agency/des-moines')).toBe('DART (Des Moines) Frequency: How Often Routes Run | Atlas');
-    expect(titleOf('/agency/exo-trains')).toBe('exo (Trains) Frequency: How Often Routes Run | Atlas');
-    expect(titleOf('/agency/ttc')).toBe('TTC Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/dart')).toBe('DART (Dallas) Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/des-moines')).toBe('DART (Des Moines) Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/exo-trains')).toBe('exo (Trains) Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/ttc')).toBe('TTC Frequency: How Often Routes Run | Atlas');
   });
 
   it('a parent keeps its own name; a member named like it says what it runs', () => {
-    expect(titleOf('/agency/exo')).toBe('exo Frequency: How Often Routes Run | Atlas');
-    expect(titleOf('/agency/bustang-interregional')).toBe('Bustang · Interregional Frequency | Atlas');
+    expect(titleOf('/agencies/exo')).toBe('exo Frequency: How Often Routes Run | Atlas');
+    expect(titleOf('/agencies/bustang-interregional')).toBe('Bustang · Interregional Frequency | Atlas');
   });
 });
 
 describe('#1521: breadcrumb markup passes Google\'s check', () => {
   it('links every step but the last: the country to its heading in the /agencies list, a city with no page left out', () => {
-    const ld = agencyPageJsonLd(TTC, 'https://x/agency/ttc', 'https://x') as { '@graph': Array<{ '@type': string; itemListElement?: Array<{ name: string; item?: string; position: number }> }> };
+    const ld = agencyPageJsonLd(TTC, 'https://x/agencies/ttc', 'https://x') as { '@graph': Array<{ '@type': string; itemListElement?: Array<{ name: string; item?: string; position: number }> }> };
     const items = ld['@graph'].find(n => n['@type'] === 'BreadcrumbList')!.itemListElement!;
     expect(items.every(i => i.item)).toBe(true);
     expect(items.find(i => i.name === 'Canada')?.item).toBe('https://x/agencies#index-Canada');

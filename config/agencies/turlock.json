@@ -3,10 +3,10 @@
   "officialName": "Turlock Transit",
   "websiteUrl": "http://www.turlocktransit.com/",
   "dataLicense": {
-    "url": "http://www.turlocktransit.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.turlocktransit.com/developers.html",
+    "attribution": "none",
+    "name": "Turlock Transit Terms for the Use of Data",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

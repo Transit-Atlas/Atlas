@@ -35,13 +35,9 @@ export const ON_DEMAND_NOT_MAPPED: Readonly<Record<string, OnDemandNotMapped>> =
   // (North Dallas, Plano, Eastern, Rylie/Kleberg) that dart.org lists as running. Source in b889d1db2 (config/on-demand/dart.json).
   // Confirmed 2026-10-27 (CIV-1063): https://www.dart.org/guide/transit-and-use/golink
   'dart': { serviceName: 'GoLink' },
-  // Hidden again in CIV-1479 (Ryan, 2026-11-14): only Woodland has a file (CIV-1452); shown once YoloTD sends
-  // Knights Landing, Winters and Yolo. The Woodland source is in b889d1db2 (config/on-demand/yolobus.json).
-  'yolobus': { serviceName: 'BeeLine' },
   // Confirmed 2026-10-27 (CIV-1063): https://www.durhamregiontransit.com/routes-and-schedules/on-demand-and-specialized-services/
   'drt': { serviceName: 'DRT On Demand' },
   'gwinnett-transit': { serviceName: 'Ride Gwinnett Micro' },
-  'kcata': { serviceName: 'IRIS' },
   // Unclear (CIV-1063, 2026-10-27): No dedicated page and no current zone list; the zones were redrawn after 2021 (Lakeview went fixed-route in 2025). Missing: which demand zones run tod
   'lethbridge': { serviceName: 'cityLINK' },
   'mta-flint': { serviceName: 'Genesee Connect' },
@@ -50,8 +46,6 @@ export const ON_DEMAND_NOT_MAPPED: Readonly<Record<string, OnDemandNotMapped>> =
   'milton': { serviceName: 'On-demand service' },
   // Confirmed 2026-10-27 (CIV-1063): https://northbay.ca/services-payments/north-bay-transit/dynamic-dispatching/
   'north-bay': { serviceName: 'On-demand service' },
-  // Confirmed 2026-10-27 (CIV-1063): https://rrmetro.org/services/metro-connect
-  'rockregion': { serviceName: 'METRO Connect' },
   // Confirmed 2026-10-27 (CIV-1063): https://www.rtl-longueuil.qc.ca/rtl-demande
   'rtl': { serviceName: 'Transport à la demande' },
   'samtrans': { serviceName: 'Ride Plus' },
@@ -61,8 +55,6 @@ export const ON_DEMAND_NOT_MAPPED: Readonly<Record<string, OnDemandNotMapped>> =
   // Confirmed 2026-10-27 (CIV-1063): https://www.metrolinkok.org/getting-around/other-services-programs/microlink/
   'tulsa-transit': { serviceName: 'Broken Arrow On-Demand' },
   'fast-ca': { serviceName: 'FAST Connect' },
-  // Confirmed 2026-10-27 (CIV-1063): https://www.metro.net/riding/micro/
-  'lacmta': { serviceName: 'Metro Micro' },
   // Confirmed 2026-10-27 (CIV-1063): https://itsmarta.com/reach
   'marta': { serviceName: 'MARTA Reach' },
   // Unclear (CIV-1063, 2026-10-27): Mini MILE is a fixed route with on-demand stops (a deviated route). The page also lists Mini South Shore and Greater Syosset on-demand, but the page i
@@ -81,16 +73,13 @@ export const ON_DEMAND_NOT_MAPPED: Readonly<Record<string, OnDemandNotMapped>> =
   'kelowna': { serviceName: 'OnDemand' },
   // CIV-4918 (2026-12-09): confirmed on each agency's own page; zone maps are PDF or image only (no official geometry yet).
   'ripta': { serviceName: 'Flex On Demand' },
-  'piercetransit': { serviceName: 'Runner' },
   'communitytransit': { serviceName: 'Zip Shuttle' },
   'hrt': { serviceName: 'OnDemand' },
   'sto': { serviceName: 'STO on demand' },
   'exo-terrebonne': { serviceName: 'exo à la demande' },
-  // RTS says the service changes in 2027; recheck then.
-  'rgrta': { serviceName: 'RTS On Demand' },
   'miami-dade-transit': { serviceName: 'MetroConnect' },
 };
-// Mapped in CIV-1452 (agency-supplied zones): metrohouston (yolobus and dart too, both hidden again until every zone has a file). Mapped in CIV-1547: trinitymetro. Mapped in CIV-1750: portlandme. Mapped in CIV-1982 (agency-supplied zones): green-bay. Partly mapped in CIV-1979: vine (Yountville only).
+// Mapped in CIV-1452 (agency-supplied zones): metrohouston (dart too, hidden again until every zone has a file). Mapped in CIV-4960: yolobus (Woodland, Knights Landing, Winters and Yolo, all four BeeLine zones). Mapped in CIV-1547: trinitymetro. Mapped in CIV-1750: portlandme. Mapped in CIV-1982 (agency-supplied zones): green-bay. Partly mapped in CIV-1979: vine (Yountville only).
 // Removed in CIV-1063: rts (RTS Gainesville; Rochester's RTS On Demand is rgrta, not confirmed yet), dutchess (Flex
 // needs a registration), cornwall (an on-request stop on a fixed route), sjsr (Taxibus picks up at fixed points on a schedule);
 // then codiac (run by the City of Dieppe), mcts (FlexRide is run by MobiliSE), trimet (SPOT is run by Washington County) and
@@ -102,6 +91,10 @@ export const ON_DEMAND_PARTLY_MAPPED: Readonly<Record<string, string>> = {
   // CIV-1979: NVTA sent only the Yountville zone; American Canyon Transit's on-demand area
   // (https://vinetransit.com/?p=1180, checked 2026-12-02) has no zone source yet.
   'vine': 'American Canyon zone',
+  // CIV-4918: Runner's map (piercetransit.org/runner) draws six zones; the JBLM zone has no polygon.
+  'piercetransit': 'JBLM zone',
+  // CIV-4918: METRO Connect's map draws four zones; the page also lists Sherwood, Conway and Connect Hensley (Limited Zone), which have no polygon.
+  'rockregion': 'Sherwood, Conway and Hensley zones',
 };
 
 /**

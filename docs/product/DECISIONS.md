@@ -12,7 +12,7 @@ A new decision goes at the top of the current month's [decision log](decisions/R
 - [Licence fit](decisions/rules-licence.md): 5 rules
 - [Data and pipeline fixes](decisions/rules-data-fixes.md): 13 rules
 - [How Live reads](decisions/rules-live.md): 20 rules
-- [How we talk to riders and planners](decisions/rules-wording.md): 11 rules
+- [How we talk to riders and planners](decisions/rules-wording.md): 12 rules
 - [Who decides what](decisions/rules-who-decides.md): 5 rules
 
 **Decision log:** [one file per month](decisions/README.md), newest first: Ryan's words, the options he was shown and the counts.

@@ -225,7 +225,7 @@ export function compareAddress(pathname: string, search: string, compareActive: 
   if (compareActive) return MAP_PATHS.includes(pathname) ? `${COMPARE_PATH}${search}` : null;
   if (pathname !== COMPARE_PATH) return null;
   const qs = mergeUrlSearchParams(search, encodeCompareSideParams(null));
-  return qs ? `/?${qs}` : '/';
+  return qs ? `${HOME_PATH}?${qs}` : HOME_PATH;
 }
 
 /**
@@ -314,6 +314,7 @@ export function encodeFullDayUrlState(state: FullDayUrlState, defaultDirection: 
  */
 export { AGENCY_CARD_PARAM } from '../../shared/pagePaths';
 import { AGENCY_CARD_PARAM } from '../../shared/pagePaths';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /** The agency card's slug from a link, or null. Slugs are [a-z0-9-]; anything else is ignored. */
 export function parseAgencyCardParam(search: string | URLSearchParams): string | null {

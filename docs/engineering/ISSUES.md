@@ -9,7 +9,7 @@
 - **Body:** one-sentence summary, then `**Expected:**` and `**Actual:**`, then detail ([Standard format](#format)).
 - **Never:** "Linear:" lines, tracker status, chat quotes, or local file paths.
 
-Rules for **all AI agents** (Claude, Grok, Gemini, Codex) filing issues in the private `Transit-Atlas/Atlas-Internal` (issues moved there from `Civic-Minds/Atlas` on 2026-12-08, CIV-4572; old links redirect for org members). Every `gh issue` command takes `--repo Transit-Atlas/Atlas-Internal` (or `GH_REPO=Transit-Atlas/Atlas-Internal`), and a fix commit closes its issue with `Fixes Transit-Atlas/Atlas-Internal#N`: a bare `#N` would point at the code repo, which has no issues. GitHub Issues is the bug tracker; Linear (team Civic Minds, project Atlas) is the AI-managed to-do list, not a place to file bugs.
+Rules for **all AI agents** (Claude, Grok, Gemini, Codex) filing issues in the private `Transit-Atlas/Atlas-Internal` (issues moved there from `Transit-Atlas/Atlas` on 2026-12-08, CIV-4572; old links redirect for org members). Every `gh issue` command takes `--repo Transit-Atlas/Atlas-Internal` (or `GH_REPO=Transit-Atlas/Atlas-Internal`), and a fix commit closes its issue with `Fixes Transit-Atlas/Atlas-Internal#N`: a bare `#N` would point at the code repo, which has no issues. GitHub Issues is the bug tracker; Linear (team Civic Minds, project Atlas) is the AI-managed to-do list, not a place to file bugs.
 
 ## General rules
 
@@ -257,7 +257,7 @@ Atlas is building/publishing something reusable; the consumer(s) do their own ad
 {Consumer} tracks its adapter work in {Org/Repo#N}.
 ```
 
-**Example** — see [#195](https://github.com/Civic-Minds/Atlas/issues/195) (`Live provider: Expose a versioned GTFS-RT contract`).
+**Example** — see [#195](https://github.com/Transit-Atlas/Atlas/issues/195) (`Live provider: Expose a versioned GTFS-RT contract`).
 
 ### B. Atlas is asked to change something for one specific consumer (one-off task)
 

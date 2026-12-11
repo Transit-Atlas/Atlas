@@ -5,15 +5,15 @@ import { useEffect } from 'react';
  * so it can't drift; the words are in shared/mcpDocsCopy.ts.
  */
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
-import DocsPageLayout from '../components/ui/DocsPageLayout';
+import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import ScrollX from '../components/ui/ScrollX';
 import { TOOLS, TOOL_SUMMARIES } from '../../scripts/mcp/toolDefs';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { TOOL_GROUPS, type ToolGroup } from '../../shared/mcpToolGroups';
-import { MCP_DOCS_PATH } from '../../shared/rules/paths';
-import { PAGE_NAMES, tabTitle } from '../../shared/pageNames';
+import { MCP_TOOLS_PATH } from '../../shared/rules/paths';
+import { tabTitle } from '../../shared/pageNames';
 
 const T = C.tools;
 const TITLE = C.contents.tools;
@@ -32,14 +32,16 @@ const TOOL_SECTIONS: readonly { id: string; label: string; tools: readonly ToolR
 ].filter(s => s.tools.length > 0);
 /** The Tools table (Ryan, 2026-11-22: "In the MCP page should the Tools section be a table instead", picked 1). */
 const toolColumns: DataTableColumn<ToolRow>[] = [
-  { key: 'tool', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <>{t.title} <span className="text-[var(--text-muted)]">{t.name}</span></> },
+  // Ryan (Questions chat, picked 1: "should the tool like list_agencies always be on the second line below the normal name"):
+  // the code name sits on its own line under the plain name, never cut.
+  { key: 'tool', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <>{t.title}<span className="block whitespace-nowrap text-[var(--text-muted)]">{t.name}</span></> },
   { key: 'answers', header: T.answers, align: 'left', cell: t => TOOL_SUMMARIES[t.name] },
 ];
 
 export default function McpToolsPage() {
   useEffect(() => { document.title = tabTitle(TITLE); }, []);
   return (
-    <DocsPageLayout contents={{ items: TOOL_SECTIONS, back: { href: MCP_DOCS_PATH, label: PAGE_NAMES.mcpDocs } }}>
+    <McpPageLayout page={MCP_TOOLS_PATH} items={TOOL_SECTIONS}>
       <PageTitle>{TITLE}</PageTitle>
       <p className={PAGE_LEAD}>{T.intro}</p>
       {TOOL_SECTIONS.map(s => (
@@ -48,6 +50,6 @@ export default function McpToolsPage() {
           <div className="mt-4"><ScrollX><DataTable layout="fill" columns={toolColumns} rows={s.tools} rowKey={t => t.name} caption={s.label} /></ScrollX></div>
         </section>
       ))}
-    </DocsPageLayout>
+    </McpPageLayout>
   );
 }

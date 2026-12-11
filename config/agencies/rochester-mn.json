@@ -56,5 +56,16 @@
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "e0357575562c6b0b",
   "timetableChangedAt": "20261127",
-  "refusedFeedSha256": "6236e76ba657efba87bd915cccd0f9708be48ae5d8e74e311e12b18c5f29dd2c"
+  "refusedFeedSha256": "6236e76ba657efba87bd915cccd0f9708be48ae5d8e74e311e12b18c5f29dd2c",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "CIV-4687",
+      "date": "2026-12-10"
+    }
+  }
 }

@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters';
+import { WORKER_HEALTH_PATH } from '../../shared/rules/paths';
 
 /** The repo the running MCP's code comes from: found from this file, never from the working folder (#1968). */
 export const MCP_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -32,7 +33,7 @@ export function localBuild(git: Git = gitIn(MCP_REPO_ROOT)): string | null {
 /** The commit the hosted MCP runs, from its health check, or null when it can't be read. */
 export async function hostedBuild(origin = MCP_PILOT_ORIGIN, fetcher: typeof fetch = fetch): Promise<string | null> {
   try {
-    const res = await fetcher(`${origin}/health?check=1`, { signal: AbortSignal.timeout(8000) });
+    const res = await fetcher(`${origin}${WORKER_HEALTH_PATH}?check=1`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const build = ((await res.json()) as { build?: unknown }).build;
     return typeof build === 'string' && /^[0-9a-f]{7,40}$/.test(build) ? build : null;

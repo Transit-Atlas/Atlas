@@ -34,6 +34,11 @@ export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
   // map stop, that gap is not one riders there get (KCM 49 weekday late: "with one 40 min gap" at a stop whose longest is 30),
   // so the period's gap words come from the map stop's own longest wait instead.
   const oneGap = { ...(p.rowPeriodGap ?? {}) };
+  // CIV-4731: a range in place of Irregular names the waits at the stop the card names, the map stop, in every period: the row's
+  // own spread is read on its terminal list, another stop (NJT 27 to Irvington, weekday PM: 7–13 at its first stop, 16–76 at the
+  // map stop).
+  const spread = { ...(p.periodGapSpread ?? {}) };
+  for (const k of PERIODS) { if (rows.gapSpread?.[k] != null) spread[k] = rows.gapSpread[k]; else delete spread[k]; }
   const covered: PeriodKey[] = [];
   for (const k of PERIODS) {
     const cadence = rows.cadence?.[k];
@@ -51,6 +56,7 @@ export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
     headwayByPeriodSustained: sustained,
     stretchRowPeriods: covered,
     ...(p.rowPeriodGap ? { rowPeriodGap: oneGap } : {}),
+    ...(p.periodGapSpread || rows.gapSpread ? { periodGapSpread: spread } : {}),
     // CIV-4411: CIV-4280's own-wait rule still reads the row's own trips (NJT 165 Saturday to Westwood: own every 30, stretch every 10).
     ...(p.headwayByPeriod ? { ownHeadwayByPeriod: p.headwayByPeriod } : {}),
     ...(p.departuresByHour ? { ownDeparturesByHour: p.departuresByHour } : {}),

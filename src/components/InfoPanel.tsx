@@ -171,7 +171,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
     loadHistoryConfig()
       .then((d: HistoryAgencySummary[]) => setHistoryAgencies(d))
       .catch(() => setHistoryAgencies([]));
-  }, [historyAgencies, open]);
+  }, [historyAgencies, open, FEATURES.history]);
 
   // Close on click outside the panel (allows background elements to receive hover/clicks)
   useEffect(() => {

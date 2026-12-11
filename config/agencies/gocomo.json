@@ -3,10 +3,9 @@
   "officialName": "GoCOMO",
   "websiteUrl": "https://www.gocomotransit.com/",
   "dataLicense": {
-    "url": "https://www.gocomotransit.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-28"
+    "url": "https://www.gocomotransit.com/riderguide/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Missouri",
   "center": [

@@ -19,6 +19,7 @@ import { endedScheduleHidden } from '../../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { stopNameNamesOther } from '../../shared/stopNameText';
 
 export type Args = Record<string, unknown>;
 
@@ -236,3 +237,12 @@ export const FIGURE_LABELS = {
  */
 export const gradeFigure = (subject: string, typicalTool: string): string =>
   `${subject} ${FIGURE_LABELS.grade}, not ${FIGURE_LABELS.typical} ${typicalTool} gives.`;
+
+/**
+ * CIV-4720: every tool that takes both a stop name and a stop_id says when the name names a different stop, never
+ * answering for the stop_id's stop without a word.
+ */
+export function stopIdNameNote(stopId: string | null, matched: string, asked: unknown): { stopAsked?: string; stopNameNote?: string } {
+  const name = String(asked ?? '').trim();
+  return stopId && stopNameNamesOther(name, matched) ? { stopAsked: name, stopNameNote: MCP_ANSWER_NOTES.stopIdNameDiffers(stopId, matched, name) } : {};
+}

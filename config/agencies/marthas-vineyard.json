@@ -4,10 +4,9 @@
   "commonName": "VTA",
   "websiteUrl": "http://www.vineyardtransit.com",
   "dataLicense": {
-    "url": "http://www.vineyardtransit.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.vineyardtransit.com/website-disclaimer",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

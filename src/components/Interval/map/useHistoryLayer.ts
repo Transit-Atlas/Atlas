@@ -55,7 +55,7 @@ export function useHistoryLayer(
         properties: { color: r.color, routeShortName: r.routeShortName },
       }));
     source.setData({ type: 'FeatureCollection', features });
-  }, [historyOverlay, mapLoaded]);
+  }, [historyOverlay, mapLoaded, mapRef]);
 
   // History camera: fit to the historical route(s), or fly to the agency. Runs when the agency or
   // route changes, not on every year step (the overlay changes with the year).

@@ -18,7 +18,9 @@ export const AGENCY_NAME_PHRASES: ReadonlyArray<readonly [string, string]> = [
 
 /** Words that say what an agency is, not which: never enough on their own to suggest one. */
 const GENERIC_WORDS = new Set(['transit', 'transportation', 'transport', 'authority', 'regional', 'region', 'county', 'city', 'area',
-  'district', 'system', 'bus', 'buses', 'service', 'services', 'metro', 'metropolitan', 'public', 'the', 'of', 'de', 'du', 'la', 'le', 'des']);
+  'district', 'system', 'bus', 'buses', 'service', 'services', 'metro', 'metropolitan', 'public', 'the', 'of', 'de', 'du', 'la', 'le', 'des',
+  // CIV-4987 (#1542): a route's "Line" ("E Line") is no clue to which agency: it suggested Texarkana T-Line and Mountain Line.
+  'line', 'lines']);
 
 /** A name as plain lowercase words: accents and punctuation dropped, the phrases above read as their short form. */
 export function nameWords(text: string): string[] {

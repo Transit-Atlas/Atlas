@@ -4,10 +4,9 @@
   "commonName": "FRTA",
   "websiteUrl": "http://frta.org",
   "dataLicense": {
-    "url": "http://frta.org",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.frta.org/about/open-government/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

@@ -39,6 +39,7 @@ import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import type { CorrectionNotice } from '../shared/correctionNotices.js';
+import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
 export interface AgencyFeedConfig {
   slug: string;
@@ -86,6 +87,8 @@ export interface AgencyFeedConfig {
   unratedTieMoreTrips?: boolean;
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
+  /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
+  fullRouteShapes?: FullRouteShapeRow[];
   /** CIV-3964: route directions whose origin rows each read their own trips in every period (pipeline/convergingOrigins.ts). */
   originOwnTripRows?: ConvergingOriginRow[];
   /** CIV-3812: route-directions whose main stretch is the regular pattern with the most stop visits (pipeline/mainStretchByVisits.ts). */
@@ -147,6 +150,13 @@ export interface AgencyFeedConfig {
    */
   nextServiceDatesSkipWeekendEvents?: boolean;
 }
+
+/** CIV-5022: the processing options every agency list repeats (refresh, reprocess, restore), typed once from AgencyFeedConfig. */
+export type AgencyProcessingOptions = Pick<AgencyFeedConfig,
+  | 'agencyId' | 'routeTypes' | 'preprocess' | 'excludeRouteShortNames' | 'excludeTripHeadsigns' | 'supplementalFeedUrls' | 'fare'
+  | 'skipLetterSuffixMerge' | 'mergeEquivalentShapeVariants' | 'mergeEquivalentShapeVariantsAllModes' | 'mergeEquivalentShapeVariantsRouteTypes'
+  | 'keepLongShapeJumps' | 'skipClusteredJumpRepair' | 'poolSingleTripShapes' | 'mergeIdenticalShapeIds'
+  | 'referenceDateFromRunDate' | 'skipBlockTripHeadways' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents'>;
 
 export interface AgencyProcessOverrides {
   /** Resolved fare (e.g. from fare-overrides.json); falls back to the agency's legacy `fare`. */
@@ -225,6 +235,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
     convergingOriginRows: agency.convergingOriginRows,
+    fullRouteShapes: agency.fullRouteShapes,
     originOwnTripRows: agency.originOwnTripRows,
     mainStretchByVisits: agency.mainStretchByVisits,
     endSectionRows: agency.endSectionRows,

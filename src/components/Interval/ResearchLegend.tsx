@@ -1,7 +1,7 @@
 import { getNightServiceTierColor, getTierColor } from '../../../shared/colors';
 import { useColorMode } from '../../hooks/useColorMode';
 import { headwayBandLabel, headwayTierLabel } from '../../utils/headwayText';
-import { MAP_BADGE, MAP_BADGE_LABEL } from '../../styles';
+import { MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL } from '../../styles';
 import MapKey from '../ui/MapKey';
 import { FREQUENT_GRADES, type FrequentServiceFrequency } from '../../../shared/frequentService';
 import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '../../../shared/nightService';
@@ -15,7 +15,7 @@ import { MAP_COLOURS_LABEL } from '../../../shared/noticeCopy';
 export default function ResearchLegend({ view, frequentFrequency, nightFrequency = DEFAULT_NIGHT_GRADE }: { view: 'night' | 'frequent'; frequentFrequency: FrequentServiceFrequency; nightFrequency?: NightServiceFrequency }) {
   const mode = useColorMode();
   return (
-    <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`} role="group" aria-label={MAP_COLOURS_LABEL}>
+    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} role="group" aria-label={MAP_COLOURS_LABEL}>
       <MapKey steps={view === 'night'
         // CIV-1329: one shade per night grade up to the one selected (30 darker, 90 lighter).
         ? NIGHT_GRADES.filter(grade => grade <= nightFrequency)

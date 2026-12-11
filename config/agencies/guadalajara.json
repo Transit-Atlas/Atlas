@@ -4,9 +4,10 @@
   "nameQualifier": "Guadalajara",
   "websiteUrl": "https://rutastransporte.jalisco.gob.mx/",
   "dataLicense": {
-    "url": "https://datos.jalisco.gob.mx/dataset/actualizacion-de-rutas-de-transporte-publico-colectivo-y-masivo-en-la-zona-metropolitana-de",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://web.archive.org/web/20250317054408/https://datos.jalisco.gob.mx/dataset/actualizacion-de-rutas-de-transporte-publico-colectivo-y-masivo-en-la-zona-metropolitana-de",
+    "attribution": "none",
+    "name": "Creative Commons CCZero (CC0)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Jalisco",
   "center": [

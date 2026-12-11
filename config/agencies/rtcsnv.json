@@ -65,5 +65,16 @@
     "url": "https://www.rtcsnv.com/ways-to-travel/transit-services/for-developers/",
     "attribution": "unread",
     "checkedOn": "2026-12-09"
+  },
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "CIV-4687",
+      "date": "2026-12-10"
+    }
   }
 }

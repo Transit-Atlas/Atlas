@@ -46,10 +46,10 @@ function stretchSlot(d: ShapeProperties) {
   return rowStretch(d);
 }
 
-import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES, ROW_GAP_WORDS_RATIO } from './rules/frequency';
+import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { gapFitsMean, totalDepartures } from './combinedService';
 import { directionStretch, rowStretch, tailStretches } from './measuringStop';
-export { ROW_GAP_WORDS_RATIO };
+import { isLongWait } from './oneLongWait';
 
 /**
  * #1239 (Ryan, 2026-10-31): a main stretch's row reads the number the filter decides on: its direction's filter value
@@ -79,7 +79,7 @@ function mainFilterReading(d: ShapeProperties, key: PeriodKey): { every: number;
   // (CIV-1241) on a row that covers it (#1276) words it before this (TTC 110 weekday PM via 30th Street: "every 30 until 5:55 PM"); without it, the row reads the stretch's steady spacing there
   // ("every 30"), never a bare "every 168", and never its own faster trips.
   if (filter > PERIOD_COVERAGE_MAX_HEADWAY && filter > every && !gapSetsFilter) return { every };
-  return gapSetsFilter && gap >= every * ROW_GAP_WORDS_RATIO ? { every, gap } : { every: filter };
+  return gapSetsFilter && isLongWait(gap, every) ? { every, gap } : { every: filter };
 }
 
 /**
@@ -191,7 +191,7 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
     if (own && (own.from != null || own.until != null)) { partPeriod = periodEdgeText(own); partPeriodEvery = own.every; partPeriodThen = own.then ?? undefined; partPeriodGap = undefined; edgeSource = own; }
     // D6 (settled): the row's own steady service with one gap in it keeps the card's usual words, "every 28 min, with one 55 min gap".
     const gap = !partPeriod ? d.rowPeriodGap?.[key] : undefined;
-    if (gap && gap.gap >= gap.every * ROW_GAP_WORDS_RATIO) { partPeriod = headwayPeriodShape(gap); partPeriodEvery = gap.every; partPeriodThen = undefined; partPeriodGap = gap.gap; }
+    if (gap && isLongWait(gap.gap, gap.every)) { partPeriod = headwayPeriodShape(gap); partPeriodEvery = gap.every; partPeriodThen = undefined; partPeriodGap = gap.gap; }
   }
   // #773 (Strategy's pick for Ryan, 2026-11-22: gap words): a row the all-day grade called infrequent, with no words of its
   // own, names its one long gap where it is at least ROW_GAP_WORDS_RATIO times its number (#1239), "every 30 min, with one
@@ -199,7 +199,7 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   // (CTA 9 to Vincennes midday, two bursts 313 minutes apart; LA Metro 108 Mesmer / Major PM, 167).
   if (d.tier === 'infrequent' && !partPeriod && value != null && !stretch && !waitNotCadence) {
     const g = d.maxGapByPeriod?.[key];
-    if (typeof g === 'number' && g >= value * ROW_GAP_WORDS_RATIO) {
+    if (typeof g === 'number' && isLongWait(g, value)) {
       if (g <= PERIOD_COVERAGE_MAX_HEADWAY) { partPeriod = headwayPeriodShape({ every: value, gap: g }); partPeriodEvery = value; partPeriodThen = undefined; }
       else { value = null; waitNotCadence = true; overHour = true; }
     }

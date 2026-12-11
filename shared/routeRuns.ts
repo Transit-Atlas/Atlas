@@ -151,6 +151,16 @@ export function routeRuns(
       if (after === lastBoardingHour && ends.length === 0 && last != null) ends.push(last);
       gaps.push([Math.max(...starts), Math.min(...ends)]);
     }
+    // CIV-4985 (Atlas-Internal #1540): a break's ends are read where trips start too, as first and last are. A row whose first
+    // boarding falls inside a break ends it there (West Coast Express: eastbound leaves Waterfront at 3:50 PM, first seen at
+    // the reference stops at 4:19, so the break read "8:40 AM-4:19 PM"), and a row's last boarding inside one starts it there.
+    const inGap = (t: number | null | undefined, g: [number, number]): t is number => t != null && t > g[0] && t < g[1];
+    for (const g of gaps) {
+      const restarts = firstBoardings.filter(t => inGap(t, g));
+      if (restarts.length) g[1] = Math.min(...restarts);
+      const stops = lastBoardings.filter(t => inGap(t, g));
+      if (stops.length) g[0] = Math.max(...stops);
+    }
     // Each end must sit in the first or last hour with departures, or it isn't the same fact.
     return {
       hours: sorted,

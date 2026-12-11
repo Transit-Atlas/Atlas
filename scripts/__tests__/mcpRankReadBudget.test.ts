@@ -3,6 +3,8 @@
  * agency shown read its own file, and a limit of 100 read past the Worker's cap. RANK_AGENCIES_MAX (20) fixed it, and
  * since CIV-3165 the files come through the R2 binding. This counts the files one cold call reads at its heaviest
  * (every agency, every parent agency, limit 100), so a change that reads per agency again fails here, not on the server.
+ * CIV-4940 (#1522): it went over again on 2026-12-09 as parent agencies gained feeds, each read its own route-names file;
+ * a day's route names now come in one file for every agency, so the reads no longer grow with the agencies.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -34,14 +36,30 @@ const files: Record<string, unknown> = {
   [splitPaths.rankWaits('Weekday')]: Object.fromEntries(agencies.map(a => [a.slug, [0, 1, 2].map(() => PERIOD_KEYS.map(() => 5))])),
   ...Object.fromEntries(agencies.map(a => [splitPaths.rankLabels(a.slug), { Weekday: [0, 1, 2].map(i => route(a.slug, i)) }])),
 };
+const dayFile = { [splitPaths.rankLabelsDay('Weekday')]: Object.fromEntries(agencies.map(a => [a.slug, [0, 1, 2].map(i => route(a.slug, i))])) };
+const rank = async (have: Record<string, unknown>) => {
+  const read = new Set<string>();
+  data.useStore(splitStore(async path => { read.add(path); return (have[path] ?? null) as never; }));
+  const out = await handlers.rank_agencies({ period: 'midday', every: 10, limit: 100 }) as { ranking: Array<{ routes: string[] }> };
+  return { out, read };
+};
 
 describe('rank_agencies reads a bounded number of files (#2274)', () => {
   it(`reads at most ${READ_BUDGET} files for a limit-100 ranking of every agency, cold`, async () => {
     expect(members.length, 'config names parent agencies\' feeds').toBeGreaterThan(0);
-    const read = new Set<string>();
-    data.useStore(splitStore(async path => { read.add(path); return (files[path] ?? null) as never; }));
-    const out = await handlers.rank_agencies({ period: 'midday', every: 10, limit: 100 }) as { ranking: unknown[] };
+    const { out, read } = await rank({ ...files, ...dayFile });
     expect(out.ranking).toHaveLength(RANK_AGENCIES_MAX);
     expect(read.size, [...read].join('\n')).toBeLessThanOrEqual(READ_BUDGET);
+  });
+  it('CIV-4940: reads no agency\'s own route-names file when the day\'s file is there, so the count stays fixed as agencies are added', async () => {
+    const { out, read } = await rank({ ...files, ...dayFile });
+    expect([...read].filter(p => p.startsWith('rank/labels/'))).toEqual([]);
+    expect(read.size, [...read].join('\n')).toBeLessThanOrEqual(12);
+    expect(out.ranking[0].routes.length).toBeGreaterThan(0);
+  });
+  it('CIV-4940: a release built before the day\'s file still ranks, from each agency\'s own file', async () => {
+    const before = await rank(files);
+    const after = await rank({ ...files, ...dayFile });
+    expect(before.out.ranking).toEqual(after.out.ranking);
   });
 });

@@ -49,8 +49,8 @@ export const PAGE_NAMES = {
   studioSchedules: 'Schedules',
   /** CIV-1871: the local agency status table (StudioCoveragePage). Renamed from Coverage to Status on Strategy's naming call (2026-11-21; Agencies is the public footer page). */
   studioCoverage: 'Status',
-  /** CIV-3254: the hosted MCP's product page. CIV-4543 (Editorial, on Ryan's "but ai sounds like we offer a ai assistant" and "Why not /products/mcp"): "Atlas Studio MCP". */
-  aiAssistant: 'Atlas Studio MCP',
+  /** CIV-3254: the hosted MCP's product page. CIV-4543 (Editorial, on Ryan's "but ai sounds like we offer a ai assistant" and "Why not /products/mcp"): "Atlas Studio MCP". CIV-4977 (Ryan, 2026-12-10: "pls rename http://localhost:5182/products/mcp to just MCP"): "MCP". */
+  aiAssistant: 'MCP',
   /** CIV-4301: Live's product page, named as Ryan's approved opening names it ("Atlas Live shows where vehicles are right now…"). */
   liveProduct: 'Atlas Live',
   /** CIV-4301: Studio's product page, named as its approved opening names it (CIV-4304, Editorial: "Atlas Studio is a set of tools…"). */

@@ -3,9 +3,9 @@
   "officialName": "Knoxville Area Transit",
   "websiteUrl": "https://katbus.com/",
   "dataLicense": {
-    "url": "https://www.knoxvilletn.gov/government/opendata/knoxville_area_transit_kat_gtfs_feed",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://katbus.com/gtfs-data",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     35.96,

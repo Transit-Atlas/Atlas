@@ -25,22 +25,6 @@
     "Dublin, California"
   ],
   "timezone": "America/Los_Angeles",
-  "stopCoordinateFixes": [
-    {
-      "stopId": "882365",
-      "fromLat": "37.4205",
-      "fromLon": "-121.56167",
-      "toLat": "37.701167",
-      "toLon": "-121.93862"
-    },
-    {
-      "stopId": "881518",
-      "fromLat": "37.42223",
-      "fromLon": "-121.44199",
-      "toLat": "37.706441",
-      "toLon": "-121.738155"
-    }
-  ],
   "lastRawArchiveKey": "20270129-8d8fd3c9635b8271",
   "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 0,

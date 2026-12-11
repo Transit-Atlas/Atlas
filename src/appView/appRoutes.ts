@@ -1,10 +1,10 @@
 import { FEATURE_ROUTES } from '../../shared/config';
 import { parseStudioPath } from '../../shared/studioAgencies';
-import { FREQUENCY_PATH, HISTORY_PATH, LIVE_PATH } from '../../shared/rules/paths';
+import { FREQUENCY_PATH, HISTORY_PATH, LIVE_PATH, HOME_PATH } from '../../shared/rules/paths';
 import { COMPARE_PATH, type AppId } from '../utils/appGate';
 
 const PATH_TO_APP: Record<string, AppId> = {
-  '/': 'frequency',
+  [HOME_PATH]: 'frequency',
   [FREQUENCY_PATH]: 'frequency',
   [HISTORY_PATH]: 'history',
   [LIVE_PATH]: 'live',
@@ -22,7 +22,7 @@ export function appForPath(pathname: string): AppId {
 }
 
 export const APP_TO_PATH: Record<AppId, string> = {
-  frequency: '/',
+  frequency: HOME_PATH,
   history: HISTORY_PATH,
   live: LIVE_PATH,
   night: FEATURE_ROUTES.nightService,

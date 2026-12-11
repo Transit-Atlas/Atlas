@@ -54,13 +54,11 @@
  * expired notice read the right date (#837). Commit those files after the run.
  */
 import { logGateRun } from './gateHoldLog.js';
-import type { AgencyIdPick } from './filterGtfs.js';
-import { futureFeedHoldUntil, startedArchiveInstead } from './futureFeedHold.js';
+import { reprocessArchivePick } from './archivePick.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import './loadEnv.js';
-import { type GtfsPreprocessSetting } from './process-core.js';
-import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem } from './agencyFeeds.js';
+import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put } from './r2.js';
 import { feedPeriodStart, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -84,10 +82,7 @@ import {
   zipFileDate,
   reprocessCountryLaunchSkip,
   outputDropRefusal,
-  selectArchiveForAgency,
-  selectByFeedDates,
   liveExpiryToCompare,
-  type PeekedArchive,
   type ArtifactCounts,
 } from './archiveSelection.js';
 import {
@@ -123,33 +118,14 @@ import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } f
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
 
-interface Agency {
+interface Agency extends AgencyProcessingOptions {
   slug: string;
   name?: string;
   /** [lat, lon], for the gate's wrong-place check (CIV-3282). */
   center?: number[];
   timezone?: string | null;
-  agencyId?: AgencyIdPick;
   agencyName?: string;
-  supplementalFeedUrls?: string[];
   lastSupplementalFeeds?: Array<{ rawArchiveKey: string | null }>;
-  routeTypes?: number[];
-  preprocess?: GtfsPreprocessSetting;
-  excludeRouteShortNames?: string[];
-  excludeTripHeadsigns?: string[];
-  skipLetterSuffixMerge?: boolean;
-  mergeEquivalentShapeVariants?: boolean;
-  mergeEquivalentShapeVariantsAllModes?: boolean;
-  mergeEquivalentShapeVariantsRouteTypes?: string[];
-  keepLongShapeJumps?: boolean;
-  skipClusteredJumpRepair?: boolean;
-  poolSingleTripShapes?: boolean;
-  mergeIdenticalShapeIds?: boolean;
-  referenceDateFromRunDate?: boolean;
-  skipBlockTripHeadways?: boolean;
-  nextServiceDatesFeedUrls?: string[];
-  nextServiceDatesSkipWeekendEvents?: boolean;
-  fare?: number;
   feedUrl?: string | null;
   expiredFeedPin?: ExpiredFeedPin;
   lastFeedExpiry?: string | null;
@@ -235,44 +211,11 @@ function shouldProcess(agency: Agency): boolean {
 }
 
 async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null } | null> {
+  // CIV-4870: the pick itself is in archivePick.ts, written once (the read-only probe uses it too).
   const objects = await r2ListArchiveObjects(`gtfs/archive/${agency.slug}/`);
-  // When the picked zip was archived: Atlas's first copy of that file (the listing-end safeguard).
-  const withUploaded = (p: { key: string; reason: string }) => {
-    const at = objects.find(o => o.key === p.key)?.lastModified;
-    return { ...p, uploaded: at ? at.toISOString().slice(0, 10).replace(/-/g, '') : null };
-  };
-  const selection = selectArchiveForAgency(objects, agency, agencyTodayYmd(agency));
-  if (!selection.ok && selection.noArchive) return null;
-  const zips = objects.filter(obj => obj.key.endsWith('.zip'));
-  const peekAll = () => Promise.all(zips.map(async obj => {
-    const buf = await r2GetArchiveBuffer(obj.key);
-    return { obj, dates: buf ? await peekFeedDates(buf, agency.excludeRouteShortNames) : { feedStart: null, feedExpiry: null, feedVersion: null, feedInfoEnd: null } };
-  }));
-  let picked: { key: string; reason: string };
-  let peeked: PeekedArchive[] | null = null;
-  if (selection.ok) {
-    picked = { key: selection.key, reason: selection.reason };
-  } else {
-    // Key dates and upload order disagree: read each zip's own service dates instead (#859).
-    const prior = selection.reason.replace(/^cannot tell which archived zip is newest: /, '');
-    peeked = await peekAll();
-    const byDates = selectByFeedDates(peeked, agencyTodayYmd(agency), prior, agency.lastFeedExpiry);
-    if (!byDates.ok) throw new Refusal(byDates.reason);
-    picked = { key: byDates.key, reason: byDates.reason };
-  }
-  // #1144: a zip whose timetable hasn't started never replaces one still in service.
-  if (zips.length > 1) {
-    const pickedBuf = peeked ? null : await r2GetArchiveBuffer(picked.key);
-    const pickedStart = peeked
-      ? peeked.find(p => p.obj.key === picked.key)?.dates.feedStart
-      : pickedBuf ? (await peekFeedDates(pickedBuf, agency.excludeRouteShortNames)).feedStart : null;
-    if (futureFeedHoldUntil({ feedStart: pickedStart, todayYmd: agencyTodayYmd(agency), liveFeedExpiry: agency.lastFeedExpiry })) {
-      const instead = startedArchiveInstead({ pickedKey: picked.key, peeked: peeked ?? await peekAll(), todayYmd: agencyTodayYmd(agency), liveFeedExpiry: agency.lastFeedExpiry });
-      if (instead && 'refuse' in instead) throw new Refusal(instead.refuse);
-      if (instead) return withUploaded(instead);
-    }
-  }
-  return withUploaded(picked);
+  const pick = await reprocessArchivePick(objects, agency, agencyTodayYmd(agency), r2GetArchiveBuffer);
+  if (pick && 'refuse' in pick) throw new Refusal(pick.refuse);
+  return pick;
 }
 
 function localArchivePath(fileStem: string): string | null {

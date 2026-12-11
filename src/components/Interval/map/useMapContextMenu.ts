@@ -57,7 +57,7 @@ export function useMapContextMenu(
       map.off('movestart', onMoveStart);
       container.removeEventListener('wheel', onWheel);
     };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, onUserMoveRef, secondaryRef]);
 
   const buildLocationUrl = (lat: number, lon: number, medium?: ShareMedium): string => {
     const map = mapRef.current;

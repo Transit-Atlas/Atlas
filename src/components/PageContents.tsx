@@ -170,6 +170,30 @@ export default function PageContents({ items, title, links, back }: { items: rea
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     window.history.pushState(null, '', `#${id}`);
   };
+  // Ryan, on the Generate page's menu: "No need for the on this page on this page bc there is only 1 thing": a page with one
+  // heading shows only its links to the other pages, without "On this page" and its one entry.
+  const single = items.length <= 1;
+  const linksBox = ((links && links.length > 0) || back) ? (
+          <div data-contents-links className={single ? 'space-y-2 text-sm' : 'mt-3 space-y-2 border-t border-[var(--border-primary)] pt-3 text-sm'}>
+            {back && (
+              <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
+                <ChevronLeft aria-hidden className="h-3 w-3 shrink-0" />
+                {back.label}
+              </AppLink>
+            )}
+            {(links ?? []).map(link => (
+              <AppLink key={link.href} to={link.href} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
+                {link.label}
+                <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
+              </AppLink>
+            ))}
+          </div>
+  ) : null;
+  if (single) {
+    return linksBox ? (
+      <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0`}>{linksBox}</nav>
+    ) : null;
+  }
   return (
     <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-btn)] p-4 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:pt-14`}>
       {title && (
@@ -208,22 +232,7 @@ export default function PageContents({ items, title, links, back }: { items: rea
             </a>
           ))}
         </div>
-        {((links && links.length > 0) || back) && (
-          <div data-contents-links className="mt-3 space-y-2 border-t border-[var(--border-primary)] pt-3 text-sm">
-            {back && (
-              <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
-                <ChevronLeft aria-hidden className="h-3 w-3 shrink-0" />
-                {back.label}
-              </AppLink>
-            )}
-            {(links ?? []).map(link => (
-              <AppLink key={link.href} to={link.href} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
-                {link.label}
-                <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-              </AppLink>
-            ))}
-          </div>
-        )}
+        {linksBox}
       </details>
     </nav>
   );

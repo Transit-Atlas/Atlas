@@ -4,10 +4,10 @@
   "commonName": "MITS",
   "websiteUrl": "http://www.mitsbus.org/",
   "dataLicense": {
-    "url": "http://www.mitsbus.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.mitsbus.org/gtfs-terms-of-use/",
+    "attribution": "none",
+    "name": "MPTC GTFS Terms of Use",
+    "checkedOn": "2026-12-10"
   },
   "region": "Indiana",
   "center": [

@@ -166,6 +166,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const [hiddenRoutesQuery, setHiddenRoutesQuery] = useState('');
   const [hiddenRegionFilter, setHiddenRegionFilter] = useState<Set<string>>(new Set());
   const [degradedFeedsQuery, setDegradedFeedsQuery] = useState('');
+  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
+  const routesShown = !!setHideSpan;
 
   useEffect(() => {
     if (!open || hiddenRoutesLoaded || isFilters || !routesShown) return;
@@ -189,7 +191,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         if (!cancelled) setHiddenRoutesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [hiddenRoutesLoaded, open]);
+  }, [hiddenRoutesLoaded, open, isFilters, routesShown]);
 
   const close = () => {
     setOpen(false);
@@ -238,7 +240,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const hiddenRoutesByAgency = useMemo(() => groupHiddenRoutesByAgency(filteredHiddenRoutes), [filteredHiddenRoutes]);
 
-  const agencyCatalog = allAgencies ?? filters.agencies ?? [];
+  // One list across renders, so the memos below don't rebuild when neither list is given (CIV-5033).
+  const agencyCatalog = useMemo(() => allAgencies ?? filters.agencies ?? [], [allAgencies, filters.agencies]);
   const hiddenFeedAgencies = useMemo(() => getHiddenFeedAgencies(agencyCatalog), [agencyCatalog]);
 
   const filteredDegradedFeeds = useMemo(
@@ -259,9 +262,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const activeFilterCount = filterBadgeCount(filters.maxHeadway, filters.selectedModes, !!compare?.side);
   const extraSections: readonly SettingsSection[] = !extraSection ? [] : Array.isArray(extraSection) ? extraSection : [extraSection as SettingsSection];
   const hasActiveFilters = hideSpan || hideLimitedService || livePollingOnly || hasActiveCoreFilter || hideLowQuality || extraSections.some(s => s.active);
-  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
-  const routesShown = !!setHideSpan;
-
   const values: Record<string, boolean> = {
     live: livePollingOnly,
     span: hideSpan,

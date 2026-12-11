@@ -28,6 +28,18 @@ export const TIER_MAXES: number[] = [...FINER_TIER_MAXES, ...PUBLIC_TIER_MAXES];
 /** SHOWN: "frequent" is every 15 minutes or better: the frequent-service mode's default grade and the top of the near-miss frequent share (CIV-4531). */
 export const FREQUENT_MINUTES = 15;
 
+/**
+ * Tier order for comparisons, best first: every numeric tier of the one grading scale
+ * (TIER_MAXES: the public tiers of HEADWAY_TIERS plus the internal 5 and 8) by value,
+ * then infrequent, then span. Built from the numbers, not HEADWAY_TIERS' positions: a streetcar
+ * graded 8 ranked as unknown (worst), so TTC 504 read tier 8 beside 16 stops graded 15 (CIV-152).
+ */
+export const TIER_RANK: Record<string, number> = Object.fromEntries([
+  ...TIER_MAXES.map((max, i) => [String(max), i]),
+  ['infrequent', TIER_MAXES.length],
+  ['span', TIER_MAXES.length + 1],
+]);
+
 /** A headway's grade on a scale: the first grade at or above it, or null past the last (Infrequent). */
 export function headwayGradeOn(headway: number, tiers: readonly number[]): number | null {
   return tiers.find(t => headway <= t) ?? null;
@@ -129,8 +141,7 @@ export const MIN_CARD_ROW_DEPARTURES = 4;
 
 /**
  * CIV-4280 (Ryan, 2026-12-07, "1": "Show the row's own wait only where the row has its own number and runs at most half of its
- * stretch's trips in that period."): a route card destination row shows its own buses'
- * wait in place of its stretch's only where its own trips are at most this share of the stretch's trips in the period.
+ * stretch's trips in that period."), superseded by CIV-4425 (2026-12-10): kept only for data without the per-stop own counts.
  */
 export const ROW_OWN_WAIT_MAX_TRIP_SHARE = 0.5;
 /** CIV-1411: a slow start's steady run must cover at least this many departures (#571: 4 after an allowance). */
@@ -162,6 +173,12 @@ export const THIN_HOUR_MAX_DEPARTURES = 3;
  * many times the row's usual wait. "every 63 min, with a 66 min gap" (AC Transit 281 AM) isn't worth mentioning.
  */
 export const ROW_GAP_WORDS_RATIO = 1.5;
+
+/**
+ * CIV-4837 (Ryan, 2026-12-09, picked 1): "name one long wait when it's at least 1.5x the usual and at least 10 min longer".
+ * The 1.5x is ROW_GAP_WORDS_RATIO; this is the minutes bar beside it (shared/oneLongWait.ts is the one test).
+ */
+export const LONG_WAIT_MIN_EXTRA_MINUTES = 10;
 
 /**
  * The widest range a route card row or list shows by itself: its slow end at most this many times its fast end (CIV-1143

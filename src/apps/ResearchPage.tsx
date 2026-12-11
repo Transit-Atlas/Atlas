@@ -1,5 +1,6 @@
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ArrowLink from '../components/ui/ArrowLink';
+import { RESEARCH_PAGE_COPY as RC } from '../../shared/noticeCopy/researchPages';
 import Tag from '../components/ui/Tag';
 import Card from '../components/ui/Card';
 import AppLink from '../components/ui/AppLink';
@@ -10,6 +11,8 @@ import { RESEARCH_DRAFTS } from './researchDrafts';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { DRAFT_TAG } from '../../shared/noticeCopy';
 import { HOVER_TRANSITION } from '../styles';
+import { researchIndexNewestFirst } from '../../shared/researchIndex';
+import { longDate } from '../../shared/dateText';
 
 /** Published research, then stories still being built where they will go once published (dev server only; CIV-1550). */
 const DRAFT_CARDS: ReadonlyArray<{ href: string; Icon: (typeof RESEARCH)[number]['Icon']; kind: string; title: string; body?: string; linkText?: string; draft?: boolean }> =
@@ -42,6 +45,21 @@ export default function ResearchPage() {
                 </Card>
               ))}
             </div>
+            {/* CIV-4897: every study, with or without a page, newest first; dev server only until Ryan picks. */}
+            {import.meta.env.DEV && (
+              <section aria-labelledby="research-every-study" className="mt-10">
+                <SectionTitle id="research-every-study" level="section">{RC.everyStudy}</SectionTitle>
+                <ul className="mt-4 divide-y divide-[var(--border)]">
+                  {researchIndexNewestFirst().map(({ title, line, date, href }) => (
+                    <li key={title} className="py-3">
+                      <p className="text-xs">{longDate(date)}</p>
+                      <p className="mt-1 font-medium text-[var(--text-primary)]">{href ? <AppLink to={href} className="hover:underline">{title}</AppLink> : title}</p>
+                      <p className="mt-1">{line}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
     </DocsPageLayout>
   );
 }

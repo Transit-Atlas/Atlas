@@ -67,7 +67,8 @@
   "timetableChangedAt": "20261116",
   "dataLicense": {
     "url": "https://kerntransit.org/?p=31",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "attribution": "none",
+    "name": "Kern Transit developer terms",
+    "checkedOn": "2026-12-10"
   }
 }

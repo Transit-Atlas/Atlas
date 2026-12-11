@@ -18,7 +18,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **The MCP leaves out agencies whose terms bar an API (scope: MCP only, CIV-4824)**
   - What: an agency whose `mcp` setting is `nowhere` (the exclusion list moved into the setting on 2026-12-05, CIV-4187; `shared/rules/redistribution.ts` keeps only each one's reason: WMATA; DART, NYC Ferry and Bee-Line, whose terms bar sharing; and 16 agencies that need written permission first) is answered for by no Atlas Studio MCP tool, local or hosted, and any data download Atlas adds reads the same list. It stays on the map and in History. Asked about it, the MCP says Atlas can't serve that agency here; the Status page's MCP cell shows "Removed", with the reason on hover.
   - Why: WMATA's Transit Data Terms of Use bar "creating an application programming interface that enables access to Transit Data". Ryan: "Then remove it from MCP and note this somewhere internally".
-  - Source: [decision log](2026-11.md) (2026-11-22, twice; C-TRAN removed from the list 2026-11-26), [#1693](https://github.com/Civic-Minds/Atlas/issues/1693), CIV-2124, CIV-2125, CIV-3051, CIV-3100
+  - Source: [decision log](2026-11.md) (2026-11-22, twice; C-TRAN removed from the list 2026-11-26), [#1693](https://github.com/Transit-Atlas/Atlas/issues/1693), CIV-2124, CIV-2125, CIV-3051, CIV-3100
 - **The MCP may say more than the map, never something different**
   - What: the MCP may hold and give more detail than the map, cards and lists show end users, but it must never contradict them: the same question gets the same answer, and a different answer is a bug.
   - Why: Ryan asked "can the MCP use info if we don't show it to end users", and picked 1 over keeping the MCP to what end users see.
@@ -30,7 +30,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **Modes come from GTFS route_type**
   - What: a route's mode is the feed's route_type; known mistakes are listed per-route overrides in the agency config, never guessed from names.
   - Why: one shared definition keeps the map menu, pages and counters agreeing.
-  - Source: [decision log](2026-10.md#2026-10-13--modes-come-from-gtfs-route_type-known-ambiguities-are-listed-overrides) (2026-10-13), `shared/modes.ts`, [#827](https://github.com/Civic-Minds/Atlas/issues/827), [#811](https://github.com/Civic-Minds/Atlas/issues/811)
+  - Source: [decision log](2026-10.md#2026-10-13--modes-come-from-gtfs-route_type-known-ambiguities-are-listed-overrides) (2026-10-13), `shared/modes.ts`, [#827](https://github.com/Transit-Atlas/Atlas/issues/827), [#811](https://github.com/Transit-Atlas/Atlas/issues/811)
 - **History is curated, not backfilled**
   - What: History is on for selected agencies where archived feeds show real service change; snapshots stay immutable and missing periods stay unavailable.
   - Why: a duplicated or inferred period would show service that is not documented.
@@ -46,7 +46,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **A shared field gets a parallel field, never a wider type**
   - What: new information on a published or persisted field goes in a new same-named field; the original's value type never changes.
   - Why: a file can declare its own copy of the type, so `tsc` misses it, and persisted snapshots cannot be fixed afterwards.
-  - Source: [decision log](2026-07.md) (2026-07-25), [#281](https://github.com/Civic-Minds/Atlas/issues/281)
+  - Source: [decision log](2026-07.md) (2026-07-25), [#281](https://github.com/Transit-Atlas/Atlas/issues/281)
 - **Studio's Fleet figures are current for every Studio city on every rebuild**
   - What: every rebuild builds each agency's buses-needed file in the same pass, from the same feed and week, as the map's files, and publishes it for every city in `config/studio-builds.json`; no city is held to the dry run. A Studio error keeps that agency's last file, is logged as a warning and never stops the map.
   - Why: Ryan: "Why are the Fleet figures old at all ever", then "But then it should always be up to date".

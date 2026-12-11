@@ -40,5 +40,5 @@ export function useViewSync(
     };
     map.on('moveend', onMove);
     return () => { map.off('moveend', onMove); };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, onBoundsChangeRef, secondaryRef, setBoundsAndZoom, setZoom]);
 }

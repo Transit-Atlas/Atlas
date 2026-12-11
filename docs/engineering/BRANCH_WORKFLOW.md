@@ -60,7 +60,7 @@ Vercel builds only `main`: both projects (`atlas`, `atlas-beta`) have `main` as 
 
 ## Deployment verification
 
-Run `npm run verify:deployments` after a deployment change or when a hosted site appears stale. It checks that each hostname serves its app shell and the matching mode-specific catalog rather than falling back to the single-page app's `index.html`. It does not prove which mode a hostname was built with. The check accepts `ATLAS_PUBLIC_URL`, `ATLAS_PREVIEW_URL`, and `ATLAS_BETA_URL` overrides for protected or temporary hostnames.
+Run `../_tools/run-heavy.sh --shots npm run verify:deployments` after a deployment change or when a hosted site appears stale. It loads each address in a headless browser, because Vercel's Bot Protection challenges plain fetches (CIV-5030); beta and preview report SKIP while they sit behind the beta gate (CIV-1761). It checks that each hostname serves its app shell and the matching mode-specific catalog rather than falling back to the single-page app's `index.html`. It does not prove which mode a hostname was built with. The check accepts `ATLAS_PUBLIC_URL`, `ATLAS_PREVIEW_URL`, and `ATLAS_BETA_URL` overrides for protected or temporary hostnames.
 
 For Preview, also open the outreach URL and verify the current on-demand demo manually. The catalog check catches stale builds; the browser check confirms the map overlay and route interactions.
 

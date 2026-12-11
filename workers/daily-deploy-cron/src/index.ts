@@ -7,7 +7,7 @@
  * its ~190 scheduled runs in two days. Both share the one cron (the free plan caps an account at five): it fires every
  * 15 minutes, starts the uptime check each time, and the daily deploy only at 10:05 UTC.
  *
- * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Civic-Minds/Atlas with Actions: read and
+ * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Transit-Atlas/Atlas with Actions: read and
  * write, nothing else. No HTTP route: only the cron starts a run.
  */
 
@@ -15,7 +15,7 @@ interface Env {
   GITHUB_DISPATCH_TOKEN: string;
 }
 
-const REPO = 'Civic-Minds/Atlas';
+const REPO = 'Transit-Atlas/Atlas';
 const DAILY_DEPLOY = 'vercel-daily-deploy.yml';
 const UPTIME_CHECK = 'uptime-check.yml';
 /** The daily deploy's start, inside the Vercel ignored-build step's daily window (scripts/vercel-ignore-build.sh). */

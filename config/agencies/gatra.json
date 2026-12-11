@@ -5,10 +5,9 @@
   "shows": "mac",
   "internalNote": "CIV-3245 (Ryan, 2026-11-30, picked 1): kept hidden. Timetable ended; waiting for a current file. The only feed (Trillium, mdb-418) ended 20250420; no newer source found.",
   "dataLicense": {
-    "url": "https://www.gatra.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-28"
+    "url": "https://www.gatra.org/open-government/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

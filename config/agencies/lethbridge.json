@@ -4,8 +4,9 @@
   "websiteUrl": "https://LethbridgeTransit.ca",
   "dataLicense": {
     "url": "https://opendata.lethbridge.ca/pages/open-data-license",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "none",
+    "name": "City of Lethbridge Open Data License v2.0",
+    "checkedOn": "2026-12-10"
   },
   "region": "Alberta",
   "center": [

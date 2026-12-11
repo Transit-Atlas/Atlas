@@ -1,31 +1,27 @@
 import type { ReactNode } from 'react';
 import { PageTitle } from '../ui/PageTitle';
+import { DOCS_PAGE_COLUMN, DOCS_PROSE_WIDTH } from '../ui/DocsPageLayout';
 import { titleCase } from '../../../shared/titleCase';
-
-const WIDTH = {
-  /** A story with a wide figure in its header (the Frequent service story): a wider column, the intro held narrower. */
-  story: { header: 'max-w-4xl', intro: 'mx-auto mt-6 max-w-2xl' },
-  /** A data page: the header and its intro share one column with the content below. */
-  page: { header: 'max-w-3xl', intro: 'mt-6' },
-} as const;
 
 /**
  * The top of a research page: the page's title and its intro, centred over the content, with
  * anything the page adds after the intro (a figure, a link). ResearchMethod is the same page's bottom.
+ * CIV-5005: the header takes the shared docs column. A data page's intro spans it, lining up with the content below; a story's
+ * (`storyIntro`) is held to the shared reading measure.
  */
-export default function ResearchHeader({ title, intro, width = 'page', children }: {
+export default function ResearchHeader({ title, intro, storyIntro = false, children }: {
   title: ReactNode;
   /** The intro paragraphs. */
   intro: ReactNode;
-  width?: keyof typeof WIDTH;
+  /** A story: the intro at the reading measure, centred, rather than across the column. */
+  storyIntro?: boolean;
   /** After the intro, inside the header. */
   children?: ReactNode;
 }) {
-  const w = WIDTH[width];
   return (
-    <header className={`mx-auto ${w.header} text-center`}>
+    <header className={`${DOCS_PAGE_COLUMN} text-center`}>
       <PageTitle level="research">{typeof title === 'string' && !/[.?!”]$|^\[/.test(title.trim()) ? titleCase(title) : title}</PageTitle>
-      <div className={`${w.intro} space-y-4 text-left text-base leading-8 text-[var(--text-muted)] sm:text-lg`}>
+      <div className={`mt-6 ${storyIntro ? `mx-auto ${DOCS_PROSE_WIDTH}` : ''} space-y-4 text-left text-base leading-8 text-[var(--text-muted)] sm:text-lg`}>
         {intro}
       </div>
       {children}

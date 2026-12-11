@@ -4,7 +4,8 @@
  * mainCheckoutEnv; the write keys never enter this process). Without them it throws: a reader that quietly answered
  * "nothing" would look like missing data, not a missing key.
  */
-import { GetObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { r2ReadClient } from '../shared/r2ReadClient.js';
 import { mainCheckoutEnv } from './mcp-coverage.js';
 
 export interface PrivateBucket {
@@ -33,7 +34,7 @@ export function privateBucket(): PrivateBucket {
   const { R2_ACCOUNT_ID: account, MCP_LIVE_BUCKET: bucket } = env;
   const { accessKeyId, secretAccessKey } = liveReadKeys(env);
   if (!account || !accessKeyId || !secretAccessKey || !bucket) throw new Error(NO_READ_KEYS);
-  const s3 = new S3Client({ region: 'auto', endpoint: `https://${account}.r2.cloudflarestorage.com`, credentials: { accessKeyId, secretAccessKey } });
+  const s3 = r2ReadClient(account, accessKeyId, secretAccessKey);
   shared = {
     async get(key) {
       try { return await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToString(); }

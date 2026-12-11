@@ -3,10 +3,9 @@
   "officialName": "Benton Area Transit",
   "websiteUrl": "https://www.co.benton.or.us/ridethebat",
   "dataLicense": {
-    "url": "https://www.co.benton.or.us/ridethebat",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "http://www.bentoncountyor.gov/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Oregon",
   "center": [

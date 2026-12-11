@@ -70,3 +70,23 @@ export function callTotals(groups: readonly McpCallGroup[], by: 'client' | 'tool
   return [...out].map(([key, t]) => ({ key, calls: t.calls, errors: t.errors, averageMs: t.calls ? t.totalMs / t.calls : 0, maxMs: t.maxMs }))
     .sort((a, b) => b.calls - a.calls);
 }
+
+/**
+ * Ryan, on the Calls by app table ("What is t", picked 1): apps with this many calls or fewer share one "Other" row (key
+ * MCP_OTHER_APPS_KEY), so a one-off test client doesn't take a row of its own.
+ */
+export const MCP_OTHER_APPS_MAX_CALLS = 2;
+export const MCP_OTHER_APPS_KEY = 'other';
+export function withOtherApps(rows: readonly McpCallTotal[]): McpCallTotal[] {
+  const few = rows.filter(r => r.calls <= MCP_OTHER_APPS_MAX_CALLS);
+  if (few.length < 2) return [...rows];
+  const calls = few.reduce((n, r) => n + r.calls, 0);
+  const other: McpCallTotal = {
+    key: MCP_OTHER_APPS_KEY,
+    calls,
+    errors: few.reduce((n, r) => n + r.errors, 0),
+    averageMs: calls ? few.reduce((n, r) => n + r.averageMs * r.calls, 0) / calls : 0,
+    maxMs: Math.max(...few.map(r => r.maxMs)),
+  };
+  return [...rows.filter(r => r.calls > MCP_OTHER_APPS_MAX_CALLS), other];
+}

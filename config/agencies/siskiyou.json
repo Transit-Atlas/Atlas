@@ -66,8 +66,9 @@
   "lastTimetableKey": "19c8b1f9151522c5",
   "timetableChangedAt": "20261201",
   "dataLicense": {
-    "url": "https://www.siskiyoucounty.gov/ru/page/website-terms-use",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "url": "https://web.archive.org/web/20250325001632/https://www.siskiyoucounty.gov/ru/page/website-terms-use",
+    "attribution": "none",
+    "name": "County of Siskiyou website terms (site-wide public domain statement; no GTFS-specific terms)",
+    "checkedOn": "2026-12-10"
   }
 }

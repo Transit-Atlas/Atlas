@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { longDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import PageShell from '../components/ui/PageShell';
+import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayout';
 import { niceAxis } from '../components/charts/ProfileBars';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
@@ -119,8 +119,7 @@ export default function FreeChildFaresPage() {
     }} />
   );
   return (
-    <PageShell method={method}>
-      <article className="pb-16 pt-10 sm:pt-14">
+    <DocsPageLayout width="wide" method={method}>
         <ResearchHeader
           title={FREE_CHILD_FARES_STORY.heading}
           // CIV-1281 (Ryan): the finding opens the page as an intro line, as the other research pages open, not a big heading.
@@ -131,7 +130,7 @@ export default function FreeChildFaresPage() {
           </div>
         </ResearchHeader>
 
-        <div className="mx-auto mt-10 max-w-3xl space-y-10 sm:mt-12 sm:space-y-14">
+        <div className={`${DOCS_PAGE_COLUMN} mt-10 space-y-10 sm:mt-12 sm:space-y-14`}>
           <section aria-labelledby="free-child-age-chart">
             <p className="text-base leading-8 text-[var(--text-muted)]">
               {freeChildFareStats.freeUpToAge} of {freeChildFareStats.agencies} agencies let children ride free up to a set age. Each bar counts the agencies whose free fare ends at that age.
@@ -166,7 +165,6 @@ export default function FreeChildFaresPage() {
             </div>
           </section>
         </div>
-      </article>
-    </PageShell>
+    </DocsPageLayout>
   );
 }

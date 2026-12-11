@@ -134,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           d=$STUDY/data/grid; mkdir -p "$d"
-          ua="Atlas coverage study (github.com/Civic-Minds/Atlas)"
+          ua="Atlas coverage study (github.com/Transit-Atlas/Atlas)"
           # --retry-all-errors: a refused connection (curl 7, Geofabrik in the CIV-3110 full run) is otherwise not retried.
           if [ ! -s "$d/$SLUG.osm.pbf" ]; then
             curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" \

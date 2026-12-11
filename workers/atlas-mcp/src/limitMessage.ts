@@ -7,12 +7,12 @@
  * from the assistants' own servers as often as from the person's computer).
  */
 import { countText } from '../../../shared/numberText';
-import { MCP_ORIGIN } from '../../../shared/rules/paths';
+import { MCP_ORIGIN, mcpMorePath } from '../../../shared/rules/paths';
 
 export const DAY_MS = 86_400_000;
 
 /** The request-more form's address for a link: its reference, never its token (the answer can end up in a shared chat). */
-export const requestMoreUrl = (ref: string, origin: string = MCP_ORIGIN) => `${origin}/more/${ref}`;
+export const requestMoreUrl = (ref: string, origin: string = MCP_ORIGIN) => `${origin}${mcpMorePath(ref)}`;
 /** A link's reference: the start of its token's SHA-256 (already on its record), so the form can find the link. */
 export const REF_LENGTH = 16;
 export const refOf = (tokenHash: string) => tokenHash.slice(0, REF_LENGTH);

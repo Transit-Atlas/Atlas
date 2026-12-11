@@ -17,13 +17,94 @@ export interface ScatterPoint {
 }
 
 const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W };
+/** Label text's rough width per character and height, at the chart's 12px, for keeping names apart. */
+const LABEL_CHAR_W = 6.6;
+const LABEL_H = 14;
+
+/**
+ * CIV-4928: where each dot's name goes: beside it, on whichever side (right, left, above, below) keeps it clear of every
+ * name already placed, the dots and the plot's edges; where no side is clear, the nearest clear spot further out, with a
+ * short leader line from the dot, so every dot is named and each name points to its own dot.
+ */
+export function placeDotLabels(dots: readonly { key: Key; label: string; x: number; y: number }[], box: { left: number; right: number; top: number; bottom: number }) {
+  type Rect = { x1: number; y1: number; x2: number; y2: number };
+  const hit = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+  // A leader line may not pass another dot (it would look like that dot's name).
+  const nearSegment = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
+    const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  };
+  const leaderCrosses = (from: { key: Key; x: number; y: number }, x2: number, y2: number) =>
+    dots.some(o => o.key !== from.key && nearSegment(o.x, o.y, from.x, from.y, x2, y2) < 8);
+  const taken: Rect[] = dots.map(d => ({ x1: d.x - 6, y1: d.y - 6, x2: d.x + 6, y2: d.y + 6 }));
+  const placed = new Map<Key, { x: number; y: number; anchor: 'start' | 'end' | 'middle'; leader?: { x: number; y: number } }>();
+  for (const d of dots) {
+    const w = d.label.length * LABEL_CHAR_W;
+    const sides = [
+      { x: d.x + 9, y: d.y + 4, anchor: 'start' as const, r: { x1: d.x + 8, y1: d.y - LABEL_H / 2, x2: d.x + 9 + w, y2: d.y + LABEL_H / 2 } },
+      { x: d.x - 9, y: d.y + 4, anchor: 'end' as const, r: { x1: d.x - 9 - w, y1: d.y - LABEL_H / 2, x2: d.x - 8, y2: d.y + LABEL_H / 2 } },
+      { x: d.x, y: d.y - 10, anchor: 'middle' as const, r: { x1: d.x - w / 2, y1: d.y - 10 - LABEL_H + 3, x2: d.x + w / 2, y2: d.y - 7 } },
+      { x: d.x, y: d.y + 19, anchor: 'middle' as const, r: { x1: d.x - w / 2, y1: d.y + 8, x2: d.x + w / 2, y2: d.y + 8 + LABEL_H } },
+    ];
+    const clear = (r: Rect) => r.x1 >= box.left && r.x2 <= box.right && r.y1 >= box.top && r.y2 <= box.bottom && !taken.some(t => hit(t, r));
+    const ok = sides.find(s => clear(s.r));
+    if (ok) { taken.push(ok.r); placed.set(d.key, { x: ok.x, y: ok.y, anchor: ok.anchor }); continue; }
+    // Further out, ring by ring in eight directions, the label's near end tied to the dot by a leader line.
+    let far: { x: number; y: number; anchor: 'start' | 'end'; r: Rect; lx: number; ly: number } | null = null;
+    for (let dist = 24; dist <= 400 && !far; dist += 12) {
+      for (let k = 0; k < 16 && !far; k++) {
+        const ux = Math.cos((k * Math.PI) / 8), uy = Math.sin((k * Math.PI) / 8);
+        const cx = d.x + ux * dist, cy = d.y + uy * dist * 0.6;
+        const anchor = ux < 0 ? 'end' as const : 'start' as const;
+        const r = anchor === 'start' ? { x1: cx, y1: cy - LABEL_H / 2, x2: cx + w, y2: cy + LABEL_H / 2 } : { x1: cx - w, y1: cy - LABEL_H / 2, x2: cx, y2: cy + LABEL_H / 2 };
+        if (clear(r) && !leaderCrosses(d, cx, cy)) far = { x: anchor === 'start' ? cx + 2 : cx - 2, y: cy + 4, anchor, r, lx: cx, ly: cy };
+      }
+    }
+    if (!far) continue;
+    taken.push(far.r);
+    placed.set(d.key, { x: far.x, y: far.y, anchor: far.anchor, leader: { x: far.lx, y: far.ly } });
+  }
+  return placed;
+}
+
 
 /**
  * A scatter plot in the chart collection's look (CIV-1915, CIV-1173): faint gridlines, grey axis text at 12px, dots with a
  * halo on the panel colour. Each dot is focusable and says what it is on hover, focus or tap (the shared `useActivePart`
  * way: the others fade). The same figures are in a table for screen readers. Axis titles and number formats come from the caller.
  */
-export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, height = 280, xMin, yMin }: {
+/** One-two-five steps across the powers of ten from `min` to `max` (a log axis's ticks). */
+function logTicks(min: number, max: number): number[] {
+  const out: number[] = [];
+  for (let p = Math.floor(Math.log10(Math.max(min, 1))); p <= Math.ceil(Math.log10(Math.max(max, 1))); p++) for (const m of [1, 2, 5]) out.push(m * 10 ** p);
+  const lo = [...out].reverse().find(t => t <= min) ?? out[0];
+  const hi = out.find(t => t >= max) ?? out[out.length - 1];
+  return out.filter(t => t >= lo && t <= hi);
+}
+
+/**
+ * Where everything in a scatter plot goes at a width: the axes, each dot and (with labelDots) each dot's name. One function
+ * for the chart and its tests, so the names are tested where they are drawn. `xLog`: the x axis on a log scale (CIV-4928:
+ * the tools' calls run from a few hundred to a few thousand, which bunched the quiet tools on a linear axis).
+ */
+export function scatterLayout(points: readonly ScatterPoint[], { width, height, xMin, yMin, xLog = false, labelDots = false }: { width: number; height: number; xMin?: number; yMin?: number; xLog?: boolean; labelDots?: boolean }) {
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const xTicks = xLog ? logTicks(Math.min(...xs), Math.max(...xs)) : null;
+  const xa = xTicks ? { min: xTicks[0], max: xTicks[xTicks.length - 1], ticks: xTicks } : niceAxis(xMin ?? Math.min(...xs), Math.max(...xs));
+  const ya = niceAxis(yMin ?? Math.min(...ys), Math.max(...ys));
+  const plotW = Math.max(0, width - PAD.left - PAD.right);
+  const plotH = height - PAD.top - PAD.bottom;
+  const tx = (v: number) => (xLog ? Math.log10(Math.max(v, 1)) : v);
+  const px = (v: number) => PAD.left + ((tx(v) - tx(xa.min)) / (tx(xa.max) - tx(xa.min) || 1)) * plotW;
+  const py = (v: number) => PAD.top + (1 - (v - ya.min) / (ya.max - ya.min || 1)) * plotH;
+  const labels = labelDots && width > 0
+    ? placeDotLabels(points.map(p => ({ key: p.key, label: p.label, x: px(p.x), y: py(p.y) })), { left: PAD.left, right: PAD.left + plotW, top: PAD.top - 12, bottom: PAD.top + plotH })
+    : null;
+  return { xa, ya, plotW, plotH, px, py, labels };
+}
+
+export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
   points: readonly ScatterPoint[];
   /** What the chart shows, as its accessible name and the table's caption. */
   label: string;
@@ -35,18 +116,17 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   /** Axis starts, when not the data's own minimum (0 for shares). */
   xMin?: number;
   yMin?: number;
+  /** CIV-4928: name each dot beside it where there's room (a few dots; the hover line still names every one). */
+  labelDots?: boolean;
+  /** The x axis on a log scale. */
+  xLog?: boolean;
 }) {
   const tableId = useId();
   const part = useActivePart();
   const [ref, width] = useElementWidth();
-  const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const xa = niceAxis(xMin ?? Math.min(...xs), Math.max(...xs));
-  const ya = niceAxis(yMin ?? Math.min(...ys), Math.max(...ys));
-  const plotW = Math.max(0, width - PAD.left - PAD.right);
-  const plotH = height - PAD.top - PAD.bottom;
-  const px = (v: number) => PAD.left + ((v - xa.min) / (xa.max - xa.min || 1)) * plotW;
-  const py = (v: number) => PAD.top + (1 - (v - ya.min) / (ya.max - ya.min || 1)) * plotH;
+  const { xa, ya, plotW, px, py, labels: placed } = scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots });
   const shown = points.find(p => p.key === part.active);
+  const labels = placed;
   return (
     <figure className="m-0">
       <div className={`h-5 truncate ${CHART_TEXT}`} aria-hidden="true">
@@ -66,6 +146,17 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             ))}
             <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>
             <text x={0} y={10} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
+            {labels && points.map(p => {
+              const at = labels.get(p.key);
+              if (!at) return null;
+              const op = part.faded(p.key) ? FADED_OPACITY : 1;
+              return (
+                <g key={`l${p.key}`} opacity={op} aria-hidden="true">
+                  {at.leader && <line x1={px(p.x)} y1={py(p.y)} x2={at.leader.x} y2={at.leader.y} stroke="var(--text-dim)" strokeWidth={1} />}
+                  <text x={at.x} y={at.y} textAnchor={at.anchor} fontSize={12} fill="var(--text-dim)">{p.label}</text>
+                </g>
+              );
+            })}
             {points.map(p => (
               <circle
                 key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}`}

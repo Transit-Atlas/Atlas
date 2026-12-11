@@ -46,9 +46,9 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
     for (const u of html.matchAll(/https?:\/\/[a-z0-9.-]*transitatlas\.fyi/g)) expect(u[0]).toBe(SITE_URL);
   });
 
-  it('scripts/ops/verify-deployments.mjs (plain node, cannot import .ts) defaults match the constants', () => {
-    const src = read('scripts/ops/verify-deployments.mjs');
-    for (const o of [SITE_URL, PREVIEW_SITE_URL, BETA_SITE_URL]) expect(src).toContain(`?? '${o}'`);
+  it('scripts/ops/verify-deployments.mts imports its default addresses (CIV-5028)', () => {
+    const src = read('scripts/ops/verify-deployments.mts');
+    for (const name of ['SITE_URL', 'PREVIEW_SITE_URL', 'BETA_SITE_URL']) expect(src).toContain(`?? ${name}`);
   });
 
   it('config/r2-staging-cors.json lists only Atlas origins it should (known exception: JSON, no imports)', () => {
@@ -65,7 +65,7 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
       .split('\n')
       .filter((f) => /\.(ts|tsx|mjs|js|cjs)$/.test(f))
       .filter((f) => !/\.d\.ts$/.test(f))
-      .filter((f) => f !== ORIGIN_FILE && f !== THIS_FILE && f !== 'scripts/ops/verify-deployments.mjs');
+      .filter((f) => f !== ORIGIN_FILE && f !== THIS_FILE);
     // CIV-4245 step 3: the MCP host (with or without https://) and any workers.dev address, in tests as well; tests may
     // still type the site's own addresses as fixtures.
     const mcpOrWorker = /\bmcp\.transitatlas\.fyi|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/;

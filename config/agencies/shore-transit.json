@@ -3,10 +3,9 @@
   "officialName": "Shore Transit",
   "websiteUrl": "https://www.shoretransit.org/",
   "dataLicense": {
-    "url": "https://www.shoretransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Maryland",
   "center": [

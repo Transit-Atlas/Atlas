@@ -16,7 +16,8 @@ export const ROUTE_LINE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], ..
 /** A detailed route line's opacity by zoom before the map styles it by frequency: the stops the styling uses (CIV-4757). */
 export const ROUTE_LINE_OPACITY_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], ...ROUTE_LINE_OPACITY_STOPS.flat()] as const;
 /** The overview route lines' opacity by zoom before the map styles them. */
-export const OVERVIEW_ROUTE_OPACITY_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 0, 0.65, 7, 0.8] as const;
+/** CIV-4919: it ends at the detailed lines' first opacity at the handover zoom (it was 0.8 there, the detailed lines 0.7). */
+export const OVERVIEW_ROUTE_OPACITY_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 0, 0.65, ROUTE_DETAIL_MIN_ZOOM, ROUTE_LINE_OPACITY_STOPS[0][1]] as const;
 
 /** The selected route's width, px, at every zoom: the main map's and Live's picked route, and Studio Live's segments (#1661). */
 export const SELECTED_ROUTE_WIDTH_PX = 3.5;
@@ -26,8 +27,33 @@ export const SELECTED_ROUTE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom']
  * Every map line width lives in this file (CIV-2057): a guard test (lineWidthGuard.test.ts) fails if any other file
  * sets a MapLibre `line-width` with a number of its own. Reuse a width below, or add a named one here.
  */
-/** A route line faded behind a selection, px. */
+/** A route line faded behind a selection, px at zoom 11 (CIV-4919: it follows the base width's zoom curve, scaled). */
 export const FADED_ROUTE_WIDTH_PX = 1.25;
+/** CIV-4919: a faded line is this share of the base width at every zoom (1.25 px at zoom 11, as before), never a flat px. */
+export const FADED_ROUTE_WIDTH_SCALE = FADED_ROUTE_WIDTH_PX / ROUTE_LINE_WIDTH_STOPS[ROUTE_LINE_WIDTH_STOPS.indexOf(11) + 1];
+
+/**
+ * CIV-4919 (Ryan: "The fact the line was thin when it should not be is the bug"): a width by zoom with a feature case at
+ * each of the base width's zoom stops, the faded lines at FADED_ROUTE_WIDTH_SCALE of the base there. MapLibre allows zoom
+ * only at the top of an expression, so the case sits inside one interpolate over the same stops.
+ */
+/** CIV-4919: a faded line's width at a zoom: the base width there (clamped at its ends) times FADED_ROUTE_WIDTH_SCALE. */
+export function fadedRouteWidthAt(zoom: number): number {
+  const st = ROUTE_LINE_WIDTH_STOPS;
+  let base: number = st[st.length - 1];
+  if (zoom <= st[0]) base = st[1];
+  else for (let i = 2; i < st.length; i += 2) if (zoom <= st[i]) { base = st[i - 1] + ((zoom - st[i - 2]) / (st[i] - st[i - 2])) * (st[i + 1] - st[i - 1]); break; }
+  return base * FADED_ROUTE_WIDTH_SCALE;
+}
+
+export function widthByZoomWithFade(caseAt: (fadedPx: number, basePx: number, zoom: number) => unknown): unknown[] {
+  const out: unknown[] = ['interpolate', ['linear'], ['zoom']];
+  for (let i = 0; i < ROUTE_LINE_WIDTH_STOPS.length; i += 2) {
+    const [zoom, base] = [ROUTE_LINE_WIDTH_STOPS[i], ROUTE_LINE_WIDTH_STOPS[i + 1]];
+    out.push(zoom, caseAt(base * FADED_ROUTE_WIDTH_SCALE, base, zoom));
+  }
+  return out;
+}
 /** The selected route's other branches while one branch row is hovered, px. */
 export const SELECTED_ROUTE_OTHER_BRANCH_WIDTH_PX = 1.5;
 /** The halo under a picked line, 1 px each side of the selected route's width (#1661). */
@@ -67,7 +93,7 @@ export const STORY_HIGHLIGHT_WIDTH_PX = 2.1;
  * Only selectedRouteFade calls it (routeLineFadeGuard).
  */
 function focusedRouteLineWidth(match: unknown): unknown[] {
-  return buildFocusCase(match, SELECTED_ROUTE_WIDTH_PX, FADED_ROUTE_WIDTH_PX);
+  return widthByZoomWithFade(faded => buildFocusCase(match, SELECTED_ROUTE_WIDTH_PX, faded));
 }
 
 /** How a selected-route fade draws the matched lines: at `opacity` (default 1), or under the main route layers' zoom gate. */
@@ -117,19 +143,18 @@ export function liveContextPaint(selectedRoute: string | null): { opacity: unkno
 }
 
 /** A hovered branch row on the route card: that branch at the selected width, the route's other branches thinner, the rest faded. */
-export const hoveredBranchWidth = (branchMatch: unknown, routeMatch: unknown) => ['case', branchMatch, SELECTED_ROUTE_WIDTH_PX, routeMatch, SELECTED_ROUTE_OTHER_BRANCH_WIDTH_PX, FADED_ROUTE_WIDTH_PX];
+export const hoveredBranchWidth = (branchMatch: unknown, routeMatch: unknown) => widthByZoomWithFade(faded => ['case', branchMatch, SELECTED_ROUTE_WIDTH_PX, routeMatch, SELECTED_ROUTE_OTHER_BRANCH_WIDTH_PX, faded]);
 /** A combined (shared-stretch) row hovered: the whole route thinner, the rest faded; the shared overlay is the bright line. */
-export const hoveredCoreRowWidth = (routeMatch: unknown) => ['case', routeMatch, SELECTED_ROUTE_OTHER_BRANCH_WIDTH_PX, FADED_ROUTE_WIDTH_PX];
+export const hoveredCoreRowWidth = (routeMatch: unknown) => widthByZoomWithFade(faded => ['case', routeMatch, SELECTED_ROUTE_OTHER_BRANCH_WIDTH_PX, faded]);
 /** A stop card's serving routes by zoom, the rest faded. */
-export const stopServingWidth = (servingMatch: unknown) => ['interpolate', ['linear'], ['zoom'],
-  8, ['case', servingMatch, STOP_SERVING_ROUTE_WIDTH_PX[8], FADED_ROUTE_WIDTH_PX],
-  14, ['case', servingMatch, STOP_SERVING_ROUTE_WIDTH_PX[14], FADED_ROUTE_WIDTH_PX],
-];
+export const stopServingWidth = (servingMatch: unknown) => widthByZoomWithFade((faded, _base, zoom) => {
+  // The serving width runs from its zoom-8 to its zoom-14 value, held beyond them.
+  const t = Math.min(1, Math.max(0, (zoom - 8) / (14 - 8)));
+  return ['case', servingMatch, STOP_SERVING_ROUTE_WIDTH_PX[8] + t * (STOP_SERVING_ROUTE_WIDTH_PX[14] - STOP_SERVING_ROUTE_WIDTH_PX[8]), faded];
+});
 /** History's open agency: its lines at the regular width, every other agency faded. */
 export function agencyFocusWidth(agencyMatch: unknown): unknown[] {
-  const out: unknown[] = ['interpolate', ['linear'], ['zoom']];
-  for (let i = 0; i < ROUTE_LINE_WIDTH_STOPS.length; i += 2) out.push(ROUTE_LINE_WIDTH_STOPS[i], ['case', agencyMatch, ROUTE_LINE_WIDTH_STOPS[i + 1], FADED_ROUTE_WIDTH_PX]);
-  return out;
+  return widthByZoomWithFade((faded, base) => ['case', agencyMatch, base, faded]);
 }
 
 /** The Live map's grey context lines (CIV-326), shared with the Live report maps (CIV-1405). */
@@ -173,8 +198,9 @@ export const RESEARCH_OVERLAY_LAYERS = [
  */
 export function researchOverlayPaint(defaultWidth: unknown, selectedRoute: string | null): { opacity: unknown; width: unknown } {
   if (!selectedRoute) return { opacity: OVERLAY_ROUTE_OPACITY, width: defaultWidth };
-  const fade = selectedRouteFade(routeKeyMatchExpression(selectedRoute));
-  return { opacity: fade.opacity, width: focusedOverlayWidth(defaultWidth, fade.width) };
+  const match = routeKeyMatchExpression(selectedRoute);
+  const fade = selectedRouteFade(match);
+  return { opacity: fade.opacity, width: focusedOverlayWidth(defaultWidth, match, fade.width) };
 }
 
 /**
@@ -183,13 +209,13 @@ export function researchOverlayPaint(defaultWidth: unknown, selectedRoute: strin
  * zoom, so a flat 3.5 would thin the selection). A zoom expression must stay the top-level interpolate,
  * so the case goes inside each stop.
  */
-function focusedOverlayWidth(defaultWidth: unknown, focusedWidth: unknown): unknown {
-  const [, match, selectedWidth, fadedWidth] = focusedWidth as [string, unknown, number, number];
+function focusedOverlayWidth(defaultWidth: unknown, match: unknown, focusedWidth: unknown): unknown {
   if (!Array.isArray(defaultWidth) || defaultWidth[0] !== 'interpolate') return focusedWidth;
   const [op, curve, input, ...stops] = defaultWidth as unknown[];
   const out: unknown[] = [op, curve, input];
   for (let i = 0; i < stops.length; i += 2) {
-    out.push(stops[i], ['case', match, ['max', selectedWidth, stops[i + 1]], fadedWidth]);
+    const zoom = stops[i] as number;
+    out.push(zoom, ['case', match, ['max', SELECTED_ROUTE_WIDTH_PX, stops[i + 1]], fadedRouteWidthAt(zoom)]);
   }
   return out;
 }
@@ -254,9 +280,13 @@ export function buildServingStopMatchExpression(
   return ['in', routeKeyExpr, ['literal', [...keys]]];
 }
 
-/** Color route lines by the filter itself (CIV-3685): a line never takes a grade's colour while that grade's filter hides it. */
+/**
+ * Color route lines by the filter itself (CIV-3685): a line never takes a grade's colour while that grade's filter hides it.
+ * CIV-4993: the filter headway is bound once with `let` instead of repeated in every tier's test, so MapLibre parses a
+ * fifth of the expression when it is set on each route layer at start-up (same colours, much less main-thread work).
+ */
 export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode): any {
-  const headway = tileFilterColourHeadwayExpr(period);
+  const headway = ['var', 'colourHeadway'];
   const expression: any[] = ['case'];
   const tiers = getHeadwayTiers(mode);
   for (const tier of tiers) {
@@ -264,7 +294,7 @@ export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: C
     expression.push(['<=', headway, tier.max], tier.color);
   }
   expression.push(tiers[tiers.length - 1].color);
-  return expression;
+  return ['let', 'colourHeadway', tileFilterColourHeadwayExpr(period), expression];
 }
 
 export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode): string {

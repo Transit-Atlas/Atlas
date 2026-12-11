@@ -107,7 +107,7 @@ export interface AgencyPageSummaries {
 /** A page's own numbers plus links to nearby agencies: all one page needs, embedded in its HTML. */
 export interface AgencyPageData {
   agency: AgencyPageSummary;
-  /** The page's own path: /agency/<page slug> for an agency (agencyPagePath), /agency/<parent slug> for a parent (CIV-1277). */
+  /** The page's own path: /agencies/<page slug> for an agency (agencyPagePath), /agencies/<parent slug> for a parent (CIV-1277). */
   path: string;
   /** CIV-1277: the parent agency a member belongs to, with its page. */
   parent?: { name: string; path: string };

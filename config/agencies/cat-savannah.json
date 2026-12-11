@@ -25,7 +25,7 @@
   "lastRawArchiveKey": "20261122-a9ead00107f2b233",
   "lastFeedCheckAt": "20261208",
   "expiredFeedCheckCount": 3,
-  "expiredFeedCheckSince": "20260622",
+  "expiredFeedCheckSince": "20261122",
   "expiredFeedCheckExpiry": "20261122",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261122)",

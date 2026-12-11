@@ -3,7 +3,7 @@ import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
 import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_UNIT, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
 import { headwayTierNumber } from '../../../shared/headwayText';
 import { ContextKey } from './ContextLegend';
-import { PILL_SEGMENT_HEIGHT } from '../ui/Pill';
+import { MAP_PILL_HEIGHT } from '../../styles';
 import { readableTextOn } from '../../../shared/colors';
 import type { ContextMetric } from '../../utils/contextLayer';
 
@@ -29,12 +29,12 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
         {/* CIV-4910 (Ryan picked 2: "What if the text was actually inside the colour thing instead", "numbers not centered in
             their own sections either left or right justified", "ideally it would be the same height as one of the pills"):
             each step's number sits inside its own colour, all aligned the same way (LEGEND_NUMBER_ALIGN), in a bar as tall as
-            the segment pills (PILL_SEGMENT_HEIGHT), never squeezed (flex-none: on a phone the label wraps above it instead). The text is dark or white by contrast on each colour (readableTextOn).
+            the bottom map pills (MAP_PILL_HEIGHT; Ryan: "i said to make this the same height as the othe rpills here", the About Atlas / What's New / Feedback / OpenStreetMap row), never squeezed (flex-none: on a phone the label wraps above it instead). The text is dark or white by contrast on each colour (readableTextOn).
             CIV-4908: colour and number are one element, so a number can never sit under another colour. The number steps share one width (the widest number's); the last step
             (Infrequent) takes its word's width, so the bar is never stretched to six Infrequent-wide steps. */}
         <div data-legend-bar className="flex flex-wrap items-center gap-y-1">
           <p className="pr-2 text-xs whitespace-nowrap text-[var(--text-muted)]"><span className="font-bold">{MAP_KEY_FREQUENCY}</span> {MAP_KEY_FREQUENCY_UNIT}</p>
-          <div className={`grid flex-none overflow-hidden rounded-full ${PILL_SEGMENT_HEIGHT}`} style={{ gridTemplateColumns: `repeat(${tiers.length - 1}, minmax(max-content, 1fr)) max-content` }}>
+          <div className={`grid flex-none overflow-hidden rounded-full ${MAP_PILL_HEIGHT}`} style={{ gridTemplateColumns: `repeat(${tiers.length - 1}, minmax(max-content, 1fr)) max-content` }}>
             {tiers.map((tier, i) => (
               <span key={tier.label} data-legend-step={i} className={`flex h-full items-center ${LEGEND_NUMBER_ALIGN} px-2 text-xs font-bold whitespace-nowrap`} style={{ background: tier.color, color: readableTextOn(tier.color) }}>
                 <span data-legend-number={i}>{Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label}</span>

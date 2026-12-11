@@ -3,9 +3,9 @@ import { longDate } from '../../shared/dateText';
 import { clockTime, hourTime } from '../../shared/timeText';
 import ResearchMethod from '../components/research/ResearchMethod';
 import ResearchHeader from '../components/research/ResearchHeader';
-import PageShell from '../components/ui/PageShell';
+import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayout';
 import AirportStoryMap, { ZOOMS } from '../components/AirportStoryMap';
-import { AIRPORTS, landableAt, landableCount } from '../data/airportHourly';
+import { AIRPORTS, AIRPORT_SAMPLE_DATES, landableAt, landableCount, noDirectDowntownCount, noTransitCount } from '../data/airportHourly';
 import { useColorVision } from '../context/ColorVisionContext';
 import { AIRPORT_STORY_DRAFT } from '../../shared/researchStories';
 import { STORY_HEADING, STORY_PARAGRAPH } from '../pages/pageStyles';
@@ -20,12 +20,26 @@ import { MINUTES_PER_DAY } from '../../shared/rules/periods';
  * the week grid stays further down. The hours after midnight use the same weekday's masks (Tuesday stands for every
  * weekday), so the closing 6 AM shows the opening 6 AM's airports. All text is a draft
  * for Ryan's review; nothing here is approved yet. Counts come from src/data/airport-hourly.json.
+ *
+ * CIV-5007 (2026-12-10): the figures are rebuilt in Transit-Atlas/Atlas-Airports from the feeds Atlas archived, for the
+ * week of December 15, 2026 (the study's own was November 17). 149 of 157 airports kept their figures. Of the 8 that
+ * moved, some reasons are unconfirmed, read from feed dates only: Aspen's new 2 AM departure (likely RFTA's ski-season
+ * schedule), Los Angeles and Burbank losing early Sunday hours (likely LA Metro's owl changes) and Sacramento's new 11 PM
+ * departure (SacRT or Yolobus). Confirmed from the feeds: Wilmington's new Sunday service, Houston's lost weekend 4 AM,
+ * Daytona Beach's lost 7 PM, and Milwaukee read from its real feed rather than November's hour-only fallback.
+ * Atlas-Airports' README has the list. The minute times the cards state (Memphis's 4:34 PM and its 10:34 AM to 1:43 PM
+ * gap, the Montréal 747 at 1:41 and 2:33 AM and the 356 at 1:57 AM on weekdays, the UP Express until 12:54 AM) were
+ * checked against the same run's departures (run 48630551547, departures.tar.gz).
+ * Reader panel (CIV-5008, 2026-12-10, reviews/reader-panel in Atlas-Editorial): the 6 AM card names the weekday, the
+ * Memphis card says what it shows, the 7 PM card names its hour, Pearson is Toronto Pearson, the Montréal card says why
+ * its times come before 3 AM (buses all night), and the method no longer mentions flight times (the counts use none).
  */
 
 const STEP_TEXT = 'text-base leading-7 text-[var(--text-primary)]';
 const PLACEHOLDER = 'mt-5 text-xs leading-5 text-[var(--text-dim)]';
 
-const AIRPORT_STORY_CONDUCTED = '2026-11-14';
+/** CIV-5007: the day the figures were last rebuilt. */
+const AIRPORT_STORY_CONDUCTED = '2026-12-10';
 const TOTAL = AIRPORTS.length;
 const downtownAt = (hour: number) => landableCount(AIRPORTS, 'wk', hour);
 
@@ -44,13 +58,13 @@ const MEMPHIS_GAP = [11, 12].filter(h => MEMPHIS && !landableAt(MEMPHIS, 'wk', h
  * earlier last trip is left out: its only direct rides are overnight buses, and BART runs all day with a change.
  */
 const STEPS: { hour: number; slot: number; text: ReactNode }[] = [
-  { hour: 6, slot: slotOf(6), text: <>It’s {hourTime(6)}. At {downtownAt(6)} of {TOTAL} airports, a bus or train leaves for downtown within the hour.</> },
-  { hour: 11, slot: slotOf(11), text: <><DevPlaceholder what="Memphis midday gap" /> At Memphis, no bus leaves the airport in the {MEMPHIS_GAP.map(h => hourTime(h)).join(' and ')} hours. The last bus downtown leaves at {clockTime(16 * 60 + 34)}.</> },
-  { hour: 19, slot: slotOf(19), text: <>{downtownAt(19)} airports still have a ride downtown within the hour. One by one, the last buses leave. <DevPlaceholder what="7 PM, count drops or another airport" /></> },
-  { hour: 23, slot: slotOf(23), text: <>At {hourTime(23)}, {downtownAt(23)} airports have a ride downtown within the hour. At Pearson, the UP Express to Union Station runs until {clockTime(MINUTES_PER_DAY + 54)}.</> },
+  { hour: 6, slot: slotOf(6), text: <>It’s {hourTime(6)} on a weekday. At {downtownAt(6)} of {TOTAL} airports, a bus or train leaves for downtown within the hour.</> },
+  { hour: 11, slot: slotOf(11), text: <>Even by day, some airports have gaps. At Memphis, no bus leaves the airport in the {MEMPHIS_GAP.map(h => hourTime(h)).join(' and ')} hours. The last bus downtown leaves at {clockTime(16 * 60 + 34)}.</> },
+  { hour: 19, slot: slotOf(19), text: <>At {hourTime(19)}, {downtownAt(19)} airports still have a ride downtown within the hour. One by one, the last buses leave.</> },
+  { hour: 23, slot: slotOf(23), text: <>At {hourTime(23)}, {downtownAt(23)} airports have a ride downtown within the hour. At Toronto Pearson, the last UP Express train to Union Station leaves at {clockTime(MINUTES_PER_DAY + 54)}.</> },
   // The 747 meets 1:57 AM only on Saturday and Sunday; on the weekday it leaves at 1:41 and 2:33 AM (route 356 at 1:57 AM).
-  { hour: 3, slot: slotOf(3), text: <>At {hourTime(3)}, only {landableCount(AIRPORTS, 'wk', 3, 'any')} airports have any transit within the hour, and {downtownAt(3)} go straight downtown. <DevPlaceholder what={`Montréal pair. On weekdays the 747 leaves at ${clockTime(25 * 60 + 41)} and ${clockTime(26 * 60 + 33)}; it leaves at ${clockTime(25 * 60 + 57)} only on Saturday and Sunday. Route 356 leaves for downtown at ${clockTime(25 * 60 + 57)} on weekdays.`} /></> },
-  { hour: 6, slot: slotOf(6, true), text: <><DevPlaceholder what="first buses back" /> At {hourTime(5)}, {downtownAt(5)} of {TOTAL} airports have a ride downtown within the hour. At {hourTime(6)}, {downtownAt(6)} do.</> },
+  { hour: 3, slot: slotOf(3), text: <>At {hourTime(3)}, only {landableCount(AIRPORTS, 'wk', 3, 'any')} airports have any transit within the hour, and {downtownAt(3)} go straight downtown. Montréal-Trudeau has buses downtown all night: the 747 leaves at {clockTime(25 * 60 + 41)} and {clockTime(26 * 60 + 33)}, and the 356 at {clockTime(25 * 60 + 57)}.</> },
+  { hour: 6, slot: slotOf(6, true), text: <>At {hourTime(5)}, {downtownAt(5)} of {TOTAL} airports have a ride downtown within the hour. At {hourTime(6)}, {downtownAt(6)} do.</> },
 ];
 
 function StorySection({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
@@ -106,20 +120,19 @@ export default function AirportStory() {
     <ResearchMethod parts={{
       dateConducted: <>{longDate(AIRPORT_STORY_CONDUCTED)}.</>,
       sample: <>the {TOTAL} passenger airports with scheduled airline service in the cities Atlas covers in Canada and the United States, matched by stop names and distance from published airport locations.</>,
-      sources: <>each agency’s own schedule data, for Tuesday November 17, Saturday November 21 and Sunday November 22, 2026. Flight times come from published schedules for nearby dates in November 2026.</>,
-      whatCounted: <>a departure counts when the same vehicle later stops within 1.2 km of downtown (city hall or the main downtown transit hub). Landable hours are the hours of the week when a departure leaves within 60 minutes of landing at the start of that hour.</>,
+      sources: <>each agency’s own schedule data, for {longDate(AIRPORT_SAMPLE_DATES.wk)}, {longDate(AIRPORT_SAMPLE_DATES.sat)} and {longDate(AIRPORT_SAMPLE_DATES.sun)}.</>,
+      whatCounted: <>a departure counts when the same vehicle later stops within 1.2 km of downtown (city hall or the main downtown transit hub). An hour counts when someone landing at the start of it can catch a departure within 60 minutes.</>,
       rechecked: <>every airport with no direct ride was checked by hand against the airport’s and agency’s own websites.</>,
       limitations: <>only public transit in agency schedule data is counted. Airport-run and private shuttles are not. LAX FlyAway (about 5 AM to 11 PM to Union Station) has no current schedule data, so it is noted but not measured. On-demand services, such as Waterloo’s route 79, are noted but not measured. Newark’s round-the-clock result is for downtown Newark; Manhattan needs a change. Flight schedules change by season.</>,
     }} />
   );
 
   return (
-    <PageShell method={method}>
-      <article className="pb-16 pt-10 sm:pt-14">
+    <DocsPageLayout width="wide" method={method}>
         <ResearchHeader
-          width="story"
-          title={devPlaceholder('title')}
-          intro={<>{AIRPORT_STORY_DRAFT.intro!({}).map(text => <p key={text}>{text}</p>)}</>}
+          storyIntro
+          title={AIRPORT_STORY_DRAFT.heading}
+          intro={<>{AIRPORT_STORY_DRAFT.intro!({ airports: TOTAL }).map(text => <p key={text}>{text}</p>)}</>}
         />
 
         {/* Morning to overnight, hour by hour with scroll, in the reader's own theme (the Frequent service story's layout). */}
@@ -137,18 +150,18 @@ export default function AirportStory() {
           </div>
         </section>
 
-        <div className="mx-auto mt-24 max-w-4xl space-y-24 sm:mt-32 sm:space-y-32">
+        <div className={`${DOCS_PAGE_COLUMN} mt-24 space-y-24 sm:mt-32 sm:space-y-32`}>
           {/* The week grid stays further down (Ryan's pick, 2026-11-16); the chart itself is not built yet. */}
           <StorySection id="airport-week-heading" heading={devPlaceholder('week grid heading')}>
             <DevPlaceholder as="p" className={PLACEHOLDER} what="chart later: week grid per airport, with real scheduled flights marked at featured airports" />
           </StorySection>
 
           <StorySection id="airport-weekend-heading" heading="The weekend gap">
-            <p className={STORY_PARAGRAPH}>16 airports have no transit at all on Saturday, and 44 have none on Sunday.</p>
+            <p className={STORY_PARAGRAPH}>{noTransitCount(AIRPORTS, 'sat')} airports have no transit at all on Saturday, and {noTransitCount(AIRPORTS, 'sun')} have none on Sunday.</p>
           </StorySection>
 
           <StorySection id="airport-downtown-heading" heading="Not quite downtown">
-            <p className={STORY_PARAGRAPH}>21 airports have no direct ride downtown. At most of them, a bus or train takes you to a rail line, where you change. That includes some of the biggest: JFK, LaGuardia, Phoenix and Miami. At Los Angeles, a direct bus runs only overnight; by day, riders change at the Metro transit center, which is off the terminal loop.</p>
+            <p className={STORY_PARAGRAPH}>{noDirectDowntownCount(AIRPORTS)} airports have no direct ride downtown. At most of them, a bus or train takes you to a rail line, where you change. That includes some of the biggest: JFK, LaGuardia, Phoenix and Miami. At Los Angeles, a direct bus runs only overnight; by day, riders change at the Metro transit center, which is off the terminal loop.</p>
           </StorySection>
 
           <StorySection id="airport-far-heading" heading="How far you can get">
@@ -159,7 +172,6 @@ export default function AirportStory() {
             <DevPlaceholder as="p" className={PLACEHOLDER} what="existing link to the map" />
           </StorySection>
         </div>
-      </article>
-    </PageShell>
+    </DocsPageLayout>
   );
 }

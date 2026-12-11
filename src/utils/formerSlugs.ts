@@ -1,7 +1,7 @@
 /**
  * Map links made before an agency was renamed or merged (NJ Transit: njt-bus and njt-rail are now njt) still open the
  * same agency, route and stop. shared/data/former-slugs.json is written from each agency config's `formerSlugs` by
- * scripts/build-area-page-list.ts, which also writes the /agency/<old> page redirects.
+ * scripts/build-area-page-list.ts, which also writes the /agencies/<old> page redirects.
  */
 import formerSlugData from '../../shared/data/former-slugs.json';
 

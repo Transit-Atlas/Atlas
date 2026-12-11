@@ -208,3 +208,13 @@ describe('the back entry in the "On this page" list (CIV-4925)', () => {
     for (const f of files) expect([f, /backLinkLabel\(|BACK_ARROW|\.back\}/.test(readFileSync(f, 'utf8'))]).toEqual([f, false]);
   });
 });
+
+// Ryan, on the Generate page's menu: "No need for the on this page on this page bc there is only 1 thing".
+describe('a page with one heading (CIV-4996)', () => {
+  it('shows only the links to the other pages, without "On this page" and its one entry', () => {
+    const { container } = render(<PageContents items={[{ id: "generate", label: "Generate" }]} links={[{ href: "/internal/mcp", label: "MCP" }, { href: "/internal/mcp/tools", label: "Tools" }]} />);
+    expect(container.textContent).not.toContain('On this page');
+    expect(container.querySelector('a[href="#generate"]')).toBeNull();
+    expect(container.querySelectorAll('[data-contents-links] a')).toHaveLength(2);
+  });
+});

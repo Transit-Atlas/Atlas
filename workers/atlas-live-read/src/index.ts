@@ -27,6 +27,8 @@ import { networkByHourAnswer, networkHourPlan } from '../../../shared/liveNetwor
 import { LIVE_AGENCY_TIMEZONES } from '../../../shared/livePollingConfig';
 import { latestSnapshot } from '../../../shared/liveSource';
 import { liveRecorderFeed } from '../../../shared/liveRecorderFeeds';
+import { WORKER_HEALTH_PATH, liveReadPath, LIVE_READ_PATH, apiPath } from '../../../shared/rules/paths';
+import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // Agency names for the handlers' sentences ("TTC 7 is held back"), from the current release's catalog, the one the MCP
 // reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time.
@@ -46,19 +48,19 @@ setAgencyNameLookup(async slug => {
 interface Env { LIVE_ARCHIVE: R2Bucket; MCP_LIVE: R2Bucket; ATLAS_DATA?: R2Bucket; BUILD_SHA?: string }
 
 /** CIV-3658: the deploy workflow checks this Worker runs the site's commit, as it checks the hosted MCP's /health. */
-export const HEALTH_PATH = '/health';
+export const HEALTH_PATH = WORKER_HEALTH_PATH;
 
 /** CIV-2914: the Live card's own reads, served by local-api's handlers so the answers are the same; agency-gated here too. */
 const ROUTE_HANDLERS: Record<string, { fetch: (req: Request) => Promise<Response> }> = {
-  '/live/segments': liveSegments,
-  '/live/dashboard': liveDashboard,
-  '/live/recent': liveRecent,
+  [liveReadPath('segments')]: liveSegments,
+  [liveReadPath('dashboard')]: liveDashboard,
+  [liveReadPath('recent')]: liveRecent,
   // CIV-2033: how late one vehicle left its last stop, from the trip-times files the daily Studio Live job writes.
-  '/live/lateness': liveLateness,
-  '/live/agency': liveAgency,
-  '/live/gaps': liveGaps,
+  [liveReadPath('lateness')]: liveLateness,
+  [liveReadPath('agency')]: liveAgency,
+  [liveReadPath('gaps')]: liveGaps,
   // A stop's next arrivals, read from the agency's own feed; its key (if any) is a Worker secret, read via process.env.
-  '/live/stop': liveStop,
+  [liveReadPath('stop')]: liveStop,
 };
 let boundFiles: R2Bucket | undefined;
 let boundData: R2Bucket | undefined;
@@ -121,21 +123,24 @@ export default {
     const handler = ROUTE_HANDLERS[url.pathname];
     const counting = url.pathname === NETWORK_COUNT_PATH;
     const byHour = url.pathname === NETWORK_BY_HOUR_PATH;
-    if (url.pathname !== '/live/vehicles' && !handler && !counting && !byHour) return json({ error: 'Not found' }, 404, cors);
+    if (url.pathname !== liveReadPath('vehicles') && !handler && !counting && !byHour) return json({ error: 'Not found' }, 404, cors);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });
     if (request.method !== 'GET') return json({ error: 'Not found' }, 404, cors);
     const agency = url.searchParams.get('agency') ?? '';
     if (counting) return networkCount(env.LIVE_ARCHIVE, agency, cors);
     if (byHour) return networkByHour(env.LIVE_ARCHIVE, agency, cors);
     // CIV-2914 (CIV-1716): only agencies Live shows; an analysis-only agency (Kingston) is never served, whatever the files hold.
-    if (!(handler ? liveCloudServes(agency) : liveAgencyCoverage(agency).hasVehicles)) return json({ error: 'Live has no cloud recording for this agency.' }, 404, cors);
+    if (!(handler ? liveCloudServes(agency) : liveAgencyCoverage(agency).hasVehicles)) {
+      // CIV-4089: an agency on the recorder that Live doesn't show is kept for analysis; say so instead of "no recording".
+      return json({ error: RECORDER_SLUGS.includes(agency) ? LIVE_READ_ANALYSIS_ONLY : LIVE_READ_NOT_RECORDED }, 404, cors);
+    }
     if (env.LIVE_ARCHIVE !== bound) { bound = env.LIVE_ARCHIVE; useNowSource(bucketNowSource(bound)); }
     if (env.ATLAS_DATA !== boundData) { boundData = env.ATLAS_DATA; const data = boundData; setPublishedFileSource(data ? async key => (await data.get(key))?.text() ?? null : null); }
     if (handler) {
       if (env.MCP_LIVE !== boundFiles) { boundFiles = env.MCP_LIVE; setLiveFilesSource(cloudLiveFiles(async key => (await boundFiles!.get(key))?.text() ?? null)); }
       // The visitor's address, so the handlers' per-visitor rate limit counts each visitor, not the Worker.
       const ip = request.headers.get('CF-Connecting-IP');
-      const res = await handler.fetch(new Request(`http://localhost/api${url.pathname.slice('/live'.length).replace(/^\//, '/live-')}${url.search}`, { headers: ip ? { 'x-real-ip': ip } : {} }));
+      const res = await handler.fetch(new Request(`http://localhost${apiPath('live-')}${url.pathname.slice(`${LIVE_READ_PATH}/`.length)}${url.search}`, { headers: ip ? { 'x-real-ip': ip } : {} }));
       return withCors(res, cors);
     }
     try {

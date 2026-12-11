@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 're
 import type * as maplibregl from 'maplibre-gl';
 import { useMapHold } from '../ModeTransition';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useFocusAgencyInView } from './map/useFocusAgencyInView';
 import { cardFramePadding, cardInFramingPlace } from './map/routeFraming';
 import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { getRegionalView } from '../../utils/regionView';
@@ -332,11 +333,13 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const tileFilterWithCard = useMemo(() => (cardIrregularKeys.length === 0 ? tileFilter
     : ['all', tileFilter ?? true, ['!', buildPartialMatchFilterExpression(cardIrregularKeys)]]), [tileFilter, cardIrregularKeys]);
 
+  // CIV-4919: Studio's remembered agency dims the rest only while that agency is in view.
+  const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs,
+    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, FEATURES.modeTransitions);
@@ -344,10 +347,12 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   // Overlay layers (history, live vehicles) — extracted to hooks
   useHistoryLayer(mapRef, mapLoaded);
   const contextLayer = useContextLayer(mapRef, mapLoaded, contextMetric);
-  useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year]);
+  useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year, onContextYearChange]);
   // Clean up deck overlay on unmount
   useEffect(() => {
     return () => {
+      // CIV-5033: read at unmount on purpose: the overlay is made after mount (useLiveVehiclesLayer), so a copy taken here would be empty.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       deckOverlayRef.current?.finalize();
     };
   }, []);

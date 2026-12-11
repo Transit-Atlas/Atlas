@@ -64,7 +64,7 @@
   "timetableChangedAt": "20261123",
   "dataLicense": {
     "url": "https://colorado-gtfs.trilliumtransit.com/",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   }
 }

@@ -196,8 +196,23 @@ export const LIVE_RECENT_REFRESH_SEC = 2 * LIVE_POLL_SEC;
  * CIV-306 (Ryan, 2026-11-28, "1"; measured that afternoon for all 9 cities): Kingston and MBTA get their own 30 s, like
  * most cities, though their vehicles report every 6–9 s.
  */
+/**
+ * CIV-4835 (Ryan, CIV-4821, 2026-12-09, "1": build the faster Muni refresh, then ask 511 for a higher limit with the true
+ * figure). Our 511 key's requests an hour (511's default; raise this once 511 confirms a higher cap). Muni records at the
+ * faster setting (every 60 s, with trip updates: about 120 requests an hour) only when the cap allows it; until then it
+ * keeps 90 s, positions only (about 40). A guard test holds Muni's rate under this cap.
+ */
+export const MUNI_511_REQUESTS_PER_HOUR_CAP = 60;
+/** Muni's faster setting (CIV-4835) and the one it uses within the default cap (CIV-2073). */
+export const MUNI_FAST = { paceSec: 60, positionsOnly: false } as const;
+export const MUNI_WITHIN_DEFAULT_CAP = { paceSec: 90, positionsOnly: true } as const;
+/** 511 requests an hour for a Muni setting: one call per feed (positions, plus trip updates) per pace. */
+export const muniRequestsPerHour = (s: { paceSec: number; positionsOnly: boolean }): number => (3600 / s.paceSec) * (s.positionsOnly ? 1 : 2);
+/** The Muni setting in use: the faster one when the key's cap allows it. */
+export const MUNI_SETTING = muniRequestsPerHour(MUNI_FAST) <= MUNI_511_REQUESTS_PER_HOUR_CAP ? MUNI_FAST : MUNI_WITHIN_DEFAULT_CAP;
+
 export const LIVE_FEED_PACE_SEC: Readonly<Record<string, number>> = {
-  ttc: 30, yrt: 30, burlington: 30, halifax: 30, edmonton: 30, kingston: 30, mbta: 30, hamilton: 60, sfmta: 90,
+  ttc: 30, yrt: 30, burlington: 30, halifax: 30, edmonton: 30, kingston: 30, mbta: 30, hamilton: 60, sfmta: MUNI_SETTING.paceSec,
 };
 /**
  * CIV-306 (Ryan, 2026-11-28, "1"): the recorder's pace for a city not yet measured. Split from LIVE_POLL_SEC, so the Live
@@ -209,7 +224,7 @@ export const LIVE_RECORDER_DEFAULT_PACE_SEC = 30;
  * cards then show no delay, destination or next stop): SF, to stay inside 511's ~60 requests an hour at 90 s. Revisit
  * when 511 raises the limit (CIV-2074).
  */
-export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = ['sfmta'];
+export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = MUNI_SETTING.positionsOnly ? ['sfmta'] : [];
 /**
  * CIV-2073 step B (Ryan, 2026-11-24): the routes the cloud recorder (atlas.live.v2) keeps for an agency, where they differ
  * from its archive feed's route filter (shared/liveArchiveFeeds.ts). TTC: the routes Live analyses (the streetcars, and the

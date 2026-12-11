@@ -4,10 +4,9 @@
   "commonName": "rabbittransit",
   "websiteUrl": "https://www.rabbittransit.org/",
   "dataLicense": {
-    "url": "https://www.rabbittransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.rabbittransit.org/about/developer-resources/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Pennsylvania",
   "center": [

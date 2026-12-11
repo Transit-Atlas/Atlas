@@ -323,6 +323,8 @@ export interface FeatureDedupeContext {
   featureShapeId: Map<GeoJsonFeature, string>;
   /** CIV-3943: each row's absorbed patterns (shape id and the headsigns the slot took it under), and the drawn shape's headsigns, filled here. */
   absorbedShapesOf: Map<GeoJsonFeature, AbsorbedPatterns>;
+  /** CIV-4215: a route direction's short-turn shapes, which the analysis left out (shape-selection.ts shortTurnShapes). */
+  shortTurnShapesOf: (routeDirKey: string) => string[];
   sparseOvernightBranchHw: Map<GeoJsonFeature, number>;
   featureGroupName: Map<GeoJsonFeature, string>;
   featureBranchTripCount: Map<GeoJsonFeature, number>;
@@ -339,7 +341,8 @@ export interface FeatureDedupeContext {
  * the maps and sets in ctx are filled in place, so every later reader in process-core sees the same objects.
  */
 /** CIV-3943: a row's absorbed patterns, each with the headsigns its slot took it under, and the drawn shape's headsigns. */
-export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[] }[]; drawnHeadsigns: string[] };
+/** `shortTurn` (CIV-4215): a short-turn shape the analysis left out; its trips give values only at stops no rated pattern serves. */
+export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[]; shortTurn?: true }[]; drawnHeadsigns: string[] };
 
 export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   const {
@@ -619,14 +622,25 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   // CIV-3943 (#2149, option 1): the other rated patterns each row's slot absorbed (a branch or an extension under the same
   // destination). Their stops off the drawn shape get stop values on the row (absorbedStopValues in process-core), so the stop
   // card lists the route there; the row's drawn line, stop list and every row figure stay its own.
+  // CIV-4215 (#1372): the direction's short-turn shapes count too. The analysis leaves them out (shorter than the line), so
+  // they never reach the slot's candidates, and a stop only they leave from had no row for the route (RTD 15 weekday's
+  // 7 trips from 13th Ave & Lisbon St). They read the row's own destination's trips only (its drawn headsigns), on its day.
   for (const [dedupeKey, feature] of dedupedFeatures) {
     const keptShape = featureShapeId.get(feature);
-    const shapes = fullLineCandidates.get(dedupeKey);
-    if (!keptShape || !shapes || shapes.size < 2) continue;
+    if (!keptShape) continue;
     const headsignsOf = (shapeId: string) => [...(slotShapeHeadsigns.get(dedupeKey)?.get(shapeId) ?? [])].sort();
+    const drawnHeadsigns = headsignsOf(keptShape);
+    const candidates = fullLineCandidates.get(dedupeKey);
+    const rated = candidates && candidates.size >= 2 ? [...candidates].filter(shapeId => shapeId !== keptShape) : [];
+    const shortTurns = drawnHeadsigns.length === 0 ? [] : ctx.shortTurnShapesOf(`${feature.properties.routeId}::${feature.properties.directionId ?? '0'}`)
+      .filter(shapeId => shapeId !== keptShape && !rated.includes(shapeId));
+    if (rated.length === 0 && shortTurns.length === 0) continue;
     absorbedShapesOf.set(feature, {
-      shapes: [...shapes].filter(shapeId => shapeId !== keptShape).sort().map(shapeId => ({ shapeId, headsigns: headsignsOf(shapeId) })),
-      drawnHeadsigns: headsignsOf(keptShape),
+      shapes: [
+        ...rated.map(shapeId => ({ shapeId, headsigns: headsignsOf(shapeId) })),
+        ...shortTurns.map(shapeId => ({ shapeId, headsigns: drawnHeadsigns, shortTurn: true as const })),
+      ].sort((a, b) => a.shapeId.localeCompare(b.shapeId)),
+      drawnHeadsigns,
     });
   }
   const features = [...dedupedFeatures.values()];

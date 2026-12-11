@@ -72,7 +72,12 @@ export const ON_DEMAND_NOT_MAPPED_NOTE = "This agency’s on-demand service runs
 
 // N32 zone-part-not-mapped
 /** "This service's north zone isn't on the map yet." */
-export const notOnMapYetNotice = (missing: string) => `This service’s ${missing.replace(/^the /, '')} isn’t on the map yet.`;
+// CIV-4918: several parts read "aren't" ("Sherwood, Conway and Hensley zones aren't on the map yet").
+export const notOnMapYetNotice = (missing: string) => {
+  const part = missing.replace(/^the /, '');
+  const plural = /\b(zones|areas)$/.test(part) || /\band\b/.test(part);
+  return `This service’s ${part} ${plural ? 'aren’t' : 'isn’t'} on the map yet.`;
+};
 
 // N70 report-form-hint
 /** The report form's line under its title (CIV-1814 item 6, Ryan): where a card's numbers can be clicked to flag them (beta,

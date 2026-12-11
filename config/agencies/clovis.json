@@ -3,10 +3,9 @@
   "officialName": "Clovis Transit",
   "websiteUrl": "https://clovistransit.com",
   "dataLicense": {
-    "url": "https://cityofclovis.com/general-services/transit/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.clovisca.gov/services/transit/index.php",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

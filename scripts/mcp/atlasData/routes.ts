@@ -12,6 +12,7 @@ import type { ShapeProperties } from '../../../src/hooks/useIntervalStats';
 import { routeRuns, runsEveryHour } from '../../../shared/routeRuns';
 import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank } from '../../../shared/routeMatch';
 import { joinList } from '../../../shared/overflowText';
+import { nameWords } from '../../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, operatorNamed, parentNamed } from './catalog';
 import { periodFigure, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
 import { allNightService, isNightRoute, nightGradeOf } from './night';
@@ -147,6 +148,16 @@ export function otherExactMatches<R extends Pick<RouteRows, 'shortName' | 'name'
 }
 
 /**
+ * #1517 (round 5 AG11): the agency's other routes numbered as this one plus letters (Guelph's 99Lite beside 99,
+ * a 7A beside 7): separate routes with their own figures that a rider asking for the number may mean.
+ */
+export function letterVariants<R extends Pick<RouteRows, 'shortName' | 'name'>>(routes: readonly R[], picked: Pick<RouteRows, 'shortName' | 'name'>): R[] {
+  const base = picked.shortName.trim().toLowerCase();
+  if (!/\d$/.test(base)) return [];
+  return routes.filter(r => r.name !== picked.name && r.shortName.toLowerCase().startsWith(base) && /^[a-z]/i.test(r.shortName.slice(base.length)));
+}
+
+/**
  * CIV-4445: whether an agency runs a route by this exact name or number (short name, name, long name or id, any case),
  * on any day. Only an exact name settles which of several agencies was meant; findRoute's looser search does not.
  */
@@ -177,6 +188,10 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   if (byId) return byId;
   const line = routes.filter(r => names(r).some(n => n === `${q} line` || n.startsWith(`${q} line`) || n === `line ${q}` || n.startsWith(`line ${q} `)));
   if (line.length) return line[0];
+  // CIV-4981 (#1536): a route named by its number and its name's words in any order ("Line 4 Sheppard" is TTC 4, "Sheppard
+  // Line"): every word typed is one of the route's words, and one of them is its number.
+  const byWords = routes.find(r => r.shortName && nameWords(q).includes(r.shortName.toLowerCase()) && holdsEveryWord(r, q));
+  if (byWords) return byWords;
   // Otherwise the map's route-search rule (shared/routeMatch.ts): best match first, then, among routes matched only by
   // name, one holding the words typed as whole words ("E Line" is METRO E Line, not METRO Blue Line, "bluE LINE").
   const words = new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`);
@@ -184,6 +199,21 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   const ranked = routes.map(r => ({ r, rank: routeTextMatchRank({ shortName: r.shortName, longName: r.longName }, q) }))
     .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX).sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? null;
+}
+
+/** CIV-4981: whether every word typed is one of a route's words (its number, name and long name), with two words at least. */
+function holdsEveryWord(r: Pick<RouteRows, 'shortName' | 'name' | 'longName'>, query: string): boolean {
+  return nameWords(query).length >= 2 && routesHoldingWords([r], query).length > 0;
+}
+
+/**
+ * CIV-4980 (#1535): the routes whose names hold every word typed as whole words ("Zum" is Brampton's 501, 502, 505, 511
+ * and 561), in the list's order, so find_route can list a family of routes past its closest few.
+ */
+export function routesHoldingWords<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
+  const q = nameWords(query);
+  if (!q.length) return [];
+  return routes.filter(r => { const have = new Set([r.shortName, r.name, r.longName ?? ''].flatMap(nameWords)); return q.every(w => have.has(w)); });
 }
 
 /** The day types on which a route has service every hour in every direction (runsEveryHour), read from each day's own rows. */
@@ -285,6 +315,14 @@ export function figurePasses(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, ev
 }
 
 /**
+ * #1512: the one meaning of "a route running in a part of the day": it has a frequency figure there, as the map
+ * counts it. routes_at_frequency's routesRunningInPeriod, route_standards' tested total and the ranking files (built through
+ * this, so rank_agencies' and compare_agencies' share base) all count by it. A route with a few trips and no figure ("some
+ * trips") is not running by this count.
+ */
+export const hasPeriodWait = (f: Pick<PeriodFigure, 'waitMinutes'>): boolean => f.waitMinutes != null;
+
+/**
  * CIV-2086: a route whose figure is within "every N" but which the map's filter rule still leaves out (some waits in
  * the period run longer, such as OC Transpo 34 on a Sunday midday). Listed so an answer doesn't read as if the route
  * runs less often.
@@ -301,7 +339,7 @@ export function leftOutByRule(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, e
  */
 export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKey, every: number) {
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
-  const running = figures.filter(f => f.waitMinutes != null);
+  const running = figures.filter(hasPeriodWait);
   const meeting = figures.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
@@ -339,9 +377,15 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   const list = await routeList(agency, day);
   const rows = [];
   const notRunning: string[] = [];
+  const someTripsOnly: string[] = [];
   for (const r of list) {
     const figs = periods.map(k => ({ k, f: r.figures[k] }));
-    if (!figs.some(({ f }) => f.waitMinutes != null || (f.shown && f.shown !== 'no service'))) { notRunning.push(r.name); continue; }
+    if (!figs.some(({ f }) => hasPeriodWait(f))) {
+      notRunning.push(r.name);
+      // A route with some trips but no figure in the span is not running by the map's count; it is named apart, not dropped.
+      if (figs.some(({ f }) => f.shown && f.shown !== 'no service')) someTripsOnly.push(r.name);
+      continue;
+    }
     const sp = await spanOf(r);
     const firstText = sp?.first ?? null, lastText = sp?.last ?? null;
     const first = (firstText != null ? serviceClockMinutes(firstText) : null) ?? (firstText != null ? r.bounds?.first ?? null : null);
@@ -361,7 +405,15 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     });
   }
   rows.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
-  return { routesOnDay: list.length, rows, notRunning, open, close };
+  return { routesOnDay: list.length, rows, notRunning, someTripsOnly, open, close };
+}
+
+/**
+ * #1511: a failing route's row trimmed to what an answer needs: the route, its name, why it fails (the figures
+ * of the periods it misses), its first and last trip and the span flags. A passing route is its name alone, in the answer.
+ */
+export function failingStandardRow(r: { route: string; name: string; why?: string[]; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
+  return { route: r.route, name: r.name, why: r.why ?? [], first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

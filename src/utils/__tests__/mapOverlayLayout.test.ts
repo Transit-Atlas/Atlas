@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as layout from '../../mapOverlayLayout';
 import * as styles from '../../styles';
@@ -10,7 +11,8 @@ const PINNED = {
     MAP_FOOTER_ROW_SLOT: "max-sm:contents absolute bottom-6 left-6 right-14 flex items-end justify-between gap-2 pointer-events-none",
     MAP_FOOTER_RIGHT_SLOT: "max-sm:contents ml-auto shrink-0 flex items-end gap-2",
     MAP_FOOTER_NOTICE_SLOT: "flex shrink-0 pointer-events-none",
-    MAP_FOOTER_PILLS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-6 max-sm:left-6 max-sm:max-w-[calc(100vw-3rem)]",
+    // CIV-5010: always clear of the map controls on phones, and one row (the credit shrinks instead of wrapping).
+    MAP_FOOTER_PILLS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-6 max-sm:left-6 max-sm:max-w-[calc(100vw-5.75rem)] max-sm:flex-nowrap",
     MAP_COUNTS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-16 max-sm:left-6",
     MAP_COUNTS_COMPARE_SLOT: "sm:fixed sm:bottom-6 sm:right-14",
     // CIV-4685: the key shares the footer chip row's left edge (CIV-1922's sidebar edge left it lined up with nothing).
@@ -59,5 +61,30 @@ describe('map overlay layout', () => {
     expect(layout.MAP_FOOTER_ROW_SLOT).toContain(layout.MAP_OVERLAY_EDGES.footerRight);
     // Phones keep their own slot: the compare slot only applies from sm.
     expect(layout.MAP_COUNTS_COMPARE_SLOT.split(' ').every(c => c.startsWith('sm:'))).toBe(true);
+  });
+});
+
+describe('phone footer pills stay clear of the map controls (CIV-5010)', () => {
+  const rem = (cls: string) => Number(cls.match(/(\d+(?:\.\d+)?)rem/)?.[1] ?? cls.match(/-(\d+(?:\.\d+)?)$/)?.[1] ?? NaN);
+  it('the row stops short of the controls column with a gap, on one row', () => {
+    const slot = layout.MAP_FOOTER_PILLS_PHONE_SLOT.split(' ');
+    const maxW = slot.find(c => c.startsWith('max-sm:max-w-['))!;
+    const reserved = Number(maxW.match(/100vw-(\d+(?:\.\d+)?)rem/)![1]);
+    const leftInset = rem(slot.find(c => c.startsWith('max-sm:left-'))!) / 4;
+    const controlsRight = rem(layout.MAP_CONTROLS_SLOT.split(' ').find(c => c.startsWith('max-sm:right-'))!) / 4;
+    // The controls are 32px round buttons on phones (MapCanvasOverlays' max-sm:w-[32px]), 2.29rem at the 14px root; keep a gap before them.
+    expect(reserved - leftInset - controlsRight).toBeGreaterThanOrEqual(2.6);
+    expect(slot).toContain('max-sm:flex-nowrap');
+  });
+  it('MapAttribution uses that one slot, never a wider one', () => {
+    const src = readFileSync(new URL('../../components/Interval/MapAttribution.tsx', import.meta.url), 'utf8');
+    expect(src).toMatch(/className=\{`\$\{MAP_FOOTER_PILLS_PHONE_SLOT\} /);
+    expect(src).not.toMatch(/100vw-3rem/);
+  });
+  it('the controls are still 2rem buttons, as the reserve assumes', () => {
+    const src = readFileSync(new URL('../../components/Interval/map/MapCanvasOverlays.tsx', import.meta.url), 'utf8');
+    const buttons = src.split('\n').filter(l => /className=\{`[^`]*rounded-full/.test(l) && /\bw-/.test(l));
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    for (const l of buttons) for (const w of l.match(/(?<=[\s`])(?:max-sm:)?!?w-\S+/g) ?? []) expect(w.replace(/^(max-sm:)?!?/, '')).toMatch(/^w-(8|\[32px\])$/);
   });
 });

@@ -13,7 +13,7 @@ Use this runbook for shared processing, metrics, transformations, and published 
 7. Investigate every unexplained output change before committing. Expand to the full catalog when the diff cannot establish a safe boundary.
 8. Record the exact agencies, countries, feed families, commands, diff summary, and result in the GitHub issue or commit message (as the six-agency rule says).
 
-Issue [#279](https://github.com/Civic-Minds/Atlas/issues/279) compared 44,886 route/stop combinations across Halifax, TTC, and Madison and three spot-check agencies were not enough: it still found 5.2% newly-null values and 23% materially changed values. The size and shape of the output diff matters more than the agency count alone.
+Issue [#279](https://github.com/Transit-Atlas/Atlas/issues/279) compared 44,886 route/stop combinations across Halifax, TTC, and Madison and three spot-check agencies were not enough: it still found 5.2% newly-null values and 23% materially changed values. The size and shape of the output diff matters more than the agency count alone.
 
 The commit hook blocks changes to core pipeline files unless the commit changes a pipeline test or includes a `Validated:` line. `Validated: n/a - <reason>` is valid for a pure refactor, but unexplained output changes are not.
 

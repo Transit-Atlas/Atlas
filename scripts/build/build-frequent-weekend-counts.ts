@@ -18,6 +18,7 @@ import { frequentRouteCount, STORY_DAYTIME_PERIODS } from '../../shared/frequent
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
+import { FREQUENT_GRADES } from '../../shared/frequentService';
 
 const BASE = DEFAULT_R2_PUBLIC_URL;
 const OUT = 'src/data/frequent-weekend-counts.json';
@@ -38,7 +39,7 @@ export const WEEKEND_CITIES: ReadonlyArray<{ city: string; agencies: readonly st
 ];
 
 const DAYS: readonly DayType[] = ['Weekday', 'Sunday'];
-const THRESHOLDS = [15, 30] as const;
+const THRESHOLDS = FREQUENT_GRADES;
 type PeriodCounts = { daytime: number } & Record<PeriodKey, number>;
 
 async function main() {

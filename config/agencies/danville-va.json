@@ -3,10 +3,10 @@
   "officialName": "Danville Transit",
   "websiteUrl": "https://www.danville-va.gov/508/Mass-Transit",
   "dataLicense": {
-    "url": "https://www.danville-va.gov/508/Mass-Transit",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-27"
+    "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
+    "attribution": "none",
+    "name": "Virginia DRPT GTFS clearinghouse terms (subject to terms and guidelines)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
   "center": [

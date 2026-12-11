@@ -60,6 +60,8 @@ jobs:
         run: npm run check:line-counts
       - name: Copied code
         run: node scripts/audit/check-duplicates.mjs
+      - name: React hook lint
+        run: npm run check:lint
 
   vercel-build:
     name: Build as Vercel does (.vercelignore applied, public and beta)

@@ -4,9 +4,11 @@
   "commonName": "LA Metro",
   "websiteUrl": "https://www.metro.net",
   "dataLicense": {
-    "url": "http://developer.metro.net/the-basics/policies/terms-and-conditions/",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://developer.metro.net/terms-conditions/",
+    "attribution": "required",
+    "name": "Metro Open Data Terms & Conditions",
+    "credit": "Transit data provided by Metro (Los Angeles County Metropolitan Transportation Authority).",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     34.05,

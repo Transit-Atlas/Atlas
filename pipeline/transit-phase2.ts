@@ -190,26 +190,8 @@ export function applyAnalysisCriteria(
         // splits a timetable over many shapes (CapMetro, TriMet) keeps its classes.
         const fewTripsADay = (routeDirDayDepartures.get(`${raw.route}::${raw.dir}::${raw.day}`) ?? 0) <= 2;
         const isLimitedService = isSplitPeakService || spanMins <= BURST_MAX_SPAN_MINUTES || (!isOvernightFallback && coverage < ALL_DAY_MIN_COVERAGE);
-        const tierDetail = tierDeterminer === determineTierWithEdgeGapAllowance
-            ? determineTierWithEdgeGapAllowanceDetail(
-                analysisGaps,
-                analysisWindow.length,
-                spanMins,
-                tiers,
-                criteria.graceMinutes,
-                criteria.maxGraceViolations,
-                criteria.gracePercent,
-                criteria.violationPercent,
-                {
-                    rawDepartureTimes: raw.departureTimes,
-                    analysisTimes: analysisWindow,
-                    day: raw.day,
-                    routeType: raw.routeType,
-                },
-                criteria.violationPercentByTier,
-            )
-            : null;
-        const determinedTier = tierDetail?.tier ?? tierDeterminer(
+        // CIV-4871: one argument list for both tier reads (it was written out twice).
+        const tierArgs = [
             analysisGaps,
             analysisWindow.length,
             spanMins,
@@ -225,7 +207,11 @@ export function applyAnalysisCriteria(
                 routeType: raw.routeType,
             },
             criteria.violationPercentByTier,
-        );
+        ] as const;
+        const tierDetail = tierDeterminer === determineTierWithEdgeGapAllowance
+            ? determineTierWithEdgeGapAllowanceDetail(...tierArgs)
+            : null;
+        const determinedTier = tierDetail?.tier ?? tierDeterminer(...tierArgs);
         const edgeGapAllowance = tierDetail?.edgeGapAllowance;
         // `span` used to combine two different ideas: a genuinely irregular burst (school
         // service, one or two trips) and a route with a stable schedule that only operates during

@@ -16,6 +16,7 @@ import { directionNightVerdict, directionNightValue } from './stretchNight.js';
 import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
 import { type StretchPeriod, stretchFilterValue, periodEdgeWithEdgeWaits, runsThroughPeriod, stretchPeriods, READ_WINDOWS, type ReadKey } from './stretchPeriods.js';
 import type { DirectionStretches, Stretch } from './tripSets.js';
+import type { DayType } from '../shared/rules/days.js';
 
 export interface DirectionRollup {
   period: Record<ReadKey, {
@@ -253,7 +254,7 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
   // The all-day value reads like phase 2's headline (computeHeadwayStats over the day's grading
   // window, 07-22 or Sunday 09-21), not the 4x dominant-gap check: one 32-minute evening gap on an
   // every-7 trunk (LA Metro 51) must not void the route's all-day value.
-  const dayType = d.key.slice(d.key.lastIndexOf('::') + 2) as 'Weekday' | 'Saturday' | 'Sunday';
+  const dayType = d.key.slice(d.key.lastIndexOf('::') + 2) as DayType;
   const grading = (DEFAULT_CRITERIA.dayTypes[dayType] ?? DEFAULT_CRITERIA.dayTypes.Weekday!).timeWindow;
   // Phase 2's overnight fallback: a main stretch with under two departures in the grading window
   // is a night route, read over all its departures. Its branches are judged overnight, where it

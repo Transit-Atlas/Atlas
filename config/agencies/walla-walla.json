@@ -4,10 +4,9 @@
   "nameQualifier": "Walla Walla",
   "websiteUrl": "http://www.valleytransit.com/",
   "dataLicense": {
-    "url": "http://www.valleytransit.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Washington",
   "center": [

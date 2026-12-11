@@ -62,7 +62,7 @@ import { SEARCH_BUSTANG_PLACEHOLDER, SEARCH_NIGHT_PLACEHOLDER, SEARCH_VEHICLES_P
 import ViewLoadingPanel, { ViewLoadingPill } from './components/ViewLoadingPanel';
 import { PAGE_NAMES } from '../shared/pageNames';
 import { BUSTANG_MAP_BOUNDS } from './utils/bustangConnections';
-import { HISTORY_PATH } from '../shared/rules/paths';
+import { HISTORY_PATH, HOME_PATH, dataPath } from '../shared/rules/paths';
 
 import type { Agency } from './appView/agencyType';
 import { APP_TO_PATH, appForPath } from './appView/appRoutes';
@@ -115,7 +115,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // In a local copy, a switched-off Live says so instead of silently redirecting. Deployments keep the redirect.
   const liveOffHere = gated && routedApp === 'live' && import.meta.env.DEV;
   useEffect(() => {
-    if (gated && !liveOffHere) navigate('/', { replace: true });
+    if (gated && !liveOffHere) navigate(HOME_PATH, { replace: true });
   }, [gated, liveOffHere, navigate]);
 
   // Stable (CIV-4184): the memoised map gets it through compareTabElsewhere.
@@ -124,6 +124,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     // The map's open route carries into History (useHistoryRouteLink); the switch drops the URL's params.
     if (app === 'history') noteHistorySwitch();
     navigate(path);
+    // CIV-5032/5033: noteHistorySwitch is stable (useCallback with no deps) but declared further down, where its hook's inputs are, so it can't be listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   const [catalogAgencies, setAgencies] = useState<Agency[]>([]);
@@ -192,7 +194,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     closeInfo();
   }, [activeApp, closeInfo]);
   // The Live route card's agency name opens that agency's page, which lives in the main map.
-  const handleLiveAgencyClick = useCallback((slug: string) => { setActiveApp('frequency'); handleAgencySelect(slug); }, [handleAgencySelect]);
+  const handleLiveAgencyClick = useCallback((slug: string) => { setActiveApp('frequency'); handleAgencySelect(slug); }, [handleAgencySelect, setActiveApp]);
   // In Live mode a route picked on the map (or deep-linked) opens Live's own card.
   const [liveRouteRequest, setLiveRouteRequest] = useState<{ slug: string; routeShortName: string; ts: number } | null>(null);
   const handleLiveRouteSelected = useCallback((slug: string, routeShortName: string) => setLiveRouteRequest({ slug, routeShortName, ts: Date.now() }), []);
@@ -232,7 +234,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // CIV-4186: the search results and the Live/History note are one open state, so they never show together.
   const { searchFocused, setSearchFocused, searchBlurTimer, modeNote, noteFor, closeModeNote } = useTopBarPanels();
   // CIV-2001: Studio reads the same search box (StudioSearch.tsx).
-  const studioSearch = useMemo(() => ({ query, focused: searchFocused, setQuery, setFocused: setSearchFocused }), [query, searchFocused]);
+  const studioSearch = useMemo(() => ({ query, focused: searchFocused, setQuery, setFocused: setSearchFocused }), [query, searchFocused, setSearchFocused]);
   // On phones the search box is too narrow to read what you type (#698), so while it is
   // focused it takes the whole top bar and the other header buttons step aside.
   const phoneSearchExpanded = isPhone && searchFocused;
@@ -476,7 +478,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   useEffect(() => {
     if (!infoOpen || feedRefreshMeta) return;
     Promise.all([
-      fetch('/data/feed-refresh.json').then(r => (r.ok ? (r.json() as Promise<FeedRefreshMeta>) : null)),
+      fetch(dataPath('feed-refresh.json')).then(r => (r.ok ? (r.json() as Promise<FeedRefreshMeta>) : null)),
       fetch(`${R2_PUBLIC_URL}/atlas/feed-refresh-meta.json`).then(r => (r.ok ? (r.json() as Promise<{ lastCompletedAt?: string; lastScopedAt?: string }>) : null)),
     ])
       .then(([schedule, run]: [FeedRefreshMeta | null, { lastCompletedAt?: string; lastScopedAt?: string } | null]) => {
@@ -489,7 +491,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         }
       })
       .catch(() => {});
-  }, [feedRefreshMeta, infoOpen]);
+  }, [feedRefreshMeta, infoOpen, setFeedRefreshMeta]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', lightMode ? 'light' : 'dark');
@@ -683,15 +685,11 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
           </>}
           </React.Suspense>
           </ErrorBoundary>
-        {/* CIV-4419 (Ryan: "why did the 'loading studio' pill show in the middle of the screen instead of where the normal
-            map pill loading shows up"): Studio's loading words show only in the map's own loading pill (CIV-3216), so this
-            mid-screen one stays out of Studio, and Studio's agency list loading shows in that same pill instead. */}
-        {inStudio && agenciesLoadState === 'loading' && <ViewLoadingPill what="map" />}
-        {!inStudio && (agenciesLoadState === 'loading' || modeCatchingUp) && (
-          <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} rounded-full bg-[var(--bg-panel)]/90 px-3 py-1.5 text-xs font-semibold text-[var(--text-dim)] pointer-events-none`} data-map-overlay="status">
-            {loadingText('map')}
-          </div>
-        )}
+        {/* CIV-4419, CIV-4705 (Ryan: "IN STUDIO THE FUCKING LOADING PILL IS STILL NOT IN THE RIGHT PLACR"): every map's
+            loading words show only in the map's own loading pill, bottom right. The mid-screen pill this replaced was kept out
+            of Studio by the routed mode, which lags the address while the next mode renders, so switching into Studio still
+            showed "Loading map…" mid-screen. */}
+        {(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}
         {agenciesLoadState === 'error' && (
           <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} flex items-center gap-3 rounded-full bg-[var(--bg-panel)]/95 px-3 py-1.5 text-xs text-[var(--text-dim)]`} data-map-overlay="status">
             <span>{loadErrorText('the list of agencies')}</span>

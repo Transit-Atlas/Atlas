@@ -59,9 +59,11 @@
   "lastRawArchiveKey": "20261219-ceab6c5f66b55e64",
   "lastFeedContentKey": "e709592db0647fb3",
   "dataLicense": {
-    "url": "https://www.arcgis.com/home/item.html?id=0bc9093b47c744fdb82af7e830ed8590",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://data-fredericton.opendata.arcgis.com/pages/open-data-license",
+    "attribution": "required",
+    "name": "Open Government Licence – City of Fredericton",
+    "credit": "Contains information licensed under the Open Government Licence – City of Fredericton.",
+    "checkedOn": "2026-12-10"
   },
   "lastTimetableKey": "0c513a745d350bdb",
   "timetableChangedAt": "20261123"

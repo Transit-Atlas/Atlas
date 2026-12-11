@@ -13,8 +13,9 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { GetObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { datesForWindow } from '../../shared/liveArchive';
+import { r2ReadClient } from '../../shared/r2ReadClient';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG } from '../../shared/rules/live';
 import type { NowSnapshot, NowVehicle } from '../../shared/liveNow';
 import { asNowSnapshot, snapshotsBetween, type LiveStore } from '../../shared/liveSource';
@@ -70,7 +71,7 @@ function folderV1(dir: string): NowSource['snapshots'] {
 export function r2NowSource(env: Record<string, string | undefined>): NowSource | null {
   const accountId = env.ATLAS_MCP_R2_READ_ACCOUNT_ID, accessKeyId = env.ATLAS_MCP_R2_READ_KEY_ID, secretAccessKey = env.ATLAS_MCP_R2_READ_SECRET;
   if (!accountId || !accessKeyId || !secretAccessKey) return null;
-  const client = new S3Client({ region: 'auto', endpoint: `https://${accountId}.r2.cloudflarestorage.com`, credentials: { accessKeyId, secretAccessKey } });
+  const client = r2ReadClient(accountId, accessKeyId, secretAccessKey);
   // CIV-2073: v2 snapshots by key (GET only, never LIST); S3 hands back the stored gzip bytes as they are.
   const store: LiveStore = async key => {
     try {

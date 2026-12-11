@@ -199,6 +199,8 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
   // The map's form opens as soon as it mounts (the right-click menu item was the button).
   React.useEffect(() => {
     if (spot) openReport('map_context_menu');
+    // CIV-5033: once, on mount; openReport is made anew each render, so listing it would reopen the form after every close.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
@@ -223,6 +225,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
     return () => observer.disconnect();
   }, [isOpen, updateReportCardPosition]);
 
+  // CIV-5033: rebuilt every render (it was already: its old list held a fresh array), so it always opens with the current reasons and form.
   React.useImperativeHandle(ref, () => ({
     openWithReason: (reason: ReportReason) => {
       const category = categories.find(item => item.reasons.includes(reason as never));
@@ -232,7 +235,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
       }
       openReport('card_value_flag');
     },
-  }), [reportReasons]);
+  }));
 
   const reset = () => {
     setIsOpen(false);

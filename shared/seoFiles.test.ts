@@ -1,9 +1,32 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AGENCY_ROUTE_SOURCES, AREA_ROUTE_SOURCES, REGION_ROUTE_SOURCES, SEO_ROUTES, SITE_URL, buildSitemapXml, knownRouteSources, sitemapRoutes } from './seo';
+import { AGENCY_ROUTE_SOURCES, AREA_ROUTE_SOURCES, LIVE_ROUTE_SOURCES, REGION_ROUTE_SOURCES, SEO_ROUTES, SITE_URL, buildSitemapXml, knownRouteSources, sitemapRoutes } from './seo';
 import { liveReportPaths } from './liveReportPaths';
+import { AGENCY_PATH_PREFIX, CORRIDORS_APP_PATH, DOCS_OLD_PATH, DOCS_PATH, FARES_APP_PATH, HOME_PATH, INTERNAL_PATH, NIGHT_APP_PATH, OLD_AGENCY_PATH_PREFIX, STUDIO_PATH, STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH, researchPagePath } from './rules/paths';
 
-const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[] };
+const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+  rewrites: { source: string; destination: string }[];
+  redirects: { source: string; destination: string; permanent?: boolean; statusCode?: number }[];
+};
+
+describe('old addresses still land, permanently (CIV-4895)', () => {
+  const permanentTo = (source: string) => {
+    const r = vercel.redirects.find(x => x.source === source);
+    return r && (r.permanent === true || r.statusCode === 301 || r.statusCode === 308) ? r.destination : undefined;
+  };
+  it('sends /agency/<slug> to /agencies/<slug>, with or without the slash', () => {
+    for (const source of [`${OLD_AGENCY_PATH_PREFIX}:slug`, `${OLD_AGENCY_PATH_PREFIX}:slug/`]) expect(permanentTo(source), source).toBe(`${AGENCY_PATH_PREFIX}:slug`);
+    expect(AGENCY_PATH_PREFIX).toBe('/agencies/');
+  });
+  it('sends every retired page to a live one on the server', () => {
+    for (const [old, now] of [[CORRIDORS_APP_PATH, HOME_PATH], [FARES_APP_PATH, HOME_PATH], [STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH], [DOCS_OLD_PATH, DOCS_PATH], [NIGHT_APP_PATH, researchPagePath('night')]] as const) {
+      for (const source of [old, `${old}/`]) expect(permanentTo(source), source).toBe(now);
+    }
+  });
+  it('points no redirect at an old agency address, so none takes two hops', () => {
+    expect(vercel.redirects.filter(r => r.destination.startsWith(OLD_AGENCY_PATH_PREFIX))).toEqual([]);
+  });
+});
 
 describe('sitemap.xml', () => {
   it('is not stale: matches what the generator writes (run `npm run build:sitemap`)', () => {
@@ -27,6 +50,8 @@ describe('robots.txt', () => {
     expect(robots).toMatch(/^Allow: \/$/m);
     expect(robots).not.toMatch(/^Disallow: \/\s*$/m);
     expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
+    // CIV-4895: internal pages stay out of search, besides their code switches.
+    for (const path of [INTERNAL_PATH, STUDIO_PATH]) expect(robots).toMatch(new RegExp(`^Disallow: ${path}$`, 'm'));
   });
 });
 
@@ -38,13 +63,13 @@ describe('vercel.json routing', () => {
     // No catch-all: an unknown path must fall through to a real 404.
     for (const s of sources) {
       const patterned = s.includes('(') || s.includes('*') || s.includes(':');
-      expect(patterned, `${s} is a pattern`).toBe(s.startsWith('/beta-data/') || AGENCY_ROUTE_SOURCES.includes(s) || AREA_ROUTE_SOURCES.includes(s) || REGION_ROUTE_SOURCES.includes(s));
+      expect(patterned, `${s} is a pattern`).toBe(s.startsWith('/beta-data/') || AGENCY_ROUTE_SOURCES.includes(s) || LIVE_ROUTE_SOURCES.includes(s) || AREA_ROUTE_SOURCES.includes(s) || REGION_ROUTE_SOURCES.includes(s));
     }
   });
 
   it('serves each agency page from its own prerendered file, so public builds (no files) return 404', () => {
     for (const source of AGENCY_ROUTE_SOURCES) {
-      expect(vercel.rewrites.find(r => r.source === source)?.destination).toBe('/agency/:slug/index.html');
+      expect(vercel.rewrites.find(r => r.source === source)?.destination).toBe('/agencies/:slug/index.html');
     }
     for (const source of AREA_ROUTE_SOURCES) {
       expect(vercel.rewrites.find(r => r.source === source)?.destination).toBe('/area/:slug/index.html');
@@ -54,8 +79,14 @@ describe('vercel.json routing', () => {
     }
   });
 
-  it('sends each published Live report page to its own prerendered file by its exact address, so other /apps/live paths stay 404', () => {
-    for (const path of liveReportPaths()) expect(vercel.rewrites.find(r => r.source === path)?.destination, path).toBe(`${path.replace(/\/$/, '')}/index.html`);
+  it('sends each published Live report page to its own prerendered file through one pattern, so other /apps/live paths stay 404', () => {
+    for (const source of LIVE_ROUTE_SOURCES) {
+      expect(vercel.rewrites.find(r => r.source === source)?.destination, source).toBe(`${source.replace(/\/$/, '')}/index.html`);
+    }
+    // Every published page matches one of the patterns (one or two parts after /apps/live/).
+    for (const path of liveReportPaths()) expect(path, path).toMatch(/^\/apps\/live\/[^/]+(\/[^/]+)?\/?$/);
+    // No hand-written Live entries remain beside the patterns.
+    expect(vercel.rewrites.filter(r => r.source.startsWith('/apps/live/') && r.source !== '/apps/live/' && !LIVE_ROUTE_SOURCES.includes(r.source))).toEqual([]);
   });
 
   it('serves the agency index from its own prerendered file', () => {
@@ -108,7 +139,7 @@ describe('#1521 SEO fixes', () => {
     const { jsonLdDateModified } = await import('./seo');
     const ld = { '@graph': [{ '@type': 'BreadcrumbList' }, { '@type': 'Dataset', dateModified: '2026-11-09' }] };
     expect(jsonLdDateModified(ld)).toBe('2026-11-09');
-    expect(buildSitemapXml([{ loc: `${SITE_URL}/agency/ttc`, lastmod: '2026-11-09' }])).toContain(`<loc>${SITE_URL}/agency/ttc</loc>\n    <lastmod>2026-11-09</lastmod>`);
-    expect(buildSitemapXml([`${SITE_URL}/agency/x`])).not.toContain('<lastmod>');
+    expect(buildSitemapXml([{ loc: `${SITE_URL}/agencies/ttc`, lastmod: '2026-11-09' }])).toContain(`<loc>${SITE_URL}/agencies/ttc</loc>\n    <lastmod>2026-11-09</lastmod>`);
+    expect(buildSitemapXml([`${SITE_URL}/agencies/x`])).not.toContain('<lastmod>');
   });
 });

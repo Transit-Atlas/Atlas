@@ -3,10 +3,10 @@
   "officialName": "Madera County Connection",
   "websiteUrl": "https://mcctransit.com/",
   "dataLicense": {
-    "url": "https://mcctransit.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://mcctransit.com/about/open-gtfs-data/",
+    "attribution": "none",
+    "name": "Terms and Guidelines for Use of GTFS Data",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

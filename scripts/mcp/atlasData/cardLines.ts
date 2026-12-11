@@ -5,6 +5,8 @@ import { labelDirectionGroups } from '../../../shared/directionLabel';
 import { nowDirections, type NowRouteRow } from '../../../shared/liveNow';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../../shared/routeCardMapStop';
+import { keepRowsThatWouldGo } from '../../../shared/routeCardKeptRows';
+import { dirIdNum } from '../../../shared/routeCardTrunk';
 import { directionStretch } from '../../../shared/measuringStop';
 import { PERIOD_KEYS } from '../../../shared/config';
 import { serviceClock, serviceSpan } from './figures';
@@ -62,12 +64,24 @@ function labelled(groups: RouteCardDirectionGroup[], context?: CardDirectionCont
 /** The card's one model for a part of the day, or null where the card shows no service in it (CIV-4789 reads the same model for branch figures). */
 export function cardModelFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): RouteCardModel | null {
   // CIV-4917: the card reads each row at the map's stop (CIV-3676, shared/routeCardRoute.ts); route_frequency's lines read the same.
-  const feats = r.rows.filter(p => p && p.routeId != null && !p.isCorridor).map(p => readCardAtMapStop(p as ShapeProperties));
+  const raw = r.rows.filter(p => p && p.routeId != null && !p.isCorridor) as ShapeProperties[];
+  const feats = raw.map(p => readCardAtMapStop(p));
   if (!feats.length) return null;
   const first = feats[0];
   const card = { routeShortName: first.routeShortName ?? null, routeLongName: first.routeLongName ?? null, directions: routeCardDirectionOrder(feats as ShapeProperties[], period) };
-  const model = buildRouteCardModel({ ...card, directionGroups: labelled(buildDirectionGroups(card, period), context), period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
-  return model.doesNotRun || model.hasPeriodService === false ? null : model;
+  const groups = labelled(buildDirectionGroups(card, period), context);
+  const input = { ...card, directionGroups: groups, period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
+  // CIV-4964 (#1526): the card keeps a destination row the map-stop reading would drop, read at the row's last stop
+  // (CIV-3676, keepRowsThatWouldGo), as useRouteCardModel does, so a branch row the card shows ("Irregular") is never missing here.
+  const lastStop = routeCardDirectionOrder(raw, period);
+  const todayGroups = buildDirectionGroups({ ...card, directions: lastStop }, period).map(g => {
+    const named = groups.find(d => dirIdNum(d.dirId) === dirIdNum(g.dirId));
+    return named?.boundLabel ? { ...g, boundLabel: named.boundLabel } : g;
+  });
+  const model = keepRowsThatWouldGo(buildRouteCardModel(input), buildRouteCardModel({ ...input, directions: lastStop, directionGroups: todayGroups }), period);
+  // CIV-4964: a route that runs only part of the period still shows its rows on the card, under "This route runs only from
+  // 11 PM–2 AM" (Metro Transit 10, Sunday Late: "to Downtown Minneapolis / via Central · Irregular"), so they're read here too.
+  return model.doesNotRun || (model.hasPeriodService === false && !model.hasPartialPeriodService) ? null : model;
 }
 
 /** One direction's first and last trips of the day, the way the route's whole-line span reads them, with where the last trip leaves and where it is last seen along the line. */

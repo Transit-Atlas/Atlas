@@ -15,7 +15,9 @@ const features = FIXTURES.flatMap(f => (JSON.parse(readFileSync(join(import.meta
   .map(x => ({ ...x, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } })));
 const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] };
 
-type Row = { route: string; result: 'pass' | 'fail'; why?: string[]; first: string | null; last: string | null; periods: Array<{ period: string; waitMinutes: number | null; meets: boolean }>; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean };
+// #1511: a failing route is a row (a page of them), a passing route its name; `limit: 200` pages every failing row.
+type Row = { route: string; name: string; why: string[]; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean };
+const ALL = { limit: 200 };
 let handlers: Record<string, (a: Record<string, unknown>) => Promise<any>>;
 
 beforeAll(async () => {
@@ -26,12 +28,13 @@ beforeAll(async () => {
 
 describe('route_standards (CIV-4787)', () => {
   it('pass plus fail is the routes running, and the routes not running are counted apart', async () => {
-    const r = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday'] });
+    const r = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday'], ...ALL });
     expect(r.pass + r.fail).toBe(r.tested);
     expect(r.tested + r.notRunningInSpan).toBe(r.routesOnDay);
-    expect(r.routes).toHaveLength(r.tested);
-    expect(r.failing).toEqual((r.routes as Row[]).filter(x => x.result === 'fail').map(x => x.route));
-    for (const x of r.routes as Row[]) expect(x.result === 'fail' ? (x.why?.length ?? 0) > 0 : x.why === undefined).toBe(true);
+    expect(r.passing).toHaveLength(r.pass);
+    expect(r.failingRoutes).toHaveLength(r.fail);
+    expect(r.failing).toEqual((r.failingRoutes as Row[]).map(x => x.route));
+    for (const x of r.failingRoutes as Row[]) expect(x.why.length).toBeGreaterThan(0);
   });
 
   it('agrees with routes_at_frequency: the routes it passes are the routes that tool lists as meeting', async () => {
@@ -39,7 +42,7 @@ describe('route_standards (CIV-4787)', () => {
       for (const period of ['AM peak', 'Midday', 'Evening']) {
         const std = await handlers.route_standards({ agency: 'FX', every, periods: [period] });
         const freq = await handlers.routes_at_frequency({ agency: 'FX', period, every });
-        const passes = (std.routes as Row[]).filter(x => x.result === 'pass').map(x => x.route).sort();
+        const passes = [...(std.passing as string[])].sort();
         expect(passes).toEqual((freq.meeting as Array<{ route: string }>).map(m => m.route).sort());
         expect(std.tested).toBe(freq.routesRunningInPeriod);
       }
@@ -50,29 +53,28 @@ describe('route_standards (CIV-4787)', () => {
     const both = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday', 'Evening'] });
     const mid = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday'] });
     const eve = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Evening'] });
-    const ok = (res: { routes: Row[] }) => new Set(res.routes.filter(x => x.result === 'pass').map(x => x.route));
+    const ok = (res: { passing: string[] }) => new Set(res.passing);
     for (const x of ok(both)) { expect(ok(mid).has(x)).toBe(true); expect(ok(eve).has(x)).toBe(true); }
-    for (const x of (both.routes as Row[])) expect(x.periods.map(p => p.period)).toEqual(['Midday', 'Evening']);
   });
 
   it('a clock span stands for the periods wholly inside it, names the edge period, and names a route ending before it closes without failing it for that', async () => {
-    const r = await handlers.route_standards({ agency: 'FX', every: 30, from_time: '6 AM', to_time: 'midnight' });
+    const r = await handlers.route_standards({ agency: 'FX', every: 30, from_time: '6 AM', to_time: 'midnight', ...ALL });
     expect(r.periodsTested).toHaveLength(4);
     expect(r.periodsTested.join(' ')).toContain('AM peak');
     expect(r.edgePeriodsNotTested).toHaveLength(1);
     expect(r.edgePeriodsNotTested[0]).toContain('Late');
     expect(r.edgeNote).toContain('Late');
     expect(r.pass + r.fail).toBe(r.tested);
-    const early = (r.routes as Row[]).filter(x => x.endsBeforeSpanCloses);
-    expect(r.endsBeforeSpanCloses).toEqual(early.map(x => x.route));
-    // Named for information only: the verdict is the tested periods' figures, as routes_at_frequency reads them.
-    for (const x of r.routes as Row[]) expect(x.result === 'fail').toBe(x.periods.some(p => !p.meets));
+    const early = (r.failingRoutes as Row[]).filter(x => x.endsBeforeSpanCloses);
+    for (const x of early) expect(r.endsBeforeSpanCloses).toContain(x.route);
+    // Named for information only: a route is failing only for a tested period's figure, as routes_at_frequency reads them.
+    for (const x of r.failingRoutes as Row[]) expect(x.why.every(w => !/first|last|starts|ends/i.test(w))).toBe(true);
   });
 
   it('only the period figures decide, as routes_at_frequency does', async () => {
-    const r = await handlers.route_standards({ agency: 'FX', every: 60, periods: ['Midday'] });
+    const r = await handlers.route_standards({ agency: 'FX', every: 60, periods: ['Midday'], ...ALL });
     expect(r.span).toBe('9 AM to 3 PM');
-    for (const x of r.routes as Row[]) if (x.startsAfterSpanOpens || x.endsBeforeSpanCloses) expect(x.result === 'fail').toBe(x.periods.some(p => !p.meets));
+    for (const x of r.failingRoutes as Row[]) expect(x.why.length).toBeGreaterThan(0);
     expect(r.edgeNote).toContain('first and last waits');
   });
 

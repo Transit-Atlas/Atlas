@@ -4,10 +4,9 @@
   "nameQualifier": "Connecticut",
   "websiteUrl": "https://southeastareatransitdistrict.com",
   "dataLicense": {
-    "url": "https://southeastareatransitdistrict.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://southeastareatransitdistrict.com/about-us/general-transit-feed-specification-gtfs",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Connecticut",
   "center": [

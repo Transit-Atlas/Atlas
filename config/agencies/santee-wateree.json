@@ -4,10 +4,9 @@
   "commonName": "SWRTA",
   "websiteUrl": "https://www.swrta.com/",
   "dataLicense": {
-    "url": "https://www.swrta.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "South Carolina",
   "center": [

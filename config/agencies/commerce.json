@@ -3,10 +3,9 @@
   "officialName": "City of Commerce Transit",
   "websiteUrl": "https://www.commerceca.gov/435/Bus-Rider-Guides",
   "dataLicense": {
-    "url": "https://www.ci.commerce.ca.us/city-hall/transportation",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.commerceca.gov/435/Bus-Rider-Guides",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

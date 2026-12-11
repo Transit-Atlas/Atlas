@@ -80,11 +80,11 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
 
   useEffect(() => {
     if (!active) { appliedInitialSlugRef.current = false; return; }
-  }, [active]);
+  }, [active, appliedInitialSlugRef]);
 
   useEffect(() => {
     if (!active) setRegionFilter(new Set());
-  }, [active]);
+  }, [active, setRegionFilter]);
 
   useEffect(() => {
     const openOn = openOnSlugRef.current;
@@ -94,7 +94,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
       setSelectedSlug(entry);
       appliedInitialSlugRef.current = true;
     }
-  }, [active, historyAgencies, selectedSlug, entryOf]);
+  }, [active, historyAgencies, selectedSlug, entryOf, appliedInitialSlugRef, openOnSlugRef, setSelectedSlug]);
 
   const { openAgency, openAgencyHistory, openAgencyShapes, openAgencyFailed } = useOpenAgency({ selectedSlug, historyData, membersOf, catalogBySlug });
 
@@ -120,7 +120,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
       setSelectedRouteShortName(routeShortName || null);
     }
     onPendingRouteHandled?.();
-  }, [pendingRouteClick, historyData, onPendingRouteHandled, entryOf]);
+  }, [pendingRouteClick, historyData, onPendingRouteHandled, entryOf, setSelectedSlug, setSelectedRouteShortName]);
   useHistoryTopBarSync({ active, query, setQuery, selectedSlug, setSelectedSlug, setSelectedRouteShortName, routeQuery, setRouteQuery, historyData, historyEntries, onOpenAgencyChange, onOpenAgencyWeekendChange });
   // Dismissed from the map (empty-map click, Escape), the panel closes and stays closed until the
   // user searches, picks something or reopens History, as the regular map's card does (#1031).

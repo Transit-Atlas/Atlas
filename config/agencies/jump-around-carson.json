@@ -4,10 +4,11 @@
   "commonName": "JAC",
   "websiteUrl": "https://www.carsoncity.gov/government/departments-g-z/public-works/transportation/jac-jump-around-carson",
   "dataLicense": {
-    "url": "https://www.carson.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.carsoncity.gov/our-city/city-media-news/copyright-and-privacy-policy",
+    "attribution": "required",
+    "name": "Carson City Copyright and Privacy Policy",
+    "credit": "Source: Carson City.",
+    "checkedOn": "2026-12-10"
   },
   "region": "Nevada",
   "center": [

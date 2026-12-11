@@ -4,10 +4,10 @@
   "commonName": "YARTS",
   "websiteUrl": "http://www.yarts.com/",
   "dataLicense": {
-    "url": "http://www.yarts.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://yarts.com/yarts-gtfs-data",
+    "attribution": "none",
+    "name": "YARTS GTFS data terms",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

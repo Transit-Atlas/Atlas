@@ -61,7 +61,8 @@
   "timetableChangedAt": "20261123",
   "dataLicense": {
     "url": "https://mendocinotransit.org/developer/",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "attribution": "none",
+    "name": "Mendocino Transit Authority developer page terms",
+    "checkedOn": "2026-12-10"
   }
 }

@@ -1,8 +1,7 @@
 /** Shapes shared by the refresh modules (CIV-4131, split out of refresh.ts). */
 import type { RecordedSameWeek } from '../releaseDiffChecks.js';
 import '../loadEnv.js';
-import { type GtfsPreprocessSetting } from '../process-core.js';
-import type { AgencyIdPick } from '../filterGtfs.js';
+import type { AgencyProcessingOptions } from '../agencyFeeds.js';
 import { type HiddenRouteRecord } from '../hiddenRoutes.js';
 import { type FeedQuality } from '../../shared/feedQuality.js';
 import { type SupplementalFeedMeta } from '../../shared/feedAvailability.js';
@@ -20,7 +19,7 @@ export interface RefreshAgencyResult {
   hiddenRoutes?: HiddenRouteRecord[];
 }
 
-export interface AgencyEntry {
+export interface AgencyEntry extends AgencyProcessingOptions {
   slug: string;
   name: string;
   region?: string | null;
@@ -35,7 +34,6 @@ export interface AgencyEntry {
   feedApiKeyEnvVar?: string;
   feedApiKeyParam?: string;
   mdbFeedUrl?: string | null;
-  supplementalFeedUrls?: string[];
   /** CIV-1485: the History sidecar keeps route_desc for routes with no long name (historyRefreshSidecar). */
   historyNameFromDesc?: boolean;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
@@ -72,29 +70,11 @@ export interface AgencyEntry {
   expiredFeedCheckCount?: number;
   expiredFeedCheckSince?: string | null;
   expiredFeedCheckExpiry?: string | null;
-  agencyId?: AgencyIdPick;
-  routeTypes?: number[];
   agencyName?: string;
-  preprocess?: GtfsPreprocessSetting;
-  excludeRouteShortNames?: string[];
-  excludeTripHeadsigns?: string[];
-  skipLetterSuffixMerge?: boolean;
-  mergeEquivalentShapeVariants?: boolean;
-  mergeEquivalentShapeVariantsAllModes?: boolean;
-  mergeEquivalentShapeVariantsRouteTypes?: string[];
-  keepLongShapeJumps?: boolean;
-  skipClusteredJumpRepair?: boolean;
-  poolSingleTripShapes?: boolean;
-  mergeIdenticalShapeIds?: boolean;
   /** CIV-4235: Live counts a trip as run only when its vehicle passed a timed stop (scripts/live/live-agency-config.ts). */
   liveDeliveredNeedsTimedStop?: boolean;
-  referenceDateFromRunDate?: boolean;
-  skipBlockTripHeadways?: boolean;
-  nextServiceDatesFeedUrls?: string[];
-  nextServiceDatesSkipWeekendEvents?: boolean;
   staged?: boolean;
   shows?: ShowsSetting;
-  fare?: number;
   issueUrl?: string;
   issueUrls?: string[];
   overrideNote?: string;

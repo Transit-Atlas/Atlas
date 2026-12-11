@@ -30,7 +30,6 @@ const FS_ALLOWED: Record<string, string> = {
   'local-api/liveFiles.ts': 'LIVE_SEGMENTS_DIR, an opt-in test folder',
   'local-api/studioFiles.ts': 'STUDIO_DIR, an opt-in test folder',
   'local-api/mcp-coverage.ts': 'the read-only keys from the main checkout\'s .env.local',
-  'local-api/liveFeedKeys.ts': 'the Live feed keys from the main checkout\'s .env.local',
   'local-api/analytics.ts': 'the read-only Analytics credentials file',
   'local-api/mcp-testers.ts': 'the MCP admin credentials file',
   'local-api/agencyName.ts': 'the committed agency registry (config/agencies)',

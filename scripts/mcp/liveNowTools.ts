@@ -142,7 +142,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
-    const at = new Map<string, { towards: string; scheduledGapMin: number | null }>();
+    const at = new Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>();
     for (const name of routeNamesHere) {
       const s = data.findRoute(list, name);
       if (!s) continue;
@@ -151,12 +151,24 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
       const dirNames = await liveNames(a, s, stopsById);
       for (const d of nowDirections(rows, placed, period, dirNames)) {
-        for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, scheduledGapMin: st.scheduledGapMin });
+        for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
       }
       // CIV-4547: a side only the route's lone trips serve still names their direction, as the stop card lists them (CIV-4659).
       for (const side of sides) {
-        const towards = at.has(`${name}|${side.id}`) ? null : loneTripTowards(rows, side.id, dirNames);
-        if (towards) at.set(`${name}|${side.id}`, { towards, scheduledGapMin: null });
+        const lone = at.has(`${name}|${side.id}`) ? null : loneTripTowards(rows, side.id, dirNames);
+        if (lone) at.set(`${name}|${side.id}`, { towards: lone.towards, directionId: lone.directionId, scheduledGapMin: null });
+      }
+    }
+    // CIV-4975 (#2345): each side's scheduled gap is the stop card's figure there (stopCardGaps), never the rows' raw stop values.
+    if (period) {
+      for (const side of sides) {
+        const ids = new Set(side.routeIds.filter(id => { const n = names.get(id)?.name; return !!n && routeNamesHere.includes(n); }));
+        if (!ids.size) continue;
+        const gaps = await data.stopCardGaps(a, day, period, side.id, ids, names);
+        for (const name of routeNamesHere) {
+          const info = at.get(`${name}|${side.id}`);
+          if (info) info.scheduledGapMin = gaps.get(name)?.get(info.directionId) ?? null;
+        }
       }
     }
     const read = await Promise.all(sides.map(async s => ({ s, live: await readLiveStop(a.slug, s.id) })));

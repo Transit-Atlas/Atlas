@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { approximateLocationHint, LOCATION_DENIED, LOCATION_TIMED_OUT, LOCATION_UNAVAILABLE } from '../../../../shared/noticeCopy';
 import { moveMapView } from './mapView';
+import { apiPath } from '../../../../shared/rules/paths';
 
 /** Fly the map to the user's location, falling back to an approximate (city-level) fix when the device can't place them. */
 export function locateUser(
@@ -25,7 +26,7 @@ export function locateUser(
         showMapHint(LOCATION_DENIED, 'error');
         return;
       }
-      fetch('/api/geo')
+      fetch(apiPath('geo'))
         .then(r => (r.ok ? (r.json() as Promise<{ latitude: number; longitude: number; city?: string | null }>) : null))
         .then((geo: { latitude: number; longitude: number; city?: string | null } | null) => {
           if (!geo) throw new Error('no approximate location');

@@ -138,6 +138,8 @@ export function resolveOnDemandZone(service: OnDemandServiceDetails, areaName: s
       availability: service.availability,
       pickup: service.pickup,
       tripRules: service.tripRules,
+      // #2344 (CIV-4973): the last day travels with the zone, so every reader can say it.
+      validUntil: service.validUntil,
     };
   }
   const sameService = !zone.serviceName || zone.serviceName === service.serviceName;
@@ -151,6 +153,7 @@ export function resolveOnDemandZone(service: OnDemandServiceDetails, areaName: s
     availability: zone.availability ?? service.availability,
     pickup: zone.pickup ?? service.pickup,
     tripRules: zone.tripRules ?? service.tripRules,
+    validUntil: zone.validUntil ?? service.validUntil,
   };
 }
 

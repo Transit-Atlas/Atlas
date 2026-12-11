@@ -5,9 +5,10 @@
   "shortName": "RTD",
   "websiteUrl": "https://www.rtd-denver.com",
   "dataLicense": {
-    "url": "https://www.rtd-denver.com/business-center/open-spatial-data/gtfs-license-agreement",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://rtd-denver.com/open-records/open-spatial-information/gtfs-realtime-license-agreement",
+    "attribution": "none",
+    "name": "RTD License Agreement",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     39.74,

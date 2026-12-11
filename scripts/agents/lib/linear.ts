@@ -53,7 +53,8 @@ export function rateLimitWaitMs(attempt: number, retryAfter: string | null, rand
 export class LinearClient {
   constructor(
     private readonly apiKey: string,
-    private readonly fetchImpl: typeof fetch = fetch,
+    // CIV-4359: a wrapper, not the bare global; Cloudflare Workers throw "Illegal invocation" when fetch is called as a method.
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {
     if (!apiKey) throw new Error('Linear API key missing');

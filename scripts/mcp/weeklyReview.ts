@@ -17,6 +17,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MCP_PILOT_ORIGIN, type McpTester } from '../../shared/mcpTesters';
 import { MCP_LINK_KIND_KEPT } from '../../shared/mcpLinks';
+import { mcpAdminPath } from '../../shared/rules/paths';
 
 export interface LoggedCall { id: number; at: string; tool: string; args: string; question: string | null; question_id?: string | null; ok: number; result: string; ms: number }
 export interface ReviewQuestion { tester: string; question: string; firstAt: string; calls: LoggedCall[] }
@@ -71,11 +72,11 @@ async function main() {
   const outPath = arg('--out') ?? '/tmp/atlas-mcp-weekly-review.md';
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const token = adminToken();
-  const { testers } = await admin<{ testers: McpTester[] }>('/admin/testers', token);
+  const { testers } = await admin<{ testers: McpTester[] }>(mcpAdminPath('testers'), token);
   const questions: ReviewQuestion[] = [];
   for (const t of testers) {
     if (t.kind === MCP_LINK_KIND_KEPT && !process.argv.includes('--include-internal')) continue;
-    const { calls } = await admin<{ calls: LoggedCall[] }>(`/admin/testers/${encodeURIComponent(t.name)}/log?limit=${LOG_LIMIT}`, token);
+    const { calls } = await admin<{ calls: LoggedCall[] }>(`${mcpAdminPath('testers')}/${encodeURIComponent(t.name)}/log?limit=${LOG_LIMIT}`, token);
     const recent = calls.filter(c => c.at >= since);
     if (calls.length === LOG_LIMIT && recent.length === LOG_LIMIT) console.error(`${t.name}: ${LOG_LIMIT} calls in the period, the most one request returns; older ones are missing.`);
     questions.push(...groupQuestions(t.name, recent));

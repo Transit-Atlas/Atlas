@@ -4,10 +4,9 @@
   "commonName": "MeVa Transit",
   "websiteUrl": "https://www.mvrta.com/",
   "dataLicense": {
-    "url": "https://www.mvrta.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://mevatransit.com/about-meva/open-government/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

@@ -37,17 +37,19 @@ describe('the supported AI apps list (CIV-4287)', () => {
   // CIV-4922 (Ryan: "could be better and more consistently worded"): every app's steps have one shape: add the
   // connection (with its link or command), let its tools run without asking, check it's on, ask a question.
   it('gives every tested app its steps, all in the same four-step shape', () => {
+    // Ryan, 2026-12-10 ("they shouldnt be here unless i have tested them"): only apps marked tested show; every app,
+    // shown or hidden, keeps the same shape.
     const tested = mcpSetupApps(supportedAiApps(MCP_TEST_TALLY.apps));
-    expect(tested.map(app => app.tallyApp)).toEqual(MCP_SETUP.apps.filter(a => MCP_TEST_TALLY.apps.some(r => r.app === a.tallyApp)).map(a => a.tallyApp));
-    expect(tested.length).toBeGreaterThan(0);
-    for (const app of tested) {
+    expect(tested.map(app => app.tallyApp)).toEqual(MCP_SETUP.apps.filter(a => 'tested' in a && a.tested && MCP_TEST_TALLY.apps.some(r => r.app === a.tallyApp)).map(a => a.tallyApp));
+    expect(tested.map(app => app.id)).toEqual(['claude']);
+    for (const app of MCP_SETUP.apps) {
       expect([app.id, app.steps.map(step => step.text.split(':')[0])]).toEqual([app.id, ['Add the connection', 'Let its tools run without asking each time', 'Check it’s on', 'Ask it about a route, such as how often it runs at midday.']]);
       expect([app.id, 'code' in app.steps[0]]).toEqual([app.id, true]);
     }
   });
 
   it('the setup page shows exactly the supported apps, named from the list', () => {
-    expect(mcpSetupApps().map(app => app.name)).toEqual(supportedAiApps().filter(a => MCP_SETUP.apps.some(s => s.tallyApp === a.tally)).map(a => a.app));
+    expect(mcpSetupApps().map(app => app.name)).toEqual(supportedAiApps().filter(a => MCP_SETUP.apps.some(s => s.tallyApp === a.tally && 'tested' in s && s.tested)).map(a => a.app));
   });
 
   it('the AI page card and the MCP page name every supported AI and no other', () => {

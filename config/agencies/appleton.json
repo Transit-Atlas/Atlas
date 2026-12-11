@@ -58,7 +58,7 @@
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder.",
-      "issue": "https://github.com/Civic-Minds/Atlas/actions/runs/48177104383",
+      "issue": "https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383",
       "date": "2026-12-09"
     }
   },

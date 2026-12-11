@@ -114,6 +114,11 @@ export interface AtlasStore {
   rankWaits?(day: DayType): Promise<Record<string, Array<Array<RankWait>>> | null>;
   /** An agency's route names by day, in the order of its waits. */
   rankLabels?(slug: string): Promise<Partial<Record<DayType, RouteLabel[]>> | null>;
+  /**
+   * CIV-4940: every agency's route names on a day, by slug, in one file, so a ranking reads one file for them rather than
+   * one per agency (null on a release built before it, which falls back to rankLabels).
+   */
+  rankLabelsDay?(day: DayType): Promise<Record<string, RouteLabel[]> | null>;
   /** Each agency's weekday route names as one text, a line per route, for finding a service brand in route names. */
   routeNameText?(): Promise<Record<string, string> | null>;
   /**

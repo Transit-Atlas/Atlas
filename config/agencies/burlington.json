@@ -4,8 +4,9 @@
   "websiteUrl": "https://www.burlington.ca/en/transit/transit.aspx",
   "dataLicense": {
     "url": "https://opendata.burlington.ca/opendata-terms-of-use/City%20of%20Burlington%20-%20Open%20Data%20Terms%20of%20Use.pdf",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "optional",
+    "name": "City of Burlington Open Data Terms of Use",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [

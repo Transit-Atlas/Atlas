@@ -3,10 +3,9 @@
   "officialName": "Placer County Transit",
   "websiteUrl": "https://www.placer.ca.gov/",
   "dataLicense": {
-    "url": "https://www.placer.ca.gov/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://reports.dds.dot.ca.gov/gtfs_schedule/2026/06/251/index.html",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

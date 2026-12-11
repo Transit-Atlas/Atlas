@@ -132,7 +132,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   const liveShortNames = useMemo(() => new Set(liveRoutes.map(r => r.displayRouteShortName)), [liveRoutes]);
   const { primary: agencyNamePrimary, secondary: agencyNameSecondary } = useMemo(
     () => agencyCardTitle(agency),
-    [agency.name, agency.cities, agency.displayArea],
+    [agency],
   );
   // An on-demand-only agency's cards are named by its service ("GP Transit On-Demand"), with no place beside it,
   // so it fits on one line beside the report flag; the zone card has no place either (CIV-929).

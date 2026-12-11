@@ -67,7 +67,7 @@ export function useSelectionFraming(
         essential: true,
       } });
     }
-  }, [selectedAgencySlug, agencies, mapLoaded]);
+  }, [selectedAgencySlug, agencies, mapLoaded, mapRef]);
 
   // A shared `?ondemand=<slug>` link without lat/lon opens on that service's zones and stops,
   // not wherever the viewer's saved view last was.
@@ -88,14 +88,14 @@ export function useSelectionFraming(
     const lons = points.map(point => point[0]);
     const lats = points.map(point => point[1]);
     moveMapView(map, 'user-pick', { fit: [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], options: { padding: 64, maxZoom: 13, duration: 0 } });
-  }, [initialOnDemandSlug, initialMapCenter, agencies, mapLoaded]);
+  }, [initialOnDemandSlug, initialMapCenter, agencies, mapLoaded, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !areaFocus) return;
     const [s, w, n, e] = areaFocus.bbox;
     moveMapView(map, 'user-pick', { fit: [[w, s], [e, n]], options: { padding: 48, maxZoom: 12, duration: 900 } });
-  }, [areaFocus, mapLoaded]);
+  }, [areaFocus, mapLoaded, mapRef]);
 
   // Handle Reset View: only a press of the reset control refits (CIV-213), never the initial load.
   const appliedResetViewKey = useRef<number | undefined>(undefined);
@@ -109,7 +109,7 @@ export function useSelectionFraming(
     } else {
       moveMapView(map, 'user-reset', { fly: { center: [regionalView.center[1], regionalView.center[0]], zoom: regionalView.zoom } });
     }
-  }, [resetViewKey, mapLoaded, agencies, regionalView]);
+  }, [resetViewKey, mapLoaded, agencies, regionalView, mapRef]);
 
   // Handle route zooming
   useEffect(() => {
@@ -184,7 +184,7 @@ export function useSelectionFraming(
         : { center: target.center, zoom, padding, duration: 900, essential: true } });
       fittedRouteRef.current = fitKey;
     }
-  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait]);
+  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef]);
 
   // Fly to selected stop when chosen. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
   const flownStopRef = useRef<string | null>(null);
@@ -210,5 +210,5 @@ export function useSelectionFraming(
         } });
       }
     }
-  }, [selectedStop, mapLoaded, layers]);
+  }, [selectedStop, mapLoaded, layers, mapRef]);
 }

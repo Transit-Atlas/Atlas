@@ -3,10 +3,10 @@
   "officialName": "Virginia Regional Transit",
   "websiteUrl": "https://vatransit.org/",
   "dataLicense": {
-    "url": "https://vatransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
+    "attribution": "none",
+    "name": "DRPT GTFS Feed Clearinghouse terms",
+    "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
   "center": [

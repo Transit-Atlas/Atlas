@@ -1,0 +1,302 @@
+{
+"checkedAt": "2026-12-09",
+"firstChecked": "2026-09-26",
+"agencies": 80,
+"numeric": 41,
+"gapTest": 2,
+"checked": 64,
+"byCountry": {
+"Canada": 20,
+"United States": 40,
+"France": 20
+},
+"rows": [
+{
+"name": "Barrie Transit",
+"country": "Canada",
+"window": "between 3 minutes early ... and 5 minutes late (asset plan table, \"on-time performance schedule adherence\"; wording split across table columns)",
+"url": "https://www.barrie.ca/Corporate-Asset-Management-Plan.pdf",
+"changed": false
+},
+{
+"name": "BC Transit (Comox Valley)",
+"country": "Canada",
+"window": "BC Transit defines an on-time departure as a trip that leaves from its time point one minute early to three minutes late",
+"url": "https://www.bctransit.com/wp-content/uploads/142/723/2022-01-24-KAM-SDSPG-final0.pdf",
+"changed": false
+},
+{
+"name": "BC Transit (Kelowna)",
+"country": "Canada",
+"window": "BC Transit defines an on-time departure as a trip that leaves from its time point one minute early to three minutes late",
+"url": "https://www.bctransit.com/wp-content/uploads/142/723/2022-01-24-KAM-SDSPG-final0.pdf",
+"changed": false
+},
+{
+"name": "GO Transit",
+"country": "Canada",
+"window": "GO train on time performance is defined as arrival within five minutes of scheduled arrival time at terminating destination for journeys under 90 minutes, and within 10 minutes for journeys over 90 minutes.",
+"url": "https://www.gotransit.com/en/travelling-on-go/good-to-go",
+"changed": false
+},
+{
+"name": "Grand River Transit (Waterloo Region)",
+"country": "Canada",
+"window": "Old (2015 business plan, now 404): no early departures, 0-3 minutes late. New: \"Within three minutes is how GRT has typically measured on-time performance. Five minutes is the standard used by many of our peer transit agencies, and makes it easier to compare our numbers to others in the industry.\" and \"is based on the number of trips that arrive at the final stop within three or five minutes\"",
+"url": "https://www.grt.ca/about-grt/ridership-and-performance/",
+"changed": true
+},
+{
+"name": "Greater Sudbury Transit",
+"country": "Canada",
+"window": "the transit service is not meeting the existing service standard target of 90% where buses should be “on-time” and no more than three minutes late of the published public timetable",
+"url": "https://pub-greatersudbury.escribemeetings.com/filestream.ashx?documentid=6786",
+"changed": false
+},
+{
+"name": "Guelph Transit",
+"country": "Canada",
+"window": "On-Time = 2 minutes early to 5 minutes late",
+"url": "https://guelph.ca/wp-content/uploads/TAC_Minutes_051619.pdf",
+"changed": false
+},
+{
+"name": "Metrobus (St. John's)",
+"country": "Canada",
+"window": "Depart from timed/scheduled stops 0 minutes early to 3 minutes late, FTN, Local and Special Routes 85% of the time",
+"url": "https://www.metrobus.com/pdf/StJohnsTransitReview2019.pdf",
+"changed": false
+},
+{
+"name": "MiWay (Mississauga)",
+"country": "Canada",
+"window": "MiWay’s OTP range to consider a bus on time is between 1 minute early and 5 minutes late",
+"url": "https://www.mississauga.ca/wp-content/uploads/2024/06/27113648/2024-corporate-asset-management-plan.pdf",
+"changed": false
+},
+{
+"name": "RTL (Longueuil)",
+"country": "Canada",
+"window": "Marge de tolérance: 1 minute d’avance et 3 minutes de retard.",
+"url": "https://www.rtl-longueuil.qc.ca/fr-CA/rtl/historique/",
+"changed": false
+},
+{
+"name": "STL (Laval)",
+"country": "Canada",
+"window": "On s'engage à être à l’heure par rapport à l’horaire indiqué : jamais plus de 2 minutes à l’avance pas plus de 5 minutes en retard | On considère qu'un embarquement est ponctuel lorsque le client monte dans l'autobus entre 30 secondes d'avance et 5 minutes et 30 secondes de retard , selon l'horaire planifié de ce dernier à l'arrêt du client.",
+"url": "https://stlaval.ca/engagement-qualite",
+"changed": false
+},
+{
+"name": "UP Express (Toronto)",
+"country": "Canada",
+"window": "The OTP measure for UP Express is defined as within five minutes of targeted journey time",
+"url": "https://assets.metrolinx.com/image/upload/v1764160191/Documents/2025-26_Business_Plan_English.pdf",
+"changed": false
+},
+{
+"name": "Trace (Colmar)",
+"country": "France",
+"window": "Ponctualité/régularité (le bus passe entre H-1 et H+3 minutes).",
+"url": "https://www.trace-colmar.fr/nous-connaitre/notre-raison-detre/nos-engagements/",
+"changed": false
+},
+{
+"name": "Antelope Valley Transit Authority (AVTA)",
+"country": "United States",
+"window": "If a bus departs from a designated time point at a minimum of one-half M (3) Late Trips. If a bus departs from a designated time point at a minimum of one-half the headway or ten (10) minutes late, whichever is less,",
+"url": "https://www.avta.com/downloads/AVTA_MASTER_RFP_2025-05-Formatted_Reviewed.pdf",
+"changed": false
+},
+{
+"name": "Augusta Transit",
+"country": "United States",
+"window": "A vehicle is considered on time if it departs a scheduled time point no more than one (1) minute early and no more than five (5) minutes late. The Augusta Transit on-time performance objective is 90% or greater.",
+"url": "https://www.augustaga.gov/DocumentCenter/View/19838/Augusta-Transit-Title-VI-Plan-May-2024-051024-ADOPTED",
+"changed": false
+},
+{
+"name": "Ben Franklin Transit (Tri-Cities, WA)",
+"country": "United States",
+"window": "Fixed Route On-Time Performance: 0 to 5 minutes before a bus is considered late; >1 minute before schedule is considered early; 6-minute OTP window.",
+"url": "https://www.bft.org/wp-content/uploads/2025/07/Board-Packet-2025-07-17-REVISED-1.pdf",
+"changed": false
+},
+{
+"name": "Bloomington Transit",
+"country": "United States",
+"window": "A vehicle is considered on time when it arrives at a time-point no more than 5 minutes after the scheduled time, and departs no earlier than the scheduled time. A vehicle is considered late when it arrives over 5 minutes after the scheduled time at a specified time-point, and it is considered early if it departs at any point before the scheduled time.",
+"url": "https://bloomingtontransit.com/wp-content/uploads/2024/03/Title-VI-and-LEP-Program-2022-2025.pdf",
+"changed": false
+},
+{
+"name": "Butler County Regional Transit Authority",
+"country": "United States",
+"window": "Acceptable Early Acceptable Late Minimum Standard On- Time Motor Bus 0-1 minutes 0-5 minutes 85%",
+"url": "https://www.butlercountyrta.com/wp-content/uploads/2023/12/1-BCRTA-Board-Packet-3-20-2024-V-3-signed.pdf",
+"changed": false
+},
+{
+"name": "Capital Area Transit System (Baton Rouge)",
+"country": "United States",
+"window": "CATS defines on-time performance for fixed-route bus trips as those trips that depart a time point location no earlier than 0 minutes before the time listed on printed schedules and arrives at the time point no later than 5 minutes from the scheduled time.",
+"url": "https://www.brcats.com/assets/docs/Communications/7_30_2021_CATS_Title_VI_Program_Final.pdf",
+"changed": false
+},
+{
+"name": "Central Ohio Transit Authority (COTA)",
+"country": "United States",
+"window": "A vehicle is considered “on- time” when its arrival is from zero to 4 minutes and 59 seconds after the scheduled time.",
+"url": "https://www.cota.com/static/94322f6ed0d3f27c471f1e34f49cf911/COTA_SLR_Report_Appendices_20200610_reduced.pdf",
+"changed": false
+},
+{
+"name": "Charleston Area Regional Transportation Authority (CARTA)",
+"country": "United States",
+"window": "CARTA defines on-time performance if a vehicle completes a scheduled run between minus one and plus ten minutes late in comparison to the established schedule.",
+"url": "https://ridecarta.com/wp-content/uploads/2024/06/CARTA-Agenda-Packet-6-12-2024.pdf",
+"changed": false
+},
+{
+"name": "City of Bowling Green",
+"country": "United States",
+"window": "Ninety-Five (95%) percent of GO bg Transit vehicles will complete their established runs no more than 0 minutes early or 5 minutes late in comparison to the established schedule/published timetables.",
+"url": "https://www.bgky.org/files/crBmcFcg.pdf",
+"changed": false
+},
+{
+"name": "CityBus of Greater Lafayette",
+"country": "United States",
+"window": "maintaining an on-time performance standard of 85% for fixed routes, with arrivals no more than five minutes late and no early departures",
+"url": "https://www.in.gov/citybuslafayette/files/04.25-BrdPkt.pdf",
+"changed": false
+},
+{
+"name": "Clallam Transit System",
+"country": "United States",
+"window": "Service Trips On-Time Performance: \"Early (< 0 mins.)\", \"On-time (0 to 5 mins.)\", \"Late (> 5 mins.)\"",
+"url": "https://irp.cdn-website.com/0eaf265e/files/uploaded/Clallam%20Transit%20COA%20Final%20Report%2008.10.2021%20PRINT%20READY.pdf",
+"changed": false
+},
+{
+"name": "Collier Area Transit (Naples)",
+"country": "United States",
+"window": "Old (2026-09 record): up to 5 minutes late, 95% goal. New: \"The on-time performance standard for all bus modes operated by CAT is measured by the arrival time not exceeding 5 minutes later that the schedule time. The goal for CAT is to achieve 85 percent on-time performance for all bus transit.\"",
+"url": "https://www.ridecat.com/wp-content/uploads/2026/05/Title-VI-Program-2026-Final.pdf",
+"changed": true
+},
+{
+"name": "Durango Transit",
+"country": "United States",
+"window": "Durango Transit considers a vehicle on time if it departs a scheduled timepoint no more than 5 minutes late.",
+"url": "https://www.durangoco.gov/DocumentCenter/View/36319/Title-VI-Report-PDF---2025-Update",
+"changed": false
+},
+{
+"name": "Everett Transit",
+"country": "United States",
+"window": "operators are to leave no earlier than the scheduled time and no later than 5 minutes from the scheduled time in order to be considered “on-time”.",
+"url": "https://everetttransit.org/DocumentCenter/View/2408/Title-VI-Plan-2023-2026-PDF?bidId=",
+"changed": false
+},
+{
+"name": "Hillsborough Area Regional Transit (HART)",
+"country": "United States",
+"window": "ON TIME PERFORMANCE AT TIMEPOINTS -1 MIN TO +5 MIN",
+"url": "https://www.gohart.org/Pages/AboutUS-KPI.aspx",
+"changed": false
+},
+{
+"name": "Kitsap Transit",
+"country": "United States",
+"window": "On-Time Performance Standard (% of buses and ferries arriving at a transit station within 5 minutes of posted schedule)",
+"url": "https://www.kitsaptransit.com/uploads/pdf/projects/kitsaptransittitleviprogram.pdf",
+"changed": false
+},
+{
+"name": "Long Beach Transit",
+"country": "United States",
+"window": "The percent of buses departing between one minute before and five minutes after the scheduled time",
+"url": "https://ridelbt.com/wp-content/uploads/2026/04/05-15-25-Board-Packet-1.pdf",
+"changed": false
+},
+{
+"name": "Los Angeles Department of Transportation (LADOT/DASH)",
+"country": "United States",
+"window": "Old (2021 Title VI report, now 404): an 85% standard with no minute window recorded. New (DASH KPI note on dashbus.com): \"“On-Time Performance” tracks the percentage of scheduled departure times in which the bus departs the stop no more than 1 minute early and no more than 5 minutes late. The current DASH OTP target is 85% of all trips.\"",
+"url": "https://dashbus.com/wp-content/uploads/December-KPI-Dashboards-Reliability.pdf",
+"changed": true
+},
+{
+"name": "NFTA (Buffalo)",
+"country": "United States",
+"window": "NFTA Metro considers a service to be “on-time” if it departs from its scheduled stop up to two (2) minutes early, or up to five (5) minutes late from the designated time.",
+"url": "https://cms.nfta.com/media/0wfhzrzh/nfta-title-vi-program-2024.pdf",
+"changed": false
+},
+{
+"name": "Palos Verdes Peninsula Transit Authority (PVPTA)",
+"country": "United States",
+"window": "A vehicle is considered on time if it departs a scheduled time point no more than one minute early and no more than 5 minutes late.",
+"url": "https://palosverdes.com/pvtransit/10-17-2013-Agenda.pdf",
+"changed": false
+},
+{
+"name": "Pierce Transit",
+"country": "United States",
+"window": "The agency’s current definition of “on time” for fixed route is up to one minute early and five minutes late.",
+"url": "https://piercetransit.org/wp-content/uploads/2024/12/Appendix-A-H-Version-2.pdf",
+"changed": false
+},
+{
+"name": "Regional Transportation District (RTD Denver)",
+"country": "United States",
+"window": "Throughout the Denver metro area, a vehicle is considered on time if it is less than one minute early or five minutes late.",
+"url": "https://www.rtd-denver.com/public-information-dashboards/on-time-performance",
+"changed": false
+},
+{
+"name": "Santa Clarita Transit",
+"country": "United States",
+"window": "“On-time” is defined as departing the stop no more than five minutes past and not before the posted time. “Late” trips are any trips that depart six minutes or more past the posted time.",
+"url": "https://filecenter.santa-clarita.com/transit/SCT%202018-TDP-Final%20Report_May%202019_Final.pdf",
+"changed": false
+},
+{
+"name": "Santa Rosa CityBus",
+"country": "United States",
+"window": "To be considered on‐time, buses must arrive within five minutes of the scheduled time and must not leave before the scheduled time. CityBus has set its minimum standard as 90% on‐ time.",
+"url": "https://srcitybus.org/wp-content/uploads/2023/11/FY-2016-25-SRTP-FINAL-161027.pdf",
+"changed": false
+},
+{
+"name": "SunLine Transit Agency (Coachella Valley)",
+"country": "United States",
+"window": "“On-time” is when a trip departs a time point within a range of 0 minutes early to 3 minutes late | \"On Time\" - when a trip departs a timepoint within range of zero minutes early to five minutes late",
+"url": "https://www.sunline.org/images/Agendas/Strategic_Planning-Operational_Committee_May_27_2020-web.pdf",
+"changed": false
+},
+{
+"name": "Tompkins Consolidated Area Transit",
+"country": "United States",
+"window": "“On-time” is defined as 0 to 5 minutes late.",
+"url": "https://tcatbus.com/wp-content/uploads/2021.06.24_Minutes-4.pdf",
+"changed": false
+},
+{
+"name": "Ventura County Transportation Commission (VCTC Intercity)",
+"country": "United States",
+"window": "VCTC Intercity: 85% of all runs on time (defined as no more than 8 minutes late), to increase by 1% of every year of the contract term. No buses shall arrive ahead of schedule.",
+"url": "https://www.goventura.org/wp-content/uploads/2019/09/Item-8L-Attachment-VCTC-Title-VI-Report-AMENDED-FINAL.pdf",
+"changed": false
+},
+{
+"name": "WestCAT (Pinole)",
+"country": "United States",
+"window": "An Express or Local Fixed Route vehicle is considered on time if it departs a scheduled time point between five minutes before and no more than 5 minutes after its scheduled time. A Regional Transbay Commute vehicle is considered on time if it departs a scheduled time point between five minutes before and no more than 15 minutes after its scheduled time. WestCAT’s on-time performance objective is 90% or greater for Express and Local Fixed Route trips",
+"url": "https://westcat.org/Pdf/TitleVIProgram2025-2028.pdf",
+"changed": false
+}
+]
+}

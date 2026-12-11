@@ -6,6 +6,7 @@ import { modeLabel } from '../../../shared/modes';
 import { MODE_DEFINITIONS, PEOPLE_MOVER_MODE, RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../../shared/rules/modes';
 import { mayRedistribute } from '../../../shared/rules/redistribution';
 import { availableAgencies, hasWholeWords } from './catalog';
+import { hasPeriodWait } from './routes';
 import { index, setIndex, store } from './state';
 
 /** A ranking file's wait as a filter reading (RankWait). */
@@ -16,6 +17,8 @@ export function rankWaitReading(w: RankWait | undefined): RouteFilterReading {
 export const rankWaitPasses = (w: RankWait | undefined, every: number): boolean => readingPassesHeadwayFilter(rankWaitReading(w), every);
 /** A ranking wait's number, for sorting and showing. */
 export const rankWaitValue = (w: RankWait | undefined): number | null => rankWaitReading(w).wait;
+/** #1512: whether a ranking wait is a route running in the part of the day, by hasPeriodWait, the count routes_at_frequency gives (the files are built through it). */
+export const rankWaitRuns = (w: RankWait | undefined): boolean => hasPeriodWait({ waitMinutes: rankWaitValue(w) });
 
 // ---- Agency index for peers and rankings (CIV-1650 round 2) ----
 
@@ -68,8 +71,13 @@ export async function rankWaits(day: DayType): Promise<Record<string, Array<Arra
   if (store.rankWaits) return (await store.rankWaits(day)) ?? {};
   return Object.fromEntries(((await agencyIndex()) ?? []).map(a => [a.slug, waitsOf(a.days[day] ?? [])]));
 }
-/** An agency's route names on a day, in the order of its waits. */
+/**
+ * An agency's route names on a day, in the order of its waits. CIV-4940: from the day's one file for every agency where the
+ * release has it; one file per agency read past the hosted Worker's cap on reads a call ("Too many subrequests", #1522).
+ */
 export async function rankLabels(slug: string, day: DayType): Promise<RouteLabel[]> {
+  const byDay = store.rankLabelsDay ? await store.rankLabelsDay(day) : null;
+  if (byDay) return byDay[slug] ?? [];
   if (store.rankLabels) return (await store.rankLabels(slug))?.[day] ?? [];
   return labelsOf(((await agencyIndex())?.find(a => a.slug === slug))?.days[day] ?? []);
 }

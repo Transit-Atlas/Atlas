@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AppLink from '../ui/AppLink';
-import { MAP_FOOTER_PILLS_PHONE_SLOT, MAP_FOOTER_PILLS_PHONE_SLOT_CLEAR_CONTROLS, FLOATING_CARD, MAP_BADGE, MAP_BADGE_LABEL, Z_PANEL } from '../../styles';
+import { MAP_FOOTER_PILLS_PHONE_SLOT, FLOATING_CARD, MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL, Z_PANEL } from '../../styles';
 import { FEATURES } from '../../../shared/config';
 import { version as appVersion } from '../../../package.json';
 import { shortVersion } from '../../data/whatsNew';
@@ -15,7 +15,8 @@ import { FEED_CREDITS, type FeedCreditKey } from '../../../shared/feedCredits';
 import type { AgencyCredit } from '../../utils/agencyCredits';
 import { ABOUT_PATH } from '../../../shared/pagePaths';
 import { mailto } from '../../../shared/contact';
-import { andOthers } from '../../../shared/overflowText';
+import { andOthers, countOf } from '../../../shared/overflowText';
+import { countText } from '../../../shared/numberText';
 import { markWhatsNewSeen, whatsNewUnseen } from '../../utils/whatsNewSeen';
 
 /** A small dot on What's New while this release hasn't been opened here (light, no fill around it; VISUAL.md). */
@@ -39,11 +40,17 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
   const [shownCredits, setShownCredits] = useState(Math.min(pillCredits.length, PILL_CREDITS_MAX));
   const creditBoxRef = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(0);
-  useLayoutEffect(() => { setShownCredits(Math.min(pillCredits.length, PILL_CREDITS_MAX)); }, [creditsKey, boxWidth, pillCredits.length]);
+  // CIV-5010: below no names, the count itself shortens to "+N" (Ryan, CIV-461: "then + more"), so it is never cut off.
+  const [compactCount, setCompactCount] = useState(false);
+  useLayoutEffect(() => { setShownCredits(Math.min(pillCredits.length, PILL_CREDITS_MAX)); setCompactCount(false); }, [creditsKey, boxWidth, pillCredits.length]);
   useLayoutEffect(() => {
     const el = creditBoxRef.current;
-    if (el && shownCredits > 1 && el.scrollWidth > el.clientWidth) setShownCredits(n => n - 1);
-  }, [shownCredits, creditsKey, boxWidth]);
+    // CIV-5010: down to no names at all (a phone's row stops short of the map controls), where the agencies become one
+    // count that still opens their credits, so a required credit is never cut off (CIV-461: agency credits never ellipse).
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (shownCredits > 0) setShownCredits(n => n - 1);
+    else setCompactCount(true);
+  }, [shownCredits, compactCount, creditsKey, boxWidth]);
   useEffect(() => {
     const el = creditBoxRef.current?.parentElement;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -57,7 +64,7 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
   // not counted, wherever it is no longer than "and 1 other agency" would be (so it fits where the count did).
   const lastHidden = fitHidden === 1 ? pillCredits[pillCredits.length - 1] : null;
   const lastHiddenAgencies = lastHidden ? agencyCredits.filter(c => c.shortName === lastHidden.shortName).length : 0;
-  const hiddenCredits = lastHidden && lastHidden.shortName.length <= andOthers(lastHiddenAgencies, 'agency', 'agencies').length ? 0 : fitHidden;
+  const hiddenCredits = lastHidden && shownCredits > 0 && lastHidden.shortName.length <= andOthers(lastHiddenAgencies, 'agency', 'agencies').length ? 0 : fitHidden;
   // The overflow counts agencies, not entries: a hidden "BC Transit" entry stands for each BC Transit agency in view.
   const shownNames = new Set(pillCredits.slice(0, pillCredits.length - hiddenCredits).map(c => c.shortName));
   const hiddenAgencies = agencyCredits.filter(c => !shownNames.has(c.shortName)).length;
@@ -90,7 +97,7 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
   return (
     <>
     <div
-      className={`${contextLayerOn ? MAP_FOOTER_PILLS_PHONE_SLOT_CLEAR_CONTROLS : MAP_FOOTER_PILLS_PHONE_SLOT} ${Z_PANEL} sm:min-w-0 pointer-events-none [&>*]:pointer-events-auto flex flex-wrap-reverse items-center gap-1.5`}
+      className={`${MAP_FOOTER_PILLS_PHONE_SLOT} ${Z_PANEL} sm:min-w-0 pointer-events-none [&>*]:pointer-events-auto flex flex-wrap-reverse items-center gap-1.5`}
       data-map-attribution=""
       data-map-overlay="footer-pills"
       title={BASEMAP_ATTRIBUTION}
@@ -101,7 +108,7 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
           onClick={() => setAboutOpen(open => !open)}
           aria-expanded={aboutOpen}
           aria-haspopup="true"
-          className={`${MAP_BADGE} h-[32px] ${MAP_BADGE_LABEL} whitespace-nowrap hover:text-[var(--text-primary)] inline-flex items-center gap-1.5`}
+          className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} ${MAP_BADGE_LABEL} whitespace-nowrap hover:text-[var(--text-primary)] inline-flex items-center gap-1.5`}
         >
           About
           {unseen && <UnseenDot />}
@@ -130,7 +137,7 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
       </div>
       <AppLink
         to={ABOUT_PATH}
-        className={`${MAP_BADGE} h-8 max-sm:hidden ${MAP_BADGE_LABEL} whitespace-nowrap no-underline hover:text-[var(--text-primary)]`}
+        className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:hidden ${MAP_BADGE_LABEL} whitespace-nowrap no-underline hover:text-[var(--text-primary)]`}
       >
         {ABOUT_ATLAS}
       </AppLink>
@@ -139,19 +146,19 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
         onClick={() => setWhatsNewOpen(open => !open)}
         aria-expanded={whatsNewOpen}
         aria-haspopup="dialog"
-        className={`${MAP_BADGE} h-8 max-sm:hidden ${MAP_BADGE_LABEL} whitespace-nowrap hover:text-[var(--text-primary)]`}
+        className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:hidden ${MAP_BADGE_LABEL} whitespace-nowrap hover:text-[var(--text-primary)]`}
       >
         v{shortVersion(appVersion)} · {WHATS_NEW_TITLE}{unseen && <span className="ml-1.5 inline-flex align-middle"><UnseenDot /></span>}
       </button>
       <a
         href={feedbackHref}
         onClick={() => trackEvent('feedback_opened', { source: 'map_attribution' })}
-        className={`${MAP_BADGE} h-8 max-sm:hidden ${MAP_BADGE_LABEL} no-underline hover:text-[var(--text-primary)]`}
+        className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:hidden ${MAP_BADGE_LABEL} no-underline hover:text-[var(--text-primary)]`}
       >
         {FEEDBACK_LABEL}
       </a>
-      {/* With the shading on, the credit is longer: on phones the row is narrowed and the credit shrinks (ellipsis) so it stays left of the zoom buttons. */}
-      <div ref={creditBoxRef} className={`${MAP_BADGE} h-8 max-sm:h-[32px] ${contextLayerOn || hasCredits ? 'max-w-full min-w-0' : ''} ${hasCredits ? 'overflow-hidden' : ''}`}>
+      {/* On phones the row always stops short of the map controls; the credit names fewer agencies, down to a count that opens them all, so it stays left of them (CIV-5010). */}
+      <div ref={creditBoxRef} className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:min-w-0 ${contextLayerOn || hasCredits ? 'max-w-full min-w-0' : ''} ${hasCredits ? 'overflow-hidden' : ''}`}>
         <BasemapCredit
           className={contextLayerOn && !hasCredits ? 'min-w-0 truncate' : ''}
           extra={contextLayerOn || massDotOn || agencyCredits.length > 0 || feedCredits.length > 0 ? (
@@ -184,8 +191,8 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
                   </button>
                 )),
                 ...(hiddenCredits > 0 ? [(
-                  <button key="agency-more" type="button" className={`${BASEMAP_CREDIT_LINK} cursor-pointer`} onClick={() => onCreditOpen?.(null, agencyCredits.map(c => c.slug))}>
-                    {andOthers(hiddenAgencies, 'agency', 'agencies')}
+                  <button key="agency-more" type="button" className={`${BASEMAP_CREDIT_LINK} cursor-pointer`} onClick={() => onCreditOpen?.(null, agencyCredits.map(c => c.slug))} aria-label={compactCount && hiddenCredits === pillCredits.length ? countOf(hiddenAgencies, 'agency', 'agencies') : undefined}>
+                    {hiddenCredits === pillCredits.length ? (compactCount ? `+${countText(hiddenAgencies)}` : countOf(hiddenAgencies, 'agency', 'agencies')) : andOthers(hiddenAgencies, 'agency', 'agencies')}
                   </button>
                 )] : []),
               ].map((link, i) => (

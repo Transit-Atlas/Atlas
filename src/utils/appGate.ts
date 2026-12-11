@@ -1,4 +1,4 @@
-import { COMPARE_PATH, FREQUENCY_PATH } from '../../shared/rules/paths';
+import { COMPARE_PATH, FREQUENCY_PATH, CORRIDORS_APP_PATH, FARES_APP_PATH, HOME_PATH } from '../../shared/rules/paths';
 /** The map's views. 'studio' is Atlas Studio (CIV-1828), a view of the map as History is, local only. */
 export type AppId = 'frequency' | 'history' | 'live' | 'night' | 'bustang' | 'studio';
 
@@ -10,7 +10,7 @@ interface GateFlags {
 }
 
 /** Old app URLs that no longer exist; they redirect to the frequency map. */
-export const RETIRED_APP_PATHS: readonly string[] = ['/apps/corridors', '/apps/fares'];
+export const RETIRED_APP_PATHS: readonly string[] = [CORRIDORS_APP_PATH, FARES_APP_PATH];
 
 /** True when a routed app must fall back to the frequency map. */
 export function isAppGated(app: AppId, flags: GateFlags): boolean {
@@ -27,7 +27,7 @@ export function isAppGated(app: AppId, flags: GateFlags): boolean {
 export { COMPARE_PATH };
 
 /** The addresses that show the plain frequency map. */
-export const MAP_PATHS: readonly string[] = ['/', FREQUENCY_PATH];
+export const MAP_PATHS: readonly string[] = [HOME_PATH, FREQUENCY_PATH];
 
 /** True when /apps/compare must fall back to the map: Compare is off in this build, or this is a phone. */
 export function isCompareGated(pathname: string, compareOn: boolean): boolean {

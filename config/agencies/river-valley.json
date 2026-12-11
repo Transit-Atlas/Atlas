@@ -3,10 +3,9 @@
   "officialName": "River Valley Transit",
   "websiteUrl": "http://www.ridervt.com",
   "dataLicense": {
-    "url": "http://www.ridervt.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://ridervt.com/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Pennsylvania",
   "center": [

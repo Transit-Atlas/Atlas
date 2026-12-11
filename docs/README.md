@@ -129,7 +129,7 @@ Read first: [Architecture](ARCHITECTURE.md) for where data lives, then the [rese
 | [Experiments](../EXPERIMENTS.md) | Open before you repeat an experiment, to see what was tried or validated but not enabled. |
 | [Stop-hub clustering](https://github.com/Transit-Atlas/Atlas-Internal/blob/main/studies/stop-hub-clustering.md) | Open when you revisit stop-hub clustering. |
 | [Fixed-period edge transition gap](https://github.com/Transit-Atlas/Atlas-Internal/blob/main/studies/fixed-period-edge-transition-gap/README.md) | Open when you consider enabling the fixed-period edge transition field. |
-| [Route accuracy spot check](audits/route-accuracy-spot-check-2026-09.md) | Open when you need the September 2026 GTFS-versus-Atlas accuracy results. |
+| [Route accuracy spot check](https://github.com/Transit-Atlas/Atlas-Internal/blob/main/studies/2026-09-26-route-accuracy-spot-check.md) | Open when you need the September 2026 GTFS-versus-Atlas accuracy results. |
 | [Test audit](engineering/TEST_AUDIT_2026-10.md) | Open when you judge test coverage; it is the October 2026 audit. |
 | [Roadmap](roadmap/ROADMAP.md) | Open to see what is planned, and which surfaces are retired. |
 | [Product roadmap](roadmap/PRODUCT.md) | Open when you look for product to-dos on an app surface. |

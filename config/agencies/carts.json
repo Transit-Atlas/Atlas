@@ -4,10 +4,9 @@
   "commonName": "CARTS",
   "websiteUrl": "http://www.co.chautauqua.ny.us/",
   "dataLicense": {
-    "url": "http://www.co.chautauqua.ny.us/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://chautauquacountyny.gov/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "New York",
   "center": [

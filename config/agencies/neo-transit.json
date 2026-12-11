@@ -3,10 +3,9 @@
   "officialName": "Northeast Oregon Public Transit",
   "websiteUrl": "https://ccno.org/public-transit/",
   "dataLicense": {
-    "url": "http://www.neotransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://ccno.org/public-transit/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Oregon",
   "center": [

@@ -15,10 +15,10 @@
     -111.89
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-170/latest.zip",
-  "lastFeedExpiry": "20261205",
-  "lastFeedVersion": "2026 AUG_20261008",
+  "lastFeedExpiry": "20270410",
+  "lastFeedVersion": "2026 DEC_20261208",
   "region": "Utah",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-10",
   "cities": [
     "Salt Lake City, Utah",
     "Ogden, Utah",
@@ -31,32 +31,30 @@
     "Sandy, Utah",
     "Orem, Utah"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261210",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
   "feedQuality": {
-    "status": "degraded",
-    "score": 55,
+    "status": "review",
+    "score": 90,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "The schedule dates in this feed have passed."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 366,
-      "feedExpiry": "20261205",
-      "routeCount": 85,
+      "featureCount": 409,
+      "feedExpiry": "20270410",
+      "routeCount": 92,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-10"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -85,15 +83,14 @@
       "reason": "TRAX is light rail, published as route_type 0 (tram); the S-Line stays a streetcar"
     }
   ],
-  "lastPeekedExpiry": "20261205",
-  "lastServiceWeek": "e9bfd6b4f2b3fc34",
-  "feedObtainedAt": "20261008",
-  "lastFeedStart": "20260816",
-  "lastRawArchiveKey": "20261205-6ac179d6b7ec2a1f",
-  "lastFeedContentKey": "06f2d2baeca3c2ba",
-  "lastTimetableKey": "fdab2ac7d9699df8",
-  "timetableChangedAt": "20261008",
-  "heldFeedStart": "20261206",
+  "lastPeekedExpiry": "20270410",
+  "lastServiceWeek": "c242af6bde077587",
+  "feedObtainedAt": "20261210",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270410-2c0f7fdb2e411b76",
+  "lastFeedContentKey": "acb7868381ae7208",
+  "lastTimetableKey": "bdb0c6084ede3fca",
+  "timetableChangedAt": "20261210",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -104,6 +101,5 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  },
-  "refusedFeedSha256": "d59b8b48b1174ab016a003b38da51509d7ab027940c9fc926c6d6ab8a65f828e"
+  }
 }

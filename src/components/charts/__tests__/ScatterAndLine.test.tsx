@@ -45,3 +45,56 @@ describe('with a measured width the charts draw their marks', () => {
     expect(container.querySelectorAll('path')).toHaveLength(2);
   });
 });
+
+// CIV-4928 (Questions, on the MCP tools scatter: the dots had no names): each dot's name goes beside it, never on another.
+import { placeDotLabels, scatterLayout } from '../ScatterPlot';
+describe('Dot names beside the dots (CIV-4928)', () => {
+  it('places names apart, on another side when the first is taken, and inside the plot', () => {
+    const box = { left: 0, right: 400, top: 0, bottom: 300 };
+    const placed = placeDotLabels([
+      { key: 'a', label: 'route_frequency', x: 100, y: 100 },
+      { key: 'b', label: 'list_agencies', x: 110, y: 100 },
+      { key: 'c', label: 'trip_time', x: 395, y: 200 },
+    ], box);
+    expect(placed.get('a')).toBeTruthy();
+    expect(placed.get('b')).toBeTruthy();
+    expect(placed.get('a')!.anchor === placed.get('b')!.anchor && placed.get('a')!.y === placed.get('b')!.y).toBe(false);
+    expect(placed.get('c')!.anchor).not.toBe('start');
+  });
+  it('names a dot boxed in by others further out, with a leader line to it', () => {
+    const box = { left: 0, right: 600, top: 0, bottom: 400 };
+    const dots = [0, 1, 2, 3, 4, 5].map(i => ({ key: String(i), label: 'route_frequency', x: 300 + (i % 2) * 8, y: 200 + i * 6 })).concat([{ key: 'below', label: 'on_demand_zones', x: 302, y: 260 }]);
+    const placed = placeDotLabels(dots, box);
+    expect(placed.size).toBe(dots.length);
+    expect([...placed.values()].some(p => p.leader)).toBe(true);
+    // No leader line passes another dot (Questions: on_demand_zones's line ran through route_reliability's dot).
+    for (const d of dots) {
+      const p = placed.get(d.key)!;
+      if (!p.leader) continue;
+      for (const o of dots) {
+        if (o.key === d.key) continue;
+        const dx = p.leader.x - d.x, dy = p.leader.y - d.y, len2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((o.x - d.x) * dx + (o.y - d.y) * dy) / len2));
+        expect(Math.hypot(o.x - (d.x + t * dx), o.y - (d.y + t * dy))).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
+  it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {
+    const box = { left: 40, right: 700, top: 12, bottom: 346 };
+    const names = ['route_frequency', 'list_agencies', 'find_route', 'stop_frequency', 'routes_near', 'route_reliability', 'on_demand_zones', 'buses_needed', 'route_history', 'trip_time'];
+    const dots = names.map((label, i) => ({ key: label, label, x: i < 3 ? 600 - i * 90 : 262 + (i % 4) * 9, y: i < 3 ? 280 - i * 40 : 300 - (i % 3) * 10 }));
+    const placed = placeDotLabels(dots, box);
+    expect(placed.size).toBe(names.length);
+  });
+  // Questions, on the Analytics page: 2-3 dots unnamed and a leader through the route_reliability cluster. The MCP tools' real
+  // top 10 (calls, average ms) on the plot as the page draws it (log calls, 380 tall), at the Analytics column's width and
+  // narrower: every dot named.
+  it('names all 10 MCP tools at the Analytics width and narrower', () => {
+    const tools: [string, number, number][] = [['route_frequency', 2091, 467], ['list_agencies', 926, 1213], ['stop_frequency', 613, 653], ['routes_at_frequency', 485, 165], ['route_reliability', 392, 598], ['on_demand_zones', 378, 321], ['route_history', 293, 362], ['buses_needed', 291, 239], ['route_now', 284, 2381], ['rank_agencies', 271, 817]];
+    const points = tools.map(([label, x, y]) => ({ key: label, label, x, y, sentence: '' }));
+    for (const width of [880, 760, 640]) {
+      const { labels } = scatterLayout(points, { width, height: 380, yMin: 0, xLog: true, labelDots: true });
+      expect([width, labels!.size]).toEqual([width, tools.length]);
+    }
+  });
+});

@@ -4,10 +4,9 @@
   "commonName": "TRACER",
   "websiteUrl": "https://www.cityoftracy.org/",
   "dataLicense": {
-    "url": "https://www.cityoftracy.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

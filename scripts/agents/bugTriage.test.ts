@@ -15,7 +15,7 @@ import {
   type Seen,
 } from './bug-triage';
 
-const issue = { number: 2200, url: 'https://github.com/Civic-Minds/Atlas/issues/2200' };
+const issue = { number: 2200, url: 'https://github.com/Transit-Atlas/Atlas/issues/2200' };
 const base: Decision = {
   decision: 'new',
   match_linear: null,

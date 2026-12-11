@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /**
  * The Atlas logo is "home": it should leave the map exactly as a fresh visit to "/" would.
@@ -15,7 +16,7 @@ export default function HomeRemount({ children }: { children: (goHome: () => voi
   const [pendingFrom, setPendingFrom] = useState<string | null>(null);
   const goHome = useCallback(() => {
     setPendingFrom(location.key);
-    navigate('/');
+    navigate(HOME_PATH);
   }, [navigate, location.key]);
   // The router applies navigations inside a transition. Swap in the fresh map in the very render
   // where the cleared URL lands: mounting it earlier would re-read the old route, and letting the

@@ -22,6 +22,7 @@ import { PERIOD_KEYS, type PeriodKey } from '../shared/config.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { MAIN_STRETCH_FIRST_FIELD, MAIN_STRETCH_HOURLY_FIELD, MAIN_STRETCH_LAST_FIELD, mainStretchHourlyValue, mainStretchSpanValues, type WithHours } from '../shared/routeReadingFields.js';
 import { NO_PERIOD_SERVICE_TILE_VALUE } from '../shared/pmtilesProps.js';
+import { originLabelOf } from './convergingOrigins.js';
 import { endSectionSlot, withEndSections, type EndSectionTrips } from './endSectionRows.js';
 import { branchReadingsFromEnv, directionPieceReadings, pieceReadingsForFeature, nameUnnamedPiece, piecePeriodTreatments, busiestStop } from './pieces.js';
 
@@ -59,6 +60,7 @@ export const STRETCH_SHADOW_KEYS = [
   'pieceReadings',
   'rowPeriodEdge',
   'rowPeriodGap',
+  'periodGapSpread',
   'rowMeasuringStopEdge',
   'stopPeriodEdges',
   'headwayByPeriodSustainedMid',
@@ -170,6 +172,47 @@ export function stampStretchShadow(
     if (!v) { v = stretchPeriods(st); periodsByStretch.set(st, v); }
     return v;
   };
+  // The tails a feature's own stops cover, best first: the one whose stops reach furthest along the row's own stop order, in a
+  // direction-day an agency names in endTailRows (CIV-3804; a tail's end stop can be arrival-only and left out of it, #1425),
+  // then the longest.
+  const tailsCovered = (stretches: DirectionStretches, feature: ShadowFeature, key: string): number[] => {
+    const own = new Set(stopsOf(feature));
+    const ownOrder = endTailKeys?.has(key) ? new Map(((feature.properties.stopOrder as readonly string[] | undefined) ?? []).map((st, i) => [st, i])) : null;
+    const reach = (t: { stops: readonly string[] }) => (ownOrder ? Math.max(-1, ...t.stops.map(st => ownOrder.get(st) ?? -1)) : 0);
+    return stretches.tails
+      .map((t, i) => ({ t, i }))
+      .filter(({ t }) => t.stops.length > 0 && t.stops.every(stop => own.has(stop)))
+      .sort((a, b) => reach(b.t) - reach(a.t) || b.t.stops.length - a.t.stops.length)
+      .map(({ i }) => i);
+  };
+  // CIV-4511: the "from <origin>" rows of one slot (route, direction, day, headsign) each stand for their own tail, so the card draws
+  // one row per origin. Two origins that meet partway both cover the stretch they share (TTC 52 eastbound: Westwood's own run is
+  // tail 0, the stretch both run is tail 1), and the longest covered tail gave both tail 1, so one row hid the other. A row takes
+  // the covered tail no other origin row covers; with none of its own it takes the best covered tail no earlier row claimed.
+  const originTailOf = new Map<ShadowFeature, number | undefined>();
+  {
+    const groups = new Map<string, Array<{ feature: ShadowFeature; covered: number[] }>>();
+    for (const feature of features) {
+      const slot = slotOf(feature);
+      if (!slot || originLabelOf(feature.properties.routeVariant) == null || endSectionKeys?.has(`${slot.group}::${slot.dirId}::${slot.day}`)) continue;
+      const key = `${slot.group}::${slot.dirId}::${slot.day}`;
+      const stretches = byKey.get(key);
+      if (!stretches) continue;
+      const gKey = `${key}::${String(feature.properties.headsign ?? '')}`;
+      (groups.get(gKey) ?? groups.set(gKey, []).get(gKey)!).push({ feature, covered: tailsCovered(stretches, feature, key) });
+    }
+    for (const rows of groups.values()) {
+      if (rows.length < 2) continue;
+      const claimed = new Set<number>();
+      for (const row of [...rows].sort((a, b) => a.covered.length - b.covered.length)) {
+        const others = rows.filter(r => r !== row);
+        const own = row.covered.find(i => !others.some(o => o.covered.includes(i)));
+        const pick = own ?? row.covered.find(i => !claimed.has(i)) ?? row.covered[0];
+        if (pick != null) claimed.add(pick);
+        originTailOf.set(row.feature, pick);
+      }
+    }
+  }
   const namedTails = new Map<string, Set<number>>();
   const readingFeatures = new Map<string, ShadowFeature[]>();
   for (const feature of features) {
@@ -265,14 +308,7 @@ export function stampStretchShadow(
     {
       const own = new Set(stopsOf(feature));
       const covers = (stops: readonly string[]) => stops.length > 0 && stops.every(stop => own.has(stop));
-      // CIV-3804: in a direction-day an agency names in endTailRows, the tail the row ends on comes first: the one whose
-      // stops reach furthest along the row's own stop order (a tail's end stop can be arrival-only and left out of it, #1425).
-      const ownOrder = endTailKeys?.has(key) ? new Map(((p.stopOrder as readonly string[] | undefined) ?? []).map((s, i) => [s, i])) : null;
-      const reach = (t: { stops: readonly string[] }) => (ownOrder ? Math.max(-1, ...t.stops.map(s => ownOrder.get(s) ?? -1)) : 0);
-      const tailIdx = stretches.tails
-        .map((t, i) => ({ t, i }))
-        .filter(({ t }) => covers(t.stops))
-        .sort((a, b) => reach(b.t) - reach(a.t) || b.t.stops.length - a.t.stops.length)[0]?.i;
+      const tailIdx = originTailOf.has(feature) ? originTailOf.get(feature) : tailsCovered(stretches, feature, key)[0];
       // CIV-3802: in a direction-day an agency names in endSectionRows, a row stands for the section its pattern ends on.
       const endSlot = endSectionKeys?.has(key) ? endSectionSlot(stretches, travelOrderOf(feature, stopsOf), endSectionTrips?.get(key)) : null;
       if (endSlot) { p.stretchRole = endSlot.role; p.stretchIndex = endSlot.index; }

@@ -20,7 +20,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
     4. Atlas never hands out an agency's feed file.
     5. If an agency asks Atlas to remove or change its data, Atlas does it promptly, whatever its terms say.
     6. Emails about data problems are heads-ups, never permission requests (except rule 3).
-    - If Atlas ever charges (not today: Ryan, "we dont sell any products"): before the first charge or ad, re-read every agency's terms for commercial or fee clauses (Metrobus clause 3, NICE, Pace), get permission or leave those agencies out of anything paid, and have a lawyer check the approach.
+    - If Atlas ever charges (not today: Ryan, "we dont sell any products"): before the first charge or ad, re-read every agency's terms for commercial or fee clauses (Metrobus clause 3, NICE, Pace, Knoxville's "Can I sell this data to other developers? No, you cannot.", Carson City's "Using or modifying this site's materials and information for commercial or profit-making purposes is prohibited", CIV-4687), get permission or leave those agencies out of anything paid, and have a lawyer check the approach.
   - Why: Ryan: "I think all those strategy recommendations make sense". Atlas is free today, and its pages show readings, not the feed. Asking only where terms need consent keeps about 450 feeds without written terms in use with no wait.
   - Source: [decision log](2026-12.md) (2026-12-09), CIV-4824
 

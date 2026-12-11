@@ -8,6 +8,7 @@ import type { GeoJsonFeature } from './geojson-types.js';
 import { computePeriodCoverageHeadways, departuresInWindow } from './headway-utils.js';
 import { decidePeriod, type PeriodValue } from './routeGrading.js';
 import { periodEdge, periodOneGap } from './periodEdges.js';
+import { computePeriodGapSpread } from './headway/periods.js';
 import { filterValueWithCap } from './stretchPeriods.js';
 import { branchReadingsFromEnv } from './pieces.js';
 import { totalDepartures } from '../shared/combinedService.js';
@@ -365,6 +366,9 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     feature.properties.headwayByPeriod = periodMedians;
     if (Object.keys(rowEdges).length > 0) feature.properties.rowPeriodEdge = rowEdges;
     if (Object.keys(rowGaps).length > 0) feature.properties.rowPeriodGap = rowGaps;
+    // CIV-4731: the row's gap spread on the list its edges and coverage wait read, for the card's range in place of Irregular.
+    const gapSpread = computePeriodGapSpread(rowEdgeTimes);
+    if (Object.keys(gapSpread).length > 0) feature.properties.periodGapSpread = gapSpread;
     feature.properties.periodCoverageHeadway = periodCoverage;
     feature.properties.maxGapByPeriod = periodMaxGaps;
     feature.properties.headwayByPeriodSustained = periodSustained;

@@ -11,7 +11,7 @@ describe('GitHub release notes', () => {
       '- **Agency and area pages**: agencies, metro areas, states and provinces have their own frequency pages',
       '- **Simpler route filters**: two switches hide occasional and part-time routes',
       '',
-      'Full list of changes: [CHANGELOG.md](https://github.com/Civic-Minds/Atlas/blob/v3.4.0/CHANGELOG.md)',
+      'Full list of changes: [CHANGELOG.md](https://github.com/Transit-Atlas/Atlas/blob/v3.4.0/CHANGELOG.md)',
     ].join('\n'));
   });
 

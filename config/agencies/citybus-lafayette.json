@@ -3,9 +3,10 @@
   "officialName": "CityBus of Greater Lafayette",
   "websiteUrl": "https://gocitybus.com/",
   "dataLicense": {
-    "url": "https://gocitybus.com/terms-for-use",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www.in.gov/citybuslafayette/about/privacy-policy-and-terms-of-use",
+    "attribution": "none",
+    "name": "CityBus Privacy Policy and Terms of Use (site terms)",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     40.42,

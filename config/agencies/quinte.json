@@ -56,5 +56,16 @@
   "lastServiceWeek": "14ed4ea750af0cdd",
   "feedObtainedAt": "20261125",
   "lastTimetableKey": "8cb30e4216f6902b",
-  "timetableChangedAt": "20261125"
+  "timetableChangedAt": "20261125",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "CIV-4687",
+      "date": "2026-12-10"
+    }
+  }
 }

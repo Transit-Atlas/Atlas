@@ -3,10 +3,10 @@
   "officialName": "Four County Transit",
   "websiteUrl": "https://www.fourcountytransit.org/",
   "dataLicense": {
-    "url": "https://www.fourcountytransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
+    "attribution": "none",
+    "name": "Virginia DRPT GTFS clearinghouse terms (subject to terms and guidelines)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
   "center": [

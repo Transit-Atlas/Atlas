@@ -4,10 +4,9 @@
   "commonName": "SRTA",
   "websiteUrl": "http://www.srtabus.com",
   "dataLicense": {
-    "url": "http://www.srtabus.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

@@ -19,9 +19,10 @@
   "lastRefreshedAt": "2026-12-08",
   "websiteUrl": "https://www.codiactranspo.ca/",
   "dataLicense": {
-    "url": "https://catalogue-moncton.opendata.arcgis.com/datasets/transit-files-gtfs",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www5.moncton.ca/docs/Open_Data_Terms_of_Use_FR.pdf",
+    "attribution": "optional",
+    "name": "Moncton Open Data Terms of Use",
+    "checkedOn": "2026-12-10"
   },
   "cities": [
     "Moncton, New Brunswick"

@@ -27,7 +27,7 @@ describe('parent agencies (CIV-1277)', () => {
   it('adds up MTA New York from its nine feeds', () => {
     const d = parentPage('mta-new-york');
     expect(parentMembers(parentAgency('mta-new-york')!, all).map(m => m.slug).sort()).toEqual(['lirr', 'mnr', 'mta-bus-company', 'nyct-bus-bronx', 'nyct-bus-brooklyn', 'nyct-bus-manhattan', 'nyct-bus-queens', 'nyct-bus-si', 'nyct-subway']);
-    expect(d.path).toBe('/agency/mta-new-york');
+    expect(d.path).toBe('/agencies/mta-new-york');
     expect(d.title).toBe('MTA New York');
     expect(d.agency.routes.length).toBe(parentRoutes(parentMembers(parentAgency('mta-new-york')!, all)).length);
     expect(d.services.agencies).toHaveLength(9);
@@ -39,12 +39,12 @@ describe('parent agencies (CIV-1277)', () => {
   });
 
   it('gives each parent its clean slug and moves the member that had it (Ryan, 2026-11-02)', () => {
-    expect(parentPage('exo').path).toBe('/agency/exo');
-    expect(agencyPagePath('exo')).toBe('/agency/exo-trains');
-    expect(agencyPagePath('bustang')).toBe('/agency/bustang-interregional');
-    expect(agencyPagePath('mta-maryland')).toBe('/agency/mta-maryland-baltimore');
-    expect(agencyPagePath('exo-lrrs')).toBe('/agency/exo-lrrs');
-    expect(agencyPageData(all.find(a => a.slug === 'exo')!, all).path).toBe('/agency/exo-trains');
+    expect(parentPage('exo').path).toBe('/agencies/exo');
+    expect(agencyPagePath('exo')).toBe('/agencies/exo-trains');
+    expect(agencyPagePath('bustang')).toBe('/agencies/bustang-interregional');
+    expect(agencyPagePath('mta-maryland')).toBe('/agencies/mta-maryland-baltimore');
+    expect(agencyPagePath('exo-lrrs')).toBe('/agencies/exo-lrrs');
+    expect(agencyPageData(all.find(a => a.slug === 'exo')!, all).path).toBe('/agencies/exo-trains');
   });
 
   it('every page path is unique, and every moved member sits under a parent on its old slug', () => {
@@ -56,7 +56,7 @@ describe('parent agencies (CIV-1277)', () => {
   });
 
   it('links each member up to its parent, and names a member like its parent by what it runs', () => {
-    expect(agencyPageData(all.find(a => a.slug === 'lirr')!, all).parent).toEqual({ name: 'MTA New York', path: '/agency/mta-new-york' });
+    expect(agencyPageData(all.find(a => a.slug === 'lirr')!, all).parent).toEqual({ name: 'MTA New York', path: '/agencies/mta-new-york' });
     expect(agencyPageData(all.find(a => a.slug === 'bustang')!, all).title).toBe('Bustang · Interregional');
     expect(agencyPageData(all.find(a => a.slug === 'mta-maryland')!, all).title).toBe('Maryland Transit Administration · Bus, Metro and Light Rail');
     expect(parentPage('bustang').services.agencies.map(m => m.title)).toContain('Bustang · Interregional');
@@ -70,9 +70,9 @@ describe('parent agencies (CIV-1277)', () => {
     // Once in each state its members serve (#1306), never twice in one.
     expect(regions.filter(r => r.agencies.some(x => x.slug === 'mta-new-york')).map(r => r.region).sort()).toEqual(['Connecticut', 'New Jersey', 'New York']);
     for (const r of regions) expect(r.agencies.filter(x => x.name === 'MTA New York').length, r.region).toBeLessThanOrEqual(1);
-    expect(rows.filter(x => x.name === 'MTA New York')).toEqual(Array(3).fill(expect.objectContaining({ slug: 'mta-new-york', parent: { href: '/agency/mta-new-york' } })));
+    expect(rows.filter(x => x.name === 'MTA New York')).toEqual(Array(3).fill(expect.objectContaining({ slug: 'mta-new-york', parent: { href: '/agencies/mta-new-york' } })));
     expect(rows.map(x => x.slug)).not.toContain('nyct-subway');
-    expect(rows.find(x => x.slug === 'exo')?.parent?.href).toBe('/agency/exo');
+    expect(rows.find(x => x.slug === 'exo')?.parent?.href).toBe('/agencies/exo');
     expect(index.agencyCount).toBe(new Set(rows.map(x => x.slug)).size);
   });
 
@@ -100,7 +100,7 @@ describe('area and state pages show a parent once (Ryan, 2026-11-02)', () => {
     for (const d of [state('New York'), area('new-york')]) {
       const rows = d.agencies.filter(a => a.title === 'MTA New York');
       expect(rows).toHaveLength(1);
-      expect(rows[0].href).toBe('/agency/mta-new-york');
+      expect(rows[0].href).toBe('/agencies/mta-new-york');
       expect(d.agencies.map(a => a.slug)).not.toContain('nyct-subway');
     }
     expect(state('New York').agencies.find(a => a.slug === 'mta-new-york')!.slugs).toHaveLength(9);
@@ -115,12 +115,12 @@ describe('area and state pages show a parent once (Ryan, 2026-11-02)', () => {
     expect(d.totalRoutes).toBe(d.agencies.reduce((n, a) => n + a.totalRoutes, 0));
   });
 
-  it('links exo\'s parent row to /agency/exo, not the trains page, and keeps every member on the map link', () => {
+  it('links exo\'s parent row to /agencies/exo, not the trains page, and keeps every member on the map link', () => {
     const exo = area('montreal').agencies.find(a => a.title === 'exo')!;
-    expect(exo.href).toBe('/agency/exo');
+    expect(exo.href).toBe('/agencies/exo');
     // The page builds its links from slugs, never from the embedded JSON's href text (CodeQL js/xss-through-dom).
-    expect(areaAgencyRowHref(exo)).toBe('/agency/exo');
-    expect(areaAgencyRowHref({ slug: 'exo' })).toBe('/agency/exo-trains');
+    expect(areaAgencyRowHref(exo)).toBe('/agencies/exo');
+    expect(areaAgencyRowHref({ slug: 'exo' })).toBe('/agencies/exo-trains');
     // The map link opens the area's listed agencies plus every counted one: all of exo's counted services are on it.
     const params = new URL(areaMapHref(area('montreal')), 'http://x').searchParams;
     const onMap = new Set([...AREA_INDEX.montreal.agencies, ...(params.get('agencies')?.split(',') ?? [])]);
@@ -130,6 +130,6 @@ describe('area and state pages show a parent once (Ryan, 2026-11-02)', () => {
 
   it('shows Maryland Transit Administration once on Maryland\'s page, with MARC under it', () => {
     const rows = state('Maryland').agencies.filter(a => a.slugs.includes('marc') || a.slugs.includes('mta-maryland'));
-    expect(rows).toEqual([expect.objectContaining({ title: 'Maryland Transit Administration', href: '/agency/mta-maryland', slugs: expect.arrayContaining(['marc', 'mta-maryland']) })]);
+    expect(rows).toEqual([expect.objectContaining({ title: 'Maryland Transit Administration', href: '/agencies/mta-maryland', slugs: expect.arrayContaining(['marc', 'mta-maryland']) })]);
   });
 });

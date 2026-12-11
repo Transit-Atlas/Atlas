@@ -103,6 +103,10 @@ const corridorsInflight = new Map<string, Promise<GeoJSON.FeatureCollection>>();
 const WORKER_REQUEST_TIMEOUT_MS = 20_000;
 
 let worker: Worker | null = null;
+/** Collections the worker already normalized (CIV-4935), so the main thread doesn't do it a second time. */
+const normalizedByWorker = new WeakSet<GeoJSON.FeatureCollection>();
+/** Agencies part-way through arriving from the worker in parts. */
+const partial = new Map<string, { data: GeoJSON.FeatureCollection; received: number }>();
 const pendingRequests = new Map<
   string,
   { resolve: (data: GeoJSON.FeatureCollection) => void; reject: (err: any) => void }
@@ -113,12 +117,32 @@ function getWorker(): Worker | null {
   if (!worker) {
     worker = new Worker(new URL('./geoWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent) => {
-      const { slug, type, success, data, error, status } = e.data;
+      const { slug, type, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
       const key = type === 'corridors' ? `${slug}-corridors` : slug;
       const req = pendingRequests.get(key);
       if (!req) return;
+      if (success && parts > 1) {
+        // CIV-4935: a big agency arrives in parts (geoWorker.ts); resolve once the last one is in.
+        if (part === 0) {
+          partial.set(key, { data, received: 1 });
+          if (normalized) normalizedByWorker.add(data);
+        } else {
+          const got = partial.get(key);
+          if (!got) return;
+          for (const f of features) got.data.features.push(f);
+          got.received++;
+        }
+        const got = partial.get(key);
+        if (!got || got.received < parts) return;
+        partial.delete(key);
+        pendingRequests.delete(key);
+        req.resolve(got.data);
+        return;
+      }
       pendingRequests.delete(key);
+      partial.delete(key);
       if (success) {
+        if (normalized) normalizedByWorker.add(data);
         req.resolve(data);
       } else {
         req.reject(status === 404 ? new AgencyFileNotFoundError(key) : new Error(error));
@@ -128,6 +152,7 @@ function getWorker(): Worker | null {
       const err = new Error(e.message || 'Agency data worker crashed');
       for (const req of pendingRequests.values()) req.reject(err);
       pendingRequests.clear();
+      partial.clear();
       // Force a fresh worker on the next request rather than reusing a dead one.
       worker = null;
     };
@@ -242,7 +267,7 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
         registerPendingRequest(
           agency.slug,
           (data) => {
-            normalizeAgencyFeatures(data);
+            if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
             lruSet(cache, agency.slug, data);
             resolve(data);
           },

@@ -77,7 +77,8 @@
   },
   "dataLicense": {
     "url": "https://www.spokanetransit.com/developers-terms-of-use/",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "attribution": "none",
+    "name": "STA Developers Terms of Use",
+    "checkedOn": "2026-12-10"
   }
 }

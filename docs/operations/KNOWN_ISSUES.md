@@ -70,7 +70,7 @@ GO Transit buses frequently show headways like 55 min instead of 60 min. This is
 Niagara Transit (Niagara Region Transit) publishes separate daytime and nighttime route numbers (for example, 316 and 416, or 309 and 409). Atlas keeps those published route numbers separate so nighttime service does not make the daytime route appear more frequent than its schedule.
 
 ### NRT 209/216 auxiliary GTFS trips
-The NRT feed includes two- and three-stop records for routes 209 and 216 that are marked as ordinary passenger trips but are not part of the published route frequency. Atlas removes those malformed auxiliary patterns during preprocessing so routes 209 and 216 do not appear to run every 1–5 minutes. See [#194](https://github.com/Civic-Minds/Atlas/issues/194), linked to the broader route-service metrics issue [#186](https://github.com/Civic-Minds/Atlas/issues/186).
+The NRT feed includes two- and three-stop records for routes 209 and 216 that are marked as ordinary passenger trips but are not part of the published route frequency. Atlas removes those malformed auxiliary patterns during preprocessing so routes 209 and 216 do not appear to run every 1–5 minutes. See [#194](https://github.com/Transit-Atlas/Atlas/issues/194), linked to the broader route-service metrics issue [#186](https://github.com/Transit-Atlas/Atlas/issues/186).
 
 ### Commuter rail shape selection
 GO Rail routes have multiple shape variants (local vs express, different terminal branches). The pipeline selects the shape associated with the most-common headsign per direction. Shapes for minor branches (e.g. Barrie South short-turns) may not render.
@@ -95,6 +95,6 @@ GBFS is a separate spec for shared micromobility (Bike Share Toronto, etc.). Atl
 
 ### Routes with no published shape show schedules, not lines
 A route/direction whose GTFS has no usable shape is published as a point feature with `noRouteShape: true`
-instead of being dropped ([#596](https://github.com/Civic-Minds/Atlas/pull/596)). It keeps its route card and
+instead of being dropped ([#596](https://github.com/Transit-Atlas/Atlas/pull/596)). It keeps its route card and
 frequency data, but PMTiles carry lines only, so no route line is drawn. An agency whose routes are all
 shapeless is treated as schedule-only and does not fail the tile coverage gate.

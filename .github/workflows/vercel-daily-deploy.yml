@@ -53,6 +53,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      sha: ${{ steps.site.outputs.sha }}
     steps:
       - name: Call the atlas Deploy Hook (production, main)
         if: ${{ !inputs.check_only }}
@@ -211,43 +213,6 @@ jobs:
           npm run -s publish-on-demand -- --write || { echo "::error::The on-demand beta publish failed; new zones won't show on beta until it runs."; rm -f .env.staging; exit 1; }
           rm -f .env.staging
 
-      # CIV-4852 (Ryan, 2026-12-09, picked 1: "Yes: rebuild them in the daily cloud job, after the deploy."; the one-week bar,
-      # CIV-3490): the Studio MCP files (ranking index and per-agency split files) of the release the public pointer serves now
-      # are rebuilt here with the code just deployed, so a code change to them needs no hand publish. Standing approval for
-      # this one scheduled write only: it writes atlas/releases/<live id>/mcp/ and nothing else (no pointer, tiles or GeoJSON;
-      # the MCP files script's --live-release mode). The same command and secrets as the publish run's step. A failure
-      # doesn't fail the run (the pending-release publish waits on a green deploy); it files the issue below.
-      - name: Rebuild and upload the live release's Atlas Studio MCP files
-        id: mcpfiles
-        if: ${{ !cancelled() && !inputs.check_only && steps.install.outcome == 'success' }}
-        continue-on-error: true
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --live-release
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          MCP_LIVE_BUCKET: atlas-mcp-live
-      # One open issue in Atlas-Internal while the rebuild fails (a comment for each further failed day), closed when it passes.
-      - name: Report a failed MCP files rebuild
-        if: ${{ !cancelled() && !inputs.check_only && steps.mcpfiles.outcome != 'skipped' }}
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
-          GH_REPO: Transit-Atlas/Atlas-Internal
-          OUTCOME: ${{ steps.mcpfiles.outcome }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title="Daily MCP files rebuild failed"
-          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$OUTCOME" = "success" ]; then
-            [ -z "$num" ] || gh issue close "$num" --comment "The daily rebuild of the live release's MCP files passed: $RUN_URL"
-          else
-            body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
-            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
-          fi
-
       - name: Stay running while Vercel starts the build (the ignored build step checks for this run)
         if: ${{ always() && !inputs.check_only }}
         run: sleep 600
@@ -280,3 +245,60 @@ jobs:
       - name: Deploy the Live recorder when its files changed
         if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts ${{ inputs.check_only && '--check' || '' }}
+
+  # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
+  # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
+  # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
+  mcp-files:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Checkout the site's commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.deploy.outputs.sha || github.sha }}
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      # CIV-4852 (Ryan, 2026-12-09, picked 1: "Yes: rebuild them in the daily cloud job, after the deploy."; the one-week bar,
+      # CIV-3490): the Studio MCP files (ranking index and per-agency split files) of the release the public pointer serves now
+      # are rebuilt here with the code just deployed, so a code change to them needs no hand publish. Standing approval for
+      # this one scheduled write only: it writes atlas/releases/<live id>/mcp/ and nothing else (no pointer, tiles or GeoJSON;
+      # the MCP files script's --live-release mode). The same command and secrets as the publish run's step. A failure
+      # doesn't fail the run (the pending-release publish waits on a green deploy); it files the issue below.
+      - name: Rebuild and upload the live release's Atlas Studio MCP files
+        id: mcpfiles
+        continue-on-error: true
+        timeout-minutes: 80
+        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --live-release
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+      # One open issue in Atlas-Internal while the rebuild fails (a comment for each further failed day), closed when it passes.
+      - name: Report a failed MCP files rebuild
+        if: ${{ !cancelled() && steps.mcpfiles.outcome != 'skipped' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          OUTCOME: ${{ steps.mcpfiles.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Daily MCP files rebuild failed"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ "$OUTCOME" = "success" ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "The daily rebuild of the live release's MCP files passed: $RUN_URL"
+          else
+            body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
+            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          fi

@@ -72,7 +72,8 @@ describe('agency lookup', () => {
   });
 
   it('asks which agency when an id, short name or bracketed name fits two (#1869: "RTC" went to Québec silently)', async () => {
-    const rtc = [{ slug: 'rtc', name: 'RTC (Québec)' }, { slug: 'rtcsnv', name: 'Regional Transportation Commission of Southern Nevada (RTC)' }, { slug: 'cta', name: 'Chicago Transit Authority (CTA)' }];
+    // CIV-4687: RTC Southern Nevada itself is off the MCP for its terms, so a stand-in slug keeps the second "(RTC)".
+    const rtc = [{ slug: 'rtc', name: 'RTC (Québec)' }, { slug: 'rtc-southern-nevada-fixture', name: 'Regional Transportation Commission of Southern Nevada (RTC)' }, { slug: 'cta', name: 'Chicago Transit Authority (CTA)' }];
     data.useStore({ ...store, catalog: async () => rtc, available: async () => new Set(rtc.map(a => a.slug)), meta: async () => new Map(rtc.map(a => [a.slug, { shortName: '', parentAgency: null }])) } as unknown as AtlasStore);
     await expect(data.findAgency('RTC')).rejects.toThrow(/"RTC" matches several agencies: RTC \(Québec\); Regional Transportation Commission of Southern Nevada \(RTC\)/);
     expect((await data.findAgency('RTC (Québec)'))?.slug).toBe('rtc');

@@ -71,6 +71,8 @@ export const ENDED_SCHEDULE_HIDE_DAYS = 90;
 export const RANK_AGENCIES_MAX = 20;
 /** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
 export const FIND_ROUTE_SHOWN = 3;
+/** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
+export const FIND_ROUTE_FAMILY_MAX = 12;
 /** How often the MCP servers re-read a published release's pointer (the data release, the on-demand zones). */
 export const MCP_POINTER_RECHECK_MS = 60_000;
 /** How long the hosted MCP keeps its call log before deleting it (Ryan picked a fixed 12 months, 2026-11-22, #1691). The privacy page states it. */
@@ -100,3 +102,6 @@ export const STOP_DIRECTION_BEARING_SHARE = 0.5;
  * One number for both (it was typed twice).
  */
 export const SHORT_TURN_LEN_RATIO = 0.75;
+
+/** #1518: how close another agency's stop must be to one of a route's stops for the MCP to name that agency beside the route. */
+export const ALONG_ROUTE_METRES = 400;

@@ -77,7 +77,7 @@ export function useRouteOverlays(
 
   useLayoutEffect(() => {
     frequencySegmentOverlayRef.current = frequencySegmentOverlay;
-  }, [frequencySegmentOverlay]);
+  }, [frequencySegmentOverlay, frequencySegmentOverlayRef]);
 
   // Push the qualifying-segment overlay geometry to its GeoJSON source whenever it changes.
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', frequencySegmentOverlay.segments);

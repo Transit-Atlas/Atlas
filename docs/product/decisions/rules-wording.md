@@ -6,6 +6,10 @@ Current rules on this topic: what each does, why, and where it came from. Check 
   - What: the rule is in [TEXT.md](../../style/TEXT.md) (Who decides wording). It replaces "New UI text needs Ryan's word-for-word OK".
   - Why: Ryan, 2026-12-06, CIV-4304: "Editorial writes or approves card wording, and UX puts it on the site".
   - Source: CIV-4304, CIV-4287; TEXT.md holds the rule, this line only points to it.
+- **The MCP Connect page lists only AI apps Ryan has set up himself**
+  - What: an app's setup steps show only when it is marked tested in shared/mcpDocsCopy.ts (MCP_SETUP.apps); today, Claude on claude.ai (Ryan set it up on a Free plan, 2026-12-05). Others stay hidden until Ryan runs their checklist.
+  - Why: Ryan, 2026-12-10: "they shouldnt be here unless i have tested them".
+  - Source: [decision log](2026-12.md#2026-12-10--the-mcp-connect-page-lists-only-the-ai-apps-ryan-has-set-up-himself-civ-4922-civ-4998) (2026-12-10, CIV-4922, CIV-4998)
 - **The agency card links to its agency page as "Agency details →", on the route count line**
   - What: the agency card's link to the agency page reads "Agency details →" (AGENCY_DETAILS_LABEL in noticeCopy) at the end of the route count line ("230 routes · Agency details →"), opening the agency page in a new tab. The layout is unchanged from CIV-1785.
   - Why: "Details" alone didn't say where it goes; earlier attempts (two stacked links, an area chip, a row of three links, "About") were each approved only tentatively. Ryan: "Feel like we should better link to the agency pages from the agency cards - but I just havne't liked our attempts at that so far".
@@ -33,7 +37,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **Frequencies are written by one function, in minutes**
   - What: "every 10 min", "every 16 min", ranges with an en dash; never hours, never typed by hand.
   - Why: the same frequency reads the same on every surface, and columns never mix units.
-  - Source: [TEXT.md](../../style/TEXT.md) (Frequencies), [#938](https://github.com/Civic-Minds/Atlas/issues/938)
+  - Source: [TEXT.md](../../style/TEXT.md) (Frequencies), [#938](https://github.com/Transit-Atlas/Atlas/issues/938)
 - **Notice wording: one source, one style**
   - What: every notice, empty state, error and explainer text lives in shared/noticeCopy.ts with a permanent code (N1, N2… for notices, E1, E2… for explainers; codes are never reused), and each "Learn more" notice is paired with one explainer. Notices lead with what the rider sees ("This route…", "This agency's…"), never "Atlas…"; one sentence where possible; no "so"; a notice about the chosen time of day names the times ("from 6–9 AM"), never "the selected period"; a beta-only feature says "only available on Atlas beta. View →" and never points to the preview site. Explainers (the "Learn more" side panels) use three short paragraphs: the issue in plain English, what we are doing about it, and what the reader can do; a date-bound notice switches tense on the date ("ends" before, "ended" from that day). An explainer says enough to explain the thing and no more.
   - Explainer layout (title plus three paragraphs, paragraph 2 in the "We…" voice) is now kept in [TEXT.md](../../style/TEXT.md) (Card notices); Ryan confirmed the "We…" voice for X16 on 2026-11-20 (CIV-1978) and agreed the layout belongs in the style guide. Paragraph 3 is left out when the reader has nothing to do ([decision log](README.md), 2026-11-25, CIV-2222).

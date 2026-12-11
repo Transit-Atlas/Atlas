@@ -4,10 +4,10 @@
   "commonName": "PART",
   "websiteUrl": "http://www.partnc.org/",
   "dataLicense": {
-    "url": "http://www.partnc.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://partnc.org/395/PART-GTFS-Exchange",
+    "attribution": "required",
+    "name": "CC BY 4.0",
+    "checkedOn": "2026-12-10"
   },
   "region": "North Carolina",
   "center": [

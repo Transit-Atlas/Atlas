@@ -4,13 +4,13 @@
  * workflow's MCP_URL and the Worker's custom domain in wrangler.jsonc must match it (guard: mcpDailyDeploy.test.ts).
  * Links made earlier on the Worker's workers.dev address keep working: wrangler.jsonc keeps workers_dev on.
  */
-import { MCP_ORIGIN } from './rules/paths.js';
+import { MCP_ORIGIN, apiPath, mcpTesterPath } from './rules/paths.js';
 import type { McpLinkKind, McpLinkRow } from './mcpLinks';
 
 export const MCP_PILOT_ORIGIN = MCP_ORIGIN;
 /** A tester's private link (CIV-4245 step 3: every link and every placeholder link is built here, on MCP_PILOT_ORIGIN). */
-export const mcpTesterLink = (token: string, origin: string = MCP_PILOT_ORIGIN): string => `${origin}/t/${token}/mcp`;
-export const MCP_TESTERS_API_URL = '/api/mcp-testers';
+export const mcpTesterLink = (token: string, origin: string = MCP_PILOT_ORIGIN): string => `${origin}${mcpTesterPath(token)}`;
+export const MCP_TESTERS_API_URL = apiPath('mcp-testers');
 /**
  * CIV-2202: the header the MCP page sends when it makes or stops a tester's link. A page on another site can't send it
  * without a CORS preflight, which the local API server doesn't allow for it.
@@ -19,7 +19,7 @@ export const MCP_TESTERS_CHANGE_HEADER = 'x-atlas-mcp-page';
 /** How many of a tester's most recent calls the page shows. */
 export const MCP_TESTER_CALLS_SHOWN = 50;
 
-export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null }
+export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null; /** CIV-4992: when the link stops working (ISO), null for never; missing before it. */ expires_at?: string | null }
 export interface McpTesterCall { id: number; at: string; tool: string; question: string | null; question_id?: string | null; ok: number; ms: number }
 
 /** CIV-4626: the calls a day a link gets when it has no cap of its own; the deploy configs' DAILY_CALL_CAP says the same (guard: dailyCap.test.ts). */

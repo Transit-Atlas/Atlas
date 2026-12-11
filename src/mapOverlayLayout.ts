@@ -80,11 +80,11 @@ export const MAP_COUNTS_COMPARE_SLOT = `sm:fixed sm:${R.edge} sm:${E.footerRight
 export function compareSearchMaxWidth(left: number): string {
   return `calc(50vw - 2px - 1.5rem - ${left}px)`;
 }
-/** Phones: the About, What's new and Feedback pills along the bottom edge. */
-export const MAP_FOOTER_PILLS_PHONE_SLOT = `max-sm:absolute max-sm:bottom-6 ${E.phoneLeft} max-sm:max-w-[calc(100vw-3rem)]`;
-/** Phones: the same pills while the beta neighbourhood shading's longer credit shows (CIV-524): narrower, so the credit
- *  shrinks to stay left of the map controls. */
-export const MAP_FOOTER_PILLS_PHONE_SLOT_CLEAR_CONTROLS = `max-sm:absolute max-sm:bottom-6 ${E.phoneLeft} max-sm:max-w-[calc(100vw-5.75rem)]`;
+/** Phones: the About pill and the credit along the bottom edge. They always stop short of the map controls in the
+ *  bottom-right corner (CIV-5010: a long agency credit ran under the round map button), and the credit shrinks, dropping
+ *  agency names, rather than wrapping: 1.5rem left inset + the row + a 0.75rem gap + the 2rem controls + their 1.5rem
+ *  right inset (the 5.75rem below). */
+export const MAP_FOOTER_PILLS_PHONE_SLOT = `max-sm:absolute max-sm:bottom-6 ${E.phoneLeft} max-sm:max-w-[calc(100vw-5.75rem)] max-sm:flex-nowrap`;
 /** Phones: the loading and count pills, one row above the footer pills. */
 export const MAP_COUNTS_PHONE_SLOT = `max-sm:absolute ${R.phoneCounts} ${E.phoneLeft}`;
 /** The map key (Settings, "Show map legend"): bottom-left above the footer row; phones one row higher, above the

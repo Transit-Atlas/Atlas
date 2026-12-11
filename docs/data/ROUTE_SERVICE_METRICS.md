@@ -88,7 +88,7 @@ If one of these surfaces needs a rider-facing route cadence, it should project t
 
 ## Filter semantics
 
-Every direction must pass and the worst direction decides; a busy stretch never passes a route on its own. This replaced the earlier "best qualifying stop during the active period" behaviour from [#166](https://github.com/Civic-Minds/Atlas/issues/166) (rules 4 and 11 in [FREQUENCY_RULES.md](../product/FREQUENCY_RULES.md), settled in [How a route's frequency is decided](../product/decisions/rules-frequency.md)). The route card still shows destination and branch cadence, so display and filter values stay explicitly separate.
+Every direction must pass and the worst direction decides; a busy stretch never passes a route on its own. This replaced the earlier "best qualifying stop during the active period" behaviour from [#166](https://github.com/Transit-Atlas/Atlas/issues/166) (rules 4 and 11 in [FREQUENCY_RULES.md](../product/FREQUENCY_RULES.md), settled in [How a route's frequency is decided](../product/decisions/rules-frequency.md)). The route card still shows destination and branch cadence, so display and filter values stay explicitly separate.
 
 ## Post-deploy verification
 

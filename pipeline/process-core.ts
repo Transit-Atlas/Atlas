@@ -35,12 +35,13 @@ import { applyFullRouteBoardings } from './fullRouteBoardings.js';
 import { runsAcrossNightMidpoint } from './stretchNight.js';
 import { buildPooledStopMap } from './stopPools.js';
 import { createStopDeparturesToward } from './stopDeparturesToward.js';
+import { shortTurnShapes } from './shape-selection.js';
 import { nightOnlyLine as isNightOnlyLine, publishStopData as publishStopDataFor, stopListHw as stopListHwFor } from './stopDataPublish.js';
 import { NIGHT_GRADES } from '../shared/nightService.js';
 import { hasNightServiceAtShapeEndpoints, mergedDepartureSpan, runsNightOnly, scopedTerminalHeadline, selectTerminalDepartureTimes } from './terminalReadings.js';
 import { firstStopPeriodsFor } from './firstStopPeriods.js';
 import { applyRowPeriodValues, rowTripFirstDepartures } from './rowPeriodValues.js';
-import { makeAbsorbedStopValues } from './absorbedStopValues.js';
+import { dropShortTurnStopsOthersServe, makeAbsorbedStopValues } from './absorbedStopValues.js';
 import { computeRowStopValues } from './rowStopValues.js';
 import { applyRowHeadline, makeRowLineReaders } from './rowHeadline.js';
 import { createBranchPools } from './branchPools.js';
@@ -242,6 +243,7 @@ export async function processGtfsBuffer(
   // must not move a row's stretch role, piece reading or route values.
   const absorbedShapesOf = new Map<GeoJsonFeature, AbsorbedPatterns>();
   const ownCoverageStopsOf = new Map<GeoJsonFeature, string[]>();
+  const shortTurnStopsOf = new Map<GeoJsonFeature, Set<string>>();
   // #897: a feature's own overnight value withheld as a sparse window (Step 5 still weighs it).
   const sparseOvernightBranchHw = new Map<GeoJsonFeature, number>();
   // Feature → its stop-map group name (routeGroupName), which differs from the displayed
@@ -293,6 +295,7 @@ export async function processGtfsBuffer(
     headsignDisplayShapeByDay, routeDirToHeadsign, routeDirToDisplayShape, dayPickShapes, representativeWeekday,
     weekdayCounts, metricHeadsign, featureMetricHeadsign, routeBaseFares, addsToSharedPool, readsRushPool,
     maplessStopSequence, featureShapeId, absorbedShapesOf, sparseOvernightBranchHw, featureGroupName,
+    shortTurnShapesOf: key => shortTurnShapes(shapes, key),
     featureBranchTripCount, partialWeekdayFeatures, rushHourOnlyFeatures, featureStopHeadwaySlots,
     sharedEligibleHeadsigns, rushEligibleHeadsigns, readOnlyEligibleHeadsigns,
   });
@@ -594,7 +597,7 @@ export async function processGtfsBuffer(
     // CIV-3943: stop values at the stops only the slot's absorbed patterns serve (absorbedStopValues.ts).
     const absorbedStopValues = makeAbsorbedStopValues({
       feature, day, shortName, isMapless, absorbedShapesOf, featureShapeId, stopDepsByShapeRoute, departuresOf, childToParent,
-      ownCoverageStopsOf, computeStopValues,
+      ownCoverageStopsOf, shortTurnStopsOf, computeStopValues,
     });
     const publishStopData = () => publishStopDataFor({
       feature, isMapless, maplessStopProjection, stopListHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
@@ -617,38 +620,12 @@ export async function processGtfsBuffer(
 
     // Step 5: the row's terminal-stop period, hour and edge values (rowPeriodValues.ts, CIV-4121).
     applyRowPeriodValues({
-      feature,
-      shortName,
-      dirId,
-      day,
-      onShape,
-      featureHeadsign,
-      featureMetricHeadsign,
-      stopDepsByHeadsignGroup,
-      shapeMap,
-      metricStopMap,
-      stopMetricMap,
-      terminalReadsSibling,
-      terminalReadTimes,
-      pooledHeadlineTimes,
-      selectTerminalDepartureTimes,
-      floorStopsOf,
-      servedByFewerTrips,
-      nextMorningAt,
-      mergedDepartureSpan,
-      allStopHw,
-      allStopPeriodHw,
-      ownStopPeriodHw,
-      sparseOvernightStopHw,
-      allStopPeriodCoverageHw,
-      allStopPeriodMaxGaps,
-      allStopPeriodSustained,
-      allStopHourHw,
-      ownFallbackPeriodHw,
-      thinPoolFallbackPeriodHw,
-      sparseOvernightBranchHw,
-      withheldOvernightFeatures,
-      rowOwnLists,
+      feature, shortName, dirId, day, onShape, featureHeadsign, featureMetricHeadsign, stopDepsByHeadsignGroup,
+      shapeMap, metricStopMap, stopMetricMap, terminalReadsSibling, terminalReadTimes, pooledHeadlineTimes,
+      selectTerminalDepartureTimes, floorStopsOf, servedByFewerTrips, nextMorningAt, mergedDepartureSpan, allStopHw,
+      allStopPeriodHw, ownStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps,
+      allStopPeriodSustained, allStopHourHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, sparseOvernightBranchHw,
+      withheldOvernightFeatures, rowOwnLists,
       firstStopPeriods: firstStopPeriodsFor(options?.firstStopPeriods, shortName),
       // CIV-4465: the row's own trips only (its headsign groups' trip ids), never the feed's.
       endStopFirstDepartures: (terminalStopId) => {
@@ -686,6 +663,9 @@ export async function processGtfsBuffer(
   applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, childToParent);
   // CIV-4537: a trip alone on its pattern that day, at the stops it serves (loneTripStops.ts): the field the lone-only stop row reads.
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId);
+
+  // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
+  dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
 
   // CIV-3777 (Brampton only, agency config branchLinesUnderNoNumberTrunk): mark the listed routes so the card gives branches their own lines under a no-number trunk.
   markBranchLinesUnderNoNumberTrunk(features, options?.branchLinesUnderNoNumberTrunk);

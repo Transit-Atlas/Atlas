@@ -3,10 +3,9 @@
   "officialName": "Midland Transit",
   "websiteUrl": "https://www.midland.ca/en/living-in-midland/transit.aspx",
   "dataLicense": {
-    "url": "https://www.midland.ca/Pages/transit.aspx",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.midland.ca/disclaimer/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [

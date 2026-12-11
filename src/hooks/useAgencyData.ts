@@ -212,7 +212,7 @@ export function useAgencyData(
       session.cancelled = true;
       if (loadSession.current === session) loadSession.current = null;
     };
-  }, [agencies]);
+  }, [agencies, clearPendingLayers]);
 
   // Fetches an agency, with one automatic retry (e.g. a dropped connection) before
   // giving up. Resolves only once fully settled so the caller's activeFetches/loadedCount
@@ -241,7 +241,7 @@ export function useAgencyData(
         if (!isRetry) return attemptFetchAgency(agency, true, session);
         setFailedSlugs(prev => new Set(prev).add(agency.slug));
       }),
-    []);
+    [addAgencyLayer]);
 
   const pumpFetchQueue = useCallback((session: AgencyLoadSession) => {
     while (!session.cancelled) {
@@ -261,7 +261,7 @@ export function useAgencyData(
         pumpFetchQueue(session);
       });
     }
-  }, [attemptFetchAgency]);
+  }, [attemptFetchAgency, countAgencyLoaded]);
 
   const queueAgency = useCallback((agency: Agency, low = false) => {
     // Some agencies publish only a service-area boundary (for example,
@@ -292,7 +292,7 @@ export function useAgencyData(
     (low ? session.lowQueue : session.fetchQueue).push(agency);
     setRequestedCount(n => n + 1);
     pumpFetchQueue(session);
-  }, [pumpFetchQueue]);
+  }, [pumpFetchQueue, addAgencyLayer]);
 
   // Fetch order: agencies something on screen is waiting for first (the selected agency, selected
   // route/stop, search matches), then the viewport's agencies. Viewport agencies only feed the

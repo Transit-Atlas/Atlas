@@ -123,7 +123,7 @@ describe('AgencyPage intro', () => {
     // #1283: a link names the page it opens, so a city is plain text.
     expect(screen.queryByRole('link', { name: 'Toronto' })).toBeNull();
     expect(document.body.textContent!.split('operates 5 routes (').length - 1).toBe(1);
-    expect(screen.getAllByRole('link', { name: 'Hamilton Street Railway' })[0].getAttribute('href')).toBe('/agency/hsr');
+    expect(screen.getAllByRole('link', { name: 'Hamilton Street Railway' })[0].getAttribute('href')).toBe('/agencies/hsr');
     expect(screen.queryByRole('link', { name: 'Tiny Transit' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Connects with' })).toBeNull();
     expect(screen.queryByTitle(/150 m/)).toBeNull();
@@ -188,7 +188,7 @@ describe('AgencyPage other agencies list', () => {
     view(<AgencyPage data={withArea} />);
     const heading = screen.getByRole('heading', { name: 'Nearby Agencies in the Greater Toronto and Hamilton Area' });
     expect(heading.querySelector('a')?.getAttribute('href')).toBe('/area/toronto');
-    expect(screen.getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agency/hsr');
+    expect(screen.getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agencies/hsr');
   });
 
   it('keeps "Nearby agencies" when there is no area page', () => {
@@ -233,7 +233,7 @@ describe('AreaPage', () => {
     expect(headers).toEqual(['Agency', 'Subway/Metro', 'Light rail', 'Streetcar', 'Commuter rail', 'Bus', 'Ferry']);
     expect(screen.getByTitle('Bus and trolleybus routes').textContent).toBe('Bus');
     const table = within(screen.getByRole('table'));
-    expect(table.getByRole('link', { name: 'Toronto Transit Commission' }).getAttribute('href')).toBe('/agency/ttc');
+    expect(table.getByRole('link', { name: 'Toronto Transit Commission' }).getAttribute('href')).toBe('/agencies/ttc');
     const hsrRow = table.getByRole('link', { name: 'Hamilton Street Railway' }).closest('tr')!;
     expect(hsrRow.textContent).toContain(MISSING_VALUE); // no subway routes
   });
@@ -244,8 +244,8 @@ describe('AreaPage', () => {
     view(<AreaPage data={buildAreaPageData({ ...AREA, agencies: ['ttc', 'hsr', 'x', 'y'] }, four, null)} />);
     const intro = screen.getByText(/transit agencies operating/);
     expect(intro.textContent).toMatch(/, including the Toronto Transit Commission, the Hamilton Street Railway and 2 others\.$/);
-    expect(within(intro).getByRole('link', { name: 'Toronto Transit Commission' }).getAttribute('href')).toBe('/agency/ttc');
-    expect(within(intro).getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agency/hsr');
+    expect(within(intro).getByRole('link', { name: 'Toronto Transit Commission' }).getAttribute('href')).toBe('/agencies/ttc');
+    expect(within(intro).getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agencies/hsr');
   });
 
   it('ends the intro after the route breakdown with three agencies or fewer (CIV-968)', () => {
@@ -280,12 +280,12 @@ describe('not found is never shown while loading', () => {
     render(<MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={element} /></Routes></MemoryRouter>);
 
   it('agency page: blank first, the page once its data resolves, not-found only for a missing slug', async () => {
-    const { unmount } = at('/agency/ttc', <AgencyPage />, '/agency/:slug');
+    const { unmount } = at('/agencies/ttc', <AgencyPage />, '/agencies/:slug');
     expect(screen.queryByText('No Page for This Agency')).toBeNull();
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeTruthy(), { timeout: 25000 });
     expect(screen.queryByText('No Page for This Agency')).toBeNull();
     unmount();
-    at('/agency/no-such-agency', <AgencyPage />, '/agency/:slug');
+    at('/agencies/no-such-agency', <AgencyPage />, '/agencies/:slug');
     expect(screen.queryByText('No Page for This Agency')).toBeNull();
     await waitFor(() => expect(screen.getByText('No Page for This Agency')).toBeTruthy(), { timeout: 25000 });
   }, 60000);
@@ -322,7 +322,7 @@ describe('RegionPage (CIV-976)', () => {
     expect(screen.getByText(/transit agencies operating/).textContent).toMatch(/^Ontario has 2 transit agencies operating 7 routes/);
     expect(screen.getByRole('link', { name: 'View on map' }).getAttribute('href')).toMatch(/^\/\?agencies=ttc%2Chsr/);
     expect(screen.getByText(/The bar splits this province’s routes/)).toBeTruthy();
-    expect(within(screen.getByRole('table')).getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agency/hsr');
+    expect(within(screen.getByRole('table')).getByRole('link', { name: 'Hamilton Street Railway' }).getAttribute('href')).toBe('/agencies/hsr');
     expect(screen.queryByText(/^Area:/)).toBeNull();
   });
 
@@ -360,7 +360,7 @@ describe('parent agency pages (CIV-1277)', () => {
     const members = all.filter(a => a.parentAgency === 'exo');
     expect(members.length).toBeGreaterThanOrEqual(7);
     expect(within(services).getAllByRole('row').length).toBe(1 + members.length);
-    const trains = within(services).getAllByRole('link').find(a => a.getAttribute('href') === '/agency/exo-trains');
+    const trains = within(services).getAllByRole('link').find(a => a.getAttribute('href') === '/agencies/exo-trains');
     expect(trains).toBeTruthy();
   });
 
@@ -371,7 +371,7 @@ describe('parent agency pages (CIV-1277)', () => {
     view(<AgencyPage data={d} />);
     const p = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith('The MTA NYCT Subway, part of'));
     expect(p.textContent).toBe(d.intro);
-    expect(within(p).getByRole('link', { name: 'MTA New York' }).getAttribute('href')).toBe('/agency/mta-new-york');
+    expect(within(p).getByRole('link', { name: 'MTA New York' }).getAttribute('href')).toBe('/agencies/mta-new-york');
     expect(screen.queryByText(/^Part of /)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Services' })).toBeNull();
   });

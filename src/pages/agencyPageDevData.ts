@@ -5,7 +5,7 @@ import { parentAgency, parentAgencyPageData, parentHome, parentMembers } from '.
 import { parentAgencyPagePath } from '../../shared/pagePaths';
 import { DEV_AREA_CONFIGS } from './devAreaConfigs';
 
-/** The page at /agency/<slug>: a parent agency's (CIV-1277) first, else the agency whose page path it is. */
+/** The page at /agencies/<slug>: a parent agency's (CIV-1277) first, else the agency whose page path it is. */
 export function devAgencyPageData(slug: string | undefined) {
   if (!slug) return null;
   const all = agencyPageSummaries();

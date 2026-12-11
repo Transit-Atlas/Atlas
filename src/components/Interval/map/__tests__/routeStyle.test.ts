@@ -12,6 +12,7 @@ import {
   liveContextPaint,
   LIVE_CONTEXT_OPACITY,
   FADED_ROUTE_WIDTH_PX,
+  fadedRouteWidthAt,
   SELECTED_ROUTE_WIDTH_PX,
 } from '../routeStyle';
 import { FOCUS_DIM_OPACITY, selectionFadeOverlayOpacity } from '../../../../utils/routeFocus';
@@ -63,7 +64,7 @@ describe('research overlay fade (Night and Frequent Service)', () => {
     expect(evaluate('line-width', night.width, selected, 17)).toBe(4.5);
     const frequent = researchOverlayPaint(FREQUENT_SERVICE_WIDTH_BY_ZOOM, 'ttc::501');
     expect(evaluate('line-width', frequent.width, { ...selected, frequentServiceBand: '15' }, 17)).toBe(6);
-    expect(evaluate('line-width', frequent.width, { ...other, frequentServiceBand: '15' }, 17)).toBe(1.25);
+    expect(evaluate('line-width', frequent.width, { ...other, frequentServiceBand: '15' }, 17)).toBeCloseTo(fadedRouteWidthAt(17));
   });
 });
 
@@ -94,7 +95,8 @@ describe('a selected route stands out (CIV-3824)', () => {
     const { opacity, width } = selectedRouteFade(match);
     for (const zoom of [8, 11, 14, 17]) {
       expect(evaluate('line-width', width, selected, zoom)).toBe(SELECTED_ROUTE_WIDTH_PX);
-      expect(evaluate('line-width', width, other, zoom)).toBe(FADED_ROUTE_WIDTH_PX);
+      // CIV-4919: the faded width follows the base width's zoom curve, scaled (1.25 px at zoom 11).
+      expect(evaluate('line-width', width, other, zoom)).toBeCloseTo(fadedRouteWidthAt(zoom));
       expect(evaluate('line-opacity', opacity, selected, zoom)).toBe(1);
       expect(evaluate('line-opacity', opacity, other, zoom)).toBe(FOCUS_DIM_OPACITY);
     }
@@ -113,7 +115,7 @@ describe("Live's context lines fade behind a picked route as the main map's do (
   it('draws the other routes at the faded width and opacity, the pick at the selected width', () => {
     const focus = liveContextPaint('ttc::501');
     for (const zoom of [8, 11, 14, 17]) {
-      expect(evaluate('line-width', focus.width, other, zoom)).toBe(FADED_ROUTE_WIDTH_PX);
+      expect(evaluate('line-width', focus.width, other, zoom)).toBeCloseTo(fadedRouteWidthAt(zoom));
       expect(evaluate('line-width', focus.width, selected, zoom)).toBe(SELECTED_ROUTE_WIDTH_PX);
       expect(evaluate('line-opacity', focus.opacity, other, zoom)).toBe(FOCUS_DIM_OPACITY);
     }

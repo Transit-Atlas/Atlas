@@ -10,7 +10,6 @@ vi.mock('../../shared/config', async importOriginal => {
 
 import AboutDocsPage from '../pages/AboutDocsPage';
 import { FEATURE_ROUTES } from '../../shared/config';
-import { PAGE_NAMES } from '../../shared/pageNames';
 import { STUDIO_ABOUT_LEAD } from '../../shared/noticeCopy';
 
 describe('Docs page covers method only (CIV-4904)', () => {
@@ -23,7 +22,8 @@ describe('Docs page covers method only (CIV-4904)', () => {
       expect(container.querySelector(`a[href="#${id}"]`)).toBeNull();
     }
     expect(screen.queryByRole('heading', { name: /^Studio$|MCP/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: new RegExp(PAGE_NAMES.aiAssistant) })).toBeNull();
+    // CIV-4977: the product page is named just "MCP", which the internal nav's MCP docs link also reads, so the product
+    // link is checked by its address only.
     expect(container.querySelector(`a[href="${FEATURE_ROUTES.mcpProduct}"]`)).toBeNull();
     expect(container.textContent).not.toContain(STUDIO_ABOUT_LEAD);
   });

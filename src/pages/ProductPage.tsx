@@ -2,7 +2,7 @@ import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { PAGE_NAMES } from '../../shared/pageNames';
-import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
+import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, PRODUCT_SUBHEADINGS, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
 import { FEATURES, FEATURE_ROUTES } from '../../shared/rules/flags';
 import { coverageAgenciesText } from '../../shared/rules/coverage';
 import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
@@ -56,7 +56,7 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
   const colours = featureCardColours(tiers, [...copy.cards.map(() => false), false]);
   return (
     <PageShell variant="wide">
-      <PageHero title={title} intro={copy.intro} />
+      <PageHero title={title} subtitle={PRODUCT_SUBHEADINGS[product]} intro={copy.intro} />
       <div className="grid gap-5 py-16 sm:py-20">
         {copy.cards.map((card, i) => {
           const href = cardLink(card);

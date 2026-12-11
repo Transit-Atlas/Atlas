@@ -1,5 +1,5 @@
 /**
- * Builds shared/data/agency-pages.json: the per-agency numbers behind the /agency/<slug> pages.
+ * Builds shared/data/agency-pages.json: the per-agency numbers behind the /agencies/<slug> pages.
  *
  * READ ONLY against the published data release (release.json plus each agency's route file);
  * nothing is written to R2. It is a heavy run (every public agency's full route file, around

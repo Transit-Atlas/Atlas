@@ -114,4 +114,4 @@ We can rename later.
 - [Product Roadmap](../PRODUCT.md)
 - [Technical Roadmap](../TECHNICAL.md)
 - [Research](../../product/RESEARCH.md) (especially evidence gaps for planning)
-- [History app work](https://github.com/Civic-Minds/Atlas) and recent geometry + scrubber improvements
+- [History app work](https://github.com/Transit-Atlas/Atlas) and recent geometry + scrubber improvements

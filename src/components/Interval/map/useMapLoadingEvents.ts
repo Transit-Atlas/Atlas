@@ -49,9 +49,11 @@ export function useBasemapLoading(
       map.off('sourcedataloading', onTileStart);
       map.off('sourcedata', onSourceData);
       map.off('idle', onIdle);
+      // CIV-5032: the latest callback clears the loading state, on purpose (the ref is kept current by its owner).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       onBasemapLoadingChangeRef.current?.(false);
     };
-  }, [lightMode, mapLoaded]);
+  }, [lightMode, mapLoaded, mapRef, onBasemapLoadingChangeRef]);
 }
 
 /** Reports whether route tiles are still loading, for the HUD spinner. */
@@ -98,7 +100,7 @@ export function useRouteTileLoading(
       map.off('sourcedata', onSourceData);
       map.off('idle', onIdle);
     };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, onTileLoadingChangeRef]);
 }
 
 /**
@@ -111,5 +113,5 @@ export function useBasemapTheme(mapRef: React.RefObject<maplibregl.Map | null>, 
     if (!map || !mapLoaded) return;
     // Layers may not exist in some edge cases (initial load, StrictMode); the helper skips them.
     showBasemapTheme(map, lightMode);
-  }, [lightMode, mapLoaded]);
+  }, [lightMode, mapLoaded, mapRef]);
 }

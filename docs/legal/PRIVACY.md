@@ -52,7 +52,7 @@ Each call’s record, including the question, the details the assistant sent and
 
 Your conversation with your assistant stays with that assistant’s provider under its own terms. Atlas receives only what the assistant sends in a call.
 
-For help with Atlas Studio MCP or to have your log deleted, email [hey@ryanisnota.pro](mailto:hey@ryanisnota.pro?subject=Atlas%20Studio%20MCP).
+For help with Atlas Studio MCP or to have your log deleted, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Studio%20MCP).
 
 ## Third-Party Services {#third-party}
 
@@ -66,7 +66,7 @@ Atlas does not sell personal information or use analytics for advertising or acc
 
 We keep information only for as long as reasonably necessary for the purpose for which it was collected, including operating the service, handling security and reliability issues, and responding to correspondence. Provider-specific systems may have their own retention periods.
 
-Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, email [hey@ryanisnota.pro](mailto:hey@ryanisnota.pro?subject=Atlas%20Privacy%20or%20Terms). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
+Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Privacy%20or%20Terms). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
 
 You can withdraw Google Analytics consent through *Privacy & analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
 
@@ -84,4 +84,4 @@ We may update this policy when Atlas’s practices change. The date at the top s
 
 Privacy questions can be sent to us, including requests to access, correct, or delete personal information.
 
-[hey@ryanisnota.pro](mailto:hey@ryanisnota.pro?subject=Atlas%20Privacy%20or%20Terms)
+[ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Privacy%20or%20Terms)

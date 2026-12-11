@@ -5,9 +5,10 @@
   "displayArea": "New York and Connecticut",
   "websiteUrl": "http://www.mta.info/mnr",
   "dataLicense": {
-    "url": "http://web.mta.info/developers/developer-data-terms.html",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www.mta.info/developers/terms-and-conditions",
+    "attribution": "none",
+    "name": "MTA Developer Data Terms and Conditions",
+    "checkedOn": "2026-12-10"
   },
   "region": "New York",
   "parentAgency": "mta-new-york",

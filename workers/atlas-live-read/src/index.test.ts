@@ -4,6 +4,7 @@ import { liveCloudServes, liveCloudServesVehicles, RECORDER_SLUGS } from '../../
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../../shared/liveContract';
 import { LIVE_POLLING_ROUTES } from '../../../shared/livePollingConfig';
 import { agencyShows } from '../../../shared/agencyShows';
+import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // CIV-2914 (manager's condition, CIV-1716): the public Live reader never serves an analysis-only agency, whatever its
 // buckets hold: Kingston (the Studio demo) is on the recorder and has Live analysis files, and must still read as 404.
@@ -17,6 +18,15 @@ describe('atlas-live-read serves only agencies Live shows', () => {
       const res = await worker.fetch(new Request(`https://x.test${path}`), env);
       expect(res.status, path).toBe(404);
     }
+  });
+  // CIV-4089: the 404 says what is true: a recorder agency Live doesn't show is kept for analysis; any other has no recording.
+  it('says an analysis-only agency is recorded for analysis, and any other has no recording', async () => {
+    for (const agency of ['kingston', 'mbta', 'drt', 'brampton']) {
+      const res = await worker.fetch(new Request(`https://x.test/live/vehicles?agency=${agency}`), env);
+      expect([agency, res.status, (await res.json() as { error: string }).error]).toEqual([agency, 404, LIVE_READ_ANALYSIS_ONLY]);
+    }
+    const none = await worker.fetch(new Request('https://x.test/live/vehicles?agency=not-an-agency'), env);
+    expect((await none.json() as { error: string }).error).toBe(LIVE_READ_NOT_RECORDED);
   });
   it('serves the agencies Live shows', () => {
     expect(liveCloudServesVehicles('ttc')).toBe(true);

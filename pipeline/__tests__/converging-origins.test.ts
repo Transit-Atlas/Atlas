@@ -10,12 +10,12 @@ import type { GtfsData } from '../../types/gtfs';
 // under one headsign draws one row per origin plus the shared stretch, as diverging
 // destinations already do.
 
-function feed(patterns: Array<{ shape: string; stops: string[]; trips: number; headsign?: string; dir?: string; service?: string }>, stops: Array<{ id: string; parent?: string }>, calendar: GtfsData['calendar'] = [], calendarDates: GtfsData['calendarDates'] = []): GtfsData {
+function feed(patterns: Array<{ shape: string; stops: string[]; trips: number; headsign?: string; dir?: string; service?: string; time?: string }>, stops: Array<{ id: string; parent?: string }>, calendar: GtfsData['calendar'] = [], calendarDates: GtfsData['calendarDates'] = []): GtfsData {
   const trips: any[] = []; const stopTimes: any[] = [];
   for (const p of patterns) for (let i = 0; i < p.trips; i++) {
     const id = `${p.shape}-${i}`;
     trips.push({ trip_id: id, route_id: 'R', service_id: p.service ?? 'S', direction_id: p.dir ?? '0', trip_headsign: p.headsign ?? 'Downtown', shape_id: p.shape });
-    p.stops.forEach((stopId, seq) => stopTimes.push({ trip_id: id, stop_id: stopId, stop_sequence: String(seq + 1), arrival_time: '08:00:00', departure_time: '08:00:00' }));
+    p.stops.forEach((stopId, seq) => stopTimes.push({ trip_id: id, stop_id: stopId, stop_sequence: String(seq + 1), arrival_time: p.time ?? '08:00:00', departure_time: p.time ?? '08:00:00' }));
   }
   return { agencies: [], routes: [{ route_id: 'R', route_short_name: 'R', route_type: '3' }], trips, stopTimes, calendar, calendarDates, shapes: [],
     // Stops sit 400 m apart along one line, in the order given.
@@ -25,6 +25,185 @@ const ids = (n: number, prefix = 's') => Array.from({ length: n }, (_, i) => `${
 const stopsOf = (feedData: GtfsData) => feedData.stops;
 
 describe('labelConvergingOrigins', () => {
+  it('gives a start with 5+ stops of its own its row however few its trips, and leaves stubs out of the share (CIV-4511, TTC 52 eastbound)', () => {
+    // TTC 52 toward Lawrence Station, weekday (GTFS 2026-12-08): from the Airport (74 trips, here 10), from Westwood (15 stops of its
+    // own, 52 trips, here 8) and a 2-stop Terminal 1 to Terminal 3 shuttle under the same headsign (187, here 40).
+    const trunk = ids(40);
+    const westwood = ids(15, 'w');
+    const pats = (shuttle: boolean) => [
+      { shape: 'AIR', stops: ['t3', 'a1', 'a2', ...trunk], trips: 20 },
+      { shape: 'WW', stops: [...westwood, ...trunk], trips: 8 },
+      ...(shuttle ? [{ shape: 'SH', stops: ['t1', 't3'], trips: 40 }] : []),
+    ];
+    const stops = ['t1', 't3', 'a1', 'a2', ...westwood, ...trunk].map(id => ({ id }));
+    // Westwood has 8 of 28 trips (29%) without the shuttle, 8 of 68 (12%) with it: both now read as two origins.
+    for (const shuttle of [false, true]) {
+      const g = feed(pats(shuttle), stops);
+      labelConvergingOrigins(g);
+      expect(new Set(g.trips.filter(t => t.shape_id !== 'SH').map(t => t.route_variant))).toEqual(new Set(['from Stop t3', 'from Stop w0']));
+    }
+    // A start only 4 stops of its own below the share stays pooled, as before.
+    const short = feed([{ shape: 'AIR', stops: ['t3', 'a1', 'a2', ...trunk], trips: 40 }, { shape: 'WW', stops: [...westwood.slice(0, 4), ...trunk], trips: 8 }],
+      ['t3', 'a1', 'a2', ...westwood.slice(0, 4), ...trunk].map(id => ({ id })));
+    expect(labelConvergingOrigins(short)).toBe(0);
+  });
+
+  it('labels an origin only where its row is drawn: shapes the phase-1 filter drops never make an origin (CIV-4511, GO Lakeshore West)', () => {
+    // West Harbour runs 10 of 50 trips (under the share): it is an origin by its own start alone, so the filter can drop it.
+    const trunk = ids(30);
+    const wh = ['wh1', 'wh2', 'wh3', 'wh4', 'wh5', 'wh6'];
+    const pats = [{ shape: 'AL', stops: ['al', ...trunk], trips: 40 }, { shape: 'WH', stops: [...wh, ...trunk], trips: 10 }];
+    const stops = ['al', ...wh, ...trunk].map(id => ({ id }));
+    // The filter keeps both shapes: both origins are drawn, so both are labelled.
+    const both = feed(pats, stops);
+    expect(labelConvergingOrigins(both, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['AL', 'WH'])]]) })).toBe(50);
+    // The filter keeps only AL for the headsign: West Harbour would have no row, so nothing is labelled and every trip stays plain.
+    const one = feed(pats, stops);
+    expect(labelConvergingOrigins(one, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['AL'])]]) })).toBe(0);
+    expect(one.trips.every(t => !t.route_variant)).toBe(true);
+    // A pooled pattern keeps its origin drawn: WH2 (same first stop, a dropped shape) pools into WH, whose own shape is kept.
+    const pooled = feed([...pats.slice(0, 1), { shape: 'WH', stops: [...wh, ...trunk], trips: 10 }, { shape: 'WH2', stops: [...wh, ...trunk], trips: 3 }], stops);
+    expect(labelConvergingOrigins(pooled, undefined, { shapeFilter: new Map([['R::0', new Set(['AL', 'WH'])]]) })).toBe(53);
+  });
+
+  it('keeps the label of an origin admitted by trips plus share even when its shape is not in the shape filter (CIV-4511, CTA G, LA Metro 251, SRTA 203)', () => {
+    const trunk = ids(30);
+    const wh = ['wh1', 'wh2', 'wh3', 'wh4', 'wh5', 'wh6'];
+    const pats = [{ shape: 'AL', stops: ['al', ...trunk], trips: 19 }, { shape: 'WH', stops: [...wh, ...trunk], trips: 22 }];
+    const stops = ['al', ...wh, ...trunk].map(id => ({ id }));
+    const g = feed(pats, stops);
+    // Both origins clear the share, so neither depends on the filter: both stay labelled although WH's shape is dropped.
+    expect(labelConvergingOrigins(g, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['AL'])]]) })).toBe(41);
+    expect(new Set(g.trips.map(t => t.route_variant)).size).toBe(2);
+  });
+
+  it('an origin that clears the share only once short stubs are left out can still be dropped by the shape filter (CIV-4511)', () => {
+    const trunk = ids(30);
+    const wh = ['wh1', 'wh2', 'wh3', 'wh4', 'wh5', 'wh6'];
+    // WH has 12 of 112 trips with the 60-trip stub counted (under the share) and 12 of 52 without it (over): not admitted on main.
+    const pats = [{ shape: 'AL', stops: ['al', ...trunk], trips: 40 }, { shape: 'WH', stops: [...wh, ...trunk], trips: 12 }, { shape: 'SH', stops: ['x1', 'x2'], trips: 60 }];
+    const stops = ['al', 'x1', 'x2', ...wh, ...trunk].map(id => ({ id }));
+    const g = feed(pats, stops);
+    expect(labelConvergingOrigins(g, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['AL', 'SH'])]]) })).toBe(0);
+  });
+
+  it('dropping an undrawn origin leaves no label on origins that only met through it (CIV-4511, GO LW toward Union)', () => {
+    const trunk = ids(30);
+    const pats = [
+      { shape: 'WR', stops: ['wr1', ...trunk], trips: 36 },
+      { shape: 'AL', stops: ['al1', ...trunk], trips: 30 },
+      { shape: 'NI', stops: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', ...trunk], trips: 10 },
+    ];
+    // Aldershot and West Harbour each add one stop of their own: they meet only through Niagara Falls (6 stops of its own).
+    const stops = ['wr1', 'al1', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', ...trunk].map(id => ({ id }));
+    // Sanity: with the filter keeping all three shapes the slot is labelled.
+    const all = feed(pats, stops);
+    expect(labelConvergingOrigins(all, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['WR', 'AL', 'NI'])]]) })).toBeGreaterThan(0);
+    const g = feed(pats, stops);
+    labelConvergingOrigins(g, undefined, { shapeFilter: new Map([['R::0::Downtown', new Set(['WR', 'AL'])]]) });
+    expect(g.trips.every(t => !t.route_variant)).toBe(true);
+  });
+
+  it('does not label an own start that runs under MIN_TRIPS trips (CIV-4511, CTA 9 from 95th)', () => {
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const g = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 30 }, { shape: 'O', stops: [...own, ...trunk], trips: MIN_TRIPS - 1 }], ['a1', ...own, ...trunk].map(id => ({ id })));
+    expect(labelConvergingOrigins(g)).toBe(0);
+    // With a weekday calendar and 3 of its trips on a weekday while the rest run Saturday, the weekday gate still reads 3 trips.
+    const cal = [{ service_id: 'WK', monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '0', sunday: '0', start_date: '20260101', end_date: '20271231' },
+      { service_id: 'SA', monday: '0', tuesday: '0', wednesday: '0', thursday: '0', friday: '0', saturday: '1', sunday: '0', start_date: '20260101', end_date: '20271231' }] as unknown as GtfsData['calendar'];
+    const wk = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 30, service: 'WK' }, { shape: 'O', stops: [...own, ...trunk], trips: 11, service: 'WK' }],
+      ['a1', ...own, ...trunk].map(id => ({ id })), cal);
+    wk.trips.filter(t => t.shape_id === 'O').slice(3).forEach(t => { t.service_id = 'SA'; });
+    const n = labelConvergingOrigins(wk);
+    expect(wk.trips.filter(t => t.service_id === 'WK' && t.shape_id === 'O' && t.route_variant).length).toBe(n === 0 ? 0 : -1);
+  });
+
+  it('an origin main would not admit is labelled only on a day type where it runs MIN_TRIPS departures inside the analysis window on one calendar day (CIV-4511, OC Transpo 111, CTA 9)', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00') });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const stops = ['a1', ...own, ...trunk].map(id => ({ id }));
+    // OC Transpo 111: 10 weekday trips, but one service per weekday date, so 2 a day. The own start admits it (6 stops of its
+    // own, 10 of 50 trips under the share), and the Monday-to-Friday union reads 10.
+    const day = (service_id: string, d: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday') => ({ ...cal(service_id, '20261001', '20261231', '0'), [d]: '1' });
+    const calendar = [{ ...cal('WK', '20261001', '20261231'), saturday: '0', sunday: '0' }, day('D1', 'monday'), day('D2', 'tuesday'), day('D3', 'wednesday'), day('D4', 'thursday'), day('D5', 'friday')] as unknown as GtfsData['calendar'];
+    const daily = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 40, service: 'WK' }, { shape: 'O', stops: [...own, ...trunk], trips: 10 }], stops, calendar);
+    daily.trips.filter(t => t.shape_id === 'O').forEach((t, i) => { t.service_id = ['D1', 'D2', 'D3', 'D4', 'D5'][i % 5]; });
+    expect(labelConvergingOrigins(daily)).toBe(0);
+    // The same 10 trips on one service (10 on each weekday) are labelled.
+    const steady = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 40, service: 'WK' }, { shape: 'O', stops: [...own, ...trunk], trips: 10, service: 'WK' }], stops, calendar);
+    expect(labelConvergingOrigins(steady)).toBe(50);
+  });
+
+  it('an origin main would not admit, whose trips are mostly outside the analysis window, pools into the nearest origin (CIV-4511, CTA 9 from 95th)', () => {
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const stops = ['a1', ...own, ...trunk].map(id => ({ id }));
+    // 10 trips, 3 inside the 07:00-22:00 weekday window and 7 before it.
+    const early = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 40 }, { shape: 'O', stops: [...own, ...trunk], trips: 10, time: '05:30:00' }], stops);
+    early.stopTimes.filter(st => /^O-[0-2]$/.test(st.trip_id)).forEach(st => { st.departure_time = '08:00:00'; st.arrival_time = '08:00:00'; });
+    expect(labelConvergingOrigins(early)).toBe(0);
+    expect(early.trips.every(t => !t.route_variant)).toBe(true);
+    // An origin main admits (8 of 24 trips) is untouched even with every trip outside the window.
+    const main = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 16 }, { shape: 'O', stops: [...own, ...trunk], trips: 8, time: '05:30:00' }], ['a1', ...own, ...trunk].map(id => ({ id })));
+    expect(labelConvergingOrigins(main)).toBe(24);
+  });
+
+  it('perDayInWindow holds main\'s own origins to the per-day in-window floor too; off, they keep their rows (CIV-4853, CIV-4817)', () => {
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const stops = ['a1', ...own, ...trunk].map(id => ({ id }));
+    const build = (time?: string) => feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 16 }, { shape: 'O', stops: [...own, ...trunk], trips: 8, time }], stops);
+    // Main admits the origin (8 of 24 trips); every trip leaves at 05:30, before the weekday window.
+    expect(labelConvergingOrigins(build('05:30:00'))).toBe(24);
+    expect(labelConvergingOrigins(build('05:30:00'), undefined, { perDayInWindow: false })).toBe(24);
+    const early = build('05:30:00');
+    expect(labelConvergingOrigins(early, undefined, { perDayInWindow: true })).toBe(0);
+    expect(early.trips.every(t => !t.route_variant)).toBe(true);
+    // The same origin with its trips inside the window keeps its row with the setting on.
+    expect(labelConvergingOrigins(build(), undefined, { perDayInWindow: true })).toBe(24);
+  });
+
+  it('perDayInWindow: a main origin that runs under MIN_TRIPS on any single day loses its row (MBTA 52 class)', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00') });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const stops = ['a1', ...own, ...trunk].map(id => ({ id }));
+    const day = (service_id: string, d: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday') => ({ ...cal(service_id, '20261001', '20261231', '0'), [d]: '1' });
+    const calendar = [{ ...cal('WK', '20261001', '20261231'), saturday: '0', sunday: '0' }, day('D1', 'monday'), day('D2', 'tuesday'), day('D3', 'wednesday'), day('D4', 'thursday'), day('D5', 'friday')] as unknown as GtfsData['calendar'];
+    const build = () => {
+      const g = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 20, service: 'WK' }, { shape: 'O', stops: [...own, ...trunk], trips: 10 }], stops, calendar);
+      g.trips.filter(t => t.shape_id === 'O').forEach((t, i) => { t.service_id = ['D1', 'D2', 'D3', 'D4', 'D5'][i % 5]; });
+      return g;
+    };
+    // 10 of 30 trips over Monday to Friday admits it on main; 2 a day is under MIN_TRIPS.
+    expect(labelConvergingOrigins(build(), undefined, { perDayInWindow: false })).toBe(30);
+    expect(labelConvergingOrigins(build(), undefined, { perDayInWindow: true })).toBe(0);
+  });
+
+  it('perDayInWindow counts a start\'s trips across every route_id of the route group and direction (CIV-4853, MTD 130)', () => {
+    const trunk = ids(30);
+    const own = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'];
+    const stops = ['a1', ...own, ...trunk].map(id => ({ id }));
+    // The origin runs 8 trips under route R (main admits it: 8 of 24), 3 of them before the weekday window, so 5 inside it;
+    // 3 more trips from the same start sit under route R2, same short name and direction: 8 inside the window in all.
+    const build = (split: boolean) => {
+      const g = feed([{ shape: 'A', stops: ['a1', ...trunk], trips: 16 }, { shape: 'O', stops: [...own, ...trunk], trips: 8 }, { shape: 'P', stops: [...own, ...trunk], trips: 3 }], stops);
+      g.stopTimes.filter(st => /^O-[0-2]$/.test(st.trip_id)).forEach(st => { st.departure_time = '05:30:00'; st.arrival_time = '05:30:00'; });
+      g.routes.push({ route_id: 'R2', route_short_name: split ? 'R' : 'R2', route_type: '3' } as GtfsData['routes'][number]);
+      g.trips.filter(t => t.shape_id === 'P').forEach(t => { t.route_id = 'R2'; });
+      return g;
+    };
+    expect(labelConvergingOrigins(build(true), undefined, { perDayInWindow: true })).toBe(24);
+    // Under another route group the 3 trips don't count, and 5 inside the window is under MIN_TRIPS.
+    expect(labelConvergingOrigins(build(false), undefined, { perDayInWindow: true })).toBe(0);
+    // Off, the origin keeps its row as main's rule admits it.
+    expect(labelConvergingOrigins(build(false), undefined, { perDayInWindow: false })).toBe(24);
+  });
+
   it('labels two origins that run one line to one destination (TTC 29: Princes\' Gates and Dufferin Gate to Wilson)', () => {
     const trunk = ids(20);
     const g = feed([{ shape: 'A', stops: ['pg1', 'pg2', 'pg3', 'pg4', ...trunk], trips: 10 }, { shape: 'B', stops: ['dg', ...trunk], trips: 10 }],

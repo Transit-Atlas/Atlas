@@ -1,5 +1,5 @@
 /**
- * CIV-4024: bug triage. Runs on GitHub Actions when an issue opens on Civic-Minds/Atlas (visitors
+ * CIV-4024: bug triage. Runs on GitHub Actions when an issue opens on Transit-Atlas/Atlas (visitors
  * still report there; Atlas's own issues live in the private ISSUES_REPO since CIV-4572).
  *
  * Claude reads the new issue, checks the route it names with the hosted Atlas Studio MCP, and

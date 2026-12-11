@@ -3,6 +3,16 @@ import { MISSING_VALUE } from '../../../shared/missingValue';
 import { describe, expect, it } from 'vitest';
 import FreeChildFaresPage from '../FreeChildFaresPage';
 import ResearchPage from '../ResearchPage';
+import { AIRPORT_STORY_DRAFT } from '../../../shared/researchStories';
+
+
+/** The Research page's cards: CIV-4897's dev-only "Every Study" list links the same pages again, below the grid. */
+const cardLinks = () => screen.getAllByRole('link').filter(link => !link.closest('[aria-labelledby="research-every-study"]'));
+const cardLink = (name: RegExp) => {
+  const found = cardLinks().filter(link => name.test(link.textContent ?? ''));
+  expect(found).toHaveLength(1);
+  return found[0];
+};
 
 describe('Free child fares (CIV-1149)', () => {
   it('keeps the ages no agency uses (15, 16) on the age axis, so the gap before 17 shows', () => {
@@ -120,7 +130,7 @@ describe('Free child fares (CIV-1149)', () => {
 
   it('is a card on the Research page, labelled Data; the others are a Map and a Story (CIV-1167)', () => {
     render(<ResearchPage />);
-    const card = (name: RegExp) => screen.getByRole('link', { name });
+    const card = (name: RegExp) => cardLink(name);
     expect(card(/Overnight service/i)).toHaveTextContent(/^Map/);
     expect(card(/Frequent service/i)).toHaveTextContent(/^Story/);
     expect(card(/Free child fares/i)).toHaveTextContent(/^Data/);
@@ -131,12 +141,12 @@ describe('Free child fares (CIV-1149)', () => {
 
   it('lists draft stories after the published ones with a Draft tag, on the dev server only (CIV-1550)', () => {
     render(<ResearchPage />);
-    const links = screen.getAllByRole('link');
-    const draft = screen.getByRole('link', { name: /Airport story/i });
-    expect(links.indexOf(draft)).toBe(links.indexOf(screen.getByRole('link', { name: /Free child fares/i })) + 1);
+    const links = cardLinks();
+    const draft = cardLink(new RegExp(AIRPORT_STORY_DRAFT.cardTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')); // CIV-5007: the card reads the story's title
+    expect(links.indexOf(draft)).toBe(links.indexOf(cardLink(/Free child fares/i)) + 1);
     expect(draft).toHaveAttribute('href', '/research/airports/story');
     expect(draft).toHaveTextContent(/^DraftStory/);
-    expect(screen.getByRole('link', { name: /Free child fares/i })).not.toHaveTextContent('Draft');
+    expect(cardLink(/Free child fares/i)).not.toHaveTextContent('Draft');
   });
 
   it('maps each state and province as a square tile: its most common free age, a tie as Mix, few agencies dashed (CIV-1282)', () => {

@@ -4,10 +4,10 @@
   "commonName": "FCRTA",
   "websiteUrl": "https://www.ruraltransit.org/",
   "dataLicense": {
-    "url": "https://www.ruraltransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.ruraltransit.org/transportation-guide/park-and-ride-2/",
+    "attribution": "none",
+    "name": "FCRTA 'Terms and guidelines for use of GTFS data'",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: a plain .mjs CI script with no type declarations
-import { DATA_WORKFLOWS, ON_DEMAND_BETA_URL, ON_DEMAND_CONFIG_DIR, ON_DEMAND_PREFIX, onDemandProblem, prProblem, releaseProblem, runProblem } from '../../.github/scripts/check-data-landed.mjs';
+import { DATA_WORKFLOWS, ON_DEMAND_BETA_URL, ON_DEMAND_CONFIG_DIR, ON_DEMAND_PREFIX, gateHold, jobLog, onDemandProblem, prProblem, releaseProblem, runProblem } from '../../.github/scripts/check-data-landed.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ON_DEMAND_PREFIX as SHARED_ON_DEMAND_PREFIX } from '../../shared/onDemandData';
@@ -70,5 +70,57 @@ describe('onDemandProblem (CIV-4640)', () => {
   it('is quiet when the release is newer than the change, and flags an unreadable release', () => {
     expect(onDemandProblem(manifest, '2026-12-01T09:00:00Z', now)).toBeNull();
     expect(onDemandProblem(null, '2026-12-01T09:00:00Z', now)).toMatch(/could not be read/);
+  });
+});
+
+// CIV-5020: the 12-10 METS run (48447387171) was held by the release gate on evansville's red flags, and the alert said
+// "the publish step failed". A hold names the held agencies and their red flags instead.
+describe('a release gate hold (CIV-5020)', () => {
+  const log = [
+    '2026-12-10T02:53:06.744Z   RED evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
+    '2026-12-10T02:53:06.744Z   RED (allowed) evansville: drop - output would drop sharply against live data',
+    '2026-12-10T02:53:06.744Z   RED evansville: expired - service ended 20250115, before today (20261209)',
+    '2026-12-10T02:53:06.745Z   RED evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
+    '2026-12-10T02:53:06.750Z   Blocked: evansville',
+    'Error: Refusing to publish data release release-mxgvwawr: the release diff gate blocked evansville.',
+  ].join('\n');
+  const steps = [{ name: 'Publish verified data release', conclusion: 'failure' }, { name: 'Summarize the no-write run', conclusion: 'skipped' }];
+
+  it('reads the held agencies and their red flags once each, leaving out the allowed ones', () => {
+    const hold = gateHold(log);
+    expect(hold.blocked).toEqual(['evansville']);
+    expect(hold.flags.get('evansville')).toEqual(['day-lost: no route lines on Sunday now (Sunday 6 -> 0)', 'expired: service ended 20250115, before today (20261209)']);
+    expect(gateHold('Error: The live code was not ready')).toBeNull();
+  });
+
+  it('reports a hold as a hold, never as a failed publish', () => {
+    const text = runProblem(refresh, run, steps, null, gateHold(log));
+    expect(text).toMatch(/held by the release gate, not failed: evansville \(day-lost: .*; expired: .*\)/);
+    expect(text).not.toMatch(/publish step failed/);
+    // A failure the gate didn't cause still reads as one.
+    expect(runProblem(refresh, run, steps, null, gateHold('Error: The live code was not ready'))).toMatch(/publish step failed/);
+  });
+  // CIV-5020 follow-up: the real log is coloured. `gh api` refused to print it, so every hold read as no hold.
+  const coloured = log.split('\n').map(line => line
+    .replace(/RED (?!\()/, '\x1b[31mRED\x1b[0m ')
+    .replace('Blocked: ', '\x1b[1;31mBlocked:\x1b[0m \x1b]8;;https://example.test\x07')
+  ).join('\r\n') + '\x1b[?25h';
+
+  it('reads a hold from a log full of terminal escape sequences', async () => {
+    const fetchImpl = async (url: string, init: { headers: Record<string, string> }) => {
+      expect(url).toBe('https://api.github.com/repos/Transit-Atlas/Atlas/actions/jobs/42/logs');
+      expect(init.headers.Authorization).toBe('Bearer t0k');
+      return new Response(coloured);
+    };
+    const text = await jobLog('Transit-Atlas/Atlas', 42, { token: 't0k', fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(text).toContain('\x1b[');
+    const hold = gateHold(text);
+    expect(hold?.blocked).toEqual(['evansville']);
+    expect(hold?.flags.get('evansville')).toEqual(['day-lost: no route lines on Sunday now (Sunday 6 -> 0)', 'expired: service ended 20250115, before today (20261209)']);
+  });
+
+  it('reads an unreadable log as no hold', async () => {
+    const fetchImpl = async () => new Response('gone', { status: 410 });
+    expect(await jobLog('Transit-Atlas/Atlas', 42, { token: 't0k', fetchImpl: fetchImpl as unknown as typeof fetch })).toBe('');
   });
 });

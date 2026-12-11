@@ -15,6 +15,13 @@ export type HeadwayByHour = Partial<Record<number, number | null>>;
 
 /** Published route-feature properties shared by the pipeline and clients. */
 /** CIV-995 (a): a stretch's own per-period row values, over every trip at its reference stop (pipeline/tripSets.ts stretchRowValues). */
+/**
+ * CIV-4731 (Ryan, 2026-12-09, "1"): the gaps between a period's departures, without its clipped edges: the shortest, the typical
+ * (median) and the longest, and how many buses run. A card row that would read "Irregular" reads "every low–high min" from it on a
+ * frequent row (shared/irregularRange.ts).
+ */
+export interface PeriodGapSpread { low: number; typical: number; high: number; buses: number }
+
 export interface StretchRowValues {
   /** The stretch's settled reading (median where steady and even, else its longest wait), only where it runs through the period. */
   cadence: Partial<Record<PeriodKey, number>>;
@@ -24,6 +31,8 @@ export interface StretchRowValues {
   consistent: PeriodKey[];
   /** Sparkline hour headways, as headwayByHour. */
   hourly: Partial<Record<number, number>>;
+  /** CIV-4731: the stretch's gap spread per period (PeriodGapSpread). */
+  gapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
 }
 
 export interface RouteProperties {
@@ -209,6 +218,8 @@ export interface RouteProperties {
   stopPeriodEdges?: Record<string, Partial<Record<PeriodKey, [number, number, number]>>>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
   rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */
+  periodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
   /** Narrow D6: periods the main stretch runs through, steady but for one gap inside: the median gap and the longest. Card wording only. */
   stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
   /** CIV-321 S4: display-only full-length line of the row's slot (a longer rated pattern serving every stop the row draws), with its stops and positions; read only by the beta section colours. */

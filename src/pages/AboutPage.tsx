@@ -58,7 +58,26 @@ export default function AboutPage() {
           actions={FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
         />
 
-        {FEATURES.researchApps && <section className="border-b border-[var(--border-primary)] py-16">
+        <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
+          <h2 id="questions-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Understand the network beyond the route map.</h2>
+          <div className="mt-10 grid gap-5 sm:grid-cols-3">
+            {QUESTIONS.map(({ title, body, Icon }, i) => {
+              // CIV-1789 (Ryan's pick): three frequency colours in order, as on the planners cards.
+              const color = tiers[QUESTION_TIERS[i]].color;
+              return (
+                <Card key={title} tone={{ tint: color }} padding="regular">
+                  <Icon className="h-9 w-9" strokeWidth={2.25} style={{ color }} aria-hidden="true" />
+                  <h3 className={`mt-4 ${CARD_TITLE}`}>{title}</h3>
+                  <p className="mt-2 text-base leading-7 text-[var(--text-secondary)]">{body}</p>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Ryan (2026-12-10, picked 1): "explore our research should be below a couple feature cards": the research row sits
+            below the three feature cards, above the MCP card; the hero's "Explore our research" button stays. */}
+        {FEATURES.researchApps && <section className="pb-16 sm:pb-20">
           <h2 id="research-heading" className="text-3xl font-black tracking-tight sm:text-4xl">{ABOUT_RESEARCH_HEADING}</h2>
           {/* Phones: one row to swipe, the next story peeking at the edge and each snapping into place (Ryan: "a carousel").
               While it scrolls it is a keyboard stop, so the arrow keys move it; wider screens show the stories three across.
@@ -77,23 +96,6 @@ export default function AboutPage() {
             ))}
           </div>
         </section>}
-
-        <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
-          <h2 id="questions-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Understand the network beyond the route map.</h2>
-          <div className="mt-10 grid gap-5 sm:grid-cols-3">
-            {QUESTIONS.map(({ title, body, Icon }, i) => {
-              // CIV-1789 (Ryan's pick): three frequency colours in order, as on the planners cards.
-              const color = tiers[QUESTION_TIERS[i]].color;
-              return (
-                <Card key={title} tone={{ tint: color }} padding="regular">
-                  <Icon className="h-9 w-9" strokeWidth={2.25} style={{ color }} aria-hidden="true" />
-                  <h3 className={`mt-4 ${CARD_TITLE}`}>{title}</h3>
-                  <p className="mt-2 text-base leading-7 text-[var(--text-secondary)]">{body}</p>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
 
         {/* CIV-3254 (Ryan, 2026-11-28: "keep the card the same visibility as the feature"): the AI assistant card shows only
             where its page does, on the one switch FEATURES.aiAssistant. */}

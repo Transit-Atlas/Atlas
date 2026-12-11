@@ -12,6 +12,7 @@ import path from 'node:path';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION, type AcceptedReleaseVersions } from '../shared/artifactSchema.js';
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
+import { releasePrefixOf } from '../shared/rules/paths.js';
 
 export interface ReleaseManifest {
   releaseId: string;
@@ -48,9 +49,8 @@ export function tileRulesFingerprint(root = process.cwd()): string {
 /** Field written into each release route snapshot and into PMTiles metadata (`name`). */
 export const RELEASE_STAMP_FIELD = 'atlasReleaseId';
 
-export function releasePrefixOf(manifest: Pick<ReleaseManifest, 'releaseId'>): string {
-  return `atlas/releases/${manifest.releaseId}`;
-}
+/** CIV-5026: the builder lives in shared/rules/paths.ts; pipeline code keeps importing it from here. */
+export { releasePrefixOf };
 
 export function manifestShapeError(value: Partial<ReleaseManifest> | null | undefined): string | null {
   if (!value) return 'Release manifest is missing.';

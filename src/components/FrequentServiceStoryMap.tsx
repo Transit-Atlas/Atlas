@@ -10,6 +10,7 @@ import type { Agency } from '../App';
 import { headwayOrBetter } from '../utils/headwayText';
 import { countOf } from '../../shared/overflowText';
 import { featurePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import type { FrequentServiceFrequency } from '../../shared/frequentService';
 import { filterHeadway } from '../../shared/routeReadingFields';
 import { isIrregularService, isLimitedService, type IrregularRouteProperties } from '../../shared/irregularRoutes';
 import { STORY_DAYTIME_PERIODS } from '../../shared/frequentDayCounts';
@@ -19,7 +20,7 @@ import { moveMapView } from './Interval/map/mapView';
 interface Props {
   agencies: Agency[];
   stage: number;
-  frequencyMinutes: 15 | 30;
+  frequencyMinutes: FrequentServiceFrequency;
   researchRecord: {
     agencyId: string;
     agencyName: string;
@@ -76,7 +77,7 @@ function meetsOnTheMainMap(feature: StoryFeature, maxHeadway: number): boolean {
   return properties != null && STORY_DAYTIME_PERIODS.every(period => featurePassesHeadwayFilter(properties, period, maxHeadway));
 }
 
-export function featuresForStage(features: StoryFeature[], stage: number, frequencyMinutes: 15 | 30) {
+export function featuresForStage(features: StoryFeature[], stage: number, frequencyMinutes: FrequentServiceFrequency) {
   if (stage === 0) return features;
   const daytimeFeatures = features.filter(feature => isNotRushHourOnly(feature) && runsThroughTheDay(feature));
   if (stage === 1) return features.filter(isNotRushHourOnly);
@@ -92,7 +93,7 @@ export function featuresForStage(features: StoryFeature[], stage: number, freque
  * CIV-1424: how many routes the map draws at a stage. The map draws one row per direction (and day), so the count is of
  * routes, from the same rows `featuresForStage` gives the map, and follows the data rather than a written number.
  */
-export function routeCountForStage(features: StoryFeature[], stage: number, frequencyMinutes: 15 | 30): number {
+export function routeCountForStage(features: StoryFeature[], stage: number, frequencyMinutes: FrequentServiceFrequency): number {
   const routes = new Set(featuresForStage(features, stage, frequencyMinutes).map(feature => {
     const properties = (feature.properties ?? {}) as { routeId?: string; routeBranch?: string | null };
     return `${properties.routeId ?? ''}::${properties.routeBranch ?? ''}`;
@@ -104,7 +105,7 @@ export function routeCountForStage(features: StoryFeature[], stage: number, freq
  * Every route once, with `keep`: the last stage it is still shown at (each stage keeps a subset of the one before), so one
  * layer per stage can filter on it and the stages cross-fade as the SVG's paths did.
  */
-export function stageCollection(features: StoryFeature[], frequencyMinutes: 15 | 30): GeoJSON.FeatureCollection {
+export function stageCollection(features: StoryFeature[], frequencyMinutes: FrequentServiceFrequency): GeoJSON.FeatureCollection {
   const kept = [1, 2, 3].map(stage => new Set(featuresForStage(features, stage, frequencyMinutes)));
   return {
     type: 'FeatureCollection',

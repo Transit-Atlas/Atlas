@@ -3,10 +3,9 @@
   "officialName": "Ontario Northland",
   "websiteUrl": "https://www.ontarionorthland.ca/",
   "dataLicense": {
-    "url": "https://www.ontarionorthland.ca/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-26"
+    "url": "https://www.ontarionorthland.ca/en/company/terms-service",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [

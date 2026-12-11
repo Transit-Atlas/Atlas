@@ -103,6 +103,7 @@ check_head() {
     run "$heavy" npm run check:generated || return 1
     run "$heavy" npm run check:line-counts || return 1
     run "$heavy" node scripts/audit/check-duplicates.mjs || return 1
+    run "$heavy" npm run -s check:lint || return 1
   fi
   if group_on build && [ "${VERCEL_BUILD:-0}" = 1 ]; then run "$heavy" npm run check:vercel || return 1; fi
   group_on tests || return 0

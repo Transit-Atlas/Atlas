@@ -4,9 +4,11 @@
   "nameQualifier": "Mississauga",
   "websiteUrl": "http://www.miway.ca",
   "dataLicense": {
-    "url": "https://www.mississauga.ca/miway-transit/developer-download/",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "http://www5.mississauga.ca/research_catalogue/CityofMississauga_TermsofUse.pdf",
+    "attribution": "required",
+    "name": "City of Mississauga Open Data Terms of Use",
+    "credit": "MiWay data from the City of Mississauga, used under the City of Mississauga Open Data Terms of Use.",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [

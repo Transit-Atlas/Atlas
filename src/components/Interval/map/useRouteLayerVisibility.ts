@@ -25,7 +25,7 @@ export function useRouteLayerVisibility(
     const visibility = showRouteLayers && !nightServiceView && !frequentServiceView ? 'visible' : 'none';
     if (map.getLayer('local-routes-layer')) map.setLayoutProperty('local-routes-layer', 'visibility', visibility);
     if (map.getLayer('local-routes-hit-layer')) map.setLayoutProperty('local-routes-hit-layer', 'visibility', visibility);
-  }, [frequentServiceView, localRouteData, mapLoaded, nightServiceView, showRouteLayers]);
+  }, [frequentServiceView, localRouteData, mapLoaded, nightServiceView, showRouteLayers, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -35,5 +35,5 @@ export function useRouteLayerVisibility(
     if (map.getLayer('overview-routes-hit-layer')) map.setLayoutProperty('overview-routes-hit-layer', 'visibility', visibility);
     if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', visibility);
     if (map.getLayer('routes-hit-layer')) map.setLayoutProperty('routes-hit-layer', 'visibility', visibility);
-  }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers]);
+  }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers, mapRef]);
 }

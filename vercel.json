@@ -47,182 +47,202 @@
   "redirects": [
     {
       "source": "/area/austin",
-      "destination": "/agency/capmetro",
+      "destination": "/agencies/capmetro",
       "permanent": true
     },
     {
       "source": "/area/austin/",
-      "destination": "/agency/capmetro",
+      "destination": "/agencies/capmetro",
       "permanent": true
     },
     {
       "source": "/area/birmingham",
-      "destination": "/agency/max-transit",
+      "destination": "/agencies/max-transit",
       "permanent": true
     },
     {
       "source": "/area/birmingham/",
-      "destination": "/agency/max-transit",
+      "destination": "/agencies/max-transit",
       "permanent": true
     },
     {
       "source": "/area/calgary",
-      "destination": "/agency/calgary",
+      "destination": "/agencies/calgary",
       "permanent": true
     },
     {
       "source": "/area/calgary/",
-      "destination": "/agency/calgary",
+      "destination": "/agencies/calgary",
       "permanent": true
     },
     {
       "source": "/area/columbus-oh",
-      "destination": "/agency/cota",
+      "destination": "/agencies/cota",
       "permanent": true
     },
     {
       "source": "/area/columbus-oh/",
-      "destination": "/agency/cota",
+      "destination": "/agencies/cota",
       "permanent": true
     },
     {
       "source": "/area/edmonton",
-      "destination": "/agency/edmonton",
+      "destination": "/agencies/edmonton",
       "permanent": true
     },
     {
       "source": "/area/edmonton/",
-      "destination": "/agency/edmonton",
+      "destination": "/agencies/edmonton",
       "permanent": true
     },
     {
       "source": "/area/grand-rapids",
-      "destination": "/agency/the-rapid",
+      "destination": "/agencies/the-rapid",
       "permanent": true
     },
     {
       "source": "/area/grand-rapids/",
-      "destination": "/agency/the-rapid",
+      "destination": "/agencies/the-rapid",
       "permanent": true
     },
     {
       "source": "/area/indianapolis",
-      "destination": "/agency/indygo",
+      "destination": "/agencies/indygo",
       "permanent": true
     },
     {
       "source": "/area/indianapolis/",
-      "destination": "/agency/indygo",
+      "destination": "/agencies/indygo",
       "permanent": true
     },
     {
       "source": "/area/las-vegas",
-      "destination": "/agency/rtcsnv",
+      "destination": "/agencies/rtcsnv",
       "permanent": true
     },
     {
       "source": "/area/las-vegas/",
-      "destination": "/agency/rtcsnv",
+      "destination": "/agencies/rtcsnv",
       "permanent": true
     },
     {
       "source": "/area/louisville-jefferson-county",
-      "destination": "/agency/tarc",
+      "destination": "/agencies/tarc",
       "permanent": true
     },
     {
       "source": "/area/louisville-jefferson-county/",
-      "destination": "/agency/tarc",
+      "destination": "/agencies/tarc",
       "permanent": true
     },
     {
       "source": "/area/memphis",
-      "destination": "/agency/mata",
+      "destination": "/agencies/mata",
       "permanent": true
     },
     {
       "source": "/area/memphis/",
-      "destination": "/agency/mata",
+      "destination": "/agencies/mata",
       "permanent": true
     },
     {
       "source": "/area/morgantown",
-      "destination": "/agency/mountain-line",
+      "destination": "/agencies/mountain-line",
       "permanent": true
     },
     {
       "source": "/area/morgantown/",
-      "destination": "/agency/mountain-line",
+      "destination": "/agencies/mountain-line",
       "permanent": true
     },
     {
       "source": "/area/nashville",
-      "destination": "/agency/nashvillemta",
+      "destination": "/agencies/nashvillemta",
       "permanent": true
     },
     {
       "source": "/area/nashville/",
-      "destination": "/agency/nashvillemta",
+      "destination": "/agencies/nashvillemta",
       "permanent": true
     },
     {
       "source": "/area/phoenix",
-      "destination": "/agency/valleymetro",
+      "destination": "/agencies/valleymetro",
       "permanent": true
     },
     {
       "source": "/area/phoenix/",
-      "destination": "/agency/valleymetro",
+      "destination": "/agencies/valleymetro",
       "permanent": true
     },
     {
       "source": "/area/san-antonio",
-      "destination": "/agency/via",
+      "destination": "/agencies/via",
       "permanent": true
     },
     {
       "source": "/area/san-antonio/",
-      "destination": "/agency/via",
+      "destination": "/agencies/via",
       "permanent": true
     },
     {
       "source": "/area/st-louis",
-      "destination": "/agency/metrostlouis",
+      "destination": "/agencies/metrostlouis",
       "permanent": true
     },
     {
       "source": "/area/st-louis/",
-      "destination": "/agency/metrostlouis",
+      "destination": "/agencies/metrostlouis",
       "permanent": true
     },
     {
       "source": "/area/winnipeg",
-      "destination": "/agency/winnipeg",
+      "destination": "/agencies/winnipeg",
       "permanent": true
     },
     {
       "source": "/area/winnipeg/",
-      "destination": "/agency/winnipeg",
+      "destination": "/agencies/winnipeg",
+      "permanent": true
+    },
+    {
+      "source": "/agencies/njt-bus",
+      "destination": "/agencies/njt",
+      "permanent": true
+    },
+    {
+      "source": "/agencies/njt-bus/",
+      "destination": "/agencies/njt",
+      "permanent": true
+    },
+    {
+      "source": "/agencies/njt-rail",
+      "destination": "/agencies/njt",
+      "permanent": true
+    },
+    {
+      "source": "/agencies/njt-rail/",
+      "destination": "/agencies/njt",
       "permanent": true
     },
     {
       "source": "/agency/njt-bus",
-      "destination": "/agency/njt",
+      "destination": "/agencies/njt",
       "permanent": true
     },
     {
       "source": "/agency/njt-bus/",
-      "destination": "/agency/njt",
+      "destination": "/agencies/njt",
       "permanent": true
     },
     {
       "source": "/agency/njt-rail",
-      "destination": "/agency/njt",
+      "destination": "/agencies/njt",
       "permanent": true
     },
     {
       "source": "/agency/njt-rail/",
-      "destination": "/agency/njt",
+      "destination": "/agencies/njt",
       "permanent": true
     },
     {
@@ -244,6 +264,46 @@
       "source": "/apps/night/",
       "destination": "/research/night",
       "statusCode": 301
+    },
+    {
+      "source": "/agency/:slug",
+      "destination": "/agencies/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/agency/:slug/",
+      "destination": "/agencies/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/apps/corridors",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/apps/corridors/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/apps/fares",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/apps/fares/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/studio/schedule",
+      "destination": "/studio/schedules",
+      "permanent": true
+    },
+    {
+      "source": "/studio/schedule/",
+      "destination": "/studio/schedules",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -304,12 +364,12 @@
       "destination": "/terms/index.html"
     },
     {
-      "source": "/agency/:slug",
-      "destination": "/agency/:slug/index.html"
+      "source": "/agencies/:slug",
+      "destination": "/agencies/:slug/index.html"
     },
     {
-      "source": "/agency/:slug/",
-      "destination": "/agency/:slug/index.html"
+      "source": "/agencies/:slug/",
+      "destination": "/agencies/:slug/index.html"
     },
     {
       "source": "/agencies",
@@ -406,92 +466,20 @@
       "destination": "/apps/live/index.html"
     },
     {
-      "source": "/apps/live/ttc",
-      "destination": "/apps/live/ttc/index.html"
+      "source": "/apps/live/:agency",
+      "destination": "/apps/live/:agency/index.html"
     },
     {
-      "source": "/apps/live/ttc/",
-      "destination": "/apps/live/ttc/index.html"
+      "source": "/apps/live/:agency/",
+      "destination": "/apps/live/:agency/index.html"
     },
     {
-      "source": "/apps/live/ttc/501",
-      "destination": "/apps/live/ttc/501/index.html"
+      "source": "/apps/live/:agency/:route",
+      "destination": "/apps/live/:agency/:route/index.html"
     },
     {
-      "source": "/apps/live/ttc/501/",
-      "destination": "/apps/live/ttc/501/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/503",
-      "destination": "/apps/live/ttc/503/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/503/",
-      "destination": "/apps/live/ttc/503/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/504",
-      "destination": "/apps/live/ttc/504/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/504/",
-      "destination": "/apps/live/ttc/504/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/505",
-      "destination": "/apps/live/ttc/505/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/505/",
-      "destination": "/apps/live/ttc/505/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/506",
-      "destination": "/apps/live/ttc/506/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/506/",
-      "destination": "/apps/live/ttc/506/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/507",
-      "destination": "/apps/live/ttc/507/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/507/",
-      "destination": "/apps/live/ttc/507/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/509",
-      "destination": "/apps/live/ttc/509/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/509/",
-      "destination": "/apps/live/ttc/509/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/510",
-      "destination": "/apps/live/ttc/510/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/510/",
-      "destination": "/apps/live/ttc/510/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/511",
-      "destination": "/apps/live/ttc/511/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/511/",
-      "destination": "/apps/live/ttc/511/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/512",
-      "destination": "/apps/live/ttc/512/index.html"
-    },
-    {
-      "source": "/apps/live/ttc/512/",
-      "destination": "/apps/live/ttc/512/index.html"
+      "source": "/apps/live/:agency/:route/",
+      "destination": "/apps/live/:agency/:route/index.html"
     },
     {
       "source": "/research",
@@ -556,14 +544,6 @@
     {
       "source": "/changelog/",
       "destination": "/changelog/index.html"
-    },
-    {
-      "source": "/apps/fares",
-      "destination": "/app.html"
-    },
-    {
-      "source": "/apps/fares/",
-      "destination": "/app.html"
     }
   ]
 }

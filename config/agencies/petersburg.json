@@ -3,10 +3,9 @@
   "officialName": "Petersburg Area Transit",
   "websiteUrl": "http://www.petersburgva.gov/",
   "dataLicense": {
-    "url": "http://www.petersburgva.gov/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
   "center": [

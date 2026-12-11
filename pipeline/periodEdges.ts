@@ -4,6 +4,7 @@
  */
 import type { PeriodEdge } from '../shared/periodEdge.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from '../shared/periodEligibility.js';
+import { oneLongWait } from '../shared/oneLongWait.js';
 import { ROW_GAP_WORDS_RATIO, SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO } from '../shared/rules/frequency.js';
 import {
   departuresInWindow,
@@ -215,8 +216,7 @@ export interface StretchPeriodGap {
 
 /**
  * The one-gap reading of a period at a stretch's reference stop, or null: departures on both sides
- * of the period's midpoint, the gaps between them unsteady by the shared gap test, and steady once
- * the longest is left out. The caller applies it only to periods that run (D8 and the dominant
+ * of the period's midpoint, exactly one of the gaps a long wait by the shared one-long-wait test (CIV-4837). The caller applies it only to periods that run (D8 and the dominant
  * hole check). `every` is the median gap, `gap` the longest.
  */
 export function periodOneGap(stretchTimes: readonly number[], start: number, end: number): StretchPeriodGap | null {
@@ -230,11 +230,8 @@ export function periodOneGap(stretchTimes: readonly number[], start: number, end
   // gap), which is not steady service with one gap, so no wording and the card keeps its wait.
   const every = medianHeadwayInWindow(t, start, end, 3, true);
   if (every !== medianHeadwayInWindow(t, start, end, 3)) return null;
-  if (every == null || every <= 0 || isSustainedHeadway(gaps, every)) return null;
-  const gap = Math.max(...gaps);
-  const rest = [...gaps];
-  rest.splice(rest.indexOf(gap), 1);
-  return isSustainedHeadway(rest, every) ? { every, gap } : null;
+  if (every == null || every <= 0) return null;
+  return oneLongWait(gaps, every);
 }
 
 /** #1749: a period reading set only by the wait to the window's edge: coverage over the cap with no gap inside over it. */

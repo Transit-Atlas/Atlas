@@ -94,13 +94,13 @@ async function inBatches<A, R>(items: readonly A[], concurrency: number, f: (a: 
 }
 
 /**
- * Reads one UTC day of an agency's snapshots and maps each, in time order, through `use` (a snapshot is dropped once
+ * Reads one UTC day of an agency's snapshots and maps each, in time order, through `mapSnapshot` (a snapshot is dropped once
  * mapped, so a whole TTC day never sits in memory). `v1Prefix` is the agency's v1 day prefix (shared/liveAgencyConfig.ts
  * positionsPrefix).
  */
 export async function mapArchiveDay<T>(
   slug: string, day: string, v1Prefix: string, store: ArchiveDayStore,
-  use: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number } = {},
+  mapSnapshot: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number } = {},
 ): Promise<ArchiveDayResult<T>> {
   const concurrency = opts.concurrency ?? 12, tries = opts.tries ?? 3;
   const read: { at: number; value: T }[] = [];
@@ -110,7 +110,7 @@ export async function mapArchiveDay<T>(
     if (!snap) return;
     firstV2 = Math.min(firstV2, snap.capturedAt);
     fromV2++;
-    read.push({ at: snap.capturedAt, value: use(archiveSnapshotFromV2(snap)) });
+    read.push({ at: snap.capturedAt, value: mapSnapshot(archiveSnapshotFromV2(snap)) });
   };
   if (onRecorder(slug)) {
     // #1815: an hour with a pack is read from it (one read instead of up to 120); its snapshots are the same stored bytes,
@@ -145,7 +145,7 @@ export async function mapArchiveDay<T>(
     try { raw = JSON.parse(await retry(tries, () => store.getV1(key))) as Partial<ArchiveSnapshot>; } catch { failed++; return; }
     const ts = raw.capturedAt ?? raw.ts ?? keySec(key);
     fromV1++;
-    read.push({ at: ts, value: use({ capturedAt: ts, ts, vehicles: raw.vehicles ?? [] }) });
+    read.push({ at: ts, value: mapSnapshot({ capturedAt: ts, ts, vehicles: raw.vehicles ?? [] }) });
   });
   read.sort((a, b) => a.at - b.at);
   return { results: read.map(r => r.value), failed, fromV2, fromV1 };

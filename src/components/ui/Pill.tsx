@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ElementType } from 'react';
 import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, CONTROL_ACTIVE, CONTROL_INACTIVE, CONTROL_INACTIVE_OUTLINED, FILTER_OPTION, HOVER_TRANSITION } from '../../styles';
 
-/** The segment pills' height (day / time / frequency groups); the map key's colour bar matches it (CIV-4910). */
+/** The segment pills' height (day / time / frequency groups). */
 export const PILL_SEGMENT_HEIGHT = 'h-7';
 const SEGMENT = `${PILL_SEGMENT_HEIGHT} px-2.5 flex items-center justify-center text-xs font-bold rounded-full border ${HOVER_TRANSITION}`;
 const OUTLINE = 'border-[var(--border-primary)] text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-30 disabled:cursor-default';

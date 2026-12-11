@@ -12,32 +12,30 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import './loadEnv.js';
-import type { AgencyIdPick } from './filterGtfs.js';
-import JSZip from 'jszip';
-import { zipCsvRows } from './zipRows.js';
-import { calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.js';
-import { type GtfsPreprocessSetting } from './process-core.js';
-import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds } from './agencyFeeds.js';
+import { peekFeedDates } from './archiveSelection.js';
+import { reprocessArchivePick, type ArchivePickAgency } from './archivePick.js';
+import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { resolveFeedUrl } from './feedUrl.js';
 import {
   rawFeedArchiveKey,
   r2Get,
   r2GetArchiveBuffer,
   r2ListArchive,
+  r2ListArchiveObjects,
   r2Put,
   r2PutArchive,
 } from './r2.js';
 import { buildAgencyIndex } from './agencyIndex.js';
 import { buildHiddenRoutesForAgency, mergeHiddenRoutes, type HiddenRoutesFile } from './hiddenRoutes.js';
 import { recordedFeedExpiry } from './refreshMeta.js';
-import { isActiveProductionFeed, isStalePrimaryProductionFeed, type FeedAvailabilityEntry, todayUtcYmd } from '../shared/feedAvailability.js';
+import { agencyTodayYmd, isActiveProductionFeed, isStalePrimaryProductionFeed, type FeedAvailabilityEntry, todayUtcYmd } from '../shared/feedAvailability.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { timetableUploadOn } from './runArtifacts.js';
 
-interface Agency extends FeedAvailabilityEntry {
+interface Agency extends FeedAvailabilityEntry, AgencyProcessingOptions {
   slug: string;
   name: string;
   center?: [number, number];
@@ -46,25 +44,6 @@ interface Agency extends FeedAvailabilityEntry {
   feedUrl?: string | null;
   feedApiKeyEnvVar?: string;
   feedApiKeyParam?: string;
-  supplementalFeedUrls?: string[];
-  agencyId?: AgencyIdPick;
-  routeTypes?: number[];
-  preprocess?: GtfsPreprocessSetting;
-  excludeRouteShortNames?: string[];
-  excludeTripHeadsigns?: string[];
-  skipLetterSuffixMerge?: boolean;
-  mergeEquivalentShapeVariants?: boolean;
-  mergeEquivalentShapeVariantsAllModes?: boolean;
-  mergeEquivalentShapeVariantsRouteTypes?: string[];
-  keepLongShapeJumps?: boolean;
-  skipClusteredJumpRepair?: boolean;
-  poolSingleTripShapes?: boolean;
-  mergeIdenticalShapeIds?: boolean;
-  referenceDateFromRunDate?: boolean;
-  skipBlockTripHeadways?: boolean;
-  nextServiceDatesFeedUrls?: string[];
-  nextServiceDatesSkipWeekendEvents?: boolean;
-  fare?: number;
   lastFeedVersion?: string | null;
   lastRawArchiveKey?: string | null;
   [key: string]: unknown;
@@ -85,50 +64,27 @@ interface Candidate {
 const indexPath = resolve('public/data/index.json');
 const today = todayUtcYmd().replace(/-/g, '');
 
+/** CIV-4870: the archive's service end and feed_version, read the one way every archive pick reads them (archiveSelection peekFeedDates). */
 async function readFeedInfo(body: Buffer): Promise<FeedInfo> {
-  try {
-    const zip = await JSZip.loadAsync(body);
-    const rows = (name: string) => zipCsvRows(zip, name);
-    const feedInfo = (await rows('feed_info.txt'))[0] ?? {};
-    // #1768: only services some trip runs on, as processing records them.
-    const { calendar, calendarDates } = calendarWithTrips(await rows('calendar.txt'), await rows('calendar_dates.txt'), (await rows('trips.txt')).map(t => t.service_id));
-    return {
-      expiry: latestAdvertisedServiceDate({
-        feedInfoEnd: feedInfo.feed_end_date,
-        calendarEnds: calendar.map(row => row.end_date),
-        calendarDates,
-      }),
-      version: feedInfo.feed_version || null,
-    };
-  } catch {
-    return { expiry: null, version: null };
-  }
+  const dates = await peekFeedDates(body);
+  return { expiry: dates.feedExpiry, version: dates.feedVersion };
 }
 
-function compareCandidates(a: Candidate, b: Candidate): number {
-  const expiry = (a.info.expiry ?? '').localeCompare(b.info.expiry ?? '');
-  if (expiry !== 0) return expiry;
-  const version = (a.info.version ?? '').localeCompare(b.info.version ?? '');
-  if (version !== 0) return version;
-  return a.key.localeCompare(b.key);
-}
-
-async function newestArchiveCandidate(slug: string): Promise<Candidate | null> {
-  const prefix = `gtfs/archive/${slug}/`;
-  const keys = (await r2ListArchive(prefix)).filter(key => key.endsWith('.zip'));
-  const candidates: Candidate[] = [];
-  for (const key of keys) {
-    const body = await r2GetArchiveBuffer(key);
-    if (!body) continue;
-    candidates.push({
-      key,
-      stem: key.slice(prefix.length, -'.zip'.length),
-      body,
-      info: await readFeedInfo(body),
-    });
-  }
-  candidates.sort(compareCandidates);
-  return candidates.at(-1) ?? null;
+/**
+ * CIV-4870: the archived zip to restore from is the one reprocess builds from (reprocessArchivePick: newest upload, the
+ * #859 date fallback, and #1144: a zip whose timetable hasn't started never replaces one in service). The probe run
+ * 48377604010 found 142 of 707 archived agencies where restore's own rule (latest service end) picked another zip, 5 of
+ * them not yet started (Burlington: its in-service zip ends 2027-01-09, restore took the one starting 2027-01-10).
+ */
+async function newestArchiveCandidate(agency: Agency): Promise<Candidate | null> {
+  const prefix = `gtfs/archive/${agency.slug}/`;
+  const objects = await r2ListArchiveObjects(prefix);
+  const pick = await reprocessArchivePick(objects, agency as ArchivePickAgency, agencyTodayYmd(agency as never), r2GetArchiveBuffer);
+  if (pick && 'refuse' in pick) throw new Error(pick.refuse);
+  if (!pick) return null;
+  const body = await r2GetArchiveBuffer(pick.key);
+  if (!body) return null;
+  return { key: pick.key, stem: pick.key.slice(prefix.length, -'.zip'.length), body, info: await readFeedInfo(body) };
 }
 
 async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ agency: Agency; hiddenRoutes: ReturnType<typeof buildHiddenRoutesForAgency> }> {
@@ -187,7 +143,7 @@ async function main(): Promise<void> {
   const hiddenUpdates: Array<{ agencySlug: string; routes: ReturnType<typeof buildHiddenRoutesForAgency> }> = [];
   for (const agency of targets) {
     try {
-      let candidate = await newestArchiveCandidate(agency.slug);
+      let candidate = await newestArchiveCandidate(agency);
       if (!candidate && agency.feedUrl) {
         console.log(`\n${agency.slug}: no archived ZIP; trying ${agency.feedUrl}`);
         const body = await downloadFeedBuffer(resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam)!);

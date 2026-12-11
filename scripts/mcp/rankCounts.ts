@@ -10,7 +10,7 @@ import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
 import * as data from './atlasData';
 
 export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; members: RankAgency[] }
-export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes with a figure in the part of the day: the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
+export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes running in the part of the day (hasPeriodWait, as routes_at_frequency counts): the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
 
 const labelKey = ([route, name]: [string, string | null]) => `${route}\u0000${name ?? ''}`;
 const parentSlug = (name: string | null) => (name ? PARENT_AGENCIES.find(p => p.name === name)?.slug : undefined);
@@ -39,7 +39,7 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
     if (a.members.length === 1) {
       const routes = waits[a.slug] ?? [];
       const meeting = routes.map((w, i) => ({ slug: a.slug, i, w: w[at], wait: data.rankWaitValue(w[at]) })).filter(r => data.rankWaitPasses(r.w, minutes)).map(({ slug, i, wait }) => ({ slug, i, wait })).sort((x, y) => x.wait! - y.wait!);
-      return { a, routesOnDay: routes.length, running: routes.filter(w => data.rankWaitValue(w[at]) != null).length, meeting };
+      return { a, routesOnDay: routes.length, running: routes.filter(w => data.rankWaitRuns(w[at])).length, meeting };
     }
     const seen = new Set<string>();
     let routesOnDay = 0, running = 0;
@@ -51,7 +51,7 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
         if (seen.has(k)) return;
         seen.add(k);
         routesOnDay++;
-        if (data.rankWaitValue(w[at]) != null) running++;
+        if (data.rankWaitRuns(w[at])) running++;
         if (data.rankWaitPasses(w[at], minutes)) meeting.push({ slug: m.slug, i, wait: data.rankWaitValue(w[at]) });
       });
     }

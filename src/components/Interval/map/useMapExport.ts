@@ -157,10 +157,10 @@ export function useMapExport(
       });
     }
     return map!.getCanvas();
-  }, []);
+  }, [mapRef]);
   const releaseExportSource = useCallback(() => {
     if (mapRef.current) restoreSelectedRouteAfterExport(mapRef.current);
-  }, []);
+  }, [mapRef]);
 
   const describeExport = useCallback((box?: MapExportBox): MapExportDetails => {
     const map = mapRef.current;
@@ -221,7 +221,7 @@ export function useMapExport(
       frequentServiceWindow: state.frequentServiceWindow,
       releaseGeneratedAt: getActiveDataRelease()?.generatedAt ?? null,
     }, samples, state.agencies);
-  }, []);
+  }, [mapRef]);
 
   return { prepareExportSource, releaseExportSource, describeExport };
 }

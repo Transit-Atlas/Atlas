@@ -220,6 +220,14 @@
       "stopId": "3222",
       "from": "Yonge St at Dundas St West - Dundas Station",
       "to": "Yonge St at Dundas St West - TMU Station"
+    },
+    {
+      "stopId": "15348",
+      "from": "Queen St East at Sudbury St",
+      "to": "Queen St West at Sudbury St",
+      "reason": "TTC's feed names stop 15348 Queen St East, but it is at Queen St West and Sudbury St (43.6424, -79.4273), in the 501's west end; its own tts_stop_name says the same wrong side",
+      "issue": "CIV-4984",
+      "date": "2026-12-10"
     }
   ],
   "center": [

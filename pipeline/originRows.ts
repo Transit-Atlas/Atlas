@@ -9,8 +9,9 @@ export function labelOriginRowVariants(
   gtfs: Parameters<typeof labelConvergingOrigins>[0],
   activeServiceIdsByCalendarDay: Parameters<typeof labelConvergingOrigins>[1],
   convergingOriginRows: ConvergingOriginRow[] | undefined,
+  shapeFilter?: ReadonlyMap<string, ReadonlySet<string>>,
 ): void {
-  labelConvergingOrigins(gtfs, activeServiceIdsByCalendarDay, { waiveStopShare: convergingOriginKeys(convergingOriginRows) });
+  labelConvergingOrigins(gtfs, activeServiceIdsByCalendarDay, { waiveStopShare: convergingOriginKeys(convergingOriginRows), shapeFilter });
 }
 
 export interface MetricHeadsignContext {

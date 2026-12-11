@@ -102,7 +102,7 @@ describe('githubIssueRefs', () => {
   });
 
   it('reads links to the issues repo only, not old public-repo numbers (CIV-4572)', () => {
-    expect(githubIssueRefs('https://github.com/Civic-Minds/Atlas/issues/2169')).toEqual([]);
+    expect(githubIssueRefs('https://github.com/Transit-Atlas/Atlas/issues/2169')).toEqual([]);
   });
 });
 

@@ -593,3 +593,11 @@ export const VEHICLES_LABEL = 'Vehicles';
 
 /** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
 export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
+
+/**
+ * The public Live reader's answer when it doesn't serve an agency (workers/atlas-live-read). CIV-4089 (Editorial under
+ * CIV-4304, 2026-12-10): an agency on the recorder that Live never shows (Kingston, the MBTA, DRT and Brampton, kept for
+ * analysis since CIV-2914) said "no cloud recording", which was false; it now says what is true.
+ */
+export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
+export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';

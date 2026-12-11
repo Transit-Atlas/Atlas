@@ -3,7 +3,8 @@
  * The only copy: the local schedule-zip twins were retired in CIV-3633 (Ryan picked the app's counting).
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../../shared/config';
-import { hourRange } from '../../shared/timeText';
+import { clockTime, hourRange } from '../../shared/timeText';
+import { MINUTES_PER_DAY } from '../../shared/rules/periods';
 import { plural } from '../../shared/overflowText';
 import * as data from './atlasData';
 import * as trips from './tripData';
@@ -32,6 +33,12 @@ export function flaggedTripsWarning(runs: ReadonlyArray<{ flaggedLegs?: Readonly
   for (const r of runs) for (const l of r.flaggedLegs ?? []) legs.set(`${l.minutes}|${l.km}`, l);
   return legs.size ? { warning: [...legs.values()].map(flaggedLegSentence).join(' ') } : {};
 }
+/** CIV-4988 (#1543): the trips leaving before the first period or after the last, as a note (MCP_ANSWER_NOTES.tripsOutsidePeriods). */
+export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { outsidePeriods: string } | Record<string, never> {
+  const first = PERIOD_MINUTES[PERIOD_KEYS[0]].start, last = PERIOD_MINUTES[PERIOD_KEYS[PERIOD_KEYS.length - 1]].end;
+  const outside = runs.map(r => r.start).filter(m => m < first || m >= last).sort((x, y) => x - y);
+  return outside.length ? { outsidePeriods: MCP_ANSWER_NOTES.tripsOutsidePeriods([...new Set(outside)].map(clockTime), clockTime(first), clockTime(last % MINUTES_PER_DAY)) } : {};
+}
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
@@ -50,6 +57,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
         byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: hourRange(+h, +h + 1), minutes: m })) : [],
+        ...outsidePeriodsNote(inWindow),
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
     return {

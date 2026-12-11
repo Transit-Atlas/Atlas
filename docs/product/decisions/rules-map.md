@@ -3,8 +3,8 @@
 Current rules on this topic: what each does, why, and where it came from. Check here before asking Ryan anything, and do not re-ask what a rule answers; a rule with no new evidence against it stands. The reasoning behind each is in the [decision log](README.md). All topics: [Decisions](../DECISIONS.md).
 
 - **The map's colour key shows each number inside its own colour**
-  - What: one bar as tall as the segment pills, each frequency number inside its colour, all aligned one way, dark or white text by contrast; the card wraps the whole key. scripts/ci/mapLegendLayout.ts checks it in the site page checks job.
-  - Why: "What if the text was actually inside the colour thing instead idk"; "numbers not centered in their own sections either left or right justified"; "ideally it would be the same height as one of the pills right".
+  - What: one bar as tall as the pills along the bottom of the map (About Atlas, What's New, Feedback, OpenStreetMap; one shared height, guarded by mapPillHeight-4910), each frequency number inside its colour, all aligned one way, dark or white text by contrast; the card wraps the whole key. scripts/ci/mapLegendLayout.ts checks it in the site page checks job.
+  - Why: "What if the text was actually inside the colour thing instead idk"; "numbers not centered in their own sections either left or right justified"; "ideally it would be the same height as one of the pills right"; 2026-12-10: "i said to make this the same height as the othe rpills here so why is it not" (the bottom pills, not the day/time pills).
   - Source: [decision log](2026-12.md) (2026-12-09, CIV-4910)
 - **The map's loading pill counts the agencies still loading**
   - What: while agencies load, the map footer pill reads "Loading 2 agencies…", the count being those still loading (networksLoadingText), never the loaded count or a total.
@@ -167,6 +167,10 @@ Current rules on this topic: what each does, why, and where it came from. Check 
   - What: where an agency setting (originOwnTripRows) names a route direction, each "from X" row reads only its own trips in every period, says "No trips" where it doesn't run, and is on the Night card only with its own night trips. Only Muni 38 toward Transit Center. Card rows only; no frequency rule, map colour or filter change.
   - Why: "from V.A. Hospital" read every 17 late and every 30 overnight from other origins' buses; no V.A. Hospital bus runs after 8:30 PM.
   - Source: Ryan, 2026-12-05 (CIV-3964, #2164): "1" (Yes, SFMTA 38 only)
+- **A start that runs its own line before joining gets its own "from" row**
+  - What: a pattern that runs at least 5 stops and 500 m of its own before it joins the route's other line is its own start, and gets its own "from" row on any day it runs at least 8 trips in the day's hours (on one day); each such row stands for its own end of the line. Starts Atlas already gave a row keep it as before.
+  - Why: TTC 52 toward Lawrence read one row for the Westwood Square and Pearson Airport buses, which run separate lines for many stops (every 27 and every 13 at PM peak).
+  - Source: Ryan, 2026-12-09 (CIV-4511), picked "1", [decision log](2026-12.md)
 - **A row two patterns share names the one with trips in that time of day**
   - What: where two patterns share a route card row, the one with trips in the period gets the row before the one that draws more stops. Rows an agency setting names (origin rows, named end sections, Brampton's branch lines) keep their approved order. Card rows only.
   - Why: TransLink 321 late at night read "to Scott Rd · Irregular" though its last bus leaves at 7:21 PM, while the Surrey Central buses that do run had no row.
@@ -182,7 +186,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **A stretch's colour changes only where the branches split**
   - What: on the filtered map, a drawn stretch changes colour only where the patterns serving its stops change (a branch split, merge or short turn). Each section between splits takes its worst stop's value; the piece joining two sections takes the worse one. Within an end section, an end stop a public tier worse than every other stop there colours only its own end piece (the end-piece rule kept), so one slow end stop never paints the stretch. A stop that reads slower only because its nearest opposite stop is past the opposite direction's split reads the opposite trunk instead. Map periods only; no published value, stop card or filter result changes. No new number.
   - Why: one piece between two stops in a different colour looked odd, and was mostly the piece where branches split, not a slow stop. Painting a whole stretch with one slow end stop drew service far worse than it runs (sample check, #1093). No piece is ever better than its own stops' values.
-  - Source: Ryan, 2026-11-24 (CIV-1565, [#1093](https://github.com/Civic-Minds/Atlas/issues/1093)): "1", build "the colour changes exactly where the branches split"; replaces the end-piece rule (V0)
+  - Source: Ryan, 2026-11-24 (CIV-1565, [#1093](https://github.com/Transit-Atlas/Atlas/issues/1093)): "1", build "the colour changes exactly where the branches split"; replaces the end-piece rule (V0)
 - **A selected route obeys the map's filters**
   - What: a selected route is drawn only when it passes the map's filters, the same on every site (useIntervalStats.ts:85, 64db443e2; #1504).
   - Why: beta's section colours drew a selected route the public map hid (GO Barrie and Stouffville at weekday midday, every 60 or less).
@@ -194,7 +198,7 @@ Current rules on this topic: what each does, why, and where it came from. Check 
 - **Lettered variants with no shared street stay separate**
   - What: routes that split at a hub with no shared stretch (Citilink 1N/1W, AC Transit 51A/51B) are not grouped.
   - Why: in practice they are two different routes; there is nothing to combine a headway over.
-  - Source: Linear CIV-115, comment of 2026-10-17; [#303](https://github.com/Civic-Minds/Atlas/issues/303)
+  - Source: Linear CIV-115, comment of 2026-10-17; [#303](https://github.com/Transit-Atlas/Atlas/issues/303)
 - **Muni's Rapid and Express routes and Denver RTD's Limited routes each get their own card**
   - What: at Muni (sfmta), 28R, 14R, 5R, 9R, 1X, 30X and 38R, and at RTD (rtd-denver), 0L, 3L, 15L and 169L, are not folded into their base route as branches; each has its own card and the base route's card shows only its own trips. Other agencies are unchanged: lettered routes are added agency by agency, after a check that the agency runs them as their own service (own name, own stops, own timetable).
   - Why: the 28 card listed the 28R Rapid as if they were one route, and the 28R had no card of its own; the Denver 15 card read "Includes variants 15, 15L".

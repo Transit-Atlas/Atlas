@@ -6,8 +6,9 @@
   "websiteUrl": "https://www.mbta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "required",
+    "name": "MassDOT Developers License Agreement",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [

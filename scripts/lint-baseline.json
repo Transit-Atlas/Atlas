@@ -1,0 +1,18 @@
+{
+  "note": "react-hooks/exhaustive-deps findings per file (CIV-4750). May only shrink; see scripts/audit/check-lint.mjs. Adding a dependency makes an effect re-run: fix each after a look at that effect.",
+  "files": {
+    "src/apps/Interval.tsx": 3,
+    "src/apps/intervalView/useCompareMode.ts": 2,
+    "src/apps/intervalView/useMapFilters.ts": 2,
+    "src/apps/intervalView/useMapViewState.ts": 1,
+    "src/apps/intervalView/useRouteHandoffs.ts": 7,
+    "src/apps/intervalView/useSelectionState.ts": 7,
+    "src/apps/live/LiveVehicles.tsx": 1,
+    "src/apps/live/components/MapCard.tsx": 1,
+    "src/apps/live/liveVehicles/useLiveCardEffects.ts": 1,
+    "src/apps/live/liveVehicles/useLiveMapOverlay.ts": 1,
+    "src/apps/live/liveVehicles/useVehicleListFit.ts": 1,
+    "src/components/Interval/map/useLiveVehiclesLayer.ts": 1,
+    "src/hooks/useLiveRouteSeo.ts": 1
+  }
+}

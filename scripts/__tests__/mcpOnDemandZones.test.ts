@@ -46,6 +46,20 @@ describe('on_demand_zones', () => {
     return onDemandHandlers.on_demand_zones(args) as Promise<Record<string, any>>;
   };
 
+  // #2344 (CIV-4973): a zone with a known last day gives the date (RTS On Demand's Brockport ends 2027-01-22).
+  it('gives a zone’s last day when it has one', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const east = index.services[0].area.zoneMetadata.East;
+    east.validUntil = '2099-01-22';
+    try {
+      const r = await call({ agency: 'Hamilton' });
+      expect(r.zones[0].lastDay).toBe('2099-01-22');
+    } finally {
+      delete east.validUntil;
+    }
+    expect((await call({ agency: 'Hamilton' })).zones[0]).not.toHaveProperty('lastDay');
+  });
+
   it('lists every zone once, in the map card’s words, marked as beta', async () => {
     const r = await call({ agency: 'Hamilton' });
     expect(r.beta).toMatch(/beta/i);

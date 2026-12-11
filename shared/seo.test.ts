@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as PAGE_PATHS from './pagePaths';
+import { FEATURE_ROUTES } from './rules/flags';
 import { describe, expect, it } from 'vitest';
 import {
   SEO_ROUTES,
@@ -58,7 +59,9 @@ describe('route metadata table', () => {
       .concat(constantPaths(main, /<Route path={([A-Z_]+)}/g))
       .filter(p => !p.startsWith('/dev/') && p !== '/apps/night' && p !== '/docs' && p !== '/agencies' && p !== '/agency/:slug' && p !== '/area/:slug' && p !== '/region/:slug' && p !== '/apps/live/:agency/:route' && p !== '/apps/live/:agency' && p !== '/apps/live/:agency/tool' && p !== PAGE_PATHS.STUDIO_COVERAGE_OLD_PATH); // /apps/night, /docs and the Status page's old address only redirect; the agency index is prerendered per build; the Live route and agency dashboards are local-only
     const appPaths = [...app.matchAll(/'(\/apps\/[a-z]+)':/g)].map(m => m[1]).concat(constantPaths(app, /^\s*\[([A-Z_]+)\]:/gm));
-    const research = [...readFileSync('shared/rules/flags.ts', 'utf8').matchAll(/: '(\/research[^']*)'/g)].map(m => m[1]).concat(PAGE_PATHS.RESEARCH_PATH);
+    // CIV-4895: the research pages' routes are FEATURE_ROUTES values built from paths.ts, read as values, not as text.
+    const routeValues = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(routeValues) : []);
+    const research = routeValues(FEATURE_ROUTES).filter(p => p.startsWith(`${PAGE_PATHS.RESEARCH_PATH}/`)).concat(PAGE_PATHS.RESEARCH_PATH);
     const known = new Set([...SEO_ROUTES.map(r => r.path), ...UNREACHABLE_APP_PATHS]);
     for (const p of [...routePaths, ...appPaths, ...research, '/']) expect(known.has(p), p).toBe(true);
     const served = new Set([...routePaths, ...appPaths, ...research, '/']);

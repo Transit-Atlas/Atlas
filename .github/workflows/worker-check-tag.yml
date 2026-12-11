@@ -64,7 +64,9 @@ jobs:
           while IFS= read -r line; do
             case "$line" in
               tool=*) tool="${line#tool=}" ;;
-              arg=*) args+=("${line#arg=}") ;;
+              # A line holding several paths ("a.ts b.ts", from zsh passing an unsplit $VAR) is split into words: paths here
+              # have no spaces, and as one argument vitest matched no file (2026-12-10).
+              arg=*) read -r -a words <<< "${line#arg=}"; args+=(${words[@]+"${words[@]}"}) ;;
               env=*)
                 kv="${line#env=}"
                 [[ "$kv" =~ ^ATLAS_[A-Z0-9_]*= ]] || { echo "::error::Only ATLAS_* variables may be set: ${kv%%=*}"; exit 2; }
@@ -75,10 +77,16 @@ jobs:
           done < "$RUNNER_TEMP/tag-message.txt"
           case "$tool" in vitest|tsc) ;; *) echo "::error::Only vitest or tsc may run here, not '$tool'"; exit 2 ;; esac
           ci=()
-          if [ "$tool" = vitest ] && ! printf '%s\n' "${args[@]}" | grep -qxE -- '-u|--update'; then ci=(CI=true); fi
+          if [ "$tool" = vitest ] && ! printf '%s\n' ${args[@]+"${args[@]}"} | grep -qxE -- '-u|--update'; then ci=(CI=true); fi
           echo "Running: $tool ${args[*]}"
-          env "${ci[@]}" "${envs[@]}" npx "$tool" "${args[@]}" > "$out/output.txt" 2>&1
+          env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx "$tool" "${args[@]}" > "$out/output.txt" 2>&1
           code=$?
+          # A `vitest related` over changed files that finds no test file is not a pass: vitest exits 0, and chats read it
+          # as green. Fail it, with the reason in the output.
+          if [ "$tool" = vitest ] && [ "${args[0]:-}" = related ] && grep -q 'No affected test files found' "$out/output.txt"; then
+            echo "worker-check: vitest related found no test files for ${#args[@]} words; failing instead of passing silently." >> "$out/output.txt"
+            code=1
+          fi
           echo "$code" > "$out/exit-code.txt"
           tail -40 "$out/output.txt"
           exit "$code"

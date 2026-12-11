@@ -4,10 +4,9 @@
   "commonName": "RideKC Johnson County",
   "websiteUrl": "https://ridekc.org/region/johnson-county-transit",
   "dataLicense": {
-    "url": "https://ridekc.org/region/johnson-county-transit",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "http://ridekc.org/open-data/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Kansas",
   "center": [

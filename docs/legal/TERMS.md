@@ -22,7 +22,7 @@ Atlas Studio MCP lets an AI assistant look up Atlas’s published schedule figur
 
 MCP answers are Atlas’s figures from published transit schedules, as of the dates the answers give. They are not travel, planning, engineering, or other professional advice, and your assistant may summarize or present them inaccurately. Check figures that matter against the agency’s own sources. The Accuracy and Liability sections apply to MCP answers as well.
 
-Calls made through your link are logged as described in the [Privacy Policy](/privacy#mcp). For help with Atlas Studio MCP, email [hey@ryanisnota.pro](mailto:hey@ryanisnota.pro?subject=Atlas%20Studio%20MCP).
+Calls made through your link are logged as described in the [Privacy Policy](/privacy#mcp). For help with Atlas Studio MCP, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Studio%20MCP).
 
 ## Third-Party Services {#third-party}
 
@@ -68,4 +68,4 @@ Depending on where you live, consumer, privacy, and other legal rights may apply
 
 Questions about these Terms can be sent to us.
 
-[hey@ryanisnota.pro](mailto:hey@ryanisnota.pro?subject=Atlas%20Privacy%20or%20Terms)
+[ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Privacy%20or%20Terms)

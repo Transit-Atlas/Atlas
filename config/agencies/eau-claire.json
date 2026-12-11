@@ -3,10 +3,9 @@
   "officialName": "Eau Claire Transit",
   "websiteUrl": "https://www.eauclairewi.gov/transit",
   "dataLicense": {
-    "url": "https://www.eauclairewi.gov/government/our-divisions/transit",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.eauclairewi.gov/transit",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Wisconsin",
   "center": [

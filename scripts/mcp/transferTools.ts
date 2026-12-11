@@ -10,7 +10,7 @@ import { arrivalsAt, departuresFrom, shardFor } from '../../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { stopById } from './atlasData/stopsNear';
-import { needAgency, validThrough, SOURCE, type Args } from './toolHelpers';
+import { needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
@@ -58,11 +58,12 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const a = await needAgency(args.agency, fromRoute);
     const day = data.parseDay(args.day);
     // The stop, matched as stop_frequency matches it: every stop of the name (each side of the street, each platform).
-    let name: string, at: McpStop[];
+    let name: string, at: McpStop[], nameNote: ReturnType<typeof stopIdNameNote> = {};
     if (stopId) {
       const one = await stopById(a, stopId);
       if (!one) return { agency: a.name, stopIdNotFound: stopId, note: N.transferStopIdNotFound };
       name = one.name; at = [one];
+      nameNote = stopIdNameNote(stopId, name, stopQ);
     } else {
       const m = await data.matchStopPlace(a, stopQ);
       if (m.matched === null) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: N.transferStopIdNotFound };
@@ -77,16 +78,16 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     const from = data.findRoute([...byName.values()], fromRoute), to = data.findRoute([...byName.values()], toRoute);
     const notFound = [...(from ? [] : [fromRoute]), ...(to ? [] : [toRoute])];
-    if (notFound.length) return { agency: a.name, routeNotFound: notFound, note: N.transferRouteNotFound };
-    if (from!.name === to!.name) return { agency: a.name, sameRoute: from!.name, note: N.transferSameRoute };
+    if (notFound.length) return { agency: a.name, stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };
+    if (from!.name === to!.name) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
     const servedHere = new Set(at.flatMap(s => s.routeIds));
     const missing = [from!, to!].filter(r => !r.routeIds.some(id => servedHere.has(id))).map(r => r.name);
     const servingHere = [...new Set([...servedHere].map(id => idNames.get(id)?.name).filter((n): n is string => !!n))].sort();
-    if (missing.length) return { agency: a.name, stop: name, routeNotHere: missing, routesHere: servingHere, note: N.transferRouteNotHere };
+    if (missing.length) return { agency: a.name, stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, note: N.transferRouteNotHere };
     // Both routes' visits at the stop's places (a stop's station counts as one place), from the timetable shards.
     const store = currentStore();
     const index = (await store.timetableIndex?.(a.slug)) ?? null;
-    const base = { agency: a.name, from: from!.name, to: to!.name, stop: name, day, scheduleValidThrough: validThrough(a) };
+    const base = { agency: a.name, from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a) };
     if (!index || !store.timetableShard) return { ...base, noTimetable: N.transferNoTimetable };
     const places = [...new Set(at.map(s => s.parent ?? s.id))];
     const shards = [...new Set(places.map(p => shardFor(index, p)))];

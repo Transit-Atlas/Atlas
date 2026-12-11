@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG, LIVE_MIN_EVIDENCE_DAYS, LIVE_MIN_GOOD_DAYS, LIVE_MIN_HEALTHY_DAYS_PER_WEEK, LIVE_MIN_SAME_TYPE_DAYS, LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_POLL_SEC, LIVE_STUDIO_MIN_RECORDED_DAYS, LIVE_TTC_ANALYSED_ROUTES, LIVE_WINDOW_DAYS } from '../live';
+import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG, LIVE_MIN_EVIDENCE_DAYS, LIVE_MIN_GOOD_DAYS, LIVE_MIN_HEALTHY_DAYS_PER_WEEK, LIVE_MIN_SAME_TYPE_DAYS, LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_POLL_SEC, LIVE_POSITIONS_ONLY_SLUGS, LIVE_STUDIO_MIN_RECORDED_DAYS, LIVE_TTC_ANALYSED_ROUTES, LIVE_WINDOW_DAYS, livePaceSec, MUNI_511_REQUESTS_PER_HOUR_CAP, MUNI_FAST, MUNI_SETTING, MUNI_WITHIN_DEFAULT_CAP, muniRequestsPerHour } from '../live';
 
 // Rules move 2: Live's thresholds live in shared/rules/live.ts. Values pinned as they were before the move.
 describe("Live's thresholds (shared/rules/live.ts)", () => {
@@ -46,6 +46,20 @@ describe("Live's thresholds (shared/rules/live.ts)", () => {
       const bucket = /bucket_name\s*=\s*"([^"]+)"/.exec(readFileSync(join(dir, f), 'utf8'))?.[1];
       const slug = /^wrangler\.([\w-]+)\.toml$/.exec(f)?.[1];
       expect(bucket, f).toBe((slug && LIVE_ARCHIVE_BUCKET_BY_SLUG[slug]) ?? DEFAULT_LIVE_ARCHIVE_BUCKET);
+    }
+  });
+});
+
+describe('Muni stays inside its 511 limit (CIV-4835)', () => {
+  it('records within the key’s hourly cap, at the faster setting only when the cap allows it', () => {
+    expect(muniRequestsPerHour(MUNI_SETTING)).toBeLessThanOrEqual(MUNI_511_REQUESTS_PER_HOUR_CAP);
+    expect(muniRequestsPerHour(MUNI_FAST)).toBe(120);
+    expect(muniRequestsPerHour(MUNI_WITHIN_DEFAULT_CAP)).toBe(40);
+    // Today's 60/hour default: 90 s, positions only.
+    if (MUNI_511_REQUESTS_PER_HOUR_CAP < 120) {
+      expect([livePaceSec('sfmta'), LIVE_POSITIONS_ONLY_SLUGS.includes('sfmta')]).toEqual([90, true]);
+    } else {
+      expect([livePaceSec('sfmta'), LIVE_POSITIONS_ONLY_SLUGS.includes('sfmta')]).toEqual([60, false]);
     }
   });
 });

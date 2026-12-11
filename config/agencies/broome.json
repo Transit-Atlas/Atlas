@@ -57,5 +57,30 @@
   "lastRawArchiveKey": "20271231-83fc42d626c6ce5d",
   "lastFeedContentKey": "acd53322e898e3ec",
   "lastTimetableKey": "a8239ded56781d7f",
-  "timetableChangedAt": "20260824"
+  "timetableChangedAt": "20260824",
+  "fullRouteShapes": [
+    {
+      "routeShortName": "7",
+      "directionId": 0,
+      "shapes": [
+        "7otb_full",
+        "7otb_No_AR",
+        "7otb_710AM",
+        "7otb_9PM"
+      ],
+      "issue": "CIV-4854",
+      "reason": "Every weekday outbound shape runs BC Junction (702) to Oakdale Commons (3562.2) under one headsign: 7otb_full (11 trips), 7otb_No_AR (0.707 of the longest, 27 trips, 50 of 51 stops), 7otb_710AM and 7otb_9PM (the 7:10 AM, 7 PM and 9 PM trips). All are full-route versions; the under-half fallback kept only 7otb_No_AR, so the morning and evening buses went uncounted. Hand-checked against the feed, 2026-12-09."
+    },
+    {
+      "routeShortName": "7",
+      "directionId": 1,
+      "shapes": [
+        "7inb_with_AR",
+        "7inb_with_Walmart",
+        "7inb_No_Walmart"
+      ],
+      "issue": "CIV-4854",
+      "reason": "Every weekday inbound trip runs Oakdale Commons (3562.2) to BC Junction (1) under one headsign, about every 40 minutes, on 7inb_with_AR (4 trips, 7:50 AM and 3:10-4:30 PM), 7inb_with_Walmart (0.640 of the longest, 14 trips) or 7inb_No_Walmart (0.573, the evening trips): full-route versions. Naming only two left the AM and PM peak reading 75 and 100 against the timetable's 40. 7inb_LB (starts at Legacy Bay) stays out. Hand-checked against the feed, 2026-12-09."
+    }
+  ]
 }
