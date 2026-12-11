@@ -137,6 +137,13 @@ export const fleetAgencyName = (agency: AgencyNameInput): string => {
   return fitAgencyName(names.full, names.name).text;
 };
 
+/**
+ * CIV-2016 (Ryan asked whether Fleet's vehicles needed is Atlas's figure or the agency's, since the TTC keeps spare trains):
+ * it is Atlas's, worked out from the schedule (running time plus layover, rounded up), and spares are not in GTFS. One
+ * line, shown under Fleet's figures and opening the MCP's buses_needed note, so both say the same thing.
+ */
+export const scheduledVehiclesNote = (word: string) => `Atlas counts these from the schedule, so they don’t include the agency’s spare ${word}.`;
+
 /** Fleet's network view heading in sentence case: "Vehicles needed" (CIV-3056: Ryan, 2026-11-26, picked 1 on #1745). */
 export const fleetNetworkTitle = (modes: readonly number[] | undefined) => `${vehiclesWord(modes).replace(/^\p{Ll}/u, c => c.toUpperCase())} needed`;
 
