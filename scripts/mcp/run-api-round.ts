@@ -25,6 +25,8 @@ export const CONCURRENCY = 3;
 export const MAX_COST_USD = 25;
 /** Turns sent per question when the model pauses mid-turn (stop_reason pause_turn). */
 export const MAX_TURNS = 8;
+/** Characters kept of each tool result: the graders' limit (civ-4963-grade-rules.md: tool results up to 20k characters each). */
+export const TOOL_RESULT_CHARS = 20000;
 
 /** Dollars per million tokens. A cache write is 1.25x input; cache read is the model's own price. */
 export const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
@@ -118,11 +120,12 @@ async function main() {
       }
       const toolCalls = content.filter(b => b.type === 'mcp_tool_use').map(b => ({ name: b.name, input: b.input }));
       const toolErrors = content.filter(b => b.type === 'mcp_tool_result' && b.is_error).length;
-      // CIV-4995: each tool result's first words, so a round can show what the model was told (a daily-limit answer, an error).
+      // CIV-4995: each tool result, so a round can show what the model was told (a daily-limit answer, an error). Kept up to the
+      // graders' limit (CIV-5141: the 600-character cut left graders unable to check the figures).
       const toolResults = content.filter(b => b.type === 'mcp_tool_result').map(b => {
         const c = (b as { content?: unknown }).content;
         const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x as { text?: string }).text ?? '').join(' ') : '';
-        return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, 600) };
+        return { is_error: !!(b as { is_error?: boolean }).is_error, text: text.slice(0, TOOL_RESULT_CHARS) };
       });
       Object.assign(row, {
         answer: content.filter(b => b.type === 'text').map(b => b.text).join('\n'),

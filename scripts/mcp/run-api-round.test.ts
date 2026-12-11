@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cacheRate, costUsd } from './run-api-round';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cacheRate, costUsd, TOOL_RESULT_CHARS } from './run-api-round';
 import questions from './rounds/civ-4963-questions.json';
 
 describe('CIV-4963 API round', () => {
@@ -12,6 +14,12 @@ describe('CIV-4963 API round', () => {
   it('cache rate is cache reads over all prompt tokens', () => {
     expect(cacheRate({ input: 100, output: 5, cache_read: 800, cache_write: 100 })).toBeCloseTo(0.8);
     expect(cacheRate({ input: 0, output: 0, cache_read: 0, cache_write: 0 })).toBe(0);
+  });
+  it('keeps each tool result up to the graders\' 20k-character limit (CIV-5141)', () => {
+    expect(TOOL_RESULT_CHARS).toBeGreaterThanOrEqual(20000);
+    const src = readFileSync(join(import.meta.dirname, 'run-api-round.ts'), 'utf8');
+    expect(src).toMatch(/text\.slice\(0, TOOL_RESULT_CHARS\)/);
+    expect(src).not.toMatch(/text\.slice\(0, \d+\)/);
   });
   it('question set has unique ids, the 17 fixed ones and N1-N15 with grader lines', () => {
     const ids = questions.map(q => q.id);
