@@ -21,6 +21,9 @@ describe('lastStopDestination (CIV-2999)', () => {
     expect(lastStopDestination('Argyle & Hollywood Arrive')).toBe('Argyle & Hollywood');
     // A real name keeps its brackets and words: only a bare number, a direction or an arrival note goes.
     expect(lastStopDestination('Union Station (Patsaouras Plaza)')).toBe('Union Station (Patsaouras Plaza)');
+    // CIV-5134 (#1528): UTA 223's last stops name their bay in brackets, by letter.
+    expect(lastStopDestination('North Temple Station (Bay B)')).toBe('North Temple Station');
+    expect(lastStopDestination('Layton Station (Bay C)')).toBe('Layton Station');
     expect(lastStopDestination('Route 66 Plaza')).toBe('Route 66 Plaza');
   });
 });
