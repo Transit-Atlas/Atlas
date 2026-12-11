@@ -176,6 +176,9 @@ export const MCP_ANSWER_NOTES = {
   lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cut-offs. Name each of them before saying a route was the only one; figures for one route at another cut-off can differ.',
   // #2320 (CIV-4540): an assistant said every late Kingston 2 stop was on Division Street and about a minute late, from one part of the day's list and the direction's name.
   lateStopsEveryPart: "lateStopsEveryPart joins each part of the day's late stops, most delayed first. direction is where the trips are headed, not the street the stop is on. Check any claim about every late stop (where they are, how late) against this list.",
+  // #1557 (CIV-5083): an assistant compared the 504 and 501 "this week" over different days, and read the 501's 19-minute stretch as the whole route.
+  liveWeekDays: "Each week's dates are the days its figures count; leftOut names the days left out and why. When comparing routes, say where their days differ.",
+  tripTimeOver: 'tripTime is timed over the stretch tripTimeOver gives for each direction, not the whole route where wholeRoute is false: name the stretch with the figure, and never call it the time for the whole route.',
   bunchingStart: 'startShare is the share of bunched or gapped gaps where the route starts; formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.',
 
   // atlasData/stopsNear.ts

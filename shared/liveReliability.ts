@@ -7,7 +7,7 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, type DashboardBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { weekForBand, type DashboardBand, type LiveV3, type RunTimeStretch, type WeekMetrics } from './liveDashboard';
 import { DAYTIME_PERIOD_KEYS } from './rules/periods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
@@ -48,6 +48,8 @@ export function reliabilityDefinitionText(slug: string | null | undefined): Reco
 /** One week's figures for one time of day. Null where nothing was measured. */
 export interface WeekFigures {
   dates: string[];
+  /** The week's days its figures leave out (the Live page's "Excluding …" note, CIV-5083). Absent when none. */
+  leftOutDates?: string[];
   /** Share of departures more than LATE_ABOVE_MIN late, and how many departures it counts. */
   late: { share: number; departures: number } | null;
   /** Typical end-to-end trip time against the timetable's, in minutes. */
@@ -77,6 +79,8 @@ export interface RouteReliability {
   directions: Record<string, string>;
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
+  /** Per direction, the stretch trip time is timed over (the Live page's "Trip time over N stops, A to B"; CIV-5083). Absent in older files. */
+  tripTimeStretches?: Record<string, RunTimeStretch>;
   bands: Partial<Record<DashboardBand, BandReliability>>;
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
@@ -107,8 +111,11 @@ const round = (x: number, places = 3) => Math.round(x * 10 ** places) / 10 ** pl
 function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
   if (!w) return null;
   const b = w.bunching;
+  const counted = w.healthyDates ?? w.dates;
+  const leftOut = w.dates.filter(d => !counted.includes(d));
   return {
-    dates: w.healthyDates ?? w.dates,
+    dates: counted,
+    ...(leftOut.length ? { leftOutDates: leftOut } : {}),
     late: w.late ? { share: round(w.late.share), departures: w.late.n } : null,
     tripTime: w.tripTime ? { scheduledMin: round(w.tripTime.scheduledMin, 1), typicalMin: round(w.tripTime.typicalMin, 1), trips: w.tripTime.n } : null,
     delivered: w.delivered ? { share: round(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen } : null,
@@ -135,7 +142,8 @@ export function routeReliability(v3: LiveV3, opts: { lateStops?: number } = {}):
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round(s.lateShare), typicalDelayMin: round(s.medianMin, 1), departures: s.n })),
     };
   }
-  return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, definitions: RELIABILITY_DEFINITIONS };
+  const stretches = v3.runningTime?.stretch;
+  return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, ...(stretches ? { tripTimeStretches: stretches } : {}), bands, definitions: RELIABILITY_DEFINITIONS };
 }
 
 /** Bunching for one route, by time of day and direction: how much, where it forms, and the stops where gaps go most wrong. */

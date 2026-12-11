@@ -9,7 +9,10 @@ import * as data from './atlasData';
 import { liveReader } from './liveData';
 import { LIVE_ARCHIVE_SLUGS } from '../../shared/liveAccess';
 import { coverageLimits, routeIsRecorded } from '../../shared/liveCoverage';
-import { RELIABILITY_BANDS, reliabilityDefinitionText } from '../../shared/liveReliability';
+import { RELIABILITY_BANDS, reliabilityDefinitionText, type RouteReliability } from '../../shared/liveReliability';
+import { runTimeStretchLabel } from '../../shared/liveDashboard';
+import { leftOutReason } from '../../shared/liveWording';
+import { liveStopName } from '../../src/utils/stopLabel';
 import { type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PAGE_NAMES } from '../../shared/pageNames';
@@ -79,9 +82,19 @@ function withoutCounts<T extends WeekWithCounts>(w: T): T {
   const { cutoffCounts: _drop, ...rest } = w;
   return rest as T;
 }
-function weekAtCutoffs<T extends WeekWithCounts>(w: T, cut: Cutoffs, custom: Array<keyof Cutoffs>) {
+function weekAtCutoffs<T extends WeekWithCounts & { leftOutDates?: string[] }>(w: T, cut: Cutoffs, custom: Array<keyof Cutoffs>) {
   if (!w) return w;
-  return { ...withoutCounts(w), ...(custom.length ? { atYourCutoffs: figuresAtCutoffs(w.cutoffCounts, cut, custom) } : {}) };
+  // #1557 (CIV-5083): the days left out, worded as the Live page's hover gives them.
+  const { leftOutDates, ...rest } = withoutCounts(w) as NonNullable<T>;
+  const leftOut = leftOutDates?.length ? leftOutReason(leftOutDates) : null;
+  return { ...rest, ...(leftOut ? { leftOut } : {}), ...(custom.length ? { atYourCutoffs: figuresAtCutoffs(w.cutoffCounts, cut, custom) } : {}) };
+}
+
+/** #1557 (CIV-5083): per direction, the stretch trip time is timed over, in the Live page's words, and whether it is the whole route. */
+function tripTimeOver(rel: RouteReliability): Record<string, { stretch: string; wholeRoute: boolean }> | null {
+  const s = rel.tripTimeStretches;
+  if (!s) return null;
+  return Object.fromEntries(Object.entries(s).map(([d, x]) => [rel.directions[d] ?? d, { stretch: runTimeStretchLabel(x, liveStopName)!, wholeRoute: x.fullRoute }]));
 }
 
 /** The Live tools (CIV-1860). The hosted pilot hides them until Ryan decides whether testers see Live figures. */
@@ -115,7 +128,8 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, byPartOfDay: bands, ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    const over = tripTimeOver(f.file.reliability);
+    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, weekDaysNote: MCP_ANSWER_NOTES.liveWeekDays, ...(over ? { tripTimeOver: over, tripTimeNote: MCP_ANSWER_NOTES.tripTimeOver } : {}), byPartOfDay: bands, ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
