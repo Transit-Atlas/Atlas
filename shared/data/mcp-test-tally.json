@@ -38,14 +38,14 @@
   },
   {
    "app": "Codex",
-   "rounds": 2,
-   "questions": 24,
-   "scored": 24,
-   "passed": 13,
-   "failed": 11,
-   "lastRound": "2026-12-07",
-   "bankGraded": 24,
-   "bankRight": 13,
+   "rounds": 3,
+   "questions": 36,
+   "scored": 36,
+   "passed": 22,
+   "failed": 14,
+   "lastRound": "2026-12-11",
+   "bankGraded": 36,
+   "bankRight": 22,
    "meetsBar": false
   }
  ],
@@ -65,6 +65,14 @@
    "scored": 0,
    "passed": 0,
    "failed": 0
+  },
+  {
+   "date": "2026-12-11",
+   "app": "Codex",
+   "questions": 12,
+   "scored": 12,
+   "passed": 9,
+   "failed": 3
   },
   {
    "date": "2026-12-09",
@@ -267,6 +275,10 @@
   {
    "file": "2026-11-28-civ3242-locked-void",
    "why": "void run"
+  },
+  {
+   "file": "2026-12-11-civ-4236",
+   "why": "app not recorded"
   }
  ]
 }
