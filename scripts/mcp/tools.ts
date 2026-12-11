@@ -16,7 +16,7 @@ import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryList } from '../../shared/headwayText';
 import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import { publicTierOf } from '../../shared/rules/frequency';
-import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
+import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
 import { closestByName } from '../../shared/agencyNameMatch';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
@@ -322,7 +322,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { ...placeOf(byShare ? (running ? meeting.length / running : 0) : meeting.length), ofAgencies: counted.length, agency: a.name, region: a.region, ...(a.partOf ? { partOf: a.partOf } : {}), kind: kindText(a),
         // #2238 (CIV-4376): each agency's schedule says when it has ended or ends soon, as a one-agency answer does (Red Deer
         // Transit ranked with a schedule that ended the day before).
-        ...(scheduleEndsSoon({ scheduleValidThrough: end }) as { scheduleValidThrough: string | null }), weekdayRoutes: a.weekdayRoutes, routesOnDay, routesMeeting: meeting.length, routesRunningInPeriod: running, share: shareOf(meeting.length, running), routes: meeting.map(r => { const l = labels.get(r.slug)![r.i]; return `${mapLabel(a.members.find(m => m.slug === r.slug)!, l[0], l[1])} (${headwayEvery(r.wait)})`; }) };
+        ...(scheduleEndsSoon({ scheduleValidThrough: end }) as { scheduleValidThrough: string | null }), weekdayRoutes: a.weekdayRoutes, routesOnDay, routesMeeting: meeting.length, routesRunningInPeriod: running, share: shareOf(meeting.length, running), ...(meeting.length > RANK_ROUTES_SHOWN ? { routesListed: MCP_ANSWER_NOTES.rankRoutesListed(RANK_ROUTES_SHOWN, meeting.length) } : {}), routes: meeting.slice(0, RANK_ROUTES_SHOWN).map(r => { const l = labels.get(r.slug)![r.i]; return `${mapLabel(a.members.find(m => m.slug === r.slug)!, l[0], l[1])} (${headwayEvery(r.wait)})`; }) };
     }));
     // #1700: a region or country with agencies left out by their data terms says so (Yukon's only agency is left out,
     // so its ranking was empty with no reason).

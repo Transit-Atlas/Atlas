@@ -84,6 +84,8 @@ export const MCP_ANSWER_NOTES = {
     // Transit-Atlas/Atlas-Internal#1564: Ontario Northland's coaches run at midday, a few trips each, but none has a frequency figure then.
     ? `None of its routes has a frequency figure on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}, so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then.`
     : `${n} of the ${base} routes running on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}`,
+  /** Atlas-Internal#1555: a row names only its first routes meeting the bar; routesMeeting is the whole count. */
+  rankRoutesListed: (shown: number, of: number) => `routes names ${shown} of the ${of} routes meeting the bar; routesMeeting counts all ${of}. For this agency's full list, call routes_at_frequency for it with the same day, period and every.`,
   shareHowToRead: 'A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it ("12 of the 40 routes running on weekdays at midday"), and give the percent as Atlas\'s.',
   rankHowToRead: (set: number) => `A rank counts the ${set} agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of ("3rd of ${set} agencies"). rank_agencies lists them with filters and ranks by share on request.`,
   askedAgencyOutside: (name: string, why: string) => `${name} is not in this ranking: ${why}.`,

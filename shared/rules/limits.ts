@@ -69,6 +69,8 @@ export const FEED_EXPIRING_DAYS = 7;
 export const ENDED_SCHEDULE_HIDE_DAYS = 90;
 /** The most agencies one rank_agencies answer lists: each reads a file, and the hosted MCP's plan allows 50 reads a call, shared with the parent agencies' route-name files (30 went over on the live pilot, 2026-11-22; 20 fits). */
 export const RANK_AGENCIES_MAX = 20;
+/** The most routes meeting the bar each rank_agencies row names (Atlas-Internal#1555: full lists ran a PM-peak every-30 ranking to 102,000 characters, which Claude Code refused); the counts stay whole and routes_at_frequency gives one agency's full list. */
+export const RANK_ROUTES_SHOWN = 10;
 /** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
 export const FIND_ROUTE_SHOWN = 3;
 /** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
