@@ -144,3 +144,34 @@ describe('headsignsFromLastStop (CIV-4020, LADOT DASH D)', () => {
     expect(dirOf(out)).toBe('Southbound');
   });
 });
+
+describe('headsignsFromLastStop: the no-join guard compares only headsigns sharing a day (CIV-5142, Ulster KS-SB)', () => {
+  const cal = (id: string, days: string) => ({ service_id: id, monday: days[0], tuesday: days[1], wednesday: days[2], thursday: days[3], friday: days[4], saturday: days[5], sunday: days[6], start_date: '20260101', end_date: '20271231' });
+  const st = (trip: string, stop: string, seq: string) => ({ trip_id: trip, stop_id: stop, stop_sequence: seq, arrival_time: '08:00:00', departure_time: '08:00:00' });
+  // Weekday trips headed "KS_2025" and Saturday trips headed "Kingston Plaza", both ending at Kingston Plaza.
+  const make = (codeService: string) => ({
+    routes: [{ route_id: 'KS-SB', route_short_name: 'KS-SB', route_long_name: 'Kingston Saugerties', route_type: '3' }],
+    trips: [
+      { trip_id: 'w1', route_id: 'KS-SB', service_id: codeService, direction_id: '1', trip_headsign: 'KS_2025' },
+      { trip_id: 'w2', route_id: 'KS-SB', service_id: codeService, direction_id: '1', trip_headsign: 'KS_2025' },
+      { trip_id: 's1', route_id: 'KS-SB', service_id: 'sat', direction_id: '1', trip_headsign: 'Kingston Plaza' },
+    ],
+    stops: [
+      { stop_id: 'sau', stop_name: 'Saugerties Post Office', stop_lat: '0', stop_lon: '0' },
+      { stop_id: 'kp', stop_name: 'Kingston Plaza', stop_lat: '0', stop_lon: '0' },
+    ],
+    stopTimes: ['w1', 'w2', 's1'].flatMap(t => [st(t, 'sau', '1'), st(t, 'kp', '2')]),
+    calendar: [cal('wk', '1111100'), cal('sat', '0000010')],
+    calendarDates: [{ service_id: 'extra', date: '20261212', exception_type: '1' }], // a Saturday
+  } as unknown as GtfsData);
+  const names = (g: GtfsData) => Object.fromEntries((headsignsFromLastStop(g).gtfs.trips ?? []).map(t => [t.trip_id, t.trip_headsign]));
+
+  it('renames a weekday code headsign to a name only a Saturday headsign has: the two never share a day', () => {
+    expect(names(make('wk'))).toEqual({ w1: 'Kingston Plaza', w2: 'Kingston Plaza', s1: 'Kingston Plaza' });
+  });
+
+  it('still keeps the code where the named headsign runs on the same day, read from calendar_dates too', () => {
+    expect(names(make('sat'))).toMatchObject({ w1: 'KS_2025', w2: 'KS_2025' });
+    expect(names(make('extra'))).toMatchObject({ w1: 'KS_2025', w2: 'KS_2025' });
+  });
+});

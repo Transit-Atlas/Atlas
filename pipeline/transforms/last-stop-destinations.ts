@@ -1,5 +1,6 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js';
+import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../shared/rules/days.js';
 
 /**
  * CIV-2999 (#1846, Ryan 2026-11-26 picked 1: "show each direction's last stop as the destination", RTC first): some feeds
@@ -16,6 +17,10 @@ import { cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js'
  * place ("22", "121": Citilink, Mont-Tremblant, Crawford), by the same last-stop rule (isCodeDestination, the card-text
  * check's own test). When the last stop most of a headsign's trips end at is a code too, or missing, the headsign is kept
  * as published.
+ *
+ * CIV-5142 (#1528, Ulster KS-SB, KPL-SB, UPL-EB): the no-join guard compares only headsigns that run on a shared day of the
+ * week. Ulster's weekday code headsigns ("KS_2025") kept the code because the Saturday-only "Kingston Plaza" headsign had
+ * the name, though the two never share a day, so the rename joins nothing (Accuracy first, CIV-2999's no-join kept).
  */
 const DIRECTION_WORD = /\b(north|south|east|west)bound\b/i;
 
@@ -36,6 +41,23 @@ export function lastStopDestination(stopName: string): string {
   name = name.replace(/\s*\(#?\d+\)/g, '');
   name = name.replace(/\s*[-–/]+\s*$/, '');
   return name.trim() || stopName.trim();
+}
+
+const EVERY_DAY = (1 << CALENDAR_DAY_FIELDS_SUNDAY_FIRST.length) - 1;
+
+/** CIV-5142: each service's days of the week as bits (Sunday = 1), from calendar.txt and added calendar_dates; every day when unknown. */
+function serviceDayMasks(gtfs: GtfsData): (serviceId: string) => number {
+  const masks = new Map<string, number>();
+  for (const c of gtfs.calendar ?? []) {
+    const mask = CALENDAR_DAY_FIELDS_SUNDAY_FIRST.reduce((m, day, i) => (c[day] === '1' ? m | (1 << i) : m), 0);
+    masks.set(c.service_id, (masks.get(c.service_id) ?? 0) | mask);
+  }
+  for (const d of gtfs.calendarDates ?? []) {
+    if (d.exception_type !== '1' || !/^\d{8}$/.test(d.date)) continue;
+    const day = new Date(Date.UTC(+d.date.slice(0, 4), +d.date.slice(4, 6) - 1, +d.date.slice(6, 8))).getUTCDay();
+    masks.set(d.service_id, (masks.get(d.service_id) ?? 0) | (1 << day));
+  }
+  return serviceId => masks.get(serviceId) || EVERY_DAY;
 }
 
 export function headsignsFromLastStop(gtfs: GtfsData): { gtfs: GtfsData; renamed: number; keptCode: number } {
@@ -75,16 +97,24 @@ export function headsignsFromLastStop(gtfs: GtfsData): { gtfs: GtfsData; renamed
   }
   // Two headsigns of one route and direction whose trips mostly end at the same stop would merge under one name; the
   // headsign with more trips takes the name and the other keeps the feed's, so no two groups join.
+  // CIV-5142: only on a shared day of the week: a weekday group may take a name only a Saturday group has (Ulster KS-SB).
   const nameFor = new Map<string, string>();
-  const taken = new Set((gtfs.trips ?? []).filter(t => !isTarget(t))
-    .map(t => `${t.route_id}|${t.direction_id ?? ''}|${(t.trip_headsign ?? '').trim().toLowerCase()}`));
+  const daysOf = serviceDayMasks(gtfs);
+  const taken = new Map<string, number>();
+  const addDays = (m: Map<string, number>, key: string, days: number) => m.set(key, (m.get(key) ?? 0) | days);
+  for (const t of gtfs.trips ?? []) {
+    if (!isTarget(t)) addDays(taken, `${t.route_id}|${t.direction_id ?? ''}|${(t.trip_headsign ?? '').trim().toLowerCase()}`, daysOf(t.service_id));
+  }
+  const groupDays = new Map<string, number>();
+  for (const t of gtfs.trips ?? []) if (isTarget(t)) addDays(groupDays, groupKey(t), daysOf(t.service_id));
   for (const [key, counts] of [...endings].sort((a, b) => (tripCount.get(b[0]) ?? 0) - (tripCount.get(a[0]) ?? 0) || a[0].localeCompare(b[0]))) {
     const name = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
     // CIV-3797: a last stop that is itself a code ("Green A" to stop "121") is no better than the headsign; keep it.
     if (isCodeDestination(name)) continue;
     const slot = `${key.split('|').slice(0, 2).join('|')}|${name.toLowerCase()}`;
-    if (taken.has(slot)) continue;
-    taken.add(slot);
+    const days = groupDays.get(key) ?? EVERY_DAY;
+    if (((taken.get(slot) ?? 0) & days) !== 0) continue;
+    addDays(taken, slot, days);
     nameFor.set(key, name);
   }
   let renamed = 0;
