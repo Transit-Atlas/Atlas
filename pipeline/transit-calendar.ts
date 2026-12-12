@@ -25,7 +25,9 @@ import { calendarYmdToDate } from './representativeWeek';
 export function detectReferenceDate(
     calendar: GtfsCalendar[],
     calendarDates?: GtfsCalendarDate[],
-    trips?: Array<{ service_id: string; route_id?: string }>
+    trips?: Array<{ service_id: string; route_id?: string }>,
+    /** CIV-5219: the run's clock, unless a caller reads another day's reference (a live zip as of its refresh). */
+    now: Date = runNow(),
 ): string {
     if (!calendar || calendar.length === 0) {
         if (calendarDates && calendarDates.length > 0) {
@@ -42,7 +44,6 @@ export function detectReferenceDate(
                 return `${mid.getFullYear()}${String(mid.getMonth() + 1).padStart(2, '0')}${String(mid.getDate()).padStart(2, '0')}`;
             }
         }
-        const now = runNow(); // #1523
         return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
     }
 
@@ -110,7 +111,7 @@ export function detectReferenceDate(
     // period ended Oct 12; a run that day published a timetable that was wrong from Oct 13),
     // and one that starts the next day is already in force (#743).
     const todayStr = (() => {
-        const d = runNow(); // #1523
+        const d = now; // #1523
         const runDate = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
         const nextDay = addDaysYmd(runDate, 1);
         let today = nextDay;
