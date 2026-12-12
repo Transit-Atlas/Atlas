@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
 - **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
 - **The internal MCP page's error rates count real failures only**: answers to a name Atlas couldn't match (no such agency, route or stop) are counted apart as "No match", so tools that get many typos no longer look broken.
 - **Hour-by-hour figures use one rule everywhere**: the map's stored hour values could read two buses 4 minutes apart as "every 4" (Brampton 31, weekdays 8–9 PM) while the hour chart said every 24; they now read the same middle-or-average gap as the chart ([#1373](https://github.com/Transit-Atlas/Atlas-Internal/issues/1373))
