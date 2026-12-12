@@ -38,4 +38,16 @@ describe('a full line drawn over its short turn reads its headline on the stretc
     expect(row.tier).toBe('30');
     expect(row.headwayByPeriod).toMatchObject({ amPeak: 21, midday: 20, pmPeak: 20, evening: 41 });
   }, 20_000);
+
+  // Real TTC feed (Saturday service 2, cut to route 305 toward Broadview). The full line runs more often on the shared
+  // stretch than the short turn ending at 2115, so the stretch starts from the full line's own figure.
+  it('TTC 305 Saturday to Broadview: every 20 and tier 30, not the short turn\'s own 27 and infrequent', async () => {
+    const result = await processGtfsBuffer(await fixtureZip('ttc-305-saturday'), undefined, { slug: 'ttc' });
+    const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Saturday' && p.directionId === 0);
+    expect(row.stopOrder.at(-1)).toBe('1755');
+    expect(row.headway).toBe(20);
+    expect(row.tier).toBe('30');
+    expect(row.headwayByPeriod).toMatchObject({ late: 15, overnight: 20 });
+  }, 20_000);
 });

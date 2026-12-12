@@ -1,0 +1,41 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,stop_timezone,wheelchair_boarding,level_id,tts_stop_name
+987,987,Dundas St West at Sorauren Ave,,43.651247,-79.445756,,,0,,,2,,Dundas Street West at Sorauren Avenue
+991,991,Dundas St West at Sterling Rd,,43.650631,-79.443251,,,0,,,2,,Dundas Street West at Sterling Road
+1755,1755,Broadview Ave at Danforth Ave,,43.676051,-79.358601,,,0,,,2,,Broadview Avenue at Danforth Avenue
+1757,1757,Broadview Ave at Gerrard St East,,43.665274,-79.352444,,,0,,,2,,Broadview Avenue at Gerard Street East
+1759,1759,Broadview Ave at Langley Ave-Bridgepoint Health Ctr,,43.667664,-79.353308,,,0,,,2,,"Broadview Avenue at Langley Avenue, Hennick Bridgepoint Hospital"
+1761,1761,Broadview Ave at Millbrook Cres,,43.671897,-79.354733,,,0,,,2,,Broadview Avenue at Millbrook Crescent
+1766,1766,Broadview Ave at Withrow Ave,,43.669638,-79.353022,,,0,,,2,,Broadview Avenue at Withrow Avenue
+1768,1768,Broadview Ave at Wolfrey Ave,,43.674192,-79.356887,,,0,,,2,,Broadview Avenue at WolfRay Avenue
+2115,2115,Dundas St East at Broadview Ave,,43.662249,-79.351814,,,0,,,2,,Dundas Street East at Broadview Avenue
+2116,2116,Dundas St East at Church St,,43.656371,-79.377358,,,0,,,2,,Dundas Street East at Church Street
+2118,2118,Dundas St East at Jarvis St,,43.656947,-79.374706,,,0,,,2,,Dundas Street East at Jarvis Street
+2122,2122,Dundas St East at Ontario St,,43.658752,-79.368653,,,0,,,2,,Dundas Street East at Ontario Street
+2124,2124,Dundas St East at Parliament St,,43.659283,-79.366291,,,0,,,2,,Dundas Street East at Parliament Street
+2126,2126,Dundas St East at River St,,43.661097,-79.358272,,,0,,,2,,Dundas Street East at River Street
+2130,2130,Dundas St East at Sherbourne St,,43.65822,-79.371303,,,0,,,2,,Dundas Street East at Sherbern Street
+2140,2140,Dundas St West at Bathurst St - Toronto Western Hospital,,43.652163,-79.406259,,,0,,,2,,"Dundas Street West at Bathurst Street, Toronto Western Hospital"
+2142,2142,Dundas St West at Bay St,,43.655582,-79.384014,,,0,,,2,,Dundas Street West at Bay Street
+2146,2146,Dundas St West at Beverley St,,43.65371,-79.393961,,,0,,,2,,Dundas Street West at Beverley Street
+2151,2151,Dundas St West at Brock Ave,,43.649845,-79.435731,,,0,,,2,,Dundas Street West at Brock Avenue
+2153,2153,Dundas St West at Chestnut St,,43.655136,-79.386129,,,0,,,2,,Dundas Street West at Chestnut Street
+2156,2156,Dundas St West at Denison Ave,,43.651939,-79.40236,,,0,,,2,,Dundas Street West at Denison Avenue
+2158,2158,Dundas St West at Dovercourt Rd,,43.649365,-79.424889,,,0,,,2,,Dundas Street West at Dovercourt Road
+2160,2160,Dundas St West at Dufferin St,,43.649587,-79.431565,,,0,,,2,,Dundas Street West at Duffrin Street
+2164,2164,Dundas St West at Gladstone Ave,,43.649516,-79.429975,,,0,,,2,,Dundas Street West at Gladstone Avenue
+2167,2167,Dundas St West at Howard Park Ave,,43.652232,-79.448522,,,0,,,2,,Dundas Street West at Howard Park Avenue
+2170,2170,Dundas St West at Lansdowne Ave,,43.650111,-79.440135,,,0,,,2,,Dundas Street West at Lansdowne Avenue
+2172,2172,Dundas St West at Lisgar St,,43.649434,-79.426882,,,0,,,2,,Dundas Street West at Lisgar Street
+2173,2173,Dundas St West at McCaul St,,43.654219,-79.391552,,,0,,,2,,Dundas Street West at McCaul Street
+2175,2175,Dundas St West at Ossington Ave,,43.64927,-79.420944,,,0,,,2,,Dundas Street West at Oss ing tin Avenue
+2181,2181,Dundas St West at Roncesvalles Ave East Side,,43.653479,-79.451258,,,0,,,2,,Dundas Street West at Roncesvalles Avenue East Side
+2185,2185,Dundas St West at Shaw St,,43.649703,-79.418489,,,0,,,2,,Dundas Street West at Shaw Street
+2189,2189,Dundas St West at Spadina Ave,,43.652776,-79.398341,,,0,,,2,,Dundas Street West at SpadIna Avenue
+2193,2193,Dundas St West at University Ave - St Patrick Station,,43.654679,-79.388742,,,0,,,2,,"Dundas Street West at University Avenue, Saint Patrick Subway Station"
+2197,2197,Dundas St West at Yonge St - Dundas Station,,43.65619,-79.38119,,,0,,,2,,"Dundas Street West at Young Street, T, M, U Subway Station"
+9317,9317,Broadview Ave at Mountstephen St,,43.663942,-79.35187,,,0,,,2,,Broadview Avenue at Mount Stephen Street
+9855,9855,Edna Ave at Dundas St West,,43.657134,-79.453027,,,0,,,1,,Edna Avenue at Dundas Street West
+9856,9856,Dundas St West at Bloor St West,,43.656442,-79.452572,,,0,,,2,,Dundas Street West at Blore Street West
+10181,10181,Dundas St West at Grace St,,43.650581,-79.41422,,,0,,,2,,Dundas Street West at Grace Street
+15354,15354,Dundas St West at Manning Ave,,43.651197,-79.411029,,,0,,,2,,Dundas Street West at Manning Avenue
+15872,15872,Dundas St East at Regent Park Blvd,,43.660247,-79.361966,,,0,,,2,,Dundas Street East at Regent Park Boulevard
