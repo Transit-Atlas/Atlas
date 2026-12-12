@@ -66,5 +66,29 @@
   "lastFeedStart": "20261019",
   "lastServiceWeek": "3451d72eb8fa7a31",
   "feedObtainedAt": "20261113",
-  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe"
+  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe",
+  "routeRenames": [
+    {
+      "routeId": "Route 3",
+      "from": {
+        "shortName": "Route 3",
+        "longName": "Summer Route 3"
+      },
+      "to": {
+        "shortName": "Route 3",
+        "longName": ""
+      }
+    },
+    {
+      "routeId": "Route 4",
+      "from": {
+        "shortName": "Route 4",
+        "longName": "Summer Route 4"
+      },
+      "to": {
+        "shortName": "Route 4",
+        "longName": ""
+      }
+    }
+  ]
 }
