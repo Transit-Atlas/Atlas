@@ -2,7 +2,7 @@
 import { LOADED_ENV_FILE, isProductionPublicR2Bucket } from '../loadEnv.js';
 import { r2Get } from '../r2.js';
 import { COUNTRY_LAUNCH_FLAG } from '../countryLaunchGate.js';
-import { parseGateOverrides, releaseBaselineReader, type GateFlag, type GatePeer, type RegistryAgency } from '../releaseDiff.js';
+import { gateOverridesForRun, releaseBaselineReader, type GateFlag, type GatePeer, type RegistryAgency } from '../releaseDiff.js';
 import { assertKnownFlags } from '../cliFlags.js';
 
 console.log(`  env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'}${isProductionPublicR2Bucket() ? ' [PRODUCTION]' : ' [non-prod]'})`);
@@ -15,7 +15,8 @@ if (!process.env.R2_ACCESS_KEY_ID) {
 export const FLAG_ARGS = new Set(['--force', COUNTRY_LAUNCH_FLAG]);
 // --allow <slug>:<flag> and --allow-drop are pulled out first so they are never read as slugs.
 assertKnownFlags(process.argv.slice(2), { '--force': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
-export const gateOverrides = parseGateOverrides(process.argv.slice(2));
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+export const gateOverrides = gateOverridesForRun(process.argv.slice(2));
 export const rawArgs = gateOverrides.rest;
 export const forceRefresh = rawArgs.includes('--force');
 export const forceCountryLaunch = rawArgs.includes(COUNTRY_LAUNCH_FLAG);
