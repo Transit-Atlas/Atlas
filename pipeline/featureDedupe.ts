@@ -648,7 +648,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     if (!keptShape) continue;
     const headsignsOf = (shapeId: string) => [...(slotShapeHeadsigns.get(dedupeKey)?.get(shapeId) ?? [])].sort();
     const drawnHeadsigns = headsignsOf(keptShape);
-    // CIV-4727: shapes kept for stops no other shape serves count as rated candidates too (empty while the switch is off).
+    // CIV-4727: shapes kept for stops no other shape serves count as rated candidates too (none when ATLAS_KEEP_UNIQUE_STOP_SHAPES=0).
     const candidates = new Set([...(fullLineCandidates.get(dedupeKey) ?? []), ...(uniqueStopCandidates.get(dedupeKey) ?? [])]);
     const rated = candidates.size >= 2 ? [...candidates].filter(shapeId => shapeId !== keptShape) : [];
     const shortTurns = drawnHeadsigns.length === 0 ? [] : ctx.shortTurnShapesOf(`${feature.properties.routeId}::${feature.properties.directionId ?? '0'}`)
