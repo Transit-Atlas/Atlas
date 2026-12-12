@@ -16,12 +16,14 @@ describe('a full line drawn over its short turn reads its headline on the stretc
   // Real OC Transpo feed (Wednesday service of 2026-12-11, cut to route 86). Toward Antares: 27 trips end at stop 121, and 11
   // go on to stop 7835 (09:23 to 24:34). The full line is drawn; its own few trips past 121 read every 150 when they set
   // the headline.
-  it('OC Transpo 86 weekday to Antares: drawn to stop 7835, every 31, not the full line\'s own 150', async () => {
+  it('OC Transpo 86 weekday to Antares: drawn to stop 7835, every 31 and tier 60, not the full line\'s own 150', async () => {
     const result = await processGtfsBuffer(await fixtureZip('octranspo-86-weekday'), undefined, { slug: 'octranspo' });
     const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
       .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === 1 && p.headsign === 'Antares');
     expect(row.stopOrder).toContain('7835');
     expect(row.headway).toBe(31);
+    // The tier is graded on the same stretch: the stops past 121 neither drag it nor refuse its lift (it read infrequent).
+    expect(row.tier).toBe('60');
     expect(row.headwayByPeriod).toMatchObject({ amPeak: 30, midday: 30, pmPeak: 29, evening: 30 });
   }, 20_000);
 });

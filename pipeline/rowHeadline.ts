@@ -91,6 +91,9 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
     feature.properties.headway = ctx.headlineStretch!.headway;
     feature.properties.tier = ctx.headlineStretch!.tier;
   }
+  // CIV-4916: the short turn's last stop ends the stretch. Its trips only arrive there, so on main it was left out of the tier
+  // lift as drop-off-only, and an ungraded stretch end must not refuse the lift now (rtcsnv 203 Saturday: 30, not infrequent).
+  const stretchGradedStops = (ids: string[]): string[] => stretch ? ids.filter(id => id !== ctx.headlineStretch!.end) : ids;
   const onStretch = <T extends { stopId: string }>(stops: readonly T[]): T[] => stretch ? stops.filter(p => stretch.has(p.stopId)) : [...stops];
   const coverageStops = onStretch(ctx.coverageStops);
   const drawnPatternStops = () => onStretch(lineReaders.drawnPatternStops());
@@ -233,7 +236,7 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
       // Stops with a reading but no published value (saint-john 12: six trips whose all-day
       // sample rejects its 4-hour holes) keep phase 2's own headline.
     }
-    settleTierOnStops(settleStopIds(boardableDrawnStops(coverageStops.map(p => p.stopId), dropOffOnlyStops)));
+    settleTierOnStops(stretchGradedStops(settleStopIds(boardableDrawnStops(coverageStops.map(p => p.stopId), dropOffOnlyStops))), undefined, stretch);
     // #1769/#1770 (CIV-2227 option 1): Step 4 never runs for this row, so its counts would stay those of its own list,
     // which a time-limited row keeps only inside the grading window (Kingston 22 "First Canada": 5 of its 8 weekday
     // trips; the 6:34, 23:02 and 23:38 were dropped). Count the whole day from its end-stop list, the one Step 4 reads.
@@ -430,7 +433,7 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
     }
     // An ungraded drawn stop refuses the lift, so drop-off-only stops (ungraded by design,
     // #879) are left out of the list the lift walks; the pool's stop scope keeps them.
-    settleTierOnStops(settleStopIds(boardableDrawnStops(coverageStops.map(p => p.stopId), dropOffOnlyStops)), featureHeadsign && coverageStops.length > 1 ? (() => {
+    settleTierOnStops(stretchGradedStops(settleStopIds(boardableDrawnStops(coverageStops.map(p => p.stopId), dropOffOnlyStops))), featureHeadsign && coverageStops.length > 1 ? (() => {
       const hsKey = `${shortName}::${dirId}::${day}::${featureHeadsign}`;
       const drawnIds = coverageStops.map(p => p.stopId);
       return {
@@ -438,7 +441,7 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
           scopedTerminalHeadline(branchPoolTimesAt(hsKey, drawnIds, stopId, true, weekday), day as DayType, featureRoute?.route_type ?? '')?.tier ?? null,
         otherWeekdays: () => otherWeekdayPools(hsKey),
       };
-    })() : undefined);
+    })() : undefined, stretch);
     // Minimum stop headway — the best frequency available anywhere on this route.
     // Used by passesRouteFilter so routes with high-frequency sections aren't excluded
     // even when the terminal headway doesn't meet the active threshold (pairs with AI-97 clipping).
