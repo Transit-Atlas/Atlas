@@ -1,0 +1,60 @@
+# CIV-5296 whole-network spot check, read-only: GTFS counts from the archived live zips (read-only R2 keys) against the
+# MCP tools' answers (a local server reading the live release; no AI model). Runs only on a pushed study/civ-5296* tag
+# (the workflow file lives on that tag's commit, never on main). Writes nothing anywhere but its own artifacts.
+name: study-civ5296
+on:
+  push:
+    tags: ['study/civ-5296*']
+permissions:
+  contents: read
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: GTFS side
+        run: mkdir -p out && NODE_OPTIONS=--max-old-space-size=6144 npx tsx scripts/research/civ5296/spot-check.ts sample ${{ matrix.shard }} 4 out/samples-${{ matrix.shard }}.json
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      - name: MCP side
+        run: npx tsx scripts/research/civ5296/spot-check.ts call out/samples-${{ matrix.shard }}.json out/answers-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/
+  compare:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: npx tsx scripts/research/civ5296/spot-check.ts compare out/report.md out/samples-*.json && cat out/report.md | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: |
+            out/report.md
+            out/report.json
