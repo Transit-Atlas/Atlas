@@ -1,0 +1,229 @@
+stop_id,stop_name,stop_desc,stop_lat,stop_lon,zone_id,location_type,parent_station,wheelchair_boarding,vehicle_type,stop_code,stop_url
+0:1201,des Embarcations,Terminus Parc-Victoria - Quai E1,46.8181888,-71.2300174,,0,1:1201,1,3,1201,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1201
+0:1266,Bonne-Entente,Bastien / de la Bonne-Entente,46.8494449,-71.3043761,,0,1:1266,,3,1266,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1266
+0:1569,François-1er,de la Pte-aux-Lièvres /François-1er,46.8245278,-71.2447946,,0,1:1569,1,3,1569,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1569
+0:1710,des Replats,des Rocailles / des Replats,46.8352167,-71.2777615,,0,1:1710,1,3,1710,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1710
+0:1726,Fleur-de-Lys,W.-Hamel / Fleur-de-Lys,46.8204035,-71.2488594,,0,1:1726,1,3,1726,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1726
+0:1750,Plante,W.-Hamel / Plante,46.8147551,-71.2527647,,0,1:1750,1,3,1750,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1750
+0:2542,Bouvier,P.-Bertrand / Bouvier,46.8324779,-71.279649,,0,1:2542,,3,2542,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2542
+0:2543,P.-Bertrand/2543,des Rocailles / P.-Bertrand,46.833992,-71.2805754,,0,1:2543,1,3,2543,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2543
+0:2544,RTC,des Rocailles / au 665,46.836423,-71.2749865,,0,1:2544,,3,2544,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2544
+0:2545,des Gradins/2545,des Rocailles / des Gradins,46.8372842,-71.2729603,,0,1:2545,1,3,2545,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2545
+0:2546,des Gradins/2546,des Gradins / au 5555,46.840541,-71.2753289,,0,1:2546,,3,2546,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2546
+0:2650,Soumande,W.-Hamel / Soumande,46.8169361,-71.2508032,,0,1:2650,1,3,2650,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2650
+0:2681,du Moulin-Blanc,du Pomerol / du Moulin-Blanc,46.8636381,-71.3262824,,0,1:2681,,3,2681,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2681
+0:2683,du Côte-de-Nuits,du Pomerol / du Côte-de-Nuits,46.8643877,-71.3246281,,0,1:2683,,3,2683,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2683
+0:2685,St-Émilion/2685,du Pomerol / du Saint-Émilion,46.8656774,-71.3216703,,0,1:2685,,3,2685,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2685
+0:2686,de Fronsac,Estiembre / de Fronsac,46.8681547,-71.3224689,,0,1:2686,,3,2686,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2686
+0:2688,des Sommeliers,Estiembre / des Sommeliers,46.8704047,-71.3248383,,0,1:2688,,3,2688,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2688
+0:2768,Marika,du Lac-Saint-Charles / des Plaines,46.9035033,-71.3720219,,0,1:2768,,3,2768,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2768
+0:2769,Trente-Arpents,du Lac-Saint-Charles / T.-Arpents,46.9047653,-71.3728693,,0,1:2769,,3,2769,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2769
+0:2770,Therrien,du Lac-Saint-Charles / J.-Gagné,46.9066374,-71.3739367,,0,1:2770,,3,2770,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2770
+0:2772,Delage,du Lac-Saint-Charles / Delage,46.9082493,-71.3749081,,0,1:2772,,3,2772,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2772
+0:3023,T. Gal. Capitale,Terminus G. de la Capitale - Quai A2,46.8306782,-71.296703,,0,1:3023,1,3,3023,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/3023
+0:4057,des Gerbes,Lebourgneuf / des Gerbes,46.8422018,-71.2812817,,0,1:4057,1,3,4057,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4057
+0:4072,du Fenil,Bastien / du Fenil,46.8527426,-71.31131,,0,1:4072,,3,4072,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4072
+0:4074,Viel,Bastien / Viel,46.8542889,-71.3152674,,0,1:4074,1,3,4074,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4074
+0:4075,Bastien/4075,Bastien / au 1646,46.855396,-71.3189693,,0,1:4075,,3,4075,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4075
+0:4076,de la Farinière,Bastien / de la Farinière,46.8562284,-71.3220639,,0,1:4076,1,3,4076,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4076
+0:4077,Elisabeth-II,Bastien / Élisabeth-II,46.8573712,-71.3245338,,0,1:4077,1,3,4077,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4077
+0:4256,Johnston,Bastien / Johnston,46.8499971,-71.306443,,0,1:4256,1,3,4256,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4256
+0:4302,Desrochers,P.-Bertrand / Desrochers,46.8200588,-71.2682903,,0,1:4302,1,3,4302,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4302
+0:4703,des Émilois,Lapierre / des Émilois,46.8676618,-71.3346342,,0,1:4703,,3,4703,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4703
+0:4704,de l'Accueil,Lapierre / de l'Accueil,46.8696546,-71.3364622,,0,1:4704,,3,4704,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4704
+0:4705,de la Faune/4705,Lapierre / de la Faune,46.8707803,-71.3375423,,0,1:4705,,3,4705,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4705
+0:4761,de la Griotte,Lebourgneuf / de la Griotte,46.8403501,-71.2830195,,0,1:4761,1,3,4761,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4761
+0:4767,Entrepreneurs,P.-Bertrand / des Entrepreneurs,46.8230545,-71.2709673,,0,1:4767,,3,4767,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4767
+0:4768,P.-Bertrand/4768,P.-Bertrand / au 750,46.8251735,-71.2729243,,0,1:4768,,3,4768,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4768
+0:4769,Fortin,P.-Bertrand / Fortin,46.8265417,-71.2741498,,0,1:4769,,3,4769,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4769
+0:4770,É.-Dubreuil,P.-Bertrand / É.-Dubreuil,46.8279898,-71.2755207,,0,1:4770,,3,4770,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4770
+0:4771,du Marais,P.-Bertrand / du Marais,46.8300369,-71.2774508,,0,1:4771,1,3,4771,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4771
+0:4773,P.-Bertrand/4773,Lebourgneuf / P.-Bertrand,46.838492,-71.286877,,0,1:4773,1,3,4773,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4773
+0:4776,Chauveau,Bastien / des Érables,46.8507829,-71.3085529,,0,1:4776,,3,4776,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4776
+0:4777,Tourville,Élisabeth-II / Tourville,46.8599455,-71.3269733,,0,1:4777,1,3,4777,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4777
+0:4779,A.-Renoir,Élisabeth-II / A.-Renoir,46.8617647,-71.3290604,,0,1:4779,1,3,4779,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4779
+0:4782,St-Romain,Lapierre / Saint-Romain,46.8664638,-71.3336056,,0,1:4782,,3,4782,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4782
+0:4783,É.-Villeneuve,Lapierre / E.-Villeneuve,46.8720894,-71.3380074,,0,1:4783,,3,4783,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4783
+0:4784,A.-Drouin,Lapierre / A.-Drouin,46.8737839,-71.3389271,,0,1:4784,,3,4784,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4784
+0:4785,T.-Duchaine,Lapierre / T.-Duchaine,46.8751083,-71.3398923,,0,1:4785,,3,4785,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4785
+0:4786,Lapierre/4786,Lapierre / au 2111,46.8768229,-71.340764,,0,1:4786,,3,4786,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4786
+0:4787,des Feuillus,Lapierre / des Feuillus,46.8787033,-71.3415884,,0,1:4787,1,3,4787,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4787
+0:4788,des Narcisses,Lapierre / des Narcisses,46.8804814,-71.342023,,0,1:4788,,3,4788,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4788
+0:4789,Vézina,Lapierre / Vézina,46.881515,-71.3421572,,0,1:4789,,3,4789,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4789
+0:4790,Longchamps,Lapierre / Longchamps,46.8840327,-71.3423279,,0,1:4790,,3,4790,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4790
+0:4791,Lapierre/4791,Lapierre / au 2713,46.8860335,-71.3422122,,0,1:4791,,3,4791,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4791
+0:4792,Lapierre/4792,Lapierre / au 2999,46.8882967,-71.3482078,,0,1:4792,,3,4792,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4792
+0:4793,Lapierre/4793,Lapierre / au 3119,46.8891054,-71.3510156,,0,1:4793,,3,4793,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4793
+0:4795,du Repos,du Lac-Saint-Charles / du Repos,46.8911141,-71.3554961,,0,1:4795,,3,4795,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4795
+0:4797,du Survenant,du Lac-Saint-Charles / M.-Didace,46.8929538,-71.359587,,0,1:4797,,3,4797,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4797
+0:4798,Roussin/4798,Roussin / face au 534,46.8921085,-71.3632415,,0,1:4798,,3,4798,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4798
+0:4799,Roussin/4799,Roussin / au 579,46.8903616,-71.3670322,,0,1:4799,,3,4799,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4799
+0:4800,Roussin/4800,Roussin / au 623,46.8892907,-71.3694426,,0,1:4800,,3,4800,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4800
+0:4801,de la Colline,Roussin / de la Colline,46.8883123,-71.3715263,,0,1:4801,,3,4801,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4801
+0:4802,Gilles,de la Colline / Gilles,46.8895709,-71.3728196,,0,1:4802,,3,4802,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4802
+0:4803,Raoul,de la Colline / Raoul,46.890768,-71.3739282,,0,1:4803,,3,4803,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4803
+0:4805,Pacifique,de la Colline / Pacifique,46.8918394,-71.3749955,,0,1:4805,,3,4805,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4805
+0:4806,R.-Bontemps,Pacifique / R.-Bontemps,46.8930805,-71.3719763,,0,1:4806,,3,4806,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4806
+0:4807,Lepire,du Lac-Saint-Charles / Lepire,46.898593,-71.3684905,,0,1:4807,,3,4807,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4807
+0:4808,J.-Verret,du Lac-Saint-Charles / J.-Verret,46.8997455,-71.3693097,,0,1:4808,,3,4808,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4808
+0:4809,J.-Bédard,du Lac-Saint-Charles / J.-Bédard,46.9016517,-71.3706268,,0,1:4809,,3,4809,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4809
+0:4810,du Grand-Héron,du Lac-Saint-Charles / du G.-Héron,46.9097671,-71.3764162,,0,1:4810,,3,4810,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4810
+0:4811,P.-Bédard,du Lac-Saint-Charles / P.-Bédard,46.9108113,-71.3775097,,0,1:4811,,3,4811,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4811
+0:4812,des Moraines,du Lac-Saint-Charles / Échassiers,46.9124186,-71.3790719,,0,1:4812,,3,4812,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4812
+0:4813,W.-Auclair,du Lac-Saint-Charles / W.-Auclair,46.9141148,-71.3807801,,0,1:4813,,3,4813,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4813
+0:4814,du Canard-Huppé,du Lac-Saint-Charles / du C.-Huppé,46.9154443,-71.3822067,,0,1:4814,,3,4814,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4814
+0:4815,Jobin,du Lac-Saint-Charles / Jobin,46.9170309,-71.3841103,,0,1:4815,,3,4815,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4815
+0:4816,St-Charles/4816,du Lac-Saint-Charles / au 1719,46.9187321,-71.3851624,,0,1:4816,,3,4816,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4816
+0:4817,de la Passe,du Lac-Saint-Charles / de la Passe,46.9202985,-71.386186,,0,1:4817,,3,4817,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4817
+0:4818,St-Charles/4818,du Lac-Saint-Charles / au 1789,46.9214153,-71.3883447,,0,1:4818,,3,4818,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4818
+0:4819,des Milans,du Lac-Saint-Charles / des Milans,46.9224663,-71.3908569,,0,1:4819,,3,4819,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4819
+0:4820,Taschereau,du Lac-Saint-Charles / Taschereau,46.9232384,-71.3922222,,0,1:4820,,3,4820,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4820
+0:4821,du Beau-Site,du Lac-Saint-Charles / du Beau-Site,46.9242977,-71.3938917,,0,1:4821,,3,4821,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4821
+0:4822,Monier,du Lac-Saint-Charles / Monier,46.9264079,-71.3960055,,0,1:4822,,3,4822,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4822
+0:4823,la Courte-Botte,du Lac-Saint-Charles / Courte-Botte,46.9278581,-71.397381,,0,1:4823,,3,4823,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4823
+0:4824,St-Charles/4824,du Lac-Saint-Charles,46.9287507,-71.3982757,,0,1:4824,,3,4824,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4824
+0:4900,des Gradins/4900,Lebourgneuf / des Gradins,46.8438279,-71.2792244,,0,1:4900,1,3,4900,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4900
+0:5046,Bernatchez,W.-Hamel / Bernatchez,46.8104437,-71.2585355,,0,1:5046,1,3,5046,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5046
+0:5183,É.-Fontaine,P.-Bertrand / E.-Fontaine,46.8115619,-71.2608444,,0,1:5183,,3,5183,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5183
+0:5184,Chabot/5184,P.-Bertrand / Chabot,46.8131359,-71.2622556,,0,1:5184,,3,5184,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5184
+0:5187,V.-Delamarre,P.-Bertrand / V.-Delamarre,46.817659,-71.2666049,,0,1:5187,1,3,5187,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5187
+0:5196,de la Douceur,R.-Bontemps / de la Douceur,46.8946585,-71.3722066,,0,1:5196,,3,5196,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5196
+0:5224,des Mûriers,T.-Casgrain / des Mûriers,46.8389506,-71.3024627,,0,1:5224,,3,5224,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5224
+0:5226,Lebourgneuf,des Galeries / Lebourgneuf,46.8352149,-71.29892,,0,1:5226,1,3,5226,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5226
+0:5235,É. Vanier,W.-Hamel / Plante,46.814176,-71.2532677,,0,1:5235,1,3,5235,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5235
+0:5236,Bélanger,W.-Hamel / du Chanoine-Côté,46.8127821,-71.2545586,,0,1:5236,,3,5236,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5236
+0:5237,Giguère/5237,W.-Hamel / Giguère,46.8117103,-71.2561029,,0,1:5237,1,3,5237,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5237
+0:5290,de la Rêverie,R.-Bontemps / de la Rêverie,46.895182,-71.3696166,,0,1:5290,,3,5290,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5290
+0:5291,St-Charles/5291,R.-Bontemps / du Lac-Saint-Charles,46.896013,-71.3662151,,0,1:5291,,3,5291,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5291
+0:5292,de l'Aisance,du Lac-Saint-Charles / de la Rêverie,46.8968564,-71.3670975,,0,1:5292,1,3,5292,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5292
+0:5324,Larche,Le Mesnil / Larche,46.8441155,-71.2971638,,0,1:5324,,3,5324,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5324
+0:5369,La Morille/5369,Le Mesnil / La Morille,46.8454562,-71.2984293,,0,1:5369,,3,5369,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5369
+0:5466,Lespérance/5466,Lespérance / face au 8419,46.8483134,-71.3040838,,0,1:5466,,3,5466,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5466
+0:5518,St-Émilion/5518,des Sommeliers / du Saint-Émilion,46.8690317,-71.3268636,,0,1:5518,1,3,5518,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5518
+0:5519,de la Marjolaine,des Sommeliers / de la Marjolaine,46.8678125,-71.3283717,,0,1:5519,1,3,5519,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5519
+0:5543,de l'Islet,Lebourgneuf / au 1260,46.8361446,-71.2956419,,0,1:5543,1,3,5543,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5543
+0:5554,du Blizzard/5554,des Galeries / du Blizzard,46.8326407,-71.2965078,,0,1:5554,1,3,5554,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5554
+0:5555,du Blizzard/5555,des Galeries / du Blizzard,46.8325838,-71.296798,,0,1:5555,1,3,5555,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5555
+0:5642,La Durantaye,Latreille / La Durantaye,46.8470601,-71.3006428,,0,1:5642,,3,5642,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5642
+0:5644,Lespérance/5644,Latreille / Lespérance,46.8463086,-71.3026116,,0,1:5644,,3,5644,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5644
+0:5704,Le Mesnil/5704,Lebourgneuf / Le Mesnil,46.8361569,-71.2921733,,0,1:5704,1,3,5704,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5704
+0:5731,G.-Bresse,des Sommeliers / G.-Bresse,46.8662815,-71.3302187,,0,1:5731,1,3,5731,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5731
+0:5851,Lapierre/5851,des Sommeliers / Lapierre,46.8646326,-71.3318066,,0,1:5851,1,3,5851,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5851
+0:6814,Monfet,La Marche / Monfet,46.8403552,-71.3012682,,0,1:6814,,3,6814,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6814
+0:6815,de la Montée,Monfet / de la Montée,46.8416174,-71.298556,,0,1:6815,,3,6815,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6815
+0:6819,Le Mesnil,Monfet / Le Mesnil,46.842655,-71.2960579,,0,1:6819,,3,6819,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6819
+0:6824,Beaucage,Pierre-Bertrand / Beaucage,46.8144759,-71.2634015,,0,1:6824,1,3,6824,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6824
+1:6815,de la Montée,Monfet / de la Montée,46.8416174,-71.298556,16,1,,,,6815,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6815
+1:6819,Le Mesnil,Monfet / Le Mesnil,46.842655,-71.2960579,16,1,,,,6819,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6819
+1:6814,Monfet,La Marche / Monfet,46.8403552,-71.3012682,16,1,,,,6814,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6814
+1:6824,Beaucage,Pierre-Bertrand / Beaucage,46.8144759,-71.2634015,16,1,,,,6824,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/6824
+1:4074,Viel,Bastien / Viel,46.8542889,-71.3152674,16,1,,,,4074,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4074
+1:1569,François-1er,de la Pte-aux-Lièvres /François-1er,46.8245278,-71.2447946,16,1,,,,1569,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1569
+1:1201,des Embarcations,Terminus Parc-Victoria - Quai E1,46.8181888,-71.2300174,16,1,,,,1201,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1201
+1:1266,Bonne-Entente,Bastien / de la Bonne-Entente,46.8494449,-71.3043761,16,1,,,,1266,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1266
+1:1726,Fleur-de-Lys,W.-Hamel / Fleur-de-Lys,46.8204035,-71.2488594,16,1,,,,1726,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1726
+1:1710,des Replats,des Rocailles / des Replats,46.8352167,-71.2777615,16,1,,,,1710,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1710
+1:1750,Plante,W.-Hamel / Plante,46.8147551,-71.2527647,16,1,,,,1750,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/1750
+1:2542,Bouvier,P.-Bertrand / Bouvier,46.8324779,-71.279649,16,1,,,,2542,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2542
+1:2543,P.-Bertrand/2543,des Rocailles / P.-Bertrand,46.833992,-71.2805754,16,1,,,,2543,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2543
+1:2544,RTC,des Rocailles / au 665,46.836423,-71.2749865,16,1,,,,2544,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2544
+1:2545,des Gradins/2545,des Rocailles / des Gradins,46.8372842,-71.2729603,16,1,,,,2545,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2545
+1:2546,des Gradins/2546,des Gradins / au 5555,46.840541,-71.2753289,16,1,,,,2546,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2546
+1:2650,Soumande,W.-Hamel / Soumande,46.8169361,-71.2508032,16,1,,,,2650,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2650
+1:2681,du Moulin-Blanc,du Pomerol / du Moulin-Blanc,46.8636381,-71.3262824,16,1,,,,2681,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2681
+1:2683,du Côte-de-Nuits,du Pomerol / du Côte-de-Nuits,46.8643877,-71.3246281,16,1,,,,2683,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2683
+1:2685,St-Émilion/2685,du Pomerol / du Saint-Émilion,46.8656774,-71.3216703,16,1,,,,2685,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2685
+1:2686,de Fronsac,Estiembre / de Fronsac,46.8681547,-71.3224689,16,1,,,,2686,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2686
+1:2688,des Sommeliers,Estiembre / des Sommeliers,46.8704047,-71.3248383,16,1,,,,2688,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2688
+1:2768,Marika,du Lac-Saint-Charles / des Plaines,46.9035033,-71.3720219,16,1,,,,2768,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2768
+1:2769,Trente-Arpents,du Lac-Saint-Charles / T.-Arpents,46.9047653,-71.3728693,16,1,,,,2769,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2769
+1:2770,Therrien,du Lac-Saint-Charles / J.-Gagné,46.9066374,-71.3739367,16,1,,,,2770,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2770
+1:2772,Delage,du Lac-Saint-Charles / Delage,46.9082493,-71.3749081,16,1,,,,2772,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/2772
+1:3023,T. Gal. Capitale,Terminus G. de la Capitale - Quai A2,46.8306782,-71.296703,16,1,,,,3023,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/3023
+1:4057,des Gerbes,Lebourgneuf / des Gerbes,46.8422018,-71.2812817,16,1,,,,4057,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4057
+1:4072,du Fenil,Bastien / du Fenil,46.8527426,-71.31131,16,1,,,,4072,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4072
+1:4075,Bastien/4075,Bastien / au 1646,46.855396,-71.3189693,16,1,,,,4075,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4075
+1:4076,de la Farinière,Bastien / de la Farinière,46.8562284,-71.3220639,16,1,,,,4076,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4076
+1:4077,Elisabeth-II,Bastien / Élisabeth-II,46.8573712,-71.3245338,16,1,,,,4077,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4077
+1:4256,Johnston,Bastien / Johnston,46.8499971,-71.306443,16,1,,,,4256,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4256
+1:4302,Desrochers,P.-Bertrand / Desrochers,46.8200588,-71.2682903,16,1,,,,4302,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4302
+1:4703,des Émilois,Lapierre / des Émilois,46.8676618,-71.3346342,16,1,,,,4703,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4703
+1:4704,de l'Accueil,Lapierre / de l'Accueil,46.8696546,-71.3364622,16,1,,,,4704,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4704
+1:4705,de la Faune/4705,Lapierre / de la Faune,46.8707803,-71.3375423,16,1,,,,4705,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4705
+1:4761,de la Griotte,Lebourgneuf / de la Griotte,46.8403501,-71.2830195,16,1,,,,4761,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4761
+1:4767,Entrepreneurs,P.-Bertrand / des Entrepreneurs,46.8230545,-71.2709673,16,1,,,,4767,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4767
+1:4768,P.-Bertrand/4768,P.-Bertrand / au 750,46.8251735,-71.2729243,16,1,,,,4768,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4768
+1:4769,Fortin,P.-Bertrand / Fortin,46.8265417,-71.2741498,16,1,,,,4769,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4769
+1:4782,St-Romain,Lapierre / Saint-Romain,46.8664638,-71.3336056,16,1,,,,4782,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4782
+1:4783,É.-Villeneuve,Lapierre / E.-Villeneuve,46.8720894,-71.3380074,16,1,,,,4783,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4783
+1:4784,A.-Drouin,Lapierre / A.-Drouin,46.8737839,-71.3389271,16,1,,,,4784,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4784
+1:4785,T.-Duchaine,Lapierre / T.-Duchaine,46.8751083,-71.3398923,16,1,,,,4785,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4785
+1:4786,Lapierre/4786,Lapierre / au 2111,46.8768229,-71.340764,16,1,,,,4786,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4786
+1:4787,des Feuillus,Lapierre / des Feuillus,46.8787033,-71.3415884,16,1,,,,4787,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4787
+1:4788,des Narcisses,Lapierre / des Narcisses,46.8804814,-71.342023,16,1,,,,4788,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4788
+1:4770,É.-Dubreuil,P.-Bertrand / É.-Dubreuil,46.8279898,-71.2755207,16,1,,,,4770,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4770
+1:4771,du Marais,P.-Bertrand / du Marais,46.8300369,-71.2774508,16,1,,,,4771,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4771
+1:4773,P.-Bertrand/4773,Lebourgneuf / P.-Bertrand,46.838492,-71.286877,16,1,,,,4773,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4773
+1:4776,Chauveau,Bastien / des Érables,46.8507829,-71.3085529,16,1,,,,4776,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4776
+1:4777,Tourville,Élisabeth-II / Tourville,46.8599455,-71.3269733,16,1,,,,4777,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4777
+1:4779,A.-Renoir,Élisabeth-II / A.-Renoir,46.8617647,-71.3290604,16,1,,,,4779,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4779
+1:5046,Bernatchez,W.-Hamel / Bernatchez,46.8104437,-71.2585355,16,1,,,,5046,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5046
+1:4797,du Survenant,du Lac-Saint-Charles / M.-Didace,46.8929538,-71.359587,16,1,,,,4797,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4797
+1:4798,Roussin/4798,Roussin / face au 534,46.8921085,-71.3632415,16,1,,,,4798,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4798
+1:4799,Roussin/4799,Roussin / au 579,46.8903616,-71.3670322,16,1,,,,4799,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4799
+1:4800,Roussin/4800,Roussin / au 623,46.8892907,-71.3694426,16,1,,,,4800,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4800
+1:4801,de la Colline,Roussin / de la Colline,46.8883123,-71.3715263,16,1,,,,4801,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4801
+1:4802,Gilles,de la Colline / Gilles,46.8895709,-71.3728196,16,1,,,,4802,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4802
+1:4803,Raoul,de la Colline / Raoul,46.890768,-71.3739282,16,1,,,,4803,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4803
+1:4789,Vézina,Lapierre / Vézina,46.881515,-71.3421572,16,1,,,,4789,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4789
+1:4790,Longchamps,Lapierre / Longchamps,46.8840327,-71.3423279,16,1,,,,4790,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4790
+1:4791,Lapierre/4791,Lapierre / au 2713,46.8860335,-71.3422122,16,1,,,,4791,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4791
+1:4792,Lapierre/4792,Lapierre / au 2999,46.8882967,-71.3482078,16,1,,,,4792,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4792
+1:4793,Lapierre/4793,Lapierre / au 3119,46.8891054,-71.3510156,16,1,,,,4793,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4793
+1:4795,du Repos,du Lac-Saint-Charles / du Repos,46.8911141,-71.3554961,16,1,,,,4795,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4795
+1:4813,W.-Auclair,du Lac-Saint-Charles / W.-Auclair,46.9141148,-71.3807801,16,1,,,,4813,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4813
+1:4814,du Canard-Huppé,du Lac-Saint-Charles / du C.-Huppé,46.9154443,-71.3822067,16,1,,,,4814,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4814
+1:4815,Jobin,du Lac-Saint-Charles / Jobin,46.9170309,-71.3841103,16,1,,,,4815,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4815
+1:4816,St-Charles/4816,du Lac-Saint-Charles / au 1719,46.9187321,-71.3851624,16,1,,,,4816,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4816
+1:4817,de la Passe,du Lac-Saint-Charles / de la Passe,46.9202985,-71.386186,16,1,,,,4817,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4817
+1:4818,St-Charles/4818,du Lac-Saint-Charles / au 1789,46.9214153,-71.3883447,16,1,,,,4818,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4818
+1:4819,des Milans,du Lac-Saint-Charles / des Milans,46.9224663,-71.3908569,16,1,,,,4819,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4819
+1:4820,Taschereau,du Lac-Saint-Charles / Taschereau,46.9232384,-71.3922222,16,1,,,,4820,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4820
+1:4805,Pacifique,de la Colline / Pacifique,46.8918394,-71.3749955,16,1,,,,4805,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4805
+1:4806,R.-Bontemps,Pacifique / R.-Bontemps,46.8930805,-71.3719763,16,1,,,,4806,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4806
+1:4807,Lepire,du Lac-Saint-Charles / Lepire,46.898593,-71.3684905,16,1,,,,4807,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4807
+1:4808,J.-Verret,du Lac-Saint-Charles / J.-Verret,46.8997455,-71.3693097,16,1,,,,4808,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4808
+1:4809,J.-Bédard,du Lac-Saint-Charles / J.-Bédard,46.9016517,-71.3706268,16,1,,,,4809,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4809
+1:4810,du Grand-Héron,du Lac-Saint-Charles / du G.-Héron,46.9097671,-71.3764162,16,1,,,,4810,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4810
+1:4811,P.-Bédard,du Lac-Saint-Charles / P.-Bédard,46.9108113,-71.3775097,16,1,,,,4811,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4811
+1:4812,des Moraines,du Lac-Saint-Charles / Échassiers,46.9124186,-71.3790719,16,1,,,,4812,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4812
+1:4821,du Beau-Site,du Lac-Saint-Charles / du Beau-Site,46.9242977,-71.3938917,16,1,,,,4821,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4821
+1:4822,Monier,du Lac-Saint-Charles / Monier,46.9264079,-71.3960055,16,1,,,,4822,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4822
+1:4823,la Courte-Botte,du Lac-Saint-Charles / Courte-Botte,46.9278581,-71.397381,16,1,,,,4823,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4823
+1:4824,St-Charles/4824,du Lac-Saint-Charles,46.9287507,-71.3982757,16,1,,,,4824,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4824
+1:4900,des Gradins/4900,Lebourgneuf / des Gradins,46.8438279,-71.2792244,16,1,,,,4900,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/4900
+1:5290,de la Rêverie,R.-Bontemps / de la Rêverie,46.895182,-71.3696166,16,1,,,,5290,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5290
+1:5291,St-Charles/5291,R.-Bontemps / du Lac-Saint-Charles,46.896013,-71.3662151,16,1,,,,5291,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5291
+1:5292,de l'Aisance,du Lac-Saint-Charles / de la Rêverie,46.8968564,-71.3670975,16,1,,,,5292,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5292
+1:5324,Larche,Le Mesnil / Larche,46.8441155,-71.2971638,16,1,,,,5324,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5324
+1:5369,La Morille/5369,Le Mesnil / La Morille,46.8454562,-71.2984293,16,1,,,,5369,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5369
+1:5183,É.-Fontaine,P.-Bertrand / E.-Fontaine,46.8115619,-71.2608444,16,1,,,,5183,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5183
+1:5184,Chabot/5184,P.-Bertrand / Chabot,46.8131359,-71.2622556,16,1,,,,5184,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5184
+1:5187,V.-Delamarre,P.-Bertrand / V.-Delamarre,46.817659,-71.2666049,16,1,,,,5187,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5187
+1:5196,de la Douceur,R.-Bontemps / de la Douceur,46.8946585,-71.3722066,16,1,,,,5196,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5196
+1:5235,É. Vanier,W.-Hamel / Plante,46.814176,-71.2532677,16,1,,,,5235,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5235
+1:5236,Bélanger,W.-Hamel / du Chanoine-Côté,46.8127821,-71.2545586,16,1,,,,5236,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5236
+1:5237,Giguère/5237,W.-Hamel / Giguère,46.8117103,-71.2561029,16,1,,,,5237,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5237
+1:5224,des Mûriers,T.-Casgrain / des Mûriers,46.8389506,-71.3024627,16,1,,,,5224,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5224
+1:5226,Lebourgneuf,des Galeries / Lebourgneuf,46.8352149,-71.29892,16,1,,,,5226,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5226
+1:5554,du Blizzard/5554,des Galeries / du Blizzard,46.8326407,-71.2965078,16,1,,,,5554,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5554
+1:5555,du Blizzard/5555,des Galeries / du Blizzard,46.8325838,-71.296798,16,1,,,,5555,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5555
+1:5642,La Durantaye,Latreille / La Durantaye,46.8470601,-71.3006428,16,1,,,,5642,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5642
+1:5644,Lespérance/5644,Latreille / Lespérance,46.8463086,-71.3026116,16,1,,,,5644,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5644
+1:5704,Le Mesnil/5704,Lebourgneuf / Le Mesnil,46.8361569,-71.2921733,16,1,,,,5704,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5704
+1:5731,G.-Bresse,des Sommeliers / G.-Bresse,46.8662815,-71.3302187,16,1,,,,5731,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5731
+1:5466,Lespérance/5466,Lespérance / face au 8419,46.8483134,-71.3040838,16,1,,,,5466,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5466
+1:5518,St-Émilion/5518,des Sommeliers / du Saint-Émilion,46.8690317,-71.3268636,16,1,,,,5518,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5518
+1:5519,de la Marjolaine,des Sommeliers / de la Marjolaine,46.8678125,-71.3283717,16,1,,,,5519,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5519
+1:5543,de l'Islet,Lebourgneuf / au 1260,46.8361446,-71.2956419,16,1,,,,5543,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5543
+1:5851,Lapierre/5851,des Sommeliers / Lapierre,46.8646326,-71.3318066,16,1,,,,5851,https://www.rtcquebec.ca/horaires-et-trajets/horaires-des-bus/tous-les-parcours/5851

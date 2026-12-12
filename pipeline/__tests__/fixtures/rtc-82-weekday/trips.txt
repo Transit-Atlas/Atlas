@@ -1,0 +1,23 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id,trip_short_name
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709211,Lac-Saint-Charles (Nord),1,12-1187,R_1201_2772_82_0049,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709210,Lac-Saint-Charles (Nord),1,7-1090,R_1201_2772_82_0049,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709209,Lac-Saint-Charles (Nord),1,4-1221,R_1201_2772_82_0049,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709208,Lac-Saint-Charles (Nord),1,4-1447,R_1201_4824_82_0052,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709215,Lac-Saint-Charles (Nord),1,16-1197,R_1201_4824_82_0052,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709214,Lac-Saint-Charles (Nord),1,6-1683,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709213,Lac-Saint-Charles (Nord),1,2-1668,R_1201_2772_82_0049,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709212,Lac-Saint-Charles (Nord),1,11-1053,R_1201_2772_82_0049,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709218,Lac-Saint-Charles (Nord),1,8-1053,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709217,Lac-Saint-Charles (Nord),1,16-1187,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709223,Lac-Saint-Charles (Nord),1,2-1604,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709220,Lac-Saint-Charles (Nord),1,6-1040,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709203,Lac-Saint-Charles (Nord),1,2-1265,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709202,Lac-Saint-Charles (Nord),1,4-1602,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709207,Lac-Saint-Charles (Nord),1,2-1689,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709206,Lac-Saint-Charles (Nord),1,4-1408,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709205,Lac-Saint-Charles (Nord),1,4-1346,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709204,Lac-Saint-Charles (Nord),1,4-1297,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709227,Lac-Saint-Charles (Nord),1,7-1424,R_1201_2772_82_0051,Delage
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709224,Lac-Saint-Charles (Nord),1,10-1297,R_1201_4824_82_0052,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709229,Lac-Saint-Charles (Nord),1,5-1053,R_1201_4824_82_0050,Lac-St-Charles
+82,20270011multint_semaine,20270011multint_semaine20270011multint111709228,Lac-Saint-Charles (Nord),1,10-1408,R_1201_2772_82_0051,Delage

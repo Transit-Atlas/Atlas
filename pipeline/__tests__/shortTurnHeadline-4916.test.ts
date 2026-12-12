@@ -36,7 +36,8 @@ describe('a full line drawn over its short turn reads its headline on the stretc
     expect(row.stopOrder).toEqual(expect.arrayContaining(['1572', '1571', '1614']));
     expect(row.headway).toBe(20);
     expect(row.tier).toBe('30');
-    expect(row.headwayByPeriod).toMatchObject({ amPeak: 21, midday: 20, pmPeak: 20, evening: 41 });
+    // The stretch reads to 5993, the short turn's last boarding stop, so its evening trips count too.
+    expect(row.headwayByPeriod).toMatchObject({ amPeak: 21, midday: 20, pmPeak: 21, evening: 29 });
   }, 20_000);
 
   // Real TTC feed (Saturday service 2, cut to route 305 toward Broadview). The full line runs more often on the shared
@@ -49,5 +50,16 @@ describe('a full line drawn over its short turn reads its headline on the stretc
     expect(row.headway).toBe(20);
     expect(row.tier).toBe('30');
     expect(row.headwayByPeriod).toMatchObject({ late: 15, overnight: 20 });
+  }, 20_000);
+
+  // Real RTC Québec feed (weekday service, cut to route 82 toward Lac-Saint-Charles). The short turn's trips only drop off
+  // at its last stop, 2772 (pickup_type 1), so the stretch is read to the stop before it, where they still board.
+  it('RTC 82 weekday to Lac-Saint-Charles: drawn to 4824, every 59 on the stretch, not the full line\'s own 117', async () => {
+    const result = await processGtfsBuffer(await fixtureZip('rtc-82-weekday'), undefined, { slug: 'rtc' });
+    const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === 1);
+    expect(row.stopOrder.at(-1)).toBe('1:4824');
+    expect(row.headway).toBe(59);
+    expect(row.headwayByPeriod).toMatchObject({ amPeak: 37, midday: 59, pmPeak: 30, evening: 60 });
   }, 20_000);
 });

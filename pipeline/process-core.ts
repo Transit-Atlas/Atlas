@@ -320,6 +320,14 @@ export async function processGtfsBuffer(
   for (const stop of gtfs.stops ?? []) {
     if (stop.parent_station) childToParent.set(stop.stop_id, stop.parent_station);
   }
+  /** CIV-4916: the stretch a row's headline reads, to the short turn's last boardable stop; its stops less the last. */
+  const readStretchOf = (stretch: HeadlineStretch | undefined, day: string): HeadlineStretch | undefined => {
+    if (!stretch) return undefined;
+    const boardable = stretch.shortShape ? boardableStopsByShape.get(`${stretch.shortShape}::${day}`) : undefined;
+    const before = stretch.stops.at(-2);
+    const end = boardable && !boardable.has(stretch.end) && before != null ? before : stretch.end;
+    return { ...stretch, end, stops: stretch.stops.slice(0, -1) };
+  };
 
   // The stop_times pass (stopDepartureIndex.ts): routes by stop, every stop departure list and twin, and each trip's start.
   // It runs after the feature dedupe has filled the eligible-headsign sets the pool member keys read.
@@ -585,7 +593,11 @@ export async function processGtfsBuffer(
     // publish below writes the grades through the readers' setter, so terminalReadsSibling reads the same value.
     // CIV-4916: on a full line drawn over its short turn, the destination pool is scoped to the stretch both serve, so the
     // short turn's trips join it (OC Transpo 86 weekday to Antares: 38 trips at the short turn's end, not the full line's 11).
-    const stretchEndAt = headlineStretchEndOf.has(feature) ? coverageStops.findIndex(p => p.stopId === headlineStretchEndOf.get(feature)!.end) : -1;
+    // The stretch is read to the short turn's last stop riders can board: where its trips only drop off there (RTC 82
+    // weekday to Lac-Saint-Charles: stop 2772, pickup_type 1), the departures read at that stop are the full line's alone
+    // (every 117, not the stretch's 59), so it ends a stop earlier. That last stop is never graded for the tier either.
+    const headlineStretch = readStretchOf(headlineStretchEndOf.get(feature), day);
+    const stretchEndAt = headlineStretch ? coverageStops.findIndex(p => p.stopId === headlineStretch.end) : -1;
     const lineReaders = makeRowLineReaders({
       feature, shortName, dirId, day, poolKey, featureHeadsign, headsignMap, featureRoute, metricStopMap, ownMetricStopMap,
       stopMetricMap, pooled, platformStations, coverageStops: stretchEndAt >= 0 ? coverageStops.slice(0, stretchEndAt + 1) : coverageStops, allStopHw, allStopPeriodHw, ownFallbackHw, ownFallbackPeriodHw,
@@ -618,7 +630,7 @@ export async function processGtfsBuffer(
       stopMetricMap, featureBranchTripCount, shapeMap, headsignMap, stopMap, stopDepsByHeadsignGroup, headsignTripStarts,
       withheldOvernightFeatures, publishStopData, isMapless, allStopHw, allStopHwPlain, allStopMiddayHwPlain, ownFallbackHw,
       dropOffOnlyStops, readStop, branchTerminalTimes, branchPoolTimesAt, otherWeekdayPools, nextMorningAt, MIN_POOLED_TIER_DEPARTURES,
-      headlineStretch: headlineStretchEndOf.get(feature),
+      headlineStretch,
     });
     if (!headline) return;
     const { onShape } = headline;

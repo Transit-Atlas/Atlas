@@ -370,8 +370,8 @@ export interface FeatureDedupeContext {
  */
 /** CIV-3943: a row's absorbed patterns, each with the headsigns its slot took it under, and the drawn shape's headsigns. */
 /** `shortTurn` (CIV-4215): a short-turn shape the analysis left out; its trips give values only at stops no rated pattern serves. */
-/** CIV-4916: the stretch a full line shares with the short turn it was drawn over: the short turn's last stop and stops, and the stretch's starting headline and tier. */
-export type HeadlineStretch = { end: string; stops: readonly string[]; headway: number | null; tier: string };
+/** CIV-4916: the stretch a full line shares with the short turn it was drawn over: the short turn's last stop, stops and shape, and the stretch's starting headline and tier. */
+export type HeadlineStretch = { end: string; stops: readonly string[]; shortShape: string | null; headway: number | null; tier: string };
 export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[]; shortTurn?: true }[]; drawnHeadsigns: string[] };
 
 export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
@@ -563,7 +563,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       const incumbentOwn = { headway: existing!.properties.headway as number | null, tier: existing!.properties.tier as string };
       const [shortOwn, fullOwn] = explained.decision === 'keep' ? [candidateOwn, incumbentOwn] : [incumbentOwn, candidateOwn];
       const start = fullOwn.headway != null && (shortOwn.headway == null || fullOwn.headway < shortOwn.headway) ? fullOwn : shortOwn;
-      const stretch: HeadlineStretch = { end, stops: short.stops!, headway: start.headway, tier: start.tier };
+      const shortShape = (explained.decision === 'keep' ? shapeId : incumbentShapeId) ?? null;
+      const stretch: HeadlineStretch = { end, stops: short.stops!, shortShape, headway: start.headway, tier: start.tier };
       const heldStretch = explained.decision === 'keep' ? slotStretchEnd.get(dedupeKey) : undefined;
       slotStretchEnd.set(dedupeKey, heldStretch != null && full.stops!.indexOf(heldStretch.end) > full.stops!.indexOf(end) ? heldStretch : stretch);
     } else if (explained?.decision !== 'keep') {
