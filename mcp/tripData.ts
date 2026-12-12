@@ -11,7 +11,8 @@ import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { tripsBetween, departuresFrom, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
-import { TIME_PERIODS } from '../shared/rules/periods';
+import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
+import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
 import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
@@ -186,12 +187,19 @@ export function destinationsWithoutRow(routes: readonly { destinations: readonly
   return [...new Set(stops.flatMap(s => s.towards))].filter(t => t && !named.has(stopMatchText(t)));
 }
 
+/**
+ * CIV-5197 (Atlas-Internal#1543): a start before the day's first period (6 AM) read on the period clock, as the stop card and
+ * isHourInPeriod read it: Overnight (2-6 AM) is 26-30 h, so a 4:42 AM start counts there (Kingston 2 at St. Lawrence College:
+ * the card's "1 trip from 4-5 AM" beside thisRoute's counts, which left it out and so read 31 against trip_time's 32).
+ */
+export const onPeriodClock = (start: number): number => (start < PERIOD_MINUTES[PERIOD_KEYS[0]].start ? start + MINUTES_PER_DAY : start);
+
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(TIME_PERIODS.map(p => { const { trips, departures } = combinedReading(s.starts, p.startHour * 60, p.endHour * 60); return [periodWithHours(p.key), { trips, departures }]; }).filter(([, r]) => (r as { departures: number }).departures > 0)) })),
+    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(TIME_PERIODS.map(p => { const { trips, departures } = combinedReading(s.starts.map(onPeriodClock), p.startHour * 60, p.endHour * 60); return [periodWithHours(p.key), { trips, departures }]; }).filter(([, r]) => (r as { departures: number }).departures > 0)) })),
     rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
@@ -199,7 +207,7 @@ export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = fa
       // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
       // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
       towards: s.towards,
-      periods: Object.fromEntries(TIME_PERIODS.map(p => [periodWithHours(p.key), combinedReading(s.starts, p.startHour * 60, p.endHour * 60)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+      periods: Object.fromEntries(TIME_PERIODS.map(p => [periodWithHours(p.key), combinedReading(s.starts.map(onPeriodClock), p.startHour * 60, p.endHour * 60)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
     rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board.`,

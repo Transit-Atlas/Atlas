@@ -1,0 +1,317 @@
+ok: true
+{
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 10,
+ "sizeRange": "0–any weekday routes",
+ "agenciesCompared": 15,
+ "ranking": [
+  {
+   "rank": 1,
+   "tiedWith": 0,
+   "ofAgencies": 15,
+   "agency": "Massachusetts Bay Transportation Authority",
+   "region": "Massachusetts",
+   "kind": "buses and some rail",
+   "scheduleValidThrough": "2026-12-12",
+   "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+   "weekdayRoutes": 182,
+   "routesOnDay": 182,
+   "routesMeeting": 14,
+   "routesRunningInPeriod": 154,
+   "share": {
+    "percent": 9,
+    "of": "14 of the 154 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routesListed": "routes names 10 of the 14 routes meeting the bar; routesMeeting counts all 14. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routes": [
+    "Blue Line (every 6 min)",
+    "Orange Line (every 6 min)",
+    "111 — Woodlawn - Haymarket Station (every 8 min)",
+    "Green Line B (every 8 min)",
+    "Green Line C (every 8 min)",
+    "Green Line D (every 8 min)",
+    "Green Line E (every 8 min)",
+    "SL1 — Logan Airport Terminals - South Station (every 8 min)",
+    "57 — Watertown Yard - Kenmore Station (every 9 min)",
+    "66 — Harvard Square - Nubian Station (every 9 min)"
+   ]
+  },
+  {
+   "rank": 2,
+   "tiedWith": 1,
+   "ofAgencies": 15,
+   "agency": "RoadRUNNER Transit (Las Cruces)",
+   "region": "New Mexico",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+   "weekdayRoutes": 10,
+   "routesOnDay": 10,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 10,
+   "share": {
+    "percent": 10,
+    "of": "1 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Green Aggie Shuttle (every 10 min)"
+   ]
+  },
+  {
+   "rank": 2,
+   "tiedWith": 1,
+   "ofAgencies": 15,
+   "agency": "Vail Transit",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-18",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+   "weekdayRoutes": 8,
+   "routesOnDay": 8,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 8,
+   "share": {
+    "percent": 13,
+    "of": "1 of the 8 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "INT — Intown (every 10 min)"
+   ]
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Breckenridge Free Ride",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-04",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+   "weekdayRoutes": 6,
+   "routesOnDay": 6,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 5,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "CAMBUS (University of Iowa)",
+   "region": "Iowa",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-03-01",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+   "weekdayRoutes": 7,
+   "routesOnDay": 7,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 6,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 6 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Decatur Public Transit System",
+   "region": "Illinois",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+   "weekdayRoutes": 16,
+   "routesOnDay": 16,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 16,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 16 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Emery Go-Round",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-11-27",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+   "weekdayRoutes": 3,
+   "routesOnDay": 3,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 2,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 2 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Fresno County Rural Transit Agency (FCRTA)",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+   "weekdayRoutes": 7,
+   "routesOnDay": 7,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 3,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 3 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Nantucket Regional Transit Authority (The WAVE)",
+   "region": "Massachusetts",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-03-01",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+   "weekdayRoutes": 4,
+   "routesOnDay": 4,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 4,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 4 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Petaluma Transit",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2099-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+   "weekdayRoutes": 11,
+   "routesOnDay": 11,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 6,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 6 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Staten Island Ferry",
+   "region": "New York",
+   "kind": "ferries only",
+   "scheduleValidThrough": "2028-01-30",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+   "weekdayRoutes": 1,
+   "routesOnDay": 1,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 1,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 1 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Steamboat Springs Transit (SST)",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-11",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+   "weekdayRoutes": 11,
+   "routesOnDay": 11,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 5,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Summit Stage",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-17",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+   "weekdayRoutes": 13,
+   "routesOnDay": 13,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 10,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Tompkins Consolidated Area Transit",
+   "region": "New York",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-19",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+   "weekdayRoutes": 24,
+   "routesOnDay": 24,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 14,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 14 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 4,
+   "tiedWith": 11,
+   "ofAgencies": 15,
+   "agency": "Union City Transit",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-08-16",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+   "weekdayRoutes": 6,
+   "routesOnDay": 6,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 5,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  }
+ ],
+ "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
+ "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "leftOutAgencies": "Left out of this ranking by their data terms, though the Atlas map shows them: NYC Ferry (NYC Ferry’s data terms don’t allow sharing its data with other tools.).",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).; [Data provided by 511.org](https://511.org/); [This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

@@ -56,21 +56,22 @@ shared/tileFilterExprs.ts'
 staged=$(git diff --cached --name-only)
 
 # CIV-3199: the MCP answer gate's pins move only through npm run mcp-gate:update (or :roll), and the commit says why, so a
-# reviewer reads mcp/gate/pins-diff.md instead of a pin quietly changing to let a broken answer through.
+# reviewer reads the pins' diff (git diff main -- mcp/gate/pins) instead of a pin quietly changing to let a broken answer through.
+# CIV-5200: one file per pin under mcp/gate/pins/; mcp/gate/pins.json is the older single file, still read for old commits.
 # A merge passes when every merged commit that changed the pins already gave its own MCP-pins: line.
 pins_unexplained() {
   grep -qE '^MCP-pins: .+' "$msg_file" && return 1
   if merge_head=$(git rev-parse -q --verify MERGE_HEAD); then
-    for c in $(git rev-list HEAD.."$merge_head" -- mcp/gate/pins.json); do
+    for c in $(git rev-list HEAD.."$merge_head" -- mcp/gate/pins mcp/gate/pins.json); do
       git log -1 --format=%B "$c" | grep -qE '^MCP-pins: .+' || return 0
     done
     return 1
   fi
   return 0
 }
-if echo "$staged" | grep -qx 'mcp/gate/pins.json' && pins_unexplained; then
-  echo "commit-msg: blocked: this commit changes the MCP answer gate's pins (mcp/gate/pins.json)."
-  echo "Add a line saying why the answers changed (the reviewer reads mcp/gate/pins-diff.md), e.g.:"
+if echo "$staged" | grep -qE '^mcp/gate/pins(\.json$|/)' && pins_unexplained; then
+  echo "commit-msg: blocked: this commit changes the MCP answer gate's pins (mcp/gate/pins/)."
+  echo "Add a line saying why the answers changed (the reviewer reads git diff main -- mcp/gate/pins), e.g.:"
   echo "  MCP-pins: route_frequency now names the branch row (CIV-1234); 12 answers"
   echo "  MCP-pins: snapshot rolled to release-abc123"
   exit 1

@@ -1,0 +1,50 @@
+ok: true
+{
+ "agency": "Vail Transit",
+ "from": "WVG",
+ "to": "EV",
+ "stop": "Vail Transportation Center",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-04-18",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 8,
+   "shortestWait": 15,
+   "typicalWait": 15,
+   "longestWait": 15
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 18,
+   "shortestWait": 15,
+   "typicalWait": 15,
+   "longestWait": 15
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 12,
+   "shortestWait": 15,
+   "typicalWait": 15,
+   "longestWait": 15
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 9,
+   "shortestWait": 5,
+   "typicalWait": 15,
+   "longestWait": 55
+  },
+  {
+   "period": "Late (11 PM–2 AM)",
+   "arrivals": 4,
+   "shortestWait": 5,
+   "typicalWait": 25,
+   "longestWait": 45
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each WVG trip arriving here, the minutes until the next EV trip leaves, grouped by the part of the day the WVG trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no EV trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

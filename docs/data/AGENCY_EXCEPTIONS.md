@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1184 config exceptions across 374 agencies (164 with reason, link and date); 39 in code.
+1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,9 +18,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 45 | 0 | 0 | 0 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 1 | 1 | 1 | 1 | 1 |
+| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
-| Trips left out by headsign | `excludeTripHeadsigns` | 10 | 12 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
@@ -49,7 +48,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
 | Reference stop set | `refStopOverrides` | 2 | 2 | 2 | 2 | 1 |
-| Seconds-precision routes | `secondsRoutes` | 1 | 2 | 0 | 0 | 0 |
+| Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
@@ -1107,6 +1106,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+| ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+| ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 
 ## Routes left out (`excludeRouteShortNames`)
 
@@ -1137,23 +1138,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR D | — | — | — |
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
-
-## Trips left out by headsign (`excludeTripHeadsigns`)
-
-| Agency | Entry | Reason | Link | Date |
-|---|---|---|---|---|
-| brampton | DROP OFF ONLY - NOT IN SERVICE | — | — | — |
-| brampton | SORRY...NOT IN SERVICE | — | — | — |
-| cata-state-college | Out of Service | — | — | — |
-| edmonton | Sorry Not In Service | — | — | — |
-| fairfax | Not In Service | — | — | — |
-| kingston | Not In Service | — | — | — |
-| norta | Not in Service | — | — | — |
-| saskatoon | Not In Service | — | — | — |
-| saskatoon | Out of Service | — | — | — |
-| timmins | Not in Service | — | — | — |
-| vta | NOT IN SERVICE | — | — | — |
-| westcat | Out of Service | — | — | — |
 
 ## Routes read as on-demand (`onDemandRoutes`)
 
@@ -1395,8 +1379,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| ttc | 1 | — | — | — |
-| ttc | 4 | — | — | — |
+| ttc | 1 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 4 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 29 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 929 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
 
 ## Block-trip headways skipped (`skipBlockTripHeadways`)
 

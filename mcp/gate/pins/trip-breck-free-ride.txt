@@ -1,0 +1,168 @@
+ok: true
+{
+ "agency": "Breckenridge Free Ride",
+ "from": [
+  "Breckenridge Station"
+ ],
+ "to": [
+  "Breck Inn"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-04",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+ "routes": [
+  {
+   "route": "Hwy 9 and Vista Verde — Green Route",
+   "trips": 35,
+   "typicalMinutes": 3,
+   "shortest": 3,
+   "longest": 3,
+   "byHour": [
+    {
+     "leaving": "7–8 AM",
+     "minutes": 3
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 3
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 3
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 3
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 3
+    },
+    {
+     "leaving": "11 PM–12 AM",
+     "minutes": 3
+    }
+   ]
+  },
+  {
+   "route": "Purple B — Purple Route B",
+   "trips": 34,
+   "typicalMinutes": 17,
+   "shortest": 17,
+   "longest": 17,
+   "byHour": [
+    {
+     "leaving": "7–8 AM",
+     "minutes": 17
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 17
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 17
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 17
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 17
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

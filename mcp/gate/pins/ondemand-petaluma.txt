@@ -1,0 +1,10 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for Petaluma Transit.",
+ "scheduleValidThrough": "2099-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

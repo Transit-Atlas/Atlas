@@ -16,6 +16,7 @@ import {
   CardSectionLabel,
   CardHelpNotice,
   CorrectedDataNotice,
+  feedCheckInfo,
   NewScheduleDataNotice,
   SidebarCardHeaderBlock,
   SidebarCardList,
@@ -219,11 +220,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyName: routeAgency?.name,
               listingEndedDate,
               listingEnded,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
+              ...feedCheckInfo(routeAgency),
             })}
           />
         );
@@ -238,11 +235,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyName: routeAgency?.name,
               expDateStr: expDateStr || undefined,
               manualFeedSource: routeAgency?.manualFeedSource,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
+              ...feedCheckInfo(routeAgency),
             })}
           />
         );

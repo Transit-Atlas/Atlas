@@ -1,0 +1,116 @@
+ok: true
+{
+ "agency": "Tompkins Consolidated Area Transit",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 24,
+ "count": 17,
+ "routes": [
+  {
+   "route": "10",
+   "name": "10",
+   "first": "7 AM",
+   "last": "7:12 PM"
+  },
+  {
+   "route": "13",
+   "name": "13",
+   "first": "7:10 AM",
+   "last": "7:27 PM"
+  },
+  {
+   "route": "14",
+   "name": "14",
+   "first": "6:05 AM",
+   "last": "8:34 PM"
+  },
+  {
+   "route": "15",
+   "name": "15",
+   "first": "7:01 AM",
+   "last": "7:41 PM"
+  },
+  {
+   "route": "20",
+   "name": "20",
+   "first": "6:21 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "21",
+   "name": "21",
+   "first": "6:06 AM",
+   "last": "8:04 PM"
+  },
+  {
+   "route": "31",
+   "name": "31",
+   "first": "6:58 AM",
+   "last": "8:32 PM"
+  },
+  {
+   "route": "36",
+   "name": "36",
+   "first": "6:05 AM",
+   "last": "8:47 PM"
+  },
+  {
+   "route": "37",
+   "name": "37",
+   "first": "6:18 AM",
+   "last": "8:10 PM"
+  },
+  {
+   "route": "40",
+   "name": "40",
+   "first": "6:40 AM",
+   "last": "7:58 PM"
+  },
+  {
+   "route": "43",
+   "name": "43",
+   "first": "6:36 AM",
+   "last": "8:55 PM"
+  },
+  {
+   "route": "52",
+   "name": "52",
+   "first": "6:39 AM",
+   "last": "7:15 PM"
+  },
+  {
+   "route": "65",
+   "name": "65",
+   "first": "6:37 AM",
+   "last": "6:24 PM"
+  },
+  {
+   "route": "67",
+   "name": "67",
+   "first": "6:15 AM",
+   "last": "7:42 PM"
+  },
+  {
+   "route": "81",
+   "name": "81",
+   "first": "4:40 AM",
+   "last": "7:24 PM"
+  },
+  {
+   "route": "82",
+   "name": "82",
+   "first": "7:21 AM",
+   "last": "8:40 PM"
+  },
+  {
+   "route": "145",
+   "name": "145 — 14S",
+   "first": "10:26 AM",
+   "last": "4:22 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2026-12-19",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

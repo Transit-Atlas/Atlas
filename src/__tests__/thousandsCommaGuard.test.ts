@@ -15,7 +15,6 @@ const FILES = [
   'src/components/Interval/agencyCard/RouteListSection.tsx',
   'src/components/Interval/CompareControl.tsx',
   'src/components/Interval/SearchResultsList.tsx',
-  'src/components/FrequentServiceStoryMap.tsx',
   'src/components/research/BustangCardSections.tsx',
 ];
 

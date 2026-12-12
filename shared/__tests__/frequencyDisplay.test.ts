@@ -45,7 +45,6 @@ const OWNERS = ['shared/headwayText.ts', 'shared/frequencyDisplay.ts', 'src/util
 // Docs that show a worked example of the range wording itself, with fixed numbers, not a route's figure (CIV-3862). A
 // second call in one of these files still counts.
 const WORKED_EXAMPLES: Record<string, number> = {
-  'src/apps/FrequentServiceStory.tsx': 1, // "When it gives a range, such as every 15–20 min, we used the slower number"
   'src/pages/AboutDocsPage.tsx': 1, // the "Every N min" glossary entry: "A range such as every 8–25 min means ..."
 };
 const RANGE_CALL = /\b(headwayEveryRange|headwayAboutRange|headwayRangeShown)\s*\(/g;

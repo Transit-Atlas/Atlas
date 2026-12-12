@@ -6,10 +6,9 @@ import type { ViewportBounds, TimePeriod, DayType } from '../../hooks/useInterva
 import type { Agency } from '../../App';
 import { VIEWPORT_BBOX_PAD } from '../../../shared/config';
 import { splitRouteKey } from '../../../shared/routeKey';
-import { FREQUENT_WINDOW_LABELS, type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
-import { type NightServiceFrequency } from '../../../shared/nightService';
+import { FREQUENT_WINDOW_LABELS } from '../../../shared/frequentService';
 import { getRegionalView, parseUrlView } from '../../utils/regionView';
-import { selectFrequentServiceFeatures } from '../../components/Interval/map/useOverlaySources';
+import { selectFrequentServiceFeatures, type ServiceViewChoices } from '../../components/Interval/map/useOverlaySources';
 import { countNightRoutesInView } from '../../utils/nightRoutesInView';
 import { useViewport } from '../../context/ViewportContext';
 import { areaFitZoom } from '../../../shared/areaIndex';
@@ -108,14 +107,7 @@ export function useMergedSearch({ agencies, searchFocused, query, bounds, layers
   return { indexSearch, searchMatchResults, searchStopMatchResults };
 }
 
-export function useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers, agencies, isLoading }: {
-  nightServiceView: boolean;
-  nightServiceFrequency: NightServiceFrequency;
-  frequentServiceView: boolean;
-  frequentServiceDays: DayType[];
-  frequentServiceFrequency: FrequentServiceFrequency;
-  frequentServiceWindow: FrequentServiceWindow;
-  selectedModes: Set<number>;
+export function useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers, agencies, isLoading }: ServiceViewChoices & {
   layers: Record<string, GeoJSON.FeatureCollection>;
   agencies: Agency[];
   isLoading: boolean;

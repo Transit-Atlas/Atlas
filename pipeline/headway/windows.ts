@@ -1,5 +1,5 @@
 import { asNextNight, MINUTES_PER_DAY, PERIOD_MINUTES as PERIODS, SPARKLINE_START_HOUR } from '../../shared/config.js';
-import { HEADLINE_WINDOWS, NIGHT_MIDPOINT_MIN } from '../../shared/rules/periods.js';
+import { HEADLINE_WINDOWS, NIGHT_MIDPOINT_MIN, STRETCH_NIGHT_START_MIN } from '../../shared/rules/periods.js';
 import { typicalOfGaps } from './gaps.js';
 import { medianOfSorted } from '../../shared/segmentStats.js';
 
@@ -44,6 +44,7 @@ export function runsBeforeNightMidpoint(own: readonly number[]): boolean {
  * 1:10-4:40 trips on the next day's service, so the weekday bars stopped at 1:40 while Night counted them. The next
  * morning's start-up trips stay out as Overnight leaves them out (CIV-1764, withoutStartUpTrips). The day's own times
  * are kept as they are: its own early trips still count in its day total and still leave its first trip unstated.
+ * CIV-4587: a lone trip before 2:00 no longer brings the next morning's start-up trips with it.
  */
 export function withNextMorning(own: readonly number[], nextMorning: readonly number[]): number[] {
   const night = [...new Set(nextMorning)]
@@ -51,7 +52,10 @@ export function withNextMorning(own: readonly number[], nextMorning: readonly nu
     .sort((a, b) => a - b)
     .map(t => t + MINUTES_PER_DAY);
   if (night.length === 0 || night[0] >= NIGHT_MIDPOINT_MIN) return [...own];
-  return [...own, ...night];
+  // CIV-4587: an early trip before 2:00 is the night's tail, not night service. With nothing from 2:00 up to 3:30 (on
+  // either day's list), the later trips are the next day's start-up (CIV-1764), so only the tail is added.
+  const runsAtNight = [...own, ...night].some(t => t >= STRETCH_NIGHT_START_MIN && t < NIGHT_MIDPOINT_MIN);
+  return [...own, ...(runsAtNight ? night : night.filter(t => t < STRETCH_NIGHT_START_MIN))];
 }
 
 /**

@@ -4,7 +4,7 @@
  * filter (shared/frequentDayCounts.ts frequentRouteCount, built on routeFeaturePassesMapFilter).
  *
  * Read-only: reads https://data.transitatlas.fyi/atlas/release.json and that release's agency snapshots (the files the map
- * loads), and writes src/data/frequent-weekend-counts.json. Public-map agencies only: an agency the public site doesn't show
+ * loads), and writes the story's frequent-weekend-counts.json in the Atlas-Editorial checkout (CIV-5082). Public-map agencies only: an agency the public site doesn't show
  * (`shows` not public, or staged) in public/data/index.json is refused.
  *
  *   nice -n 15 npx tsx scripts/build/build-frequent-weekend-counts.ts
@@ -19,9 +19,11 @@ import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
 import { FREQUENT_GRADES } from '../../shared/frequentService';
+import { editorialDir } from '../editorialDrafts';
 
 const BASE = DEFAULT_R2_PUBLIC_URL;
-const OUT = 'src/data/frequent-weekend-counts.json';
+// CIV-5082: the story is a draft in Atlas-Editorial, so its data file is written there.
+const OUT = path.join(editorialDir(), 'site/stories/frequent-service/frequent-weekend-counts.json');
 
 /**
  * Toronto (the story's own city) and the largest metros Atlas covers in Canada (Montréal, Vancouver) and the US (New York,

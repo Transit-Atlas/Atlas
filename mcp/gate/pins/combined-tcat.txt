@@ -1,0 +1,250 @@
+ok: true
+{
+ "agency": "TCAT",
+ "from": [
+  "Ithaca Commons - Seneca St"
+ ],
+ "to": [
+  "Ithaca Commons - Green St"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2026-12-19",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+ "routes": [
+  "30",
+  "51",
+  "43",
+  "52",
+  "11",
+  "32",
+  "65",
+  "37",
+  "40",
+  "90"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 20,
+    "departures": 19,
+    "every": "every 8–30 min"
+   },
+   "eachRoute": {
+    "11": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "30": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 30 min"
+    },
+    "32": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "37": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "40": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "43": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "51": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "52": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "65": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 44,
+    "departures": 44,
+    "every": "every 9–15 min"
+   },
+   "eachRoute": {
+    "11": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 61 min"
+    },
+    "30": {
+     "trips": 29,
+     "departures": 29,
+     "every": "every 13 min"
+    },
+    "37": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "43": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "51": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 70 min"
+    },
+    "52": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "65": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 32,
+    "departures": 32,
+    "every": "every 8–14 min"
+   },
+   "eachRoute": {
+    "11": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 60 min"
+    },
+    "30": {
+     "trips": 20,
+     "departures": 20,
+     "every": "every 11–23 min"
+    },
+    "37": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "43": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "51": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 66 min"
+    },
+    "52": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "65": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 29,
+    "departures": 29,
+    "every": "every 8–18 min"
+   },
+   "eachRoute": {
+    "11": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 46 min"
+    },
+    "30": {
+     "trips": 11,
+     "departures": 11,
+     "every": "every 24 min"
+    },
+    "32": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "51": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 67 min"
+    },
+    "90": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 15,
+    "departures": 15,
+    "every": "every 12–28 min"
+   },
+   "eachRoute": {
+    "11": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 45 min"
+    },
+    "30": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "51": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    },
+    "90": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 21 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 20,
+   "sameMinute": 1,
+   "departuresCountedAsOne": 1,
+   "departures": 19
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -1,0 +1,199 @@
+ok: true
+{
+ "agency": "BC Transit",
+ "from": [
+  "Village Gate Blvd at Northlands Blvd"
+ ],
+ "to": [
+  "Main St - Library / Museum"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "routes": [
+  {
+   "route": "6 — Tapley's/Blueberry",
+   "trips": 19,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "6–7 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "11 PM–12 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "12–1 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "1–2 AM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "4 — Marketplace Shuttle Free Service",
+   "trips": 78,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "6–7 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "32 — Emerald",
+   "trips": 11,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "8–9 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "33 — Alpine/Village",
+   "trips": 10,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "12–1 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "31 — Alpine",
+   "trips": 10,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "3–4 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 1
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

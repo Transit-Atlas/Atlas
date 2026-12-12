@@ -1,0 +1,62 @@
+ok: true
+{
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 60,
+ "agencies": [
+  {
+   "agency": "BC Ferries",
+   "routesOnDay": 23,
+   "routesRunningInPeriod": 18,
+   "routesMeeting": 0,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 18 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 19,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 19,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2027-05-06"
+  },
+  {
+   "agency": "Staten Island Ferry",
+   "routesOnDay": 1,
+   "routesRunningInPeriod": 1,
+   "routesMeeting": 1,
+   "share": {
+    "percent": 100,
+    "of": "1 of the 1 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 18,
+     "tiedWith": 0,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 1,
+     "tiedWith": 9,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2028-01-30"
+  }
+ ],
+ "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
+ "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=bc-ferries.staten-island-ferry&h=60&p=midday&day=Weekday",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

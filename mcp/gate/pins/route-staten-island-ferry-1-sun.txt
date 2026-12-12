@@ -1,0 +1,228 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "route": "Staten Island Ferry",
+ "name": "Staten Island Ferry",
+ "mode": "Ferry",
+ "day": "Sunday",
+ "figure": "waitMinutes is the typical wait",
+ "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "periods": [
+  {
+   "period": "AM peak",
+   "hours": "6–9 AM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Midday",
+   "hours": "9 AM–3 PM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "PM peak",
+   "hours": "3–7 PM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Evening",
+   "hours": "7–11 PM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Late",
+   "hours": "11 PM–2 AM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Overnight",
+   "hours": "2–6 AM",
+   "waitMinutes": 30,
+   "shown": "every 30 min",
+   "filter": {
+    "wait": 30,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to St. George Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Whitehall Ferry Terminal",
+       "value": "every 30 min"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "runsAllNight": true,
+ "service": {
+  "first": null,
+  "last": null,
+  "runsAllNight": "Runs all night: every 30 min overnight (2–6 AM)",
+  "runs24Hours": "Runs 24 hours, 7 days a week",
+  "breaks": []
+ },
+ "branches": [
+  {
+   "direction": "0",
+   "towards": "St. George Ferry Terminal",
+   "from": "Whitehall Ferry Terminal",
+   "to": "St. George Ferry Terminal",
+   "stops": 2,
+   "trips": 48
+  },
+  {
+   "direction": "1",
+   "towards": "Whitehall Ferry Terminal",
+   "from": "St. George Ferry Terminal",
+   "to": "Whitehall Ferry Terminal",
+   "stops": 2,
+   "trips": 48
+  }
+ ],
+ "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
+ "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?route=staten-island-ferry%3A%3ASIF&day=Sunday",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

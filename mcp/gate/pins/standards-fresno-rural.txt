@@ -1,0 +1,106 @@
+ok: true
+{
+ "agency": "Fresno County Rural Transit Agency (FCRTA)",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 3,
+ "pass": 0,
+ "fail": 3,
+ "routesOnDay": 7,
+ "notRunningInSpan": 4,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 3,
+   "routes": [
+    "Huron Transit",
+    "Kingsburg-Reedley",
+    "Sanger Express"
+   ]
+  },
+  "Evening": {
+   "count": 3,
+   "routes": [
+    "Huron Transit",
+    "Kingsburg-Reedley",
+    "Sanger Express"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 3 fail, 3 routes running in these periods; 4 of the 7 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "someTripsOnlyNote": "3 of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.",
+ "compactNote": "Totals first. Failing routes (3) are listed with their figures a page at a time (1–3 of 3); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "Huron Transit",
+   "name": "Huron Transit",
+   "why": [
+    "Midday: every 210 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "9 AM",
+   "last": "4:18 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Kingsburg-Reedley",
+   "name": "Kingsburg-Reedley",
+   "why": [
+    "Midday: every 210 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "7 AM",
+   "last": "3:45 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Sanger Express",
+   "name": "Sanger Express",
+   "why": [
+    "Midday: every 195 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:45 AM",
+   "last": "4:05 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–3 of 3",
+ "passing": [],
+ "failing": [
+  "Huron Transit",
+  "Kingsburg-Reedley",
+  "Sanger Express"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "Huron Transit",
+  "Kingsburg-Reedley",
+  "Sanger Express"
+ ],
+ "notRunningRoutes": [
+  "Coalinga Transit",
+  "Orange Cove Transit",
+  "Southeast Transit",
+  "Westside Transit"
+ ],
+ "someTripsOnlyRoutes": [
+  "Orange Cove Transit",
+  "Southeast Transit",
+  "Westside Transit"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=fresno-rural&h=15&day=Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

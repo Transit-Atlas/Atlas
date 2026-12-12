@@ -1,0 +1,182 @@
+ok: true
+{
+ "agency": "Vail Transit",
+ "day": "Weekday",
+ "matched": "Vail Transportation Center",
+ "stopsRead": 1,
+ "reads": "Departures at Vail Transportation Center, toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Vail Transportation Center itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "EV",
+   "name": "EV — East Vail",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 40 min",
+      "Late (11 PM–2 AM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "GC",
+   "name": "GC — Golf Course",
+   "destinations": [
+    {
+     "towards": "Clubhouse",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 105 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "LRL",
+   "name": "LRL — Lionsridge Loop",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "3 trips from 7⁠–⁠9 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "SS",
+   "name": "SS — Sandstone",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 35 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "WVE",
+   "name": "WVE — West Vail Express",
+   "destinations": [
+    {
+     "towards": "West Vail Mall",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "WVG",
+   "name": "WVG — West Vail Green",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 40 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "WVR",
+   "name": "WVR — West Vail Red",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 40 min",
+      "Late (11 PM–2 AM)": "every 47 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "Evening (7–11 PM)": "every 20 min"
+   }
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Vail Transportation Center",
+     "West Vail Mall",
+     "Clubhouse",
+     "Meadow Creek"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 63,
+      "departures": 30,
+      "every": "every 6 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 114,
+      "departures": 60,
+      "every": "every 6 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 76,
+      "departures": 40,
+      "every": "every 6 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 36,
+      "departures": 21,
+      "every": "every 11–20 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 11,
+      "departures": 8,
+      "every": "every 23–40 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 3,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=vail-transit&day=Weekday",
+ "scheduleValidThrough": "2027-04-18",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

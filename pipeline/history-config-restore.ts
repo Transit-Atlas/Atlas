@@ -14,7 +14,7 @@
  * Restoring does not touch shared/data/history-agencies.json: revert that with git.
  */
 import {
-  HISTORY_CONFIG_KEY, backupKeyFor, byteLength, describePlan, isEntryPoint, manifestKeyFor, planBackup, publicBucketIO, sha256, writeBackup, startHistoryRun, backupProvenance, type BackupDeps, type BackupManifest, type HistoryRunOptions,
+  HISTORY_CONFIG_KEY, backupKeyFor, byteLength, describePlan, isEntryPoint, manifestKeyFor, planBackup, sha256, writeBackup, startHistoryRun, type BackupManifest, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
 } from './historyPublishLib.js';
 
 /** Resolve --from to a backup key, or throw for a name that is not one. */
@@ -61,15 +61,17 @@ export async function runRestore(opts: RestoreRunOptions): Promise<number> {
   const manifestKey = manifestKeyFor(backupKey);
 
   if (remoteUnknown) {
-    log('DRY RUN (remote state unknown: no credentials; dry-run reads skipped)');
-    log(`  would read   ${backupKey} and ${manifestKey} (checked against each other)`);
-    log(`  would read   ${HISTORY_CONFIG_KEY} (current) and print a diff summary`);
-    log(`  would write  atlas/history-config.pre-restore-<stamp>.json + .manifest.json (automatic backup of the current file)`);
-    log(`  would write  ${HISTORY_CONFIG_KEY}  (OVERWRITE with the backup)`);
+    logPlanWithoutRemote(log, [
+      `  would read   ${backupKey} and ${manifestKey} (checked against each other)`,
+      `  would read   ${HISTORY_CONFIG_KEY} (current) and print a diff summary`,
+      `  would write  atlas/history-config.pre-restore-<stamp>.json + .manifest.json (automatic backup of the current file)`,
+      `  would write  ${HISTORY_CONFIG_KEY}  (OVERWRITE with the backup)`,
+    ]);
     return 0;
   }
 
-  const io = await (opts.makeIO ?? publicBucketIO)();
+  const deps = await backupDepsFor(opts, now, { kind: 'pre-restore' });
+  const { io } = deps;
   const [bak, man] = [await io.get(backupKey), await io.get(manifestKey)];
   if (!bak) { log(`unknown backup: ${backupKey} does not exist in the public bucket.`); return 1; }
   if (!man) { log(`refusing: ${manifestKey} is missing, so ${backupKey} cannot be verified.`); return 1; }
@@ -82,9 +84,6 @@ export async function runRestore(opts: RestoreRunOptions): Promise<number> {
     return 1;
   }
 
-  const deps: BackupDeps = {
-    io, now, kind: 'pre-restore', ...backupProvenance(opts),
-  };
   const planned = await planBackup(deps); // reads the current file
   const currentBody = planned ? planned.body : null;
   const diff = diffConfigs(currentBody, bak.body);

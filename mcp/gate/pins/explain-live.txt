@@ -1,0 +1,9 @@
+ok: true
+{
+ "topic": "live",
+ "about": "Live's measures: trip time, extra wait, bunching, delivered trips, lateness",
+ "text": "Late is more than 5½ min behind schedule, unless the agency publishes its own limit, which we use instead.\nTrip time is how long a typical trip takes over the main stretch, compared with the schedule.\nExtra wait is how much longer the wait at a stop is than the schedule says, worked out from the gaps between vehicles at each stop.\nBunching is when the gap between vehicles is under 2 min, or more than twice the scheduled gap.\nDelivered is the share of scheduled trips that actually ran.\nVehicle positions are recorded once a minute for each vehicle. The time it left each stop is estimated from those and compared with the schedule.\nTrip matching links each vehicle to its scheduled trip by trip number.\nAgency figures combine every trip on every covered route. A route with more trips has more effect on the total.\nStops are listed once they have 30 or more departures, with up to 3 per route direction.\nColoured changes are bigger than the figure’s normal day-to-day range. Grey changes fall inside that range and may just be normal variation.\nRecording gaps are times our recording missed, such as when the agency’s vehicle locations stopped coming in. Trips during a gap aren’t counted, and days with gaps are left out.\nTypical deviation: 1+ min ahead · On time · 1–3 min · 3+ min behind",
+ "note": "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give.",
+ "pastService": "Atlas Live's late, bunched, gapped and other measures here are worked out from its past recordings (route_reliability, route_bunching), so they describe past service, not right now: say so. route_now gives the last half hour.",
+ "docsLink": "https://www.transitatlas.fyi/about/docs#glossary"
+}

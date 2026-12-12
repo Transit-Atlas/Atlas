@@ -1,0 +1,508 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "day": "Weekday",
+ "matched": "Forest Hills",
+ "stopsRead": 6,
+ "servedWithoutDepartures": [
+  "Providence/Stoughton Line"
+ ],
+ "servedWithoutDeparturesNote": "Route Providence/Stoughton Line stops here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for it at this stop.",
+ "otherStopsNamedAlike": [
+  "Washington St @ Forest Hills St"
+ ],
+ "otherStopsNote": "These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.",
+ "reads": "Departures at Forest Hills, toward each destination, as the map's stop card shows them.",
+ "eachStop": [
+  {
+   "stopId": "place-forhl",
+   "routes": [
+    "16",
+    "21",
+    "30",
+    "31",
+    "32",
+    "34",
+    "34E",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "42",
+    "50",
+    "51",
+    "Franklin/Foxboro Line",
+    "Needham Line",
+    "Orange Line",
+    "Providence/Stoughton Line"
+   ]
+  },
+  {
+   "stopId": "10642",
+   "routes": [
+    "21",
+    "30",
+    "32",
+    "34",
+    "34E",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40",
+    "50",
+    "51"
+   ]
+  },
+  {
+   "stopId": "70001",
+   "routes": [
+    "Orange Line"
+   ]
+  },
+  {
+   "stopId": "875",
+   "routes": [
+    "16",
+    "21",
+    "31",
+    "32",
+    "34",
+    "36",
+    "39",
+    "42"
+   ]
+  },
+  {
+   "stopId": "NEC-2237-03",
+   "routes": [
+    "Franklin/Foxboro Line",
+    "Needham Line",
+    "Providence/Stoughton Line"
+   ]
+  },
+  {
+   "stopId": "NEC-2237-05",
+   "routes": [
+    "Needham Line"
+   ]
+  }
+ ],
+ "eachStopNote": "6 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "16",
+   "name": "16 — Forest Hills Station - Andrew Station or Harbor Point",
+   "destinations": [
+    {
+     "towards": "Andrew via South Bay Center",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 17 min",
+      "Midday (9 AM–3 PM)": "every 29 min",
+      "PM peak (3–7 PM)": "every 12–24 min",
+      "Evening (7–11 PM)": "every 14 min"
+     }
+    },
+    {
+     "towards": "Harbor Point via South Bay Center",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 171 min",
+      "PM peak (3–7 PM)": "every 12–24 min"
+     }
+    },
+    {
+     "towards": "Andrew",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 14 min",
+      "Evening (7–11 PM)": "every 42 min",
+      "Late (11 PM–2 AM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "McCormack via South Bay Center",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 11 min"
+   }
+  },
+  {
+   "route": "21",
+   "name": "21 — Ashmont Station - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Ashmont",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 10 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 13 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 20 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "30",
+   "name": "30 — Mattapan Station - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Mattapan",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 55 min",
+      "PM peak (3–7 PM)": "every 25 min",
+      "Evening (7–11 PM)": "every 42 min",
+      "Late (11 PM–2 AM)": "every 42 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 22 min",
+    "Midday (9 AM–3 PM)": "every 30 min"
+   }
+  },
+  {
+   "route": "31",
+   "name": "31 — Mattapan Station - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Mattapan",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 12 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 11 min",
+      "Evening (7–11 PM)": "every 13 min",
+      "Late (11 PM–2 AM)": "every 14 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 10 min"
+   }
+  },
+  {
+   "route": "32",
+   "name": "32 — Wolcott Square - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Wolcott Square",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 6 min",
+      "Midday (9 AM–3 PM)": "every 12 min",
+      "PM peak (3–7 PM)": "every 6 min",
+      "Evening (7–11 PM)": "every 10 min",
+      "Late (11 PM–2 AM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "34",
+   "name": "34 — Dedham Mall - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Dedham Mall",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 24 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 29 min"
+     }
+    },
+    {
+     "towards": "Dedham Line",
+     "direction": 0,
+     "periods": {
+      "Late (11 PM–2 AM)": "every 52 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 23 min"
+   }
+  },
+  {
+   "route": "34E",
+   "name": "34E — Walpole Center - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Walpole Center via Washington St",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 26 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "35",
+   "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Stimson St",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Evening (7–11 PM)": "every 53 min until 8:51 PM; every 53 min until 8:51 PM"
+     }
+    },
+    {
+     "towards": "Dedham Mall",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "3 trips from 7⁠–⁠10 PM; every 53 min until 8:51 PM"
+     }
+    }
+   ],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "every 33 min"
+   }
+  },
+  {
+   "route": "36",
+   "name": "36 — Millennium Park or VA Hospital - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Millennium Park",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 35 min",
+      "Midday (9 AM–3 PM)": "every 81 min",
+      "PM peak (3–7 PM)": "every 46 min"
+     }
+    },
+    {
+     "towards": "VA Hospital",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 88 min",
+      "PM peak (3–7 PM)": "every 32 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 20 min",
+    "Midday (9 AM–3 PM)": "every 42 min",
+    "PM peak (3–7 PM)": "every 17 min"
+   }
+  },
+  {
+   "route": "37",
+   "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Baker & Vermont St",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 45 min",
+      "PM peak (3–7 PM)": "every 18 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 30 min",
+    "Midday (9 AM–3 PM)": "every 42 min"
+   }
+  },
+  {
+   "route": "38",
+   "name": "38 — Wren Street - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Wren St",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "39",
+   "name": "39 — Forest Hills Station - Back Bay Station",
+   "destinations": [
+    {
+     "towards": "Back Bay",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 7 min",
+      "Midday (9 AM–3 PM)": "every 14 min",
+      "PM peak (3–7 PM)": "every 10 min",
+      "Evening (7–11 PM)": "every 14 min",
+      "Late (11 PM–2 AM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "40",
+   "name": "40 — Georgetowne - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Georgetowne",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 29 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 33 min",
+      "Evening (7–11 PM)": "every 58 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "42",
+   "name": "42 — Forest Hills Station - Nubian Station",
+   "destinations": [
+    {
+     "towards": "Nubian",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 19 min",
+      "Midday (9 AM–3 PM)": "every 23 min",
+      "PM peak (3–7 PM)": "every 25 min",
+      "Evening (7–11 PM)": "every 24 min",
+      "Late (11 PM–2 AM)": "every 35 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 18 min",
+    "Evening (7–11 PM)": "every 23 min"
+   }
+  },
+  {
+   "route": "50",
+   "name": "50 — Cleary Square - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Cleary Square",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 55 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "every 53 min"
+   }
+  },
+  {
+   "route": "51",
+   "name": "51 — Reservoir Station - Forest Hills Station",
+   "destinations": [
+    {
+     "towards": "Reservoir",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 57 min",
+      "PM peak (3–7 PM)": "every 33 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "CR-Franklin",
+   "name": "CR-Franklin — Franklin/Foxboro Line",
+   "destinations": [
+    {
+     "towards": "Forge Park/495",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "every 98 min",
+      "Evening (7–11 PM)": "3 trips from 7⁠–⁠8 PM and 9⁠–⁠10 PM"
+     }
+    },
+    {
+     "towards": "South Station",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "6 trips from 6⁠–⁠9 AM",
+      "Midday (9 AM–3 PM)": "7 trips from 9 AM⁠–⁠3 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "CR-Needham",
+   "name": "CR-Needham — Needham Line",
+   "destinations": [
+    {
+     "towards": "Needham Heights",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 62 min",
+      "Evening (7–11 PM)": "every 73 min"
+     }
+    },
+    {
+     "towards": "South Station",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Orange",
+   "name": "Orange Line",
+   "destinations": [
+    {
+     "towards": "Oak Grove",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 5 min",
+      "Midday (9 AM–3 PM)": "every 6 min",
+      "PM peak (3–7 PM)": "every 5 min",
+      "Evening (7–11 PM)": "every 5 min",
+      "Late (11 PM–2 AM)": "every 6 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&day=Weekday",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's published schedule data for this agency.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

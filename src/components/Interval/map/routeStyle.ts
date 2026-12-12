@@ -88,12 +88,6 @@ export const STOP_SERVING_ROUTE_WIDTH_PX = { 8: 2.0, 14: 3.0 } as const;
 /** The image export: route lines and the casing drawn under them, px. */
 export const EXPORT_ROUTE_WIDTH_PX = 6;
 export const EXPORT_CASING_WIDTH_PX = 10;
-/** The airport story's route lines and their casing. */
-export const AIRPORT_STORY_ROUTE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 8, 2.5, 11, 3, 14, 4] as const;
-export const AIRPORT_STORY_CASING_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 8, 4.5, 11, 5, 14, 6.5] as const;
-/** The frequent-service story: the network behind, and the highlighted lines, px. */
-export const STORY_NETWORK_WIDTH_PX = 1.1;
-export const STORY_HIGHLIGHT_WIDTH_PX = 2.1;
 
 /**
  * A focused route's width: the matched lines at the selected route's width, the rest at the faded width, as every

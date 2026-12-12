@@ -1,13 +1,10 @@
 /**
- * CIV-4897 (dev-only research data pages, for Ryan to pick from): the words of their tables, switchers and search boxes,
- * in one place (TEXT.md: no UI label typed into a component). Page text and intros stay in shared/researchStories.ts.
+ * CIV-4897: the research index's and data pages' shared words (TEXT.md: no UI label typed into a component). CIV-5082: each
+ * draft page's own words live with it in Atlas-Editorial (site/shared/pageCopy.ts), merged over these.
  */
-import { headwayOrBetter } from '../headwayText';
 import { searchPlaceholder } from './emptyStates';
 
 export const RESEARCH_PAGE_COPY = {
-  /** The /research index's dev-only list of every study. */
-  everyStudy: 'Every Study',
   agencySearch: searchPlaceholder('an agency'),
   columns: {
     agency: 'Agency',
@@ -18,31 +15,6 @@ export const RESEARCH_PAGE_COPY = {
     count: 'Count',
     routes: 'Routes',
   },
-  waitBands: {
-    day: 'Day',
-    timeOfDay: 'Time of day',
-    routeKm: 'Route-km',
-    frequent: `${headwayOrBetter(15).charAt(0).toUpperCase()}${headwayOrBetter(15).slice(1)}`,
-    countryFrequent: (country: string) => `${country}: ${headwayOrBetter(15)}`,
-  },
-  late: { rule: 'Its rule, in its words', tableTitle: 'Each Agency’s On-Time Rule', caption: 'Each agency’s on-time rule' },
-  frequentMeans: { word: 'Its word', howOften: 'How often', when: 'When', tableTitle: 'What Each Agency Calls Frequent', caption: 'What each agency calls frequent' },
-  fareBuys: {
-    fare: 'Adult single fare',
-    cap: 'Fare cap',
-    capStated: 'Yes',
-    surveyedOn: 'Surveyed on',
-    anyFrequent: `With any route ${headwayOrBetter(15)}`,
-    weekHours: 'Median hours a week served',
-    free: 'Free',
-  },
-  fareFree: {
-    fare: 'Fare',
-    service: 'Service',
-    shareFrequent: `Routes ${headwayOrBetter(15)}, midday`,
-    typicalWait: 'Typical midday wait',
-    surveyedOn: 'Fare surveyed on',
-    groupShare: `Average share of routes ${headwayOrBetter(15)}, midday`,
-    medianWait: 'Median midday wait',
-  },
+  /** CIV-5082: the dev server with no Atlas-Editorial checkout, so no draft cards or pages. */
+  draftsNotLoaded: 'Drafts not loaded: there is no Atlas-Editorial checkout on this Mac.',
 } as const;

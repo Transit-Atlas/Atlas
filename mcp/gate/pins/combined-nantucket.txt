@@ -1,0 +1,133 @@
+ok: true
+{
+ "agency": "The WAVE",
+ "from": [
+  "Francis Street/Union Street (Outbound)"
+ ],
+ "to": [
+  "Francis Street/Washington Street (Inbound)"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "routes": [
+  "Miacomet Loop",
+  "Mid Island Loop"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 7,
+    "departures": 5,
+    "every": "every 23 min"
+   },
+   "eachRoute": {
+    "Miacomet Loop": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 45 min"
+    },
+    "Mid Island Loop": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 20,
+    "departures": 16,
+    "every": "every 22 min"
+   },
+   "eachRoute": {
+    "Miacomet Loop": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 45 min"
+    },
+    "Mid Island Loop": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 13,
+    "departures": 11,
+    "every": "every 21 min"
+   },
+   "eachRoute": {
+    "Miacomet Loop": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 45 min"
+    },
+    "Mid Island Loop": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 9,
+    "departures": 7,
+    "every": "every 23 min"
+   },
+   "eachRoute": {
+    "Miacomet Loop": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 45 min"
+    },
+    "Mid Island Loop": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 7,
+   "sameMinute": 2,
+   "departuresCountedAsOne": 2,
+   "departures": 5
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "tripsListed": 20,
+   "sameMinute": 4,
+   "departuresCountedAsOne": 4,
+   "departures": 16
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "tripsListed": 13,
+   "sameMinute": 2,
+   "departuresCountedAsOne": 2,
+   "departures": 11
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "tripsListed": 9,
+   "sameMinute": 2,
+   "departuresCountedAsOne": 2,
+   "departures": 7
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

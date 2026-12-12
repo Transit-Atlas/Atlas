@@ -1,0 +1,30 @@
+ok: true
+{
+ "matches": 3,
+ "totals": {
+  "agencies": 41,
+  "routes": 1330,
+  "routeMeans": "A route is one that runs on a weekday, as the agency lists its routes on its page; a parent agency (such as MTA New York) is one agency and a route in two of its feeds counts once.",
+  "answeredHere": {
+   "agencies": 3,
+   "routes": 101
+  },
+  "notAnsweredHere": {
+   "agencies": 38,
+   "routes": 1229
+  },
+  "schedulesValidThrough": {
+   "earliest": "2026-12-26",
+   "latest": "2027-05-02"
+  },
+  "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
+ },
+ "agencies": [
+  "GO Transit | Ontario | 2027-01-01",
+  "Hamilton Street Railway | Ontario | 2026-12-26",
+  "Kingston Transit | Ontario | 2027-05-02"
+ ],
+ "columns": "name | region | schedule valid through",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers); [Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions); [Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

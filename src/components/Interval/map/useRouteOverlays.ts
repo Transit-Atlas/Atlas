@@ -5,10 +5,8 @@ import type { DayType } from '../../../../shared/dayTypes';
 import type { ColorVisionMode } from '../../../../shared/colors';
 import { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildSharedHoverSegments } from '../../../utils/sharedHoverSegments';
-import type { FrequentServiceFrequency, FrequentServiceWindow } from '../../../../shared/frequentService';
-import type { NightServiceFrequency } from '../../../../shared/nightService';
 import { useSectionColourFeatures } from './useSectionColours';
-import { useGeoJsonFeaturesSource, useOnDemandSources, useNightServiceLayer, useFrequentServiceLayer } from './useOverlaySources';
+import { type ServiceViewChoices, useGeoJsonFeaturesSource, useOnDemandSources, useNightServiceLayer, useFrequentServiceLayer } from './useOverlaySources';
 
 type Layers = Record<string, GeoJSON.FeatureCollection>;
 
@@ -24,7 +22,7 @@ export function useRouteOverlays(
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
     frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
     frequencySegmentOverlayRef,
-  }: {
+  }: ServiceViewChoices & {
     layers?: Layers;
     filteredLayers?: Layers;
     mapFilteredLayers?: Layers;
@@ -35,13 +33,6 @@ export function useRouteOverlays(
     showRouteLayers: boolean;
     selectedRoute: string | null;
     hoveredBranch: HoveredBranch | null;
-    nightServiceView: boolean;
-    nightServiceFrequency: NightServiceFrequency;
-    frequentServiceView: boolean;
-    frequentServiceDays: DayType[];
-    frequentServiceFrequency: FrequentServiceFrequency;
-    frequentServiceWindow: FrequentServiceWindow;
-    selectedModes: Set<number>;
     onDemandServiceAreaData: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
     onDemandStopData: GeoJSON.FeatureCollection<GeoJSON.Point>;
     selectedAgencySlug?: string | null;

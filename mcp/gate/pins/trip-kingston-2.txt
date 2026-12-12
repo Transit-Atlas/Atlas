@@ -1,0 +1,20 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "from": [
+  "Cataraqui Centre Transfer Point"
+ ],
+ "to": [
+  "Bus Terminal"
+ ],
+ "day": "Weekday",
+ "scheduleRead": null,
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "answer": "No scheduled trip goes from the first stop to the second without a transfer on these agencies. Atlas Studio counts direct trips only.",
+ "routes": [],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

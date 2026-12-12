@@ -1,3 +1,4 @@
+import { storedJson } from './storedJson.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
@@ -357,20 +358,21 @@ export async function processAgencyFeeds(
   const { stamped, skippedRoutes } = stampDirectionReadings(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   onProgress?.(`Direction readings stamped on ${stamped} feature(s)${skippedRoutes ? `; ${skippedRoutes} route(s) left to the card` : ''}`);
 
+  // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
-    corridorsGeojson: JSON.stringify({ type: 'FeatureCollection', features: corridorFeatures }),
-    stopsJson: JSON.stringify(stopsIndex),
-    tripsJson: JSON.stringify(tripsIndex),
-    stopsMetaJson: JSON.stringify(stopsMeta),
-    timetableJson: JSON.stringify(timetable),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
+    corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
+    stopsJson: storedJson(stopsIndex),
+    tripsJson: storedJson(tripsIndex),
+    stopsMetaJson: storedJson(stopsMeta),
+    timetableJson: storedJson(timetable),
     featureCount,
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,
-    sectionsJson: JSON.stringify(sections),
-    stopEdgesJson: JSON.stringify(stopEdges),
+    sectionsJson: storedJson(sections),
+    stopEdgesJson: storedJson(stopEdges),
     noTripPeriodsByRoute: Object.fromEntries(Object.entries(noTripPeriodsByRoute).filter(([routeId]) => !sharedRouteIds.has(routeId))),
   };
 }

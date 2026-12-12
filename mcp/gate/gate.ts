@@ -1,25 +1,25 @@
 /**
  * CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the MCP's fixed-answer deploy gate. No AI: every call in
  * calls.json runs against a frozen snapshot of open agencies' published files (data/), rebuilt into the MCP's split files
- * with this checkout's code, and its text must match its pin (pins.json) exactly. The data never moves between rolls, so
+ * with this checkout's code, and its text must match its pin (pins/<id>.txt) exactly. The data never moves between rolls, so
  * only a code change can change an answer; the daily deploy stops before the MCP deploys when one does.
  *
  *   npx tsx mcp/gate/gate.ts                 check every call against its pin (CI, the daily deploy)
- *   npx tsx mcp/gate/gate.ts --update        rewrite pins.json and pins-diff.md after a change meant to move answers
+ *   npx tsx mcp/gate/gate.ts --update        rewrite the pins (and tmp/mcp-gate/pins-diff.md) after a change meant to move answers
  *   npx tsx mcp/gate/gate.ts --roll live     take a new snapshot of snapshot.json's agencies from the live release, then --update
  *   add --only <id,id> to run a few calls
  *
- * Pins change only through --update or --roll; a commit that changes pins.json says why on an "MCP-pins:" line
- * (.githooks/commit-msg), and pins-diff.md shows the reviewer each changed answer.
+ * Pins change only through --update or --roll; a commit that changes a pin says why on an "MCP-pins:" line
+ * (.githooks/commit-msg), and the reviewer reads `git diff main -- mcp/gate/pins` (one file per answer, CIV-5200).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
-import { GATE_DATA_CAP_BYTES, gateDiff, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
+import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
 assertKnownFlags(flags, { '--update': 'flag', '--roll': 'value', '--only': 'value' });
@@ -36,7 +36,7 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) 
 const snapshotFile = join(GATE, 'snapshot.json');
 const snapshot = readJson<GateSnapshot>(snapshotFile);
 const calls = readJson<GateCall[]>(join(GATE, 'calls.json'));
-const pinsFile = join(GATE, 'pins.json');
+const pinsDir = join(GATE, PINS_DIR);
 // The Live tools never read recordings here: every Live answer is its "no recordings" note (manager, 2026-12-10).
 const LIVE_BASE = 'https://live.mcp-gate.invalid';
 
@@ -174,19 +174,27 @@ if (dupes.length) throw new Error(`Call ids must be unique: ${[...new Set(dupes)
 if (roll) await takeSnapshot(roll);
 const split = buildSplit();
 const got = await runCalls(split, roll != null);
-const before = existsSync(pinsFile) ? readJson<GatePin[]>(pinsFile) : [];
+const before = readPins(pinsDir);
 const diff = gateDiff(before, got, only ? new Set(only) : null);
 
 if (update) {
   const kept = only ? before.filter(p => !only.includes(p.id)) : [];
   const next = [...kept, ...got].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-  writeFileSync(pinsFile, `${JSON.stringify(next, null, 1)}\n`);
-  writeFileSync(join(GATE, 'pins-diff.md'), diff.markdown(snapshot.releaseId));
+  mkdirSync(pinsDir, { recursive: true });
+  const keep = new Set(next.map(p => p.id));
+  for (const id of pinIds(readdirSync(pinsDir))) if (!keep.has(id)) unlinkSync(join(pinsDir, `${id}.txt`));
+  for (const p of next) {
+    const file = join(pinsDir, `${p.id}.txt`);
+    const body = formatPin(p);
+    if (!existsSync(file) || readFileSync(file, 'utf8') !== body) writeFileSync(file, body);
+  }
+  mkdirSync(WORK, { recursive: true });
+  writeFileSync(join(WORK, 'pins-diff.md'), diff.markdown(snapshot.releaseId));
   const bytes = dataBytes();
-  console.log(`Pins: ${next.length} written, ${diff.changed.length} changed, ${diff.added.length} new, ${diff.removed.length} gone (pins-diff.md). Snapshot ${(bytes / 1e6).toFixed(2)} MB.`);
+  console.log(`Pins: ${next.length} written, ${diff.changed.length} changed, ${diff.added.length} new, ${diff.removed.length} gone (tmp/mcp-gate/pins-diff.md; git diff -- mcp/gate/pins). Snapshot ${(bytes / 1e6).toFixed(2)} MB.`);
   if (bytes > GATE_DATA_CAP_BYTES) { console.error(`The snapshot is over its ${GATE_DATA_CAP_BYTES / 1e6} MB cap: take agencies out of snapshot.json.`); process.exitCode = 1; }
 } else if (diff.changed.length || diff.added.length || (!only && diff.removed.length)) {
   console.error(diff.text());
-  console.error(`MCP gate: ${diff.changed.length} answers changed, ${diff.added.length} calls with no pin, ${only ? 0 : diff.removed.length} pins with no call (of ${got.length}). If the change is meant, run npm run mcp-gate:update and commit pins.json with an "MCP-pins:" line.`);
+  console.error(`MCP gate: ${diff.changed.length} answers changed, ${diff.added.length} calls with no pin, ${only ? 0 : diff.removed.length} pins with no call (of ${got.length}). If the change is meant, run npm run mcp-gate:update and commit mcp/gate/pins with an "MCP-pins:" line.`);
   process.exitCode = 1;
 } else console.log(`MCP gate: all ${got.length} answers match their pins (snapshot ${snapshot.releaseId}).`);

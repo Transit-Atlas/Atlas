@@ -1,0 +1,299 @@
+ok: true
+{
+ "matches": 15,
+ "totals": {
+  "agencies": 545,
+  "routes": 12151,
+  "byRegion": [
+   {
+    "name": "Alabama",
+    "agencies": 5,
+    "routes": 56
+   },
+   {
+    "name": "Alaska",
+    "agencies": 2,
+    "routes": 21
+   },
+   {
+    "name": "Arizona",
+    "agencies": 5,
+    "routes": 177
+   },
+   {
+    "name": "Arkansas",
+    "agencies": 3,
+    "routes": 36
+   },
+   {
+    "name": "California",
+    "agencies": 109,
+    "routes": 2064
+   },
+   {
+    "name": "Colorado",
+    "agencies": 25,
+    "routes": 327
+   },
+   {
+    "name": "Connecticut",
+    "agencies": 4,
+    "routes": 232
+   },
+   {
+    "name": "Delaware",
+    "agencies": 1,
+    "routes": 42
+   },
+   {
+    "name": "Florida",
+    "agencies": 27,
+    "routes": 626
+   },
+   {
+    "name": "Georgia",
+    "agencies": 10,
+    "routes": 203
+   },
+   {
+    "name": "Hawaii",
+    "agencies": 3,
+    "routes": 141
+   },
+   {
+    "name": "Idaho",
+    "agencies": 4,
+    "routes": 38
+   },
+   {
+    "name": "Illinois",
+    "agencies": 12,
+    "routes": 441
+   },
+   {
+    "name": "Indiana",
+    "agencies": 9,
+    "routes": 151
+   },
+   {
+    "name": "Iowa",
+    "agencies": 14,
+    "routes": 134
+   },
+   {
+    "name": "Kansas",
+    "agencies": 5,
+    "routes": 72
+   },
+   {
+    "name": "Kentucky",
+    "agencies": 4,
+    "routes": 70
+   },
+   {
+    "name": "Louisiana",
+    "agencies": 6,
+    "routes": 106
+   },
+   {
+    "name": "Maine",
+    "agencies": 2,
+    "routes": 26
+   },
+   {
+    "name": "Maryland",
+    "agencies": 7,
+    "routes": 221
+   },
+   {
+    "name": "Massachusetts",
+    "agencies": 15,
+    "routes": 456
+   },
+   {
+    "name": "Michigan",
+    "agencies": 14,
+    "routes": 269
+   },
+   {
+    "name": "Minnesota",
+    "agencies": 7,
+    "routes": 217
+   },
+   {
+    "name": "Mississippi",
+    "agencies": 3,
+    "routes": 28
+   },
+   {
+    "name": "Missouri",
+    "agencies": 5,
+    "routes": 112
+   },
+   {
+    "name": "Montana",
+    "agencies": 3,
+    "routes": 31
+   },
+   {
+    "name": "Nebraska",
+    "agencies": 2,
+    "routes": 44
+   },
+   {
+    "name": "Nevada",
+    "agencies": 4,
+    "routes": 68
+   },
+   {
+    "name": "New Hampshire",
+    "agencies": 3,
+    "routes": 39
+   },
+   {
+    "name": "New Jersey",
+    "agencies": 3,
+    "routes": 285
+   },
+   {
+    "name": "New Mexico",
+    "agencies": 6,
+    "routes": 56
+   },
+   {
+    "name": "New York",
+    "agencies": 24,
+    "routes": 999
+   },
+   {
+    "name": "North Carolina",
+    "agencies": 19,
+    "routes": 318
+   },
+   {
+    "name": "North Dakota",
+    "agencies": 3,
+    "routes": 35
+   },
+   {
+    "name": "Ohio",
+    "agencies": 14,
+    "routes": 299
+   },
+   {
+    "name": "Oklahoma",
+    "agencies": 3,
+    "routes": 68
+   },
+   {
+    "name": "Oregon",
+    "agencies": 18,
+    "routes": 248
+   },
+   {
+    "name": "Pennsylvania",
+    "agencies": 23,
+    "routes": 650
+   },
+   {
+    "name": "Rhode Island",
+    "agencies": 1,
+    "routes": 59
+   },
+   {
+    "name": "South Carolina",
+    "agencies": 7,
+    "routes": 154
+   },
+   {
+    "name": "South Dakota",
+    "agencies": 2,
+    "routes": 21
+   },
+   {
+    "name": "Tennessee",
+    "agencies": 8,
+    "routes": 127
+   },
+   {
+    "name": "Texas",
+    "agencies": 21,
+    "routes": 648
+   },
+   {
+    "name": "Utah",
+    "agencies": 4,
+    "routes": 125
+   },
+   {
+    "name": "Vermont",
+    "agencies": 3,
+    "routes": 62
+   },
+   {
+    "name": "Virginia",
+    "agencies": 24,
+    "routes": 483
+   },
+   {
+    "name": "Washington",
+    "agencies": 30,
+    "routes": 672
+   },
+   {
+    "name": "Washington DC",
+    "agencies": 1,
+    "routes": 132
+   },
+   {
+    "name": "West Virginia",
+    "agencies": 2,
+    "routes": 37
+   },
+   {
+    "name": "Wisconsin",
+    "agencies": 13,
+    "routes": 208
+   },
+   {
+    "name": "Wyoming",
+    "agencies": 3,
+    "routes": 17
+   }
+  ],
+  "routeMeans": "A route is one that runs on a weekday, as the agency lists its routes on its page; a parent agency (such as MTA New York) is one agency and a route in two of its feeds counts once.",
+  "answeredHere": {
+   "agencies": 15,
+   "routes": 309
+  },
+  "notAnsweredHere": {
+   "agencies": 530,
+   "routes": 11842
+  },
+  "schedulesValidThrough": {
+   "earliest": "2026-12-12",
+   "latest": "2099-12-31"
+  },
+  "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
+ },
+ "agencies": [
+  "Tompkins Consolidated Area Transit | New York | 2026-12-19",
+  "Massachusetts Bay Transportation Authority | Massachusetts | 2026-12-12",
+  "Emery Go-Round | California | 2027-11-27",
+  "Union City Transit | California | 2027-08-16",
+  "Petaluma Transit | California | 2099-12-31",
+  "Decatur Public Transit System | Illinois | 2026-12-31",
+  "RoadRUNNER Transit (Las Cruces) | New Mexico | 2027-12-31",
+  "CAMBUS (University of Iowa) | Iowa | 2027-03-01",
+  "Staten Island Ferry | New York | 2028-01-30",
+  "Breckenridge Free Ride | Colorado | 2027-04-04",
+  "Summit Stage | Colorado | 2027-04-17",
+  "Vail Transit | Colorado | 2027-04-18",
+  "Steamboat Springs Transit (SST) | Colorado | 2027-04-11",
+  "Nantucket Regional Transit Authority (The WAVE) | Massachusetts | 2027-03-01",
+  "Fresno County Rural Transit Agency (FCRTA) | California | 2026-12-31"
+ ],
+ "columns": "name | region | schedule valid through",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).; [Data provided by 511.org](https://511.org/); [This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

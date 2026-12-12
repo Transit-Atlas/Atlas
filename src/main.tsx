@@ -37,9 +37,6 @@ const AgencyPage = React.lazy(() => import('./pages/AgencyPage'));
 const LiveRoutePage = React.lazy(() => import('./apps/live/LiveRoutePage'));
 const LiveAgencyPage = React.lazy(() => import('./apps/live/LiveAgencyPage'));
 const ResearchPage = React.lazy(() => import('./apps/ResearchPage'));
-const FreeChildFaresPage = React.lazy(() => import('./apps/FreeChildFaresPage'));
-const FrequentServiceStoryPage = React.lazy(() => import('./apps/FrequentServiceStoryPage'));
-const FalloffStory = React.lazy(() => import('./apps/FalloffStory'));
 const AreaPage = React.lazy(() => import('./pages/AreaPage'));
 const RegionPage = React.lazy(() => import('./pages/RegionPage'));
 const AgenciesIndexPage = React.lazy(() => import('./pages/AgenciesIndexPage'));
@@ -85,7 +82,10 @@ function MapOrNotFound() {
   // Atlas Studio (CIV-1828) is a view of the map, as History is, and local only, so it has no page entry of its own.
   // Its own addresses (/studio, /studio/live/…, /studio/fleet/…, CIV-1924); any other /studio/… stays not-found.
   const studio = FEATURES.studio && parseStudioPath(pathname) != null;
-  return findSeoRoute(pathname) || studio
+  // CIV-5082: a map view drafted in Atlas-Editorial (Overnight, Bustang connections) has no page entry either; its address
+  // opens the map on the dev server when the checkout drew its panel.
+  const draftView = RESEARCH_DRAFTS.some(d => d.mapView && d.href === pathname.replace(/\/$/, ''));
+  return findSeoRoute(pathname) || studio || draftView
     // CIV-4933: on "/", the prerendered home text stays over the map until the map's first paint.
     ? <><HomeRemount>{goHome => <App onGoHome={goHome} />}</HomeRemount><HomeHold /></>
     : <NotFoundPage />;
@@ -132,7 +132,7 @@ ReactDOM.createRoot(rootElement).render(
             <>
               <Route path={DIAGNOSTICS_PERFORMANCE_PATH} element={<DiagnosticsPerformancePage />} />
               {/* CIV-1550: research stories still being built, for Ryan's review; the list is empty outside the dev server. */}
-              {RESEARCH_DRAFTS.map(({ href, Component }) => <Route key={href} path={href} element={<Component />} />)}
+              {RESEARCH_DRAFTS.map(({ href, Component }) => Component && <Route key={href} path={href} element={<Component />} />)}
             </>
           )}
           {/* Live report pages: on where FEATURES.liveReports is, which includes the dev server (docs/FEATURE_FLAGS.md). */}
@@ -186,9 +186,6 @@ ReactDOM.createRoot(rootElement).render(
           <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<AgencyPage />} />
           <Route path={`${OLD_AGENCY_PATH_PREFIX}:slug`} element={<OldAgencyPageRedirect />} />
           {FEATURES.researchApps && <Route path={FEATURE_ROUTES.research} element={<ResearchPage />} />}
-          {FEATURES.researchApps && <Route path={FEATURE_ROUTES.freeChildFares} element={<FreeChildFaresPage />} />}
-          {FEATURES.frequentService && <Route path={FEATURE_ROUTES.frequentService.story} element={<FrequentServiceStoryPage />} />}
-          {FEATURES.falloffStory && <Route path={FEATURE_ROUTES.falloffStory} element={<FalloffStory />} />}
           <Route path={`${AREA_PATH_PREFIX}:slug`} element={<AreaPage />} />
           <Route path={`${REGION_PATH_PREFIX}:slug`} element={<RegionPage />} />
           <Route path={AGENCY_INDEX_PATH} element={<AgenciesIndexPage />} />

@@ -1,0 +1,235 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "day": "Sunday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 132,
+ "routesRunningInPeriod": 126,
+ "meeting": [
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "mode": "Subway/Metro",
+   "shown": "every 7 min",
+   "waitMinutes": 7
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "mode": "Subway/Metro",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "1",
+   "name": "1 — Harvard Square - Nubian Station",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "C",
+   "name": "Green Line C",
+   "mode": "Light rail",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "D",
+   "name": "Green Line D",
+   "mode": "Light rail",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "SL5",
+   "name": "SL5 — Nubian Station - Temple Place",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "32",
+   "name": "32 — Wolcott Square - Forest Hills Station",
+   "mode": "Bus",
+   "shown": "every 11 min",
+   "waitMinutes": 11
+  },
+  {
+   "route": "B",
+   "name": "Green Line B",
+   "mode": "Light rail",
+   "shown": "every 11 min",
+   "waitMinutes": 11
+  },
+  {
+   "route": "E",
+   "name": "Green Line E",
+   "mode": "Light rail",
+   "shown": "every 11 min",
+   "waitMinutes": 11
+  },
+  {
+   "route": "SL1",
+   "name": "SL1 — Logan Airport Terminals - South Station",
+   "mode": "Bus",
+   "shown": "every 11 min",
+   "waitMinutes": 11
+  },
+  {
+   "route": "111",
+   "name": "111 — Woodlawn - Haymarket Station",
+   "mode": "Bus",
+   "shown": "every 12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "mode": "Subway/Metro",
+   "shown": "every 6–12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "15",
+   "name": "15 — Fields Corner Station - Ruggles Station",
+   "mode": "Bus",
+   "shown": "every 13 min",
+   "waitMinutes": 13
+  },
+  {
+   "route": "28",
+   "name": "28 — Mattapan Station - Ruggles Station",
+   "mode": "Bus",
+   "shown": "every 13 min",
+   "waitMinutes": 13
+  },
+  {
+   "route": "57",
+   "name": "57 — Watertown Yard - Kenmore Station",
+   "mode": "Bus",
+   "shown": "every 13 min",
+   "waitMinutes": 13
+  },
+  {
+   "route": "66",
+   "name": "66 — Harvard Square - Nubian Station",
+   "mode": "Bus",
+   "shown": "every 13 min",
+   "waitMinutes": 13
+  },
+  {
+   "route": "Mattapan Line",
+   "name": "Mattapan Line",
+   "mode": "Light rail",
+   "shown": "every 13 min",
+   "waitMinutes": 13
+  },
+  {
+   "route": "9",
+   "name": "9 — City Point - Copley Square",
+   "mode": "Bus",
+   "shown": "every 14 min",
+   "waitMinutes": 14
+  },
+  {
+   "route": "39",
+   "name": "39 — Forest Hills Station - Back Bay Station",
+   "mode": "Bus",
+   "shown": "every 14 min",
+   "waitMinutes": 14
+  },
+  {
+   "route": "SL3",
+   "name": "SL3 — Chelsea Station - South Station",
+   "mode": "Bus",
+   "shown": "every 14 min",
+   "waitMinutes": 14
+  },
+  {
+   "route": "22",
+   "name": "22 — Ashmont Station - Ruggles Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "23",
+   "name": "23 — Ashmont Station - Ruggles Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "31",
+   "name": "31 — Mattapan Station - Forest Hills Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "71",
+   "name": "71 — Watertown Square - Harvard Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "73",
+   "name": "73 — Waverley Square - Harvard Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "77",
+   "name": "77 — Arlington Heights - Harvard Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "104",
+   "name": "104 — Malden Center Station - Airport Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "109",
+   "name": "109 — Linden Square - Harvard Square",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "110",
+   "name": "110 — Wonderland Station - Wellington Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "116",
+   "name": "116 — Wonderland Station - Maverick Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "SL2",
+   "name": "SL2 — Design Center - South Station",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=15&p=midday&day=Sunday",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's published schedule data for this agency.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

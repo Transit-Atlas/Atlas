@@ -15,9 +15,6 @@
     -81.15
   ],
   "feedUrl": "https://metrolinx.tmix.se/gtfs/gtfs-timmins.zip",
-  "excludeTripHeadsigns": [
-    "Not in Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

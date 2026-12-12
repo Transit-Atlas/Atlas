@@ -17,10 +17,6 @@ const COMPONENTS = resolve(__dirname, '../../components');
 const BASELINE: Record<string, number> = {
   // A typeof check inside the back link, not text.
   'CardBack.tsx': 1,
-  // The frequent-service story's step text, kept with the story's map.
-  'FrequentServiceStoryMap.tsx': 8,
-  // The frequent-service story's montage caption (CIV-1169), story text like the map's steps.
-  'FrequentServiceMapPile.tsx': 1,
   // The About panel's one-line description.
   'InfoPanel.tsx': 1,
   // The report form's opening prompt.

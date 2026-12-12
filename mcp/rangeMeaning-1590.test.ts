@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { rangeWhereIn } from './atlasData/figures';
+import { readPins } from './gate/gateFiles';
 
 const dir = (direction: string | null, ...lines: Array<[string, string]>) => ({ direction, lines: lines.map(([label, value]) => ({ label, value })) });
 
@@ -34,6 +35,6 @@ describe('a range names where its figures come from (#1590, #1589)', () => {
   it('guard: no MCP answer calls a range\'s top "the quietest part" again (CIV-5058, #1590)', () => {
     const code = readFileSync(join(import.meta.dirname, 'atlasData/figures.ts'), 'utf8').split('\n').filter(l => !/^\s*(\*|\/\/|\/\*\*)/.test(l)).join('\n');
     expect(code).not.toMatch(/quietest/);
-    expect(readFileSync(join(import.meta.dirname, 'gate/pins.json'), 'utf8')).not.toMatch(/on the quietest part/);
+    expect(readPins().filter(p => /on the quietest part/.test(p.text)).map(p => p.id)).toEqual([]);
   });
 });

@@ -37,7 +37,8 @@ export function flaggedTripsWarning(runs: ReadonlyArray<{ flaggedLegs?: Readonly
 /** CIV-4988 (#1543): the trips leaving before the first period or after the last, as a note (MCP_ANSWER_NOTES.tripsOutsidePeriods). */
 export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { outsidePeriods: string } | Record<string, never> {
   const first = PERIOD_MINUTES[PERIOD_KEYS[0]].start, last = PERIOD_MINUTES[PERIOD_KEYS[PERIOD_KEYS.length - 1]].end;
-  const outside = runs.map(r => r.start).filter(m => m < first || m >= last).sort((x, y) => x - y);
+  // CIV-5197: on the period clock, so a start from 2 to 6 AM is Overnight's, as the stop figures count it, not outside.
+  const outside = runs.map(r => r.start).filter(m => trips.onPeriodClock(m) < first || trips.onPeriodClock(m) >= last).sort((x, y) => x - y);
   return outside.length ? { outsidePeriods: MCP_ANSWER_NOTES.tripsOutsidePeriods([...new Set(outside)].map(clockTime), clockTime(first), clockTime(last % MINUTES_PER_DAY)) } : {};
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});

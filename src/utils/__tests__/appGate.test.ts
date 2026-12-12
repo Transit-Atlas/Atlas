@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { COMPARE_PATH, compareStepForPathChange, isAppGated, isCompareGated, RETIRED_APP_PATHS } from '../../../shared/appGate';
 
-const allOn = { live: true, history: true, researchApps: true };
+const allOn = { live: true, history: true, researchApps: true, draftViews: new Set(['night', 'bustang'] as const) };
 
 describe('isAppGated', () => {
   it('still lets the frequency map through', () => {
@@ -14,6 +14,10 @@ describe('isAppGated', () => {
       expect(isAppGated(app, off)).toBe(true);
       expect(isAppGated(app, allOn)).toBe(false);
     }
+  });
+
+  it('sends Night and Bustang to the plain map when no Atlas-Editorial draft draws their panel (CIV-5082)', () => {
+    for (const app of ['night', 'bustang'] as const) expect(isAppGated(app, { ...allOn, draftViews: new Set() })).toBe(true);
   });
 });
 

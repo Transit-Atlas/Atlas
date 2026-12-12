@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "Tompkins Consolidated Area Transit",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for Tompkins Consolidated Area Transit.",
+ "scheduleValidThrough": "2026-12-19",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026."
+}

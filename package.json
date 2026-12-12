@@ -34,6 +34,7 @@
     "mcp-gate:update": "npx tsx mcp/gate/gate.ts --update",
     "mcp-gate:roll": "npx tsx mcp/gate/gate.ts --roll live",
     "check:duplicates": "node scripts/audit/check-duplicates.mjs",
+    "check:no-drafts": "node scripts/audit/check-no-drafts.mjs",
     "check:lint": "node scripts/audit/check-lint.mjs",
     "check:review-pages": "npx tsx scripts/audit/check-review-pages.ts",
     "check:line-counts": "node scripts/audit/check-line-counts.mjs",

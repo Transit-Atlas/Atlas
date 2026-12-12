@@ -1,0 +1,44 @@
+ok: true
+{
+ "agency": "Tompkins Consolidated Area Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 30,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 24,
+ "routesRunningInPeriod": 14,
+ "meeting": [
+  {
+   "route": "10",
+   "name": "10",
+   "mode": "Bus",
+   "shown": "every 12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "81",
+   "name": "81",
+   "mode": "Bus",
+   "shown": "every 12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "30",
+   "name": "30",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "82",
+   "name": "82",
+   "mode": "Bus",
+   "shown": "every 18 min",
+   "waitMinutes": 18
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=tcat&h=30&p=midday&day=Weekday",
+ "scheduleValidThrough": "2026-12-19",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}
