@@ -627,10 +627,7 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > septa-98: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
-  "borrowed": [
-    "septa-98 98 Weekday d1 "Norristown Transit Center" amPeak: every 30 from 1 own",
-    "septa-98 98 Weekday d1 "Norristown Transit Center" evening: every 70 from 1 own",
-  ],
+  "borrowed": [],
   "holes": [],
 }
 `;

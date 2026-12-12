@@ -86,6 +86,9 @@ function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: nu
  * weekend half-loop (322), and the route had no Weekday row. When the chosen shapes run no trip
  * at all on a day, that day's own pick is added; a day they serve at all changes nothing, so a
  * day's short turns and minority patterns stay out as before.
+ * #1607: unless they run under DAY_PICK_MIN_SHARE of that day's trips and the day's own pick makes up the rest
+ * (Ulster UPL-EB: Saturday's long trips share the weekday headsign, so the all-days pick ran 2 of the 8 weekday
+ * trips and the row lost its figure). That pick is the day's main service, so it is not listed in dayPickShapes.
  * The day's pick is added only when it carries DAY_PICK_MIN_SHARE of that day's trips, so it is
  * the day's whole service. A day split between patterns stays as before: Barrie 8A on Sundays
  * runs two hourly legs that meet at the downtown terminal, and the pick would keep one of them
@@ -126,8 +129,9 @@ function withEachDaysPattern(
   countsByDay: Iterable<Map<string, number>>,
   shapeLen: (sid: string) => number,
   stopsOfShape?: (sid: string) => readonly string[],
-): Set<string> {
+): { shapes: Set<string>; fillsEmptyDay: Set<string> } {
   let result = selected;
+  const fillsEmptyDay = new Set<string>();
   for (const counts of countsByDay) {
     let total = 0;
     let covered = 0;
@@ -135,7 +139,7 @@ function withEachDaysPattern(
       total += n;
       if (selected.has(sid)) covered += n;
     }
-    if (total === 0 || covered > 0) continue;
+    if (total === 0 || covered >= total * DAY_PICK_MIN_SHARE) continue;
     const dayPick = busAnalysisShapeIds([...counts].map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) })));
     let picked = 0;
     for (const [sid, n] of counts) if (dayPick.has(sid)) picked += n;
@@ -153,11 +157,19 @@ function withEachDaysPattern(
         }
       }
     }
-    if (picked < total * DAY_PICK_MIN_SHARE) continue;
+    // #1607: with the chosen shapes the day already runs, the day's pick must make up its whole service.
+    let kept = picked;
+    for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
+    if (kept < total * DAY_PICK_MIN_SHARE) continue;
     if (result === selected) result = new Set(selected);
-    for (const sid of dayPick) result.add(sid);
+    for (const sid of dayPick) {
+      // A pick for a day the chosen shapes don't run at all fills a missing direction (CIV-1720: phase 1 keeps it only
+      // where no other pattern makes a row). One for a day they run only in part (#1607) is that day's own main service.
+      if (covered === 0 && !selected.has(sid)) fillsEmptyDay.add(sid);
+      result.add(sid);
+    }
   }
-  return result;
+  return { shapes: result, fillsEmptyDay };
 }
 
 export function buildShapeSelectionContext(
@@ -316,7 +328,7 @@ export function buildShapeSelectionContext(
 
   const shapeFilterForPhase1 = new Map<string, Set<string>>();
   for (const [key, shapeIds] of routeDirToAnalysisShapes) {
-    shapeFilterForPhase1.set(key, withEachDaysPattern(shapeIds, shapeCountsByDay.get(key)?.values() ?? [], shapeLen, stopsOfShape));
+    shapeFilterForPhase1.set(key, withEachDaysPattern(shapeIds, shapeCountsByDay.get(key)?.values() ?? [], shapeLen, stopsOfShape).shapes);
   }
 
   const dayPickShapes = new Map<string, Set<string>>();
@@ -331,8 +343,8 @@ export function buildShapeSelectionContext(
       .map(dayType => headsignShapeCountsByDay.get(`${hKey}::${dayType}`))
       .filter((m): m is Map<string, number> => !!m);
     const withDays = withEachDaysPattern(analysisShapes, countsByDay, shapeLen, stopsOfShape);
-    shapeFilterForPhase1.set(hKey, withDays);
-    if (withDays !== analysisShapes) dayPickShapes.set(hKey, new Set([...withDays].filter(sid => !analysisShapes.has(sid))));
+    shapeFilterForPhase1.set(hKey, withDays.shapes);
+    if (withDays.fillsEmptyDay.size) dayPickShapes.set(hKey, withDays.fillsEmptyDay);
   }
 
   return {

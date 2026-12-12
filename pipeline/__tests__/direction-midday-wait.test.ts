@@ -24,16 +24,14 @@ describe('#899: the direction-level midday wait reads every trip at the directio
     expect(routePassesHeadwayFilter(route, 'all', 'Weekday', 30)).toBe(true);
   });
 
-  it('SEPTA 98 to Norristown runs all day although its drawn line is a 4-trip pattern', async () => {
-    // Real SEPTA feed: shape 315667 runs every ~30 from 06:41 to 21:00; the drawn line reads a
-    // 4-trip pattern with no midday values. The route is never failed outright, only held to its
-    // real 35-minute midday wait.
+  it('SEPTA 98 to Norristown runs all day and its row reads that all-day pattern', async () => {
+    // Real SEPTA feed: shape 315667 runs every ~30 from 06:41 to 21:00. Its row used to read a 4-trip pattern with no
+    // period values, held to the 35-minute midday wait (worstDirectionMiddayCap). Since #1607 the weekday's own main
+    // pattern is read, so the row has its every-30 midday and the cap isn't needed.
     const route = await weekdayRoute('septa-98', 'septa');
-    const norristown = route.find(p => p.directionId === 1)!;
+    const norristown = route.find(p => p.directionId === 1 && p.headsign === 'Norristown Transit Center')!;
     expect(norristown.directionMiddayWait).toBe(35);
-    // End to end: the route is capped at that wait (no midday headway on the drawn d1 line).
-    expect(route.every(p => p.worstDirectionMiddayCap === 35)).toBe(true);
-    expect(routePassesHeadwayFilter(route, 'all', 'Weekday', 30)).toBe(false);
-    expect(routePassesHeadwayFilter(route, 'all', 'Weekday', 60)).toBe(true);
+    expect(norristown.headwayByPeriod.midday).toBe(30);
+    expect(route.every(p => p.worstDirectionMiddayCap === undefined)).toBe(true);
   });
 });

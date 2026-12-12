@@ -98,6 +98,14 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
     expect(ctxOf(['leg-a', 'short']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
   });
 
+  it("adds a day's own main pattern when the all-days pick covers only a little of that day (#1607, Ulster UPL-EB)", () => {
+    // Saturday's long trips share the weekday headsign. The all-days pick (long and mid) runs 2 of the 8 weekday trips;
+    // the weekday's own pick is the 6 on 'short', which is that day's main service, not a missing direction's fill.
+    const ctx = build([...trips(5, 'sat', 'long'), ...trips(2, 'wd', 'mid'), ...trips(6, 'wd', 'short')], [line('long', 50), line('mid', 40), line('short', 22)]);
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long', 'mid', 'short']));
+    expect(ctx.dayPickShapes.has('r30::0::Loop')).toBe(false);
+  });
+
   it('still drops a short turn on a day the main shape serves', () => {
     const ctx = build([...trips(20, 'wd', 'main'), ...trips(5, 'wd', 'short'), ...trips(10, 'sat', 'main')], [line('main', 10), line('short', 5)]);
     expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
