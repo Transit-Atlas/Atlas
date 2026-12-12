@@ -370,7 +370,8 @@ export function leftOutByRule(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, e
 export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKey, every: number) {
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
   const running = figures.filter(hasPeriodWait);
-  const meeting = figures.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
+  // CIV-5196 (#1538): a route meeting the bar is one of the routes running (the share's base), so a share never passes 100%.
+  const meeting = running.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);

@@ -326,6 +326,14 @@
       "reason": "Live's service-delivered figure counts a trip as run only when its vehicle passed at least one timed stop: TTC trip numbers that only sent GPS reports were counted as run (504 read 100%).",
       "issue": "CIV-4235",
       "date": "2026-12-06"
+    },
+    "joinSplitTripRoutes": {
+      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there.",
+      "issue": "CIV-4682",
+      "date": "2026-12-09"
     }
-  }
+  },
+  "joinSplitTripRoutes": [
+    "63"
+  ]
 }

@@ -126,7 +126,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: TERMS_PATH,
     title: tabTitle(PAGE_NAMES.terms),
-    description: 'The terms for using Atlas, including what its scheduled-service data can and cannot be relied on for.',
+    description: 'The terms for using Atlas, including what its figures from published schedules can and cannot be relied on for.',
     indexable: true,
     prerender: true,
     includeInSitemap: true,
@@ -166,7 +166,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: RESEARCH_PATH,
     title: tabTitle(PAGE_NAMES.research),
-    description: 'Research tools that show the service patterns the everyday frequency map cannot show on its own.',
+    description: 'Research tools that show service patterns beyond the frequency map.',
     indexable: false,
     gate: 'researchApps',
     prerender: true,

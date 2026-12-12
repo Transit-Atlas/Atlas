@@ -13,6 +13,7 @@ import { headwayOrBetter } from './headwayText';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
 import { FALLOFF_STORY, FREE_CHILD_FARES_STORY, OVERNIGHT_STORY, AIRPORT_STORY_DRAFT, LATE_STORY_DRAFT, WAIT_BANDS_DRAFT, FREQUENT_MEANS_DRAFT, FARE_BUYS_DRAFT, FARE_FREE_DRAFT } from './researchStories';
 
+import { PRODUCT_NAMES } from './pageNames';
 export interface ResearchIndexEntry {
   title: string;
   /** One line on what it found or shows. */
@@ -36,7 +37,7 @@ export const RESEARCH_INDEX: readonly ResearchIndexEntry[] = [
   { title: FARE_BUYS_DRAFT.cardTitle, line: FARE_BUYS_DRAFT.cardBody, date: '2026-12-09', href: FARE_BUYS_DRAFT.path },
   { title: FARE_FREE_DRAFT.cardTitle, line: FARE_FREE_DRAFT.cardBody, date: '2026-12-09', href: FARE_FREE_DRAFT.path },
   { title: 'Who lives near frequent transit', line: `The share of people in Canada’s and the US’s metro areas within a 10 min walk of service ${headwayOrBetter(15)}.`, date: '2026-09-19' },
-  { title: 'Where routes fall behind', line: 'How TTC 504 and 511 ran against their schedules, from Atlas Live’s recordings.', date: '2026-10-14' },
+  { title: 'Where routes fall behind', line: `How TTC 504 and 511 ran against their schedules, from ${PRODUCT_NAMES.live}’s recordings.`, date: '2026-10-14' },
   { title: 'Transfer rules across agencies', line: 'How transfer rules compare across agencies.', date: '2026-10-01' },
   { title: 'On-demand service and GTFS-Flex', line: 'Which agencies publish their on-demand zones as data.', date: '2026-09-24' },
   { title: 'Does Atlas match the agency’s schedule?', line: '80 routes at 20 agencies checked against a fresh read of each schedule: all 80 matched.', date: '2026-09-26' },

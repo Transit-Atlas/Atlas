@@ -10,7 +10,7 @@
  */
 import { FEATURE_ROUTES } from './config';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
-import { SITE_NAME, tabTitle } from './pageNames';
+import { PRODUCT_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { titleCase } from './titleCase';
 import { countText, countWord, decimalText } from './numberText';
 import { headwayEvery, headwayEveryList, headwayOrBetter } from './headwayText';
@@ -187,7 +187,7 @@ const LATE_TITLE = 'What counts as late?';
 export const LATE_STORY_DRAFT: ResearchPageDraft = {
   path: researchPagePath('what-counts-as-late'),
   cardTitle: LATE_TITLE,
-  cardBody: 'How 80 agencies in Canada, the United States and France define a late bus, next to Atlas Live’s own cutoff.',
+  cardBody: `How 80 agencies in Canada, the United States and France define a late bus, next to ${PRODUCT_NAMES.live}’s own cutoff.`,
   heading: LATE_TITLE,
   intro: ({ agencies, numeric, gapTest }) => [
     `Every agency says its buses run on time, but each one decides what "on time" means. We read the published rules of ${countText(agencies)} agencies in Canada, the United States and France.`,

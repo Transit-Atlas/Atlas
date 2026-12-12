@@ -120,6 +120,6 @@ for await (const line of createInterface({ input: process.stdin })) {
     try { await useCurrentData(); outcome = await runTool(async a => withMapLinkTags(await handler(a), client), params?.arguments ?? {}); }
     catch (e) { outcome = await runTool(() => { throw e; }, {}); }
     reply(id, toolCallResult(outcome));
-    recordCall(callLog, { at: new Date().toISOString(), client: clientInfo.name, clientVersion: clientInfo.version, tool: params?.name ?? '', args, questionId: typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok: outcome.ok, error: outcome.ok ? null : cutError(outcome.text), ms: Date.now() - started, serverVersion: macVersion });
+    recordCall(callLog, { at: new Date().toISOString(), client: clientInfo.name, clientVersion: clientInfo.version, tool: params?.name ?? '', args, questionId: typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok: outcome.ok, ...(outcome.badInput ? { badInput: true } : {}), error: outcome.ok ? null : cutError(outcome.text), ms: Date.now() - started, serverVersion: macVersion });
   } else fail(id, -32601, `Method not found: ${method}`);
 }

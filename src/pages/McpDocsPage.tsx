@@ -522,11 +522,13 @@ export function Calls() {
     { key: 'calls', header: CL.calls, cell: t => countText(t.calls) },
     { key: 'errors', header: CL.errors, cell: t => countText(t.errors) },
     { key: 'rate', header: CL.errorRate, cell: rate },
+    { key: 'badInput', header: CL.badInput, cell: t => countText(t.badInput) },
   ];
   const toolColumns: DataTableColumn<McpCallTotal>[] = [
     { key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key },
     { key: 'calls', header: CL.calls, cell: t => countText(t.calls) },
     { key: 'rate', header: CL.errorRate, cell: rate },
+    { key: 'badInput', header: CL.badInput, cell: t => countText(t.badInput) },
     { key: 'average', header: CL.average, cell: t => CL.ms(t.averageMs) },
     { key: 'slowest', header: CL.slowest, cell: t => CL.ms(t.maxMs) },
   ];

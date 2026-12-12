@@ -18,6 +18,7 @@ import { stopGapKind, type GapKind } from './bunching.js';
 import { isLongGap, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_NOW_WINDOW_MIN, LIVE_PLACE_ON_STOP_LINE_MAX_M, LIVE_STALE_SEC } from './rules/live.js';
 import type { PeriodKey } from './rules/periods.js';
 import { directionBranchFallback } from './headsignDisplay.js';
+import { mostCommonPattern } from './mainStretch.js';
 import { roundTenth } from './liveFormat.js';
 
 /** How far back a "right now" answer looks for vehicles passing stops. */
@@ -122,6 +123,8 @@ export function gapKind(gapSec: number, scheduledGapMin: number | null, c: Cutof
 /** The rows a route file holds for one route on one day, as much as nowDirections reads of them. */
 export interface NowRouteRow {
   directionId: number | string; headsign?: string | null; stopOrder?: string[] | null; stopPeriodHeadways?: Record<string, Partial<Record<PeriodKey, number>>> | null;
+  /** The row's trips that day (CIV-5088: the row most trips run leads its direction). */
+  departuresInDay?: number | null;
   /** CIV-4659: the row's lone trips at stops off its own stop list (RouteProperties.stopLoneDepartures). */
   stopLoneDepartures?: Record<string, number[]> | null;
 }
@@ -151,23 +154,52 @@ export function nowDirections(
 ): NowDirection[] {
   const out: NowDirection[] = [];
   for (const d of [...new Set(rows.map(r => Number(r.directionId)))].sort((a, b) => a - b)) {
-    const mine = rows.filter(r => Number(r.directionId) === d && r.stopOrder && r.stopOrder.length >= 2).sort((a, b) => b.stopOrder!.length - a.stopOrder!.length);
-    if (!mine.length) continue;
+    const longestFirst = rows.filter(r => Number(r.directionId) === d && r.stopOrder && r.stopOrder.length >= 2).sort((a, b) => b.stopOrder!.length - a.stopOrder!.length);
+    if (!longestFirst.length) continue;
+    // CIV-5088 (#1562): the pattern most trips run leads, as on the Live page (the TTC 504's longest ran Queen St W while
+    // most cars ran King St W); the rest follow longest first. Rows with no trip count keep the longest first.
+    const main = mostCommonPattern(longestFirst.map(r => ({ r, stops: r.stopOrder!, trips: r.departuresInDay ?? 0 })))?.r;
+    const mine = main ? [main, ...longestFirst.filter(r => r !== main)] : longestFirst;
     const patterns = mine.map(r => r.stopOrder!.flatMap(id => {
       const s = stops.get(id);
       return s ? [{ stopId: id, name: s.name, lat: s.lat, lon: s.lon, scheduledGapMin: (period && r.stopPeriodHeadways?.[id]?.[period]) ?? null }] : [];
     })).filter(p => p.length >= 2);
-    if (patterns.length) out.push({ directionId: d, label: directionBranchFallback(d, names ? names.get(d) : mine[0].headsign ? towardHeadsignLabel(mine[0].headsign) : undefined), patterns });
+    if (patterns.length) out.push({ directionId: d, label: directionBranchFallback(d, names ? names.get(d) : longestFirst[0].headsign ? towardHeadsignLabel(longestFirst[0].headsign) : undefined), patterns });
   }
   return out;
 }
 
 /**
- * A direction's stops in order along its longest pattern, first to last, and how many other patterns (branches, short turns) it has.
+ * A direction's stops in order along its main pattern (the one most trips run; the longest without trip counts), first to last, and how many other patterns (branches, short turns) it has.
  * The one copy route_now (CIV-3234) and route_frequency's stops (CIV-4788) both read.
  */
 export function directionStopsInOrder(d: NowDirection): { stopsInOrder: string[]; otherPatterns?: number } {
   return { stopsInOrder: d.patterns[0].map(s => s.name), ...(d.patterns.length > 1 ? { otherPatterns: d.patterns.length - 1 } : {}) };
+}
+
+/**
+ * #1562: each other pattern's stops that stopsInOrder doesn't list, with the listed stop before them (`after`) and after
+ * them (`then`; null where the pattern ends off the list). The TTC 504's longest pattern ran Queen St W, so its cars on
+ * the King St W pattern were passing stops the answer's list never named. Patterns wholly on the list add nothing.
+ */
+export function directionOtherPatternStops(d: NowDirection): Array<{ after: string | null; stopNames: string[]; then: string | null }> {
+  const onMain = new Set(d.patterns[0].map(s => s.stopId));
+  const seen = new Set<string>();
+  const out: Array<{ after: string | null; stopNames: string[]; then: string | null }> = [];
+  for (const p of d.patterns.slice(1)) {
+    let run: NowStop[] = [];
+    let before: NowStop | null = null;
+    const flush = (next: NowStop | null) => {
+      const key = run.map(s => s.stopId).join('\u0000');
+      if (run.length && !seen.has(key)) { seen.add(key); out.push({ after: before?.name ?? null, stopNames: run.map(s => s.name), then: next?.name ?? null }); }
+      run = [];
+    };
+    for (const s of p) {
+      if (onMain.has(s.stopId)) { flush(s); before = s; } else run.push(s);
+    }
+    flush(null);
+  }
+  return out;
 }
 
 function patternOf(id: string, directionId: number, stops: NowStop[]): Pattern {

@@ -13,6 +13,7 @@ import { headwayOrBetter } from '../shared/headwayText';
 import * as data from './atlasData';
 import { needAgency, SOURCE, validThrough, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { inputError } from '../shared/mcpInputError';
 
 const LATE_PERIODS = ['late', 'overnight'] as const;
 
@@ -21,7 +22,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const a = await needAgency(args.agency);
     const day = data.parseDay(args.day);
     const every = (args.every != null ? Number(args.every) : OVERNIGHT_NIGHT_GRADE) as NightServiceFrequency;
-    if (!NIGHT_GRADES.includes(every)) throw new Error(`every takes ${NIGHT_GRADES.join(', ')}: the Night Service page's grades.`);
+    if (!NIGHT_GRADES.includes(every)) throw inputError(`every takes ${NIGHT_GRADES.join(', ')}: the Night Service page's grades.`);
     const list = await data.routeList(a, day);
     if (list.length && list.every(r => r.night === undefined)) {
       return { agency: a.name, day, routes: [], note: MCP_ANSWER_NOTES.noNightGrades, scheduleValidThrough: validThrough(a) };

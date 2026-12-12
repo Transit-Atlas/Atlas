@@ -318,7 +318,7 @@ export function withoutListedParents(order: readonly string[], parentOf: Readonl
 }
 
 /**
- * CIV-4788: each direction's stops in order, by name, from the schedule's own stop lists: its longest pattern (shared with
+ * CIV-4788: each direction's stops in order, by name, from the schedule's own stop lists: its main pattern, the one most trips run (shared with
  * route_now, directionStopsInOrder), then each other pattern that serves a different list (a branch, a short turn, a pattern
  * that skips stops) with its own stops. A stop counts once where its parent station is listed too, as branchesOf's count does.
  */

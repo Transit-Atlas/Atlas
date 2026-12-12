@@ -65,6 +65,8 @@ export const MAP_EXPORT_BLOCKED_MESSAGES = {
 } as const;
 
 // N61 export-not-ready
+/** N142 map-export-progress (CIV-4697, moved from MapExportDialog): the export buttons while they work. */
+export const MAP_EXPORT_PROGRESS = { waitingForMap: 'Map still loading…', download: 'Preparing download…', share: 'Preparing share…' } as const;
 export const MAP_EXPORT_NOT_READY = "The map wasn’t ready. Try again in a moment.";
 
 // N57 export-waiting

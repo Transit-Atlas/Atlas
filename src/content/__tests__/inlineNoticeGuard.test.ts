@@ -1,0 +1,85 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/*
+ * CIV-4697 (Ryan, on "Live isn't available here. These cities have it:": "This isnt the wording format we use in situations
+ * like this elsewhere"): a sentence typed straight into a component skips the patterns in docs/style/TEXT.md (Patterns) and
+ * the one copy source, shared/noticeCopy.ts. noticeTextGuard.test.ts catches the known notice components by name; this
+ * catches any sentence in src/components: JSX text, a placeholder, title, aria-label or alt, or a quoted string, that has
+ * at least three words and ends in . ? ! … or :.
+ *
+ * BASELINE holds the sentences still inline today, per file. It can only shrink: a new one fails, and a file that drops
+ * below its count fails too until the count here is lowered, so a moved sentence can't be quietly replaced.
+ */
+const COMPONENTS = resolve(__dirname, '../../components');
+
+const BASELINE: Record<string, number> = {
+  // A typeof check inside the back link, not text.
+  'CardBack.tsx': 1,
+  // The frequent-service story's step text, kept with the story's map.
+  'FrequentServiceStoryMap.tsx': 8,
+  // The frequent-service story's montage caption (CIV-1169), story text like the map's steps.
+  'FrequentServiceMapPile.tsx': 1,
+  // The About panel's one-line description.
+  'InfoPanel.tsx': 1,
+  // The report form's opening prompt.
+  'Interval/cardUi/reportButton.tsx': 1,
+  // The export dialog's description.
+  'MapExportDialog.tsx': 1,
+  // The footer's tagline.
+  'SiteFooter.tsx': 1,
+};
+
+const PATTERNS = [
+  />\s*((?:[A-Z{][^<>\n]*?)\b[a-z’]+ [a-z’]+\b[^<>\n]*?[.?!…:])\s*</g,
+  /(?:placeholder|title|aria-label|alt)="([A-Z][^"\n]*\s[^"\n]*\s[^"\n]*[.?!…])"/g,
+  /['`]([A-Z][a-z’']+(?: [^'`\n${}]+){2,}[.?!…])['`]/g,
+];
+
+const stripComments = (src: string) =>
+  src.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const inlineSentences = (src: string): string[] => {
+  const code = stripComments(src);
+  return PATTERNS.flatMap(p => [...code.matchAll(p)].map(m => m[1]));
+};
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap(name => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === '__tests__' ? [] : files(path);
+    return /\.tsx$/.test(name) && !/\.test\.tsx$/.test(name) ? [path] : [];
+  });
+}
+
+describe('no notice sentences typed into components (CIV-4697)', () => {
+  const found = Object.fromEntries(
+    files(COMPONENTS)
+      .map(f => [relative(COMPONENTS, f), inlineSentences(readFileSync(f, 'utf8'))] as const)
+      .filter(([, hits]) => hits.length > 0),
+  );
+
+  it('no file has more inline sentences than its baseline (move new ones to shared/noticeCopy)', () => {
+    const over = Object.entries(found)
+      .filter(([file, hits]) => hits.length > (BASELINE[file] ?? 0))
+      .map(([file, hits]) => `${file}: ${hits.join(' | ')}`);
+    expect(over).toEqual([]);
+  });
+
+  it('the baseline only shrinks (lower a count when a sentence moves out)', () => {
+    const under = Object.entries(BASELINE)
+      .filter(([file, count]) => (found[file]?.length ?? 0) < count)
+      .map(([file, count]) => `${file}: baseline ${count}, now ${found[file]?.length ?? 0}`);
+    expect(under).toEqual([]);
+  });
+
+  it('catches the kinds of text it is for', () => {
+    expect(inlineSentences('<p>{mode} isn’t available here. These cities have it:</p>')).toHaveLength(1);
+    expect(inlineSentences('<p className="x">Could not load agency data.</p>')).toHaveLength(1);
+    expect(inlineSentences('<textarea placeholder="Describe what you saw and what you expected." />')).toHaveLength(1);
+    expect(inlineSentences("{side === 'after' ? 'Bustang drops nobody off here this day.' : null}")).toHaveLength(1);
+    expect(inlineSentences('<p>{AGENCY_DATA_LOAD_FAILED}</p>')).toEqual([]);
+    expect(inlineSentences('<button>Retry</button>')).toEqual([]);
+  });
+});

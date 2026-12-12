@@ -15,7 +15,7 @@ import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 import { RECORDING_SLUGS, LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { bunchedText, cutoffsFrom, gappedText } from '../shared/liveCutoffs';
-import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, type NowRouteRow } from '../shared/liveNow';
+import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, type NowRouteRow } from '../shared/liveNow';
 import { isLiveEligibleSlug } from '../shared/livePollingConfig';
 import { readLiveStop, readLiveVehicles } from './liveStopData';
 import { vehicleCardName } from '../shared/vehicleCardModel';
@@ -40,7 +40,9 @@ import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount
 import { fleetNetworkText } from '../shared/studioWording';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
-const NOW_SOURCE = "Atlas Live's recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.";
+import { PRODUCT_NAMES } from '../shared/pageNames';
+import { inputError } from '../shared/mcpInputError';
+const NOW_SOURCE = `${PRODUCT_NAMES.live}'s recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.`;
 /** What each part of a route_now answer means. */
 const WENT_PAST_MEANING = "Stops a vehicle was seen before and after, but not passing, since the last vehicle seen there (#1573): it went another way (a diversion) or its readings there were lost. Atlas can't tell which; don't call these a gap or say no vehicle came. Each stretch lists its stops in stopNames. They are left out of gappedNow, noneSeen and longestWait.";
 const NOW_MEANING = {
@@ -49,7 +51,8 @@ const NOW_MEANING = {
   gappedNow: 'Stretches of stops where the time since the last vehicle seen there is longer than the gapped cut-off; minutes is the longest wait so far.',
   noneSeen: `Stops where the route is scheduled now but no vehicle was seen passing in the whole ${NOW_WINDOW_MIN} minutes: either none ran there, or vehicles ran another way (a diversion). Say both are possible; don't call it a gap.`,
   longestWait: 'The stop with the longest time since the last vehicle seen there.',
-  stopsInOrder: "Each direction's stops in order along its longest pattern, first to last: use it to say whether a stop is before or after a bunched or gapped stretch. otherPatterns counts its branches and short turns, which share most of these stops.",
+  stopsInOrder: "Each direction's stops in order along its main pattern (the one most trips run), first to last: use it to say whether a stop is before or after a bunched or gapped stretch. otherPatterns counts its branches and short turns, which share most of these stops.",
+  otherPatternStops: "The stops the direction's other patterns (branches, short turns, a different street) serve that stopsInOrder doesn't, in order: after is the stopsInOrder stop just before them, then the one just after (null where the pattern ends there). A vehicle or stretch at one of these stops is on that other pattern, not off the route.",
   stopNames: "Each bunchedNow, gappedNow and noneSeen stretch lists every stop in it, in order (stopNames): a stop is inside the stretch when it is in that list. A stretch on a branch or short turn can hold stops that stopsInOrder doesn't.",
   vehicles: `vehiclesNow counts the vehicles on this direction now, as the Live map's route card counts them; standingNow, of the vehicles seen on it, those that haven't moved in ${NOW_RECENT_MIN} minutes (at a terminal, held, out of service).`,
   vehiclesWhere: `Where each vehicle on this direction is now, front of the line first (by how close each is to the end of its own trip's line, so a branch or short turn that ends elsewhere mixes in by that measure): the last stop it was seen passing in the last ${NOW_WINDOW_MIN} minutes and how many minutes ago (passedMinAgo), and its number and stop as the Live map's vehicle card shows them (nextStop for the card's "${NEXT_STOP_LABEL}", atStop for "${AT_STOP_LABEL}"; left out when the feed gives none or the map doesn't show the vehicle now). stopsNotSeenPassed: how many of the line's stops lie between the last stop passed and that next stop, which Atlas didn't see it pass: say the next stop is that many stops on, never that it comes right after the last stop passed. standing: it hasn't moved in ${NOW_RECENT_MIN} minutes. Atlas gives a passing time only for that last stop: asked when a vehicle passed any other stop, say Atlas has no time for it rather than estimate one (#2217). Each vehicle is under the direction the Live map's card gives its trip, so a car that has just turned at a terminal is at the back of its new direction; the list can differ by one or two from vehiclesNow while cars turn.`,
@@ -149,7 +152,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const names = await data.routeIdNames(a);
     const list = await data.routeList(a, day);
     const wanted = route != null ? data.findRoute(list, String(route)) : null;
-    if (route != null && !wanted) throw new Error(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
+    if (route != null && !wanted) throw inputError(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
@@ -216,7 +219,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       sides: sidesOut,
       definitions: {
-        arrivals: "The agency's own live predictions for when each vehicle reaches this stop in the next hour, as Atlas Live's stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.",
+        arrivals: `The agency's own live predictions for when each vehicle reaches this stop in the next hour, as ${PRODUCT_NAMES.live}'s stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.`,
         gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: gappedText(cutoffs.gappedFactor),
@@ -224,7 +227,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
         ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cut-offs asked for; say so beside each figure.' } : {}),
       },
       note: MCP_ANSWER_NOTES.stopNowReading,
-      source: "The agency's live trip predictions, read by Atlas Live.",
+      source: `The agency's live trip predictions, read by ${PRODUCT_NAMES.live}.`,
     };
   },
   // CIV-3207: the agency's vehicles out right now across its whole network, Studio Fleet's "In service now" and "Not on a
@@ -277,7 +280,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
-    if (!s) throw new Error(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
+    if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
     const rows = (await data.routeWithRows(a, day, s)).rows;
     const stops = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
     // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
@@ -363,7 +366,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       ...base,
       asOf, dataAgeMin: Math.round((r.ageSec ?? 0) / 6) / 10, timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
-      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: `${gappedText(cutoffs.gappedFactor)} Each stop's scheduled gap is Atlas's own for this period (branches that share a stop count together).`,

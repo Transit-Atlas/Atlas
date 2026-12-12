@@ -12,6 +12,21 @@ export const SITE_NAME = 'Atlas';
  * names). CIV-4977 (Ryan, 2026-12-11, picked 1: "Atlas MCP", to match Atlas Live and Atlas Studio).
  */
 export const MCP_PRODUCT_NAME = 'Atlas MCP';
+/**
+ * The products' one name each (CIV-5147, Ryan, 2026-12-11: "1 then refactor the names maybe"): every shown string that
+ * names a product reads these, never a hand-typed copy (productNames.test.ts fails on one).
+ */
+export const PRODUCT_NAMES = {
+  live: 'Atlas Live',
+  studio: 'Atlas Studio',
+  mcp: MCP_PRODUCT_NAME,
+} as const;
+/**
+ * The hosted MCP server's own name, as the claude.ai connector shows it and as its tools, notes and limit messages call
+ * it (its serverInfo title). It is still "Atlas Studio", not the product page's MCP_PRODUCT_NAME: the rename waits on
+ * CIV-5125 (CIV-5147, manager 2026-12-12). Until then it reads the Studio product name; nothing here changes what shows.
+ */
+export const MCP_SERVER_TITLE: string = PRODUCT_NAMES.studio;
 /** CIV-4693: Atlas's X account, the share cards' twitter:site (index.html carries it; xHandle.test.ts checks they match). */
 export const X_HANDLE = '@transitatlasfyi';
 /** What Atlas is, in one clause; ATLAS_MAP_SUMMARY is the sentence (the About hero, the Researchers search description). */
@@ -57,9 +72,9 @@ export const PAGE_NAMES = {
   /** CIV-3254: the hosted MCP's product page. CIV-4543 (Editorial, on Ryan's "but ai sounds like we offer a ai assistant" and "Why not /products/mcp"): "Atlas Studio MCP". CIV-4977 (Ryan, 2026-12-10: "pls rename http://localhost:5182/products/mcp to just MCP"): "MCP"; then (2026-12-11, picked 1) "Atlas MCP", to match Atlas Live and Atlas Studio. */
   aiAssistant: MCP_PRODUCT_NAME,
   /** CIV-4301: Live's product page, named as Ryan's approved opening names it ("Atlas Live shows where vehicles are right now…"). */
-  liveProduct: 'Atlas Live',
+  liveProduct: PRODUCT_NAMES.live,
   /** CIV-4301: Studio's product page, named as its approved opening names it (CIV-4304, Editorial: "Atlas Studio is a set of tools…"). */
-  studioProduct: 'Atlas Studio',
+  studioProduct: PRODUCT_NAMES.studio,
   /** The internal MCP page (/internal/mcp): its title, and where its subpages' back entries return to (CIV-4925). */
   mcpDocs: 'MCP',
 } as const;

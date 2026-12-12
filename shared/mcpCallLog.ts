@@ -36,38 +36,39 @@ export function clientInfoOfSession(id: string | null): McpClientInfo {
 }
 
 /** One app and tool's calls, as the hosted server's GET /admin/calls answers and the local log is added up. */
-export interface McpCallGroup { client: string | null; tool: string; calls: number; errors: number; totalMs: number; maxMs: number }
+/** errors: failures only; badInput: answers to input the tool couldn't take (no such agency, route or stop), CIV-5198 (#1523). */
+export interface McpCallGroup { client: string | null; tool: string; calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }
 /** Where the page's call totals came from: hosted and local, each null when it couldn't be read. */
 export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null }
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
-export const CALL_GROUPS_SQL = 'SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(1 - ok) AS errors, SUM(ms) AS totalMs, MAX(ms) AS maxMs FROM calls GROUP BY client_name, tool';
+export const CALL_GROUPS_SQL = 'SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs FROM calls GROUP BY client_name, tool';
 
 /** A line of the local server's call log (_reports/mcp-calls/<YYYY-MM>.jsonl in the main checkout). */
-export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; error: string | null; ms: number; serverVersion: string }
+export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; /** CIV-5198: the error answered the input (absent on older lines). */ badInput?: boolean; error: string | null; ms: number; serverVersion: string }
 
-export function groupCalls(calls: Iterable<Pick<McpLocalCall, 'client' | 'tool' | 'ok' | 'ms'>>): McpCallGroup[] {
+export function groupCalls(calls: Iterable<Pick<McpLocalCall, 'client' | 'tool' | 'ok' | 'badInput' | 'ms'>>): McpCallGroup[] {
   const groups = new Map<string, McpCallGroup>();
   for (const c of calls) {
     const key = `${c.client ?? ''}\u001f${c.tool}`;
-    const g = groups.get(key) ?? { client: c.client, tool: c.tool, calls: 0, errors: 0, totalMs: 0, maxMs: 0 };
-    g.calls++; if (!c.ok) g.errors++; g.totalMs += c.ms; g.maxMs = Math.max(g.maxMs, c.ms);
+    const g = groups.get(key) ?? { client: c.client, tool: c.tool, calls: 0, errors: 0, badInput: 0, totalMs: 0, maxMs: 0 };
+    g.calls++; if (!c.ok) { if (c.badInput) g.badInput++; else g.errors++; } g.totalMs += c.ms; g.maxMs = Math.max(g.maxMs, c.ms);
     groups.set(key, g);
   }
   return [...groups.values()];
 }
 
-export interface McpCallTotal { key: string | null; calls: number; errors: number; averageMs: number; maxMs: number }
+export interface McpCallTotal { key: string | null; calls: number; errors: number; badInput: number; averageMs: number; maxMs: number }
 /** Totals by app (`client`) or by tool, busiest first; an app missing from the log is null. */
 export function callTotals(groups: readonly McpCallGroup[], by: 'client' | 'tool'): McpCallTotal[] {
-  const out = new Map<string | null, { calls: number; errors: number; totalMs: number; maxMs: number }>();
+  const out = new Map<string | null, { calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }>();
   for (const g of groups) {
     const k = by === 'client' ? g.client : g.tool;
-    const t = out.get(k) ?? { calls: 0, errors: 0, totalMs: 0, maxMs: 0 };
-    t.calls += Number(g.calls); t.errors += Number(g.errors); t.totalMs += Number(g.totalMs); t.maxMs = Math.max(t.maxMs, Number(g.maxMs));
+    const t = out.get(k) ?? { calls: 0, errors: 0, badInput: 0, totalMs: 0, maxMs: 0 };
+    t.calls += Number(g.calls); t.errors += Number(g.errors); t.badInput += Number(g.badInput ?? 0); t.totalMs += Number(g.totalMs); t.maxMs = Math.max(t.maxMs, Number(g.maxMs));
     out.set(k, t);
   }
-  return [...out].map(([key, t]) => ({ key, calls: t.calls, errors: t.errors, averageMs: t.calls ? t.totalMs / t.calls : 0, maxMs: t.maxMs }))
+  return [...out].map(([key, t]) => ({ key, calls: t.calls, errors: t.errors, badInput: t.badInput, averageMs: t.calls ? t.totalMs / t.calls : 0, maxMs: t.maxMs }))
     .sort((a, b) => b.calls - a.calls);
 }
 
@@ -85,6 +86,7 @@ export function withOtherApps(rows: readonly McpCallTotal[]): McpCallTotal[] {
     key: MCP_OTHER_APPS_KEY,
     calls,
     errors: few.reduce((n, r) => n + r.errors, 0),
+    badInput: few.reduce((n, r) => n + r.badInput, 0),
     averageMs: calls ? few.reduce((n, r) => n + r.averageMs * r.calls, 0) / calls : 0,
     maxMs: Math.max(...few.map(r => r.maxMs)),
   };

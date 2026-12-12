@@ -12,7 +12,7 @@ describe('first and last waits in route_standards (CIV-4813)', () => {
     const times = [...every(20, 360, 1320), 1327];
     const misses = standardEdgeMisses(times, ALL_DAY, 30, { start: 360, end: 1440 });
     expect(misses).toEqual([{ window: { start: 1140, end: 1440 }, side: 'close', wait: 113, trip: 1327 }]);
-    expect(MCP_ANSWER_NOTES.routeStandardsEdgeMiss(misses[0], 30, 'the span')).toBe("Last wait: 113 min from the last trip (10:07 PM) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule");
+    expect(MCP_ANSWER_NOTES.routeStandardsEdgeMiss(misses[0], 30, 'the span')).toBe("Last wait: 113 min from the last trip to start before 12 AM (10:07 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule");
   });
   it('passes a route that runs to the span\'s close, and reads no edge where the span cuts no period', () => {
     expect(standardEdgeMisses(every(20, 360, 1500), ALL_DAY, 30, { start: 360, end: 1440 })).toEqual([]);

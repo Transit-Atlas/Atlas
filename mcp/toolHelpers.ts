@@ -21,6 +21,7 @@ import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { stopNameNamesOther } from '../shared/stopNameText';
+import { inputError } from '../shared/mcpInputError';
 
 export type Args = Record<string, unknown>;
 
@@ -187,7 +188,7 @@ export async function needAgency(q: unknown, route?: unknown) {
   }
   if (!a) {
     const elsewhere = await data.agencyNotOnThisServer(String(q ?? ''));
-    if (elsewhere) throw new Error(await data.notOnThisServerNote([elsewhere.name]));
+    if (elsewhere) throw inputError(await data.notOnThisServerNote([elsewhere.name]));
     throw await data.noAgencyMatching(q);
   }
   return a;
@@ -202,10 +203,10 @@ export function needPeriod(p: unknown, nowToo = false) {
   if (k) return k;
   const choices = `${PERIODS.join(', ')}${nowToo ? ', or "now" for the agency\'s current part of the day' : ''}`;
   const typed = String(p ?? '').trim();
-  if (!typed || typed === 'undefined' || typed === 'null') throw new Error(`No period was given. Call again with period set to one of: ${choices}.`);
+  if (!typed || typed === 'undefined' || typed === 'null') throw inputError(`No period was given. Call again with period set to one of: ${choices}.`);
   const day = DAY_TYPES.find(d => d.toLowerCase() === typed.toLowerCase());
-  if (day) throw new Error(`"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${choices}.`);
-  throw new Error(`Unknown period "${typed}". Use one of: ${choices}.`);
+  if (day) throw inputError(`"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${choices}.`);
+  throw inputError(`Unknown period "${typed}". Use one of: ${choices}.`);
 }
 /** A time window from from_time/to_time, or null when neither is given. */
 export function window(args: Args): { start: number; end: number; label: string; periods: string[] } | null {
@@ -213,7 +214,7 @@ export function window(args: Args): { start: number; end: number; label: string;
   const start = data.parseClock(args.from_time ?? '0:00'), clockEnd = data.parseClock(args.to_time ?? '24:00');
   // A window that ends earlier on the clock runs past midnight (10 PM to 4 AM), read as the schedule writes it (to 28:00).
   const end = clockEnd != null && start != null && clockEnd <= start && clockEnd + MINUTES_PER_DAY - start <= MINUTES_PER_DAY ? clockEnd + MINUTES_PER_DAY : clockEnd;
-  if (start == null || end == null || end <= start) throw new Error('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
+  if (start == null || end == null || end <= start) throw inputError('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
   return { start, end, label: timeRange(start, end), periods: data.periodsIn(start, end) };
 }
 /** The asked agency plus any also_agencies, each once. */

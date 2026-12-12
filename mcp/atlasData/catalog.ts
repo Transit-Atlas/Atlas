@@ -7,6 +7,7 @@ import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
 import { mayRedistribute, redistributionExclusion } from '../../shared/rules/redistribution';
 import { agencyCredit } from '../../shared/agencyCredits';
 import { store } from './state';
+import { McpInputError, inputError } from '../../shared/mcpInputError';
 /** CIV-4328 (#2220): a decline the model passed on without the map pointer. Said as an instruction, in both declines. */
 export const MAP_STILL_SHOWS = 'The Atlas map still shows it: tell the person so and point them to the map.';
 
@@ -233,7 +234,7 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
  * CIV-4445: a name that answers to several agencies (a parent's feeds, an operator's agencies, a shared short name),
  * with them, so a tool given a route too can keep the one that runs it (needAgency).
  */
-export class AgencyChoiceError extends Error {
+export class AgencyChoiceError extends McpInputError {
   constructor(message: string, readonly candidates: CatalogAgency[]) { super(message); }
 }
 
@@ -275,7 +276,7 @@ function matchNamesOf(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.me
 /** CIV-4445: the one way every tool says a name matched no agency, with the closest few it may have meant. */
 export async function noAgencyMatching(query: unknown, list?: CatalogAgency[]): Promise<Error> {
   const near = await closestAgencies(String(query ?? ''), list);
-  return new Error(`No agency matching "${query}" has data here.${near.length ? ` Closest: ${near.map(x => x.name).join('; ')}.` : ''} Use find_route or list_agencies to search.`);
+  return inputError(`No agency matching "${query}" has data here.${near.length ? ` Closest: ${near.map(x => x.name).join('; ')}.` : ''} Use find_route or list_agencies to search.`);
 }
 
 /** The few agencies closest to a name that matched none, best first (CIV-4445): for "no agency matching" and find_route. */

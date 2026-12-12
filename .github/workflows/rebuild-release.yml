@@ -272,7 +272,11 @@ jobs:
 
       - name: Install tippecanoe
         # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
-        run: sudo apt-get update -qq && sudo apt-get install -y tippecanoe
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       # CIV-3952: a feed switch gets a real test. The archive holds the old URL's zips, so each agency whose feedUrl
       # differs from feed_base's (main by default; the tag pipeline passes the change's base) is downloaded from its
@@ -747,7 +751,11 @@ jobs:
 
       - name: Install tippecanoe
         # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
-        run: sudo apt-get update -qq && sudo apt-get install -y tippecanoe
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       # ---- Resume: bring back what the earlier run left on its own runner ----------------
 
@@ -874,6 +882,13 @@ jobs:
           # CIV-4355 (#2225): the stamps are still saved, and the run ends red (last step) instead of a warning on a green run.
           if ! npm run build:agency-data; then
             echo "::error::index/catalog rebuild failed; the stamp PR may fail check:agency-index"
+            echo "index_failed=true" >> "$GITHUB_OUTPUT"
+          fi
+          # The stamps can end a no-feed-end exception, so the committed exceptions list and its baseline are rebuilt too,
+          # or the stamp PR fails CI's exceptions check and sits blocked (#2353, 2026-12-11). Like the index above, a failure
+          # keeps the stamps and ends the run red at its last step (CIV-4355), never a warning on a green run.
+          if ! npm run build:agency-exceptions; then
+            echo "::error::agency exceptions rebuild failed; the stamp PR will fail check:agency-exceptions"
             echo "index_failed=true" >> "$GITHUB_OUTPUT"
           fi
           git add -A

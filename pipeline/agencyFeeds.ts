@@ -163,6 +163,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     headsignRenames: agency.headsignRenames,
     routeRenames: agency.routeRenames,
     tripSplits: agency.tripSplits,
+    joinSplitTripRoutes: agency.joinSplitTripRoutes,
     directionRoutePairs: agency.directionRoutePairs,
     bookingRequiredRoutes: agency.bookingRequiredRoutes,
     secondsRoutes: agency.secondsRoutes,

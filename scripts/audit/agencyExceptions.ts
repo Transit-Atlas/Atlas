@@ -23,6 +23,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   sameNameRoutes: 'Same-number routes told apart',
   routeSplits: 'Route split into lines',
   tripSplits: 'Trip split',
+  joinSplitTripRoutes: 'Split trips joined',
   excludeRouteShortNames: 'Routes left out',
   excludeTripHeadsigns: 'Trips left out by headsign',
   onDemandRoutes: 'Routes read as on-demand',

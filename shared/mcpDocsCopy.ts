@@ -1,7 +1,7 @@
 import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
-import { MCP_PRODUCT_NAME, PAGE_NAMES } from './pageNames';
+import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
@@ -158,7 +158,9 @@ export const MCP_DOCS = {
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
     otherApps: 'Other',
-    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate', average: 'Average time', slowest: 'Slowest',
+    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate',
+    // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
+    badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
@@ -235,9 +237,9 @@ export const MCP_SETUP = {
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
       who: 'Any Claude plan, Free included, on claude.ai.',
       steps: [
-        { text: 'Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as Atlas Studio and the sign-in method as No sign-in. Select Add. Your private link looks like this:', code: MCP_LINK },
-        { text: 'Let its tools run without asking each time: in Plugins, open Atlas Studio and its Permissions tab, then set the menu beside Read-only tools to Always allow.' },
-        { text: 'Check it’s on: the Atlas Studio page says Connected.' },
+        { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
+        { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
+        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected.` },
         { text: SETUP_TRY },
       ],
     },

@@ -22,6 +22,7 @@ import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
+import { inputError } from '../shared/mcpInputError';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -264,8 +265,8 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
   const toPts = loaded.flatMap(l => named(l.stops, toQuery));
   const names = agencies.map(a => a.label).join(', ');
-  if (!fromPts.length) throw new Error(`No stop matching "${fromQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
-  if (!toPts.length) throw new Error(`No stop matching "${toQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  if (!fromPts.length) throw inputError(`No stop matching "${fromQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
   const many = agencies.length > 1;
   const want = new Set(routes.map(r => r.trim().toLowerCase()));
   const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
@@ -290,7 +291,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const fromPlaces = new Set(f.map(placeOf)), toPlaces = new Set(t.map(placeOf));
     const shards = [...new Set([...fromPlaces, ...toPlaces].map(p => shardFor(index, p)))];
     budget.reads += shards.length;
-    if (budget.reads > MAX_SHARD_READS) throw new Error(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
+    if (budget.reads > MAX_SHARD_READS) throw inputError(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
     const loadedShards = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(a.slug, n)) ?? {}] as const)));
     const visitsAt = (p: string) => loadedShards.get(shardFor(index, p))?.[p];
     const routeIds = want.size ? routeIdsNamed(index.routes, longNames, want) : undefined;

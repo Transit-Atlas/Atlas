@@ -21,8 +21,8 @@ describe('MCP call log (CIV-4222)', () => {
       { client: null, tool: 'list_agencies', ok: true, ms: 50 },
     ]);
     expect(callTotals(groups, 'client')).toEqual([
-      { key: 'Claude Code', calls: 2, errors: 1, averageMs: 200, maxMs: 300 },
-      { key: null, calls: 1, errors: 0, averageMs: 50, maxMs: 50 },
+      { key: 'Claude Code', calls: 2, errors: 1, badInput: 0, averageMs: 200, maxMs: 300 },
+      { key: null, calls: 1, errors: 0, badInput: 0, averageMs: 50, maxMs: 50 },
     ]);
     expect(callTotals(groups, 'tool').map(t => t.key)).toEqual(['route_now', 'list_agencies']);
   });

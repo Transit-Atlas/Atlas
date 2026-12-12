@@ -10,7 +10,8 @@ import { figurePasses, leftOutByRule, meetingFromRoutes } from '../../mcp/atlasD
 function oldBlock(all: RouteSummary[], period: (typeof PERIOD_KEYS)[number], every: number) {
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
   const running = figures.filter(f => f.waitMinutes != null);
-  const meeting = figures.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
+  // CIV-5196 (#1538): the one intended change since: only a running route can meet the bar (no share over 100%).
+  const meeting = running.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   return { routesOnDay: all.length, routesRunningInPeriod: running.length, meeting, leftOut: figures.filter(f => leftOutByRule(f, every)) };
 }
 

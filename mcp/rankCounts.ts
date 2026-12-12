@@ -38,7 +38,7 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
   return Promise.all(pool.map(async (a): Promise<RankCount> => {
     if (a.members.length === 1) {
       const routes = waits[a.slug] ?? [];
-      const meeting = routes.map((w, i) => ({ slug: a.slug, i, w: w[at], wait: data.rankWaitValue(w[at]) })).filter(r => data.rankWaitPasses(r.w, minutes)).map(({ slug, i, wait }) => ({ slug, i, wait })).sort((x, y) => x.wait! - y.wait!);
+      const meeting = routes.map((w, i) => ({ slug: a.slug, i, w: w[at], wait: data.rankWaitValue(w[at]) })).filter(r => data.rankWaitRuns(r.w) && data.rankWaitPasses(r.w, minutes)).map(({ slug, i, wait }) => ({ slug, i, wait })).sort((x, y) => x.wait! - y.wait!);
       return { a, routesOnDay: routes.length, running: routes.filter(w => data.rankWaitRuns(w[at])).length, meeting };
     }
     const seen = new Set<string>();
@@ -52,7 +52,7 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
         seen.add(k);
         routesOnDay++;
         if (data.rankWaitRuns(w[at])) running++;
-        if (data.rankWaitPasses(w[at], minutes)) meeting.push({ slug: m.slug, i, wait: data.rankWaitValue(w[at]) });
+        if (data.rankWaitRuns(w[at]) && data.rankWaitPasses(w[at], minutes)) meeting.push({ slug: m.slug, i, wait: data.rankWaitValue(w[at]) });
       });
     }
     return { a, routesOnDay, running, meeting: meeting.sort((x, y) => x.wait! - y.wait!) };
@@ -60,4 +60,9 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
 }
 
 /** A share of the routes running in the part of the day, as a whole percent, or null when none run. */
-export const sharePercent = (n: number, base: number): number | null => (base > 0 ? Math.round((n / base) * 100) : null);
+/** CIV-5196 (#1538): n is counted among the base, so a share over 100% is a counting bug; it throws rather than print "101%". */
+export const sharePercent = (n: number, base: number): number | null => {
+  // Thrown, it is the tool's normal error (runTool: isError, logged in the hosted call log with ok 0), never a wrong figure.
+  if (n > base) throw new Error(`Atlas couldn't answer: its counts disagree (${n} routes meeting the bar but ${base} running), a bug Atlas logs and checks. Give no share or count from this call.`);
+  return base > 0 ? Math.round((n / base) * 100) : null;
+};

@@ -9,6 +9,7 @@ import ResearchMethod from '../components/research/ResearchMethod';
 import { UNDERLINED_LINK } from '../pages/pageStyles';
 import LATE_POLICIES from '../data/late-policies.json';
 
+import { PRODUCT_NAMES } from '../../shared/pageNames';
 /**
  * CIV-4897 page #3: how agencies define a late bus, in their own words, next to Atlas Live's own cutoff (LATE_DEFINITION,
  * shared/rules/live.ts). Dev server only (src/apps/researchDrafts.ts). From Atlas-Editorial research/agency-lateness-policy-study-2026-09,
@@ -35,7 +36,7 @@ export default function LatePolicyPage() {
       dateConducted: <>{longDate(DATA.firstChecked)}; checked again {longDate(DATA.checkedAt)}.</>,
       sample: <>{countText(DATA.agencies)} agencies: {DATA.byCountry.Canada} in Canada, {DATA.byCountry['United States']} in the United States and {DATA.byCountry.France} in France, drawn at random from the agencies Atlas covers. Scheduled bus and rail service only; on-demand and paratransit are left out.</>,
       sources: <>Only the agency’s own pages and documents: service standards, performance reports and board papers. Each row links to its source.</>,
-      whatCounted: <>A rule counts when it says, in minutes, how early or late a bus may be and still count as on time. Atlas Live’s own rule, for comparison: late {LATE_DEFINITION}</>,
+      whatCounted: <>A rule counts when it says, in minutes, how early or late a bus may be and still count as on time. {PRODUCT_NAMES.live}’s own rule, for comparison: late {LATE_DEFINITION}</>,
       notFound: <>{countText(DATA.agencies - DATA.checked)} agencies’ sources were gone or couldn’t be read again on {longDate(DATA.checkedAt)}; their rules are left out of the table, and the counts above count only what was found again.</>,
       limitations: <>These are the agencies’ own rules, not how their buses actually ran. Many rules sit in older documents that may since have been replaced.</>,
     }} />

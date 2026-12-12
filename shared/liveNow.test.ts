@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
+import { directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
 import { DEFAULT_CUTOFFS } from './liveCutoffs';
 import { towardHeadsignLabel } from './cleanHeadsign';
 import { directionBranchFallback } from './headsignDisplay';
@@ -200,5 +200,29 @@ describe('stops vehicles went past without being seen (#1573)', () => {
   });
   it('lists nothing when every vehicle was seen at every stop it went past', () => {
     expect(run([['A', NOW - 900, 'n']]).directions[0].wentPastNow).toEqual([]);
+  });
+});
+
+describe('the stop list follows the pattern most trips run, and names the other patterns\' own stops (#1562)', () => {
+  // The TTC 504: its longest pattern ran Queen St W (here the north branch, few trips) while most cars ran King St W (south).
+  const stops = new Map([...trunk, ...north, ...south].map(s => [s.stopId, s]));
+  const rows: NowRouteRow[] = [
+    { directionId: 0, headsign: 'Queen', stopOrder: [...trunk, ...north].map(s => s.stopId), departuresInDay: 20 },
+    { directionId: 0, headsign: 'King', stopOrder: [...trunk, ...south.slice(0, 2)].map(s => s.stopId), departuresInDay: 180 },
+  ];
+  it('leads with the busiest pattern, keeping the direction\'s name', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('South 2');
+    expect(d.label).toBe('To Queen');
+  });
+  it('lists where each other pattern leaves the list, its own stops, and where it rejoins', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionOtherPatternStops(d)).toEqual([{ after: 'Trunk 5', stopNames: ['North 1', 'North 2', 'North 3'], then: null }]);
+    const detour = { ...d, patterns: [d.patterns[0], [trunk[0], trunk[1], { ...north[0], stopId: 'q1', name: 'Queen 1' }, trunk[4], trunk[5]]] };
+    expect(directionOtherPatternStops(detour)).toEqual([{ after: 'Trunk 1', stopNames: ['Queen 1'], then: 'Trunk 4' }]);
+  });
+  it('keeps the longest first when the rows have no trip counts', () => {
+    const [d] = nowDirections(rows.map(({ departuresInDay: _n, ...r }) => r), stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('North 3');
   });
 });

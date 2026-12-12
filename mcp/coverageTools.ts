@@ -52,6 +52,6 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
     const shownCountries = new Set(hits.slice(0, 5).map(h => h.country));
     const comparison = coverageMetros.countries.filter(c => shownCountries.has(COUNTRY_LABEL[c.country])).map(countryRow);
-    return { city: q, metros: hits.slice(0, 5), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, source: SOURCE };
+    return { city: q, metros: hits.slice(0, 5), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, source: SOURCE };
   },
 };

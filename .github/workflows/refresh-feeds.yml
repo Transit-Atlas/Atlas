@@ -299,7 +299,11 @@ jobs:
       - name: Install tippecanoe
         if: env.MODE == 'write'
         # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
-        run: sudo apt-get update -qq && sudo apt-get install -y tippecanoe
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       - name: Rebuild PMTiles vector tiles
         if: env.MODE == 'write'

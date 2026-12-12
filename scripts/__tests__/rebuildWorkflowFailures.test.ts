@@ -22,6 +22,12 @@ describe('rebuild workflow failures end red (CIV-4355)', () => {
     const last = code.slice(code.lastIndexOf('\n      - name: '));
     expect(last).toMatch(/Fail when the index rebuild failed[\s\S]*steps\.stamps\.outputs\.index_failed == 'true'[\s\S]*exit 1/);
   });
+  // #2353, #2358: stamps that end a no-feed-end exception left AGENCY_EXCEPTIONS.md stale, so the stamp PR failed CI's check.
+  it('rebuilds the agency exceptions list with the stamps, before they are saved, and fails red if it cannot', () => {
+    const save = step('Save the stamped files');
+    expect(save).toMatch(/if ! npm run build:agency-exceptions; then[\s\S]*index_failed=true[\s\S]*fi/);
+    expect(save.indexOf('build:agency-exceptions')).toBeLessThan(save.indexOf('git diff --cached --binary'));
+  });
 });
 
 // CIV-4901 (run 48355393024): the base side's tippecanoe install failed on a stale package list, and the compare job then

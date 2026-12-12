@@ -82,7 +82,7 @@ export const serviceChangeP2 = (d: LiveDiversion, agencyName: string): string =>
 
 /** E12 paragraph 3's last two sentences, after X17. The first is Ryan's own words (2026-11-30), with what runs instead from the stored diversion. */
 export const serviceChangeP3After = (d: LiveDiversion): string =>
-  `Because the replacement ${d.replacement} are not included in the schedule, we are unable to match them to their scheduled departures. We’ll bring the comparison back when the change ends.`;
+  `Because the replacement ${d.replacement} aren’t included in the schedule, we’re unable to match them to their scheduled departures. We’ll bring the comparison back when the change ends.`;
 
 // ---- Explainer pieces (CIV-1061): every paragraph 2 and 3 sentence, written once ----
 /** Where a paragraph-3 piece's links go, in order. */

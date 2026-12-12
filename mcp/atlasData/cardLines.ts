@@ -9,7 +9,7 @@ import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { directionStretch } from '../../shared/measuringStop';
 import { PERIOD_KEYS } from '../../shared/config';
-import { serviceClock, serviceSpan, withTimetableFirst } from './figures';
+import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -116,6 +116,26 @@ export interface DirectionSpan {
  * names the direction (labelled, via the card's own model). A card period's "until 12:23 AM" is a departure at the stretch's reference
  * stop; the last trip leaves its first stop earlier, so lastAtLineStop gives that figure beside it. Empty for a one-direction route.
  */
+/**
+ * CIV-5174 (Atlas-Internal#1606): a direction's breaks read from its timetable starts, where its first or last came from them: its
+ * rows can't see those trips, so their breaks leave out the gaps around them (Kingston 2 "to Bus Terminal": trips at 4:42 AM,
+ * 7:30 PM, 10:57 PM and 11:54 PM; its row saw only two, so it named 7:42-10:57 PM and not 4:42 AM-7:30 PM). A break is a run of
+ * one or more clock hours with no start, from the start before it to the start after it, as the rows' breaks are drawn.
+ */
+export function startBreaks(starts: readonly number[]): string[] {
+  const t = [...starts].sort((a, b) => a - b);
+  return t.slice(1).flatMap((b, i) => (Math.floor(b / 60) - Math.floor(t[i] / 60) >= 2 ? [`${serviceClock(t[i])}–${serviceClock(b)}`] : []));
+}
+
+/**
+ * CIV-5164 (#1595): a direction the card gives no heading (Kingston 2: two null directions) is named by where its trips go, in the
+ * card's "to X" words, where all its rows go to one place; null otherwise.
+ */
+const towardsOf = (rows: ReadonlyArray<{ headsign?: string | null }>): string | null => {
+  const ends = [...new Set(rows.map(p => p.headsign?.trim()).filter((h): h is string => !!h))];
+  return ends.length === 1 ? `to ${ends[0]}` : null;
+};
+
 export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null): DirectionSpan[] {
   const feats = r.rows.filter(p => p && p.routeId != null && !p.isCorridor);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
@@ -125,7 +145,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
   // CIV-5103 (Atlas-Internal#1576): each direction's first from the timetable, as the whole line's service.first is (OC Transpo 7
   // weekday: service.first 4:30 AM beside both directions "during the 5 AM hour"). A timetable trip counts for the direction
   // whose rows carry its headsign; a headsign both directions carry is left out, so a direction never takes the other's trip.
-  const key = (h: string) => h.trim().toLowerCase();
+  // CIV-5164 (#1595): a timetable headsign with a short branch prefix (Kingston 2's "B - Bus Terminal") is its row's "Bus Terminal".
+  const key = (h: string) => h.trim().toLowerCase().replace(/^[a-z0-9]{1,3} - /, '');
   const headsignsOf = (d: number) => new Set(feats.filter(p => Number(p.directionId ?? 0) === d).flatMap(p => [p.headsign, ...((p as { headsigns?: string[] }).headsigns ?? [])]).filter((h): h is string => !!h).map(key));
   const dirHeadsigns = new Map(dirs.map(d => [d, headsignsOf(d)]));
   const startsOf = (d: number): number[] => {
@@ -138,13 +159,15 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const rows = feats.filter(p => Number(p.directionId ?? 0) === d);
     const starts = startsOf(d);
     const rowSpan = serviceSpan({ ...(r as RouteRows), rows });
-    const span = starts.length ? withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)) : rowSpan;
+    // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
+    const span = starts.length ? withTimetableLast(withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
     const origin = rows.map(p => p.stopOrder?.[0]).find((s): s is string => !!s);
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
     return {
-      direction: labels.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null, breaks: span?.breaks ?? [],
+      direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
+      breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };

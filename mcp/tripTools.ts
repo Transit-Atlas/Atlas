@@ -13,7 +13,8 @@ import { TRIP_TIME_ONE_WAY } from './tripTimeText';
 import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, validThrough, SOURCE, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
-const NO_DIRECT = 'No scheduled trip goes from the first stop to the second without a transfer on these agencies. Atlas Studio counts direct trips only.';
+import { MCP_SERVER_TITLE } from '../shared/pageNames';
+const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
   const list = await withAlso(await needAgency(args.agency), args);

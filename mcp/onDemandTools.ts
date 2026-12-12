@@ -16,6 +16,7 @@ import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
 import * as data from './atlasData';
 import type { Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { inputError } from '../shared/mcpInputError';
 
 // The beta bucket's release, beta-only services included and each answer marked as beta (manager, 2026-11-21, option 1:
 // the pilot is invite-only and no on-demand zone is public yet). Revisit when on-demand goes public (CIV-2078).
@@ -133,7 +134,7 @@ export function onDemandOnlyInPlace(services: readonly OnDemandIndexEntry[], que
     return [...cities, ...(typeof a?.displayArea === 'string' ? [a.displayArea] : [])];
   };
   const hits = services.filter(s => s.agency && places(s).some(p => data.hasWordsAt(p, query)));
-  if (hits.length > 1) throw new Error(`"${query}" has on-demand service from several agencies: ${hits.map(s => s.agency!.name).join('; ')}. Call again with one of them.`);
+  if (hits.length > 1) throw inputError(`"${query}" has on-demand service from several agencies: ${hits.map(s => s.agency!.name).join('; ')}. Call again with one of them.`);
   return hits[0];
 }
 

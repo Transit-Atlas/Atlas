@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { joinSplitTrips } from '../transforms/join-split-trips';
+import type { GtfsData } from '../../types/gtfs';
+
+// CIV-4682: TTC's feed cuts every 63 Ossington run at Ossington Station (northbound: King to Ossington Bay 2, then Bay 2 to
+// Cedarvale, same block, 2 minutes apart), so the 63's rows stopped at Ossington.
+type T = { id: string; route?: string; dir?: string; block?: string; stops: Array<[string, string, string?]>; shape?: string };
+const feed = (trips: T[]): GtfsData => ({
+  trips: trips.map(t => ({ trip_id: t.id, route_id: t.route ?? '63', service_id: 'wk', direction_id: t.dir ?? '1', block_id: t.block ?? 'b1', trip_headsign: 'North - 63A Ossington towards Cedarvale Station', ...(t.shape ? { shape_id: t.shape } : {}) })),
+  stopTimes: trips.flatMap(t => t.stops.map(([stop_id, arr, dep], i) => ({ trip_id: t.id, stop_id, stop_sequence: String(i + 1), arrival_time: arr, departure_time: dep ?? arr }))),
+  shapes: [{ id: 's1', points: [[43.64, -79.42], [43.66, -79.42]] }, { id: 's2', points: [[43.66, -79.42], [43.70, -79.43]] }],
+  frequencies: [],
+} as unknown as GtfsData);
+
+describe('split trips joined back into one run (CIV-4682)', () => {
+  it('joins the 63 halves at Ossington: one trip, one stop time there, both lines end to end', () => {
+    const r = joinSplitTrips(feed([
+      { id: 'n1', shape: 's1', stops: [['KING', '08:00:00'], ['DUNDAS', '08:05:00'], ['OSS_BAY2', '08:12:00']] },
+      { id: 'n2', shape: 's2', stops: [['OSS_BAY2', '08:14:00'], ['STCLAIR', '08:22:00'], ['CEDARVALE', '08:30:00']] },
+    ]), new Set(['63']));
+    expect(r.joined).toBe(1);
+    expect(r.byRoute).toEqual({ 63: 1 });
+    expect(r.gtfs.trips.map(t => t.trip_id)).toEqual(['n1']);
+    const rows = r.gtfs.stopTimes.filter(s => s.trip_id === 'n1').sort((a, b) => +a.stop_sequence - +b.stop_sequence);
+    expect(rows.map(s => s.stop_id)).toEqual(['KING', 'DUNDAS', 'OSS_BAY2', 'STCLAIR', 'CEDARVALE']);
+    expect([rows[2].arrival_time, rows[2].departure_time]).toEqual(['08:12:00', '08:14:00']);
+    expect(r.gtfs.trips[0].shape_id).toBe('s1+s2');
+    expect(r.gtfs.shapes.find(s => s.id === 's1+s2')!.points).toHaveLength(3);
+  });
+
+  it('leaves apart a turnaround, a wait over 5 minutes, another block, a loop lap and a route not listed', () => {
+    const half = (id: string, extra: Partial<T> = {}): T => ({ id, stops: [['A', '08:00:00'], ['B', '08:10:00']], ...extra });
+    const cases: T[][] = [
+      [half('a'), { id: 'c', dir: '0', stops: [['B', '08:12:00'], ['A', '08:20:00']] }],
+      [half('a'), { id: 'c', stops: [['B', '08:16:00'], ['C', '08:20:00']] }],
+      [half('a'), { id: 'c', block: 'b2', stops: [['B', '08:12:00'], ['C', '08:20:00']] }],
+      [{ id: 'a', stops: [['HUB', '08:00:00'], ['X', '08:10:00'], ['HUB', '08:20:00']] }, { id: 'c', stops: [['HUB', '08:21:00'], ['X', '08:30:00'], ['HUB', '08:40:00']] }],
+      [half('a', { route: '29' }), { id: 'c', route: '29', stops: [['B', '08:12:00'], ['C', '08:20:00']] }],
+    ];
+    for (const trips of cases) expect(joinSplitTrips(feed(trips), new Set(['63'])).joined).toBe(0);
+  });
+});
