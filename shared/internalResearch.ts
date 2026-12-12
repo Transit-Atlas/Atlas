@@ -1,9 +1,9 @@
 /**
  * CIV-5123 (Ryan picked a new Research page under /internal; "ideally minimal work to make them"): every study and dataset,
- * read from the two indexes that already list them, never a hand-typed copy, so a new study shows up once it is indexed:
- * - Atlas-Internal `studies/INDEX.md` (the test write-ups: pipeline studies, decision reads, MCP rounds);
- * - Atlas-Editorial `research/INDEX.md` (research studies and datasets, the fare databases included).
- * The dev server reads both checkouts (local-api/researchIndex.ts) and serves the rows at RESEARCH_INDEX_DEV_URL; the
+ * read from the index that already lists them, never a hand-typed copy, so a new study shows up once it is indexed:
+ * Atlas-Editorial `research/INDEX.md` (stories' research, studies and datasets, the fare databases included).
+ * CIV-5232 (Ryan: "i meant just editorial and like data research not internal"): Atlas-Internal's test write-ups (pipeline
+ * studies, decision reads, MCP rounds) are not listed. The dev server reads the checkout (local-api/researchIndex.ts) and serves the rows at RESEARCH_INDEX_DEV_URL; the
  * page is local only, like the rest of /internal. This file holds the parsing and the page's words.
  */
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
@@ -11,11 +11,10 @@ import { LOADING_LABEL } from './noticeCopy/emptyStates';
 /** The dev server's address for the rows (vite.config.ts; never served by a build). */
 export const RESEARCH_INDEX_DEV_URL = '/dev-research-index.json';
 
-/** Where each index's links open: the private repos on GitHub (Ryan is signed in; the checkouts are only on the Mac). */
-export const INTERNAL_STUDIES_BASE = 'https://github.com/Transit-Atlas/Atlas-Internal/blob/main/studies/';
+/** Where the index's links open: the private repo on GitHub (Ryan is signed in; the checkout is only on the Mac). */
 export const EDITORIAL_RESEARCH_BASE = 'https://github.com/Civic-Minds/Atlas-Editorial/blob/main/research/';
 
-export type ResearchSource = 'internal' | 'editorial';
+export type ResearchSource = 'editorial';
 
 export interface ResearchRow {
   source: ResearchSource;
@@ -26,17 +25,17 @@ export interface ResearchRow {
   href: string;
   /** Its index's own path for the write-up (relative to the index), so the dev server can read its Status line. */
   path: string;
-  /** The index's kind column (Internal), or the section it is listed under (Editorial). */
+  /** The section the index lists it under. */
   kind: string;
   /** The write-up's own Status line, when it has one (filled in by the dev server). */
   status: string | null;
-  /** What it found: the Outcome column (Internal) or the line after the link (Editorial). */
+  /** What it found: the line after the link. */
   summary: string;
 }
 
 export interface ResearchIndexResponse {
   rows: ResearchRow[];
-  /** Each index the dev server couldn't read (its checkout is missing), named by source. */
+  /** The index the dev server couldn't read (its checkout is missing), named by source. */
   missing: ResearchSource[];
 }
 
@@ -52,22 +51,6 @@ function githubHref(base: string, path: string): string {
 
 /** Strips markdown links and emphasis to plain text. */
 const plain = (md: string) => md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim();
-
-/** Atlas-Internal studies/INDEX.md: one table row per write-up (Date | Write-up | Kind | Question | Outcome | Linear). */
-export function parseInternalIndex(md: string): ResearchRow[] {
-  const rows: ResearchRow[] = [];
-  for (const line of md.split('\n')) {
-    const cells = line.split('|').slice(1, -1).map(c => c.trim());
-    if (cells.length < 5 || !/^\d{4}-\d{2}-\d{2}$/.test(cells[0])) continue;
-    const link = LINK.exec(cells[1]);
-    if (!link) continue;
-    rows.push({
-      source: 'internal', date: cells[0], title: link[1], href: githubHref(INTERNAL_STUDIES_BASE, link[2]), path: link[2],
-      kind: cells[2], status: null, summary: plain(cells[4]),
-    });
-  }
-  return rows;
-}
 
 /**
  * Atlas-Editorial research/INDEX.md: each top-level bullet under a `##` section. A `- [Title](path): line` bullet is one
@@ -124,10 +107,10 @@ export const newestFirst = (rows: readonly ResearchRow[]): ResearchRow[] =>
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
   card: 'Every study and dataset, with its status, date and write-up.',
-  lead: 'Every study and dataset, newest first, from the Atlas-Internal and Atlas-Editorial indexes.',
+  lead: 'Every story’s research, study and dataset, newest first, from the Atlas-Editorial index.',
   columns: { date: 'Date', title: 'Write-up', kind: 'Kind', status: 'Status', summary: 'What it found', source: 'Repo' },
-  sources: { internal: 'Atlas-Internal', editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
+  sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,
   loading: LOADING_LABEL,
-  unavailable: 'The dev server couldn’t read the indexes.',
+  unavailable: 'The dev server couldn’t read the index.',
 } as const;

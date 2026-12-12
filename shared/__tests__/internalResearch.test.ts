@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EDITORIAL_RESEARCH_BASE, INTERNAL_STUDIES_BASE, newestFirst, parseEditorialIndex, parseInternalIndex, statusLine } from '../internalResearch';
+import { EDITORIAL_RESEARCH_BASE, newestFirst, parseEditorialIndex, statusLine } from '../internalResearch';
 
-/** CIV-5123: the /internal Research page's rows come from the two indexes' own shapes, not a hand-typed list. */
-const INTERNAL = `# Atlas test write-ups
-
-| Date | Write-up | Kind | Question | Outcome | Linear |
-|---|---|---|---|---|---|
-| 2026-09-26 | [Route accuracy spot check](2026-09-26-route-accuracy-spot-check.md) | Decision read | Do they match? | 80 of 80 routes passed | — |
-| 2026-12-11 | [Model rounds](2026-12-11-civ-4963-model-rounds/README.md) | MCP round | Which model? | **Opus** 82% | CIV-4963 |
-`;
-
+/** CIV-5123: the /internal Research page's rows come from the Editorial index's own shape, not a hand-typed list (CIV-5232: Editorial only). */
 const EDITORIAL = `# Atlas research
 
 Intro with a [link](TEMPLATE.md).
@@ -28,15 +20,6 @@ Intro with a [link](TEMPLATE.md).
 `;
 
 describe('Research index rows (CIV-5123)', () => {
-  it('reads each Internal table row: date, write-up link, kind and outcome', () => {
-    const rows = parseInternalIndex(INTERNAL);
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toMatchObject({
-      date: '2026-12-11', title: 'Model rounds', kind: 'MCP round', summary: 'Opus 82%',
-      href: `${INTERNAL_STUDIES_BASE}2026-12-11-civ-4963-model-rounds/README.md`,
-    });
-  });
-
   it('reads each Editorial bullet under its section, with the date it closes with, else its path', () => {
     const rows = parseEditorialIndex(EDITORIAL);
     expect(rows.map(r => [r.title, r.kind, r.date])).toEqual([
@@ -61,7 +44,8 @@ describe('Research index rows (CIV-5123)', () => {
   });
 
   it('lists newest first, undated last', () => {
-    const rows = newestFirst([...parseInternalIndex(INTERNAL), { ...parseInternalIndex(INTERNAL)[0], date: null, title: 'x' }]);
+    const base = parseEditorialIndex(EDITORIAL)[0];
+    const rows = newestFirst([{ ...base, date: '2026-09-26' }, { ...base, date: null, title: 'x' }, { ...base, date: '2026-12-11' }]);
     expect(rows.map(r => r.date)).toEqual(['2026-12-11', '2026-09-26', null]);
   });
 });
