@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
 - **An agency's data credit reads as separate lines again**: the licence name no longer runs straight into the sentence the licence requires.
