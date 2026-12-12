@@ -664,7 +664,7 @@
     "shared/liveReliability.ts": 187,
     "shared/liveReportPaths.ts": 15,
     "shared/liveScheduledHeadway.ts": 199,
-    "shared/liveSegmentData.ts": 139,
+    "shared/liveSegmentData.ts": 122,
     "shared/liveSlots.ts": 34,
     "shared/liveSource.ts": 64,
     "shared/liveSpeed.ts": 187,

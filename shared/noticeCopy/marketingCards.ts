@@ -45,7 +45,10 @@ export const ABOUT_CLOSER_HEADING = 'Built for looking closer.';
 export const DATA_SOURCE_TITLE = 'Where the Data Comes From';
 
 export const dataSourceText = (agencies: string, countries: string) =>
-  `Atlas covers ${agencies} transit agencies in ${countries}. It reads each agency’s published schedule data and checks most agencies for updates every week, so a service change shows up soon after the agency publishes it. If an agency’s schedule has run out, Atlas says so on the map.`;
+  // CIV-5008 (reader panel, 2026-12-10: every page's readers doubted "checks most agencies ... soon after"): the feed
+  // check runs every Monday (refresh-feeds.yml) and covers 667 of the 670 public agencies (3 are updated by hand), so the
+  // line says when and how long. Settled by Editorial under CIV-4304 (CIV-4287: none of Ryan's words), 2026-12-12.
+  `Atlas covers ${agencies} transit agencies in ${countries}. Every Monday it checks almost every agency’s published schedule for a new one, so a service change usually shows on the map within a week of the agency publishing it. If an agency’s schedule has run out, Atlas says so on the map.`;
 
 /** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
 /** A time of day's clock hours from the map's own settings, e.g. "6–9 AM" (CIV-5017: never typed). */
