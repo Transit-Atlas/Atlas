@@ -12,7 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { MCP_APP_NAMING_BAR, type McpTestTally, type TallyApp, type TallyDay, type TallyRow } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyRow } from '../shared/mcpTestTally';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
@@ -33,6 +33,7 @@ const jsonLines = (p: string): Record<string, unknown>[] => readFileSync(p, 'utf
 /** The app a chat was asked in: the meta file's client, else the runner's own words in the file name, else its log format. */
 function appOf(name: string, meta: { client?: string } | null, lines: Record<string, unknown>[]): TallyApp | null {
   const client = meta?.client ?? '';
+  if (client === API_ROUND_CLIENT) return 'Claude API';
   // CIV-5106: a round asked in the Claude app (claude.ai on the web or desktop) counts as Claude, not Claude Code.
   if (client.startsWith('claude.ai')) return 'Claude';
   if (client.startsWith('claude-code')) return 'Claude Code';
@@ -184,7 +185,8 @@ export function barOf(m: Map<string, 'pass' | 'fail'> | undefined): Pick<TallyRo
  */
 export function roundOf(name: string): string {
   return name.replace(/\.jsonl$/, '').replace(/-run\d+$/, '').replace(/-M?\d+$/, '').replace(/-rerun$/, '')
-    .replace(/-(locked|normal|core|extra)$/, '').replace(/-(branch|hosted)-T\d+$/, '').replace(/-(claude|gemini|codex|agy)$/, '');
+    .replace(/-(locked|normal|core|extra)$/, '').replace(/-(branch|hosted)-T\d+$/, '').replace(/-(claude|gemini|codex|agy)$/, '')
+    .replace(/-(opus|sonnet|haiku)$/, ''); // CIV-5226: an API round's one file per model
 }
 
 export function buildTally(dir: string, log: string): McpTestTally {
@@ -224,7 +226,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
     rounds.set(app, new Set(chats.filter(c => c.app === app).map(c => c.round)).size + new Set(ungraded.filter(u => u.app === app).map(u => u.round)).size);
   }
   for (const d of dayList) {
-    const a = apps.get(d.app) ?? { app: d.app, rounds: rounds.get(d.app) ?? 0, questions: 0, scored: 0, passed: 0, failed: 0, lastRound: d.date, ...barOf(pairs.get(d.app)) };
+    const a = apps.get(d.app) ?? { app: d.app, rounds: rounds.get(d.app) ?? 0, questions: 0, scored: 0, passed: 0, failed: 0, lastRound: d.date, ...barOf(TALLY_HARNESS_APPS.includes(d.app) ? undefined : pairs.get(d.app)) };
     a.questions += d.questions; a.scored += d.scored; a.passed += d.passed; a.failed += d.failed;
     if (d.date > a.lastRound) a.lastRound = d.date;
     apps.set(d.app, a);
