@@ -6,7 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
-- **A route's weekday line reads its own weekday trips when weekend trips share its destination name**: Ulster's UPL to Poughkeepsie Train Station would have lost its every 120, and SEPTA 98 to Norristown showed no figures for parts of the day though it runs every 30, because longer weekend trips with the same name decided which weekday trips were read ([#1607](https://github.com/Transit-Atlas/Atlas-Internal/issues/1607))
+- **A route's weekday line reads its own weekday trips when weekend trips share its destination name**: Ulster's UPL to Poughkeepsie Train Station would have lost its every 120, because longer weekend trips with the same name decided which weekday trips were read ([#1607](https://github.com/Transit-Atlas/Atlas-Internal/issues/1607))
 - **Atlas Studio's AI tools give one frequency for a route at a stop, the stop card's**: West Coast Express at Waterfront read "every 35" on the card and "every 38" beside it; a card line's time ("from 4:19 PM") now names the stop it is read at ([#1558](https://github.com/Transit-Atlas/Atlas-Internal/issues/1558))
 - **Atlas Studio's AI tools say plainly when Atlas has no past schedules for an agency**: for agencies with neither History nor a schedule comparison, the schedule-changes answer said no comparison was built yet called one "the only past one" ([#1567](https://github.com/Transit-Atlas/Atlas-Internal/issues/1567))
 - **Atlas Studio's AI tools give a line-wide break only when every direction has it**: the West Coast Express read a break from 8:40 AM to 3:50 PM, though it runs west in the morning and east in the afternoon; each direction's own breaks are still given with its first and last trip

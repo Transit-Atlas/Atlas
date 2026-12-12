@@ -7,6 +7,7 @@ import type { GeoJsonFeature } from './geojson-types.js';
 import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
+import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -86,9 +87,11 @@ function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: nu
  * weekend half-loop (322), and the route had no Weekday row. When the chosen shapes run no trip
  * at all on a day, that day's own pick is added; a day they serve at all changes nothing, so a
  * day's short turns and minority patterns stay out as before.
- * #1607: unless they run under DAY_PICK_MIN_SHARE of that day's trips and the day's own pick makes up the rest
- * (Ulster UPL-EB: Saturday's long trips share the weekday headsign, so the all-days pick ran 2 of the 8 weekday
- * trips and the row lost its figure). That pick is the day's main service, so it is not listed in dayPickShapes.
+ * #1607: unless they run under DAY_PICK_MIN_SHARE of that day's trips, include a shape the day never runs (so other
+ * days set the pick), and the day's own pick, counting only patterns with MIN_SCHEDULE_DEPARTURES that day, makes up
+ * the rest (Ulster UPL-EB: Saturday's long trips share the weekday headsign, so the all-days pick ran 2 of the 8 weekday
+ * trips and the row lost its figure). That pick is the day's main service, so it is not listed in dayPickShapes. Dry run
+ * 48928040978 of a wider version split Beaver County 3's rows and lost Ontario Northland's coach line.
  * The day's pick is added only when it carries DAY_PICK_MIN_SHARE of that day's trips, so it is
  * the day's whole service. A day split between patterns stays as before: Barrie 8A on Sundays
  * runs two hourly legs that meet at the downtown terminal, and the pick would keep one of them
@@ -139,7 +142,10 @@ function withEachDaysPattern(
       total += n;
       if (selected.has(sid)) covered += n;
     }
-    if (total === 0 || covered >= total * DAY_PICK_MIN_SHARE) continue;
+    // #1607: a day the chosen shapes run in part gets its own pick only when they include a shape this day never runs, so
+    // other days' patterns set the pick (Ulster UPL-EB: Saturday's long shape cut the weekday's main one as a short turn).
+    const otherDaysShape = [...selected].some(sid => !counts.has(sid));
+    if (total === 0 || (covered > 0 && (!otherDaysShape || covered >= total * DAY_PICK_MIN_SHARE))) continue;
     const dayPick = busAnalysisShapeIds([...counts].map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) })));
     let picked = 0;
     for (const [sid, n] of counts) if (dayPick.has(sid)) picked += n;
@@ -157,7 +163,14 @@ function withEachDaysPattern(
         }
       }
     }
-    // #1607: with the chosen shapes the day already runs, the day's pick must make up its whole service.
+    // #1607: on a day the chosen shapes run in part, only a pattern with a schedule of its own that day is added (one-trip
+    // coach patterns, Ontario Northland, are not), and with the chosen shapes the day runs it must make up its service.
+    if (covered > 0) {
+      for (const sid of [...dayPick]) {
+        if ((counts.get(sid) ?? 0) < MIN_SCHEDULE_DEPARTURES) { dayPick.delete(sid); picked -= counts.get(sid) ?? 0; }
+      }
+      if (![...dayPick].some(sid => !selected.has(sid))) continue;
+    }
     let kept = picked;
     for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
     if (kept < total * DAY_PICK_MIN_SHARE) continue;

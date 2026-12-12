@@ -106,6 +106,22 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
     expect(ctx.dayPickShapes.has('r30::0::Loop')).toBe(false);
   });
 
+  it("leaves a day alone when every chosen shape runs that day (#1607, Beaver County 3)", () => {
+    // The chosen shape runs 3 of the weekday's 13 trips, but no other day's pattern chose it: the day keeps its pick.
+    const ctx = build([...trips(20, 'sat', 'long'), ...trips(3, 'wd', 'long'), ...trips(10, 'wd', 'part')], [line('long', 10), line('part', 6)]);
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long']));
+  });
+
+  it("adds no one-trip patterns of a day the chosen shapes run in part (#1607, Ontario Northland)", () => {
+    // Coach trips, each on its own shape: Saturday's long shape is chosen, the weekday runs one trip on it and one each on
+    // four shorter shapes. None of those has a schedule of its own, so none is added.
+    const ctx = build(
+      [...trips(5, 'sat', 'long'), ...trips(1, 'wd', 'long'), ...trips(1, 'wd', 'a'), ...trips(1, 'wd', 'b'), ...trips(1, 'wd', 'c'), ...trips(1, 'wd', 'd')],
+      [line('long', 50), line('a', 20), line('b', 21), line('c', 22), line('d', 23)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long']));
+  });
+
   it('still drops a short turn on a day the main shape serves', () => {
     const ctx = build([...trips(20, 'wd', 'main'), ...trips(5, 'wd', 'short'), ...trips(10, 'sat', 'main')], [line('main', 10), line('short', 5)]);
     expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
