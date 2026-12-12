@@ -106,9 +106,10 @@ export const newestFirst = (rows: readonly ResearchRow[]): ResearchRow[] =>
 
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
-  card: 'Every study and dataset, with its status, date and write-up.',
+  card: 'Every story’s research, study and dataset, with its write-up.',
   lead: 'Every story’s research, study and dataset, newest first, from the Atlas-Editorial index.',
-  columns: { date: 'Date', title: 'Write-up', kind: 'Kind', status: 'Status', summary: 'What it found', source: 'Repo' },
+  /** Each tile's link (CIV-5233). */
+  open: 'Read the write-up',
   sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,
   loading: LOADING_LABEL,

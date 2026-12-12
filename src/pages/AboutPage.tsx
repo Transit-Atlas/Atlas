@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Card, { CARD_TITLE } from '../components/ui/Card';
-import ResearchTile from '../components/ResearchTile';
+import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
 import { Clock, MapPin, Repeat } from 'lucide-react';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
 import PageShell from '../components/ui/PageShell';
@@ -88,7 +88,7 @@ export default function AboutPage() {
             role="region"
             aria-labelledby="research-heading"
             tabIndex={stories.overflows ? 0 : undefined}
-            className="-mx-6 mt-10 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto px-6 py-3 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-8 sm:overflow-visible sm:px-0 sm:py-0"
+            className={`-mx-6 mt-10 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto px-6 py-3 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:mx-0 sm:grid ${RESEARCH_ROW_COLUMNS} sm:overflow-visible sm:px-0 sm:py-0`}
           >
             {newestResearch(KEEP_LOOKING_COUNT).map((entry, i) => (
               <div key={entry.href} className="flex w-[80%] shrink-0 snap-start sm:w-auto">

@@ -13,17 +13,29 @@ import { HOVER_TRANSITION } from '../styles';
  * newest ones, each tilted a little (`tilt`, straightened on hover); the /research list shows every one straight
  * (CIV-1789, Ryan's pick: "the homepage card look").
  */
-export default function ResearchTile({ entry, tilt }: { entry: ResearchEntry; tilt?: number }) {
+/** About's research row on a computer: three across; the /internal Research list uses it too (CIV-5233). */
+export const RESEARCH_ROW_COLUMNS = 'sm:grid-cols-3 sm:gap-8';
+
+/**
+ * What a tile shows. CIV-5233 (Ryan: "should this be in the same card design as the research cards on the homepage"): the
+ * /internal Research list shows this tile too, for write-ups with no share picture yet; a link to another site (GitHub)
+ * opens in a new tab.
+ */
+export type ResearchTileEntry = Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText'> & { kind: string; picture?: string; pictureExt?: string };
+
+export default function ResearchTile({ entry, tilt }: { entry: ResearchTileEntry; tilt?: number }) {
+  const external = /^https?:/.test(entry.href);
   const tilted = tilt != null;
   return (
     <Card
       as={AppLink}
       tone="surface"
       to={entry.href}
+      {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
       className={`group flex w-full flex-col overflow-hidden${tilted ? ' transition-[rotate] [rotate:var(--tilt)] hover:rotate-0 focus-visible:rotate-0' : ` ${HOVER_TRANSITION} hover:border-[var(--accent-border)]`}`}
       style={tilted ? ({ '--tilt': `${tilt}deg` } as CSSProperties) : undefined}
     >
-      <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className="block aspect-[1200/630] w-full object-cover" />
+      {entry.picture && <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className="block aspect-[1200/630] w-full object-cover" />}
       <div className="flex flex-1 flex-col p-5">
         <Tag className="self-start">{entry.kind}</Tag>
         <SectionTitle level="item" className="mt-3">{entry.title}</SectionTitle>
