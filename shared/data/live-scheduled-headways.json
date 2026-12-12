@@ -12,6 +12,12 @@
     "burlington": {
       "1": 12,
       "10": 15
+    },
+    "yrt": {
+      "blue": 16,
+      "purple": 17,
+      "orange": 20,
+      "yellow": 15
     }
   }
 }

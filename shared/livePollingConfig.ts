@@ -8,7 +8,7 @@ import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
  * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
  * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
  */
-export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington'] as const;
+export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt'] as const;
 const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number =>
   (scheduledHeadways.headways as Record<string, Record<string, number>>)[slug]?.[route] ?? Number.NaN;
 /**
@@ -336,6 +336,51 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     scheduleOffsetMin: {
       '0': { '9769': 0, '9783': 30, '9809': 80 },
       '1': { '9809': 0, '9797': 20, '9782': 42, '9769': 63 },
+    },
+  },
+  // CIV-5308 (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved"): every Viva line, not only Blue. Route ids, target stops
+  // and their minutes from the trip's start read from YRT's GTFS (2026-12-15 weekday, each direction's longest pattern:
+  // first, middle and last stop) by scripts/live/live-route-setup.ts stops; headways from the schedule (HEADWAY_FROM_SCHEDULE).
+  {
+    slug: 'yrt',
+    displayRouteShortName: 'purple',
+    displayName: 'VIVA Purple',
+    routeIds: ['603', '60301'],
+    scheduledHeadwayMin: scheduled('yrt', 'purple'),
+    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9865': 'Highway 7 / Warden Av', '9866': 'Highway 7 / Warden Av', '9886': 'Cornell Bus Terminal Platform 8' },
+    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
+    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    scheduleOffsetMin: {
+      '0': { '9820': 0, '9865': 28, '9886': 56 },
+      '1': { '9886': 0, '9866': 24, '9820': 48 },
+    },
+  },
+  {
+    slug: 'yrt',
+    displayRouteShortName: 'orange',
+    displayName: 'VIVA Orange',
+    routeIds: ['605'],
+    scheduledHeadwayMin: scheduled('yrt', 'orange'),
+    targetStops: { '9700': 'Hwy 7 / Martin Grove', '9854': 'Highway 7 / Keele St', '9821': 'Richmond Hill Centre Platform 2', '9858': 'Highway 7 / Creditstone Rd', '3525': 'Martin Grove Rd / Highway 7' },
+    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
+    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    scheduleOffsetMin: {
+      '0': { '9700': 0, '9854': 22, '9821': 44 },
+      '1': { '9821': 0, '9858': 25, '3525': 44 },
+    },
+  },
+  {
+    slug: 'yrt',
+    displayRouteShortName: 'yellow',
+    displayName: 'VIVA Yellow',
+    routeIds: ['607'],
+    scheduledHeadwayMin: scheduled('yrt', 'yellow'),
+    targetStops: { '9887': 'Newmarket Terminal Platform 10', '9856': 'Davis Dr / Highway 404 Park & Ride', '9847': 'Southlake Regional Health Centre', '9846': 'Davis Dr / Main St' },
+    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
+    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    scheduleOffsetMin: {
+      '0': { '9887': 0, '9847': 9, '9856': 17 },
+      '1': { '9856': 0, '9846': 9, '9887': 16 },
     },
   },
   {
