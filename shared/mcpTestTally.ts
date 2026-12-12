@@ -6,7 +6,14 @@
 import tally from './data/mcp-test-tally.json';
 import { joinList } from './overflowText';
 
-export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex';
+export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Claude API';
+/**
+ * CIV-5226: rounds asked through the Claude API's MCP connector (mcp/run-api-round.ts), a test harness and not an app a
+ * person adds Atlas to. The connector drops the server instructions (#1584), so these never count toward naming an app.
+ */
+export const TALLY_HARNESS_APPS: readonly TallyApp[] = ['Claude API'];
+/** The client name an API round's meta file records. */
+export const API_ROUND_CLIENT = 'anthropic-api';
 /**
  * CIV-3199 (live-studio-mcp.md): an AI app is named on cards, pages and help only once it has this many different graded
  * bank questions with at least this share right. Each question counts once per Atlas Studio version (Ryan, 2026-12-06:

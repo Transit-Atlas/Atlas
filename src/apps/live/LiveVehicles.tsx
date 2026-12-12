@@ -9,6 +9,7 @@ import { FilterPanel } from '../../components/Interval/FilterPanel';
 import { useLiveFeedsDown, useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { LiveStatusPanel } from './components/LiveStatusPill';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
+import { agencyFrameBounds } from '../../hooks/useAgencyData';
 import { LIVE_AGENCY_BBOXES } from '../../../shared/livePollingConfig';
 import { useViewport } from '../../context/ViewportContext';
 import { ICON_BTN, TRANSITION_SLOW, PANEL_SIDEBAR, Z_HEADER, PANEL_TITLE, PANEL_SECTION_HEAD, SIDEBAR_PANEL_WIDTH } from '../../styles';
@@ -158,7 +159,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     active, routeRequest, visibleSlugs, pendingRouteRef,
     open: key => { setFocusedVehicle(null); setSelectedRoute(key); },
     flyTo: slug => {
-      const bbox = LIVE_AGENCY_BBOXES[slug];
+      const bbox = agencyFrameBounds(agencies, slug, LIVE_AGENCY_BBOXES[slug]);
       if (bbox) setFocusArea({ bounds: bbox, minZoom: MIN_LIVE_ZOOM + 0.2, ts: Date.now() });
     },
   });
@@ -216,12 +217,12 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { displayedRouteGroups, vehiclesInViewport, monitoredRoutes } = useLiveListModel(routeGroups, allVehicles, bounds, visibleSlugs, agencies);
 
   const handlePlaceClick = useCallback((slug: string) => {
-    const bounds = LIVE_AGENCY_BBOXES[slug];
+    const bounds = agencyFrameBounds(agencies, slug, LIVE_AGENCY_BBOXES[slug]);
     if (!bounds) return;
     // CIV-3049: picking a place only flies the map there; the list then shows every route with a vehicle on screen.
     // Land safely above the tracking threshold so vehicles appear right away
     setFocusArea({ bounds, minZoom: MIN_LIVE_ZOOM + 0.2, ts: Date.now() });
-  }, []);
+  }, [agencies]);
 
   const offScreenOnly = displayedRouteGroups.length === 0 && routeGroups.length > 0;
   const sidebarRouteGroups = offScreenOnly ? routeGroups : displayedRouteGroups;

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { barOf, buildTally, readLogTallies, readLogUngraded, roundOf } from './testTally';
-import { MCP_APP_NAMING_BAR, MCP_TEST_TALLY } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, MCP_TEST_TALLY, TALLY_HARNESS_APPS } from '../shared/mcpTestTally';
 
 const lines = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
 
@@ -121,6 +121,22 @@ describe('test rounds per AI app (CIV-4494)', () => {
     const apps = buildTally(dir, '').apps;
     expect(apps.find(a => a.app === 'Claude')).toMatchObject({ questions: 2 });
     expect(apps.find(a => a.app === 'Claude Code')?.questions ?? 0).toBe(0);
+  });
+
+  it('counts an API round as Claude API, one round across its model files, never toward the naming bar (CIV-5226)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-api-'));
+    const n = MCP_APP_NAMING_BAR.questions;
+    for (const model of ['opus', 'sonnet']) {
+      const prefix = join(dir, `2026-12-12-civ5226-api-stress1-${model}`);
+      writeFileSync(`${prefix}.jsonl`, lines(Array.from({ length: n }, (_, i) => ({ q: i + 1, id: `F${i + 1}`, question: 'q', answer: 'a' }))));
+      writeFileSync(`${prefix}.meta.json`, JSON.stringify({ client: API_ROUND_CLIENT, serverVersion: '0.33.8+eca491f', model: `claude-${model}-5-5` }));
+      writeFileSync(`${prefix}.ids.json`, JSON.stringify(Array.from({ length: n }, (_, i) => `F${i + 1}`)));
+      writeFileSync(`${prefix}.scores.json`, JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), 'pass']))));
+    }
+    const row = buildTally(dir, '').apps.find(a => a.app === 'Claude API');
+    expect(row).toMatchObject({ rounds: 1, questions: 2 * n, passed: 2 * n, meetsBar: false });
+    expect(roundOf('2026-12-12-civ5226-api-stress1-opus.jsonl')).toBe(roundOf('2026-12-12-civ5226-api-stress1-haiku.jsonl'));
+    expect(TALLY_HARNESS_APPS).toContain('Claude API');
   });
 });
 

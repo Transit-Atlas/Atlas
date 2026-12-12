@@ -25,7 +25,7 @@ interface Props {
   singleLine?: boolean;
   /** The value keeps to the right edge when the row wraps it onto a line of its own (Compare, CIV-844). */
   valueEnd?: boolean;
-  /** The label keeps its own one-line width (no 6rem floor), so a value fits beside a short label ("Left") before it wraps
+  /** The label keeps its own one-line width (no 6rem floor), so a value fits beside a short label ("Last stop passed") before it wraps
    *  (the Live vehicle card, CIV-2033). */
   labelFit?: boolean;
   /** A long value (words such as "every 60 min until 5:05 PM") goes on a line of its own at the right, under the

@@ -60,7 +60,11 @@ export interface RankAgency { slug: string; name: string; region: string | null;
 /** A route's name as ranking and search list it: [route, name]. */
 export type RouteLabel = [route: string, name: string | null];
 
-export interface McpHistoryRoute { routeShortName: string; routeName?: string; snapshots: Array<{ label: string; year: number } & Record<string, unknown>> }
+export interface McpHistoryRoute {
+  routeShortName: string; routeName?: string; snapshots: Array<{ label: string; year: number } & Record<string, unknown>>;
+  /** CIV-5110: extra readings at each schedule change (shared/historyScheduleChanges.ts); route_history lists them. */
+  scheduleChanges?: Array<{ label: string; year: number } & Record<string, unknown>>;
+}
 export interface McpHistoryAgency { slug: string; routes: McpHistoryRoute[]; /** The years History has a schedule for the agency, when published (routesForYear). */ coverageYears?: number[] }
 
 export interface AtlasStore {
