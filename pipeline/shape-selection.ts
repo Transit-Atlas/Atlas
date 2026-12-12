@@ -151,7 +151,9 @@ function withEachDaysPattern(
     for (const [sid, n] of counts) if (dayPick.has(sid)) picked += n;
     // CIV-1719: a pick that is one leg of a route run in legs takes the legs it joins, so the
     // day's whole route is read, not one leg of it.
-    if (picked < total * DAY_PICK_MIN_SHARE && stopsOfShape) {
+    // #1607: on a day the chosen shapes run in part, the day's own pick is its main pattern, never a leg it joins: TTC 52
+    // Sunday's 2-stop leg into Lawrence Station got its own row and took 36 of 99 trips (dry run 48987893773).
+    if (picked < total * DAY_PICK_MIN_SHARE && stopsOfShape && covered === 0) {
       for (let grew = true; grew;) {
         grew = false;
         for (const [sid, n] of counts) {
