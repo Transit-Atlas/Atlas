@@ -1,0 +1,90 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,stop_timezone,wheelchair_boarding
+674,674,EB Craig after Lamb,,36.240308,-115.079038,,,,,,0
+763,763,EB Desert Inn before Backstage,,36.129501,-115.087942,,,,,,0
+764,764,EB Desert Inn after Yuma,,36.129772,-115.122506,,,,,,0
+765,765,NB Lamb after Boulder,,36.130644,-115.083136,,,,,,0
+775,775,EB Desert Inn after Eastern,,36.12973,-115.117891,,,,,,0
+782,782,EB Desert Inn after Mojave,,36.129637,-115.104549,,,,,,0
+786,786,EB Desert Inn after Pawnee,,36.129789,-115.127338,,,,,,0
+788,788,EB Desert Inn after Pecos,,36.129601,-115.100498,,,,,,0
+791,791,EB Desrt Inn after Pecos McLeod Int,,36.129666,-115.109214,,,,,,0
+792,792,EB Desert Inn after Sandhill,,36.129497,-115.091344,,,,,,0
+795,795,EB Desert Inn before Seminole,,36.129724,-115.131822,,,,,,0
+799,799,EB Desert Inn after Topaz,,36.129694,-115.113586,,,,,,0
+802,802,EB Desert Inn after Wayne,,36.129549,-115.096203,,,,,,0
+827,827,SB Lamb after Eaker,,36.242625,-115.080113,,,,,,0
+1549,1549,NB Lamb before Copper Sage,,36.244806,-115.079823,,,,,,0
+1550,1550,NB Lamb after Alexander,,36.233372,-115.080018,,,,,,0
+1552,1552,NB Lamb after Alto,,36.210928,-115.08001,,,,,,0
+1557,1557,NB Lamb after Bonanza,,36.174045,-115.08031,,,,,,0
+1559,1559,NB Lamb after Boston,,36.148723,-115.082978,,,,,,0
+1560,1560,NB Lamb after Carey,,36.203949,-115.080002,,,,,,0
+1562,1562,NB Lamb after Karen,,36.141214,-115.082773,,,,,,0
+1563,1563,NB Lamb after Charleston,,36.160412,-115.080085,,,,,,0
+1565,1565,NB Lamb after Cheyenne,,36.218371,-115.079956,,,,,,0
+1567,1567,NB Lamb after Cincinnati,,36.145344,-115.08285,,,,,,0
+1568,1568,NB Lamb after Colton,,36.222056,-115.079973,,,,,,0
+1571,1571,NB Lamb after Craig,,36.241647,-115.079824,,,,,,0
+1572,1572,SB Lamb after Craig,,36.239798,-115.080152,,,,,,0
+1573,1573,NB Lamb before Diamond Head,,36.170194,-115.080328,,,,,,0
+1576,1576,NB Lamb after Faberge,,36.229844,-115.080018,,,,,,0
+1578,1578,NB Lamb before Judson,,36.198952,-115.080018,,,,,,0
+1581,1581,NB Lamb after Kell,,36.192416,-115.079881,,,,,,0
+1584,1584,NB Lamb after Las Vegas,,36.226378,-115.079998,,,,,,0
+1586,1586,NB Lamb after Lake Mead,,36.196202,-115.079992,,,,,,0
+1590,1590,NB Lamb after Owens,,36.188933,-115.079767,,,,,,0
+1592,1592,NB Lamb after Ridgedale,,36.134235,-115.082833,,,,,,0
+1595,1595,NB Lamb after Sherrill,,36.162366,-115.080221,,,,,,0
+1596,1596,NB Lamb after Stewart,,36.166712,-115.080365,,,,,,0
+1600,1600,NB Lamb after Vegas Valley,,36.137752,-115.082798,,,,,,0
+1602,1602,NB Lamb after Washington,,36.181424,-115.080217,,,,,,0
+1604,1604,NB Lamb after Wyoming,,36.152347,-115.08308,,,,,,0
+1614,1614,WB Lone Mountain before Lincoln,,36.247427,-115.082514,,,,,,0
+1768,1768,NB Maryland after Dumont,,36.125647,-115.137062,,,,,,0
+1776,1776,NB Maryland after Twain,,36.122648,-115.137218,,,,,,0
+2504,2504,EB Sands after Koval,,36.122201,-115.162924,,,,,,0
+2506,2506,EB Sands after Las Vegas,,36.125149,-115.168441,,,,,,0
+2554,2554,EB Spring Mountain after Arville,,36.12626,-115.19868,,,,,,0
+2558,2558,EB Spring Mountain after Decatur,,36.126198,-115.206621,,,,,,0
+2560,2560,EB Spring Mountain after Duneville,,36.125592,-115.220394,,,,,,0
+2561,2561,EB Spring Mountain before El Camino,,36.125455,-115.230235,,,,,,0
+2563,2563,EB Spring Mountain after Mel Torme,,36.125446,-115.172526,,,,,,0
+2565,2565,EB Spring Mountain before Decatur,,36.126059,-115.210865,,,,,,0
+2570,2570,EB Spring Mountain after Jones,,36.125423,-115.223876,,,,,,0
+2573,2573,EB Spring Mountain after Lindell,,36.125786,-115.21583,,,,,,0
+2576,2576,EB Spring Mountain before Stober,,36.126222,-115.203581,,,,,,0
+2577,2577,EB Spring Mtn after Polaris,,36.126244,-115.185134,,,,,,0
+2579,2579,EB Spring Mountain after Rainbow,,36.125631,-115.242227,,,,,,0
+2582,2582,EB Spring Mountain after Redwood,,36.125573,-115.238029,,,,,,0
+2586,2586,EB Spring Mtn after Torrey Pines,,36.125518,-115.233376,,,,,,0
+2588,2588,EB Spring Mtn after Valley View,,36.12639,-115.189569,,,,,,0
+2591,2591,EB Spring Mountain after Wynn,,36.126351,-115.194209,,,,,,0
+2876,2876,EB Twain after Cambridge,,36.122061,-115.140425,,,,,,0
+2881,2881,EB Twain after Palos Verdes,,36.121165,-115.150054,,,,,,0
+2882,2882,EB Twain after Paradise,,36.121177,-115.154554,,,,,,0
+2883,2883,EB Twain after University Ctr,,36.121861,-115.145277,,,,,,0
+3365,3365,EB Spring Mountain after Buffalo,,36.125443,-115.260052,,,,,,0
+3366,3366,EB Spring Mountain after Tenaya,,36.12558,-115.249994,,,,,,0
+3367,3367,EB Spring Mtn after Montessouri,,36.125611,-115.247055,,,,,,0
+3508,3508,WB Craig after Lamb,,36.240577,-115.08097,,,,,,0
+3658,3658,NB Lamb after Cecile,,36.214364,-115.08,,,,,,0
+3681,3681,EB Spring Mountain after Durango,,36.125773,-115.277972,,,,,,0
+3682,3682,EB Spring Mountain after Cimarron,,36.125618,-115.269155,,,,,,0
+3684,3684,EB Spring Mtn after Spring Shower,,36.125531,-115.264339,,,,,,0
+3920,3920,EB Spring Mountain before Kids Zone,,36.12568,-115.273552,,,,,,0
+4058,4058,EB Desert Inn after Fort Apache,,36.12971,-115.296409,,,,,,0
+4059,4059,EB Desert Inn after Erva,,36.129629,-115.291889,,,,,,0
+4060,4060,EB Desert Inn after El Capitan,,36.129553,-115.28732,,,,,,0
+4062,4062,EB Desert Inn after Riley,,36.129493,-115.282426,,,,,,0
+5718,5718,NB Lamb before Colorado,S LAMB BLVD & S PEARL ST,36.15526,-115.081692,,,,,,0
+5874,5874,EB Desert Inn after Park,Desert Inn Rd & Surfline Dr,36.129718,-115.301779,,,,,,0
+5875,5875,EB Desert Inn before Grand Canyon,Desert Inn Rd & Grand Canyon Dr,36.12971,-115.30682,,,,,,0
+5943,5943,NB Town Center before Twain,Town Center Dr & Twain Ave,36.123108,-115.325159,,,,,,0
+5944,5944,NB Town Center before Desert Inn,Town Center Dr & Desert Inn Rd,36.129099,-115.324339,,,,,,0
+5945,5945,EB Desert Inn after Hualapai,Desert Inn Rd & Hualapai Way,36.12971,-115.3146,,,,,,0
+5993,5993,NB Lamb before Gobi Sands,Lamb Blvd & 4210 Lamb Blvd,36.23654,-115.079947,,,,,,0
+6141,6141,NB Lamb after Harris,Lamb Blvd & Harris Ave,36.177843,-115.080273,,,,,,0
+6188,6188,SB Durango after Desert Inn,Durango Dr & Desert Inn Rd,36.128788,-115.279098,,,,,,0
+6497,6497,NB Lamb after Monroe,Lamb Blvd & Monroe Ave,36.185073,-115.079975,,,,,,0
+6677,6677,EB Desert Inn before Navajo Willow,Desert Inn Rd & Navajo Willow Ln,36.129701,-115.320676,,,,,,0
+7436,7436,EB Desert Inn after Maryland,,36.129644,-115.136152,,,,,,0

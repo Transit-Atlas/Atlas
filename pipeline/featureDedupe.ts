@@ -370,8 +370,8 @@ export interface FeatureDedupeContext {
  */
 /** CIV-3943: a row's absorbed patterns, each with the headsigns its slot took it under, and the drawn shape's headsigns. */
 /** `shortTurn` (CIV-4215): a short-turn shape the analysis left out; its trips give values only at stops no rated pattern serves. */
-/** CIV-4916: the stretch a full line shares with the short turn it was drawn over: the short turn's last stop, headline and tier. */
-export type HeadlineStretch = { end: string; headway: number | null; tier: string };
+/** CIV-4916: the stretch a full line shares with the short turn it was drawn over: the short turn's last stop, its stops, headline and tier. */
+export type HeadlineStretch = { end: string; stops: readonly string[]; headway: number | null; tier: string };
 export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[]; shortTurn?: true }[]; drawnHeadsigns: string[] };
 
 export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
@@ -557,8 +557,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       const [full, short] = explained.decision === 'keep' ? [incumbent!, candidate] : [candidate, incumbent!];
       const end = short.stops!.at(-1)!;
       const stretch: HeadlineStretch = explained.decision === 'keep'
-        ? { end, headway: newHeadway, tier: result.tier }
-        : { end, headway: existing!.properties.headway as number | null, tier: existing!.properties.tier as string };
+        ? { end, stops: short.stops!, headway: newHeadway, tier: result.tier }
+        : { end, stops: short.stops!, headway: existing!.properties.headway as number | null, tier: existing!.properties.tier as string };
       const held = explained.decision === 'keep' ? slotStretchEnd.get(dedupeKey) : undefined;
       slotStretchEnd.set(dedupeKey, held != null && full.stops!.indexOf(held.end) > full.stops!.indexOf(end) ? held : stretch);
     } else if (explained?.decision !== 'keep') {

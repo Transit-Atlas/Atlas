@@ -26,4 +26,16 @@ describe('a full line drawn over its short turn reads its headline on the stretc
     expect(row.tier).toBe('60');
     expect(row.headwayByPeriod).toMatchObject({ amPeak: 30, midday: 30, pmPeak: 29, evening: 30 });
   }, 20_000);
+
+  // Real RTC Southern Nevada feed (Saturday service 3402, cut to route 203 toward Lamb & Craig). The short turn ends at stop
+  // 1571; the full line also stops at 1572 just before it, a stop the short turn never serves, so it has no stop grade.
+  it('rtcsnv 203 Saturday: tier 30, not refused by 1572, a stop only the full line makes before the short turn\'s end', async () => {
+    const result = await processGtfsBuffer(await fixtureZip('rtcsnv-203-saturday'), undefined, { slug: 'rtcsnv' });
+    const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Saturday' && p.directionId === 0);
+    expect(row.stopOrder).toEqual(expect.arrayContaining(['1572', '1571', '1614']));
+    expect(row.headway).toBe(20);
+    expect(row.tier).toBe('30');
+    expect(row.headwayByPeriod).toMatchObject({ amPeak: 21, midday: 20, pmPeak: 20, evening: 41 });
+  }, 20_000);
 });

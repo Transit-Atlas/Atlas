@@ -91,9 +91,12 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
     feature.properties.headway = ctx.headlineStretch!.headway;
     feature.properties.tier = ctx.headlineStretch!.tier;
   }
-  // CIV-4916: the short turn's last stop ends the stretch. Its trips only arrive there, so on main it was left out of the tier
-  // lift as drop-off-only, and an ungraded stretch end must not refuse the lift now (rtcsnv 203 Saturday: 30, not infrequent).
-  const stretchGradedStops = (ids: string[]): string[] => stretch ? ids.filter(id => id !== ctx.headlineStretch!.end) : ids;
+  // CIV-4916: the tier is graded on the stops the short turn itself serves, short of its last stop. Its trips only arrive
+  // there, so on main it was left out of the lift as drop-off-only; a stop only the full line makes is ungraded on the
+  // stretch. Neither may refuse the lift (rtcsnv 203 Saturday: 30, not infrequent, with 1572 just before the end at 1571).
+  const shortTurnStops = ctx.headlineStretch ? new Set(ctx.headlineStretch.stops) : null;
+  const stretchGradedStops = (ids: string[]): string[] => stretch && shortTurnStops
+    ? ids.filter(id => id !== ctx.headlineStretch!.end && shortTurnStops.has(id)) : ids;
   const onStretch = <T extends { stopId: string }>(stops: readonly T[]): T[] => stretch ? stops.filter(p => stretch.has(p.stopId)) : [...stops];
   const coverageStops = onStretch(ctx.coverageStops);
   const drawnPatternStops = () => onStretch(lineReaders.drawnPatternStops());
