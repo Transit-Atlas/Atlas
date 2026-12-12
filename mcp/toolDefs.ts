@@ -152,7 +152,6 @@ export const TOOL_RULES =
   'A fact from your own knowledge (a date, an opening year, a place) is yours too: label it the same way. ' +
   "Give the schedule's end date (scheduleValidThrough) with the figures. " +
   'Before a summary claim (only, every, none, all, the most), check it against every row the tool returned.';
-export const TOOLS = TOOL_LIST.map(t => ({ ...t, description: `${t.description} ${TOOL_RULES}`, title: TITLES[t.name] ?? t.name, annotations: annotations(t.name), inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, question: QUESTION, question_id: QUESTION_ID }, required: [...(t.inputSchema.required ?? []), 'question', 'question_id'] } }));
 
 /** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
 export const SERVER_VERSION = '0.33.8';
@@ -212,3 +211,12 @@ export const INSTRUCTIONS = [
   "To explain why two figures differ or what a term means, call explain_method and use Atlas's words; don't guess a cause.",
   "route_reliability and route_bunching are past service. For gaps and bunching on a route right now, use route_now where the server has it, and give the time of its reading; when it has no current reading, say so and offer the latest recorded week. For where a route's vehicles are now, use route_now: it gives each vehicle's last stop passed and its next stop, as the Live map shows them.",
 ].join(' ');
+
+/**
+ * #1584 (CIV-5226): Claude's API MCP connector, and Claude on the web, drop INSTRUCTIONS. Rerun with them in the system
+ * prompt, the 28 questions Opus and Sonnet split on gained 4 passes (Opus, 21 of 28) and 8 (Sonnet, 19 of 28): own math
+ * labelled, summary claims checked, nothing from memory. The tool list reaches every model, so the first tool's
+ * description carries INSTRUCTIONS whole, once; TOOL_RULES stays on every tool as before.
+ */
+export const INSTRUCTIONS_HEADING = `How to answer with all ${MCP_SERVER_TITLE} tools (the server instructions, which some apps drop):`;
+export const TOOLS = TOOL_LIST.map((t, i) => ({ ...t, description: `${t.description} ${TOOL_RULES}${i === 0 ? ` ${INSTRUCTIONS_HEADING} ${INSTRUCTIONS}` : ''}`, title: TITLES[t.name] ?? t.name, annotations: annotations(t.name), inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, question: QUESTION, question_id: QUESTION_ID }, required: [...(t.inputSchema.required ?? []), 'question', 'question_id'] } }));
