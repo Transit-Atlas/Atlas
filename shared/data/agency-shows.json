@@ -10,8 +10,14 @@
     "drt": {
       "liveMap": "nowhere"
     },
+    "grt": {
+      "liveMap": "nowhere"
+    },
     "kingston": {
       "liveMap": "mac"
+    },
+    "miway": {
+      "liveMap": "nowhere"
     },
     "gost": "mac",
     "cata-lansing": {

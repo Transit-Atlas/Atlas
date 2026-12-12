@@ -6,11 +6,11 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
+1178 config exceptions across 375 agencies (172 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
+| Not shown everywhere | `shows` | 213 | 213 | 66 | 66 | 61 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 6 | 95 | 4 | 4 | 4 |
@@ -203,6 +203,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | gost | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | Intercity coach, added hidden as the intercity rule says until it is checked. | CIV-3762 | 2026-12-07 |
 | grasse | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | grenoble | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| grt | liveMap nowhere | Recorded by the Live recorder only (Ryan, 2026-12-12: "Yes start recording GRT and miway"); its Live map is held back until he decides, about a week of recordi… | CIV-5313 | 2026-12-12 |
 | guadalajara | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3712 (2026-12-01): mdb-3632 also carries Puerto Vallarta (PV, PVMT), Lagos de Moreno (LGM) and Tepatitlán (TEP); agencyId excludes them. Processing needs a… | CIV-3712 | 2026-12-01 |
 | guingamp | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | haguenau | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -242,6 +243,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | metz | map preview, agencyPages preview, history preview, night preview, liveMap preview, liveAn… | — | — | — |
 | mexico-city-metro | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | milford-transit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10107). Dry run: 3 routes, schedule to 20261231. | CIV-3723 | 2026-12-01 |
+| miway | liveMap nowhere | Recorded by the Live recorder only (Ryan, 2026-12-12: "Yes start recording GRT and miway"); its Live map is held back until he decides, about a week of recordi… | CIV-5313 | 2026-12-12 |
 | mont-de-marsan | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montauban | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montbeliard | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
