@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withScheduleChanges } from './atlasData/history';
+import { withScheduleChanges } from '../shared/historyScheduleChanges';
 
 // CIV-5110: route_history lists a route's extra schedule-change readings among its yearly ones, in date order.
 describe('route_history schedule changes (CIV-5110)', () => {
