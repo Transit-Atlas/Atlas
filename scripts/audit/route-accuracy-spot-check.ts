@@ -20,6 +20,7 @@ import { TIME_PERIODS } from '../../shared/config.js';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { ROUTE_TYPE } from '../../shared/rules/modes.js';
+import { seededRandom, seededShuffle } from '../../shared/seededRandom';
 
 const SEED = Number(process.argv.find(a => a.startsWith('--seed='))?.slice(7) ?? '20260926');
 /** CIV-4855: each run is a write-up in the private Atlas-Internal repo's studies/ (its local clone), dated the day it ran. */
@@ -37,25 +38,6 @@ type RouteGroup = {
   routeType: number | null;
   features: Record<string, any>[];
 };
-
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let t = Math.imul(state ^ state >>> 15, 1 | state);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle<T>(items: T[], random: () => number): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 function routeGroups(features: JsonFeature[]): RouteGroup[] {
   const groups = new Map<string, RouteGroup>();
@@ -101,10 +83,10 @@ function chooseRoutes(groups: RouteGroup[], random: () => number): Array<RouteGr
   }
   const chosen: RouteGroup[] = [];
   for (const key of ['branch', 'rail', 'sparse', 'clock-face', 'other']) {
-    const candidate = shuffle(byCategory.get(key) ?? [], random)[0];
+    const candidate = seededShuffle(byCategory.get(key) ?? [], random)[0];
     if (candidate) chosen.push(candidate);
   }
-  for (const group of shuffle(groups, random)) {
+  for (const group of seededShuffle(groups, random)) {
     if (chosen.length >= 4) break;
     if (!chosen.some(item => item.routeId === group.routeId)) chosen.push(group);
   }
@@ -144,8 +126,8 @@ function chooseAgencies(agencies: Agency[], random: () => number): Agency[] {
     list.push(agency);
     groups.set(key, list);
   }
-  const regions = shuffle([...groups.keys()], random);
-  const pools = new Map([...groups.entries()].map(([region, list]) => [region, shuffle(list, random)]));
+  const regions = seededShuffle([...groups.keys()], random);
+  const pools = new Map([...groups.entries()].map(([region, list]) => [region, seededShuffle(list, random)]));
   const selected: Agency[] = [];
   while (regions.length > 0) {
     for (const region of [...regions]) {
