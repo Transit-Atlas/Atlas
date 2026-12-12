@@ -1,0 +1,160 @@
+ok: true
+{
+ "agency": "Breckenridge Free Ride",
+ "from": [
+  "Breckenridge Station"
+ ],
+ "to": [
+  "Breck Inn"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-04",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+ "routes": [
+  "Hwy 9 and Vista Verde — Green Route",
+  "Purple B — Purple Route B"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 10,
+    "departures": 5,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Hwy 9 and Vista Verde — Green Route": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    },
+    "Purple B — Purple Route B": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 24,
+    "departures": 12,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Hwy 9 and Vista Verde — Green Route": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    },
+    "Purple B — Purple Route B": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 16,
+    "departures": 8,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Hwy 9 and Vista Verde — Green Route": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    },
+    "Purple B — Purple Route B": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 16,
+    "departures": 8,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Hwy 9 and Vista Verde — Green Route": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    },
+    "Purple B — Purple Route B": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 3,
+    "departures": 2,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "Hwy 9 and Vista Verde — Green Route": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "Purple B — Purple Route B": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 10,
+   "sameMinute": 5,
+   "departuresCountedAsOne": 5,
+   "departures": 5
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "tripsListed": 24,
+   "sameMinute": 12,
+   "departuresCountedAsOne": 12,
+   "departures": 12
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "tripsListed": 16,
+   "sameMinute": 8,
+   "departuresCountedAsOne": 8,
+   "departures": 8
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "tripsListed": 16,
+   "sameMinute": 8,
+   "departuresCountedAsOne": 8,
+   "departures": 8
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "tripsListed": 3,
+   "sameMinute": 1,
+   "departuresCountedAsOne": 1,
+   "departures": 2
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

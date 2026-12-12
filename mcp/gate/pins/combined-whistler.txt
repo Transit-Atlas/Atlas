@@ -1,0 +1,167 @@
+ok: true
+{
+ "agency": "BC Transit",
+ "from": [
+  "Village Gate Blvd at Northlands Blvd"
+ ],
+ "to": [
+  "Main St - Library / Museum"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "routes": [
+  "6 — Tapley's/Blueberry",
+  "4 — Marketplace Shuttle Free Service",
+  "32 — Emerald",
+  "33 — Alpine/Village",
+  "31 — Alpine"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 23,
+    "departures": 22,
+    "every": "every 7–15 min"
+   },
+   "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    },
+    "4 — Marketplace Shuttle Free Service": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 10 min"
+    },
+    "32 — Emerald": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 43,
+    "departures": 41,
+    "every": "every 9–15 min"
+   },
+   "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "4 — Marketplace Shuttle Free Service": {
+     "trips": 31,
+     "departures": 31,
+     "every": "every 12 min"
+    },
+    "32 — Emerald": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 30 min"
+    },
+    "33 — Alpine/Village": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 41 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 40,
+    "departures": 40,
+    "every": "every 6–16 min"
+   },
+   "eachRoute": {
+    "4 — Marketplace Shuttle Free Service": {
+     "trips": 22,
+     "departures": 22,
+     "every": "every 11 min"
+    },
+    "32 — Emerald": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 30 min"
+    },
+    "33 — Alpine/Village": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    },
+    "31 — Alpine": {
+     "trips": 10,
+     "departures": 10,
+     "every": "every 16 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 15,
+    "departures": 15,
+    "every": "every 15–30 min"
+   },
+   "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    },
+    "4 — Marketplace Shuttle Free Service": {
+     "trips": 9,
+     "departures": 9,
+     "every": "every 15 min"
+    },
+    "33 — Alpine/Village": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 6,
+    "departures": 6,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 30 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 23,
+   "sameMinute": 1,
+   "departuresCountedAsOne": 1,
+   "departures": 22
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "tripsListed": 43,
+   "sameMinute": 2,
+   "departuresCountedAsOne": 2,
+   "departures": 41
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

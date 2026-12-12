@@ -490,52 +490,12 @@
       "destination": "/research/index.html"
     },
     {
-      "source": "/research/night",
-      "destination": "/research/night/index.html"
-    },
-    {
-      "source": "/research/night/",
-      "destination": "/research/night/index.html"
-    },
-    {
-      "source": "/research/bustang-connections",
-      "destination": "/research/bustang-connections/index.html"
-    },
-    {
-      "source": "/research/bustang-connections/",
-      "destination": "/research/bustang-connections/index.html"
-    },
-    {
-      "source": "/research/free-child-fares",
-      "destination": "/research/free-child-fares/index.html"
-    },
-    {
-      "source": "/research/free-child-fares/",
-      "destination": "/research/free-child-fares/index.html"
-    },
-    {
       "source": "/research/frequent-service",
       "destination": "/research/frequent-service/index.html"
     },
     {
       "source": "/research/frequent-service/",
       "destination": "/research/frequent-service/index.html"
-    },
-    {
-      "source": "/research/frequent-service/story",
-      "destination": "/research/frequent-service/story/index.html"
-    },
-    {
-      "source": "/research/frequent-service/story/",
-      "destination": "/research/frequent-service/story/index.html"
-    },
-    {
-      "source": "/research/weekday-to-sunday",
-      "destination": "/research/weekday-to-sunday/index.html"
-    },
-    {
-      "source": "/research/weekday-to-sunday/",
-      "destination": "/research/weekday-to-sunday/index.html"
     },
     {
       "source": "/changelog",

@@ -21,9 +21,9 @@ import { DEFAULT_NIGHT_GRADE } from '../../shared/nightService';
 import type * as maplibregl from 'maplibre-gl';
 import { CompareTab, CompareMenuItem } from '../components/Interval/CompareControl';
 import { compareSideBView } from '../utils/compareMapSync';
-import { MAP_URL, readUrlParam, urlParamUpdate } from '../utils/urlSchema';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { parseAreaBounds, parseRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../utils/shareUrlState';
+import { MAP_URL, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { parseAreaBounds, parseRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../shared/shareUrlState';
 import { comparePanelTop, searchOverlayHidesPanel } from '../../shared/format';
 import { CompareCardTopProvider } from '../context/SidebarFrame';
 import { parseUrlView } from '../utils/regionView';
@@ -31,7 +31,7 @@ import type { AreaSearchResult } from '../../shared/areaSearch';
 import { onDemandSelectionZoneId, resolveSelectedOnDemandSlug } from '../utils/onDemandSelection';
 import { NEAR_YOU_TITLE, LOCATE_ME_LABEL, DEFAULT_EXPORT_TITLE } from '../../shared/noticeCopy';
 import { resolveRouteCardBack, type ListOpenedRoute } from '../utils/routeCardBack';
-import { NIGHT_LIST_TITLE } from '../content/researchRules';
+import { NIGHT_LIST_TITLE } from '../../shared/researchRules';
 import { BUSTANG_LIST_TITLE } from '../utils/bustangConnections';
 import { isInCardLayer } from '../utils/cardLayer';
 import type { IntervalProps } from './intervalView/intervalProps';
@@ -47,6 +47,8 @@ import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
 import { NOW_PERIOD } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
+import { useHistoryCompareSides } from '../context/HistoryMapOverlay';
+import { linkCompareMaps } from '../utils/compareMapSync';
 import { moveMapView } from '../components/Interval/map/mapView';
 
 function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
@@ -339,6 +341,13 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [mapA, setMapA] = useState<maplibregl.Map | null>(null);
   const [mapB, setMapB] = useState<maplibregl.Map | null>(null);
   const compareView = useCompareView({ compareActive, compareLinked, setCompareLinked, compareSide, setCompareSide, compareA, compareB, mapA, mapB, onCompareActiveChange, navigate });
+  // CIV-4921 (dev-only History Compare): History sets each half's year; the two maps move together as Compare's do.
+  const historyCompareSides = useHistoryCompareSides();
+  const historyCompare = historyView ? historyCompareSides : null;
+  useEffect(() => {
+    if (!historyCompare || !compareLinked || !mapA || !mapB) return;
+    return linkCompareMaps(mapA, mapB);
+  }, [historyCompare, compareLinked, mapA, mapB]);
   const { startCompare, exitCompare } = compareView;
   const routeCardBack = useMemo(() => {
     const target = resolveRouteCardBack({ selectedRoute, nightServiceView, bustangView, nightListRoute, nearYouRoute, hasUserLocation: !!userLocation });
@@ -449,7 +458,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         onBoundsChange={onBoundsChange} onBoundsChangeB={onBoundsChangeB} onUserMoveMap={onUserMoveMap} showMapContext={showMapContext} exportEnabled={exportEnabled} pageView={pageView}
         initialMapCenter={initialMapCenter} onDemandAllowed={onDemandAllowed} searchParams={searchParams}
         setContextYear={setContextYear} setMapContextOpen={setMapContextOpen} setMapContextAgencyCount={setMapContextAgencyCount} setMapContextRouteCount={setMapContextRouteCount}
-        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} setPhoneMapErrors={setPhoneMapErrors}
+        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors}
         setMapA={setMapA} setMapB={setMapB}
       />
 

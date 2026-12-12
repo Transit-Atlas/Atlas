@@ -1,0 +1,25 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 7,
+ "routesRunningInPeriod": 6,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "41",
+   "name": "41 — Hawk Lot-Hospital",
+   "mode": "Bus",
+   "shown": "every 20 min",
+   "waitMinutes": 20
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=cambus&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

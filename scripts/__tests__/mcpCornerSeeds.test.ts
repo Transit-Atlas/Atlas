@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cornerSeeds } from '../mcp/atlasData';
+import { cornerSeeds } from '../../mcp/atlasData';
 
 // About 111 m per 0.001° of latitude.
 const stop = (name: string, dLat: number) => ({ name, lat: 43.78 + dLat, lon: -79.415 });

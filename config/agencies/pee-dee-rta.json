@@ -43,5 +43,5 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "pipeline produced 0 route lines",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 2
+  "feedRefreshRetryCount": 3
 }

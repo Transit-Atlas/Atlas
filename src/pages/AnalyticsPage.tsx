@@ -13,7 +13,7 @@ import RankedBars from '../components/charts/RankedBars';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import { STORY_CHART_PANEL } from './pageStyles';
-import { REGION_TILES } from '../data/regionTileGrid';
+import { REGION_TILES } from '../../shared/regionTileGrid';
 import { tabTitle } from '../../shared/pageNames';
 import { countText, percentText, signedPercentText } from '../../shared/numberText';
 import { minutesText } from '../../shared/liveFormat';

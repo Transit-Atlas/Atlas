@@ -7,7 +7,7 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, type DashboardBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { weekForBand, withMainPatternTrip, type DashboardBand, type LiveV3, type WeekMetrics } from './liveDashboard';
 import { DAYTIME_PERIOD_KEYS } from './rules/periods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
@@ -122,7 +122,9 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
 const goodDates = (v3: LiveV3) => v3.window.goodDates ?? v3.window.dates;
 
 /** Schedule against actual for one route, by time of day: late share, trip time, service delivered, this week and last, and the stops most often late. */
-export function routeReliability(v3: LiveV3, opts: { lateStops?: number } = {}): RouteReliability {
+export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {}): RouteReliability {
+  // #1557: trip time over each direction's main pattern, as the Live page shows it, not every short or partial trip's average.
+  const v3 = withMainPatternTrip(input);
   const n = opts.lateStops ?? 3;
   const bands: RouteReliability['bands'] = {};
   for (const band of RELIABILITY_BANDS) {

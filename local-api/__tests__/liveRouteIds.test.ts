@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import handler from '../live-vehicles.js';
 import { LIVE_POLLING_ROUTES, liveConfigRouteIds } from '../../shared/livePollingConfig.js';
-import { useNowSource } from '../../scripts/mcp/liveNowData.js';
+import { useNowSource } from '../../mcp/liveNowData.js';
 
 const { FeedMessage } = GtfsRealtimeBindings.transit_realtime;
 const NOW = 1_795_351_163;

@@ -37,9 +37,11 @@ describe('one median (CIV-4860)', () => {
   });
 
   it('no file defines its own median of sorted gaps again', () => {
-    for (const f of ['pipeline/headway/gaps.ts', 'pipeline/headway/windows.ts', 'pipeline/headway/terminal.ts', 'shared/routeCardTrunk.ts']) {
+    for (const f of ['pipeline/headway/gaps.ts', 'pipeline/headway/windows.ts', 'pipeline/headway/terminal.ts', 'shared/routeCardTrunk.ts', 'shared/effectiveHeadway.ts']) {
       const src = readFileSync(join(__dirname, '../..', f), 'utf8');
       expect(src).not.toMatch(/Math\.floor\(\w+\.length \/ 2\)/);
+      // CIV-4879: nor a lower (or upper) middle value picked by hand.
+      expect(src).not.toMatch(/Math\.floor\(\(\w+\.length - 1\) \/ 2\)/);
     }
   });
 });

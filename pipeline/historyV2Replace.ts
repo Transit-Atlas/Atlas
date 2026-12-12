@@ -122,10 +122,10 @@ export function diffJson(a: unknown, b: unknown, path = ''): FieldChange[] {
 }
 
 /**
- * Check a replacement: strip from the new body the weekend fields the old body lacks, and require the result to be
- * the old body byte for byte. Works on the raw bodies so key order and number formatting count too.
+ * CIV-5209: both bodies parsed, each a sidecar (an object with a routes object), as every check below needs them; else
+ * the failed check to return (not JSON, or not a sidecar with the differences listed).
  */
-export function checkWeekendOnlyAddition(oldBody: string, newBody: string): ReplacementCheck {
+function readSidecars(oldBody: string, newBody: string): { oldJson: Obj & { routes: Obj }; newJson: Obj & { routes: Obj } } | ReplacementCheck {
   let oldJson: unknown;
   let newJson: unknown;
   try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
@@ -134,6 +134,17 @@ export function checkWeekendOnlyAddition(oldBody: string, newBody: string): Repl
   if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
     return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
   }
+  return { oldJson: oldJson as Obj & { routes: Obj }, newJson: newJson as Obj & { routes: Obj } };
+}
+
+/**
+ * Check a replacement: strip from the new body the weekend fields the old body lacks, and require the result to be
+ * the old body byte for byte. Works on the raw bodies so key order and number formatting count too.
+ */
+export function checkWeekendOnlyAddition(oldBody: string, newBody: string): ReplacementCheck {
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const stripped = JSON.parse(newBody) as Obj;
   const strippedRoutes = stripped.routes as Obj;
   const oldRoutes = oldJson.routes as Obj;
@@ -168,14 +179,9 @@ export function checkWeekendOnlyAddition(oldBody: string, newBody: string): Repl
  * period, its reference date and its quality record never move. `changes` lists every differing route field.
  */
 export function checkFullReplacement(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const changes = diffJson(oldJson, newJson);
   const withoutRoutes = (o: Obj) => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === 'routes' ? null : v])));
   if (withoutRoutes(oldJson) !== withoutRoutes(newJson)) {
@@ -192,14 +198,9 @@ export function checkFullReplacement(oldBody: string, newBody: string): Replacem
  * picked by vote with a week start, so a re-pick can never write a file the old picker made.
  */
 export function checkRepickReplacement(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const changes = diffJson(oldJson, newJson);
   const MAY_CHANGE = new Set(['routes', 'refDate', 'refDateQuality']);
   const rest = (o: Obj) => JSON.stringify(Object.keys(o).filter(k => !MAY_CHANGE.has(k)).sort().map(k => [k, o[k]]));
@@ -220,14 +221,9 @@ export function checkRepickReplacement(oldBody: string, newBody: string): Replac
  * can be repeated safely). Every other top-level field (refDate, refDateQuality, feedSha256, ...) must be the same, in any order.
  */
 export function checkRereadReplacement(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the published sidecar is already read under the main-stretch rule' };
   if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
   if (newJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the new file is not stamped as read under the main-stretch rule (reading)' };
@@ -258,14 +254,9 @@ const blankValue = (v: unknown) => v === null || v === undefined;
  * the added lists must give the old body back byte for byte.
  */
 export function checkNoTripAddition(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   if (JSON.stringify(oldJson) !== oldBody) return { ok: false, added: [], changes: [], reason: 'the published sidecar is not compact JSON' };
   if (Object.values(oldJson.routes).some(r => isObj(r) && r.noTripPeriods !== undefined)) {
     return { ok: false, added: [], changes: [], reason: 'the published sidecar already records noTripPeriods' };

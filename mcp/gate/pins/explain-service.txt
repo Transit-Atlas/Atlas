@@ -1,0 +1,8 @@
+ok: true
+{
+ "topic": "service",
+ "about": "regular, part-time and occasional service, and \"Irregular\"",
+ "text": "## Service\nFrequency and regularity are separate properties. A route can run every 30 min and still be occasional if it only operates for a short burst or has too few repeated departures to establish a sustained pattern.\nRegular: Service covers the normal analysis window. It may be frequent or infrequent.\nPart-time: Only at rush hour, evenings or some days.\nOccasional: School runs, a few trips a day, on-demand.\nTwo filters, both on by default, decide which of these routes the map shows. “Hide occasional routes” hides occasional service (school runs, a few trips a day, on-demand). “Hide part-time routes” hides part-time service (only at rush hour, evenings or some days). A part-time route you choose to show is still judged by the frequency filter, on the selected period’s frequency. Periods outside its operation remain empty rather than inheriting a value from across the day.\nRoutes with only a few trips in a period read “Irregular” instead of a frequency, and route cards name each pattern, such as “Rush hour only”. Each filter links to a list of the routes it hides.",
+ "note": "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give.",
+ "docsLink": "https://www.transitatlas.fyi/about/docs#service-classification"
+}

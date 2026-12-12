@@ -17,12 +17,12 @@
  *                                                 (never adds or raises a pair)
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 // pipeline/ and scripts/ since CIV-4276: their copies (zip reading, audit options) were only found by hand.
-const DIRS = ['src', 'shared', 'pipeline', 'scripts'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
 /** Data tables (agency lists, service areas; shared/onDemand since CIV-3189): rows look alike by design. Test
  * fixtures and test folders are not product code. */
 const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__', 'scripts/research/coverage-grid/test']);
@@ -54,7 +54,7 @@ function codeLines(file) {
   return out;
 }
 
-const all = DIRS.flatMap(files).sort();
+const all = DIRS.filter(d => existsSync(join(ROOT, d))).flatMap(files).sort();
 const windows = new Map(); // hash -> [{ file, at }]
 const lines = new Map();
 for (const file of all) {
@@ -90,7 +90,7 @@ const found = Object.fromEntries([...pairs].map(([k, p]) => [k, p.covered.size])
 // name taken out, strings as "s", whitespace dropped; numbers are kept, so helpers that differ only by a limit don't
 // match. Plus the Live gap rule (bunched under the cut-off, gapped over the factor times the scheduled gap) written out
 // as a comparison instead of read from one function. Both are counts that may only shrink.
-const FUNCTION_DIRS = ['src', 'shared', 'pipeline', 'scripts', 'local-api', 'workers'];
+const FUNCTION_DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'local-api', 'workers'];
 const MIN_BODY_CHARS = 80;
 const sourceText = file => readFileSync(join(ROOT, file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, '')).replace(/(^|[^:'"`\w\\])\/\/.*$/gm, '$1');

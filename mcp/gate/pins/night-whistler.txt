@@ -1,0 +1,19 @@
+ok: true
+{
+ "agency": "BC Transit (Whistler)",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 13,
+ "routes": [],
+ "note": "No BC Transit (Whistler) route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

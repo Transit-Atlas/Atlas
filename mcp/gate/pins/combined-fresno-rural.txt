@@ -1,0 +1,54 @@
+ok: true
+{
+ "agency": "FCRTA",
+ "from": [
+  "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)"
+ ],
+ "to": [
+  "Reedley College (Manning Ave) - Shelter west of driveway to Parking Lot B on E Manning Ave",
+  "Reedley College"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "routes": [
+  "Orange Cove Transit"
+ ],
+ "byWindow": [
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 1,
+    "departures": 1,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "Orange Cove Transit": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 1,
+    "departures": 1,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "Orange Cove Transit": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

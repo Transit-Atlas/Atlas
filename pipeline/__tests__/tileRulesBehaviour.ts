@@ -69,7 +69,7 @@ function stable(value: unknown): string {
  */
 export const TILE_RULES_PIN = {
   version: 7,
-  fingerprint: '0cea1cb963dfcb46aab4756ac50efae55bf885076935804e0680e8341f665103',
+  fingerprint: 'b31ad5880504a396417d5399a48ca24c830b3267b774eec9b12a744d4e208d1b',
 };
 
 export function tileRulesFingerprint(): string {

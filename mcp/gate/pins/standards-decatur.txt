@@ -1,0 +1,287 @@
+ok: true
+{
+ "agency": "Decatur Public Transit System",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 16,
+ "pass": 0,
+ "fail": 16,
+ "routesOnDay": 16,
+ "notRunningInSpan": 0,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 15,
+   "routes": [
+    "11",
+    "12",
+    "21",
+    "21C",
+    "22",
+    "31",
+    "32",
+    "41",
+    "51",
+    "52",
+    "53",
+    "61",
+    "62",
+    "63",
+    "71"
+   ]
+  },
+  "Evening": {
+   "count": 16,
+   "routes": [
+    "11",
+    "12",
+    "21",
+    "21C",
+    "22",
+    "31",
+    "32",
+    "41",
+    "51",
+    "52",
+    "53",
+    "61",
+    "62",
+    "63",
+    "71",
+    "Trolley"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 16 fail, 16 routes running in these periods; 0 of the 16 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "compactNote": "Totals first. Failing routes (16) are listed with their figures a page at a time (1–16 of 16); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "11",
+   "name": "11 — Martin Luther King Drive - Meadowlark",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:26 AM",
+   "last": "6:42 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "12",
+   "name": "12 — Airport - Walmart East",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:32 AM",
+   "last": "6:45 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "21",
+   "name": "21 — Monroe - Aldi's - Walmart North",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:24 AM",
+   "last": "6:44 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "21C",
+   "name": "21C — Monroe - W. Mound - Target - Walmart North",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:45 AM",
+   "last": "6:45 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "22",
+   "name": "22 — St. Mary's Circulator",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:45 AM",
+   "last": "6:59 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "31",
+   "name": "31 — W. Grand - Ravina Park",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:45 AM",
+   "last": "6:57 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "32",
+   "name": "32 — South Shores",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:48 AM",
+   "last": "6:29 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "41",
+   "name": "41 — E. Grand - Richland Community College",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:03 AM",
+   "last": "6:49 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "51",
+   "name": "51 — Jasper - Park 101",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:55 AM",
+   "last": "6:46 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "52",
+   "name": "52 — West Main - Wyckles Road",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:45 AM",
+   "last": "6:47 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "53",
+   "name": "53 — Enterprise - Taylor Road",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:15 AM",
+   "last": "6:28 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "61",
+   "name": "61 — Water - Hickory Point Mall",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:30 AM",
+   "last": "6:48 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "62",
+   "name": "62 — Oakland",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:45 AM",
+   "last": "6:59 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "63",
+   "name": "63 — Decatur - Fairview Plaza",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:45 AM",
+   "last": "6:58 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "71",
+   "name": "71 — Lost Bridge - Walmart East",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "5:33 AM",
+   "last": "6:14 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Trolley",
+   "name": "Decatur Trolley",
+   "why": [
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "7 AM",
+   "last": "6:04 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–16 of 16",
+ "passing": [],
+ "failing": [
+  "11",
+  "12",
+  "21",
+  "21C",
+  "22",
+  "31",
+  "32",
+  "41",
+  "51",
+  "52",
+  "53",
+  "61",
+  "62",
+  "63",
+  "71",
+  "Trolley"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "11",
+  "12",
+  "21",
+  "21C",
+  "22",
+  "31",
+  "32",
+  "41",
+  "51",
+  "52",
+  "53",
+  "61",
+  "62",
+  "63",
+  "71",
+  "Trolley"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=decatur&h=15&day=Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

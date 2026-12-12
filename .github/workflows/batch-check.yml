@@ -29,6 +29,9 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -43,6 +46,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

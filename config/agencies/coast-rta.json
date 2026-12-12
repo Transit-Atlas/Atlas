@@ -62,5 +62,12 @@
   "lastFeedContentKey": "18254999288d7545",
   "noFeedEnd": true,
   "lastTimetableKey": "5ebc05fae27c487a",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

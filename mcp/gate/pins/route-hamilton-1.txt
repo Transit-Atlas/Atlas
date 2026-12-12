@@ -1,0 +1,373 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "route": "01",
+ "name": "1 — King",
+ "mode": "Bus",
+ "day": "Weekday",
+ "figure": "waitMinutes is the typical wait",
+ "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "periods": [
+  {
+   "period": "AM peak",
+   "hours": "6–9 AM",
+   "waitMinutes": 16,
+   "shown": "every 8–17 min",
+   "meaning": "every 8 min to every 17 min across the card's lines: 17 is the card's \"to West Hamilton Loop via McMaster University\" line, only where it reads \"every 17 min from 6:40 AM\"",
+   "filter": {
+    "wait": 16,
+    "keptAt": 20
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 8 min"
+      },
+      {
+       "label": "to Eastgate Square",
+       "value": "every 8–15 min"
+      },
+      {
+       "label": "from West Hamilton Loop",
+       "value": "every 15 min from 6:52 AM"
+      }
+     ],
+     "readAt": "MAIN at GRAHAM"
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 8 min"
+      },
+      {
+       "label": "to West Hamilton Loop via McMaster University",
+       "value": "every 17 min from 6:40 AM"
+      },
+      {
+       "label": "to Hamilton GO Centre",
+       "value": "every 15 min"
+      }
+     ],
+     "readAt": "MAIN at PARK ROW"
+    }
+   ],
+   "branchShared": [
+    {
+     "from": "Eastgate Terminal",
+     "to": "King at Hughson",
+     "combined": {
+      "every": "every 8 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "to West Hamilton Loop via McMaster University",
+       "every": "every 17 min from 6:40 AM"
+      },
+      {
+       "branch": "to Hamilton GO Centre",
+       "every": "every 15 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Midday",
+   "hours": "9 AM–3 PM",
+   "waitMinutes": 12,
+   "shown": "every 6–12 min",
+   "meaning": "every 6 min to every 12 min across the card's lines (cardLines gives each line's own figure)",
+   "filter": {
+    "wait": 12,
+    "keptAt": 15
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 6 min"
+      },
+      {
+       "label": "to Eastgate Square",
+       "value": "every 6–12 min"
+      },
+      {
+       "label": "from West Hamilton Loop",
+       "value": "every 12 min"
+      }
+     ]
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 6 min"
+      },
+      {
+       "label": "to West Hamilton Loop via McMaster University",
+       "value": "every 12 min"
+      },
+      {
+       "label": "to Hamilton GO Centre",
+       "value": "every 12 min"
+      }
+     ]
+    }
+   ],
+   "branchShared": [
+    {
+     "from": "Eastgate Terminal",
+     "to": "King at Hughson",
+     "combined": {
+      "every": "every 6 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "to West Hamilton Loop via McMaster University",
+       "every": "every 12 min"
+      },
+      {
+       "branch": "to Hamilton GO Centre",
+       "every": "every 12 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "PM peak",
+   "hours": "3–7 PM",
+   "waitMinutes": 12,
+   "shown": "every 6–12 min",
+   "meaning": "every 6 min to every 12 min across the card's lines (cardLines gives each line's own figure)",
+   "filter": {
+    "wait": 12,
+    "keptAt": 15
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 6 min"
+      },
+      {
+       "label": "to Eastgate Square",
+       "value": "every 6–12 min"
+      },
+      {
+       "label": "from West Hamilton Loop",
+       "value": "every 12 min"
+      }
+     ]
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 6 min"
+      },
+      {
+       "label": "to West Hamilton Loop via McMaster University",
+       "value": "every 12 min until 6:21 PM"
+      },
+      {
+       "label": "to Hamilton GO Centre",
+       "value": "every 12 min"
+      }
+     ],
+     "readAt": "MAIN at PARK ROW"
+    }
+   ],
+   "branchShared": [
+    {
+     "from": "Eastgate Terminal",
+     "to": "King at Hughson",
+     "combined": {
+      "every": "every 6 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "to West Hamilton Loop via McMaster University",
+       "every": "every 12 min until 6:21 PM"
+      },
+      {
+       "branch": "to Hamilton GO Centre",
+       "every": "every 12 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Evening",
+   "hours": "7–11 PM",
+   "waitMinutes": 15,
+   "shown": "every 15 min",
+   "filter": {
+    "wait": 15,
+    "keptAt": 15
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 15 min"
+      },
+      {
+       "label": "to Eastgate Square",
+       "value": "every 15 min"
+      }
+     ]
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 15 min"
+      },
+      {
+       "label": "to Hamilton GO Centre",
+       "value": "every 15 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Late",
+   "hours": "11 PM–2 AM",
+   "waitMinutes": 36,
+   "shown": "every 20 min until 12:53 AM, then every 36 min",
+   "filter": {
+    "wait": 36,
+    "keptAt": 60
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 20 min"
+      },
+      {
+       "label": "to Eastgate Square",
+       "value": "every 20 min until 1:21 AM"
+      }
+     ],
+     "readAt": "MAIN at GRAHAM"
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 20 min until 12:53 AM, then every 36 min"
+      },
+      {
+       "label": "to Hamilton GO Centre",
+       "value": "every 20 min"
+      }
+     ],
+     "readAt": "MAIN at PARK ROW"
+    }
+   ]
+  },
+  {
+   "period": "Overnight",
+   "hours": "2–6 AM",
+   "waitMinutes": null,
+   "shown": "some trips (6), but no regular frequency",
+   "meaning": "All 6 start the morning, in the 5 AM hour; the night's last boarding is at 1:42 AM (after midnight), so none run in the night",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  }
+ ],
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "directionSpans": [
+  {
+   "direction": "Eastbound",
+   "first": "during the 5 AM hour",
+   "last": "1:20 AM (after midnight)",
+   "breaks": [],
+   "from": "HAMILTON GO CENTRE PLATFORM 18",
+   "lastAtLineStop": {
+    "stop": "MAIN at GRAHAM",
+    "time": "1:35 AM (after midnight)"
+   }
+  },
+  {
+   "direction": "Westbound",
+   "first": "during the 5 AM hour",
+   "last": "1:42 AM (after midnight)",
+   "breaks": [],
+   "from": "Eastgate Terminal",
+   "lastAtLineStop": {
+    "stop": "MAIN at PARK ROW",
+    "time": "1:52 AM (after midnight)"
+   }
+  }
+ ],
+ "directionSpansNote": "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
+ "runsAllNight": false,
+ "service": {
+  "first": "during the 5 AM hour",
+  "last": "1:42 AM (after midnight)",
+  "breaks": []
+ },
+ "branches": [
+  {
+   "direction": "0",
+   "towards": "Eastgate Square",
+   "from": "Hamilton GO Centre Platform 18",
+   "to": "Eastgate Terminal Platform 4",
+   "stops": 39,
+   "trips": 151
+  },
+  {
+   "direction": "1",
+   "towards": "Hamilton GO Centre",
+   "from": "Eastgate Terminal",
+   "to": "Hamilton GO Centre Platform 18",
+   "stops": 43,
+   "trips": 95
+  },
+  {
+   "direction": "1",
+   "towards": "West Hamilton Loop via McMaster University",
+   "from": "Eastgate Terminal",
+   "to": "West Hamilton Loop",
+   "stops": 73,
+   "trips": 56
+  }
+ ],
+ "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
+ "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "otherAgenciesAlong": [
+  "GO Transit"
+ ],
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Hamilton Street Railway, with a stop within 400 m of one of this route's stops. When the question names a place rather than Hamilton Street Railway, name them: they serve the same area.",
+ "mapLink": "https://www.transitatlas.fyi/?route=hamilton%3A%3A5828&day=Weekday",
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

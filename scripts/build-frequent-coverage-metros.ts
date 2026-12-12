@@ -1,6 +1,6 @@
 /**
  * CIV-1577: the Frequent service story's city chart. Picks the metros by the rule in src/data/frequentCoverageMetrosRule.ts
- * from the coverage runs' per-metro results and writes src/data/frequent-coverage-metros.json, with the runs, date and rule.
+ * from the coverage runs' per-metro results and writes shared/data/frequent-coverage-metros.json, with the runs, date and rule.
  * CIV-2013 (Ryan, 2026-11-23, "1" and "Thought we were going to let people choose between 7-7 or 7-10"): one run per chart
  * window (pipeline/tripSets.ts CHART_WINDOWS, in its order; the first is the default), so the story's picker switches runs.
  *
@@ -12,10 +12,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CHART_WINDOWS, type ChartWindowKey } from '../pipeline/stretchPeriods';
-import { selectCoverageMetros, type CoverageRunMetro } from '../src/data/frequentCoverageMetrosRule';
+import { COVERAGE_METROS_RULE_TEXT, selectCoverageMetros, type CoverageRunMetro } from '../src/data/frequentCoverageMetrosRule';
 import { FREQUENT_GRADES } from '../shared/frequentService';
 
-const OUT = 'src/data/frequent-coverage-metros.json';
+const OUT = 'shared/data/frequent-coverage-metros.json';
 
 /** CIV-2013: each window's coverage cloud run (rule window-frequent / window-grading, code 63f6c3c0e / c53ce836d). */
 export const COVERAGE_WINDOW_RUNS: Record<ChartWindowKey, { run: string; artifact: string }> = {
@@ -26,7 +26,7 @@ export const COVERAGE_WINDOW_RUNS: Record<ChartWindowKey, { run: string; artifac
 export const COVERAGE_METROS_SOURCE = {
   runs: CHART_WINDOWS.map(w => COVERAGE_WINDOW_RUNS[w.key].run).join('; '),
   rule: 'A route counts at 15 or 30 when the map’s frequency test passes it at that setting across the chosen weekday window, read as one period, reading a branched route by its shared middle (trunk); on a route that passes only on its trunk, only the trunk’s stops count (CIV-1579, CIV-2013); public-map agencies only; a 10-minute walk; the 15-minute share on the 30-minute population base.',
-  metros: 'Per country: the 10 largest metros by population, plus every other metro over 250,000 people with at least 20% covered at 30 min and 0% at 15 min (src/data/frequentCoverageMetrosRule.ts).',
+  metros: COVERAGE_METROS_RULE_TEXT,
   script: 'scripts/build-frequent-coverage-metros.ts',
   /** CIV-4529: the runs' walk and the two waits they count, for the story's text (the rule above says the same in words). */
   walkMinutes: 10,

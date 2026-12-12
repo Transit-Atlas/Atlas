@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encodeHistoryView, historyPeriodSetting, parseHistoryView } from '../historyViewUrl';
-import { encodeCompareSideParams, parseCompareSideParams } from '../shareUrlState';
+import { encodeCompareSideParams, parseCompareSideParams } from '../../../shared/shareUrlState';
 import { NOW_PERIOD, periodWithin } from '../nowPeriod';
 import { defaultCompareSide } from '../compareSides';
 import { LIVE_BAND_KEYS, liveBandNow } from '../../apps/live/components/liveBandNow';

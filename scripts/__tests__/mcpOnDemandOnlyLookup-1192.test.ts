@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // #1192: an on-demand-only agency (zones, no fixed routes) is found by name, service name or place from the on-demand release
 // on_demand_zones reads, so the agency lookups never call it "not in Atlas" (Airdrie Hello To Go, Chandler Flex).
-vi.mock('../mcp/atlasData', () => ({
+vi.mock('../../mcp/atlasData', () => ({
   hasWordsAt: (text: string, q: string) => new RegExp(`(^|[^a-z0-9])${q.toLowerCase()}`).test(text.toLowerCase()),
 }));
 
@@ -30,7 +30,7 @@ describe('onDemandOnlyAgencies (#1192)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
   const find = async (q: string, beta = true) => {
-    const { onDemandOnlyAgencies, useOnDemandBase } = await import('../mcp/onDemandTools');
+    const { onDemandOnlyAgencies, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', beta);
     return onDemandOnlyAgencies(q);
   };

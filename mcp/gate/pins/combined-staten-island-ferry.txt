@@ -1,0 +1,100 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "from": [
+  "St. George Ferry Terminal"
+ ],
+ "to": [
+  "Whitehall Ferry Terminal"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "routes": [
+  "Staten Island Ferry"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 11,
+    "departures": 11,
+    "every": "every 16 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 11,
+     "departures": 11,
+     "every": "every 16 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 12,
+    "departures": 12,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 13,
+    "departures": 13,
+    "every": "every 20 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 13,
+     "departures": 13,
+     "every": "every 20 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 8,
+    "departures": 8,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 8,
+     "departures": 8,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 2,
+    "departures": 2,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 2,
+     "departures": 2,
+     "every": "every 30 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

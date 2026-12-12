@@ -39,7 +39,10 @@ export function longDate(value: string | null | undefined): string | null {
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;
 }
 
-/** "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one. */
+/**
+ * "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one.
+ * @public Read by the Atlas-Editorial research drafts (CIV-5082).
+ */
 export function monthYearText(value: string | null | undefined): string | null {
   const m = /^(\d{4})-(\d{2})/.exec(value ?? '');
   const month = m ? Number(m[2]) : 0;

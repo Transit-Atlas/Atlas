@@ -21,7 +21,7 @@ if (mode === 'headways') {
   const { DEFAULT_R2_PUBLIC_URL } = await import('../../shared/rules/paths');
   const { normalizeRouteFilterFeatures } = await import('../../shared/routeHeadwayFilter');
   const { routeGroupKey } = await import('../../shared/routeGroupKey');
-  const { periodFigure } = await import('../mcp/atlasData');
+  const { periodFigure } = await import('../../mcp/atlasData');
   const { LIVE_POLLING_ROUTES, HEADWAY_FROM_SCHEDULE } = await import('../../shared/livePollingConfig');
   const release = await (await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json?t=${Date.now()}`)).json();
   const out: Record<string, Record<string, number>> = {};

@@ -1,0 +1,133 @@
+ok: true
+{
+ "agency": "CAMBUS",
+ "from": [
+  "Dental College"
+ ],
+ "to": [
+  "Newton Rd - MERF"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "routes": [
+  "52 — Finkbine-Pentacrest",
+  "42 — Hawkeye-Pentacrest",
+  "31 — Red Route"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 31,
+    "departures": 31,
+    "every": "uneven: waits up to 15 min"
+   },
+   "eachRoute": {
+    "52 — Finkbine-Pentacrest": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 15 min"
+    },
+    "42 — Hawkeye-Pentacrest": {
+     "trips": 9,
+     "departures": 9,
+     "every": "every 20 min"
+    },
+    "31 — Red Route": {
+     "trips": 10,
+     "departures": 10,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 34,
+    "departures": 34,
+    "every": "every 10–29 min"
+   },
+   "eachRoute": {
+    "52 — Finkbine-Pentacrest": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    },
+    "42 — Hawkeye-Pentacrest": {
+     "trips": 9,
+     "departures": 9,
+     "every": "every 40 min"
+    },
+    "31 — Red Route": {
+     "trips": 13,
+     "departures": 13,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 34,
+    "departures": 33,
+    "every": "every 13–25 min"
+   },
+   "eachRoute": {
+    "52 — Finkbine-Pentacrest": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 19 min"
+    },
+    "42 — Hawkeye-Pentacrest": {
+     "trips": 9,
+     "departures": 9,
+     "every": "every 23 min"
+    },
+    "31 — Red Route": {
+     "trips": 13,
+     "departures": 13,
+     "every": "every 18–30 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 11,
+    "departures": 11,
+    "every": "every 10–25 min"
+   },
+   "eachRoute": {
+    "52 — Finkbine-Pentacrest": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 30 min"
+    },
+    "42 — Hawkeye-Pentacrest": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 40 min"
+    },
+    "31 — Red Route": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 30 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "PM peak (3–7 PM)",
+   "tripsListed": 34,
+   "sameMinute": 1,
+   "departuresCountedAsOne": 1,
+   "departures": 33
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

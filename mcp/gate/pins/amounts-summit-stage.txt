@@ -1,0 +1,141 @@
+ok: true
+{
+ "agency": "Summit Stage",
+ "day": "Weekday",
+ "readOn": "Monday",
+ "figures": "Scheduled service on that date: trips (each departure once), trip-hours (each trip from its first departure to its last arrival, a train counting as one vehicle).",
+ "inServiceNote": "Trip-hours count each trip's scheduled time from its first stop to its last. An agency's own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.",
+ "agencyTotal": {
+  "routes": 13,
+  "trips": 643,
+  "tripHours": 251.7,
+  "span": {
+   "first": "5:20 AM",
+   "last": "1 AM (after midnight)"
+  }
+ },
+ "totalNote": "The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.",
+ "routes": [
+  {
+   "route": "Blue River Commuter",
+   "name": "Blue River Commuter",
+   "mode": "Bus",
+   "trips": 20,
+   "tripHours": 3.3,
+   "first": "5:47 AM",
+   "last": "11:52 PM"
+  },
+  {
+   "route": "Boreas Pass Loop",
+   "name": "Boreas Pass Loop",
+   "mode": "Bus",
+   "trips": 58,
+   "tripHours": 19.2,
+   "first": "7:05 AM",
+   "last": "12:17 AM (after midnight)"
+  },
+  {
+   "route": "Copper Mountain",
+   "name": "Copper Mountain",
+   "mode": "Bus",
+   "trips": 61,
+   "tripHours": 30.4,
+   "first": "6:30 AM",
+   "last": "12:30 AM (after midnight)"
+  },
+  {
+   "route": "Frisco - Breckenridge",
+   "name": "Frisco - Breckenridge",
+   "mode": "Bus",
+   "trips": 60,
+   "tripHours": 40,
+   "first": "6:30 AM",
+   "last": "12:35 AM (after midnight)"
+  },
+  {
+   "route": "Frisco - Silverthorne",
+   "name": "Frisco - Silverthorne",
+   "mode": "Bus",
+   "trips": 76,
+   "tripHours": 18.9,
+   "first": "6:15 AM",
+   "last": "1 AM (after midnight)"
+  },
+  {
+   "route": "Lake County Commuter",
+   "name": "Lake County Commuter",
+   "mode": "Bus",
+   "trips": 8,
+   "tripHours": 8.6,
+   "first": "5:20 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "Park County Commuter",
+   "name": "Park County Commuter",
+   "mode": "Bus",
+   "trips": 16,
+   "tripHours": 9.4,
+   "first": "5:47 AM",
+   "last": "11:24 PM"
+  },
+  {
+   "route": "Silverthorne - Dillon - Keystone",
+   "name": "Silverthorne - Dillon - Keystone",
+   "mode": "Bus",
+   "trips": 64,
+   "tripHours": 38.8,
+   "first": "5:32 AM",
+   "last": "12:15 AM (after midnight)"
+  },
+  {
+   "route": "Silverthorne Loop",
+   "name": "Silverthorne Loop",
+   "mode": "Bus",
+   "trips": 64,
+   "tripHours": 15.5,
+   "first": "5:58 AM",
+   "last": "12:53 AM (after midnight)"
+  },
+  {
+   "route": "Swan Meadow",
+   "name": "Swan Meadow",
+   "mode": "Bus",
+   "trips": 122,
+   "tripHours": 12.5,
+   "first": "6:36 AM",
+   "last": "12:36 AM (after midnight)"
+  },
+  {
+   "route": "Swan Mountain Flyer",
+   "name": "Swan Mountain Flyer",
+   "mode": "Bus",
+   "trips": 12,
+   "tripHours": 9.5,
+   "first": "6:39 AM",
+   "last": "5:20 PM"
+  },
+  {
+   "route": "Wildernest Loop",
+   "name": "Wildernest Loop",
+   "mode": "Bus",
+   "trips": 62,
+   "tripHours": 15.3,
+   "first": "6:15 AM",
+   "last": "12:22 AM (after midnight)"
+  },
+  {
+   "route": "X Flyer",
+   "name": "X Flyer",
+   "mode": "Bus",
+   "trips": 20,
+   "tripHours": 30.4,
+   "first": "6:15 AM",
+   "last": "4:50 PM"
+  }
+ ],
+ "kmNote": "Atlas has no km figure for Summit Stage yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

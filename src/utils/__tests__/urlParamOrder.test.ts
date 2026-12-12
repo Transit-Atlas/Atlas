@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import * as schema from '../urlSchema';
-import { MAP_URL, URL_PARAM_ORDER, orderUrlParams, readLink } from '../urlSchema';
+import * as schema from '../../../shared/urlSchema';
+import { MAP_URL, URL_PARAM_ORDER, orderUrlParams, readLink } from '../../../shared/urlSchema';
 import { AREA_PARAM } from '../../../shared/areaIndex';
 import { AGENCY_CARD_PARAM } from '../../../shared/pagePaths';
-import { mergeUrlSearchParams } from '../syncUrlParams';
+import { mergeUrlSearchParams } from '../../../shared/syncUrlParams';
 
 // CIV-2179: links are written in one order (place, route, day and time, filters); reading is order-free.
 describe('one written order for link parameters (CIV-2179)', () => {

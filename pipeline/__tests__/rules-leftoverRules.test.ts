@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { NIGHT_SERVICE_CRITERIA } from '../nightServiceIndex';
 import { NIGHT_ONLY_DAY_START_MIN } from '../stretchNight';
 import { PREVIOUS_NIGHT_TAIL_LAST_DEPARTURE_BEFORE_MIN } from '../previousNightTail';
-import { AIRPORTS } from '../../src/data/airportHourly';
 import { PERIOD_BANDS_ONLY } from '../../src/apps/live/components/sections/figures';
 import { LIVE_DAY_HOURS } from '../../shared/sparklinePeriods';
 import { TIME_LOSS_BANDS } from '../../src/utils/timeLossReport';
@@ -31,9 +30,5 @@ describe('leftover copies read from shared/rules (CIV-1835)', () => {
 
   it('keeps the night service criteria text', () => {
     expect(NIGHT_SERVICE_CRITERIA).toBe('At least one departure every 30, 60 or 90 minutes, 2–5 AM local time, with no gap at the start or end of the core overnight window.');
-  });
-
-  it('keeps the airport story count at 157 (the text now reads AIRPORTS.length)', () => {
-    expect(AIRPORTS.length).toBe(157);
   });
 });

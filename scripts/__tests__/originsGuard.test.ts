@@ -61,7 +61,7 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
   });
 
   it('no TS/JS source types an Atlas origin by hand', () => {
-    const files = execFileSync('git', ['ls-files', 'src', 'shared', 'scripts', 'local-api', 'api', 'workers', 'pipeline'], { cwd: root, encoding: 'utf8' })
+    const files = execFileSync('git', ['ls-files', 'src', 'shared', 'mcp', 'scripts', 'local-api', 'api', 'workers', 'pipeline'], { cwd: root, encoding: 'utf8' })
       .split('\n')
       .filter((f) => /\.(ts|tsx|mjs|js|cjs)$/.test(f))
       .filter((f) => !/\.d\.ts$/.test(f))

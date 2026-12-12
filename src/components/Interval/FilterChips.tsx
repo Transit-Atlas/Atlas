@@ -454,35 +454,19 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
 
+  /** The chip row's own frame, the same for every compact variant. */
+  const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
+
   if (variant === 'history' && !FEATURES.modeTransitions) {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {historyDayPickerOn && dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{historyDayPickerOn && dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'side') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'studio') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-        {modeChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}{modeChip('')}</>);
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group and History's row are one row, so switching between them

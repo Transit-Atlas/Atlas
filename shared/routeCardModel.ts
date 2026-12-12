@@ -7,6 +7,7 @@ import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
 import { routeCardRowValue, startingLegStopOrder } from './routeCardRowValue';
+import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
@@ -411,7 +412,16 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const read = buildGroup({ ...group, directionFeatures: group.idleStretchFeatures }, gi, false);
     return read.hasVisibleRows ? { ...read, source: group } : built;
   });
-  const groups = hasPeriodService ? noTripsInPeriodGroups(builtGroups, period) : builtGroups;
+  const shownGroups = hasPeriodService ? noTripsInPeriodGroups(builtGroups, period) : builtGroups;
+  // CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a row with no trips of its own in the period, which would show an empty figure, is
+  // hidden (Yakima 2 "to City Hall", a short trip from 6:00 to 6:45 AM on weekdays, at midday and PM peak). A direction left with
+  // nothing to show reads as any direction with no rows in the period does.
+  const groups = shownGroups.map(g => {
+    const hidden = g.rows.filter(row => !row.night && rowHasNoOwnTrips(row.feature, period) && rowShowsNothing(row.display(null).value));
+    if (hidden.length === 0) return g;
+    const rows = g.rows.filter(row => !hidden.includes(row));
+    return { ...g, rows, hasVisibleRows: g.hasVisibleRows && (rows.length > 0 || g.shared != null || g.spanRows.length > 0) };
+  });
 
   // #1230: the issue report states what the card shows, row by row, read from the same groups and rows (it used to
   // recompute its own values: TTC 100 AM read "every 32" beside the card's "Shared stretch every 5").

@@ -28,7 +28,7 @@ When Atlas breaks in your browser, Sentry receives an error report: the error, t
 
 Google Analytics 4 may load only when it is configured for the production build and you allow it, or where the current regional consent flow permits it. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
 
-You can allow or decline Google Analytics through *Privacy & analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
+You can allow or decline Google Analytics through *Privacy and analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
 
 ## Storage {#storage}
 
@@ -48,7 +48,7 @@ If browser geolocation is unavailable or cannot determine a position, Atlas may 
 
 Atlas MCP lets an AI assistant, such as Claude, look up Atlas’s published schedule figures and its live transit readings (where vehicles are now, and how reliably routes ran, from agencies’ live feeds). During the pilot it is open only to people we invite, such as testers and transit agencies, each through a private link.
 
-For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects (such as Claude). Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts the MCP, processes request information as described under Third-Party Services.
+For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects (such as Claude). Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts Atlas MCP, processes request information as described under Third-Party Services.
 
 We use the log only to improve Atlas’s tools and data and to apply usage limits. Only Civic Minds can read it. We do not share it with other testers or sell it.
 
@@ -72,7 +72,7 @@ We keep information only for as long as reasonably necessary for the purpose for
 
 Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, [contact us](/privacy#contact). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
 
-You can withdraw Google Analytics consent through *Privacy & analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
+You can withdraw Google Analytics consent through *Privacy and analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
 
 If you are not satisfied with how we handle a privacy concern, you can complain to the Office of the Privacy Commissioner of Canada or, if you live in the European Union or the United Kingdom, to your local data protection authority.
 

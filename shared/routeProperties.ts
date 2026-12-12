@@ -251,6 +251,8 @@ export interface RouteProperties {
   rowSteadyByPeriod?: Partial<Record<PeriodKey, boolean>>;
   /** CIV-3748 (Ryan 2026-12-05, "1"): per period, the number a card row that would read "Irregular" shows because its own trips run steadily, the slower of its own wait and the route's; the map colours the line at it (tiles: srv_). Stamped by stampSteadyRowHeadways. */
   steadyRowHeadwayByPeriod?: Partial<Record<PeriodKey, number>>;
+  /** CIV-4269 (Ryan 2026-12-11, picked 1): per period, true on a line the map gives no colour value whose card row shows a number with start/stop words ("every 21 min until 12:10 AM"); the map draws it faded, in no frequency colour (tiles: ppl_). A mark only: no filter or colour value reads it. Stamped by stampSteadyRowHeadways. */
+  partPeriodLineByPeriod?: Partial<Record<PeriodKey, true>>;
   /** CIV-3748 (shadow; nothing reads it): why the route-day has no stretch figure: it runs on some weekdays only, one direction has no stretch, no direction has one, or it runs on demand or by booking (its timetable is a placeholder). */
   routeNoFigureReason?: 'partialWeekday' | 'directionWithoutStretch' | 'noStretch' | 'onDemand';
   /** CIV-1588: on a variant row, per period in which every one of its trips runs the main stretch, the main stretch's steadiness (its rows.consistent). */

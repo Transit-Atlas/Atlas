@@ -1,14 +1,14 @@
 import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
-import { PAGE_NAMES } from './pageNames';
+import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
 import { namedAiText, supportedAiApps, type SupportedAiApp, type TallyApp } from './mcpTestTally';
 /**
  * CIV-1900: the words on the MCP docs page (/internal/mcp). New UI text, waiting on Ryan's word-for-word OK. The tool
- * list itself is not here: the page reads it from the tool definitions (scripts/mcp/toolDefs.ts).
+ * list itself is not here: the page reads it from the tool definitions (mcp/toolDefs.ts).
  */
 /** Where a tester's private link goes in every setup command and step on the page (never a real link). CIV-4245 step 3: built
  * on the shared address. Not asked for: the words "<your key>". */
@@ -22,12 +22,12 @@ export const MCP_DOCS = {
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
   contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', calls: 'Calls' },
-  card: 'What the MCP answers, its tools, how fresh its data is and how to connect it.',
-  intro: `The Atlas Studio MCP lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
+  card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
+  intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
   tools: {
     // CIV-4535: the rows are plain summaries, not what the AI receives. Not asked for: these words.
-    intro: 'Every tool the MCP has, grouped, each with a plain summary of what it answers. The AI app reads each tool’s own, longer description, not these.',
+    intro: `Every tool ${MCP_PRODUCT_NAME} has, grouped, each with a plain summary of what it answers. The AI app reads each tool’s own, longer description, not these.`,
     // Ryan, 2026-11-22: "In the MCP page should the Tools section be a table instead", picked 1; CIV-4535 drops the Live column.
     name: 'Tool', answers: 'What it answers',
     // Ryan, 2026-11-22: "For the tools should we group them together at all on the page too"; on the options, "1" (one
@@ -158,7 +158,9 @@ export const MCP_DOCS = {
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
     otherApps: 'Other',
-    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate', average: 'Average time', slowest: 'Slowest',
+    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate',
+    // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
+    badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
@@ -211,10 +213,10 @@ export const MCP_SETUP = {
   // CIV-4535: Editorial's heading list ("Connect the MCP" → "Connect"), the same word as the MCP page's card.
   title: MCP_DOCS.contents.connect,
   contentsTitle: 'Apps',
-  intro: 'Each tester has a private link. These are the AI apps the Atlas Studio MCP has been tested in. Follow the steps for yours.',
+  intro: `Each tester has a private link. These are the AI apps ${MCP_PRODUCT_NAME} has been tested in. Follow the steps for yours.`,
   // CIV-4494 (Ryan: "should this be better idk what is happening here"): say what the page is for and what to do on it.
   // Not asked for: these words (Editorial to approve).
-  purpose: 'This page is what a tester reads to add Atlas Studio MCP to their AI app. Send it with their private link.',
+  purpose: `This page is what a tester reads to add ${MCP_PRODUCT_NAME} to their AI app. Send it with their private link.`,
   // CIV-4535: Editorial's one-word heading ("Steps for the tester" → Setup).
   stepsHeading: 'Setup',
   link: MCP_LINK,
@@ -235,9 +237,9 @@ export const MCP_SETUP = {
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
       who: 'Any Claude plan, Free included, on claude.ai.',
       steps: [
-        { text: 'Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as Atlas Studio and the sign-in method as No sign-in. Select Add. Your private link looks like this:', code: MCP_LINK },
-        { text: 'Let its tools run without asking each time: in Plugins, open Atlas Studio and its Permissions tab, then set the menu beside Read-only tools to Always allow.' },
-        { text: 'Check it’s on: the Atlas Studio page says Connected.' },
+        { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
+        { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
+        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected.` },
         { text: SETUP_TRY },
       ],
     },

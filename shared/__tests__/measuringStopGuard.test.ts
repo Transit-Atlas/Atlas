@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // that's how Studio's hours came to be read at drop-off-only terminals while the map read the middle of the route.)
 const root = join(__dirname, '../..');
 const MODULE = 'shared/measuringStop.ts';
-const DIRS = ['src', 'shared', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 // Files that carry stretchMeta whole without reading a stop from it: the sections file packs and unpacks it, and the
 // figure-diff audit compares every stretch's edge between two releases.
 const CARRIERS = new Set(['shared/agencySections.ts', 'scripts/audit/diff-period-figures.ts']);

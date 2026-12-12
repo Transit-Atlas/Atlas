@@ -1,9 +1,8 @@
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, RawRouteDepartures } from '../../types/gtfs';
-import { gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
 import { TIME_PERIODS } from '../../shared/config';
 import {
   CURRENT_INTERNAL_POLICY,
@@ -259,17 +258,7 @@ for (let index = 0; index < allArchives.length; index++) {
     const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
     if (!dayConfig) continue;
     const tiers = dayConfig.tiers;
-    const gaps = times.slice(1).map((time, gapIndex) => time - times[gapIndex]);
-    const currentTier = determineTier(
-      gaps,
-      times.length,
-      times[times.length - 1] - times[0],
-      tiers,
-      DEFAULT_CRITERIA.graceMinutes,
-      DEFAULT_CRITERIA.maxGraceViolations,
-      DEFAULT_CRITERIA.gracePercent,
-      DEFAULT_CRITERIA.violationPercent,
-    );
+    const currentTier = defaultCriteriaTier(times, tiers);
     const baseline = determineCandidateTier(times, tiers, {
       edgeMode: 'none',
       edgeLimit: 'grace',

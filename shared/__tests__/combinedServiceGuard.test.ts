@@ -8,7 +8,7 @@ import { expectOnlyShrinks } from './onlyShrinks';
 // a bunched-departure collapse or constant, a pooled evenness test from its two numbers, or a second average rider wait. (pipeline/routeGrading.ts riderWait reads one stop's own list, not a combination.)
 const root = join(__dirname, '../..');
 const MODULE = 'shared/combinedService.ts';
-const DIRS = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 function sources(dir: string): string[] {
   const out: string[] = [];
@@ -47,6 +47,17 @@ describe('combined service guard (CIV-1092)', () => {
       expect(hits).toEqual([]);
     });
   }
+
+  // CIV-5146 (Ryan, 2026-12-11, "1 and next?"): two trips a minute apart are two chances to board; only same-minute trips
+  // are one. Neither the one-minute merge nor its steady-stream exception may come back, here or anywhere.
+  it('no one-minute merge anywhere, this module included (CIV-5146)', () => {
+    const hits = files
+      .flatMap(f => f.text.split('\n').map((line, i) => ({ line, at: `${f.rel}:${i + 1}` })))
+      .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line) && /BUNCHED_DEPARTURE_MINUTES|STEADY_STREAM_MAX_MINUTES|withinAMinute/.test(line))
+      .map(({ at, line }) => `${at}: ${line.trim()}`);
+    expect(hits).toEqual([]);
+    expect(files.find(f => f.rel === MODULE)!.text).toMatch(/export function collapseBunched\(sorted: readonly number\[\]\): number\[\]/);
+  });
 
   it('catches the copies this module replaced', () => {
     const copies = [

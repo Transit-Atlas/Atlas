@@ -45,7 +45,10 @@ export const ABOUT_CLOSER_HEADING = 'Built for looking closer.';
 export const DATA_SOURCE_TITLE = 'Where the Data Comes From';
 
 export const dataSourceText = (agencies: string, countries: string) =>
-  `Atlas covers ${agencies} transit agencies in ${countries}. It reads each agency’s published schedule data and checks most agencies for updates every week, so a service change shows up soon after the agency publishes it. If an agency’s schedule has run out, Atlas says so on the map.`;
+  // CIV-5008 (reader panel, 2026-12-10: every page's readers doubted "checks most agencies ... soon after"): the feed
+  // check runs every Monday (refresh-feeds.yml) and covers 667 of the 670 public agencies (3 are updated by hand), so the
+  // line says when and how long. Settled by Editorial under CIV-4304 (CIV-4287: none of Ryan's words), 2026-12-12.
+  `Atlas covers ${agencies} transit agencies in ${countries}. Every Monday it checks almost every agency’s published schedule for a new one, so a service change usually shows on the map within a week of the agency publishing it. If an agency’s schedule has run out, Atlas says so on the map.`;
 
 /** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
 /** A time of day's clock hours from the map's own settings, e.g. "6–9 AM" (CIV-5017: never typed). */
@@ -55,7 +58,7 @@ const periodHours = (key: PeriodKey): string => {
 };
 
 export const PLANNERS_COPY = {
-  intro: 'See how often every route runs, at every hour, across every agency in the region. It’s built for agency planners, consultants and city and regional staff.',
+  intro: 'See how often every route is scheduled to run, at every hour, across every agency in the region. It’s built for agency planners, consultants and city and regional staff.',
   cards: {
     frequency: { title: 'See Frequency, Not Just Routes', text: `Every route is coloured by how often it comes, ${headwayEveryList(PUBLIC_TIER_MAXES)} min, or less often. Pick a frequency and only the routes that meet it stay on the map — so you can check your network against your own standard.` },
     // Ryan: "Probably need to be edited later ngl"; the text is unchanged for now.
@@ -99,14 +102,16 @@ export const AI_ASSISTANT_COPY = {
   cards: {
     ask: { title: 'Ask in Your Own Words', text: `Ask the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures and says where they come from.` },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
-    example: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, it answered that ${AI_EXAMPLE_ANSWER}` },
-    covers: { title: 'What It Can Answer', text: 'How often each route runs at each time of day and the routes near a corner or station. Where Atlas has the data, it answers how a route has changed over the years and the vehicles it needs. Where Atlas records live positions, it also says where vehicles are running close together or far apart right now.' },
+    example: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
+    // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
+    // positions": "this is bad editorial"): the limits name the agencies each product covers, not a place Atlas is.
+    covers: { title: 'What You Can Ask', text: `How often each route runs at each time of day, and the routes near a corner or station. For some agencies, the answers also give the vehicles a route needs. For the agencies ${FEATURE_NAMES.history} covers, they show how a route has changed over the years, and for the agencies ${PAGE_NAMES.liveProduct} covers, where vehicles are running close together or far apart right now.` },
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     hosted: { title: 'Works with Your AI Tools', text: 'Add Atlas to your existing workplace AI solutions and better understand your data in minutes.', emphasis: 'existing' },
     privacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
   } satisfies Record<string, FeatureCardCopy>,
-  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `It answers for the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
   /**
    * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
    * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.
@@ -114,11 +119,11 @@ export const AI_ASSISTANT_COPY = {
    */
   tested: (apps: readonly { app: string; questions: string }[]): FeatureCardCopy => ({
     title: 'Tested in These AI Apps',
-    text: `So far we’ve asked it real questions in ${joinList(apps.map(a => `${a.app} (${a.questions})`))}. We list an AI app here once it gets at least ${Math.round(MCP_APP_NAMING_BAR.rightShare * 10)} in 10 right across ${MCP_APP_NAMING_BAR.questions} different questions.`,
+    text: `So far we’ve asked the tool real questions in ${joinList(apps.map(a => `${a.app} (${a.questions})`))}. We list an AI app here once it gets at least ${Math.round(MCP_APP_NAMING_BAR.rightShare * 10)} in 10 right across ${MCP_APP_NAMING_BAR.questions} different questions.`,
   }),
   /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
-  exampleAnswer: `It answered that ${AI_EXAMPLE_ANSWER}`,
-  access: 'It’s open by invitation while we test it. Ask for a link and we’ll set it up with you.',
+  exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,
+  access: 'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   // CIV-4287, Ryan 2026-12-05 on this card: "only claude/" (the help pages cover every AI app). Not asked for: the new words.
   aboutCard: { title: 'Use Atlas in Your Own AI Tools', text: 'Ask the AI tool you already use how often a route runs and get figures from the same published schedules as the map.', link: 'See how it works' },

@@ -52,3 +52,20 @@ export function stretchRowWithoutOwnTrips(p: {
   }
   return ownDeparturesInPeriod(p.departuresByHour, period) < MIN_OWN_DEPARTURES;
 }
+
+/**
+ * CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a card row is hidden in any period where it has no trips of its own: none of its
+ * own trips (its headsign's, stopOwnDepartures) leaves any of its stops in the period (Yakima 2 "to City Hall", a short trip
+ * from 6:00 to 6:45 AM on weekdays, showed an empty figure at midday and PM peak). False where the data has no own counts at
+ * the row's stops (a row the card builds from a piece, older data), so nothing is hidden on a guess.
+ */
+export function rowHasNoOwnTrips(p: { stopOrder?: readonly string[]; stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>> }, period: PeriodKey | 'all'): boolean {
+  if (period === 'all' || !p.stopOwnDepartures || !p.stopOrder?.length) return false;
+  const counted = p.stopOrder.filter(id => p.stopOwnDepartures![id] != null);
+  return counted.length > 0 && counted.every(id => (p.stopOwnDepartures![id][period] ?? 0) === 0);
+}
+
+/** CIV-5144: a card row value with nothing beside its name: no figure, no words, not limited, not "Irregular". */
+export function rowShowsNothing(v: { headway?: number | null; isLimited?: boolean; rowNoRegular?: boolean; edgeText?: string | null; headwayLabel?: string | null }): boolean {
+  return v.headway == null && !v.isLimited && !v.rowNoRegular && v.edgeText == null && v.headwayLabel == null;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { urlView, urlViewDecimals } from '../regionView';
 import { withoutMapPosition } from '../../lib/analytics';
-import { MAP_URL, linkUpdate } from '../urlSchema';
+import { MAP_URL, linkUpdate } from '../../../shared/urlSchema';
 
 // #1519: after "locate me" the map view is the visitor's own position. The address bar kept it to
 // five decimal places (about 1 m) and sent it to page analytics and the feedback email.

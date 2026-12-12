@@ -2,7 +2,7 @@ import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import RouteListRow from '../../../components/RouteListRow';
 import { getVehicleColors } from '../../../../shared/colors';
 import { cleanRouteShortName, GENERIC_VEHICLE } from '../../../../shared/format';
-import { delayLabel, vehicleCardName, vehicleRowName } from '../components/vehicleCardModel';
+import { delayLabel, vehicleCardName, vehicleRowName } from '../../../../shared/vehicleCardModel';
 import type { ColorMode } from './types';
 
 interface Props {

@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for Emery Go-Round.",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027."
+}

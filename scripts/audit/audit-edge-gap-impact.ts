@@ -1,8 +1,7 @@
 import { basename } from 'path';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
-import { EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
+import { defaultCriteriaTier, EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
 
 const archives = gtfsZips(GTFS_FILES_DIR);
 
@@ -142,26 +141,8 @@ const proposalAffectedArchives = new Set<string>();
 for await (const { index, routeNames, raw, window, dayConfig } of edgeGapPeriods(archives, counts)) {
   const tiers = dayConfig.tiers;
   const gaps = window.times.slice(1).map((time, gapIndex) => time - window.times[gapIndex]);
-  const currentTier = determineTier(
-    gaps,
-    window.times.length,
-    window.times[window.times.length - 1] - window.times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-  );
-  if (currentTier !== determineTier(
-    gaps,
-    window.times.length,
-    window.times[window.times.length - 1] - window.times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-  )) baselineMismatches++;
+  const currentTier = defaultCriteriaTier(window.times, tiers);
+  if (currentTier !== defaultCriteriaTier(window.times, tiers)) baselineMismatches++;
 
   for (const treatment of impactTreatments) {
     for (const amount of amountsToRun) {

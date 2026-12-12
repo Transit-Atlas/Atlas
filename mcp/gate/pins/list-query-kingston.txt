@@ -1,0 +1,10 @@
+ok: true
+{
+ "matches": 1,
+ "agencies": [
+  "Kingston Transit | Ontario | 2027-05-02"
+ ],
+ "columns": "name | region | schedule valid through",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

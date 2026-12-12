@@ -3,8 +3,8 @@
  * ranking to 102,000 characters), while routesMeeting stays the whole count and routesListed says how to get the rest.
  */
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import { splitPaths, splitStore } from '../../shared/mcpSplitStore';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
 import { RANK_ROUTES_SHOWN } from '../../shared/rules/limits';

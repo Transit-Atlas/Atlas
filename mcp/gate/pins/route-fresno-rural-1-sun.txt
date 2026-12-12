@@ -1,0 +1,2 @@
+ok: false
+Fresno County Rural Transit Agency (FCRTA) has no route matching "Coalinga Transit" on Sunday. It runs on Weekday and Saturday: call again with one of those days.

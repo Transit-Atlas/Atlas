@@ -15,15 +15,17 @@ const Interval = React.lazy(() => import('./apps/Interval'));
 import { useTopBarPanels } from './hooks/useTopBarPanels';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
-const NightService = React.lazy(() => import('./apps/NightService'));
-const BustangConnections = React.lazy(() => import('./apps/BustangConnections'));
+// CIV-5082: the Overnight and Bustang connections panels are drafts in Atlas-Editorial, drawn only on the dev server.
+const NightService = draftMapPanel('night');
+const BustangConnections = draftMapPanel('bustang');
 // Lazy-loaded and rendered only when their flag is on (shared/config.ts) -- keeps this code out
 // of what main's build actually fetches, not just hidden behind a runtime check.
 const History = React.lazy(() => import('./apps/History'));
 const LiveVehicles = React.lazy(() => import('./apps/live/LiveVehicles'));
 // Atlas Studio is local only (FEATURES.studio is the dev server); the DEV check keeps it out of deployed bundles entirely.
 const Studio = import.meta.env.DEV ? React.lazy(() => import('./apps/studio/Studio')) : () => null;
-import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from './utils/appGate';
+import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from '../shared/appGate';
+import { DRAFT_MAP_VIEWS, draftMapPanel } from './apps/researchDrafts';
 import { studioPageOwnsMap } from '../shared/studioAgencies';
 import { getSavedStudioAgency } from './utils/studioAgency';
 import { useSidebarAnchor } from './hooks/useSidebarAnchor';
@@ -33,7 +35,7 @@ import type { HistoryAgencyList } from '../shared/historyEligibility';
 import { preloadHistory } from './utils/historyConfig';
 import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/historyOpen';
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
-import { type HistoryView } from './utils/historyYearMap';
+import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
 import { NOW_PERIOD, useNowPeriod } from './utils/nowPeriod';
 import type { TimePeriod } from './hooks/useIntervalStats';
@@ -42,11 +44,11 @@ import historyAgencyList from '../shared/data/history-agencies.json';
 import ErrorBoundary from './components/ErrorBoundary';
 import LiveOffNotice from './components/LiveOffNotice';
 import ResearchInfo, { ResearchZoomInCard } from './components/ResearchInfo';
-import { FREQUENT_INFO_HEADING, frequentRuleText } from './content/researchRules';
+import { FREQUENT_INFO_HEADING, frequentRuleText } from '../shared/researchRules';
 import { type DayType } from '../shared/dayTypes';
-import { syncUrlParams } from './utils/syncUrlParams';
-import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from './utils/urlSchema';
-import { AGENCY_CARD_PARAM, parseAgencyCardParam } from './utils/shareUrlState';
+import { syncUrlParams } from '../shared/syncUrlParams';
+import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
+import { AGENCY_CARD_PARAM, parseAgencyCardParam } from '../shared/shareUrlState';
 import AppUpdateBanner from './components/AppUpdateBanner';
 import { readSlowPromptAnswered, rememberSlowPromptAnswered, type SlowPromptChoice } from './components/SlowConnectionPrompt';
 import { useSlowConnection } from './utils/slowConnection';
@@ -103,7 +105,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // Direct URL access (e.g. /apps/live) would otherwise bypass the LIVE_ENABLED / HISTORY_ENABLED
   // gate below -- fall back to the frequency map, and correct the URL so it
   // doesn't lie about what's actually showing.
-  const gated = isAppGated(routedApp, { ...FEATURES, history: historyOn, studio: studioOn })
+  const gated = isAppGated(routedApp, { ...FEATURES, history: historyOn, studio: studioOn, draftViews: DRAFT_MAP_VIEWS })
     || isCompareGated(pathname, compareOn)
     || (isFrequentServiceMapRoute && !FEATURES.frequentService);
   const activeApp: AppId = gated ? 'frequency' : routedApp;
@@ -649,12 +651,12 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                 <Studio active={inStudio} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
               </React.Suspense>
             )}
-            {FEATURES.beta && (nightOpened || inNight) && (
+            {NightService && (nightOpened || inNight) && (
               <React.Suspense fallback={null}>
                 <NightService active={inNight} layers={layers} query={deferredQuery} frequency={nightServiceFrequency} onRouteSelect={handleNightRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} agencyCatalog={agencies} />
               </React.Suspense>
             )}
-            {FEATURES.researchApps && inBustang && (
+            {BustangConnections && inBustang && (
               <React.Suspense fallback={null}>
                 <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDay} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
               </React.Suspense>

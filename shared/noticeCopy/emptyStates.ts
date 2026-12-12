@@ -103,3 +103,24 @@ export function searchPlaceholder(things?: string): string {
 export const AGENCY_NOT_FOUND = "This agency couldn’t be found.";
 
 export const LOADING_LABEL = 'Loading…';
+
+/*
+ * CIV-4697 (Editorial, 2026-12-08, CIV-4304 rule; Ryan on "Live isn't available here. These cities have it:": "This isnt the
+ * wording format we use in situations like this elsewhere"): notes that were typed into their components, moved here in
+ * the patterns of TEXT.md (Patterns). A mode a place lacks reads like Live's own approved "Live doesn’t cover …" (item 40).
+ */
+// N146 mode-not-covered (CIV-4697; first drafted as N135, which main gave the map-spot question): a dimmed Live or History tab, tapped; the cities that have it are listed under it.
+export const modeNotCoveredText = (mode: string) => `${mode} doesn’t cover this area. These cities have it.`;
+// N136 agency-no-live-or-history: the agency panel when the agency is in neither (CIV-5202, Editorial under the CIV-4304 rule: Live's "doesn’t cover" form).
+export const AGENCY_NO_LIVE_OR_HISTORY = 'Live and History don’t cover this agency.';
+// N137 agency-history-coverage: the agency panel's History line (CIV-5202, Editorial under the CIV-4304 rule: Live's "doesn’t cover" form).
+export const historyCoversText = (routes: string, years: string) => `History covers ${routes}${years ? ` ${years}` : ''}.`;
+// N138 no-local-stop-within: a Bustang stop with no local stop near it.
+export const noLocalStopWithinText = (metres: number) => `No local stop within ${metresText(metres)}.`;
+// N139 bustang-pick-departure: the Bustang card before a departure is picked.
+export const BUSTANG_PICK_DEPARTURE_HINT = 'Pick a departure to see the local routes at each stop.';
+// N140 bustang-no-stop-side: a Bustang stop with no drop-offs (after) or no pick-ups (before) that day.
+export const bustangNoStopSideText = (side: 'before' | 'after') =>
+  side === 'after' ? 'Bustang drops nobody off here this day.' : 'Bustang picks nobody up here this day.';
+// N141 agency-data-load-failed: a page whose agency data failed; a Retry button sits under it.
+export const AGENCY_DATA_LOAD_FAILED = loadErrorText('agency data');

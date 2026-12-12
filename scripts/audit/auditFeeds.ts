@@ -9,6 +9,7 @@ import Papa from 'papaparse';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { nearMissGrace } from '../../shared/rules/frequency';
+import { determineTier } from '../../shared/tierDeterminer';
 import { DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../../types/gtfs';
 
 /** A GTFS text file's rows, every value trimmed. */
@@ -54,6 +55,19 @@ export async function readGtfsZipWithAgency(archive: string): Promise<{ data: Gt
 }
 
 /** The edge-gap audits' amount rules both run (audit-edge-gap-impact adds its own after these). */
+/** A window's tier under the pipeline's default criteria (CIV-5216: the audits' one copy of this call). */
+export const defaultCriteriaTier = (times: readonly number[], tiers: number[], violationPercentByTier?: Record<number, number>): string => determineTier(
+  times.slice(1).map((time, index) => time - times[index]),
+  times.length,
+  times[times.length - 1] - times[0],
+  tiers,
+  DEFAULT_CRITERIA.graceMinutes,
+  DEFAULT_CRITERIA.maxGraceViolations,
+  DEFAULT_CRITERIA.gracePercent,
+  DEFAULT_CRITERIA.violationPercent,
+  violationPercentByTier,
+);
+
 export const EDGE_GAP_AMOUNT_RULES: Record<string, (tier: number) => number> = {
   '+5 minutes': tier => tier + 5,
   '+10 minutes': tier => tier + 10,

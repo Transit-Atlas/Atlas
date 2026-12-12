@@ -7,7 +7,7 @@
  */
 import type { DashboardBand, LiveV3, UncertainStart } from '../../../../shared/liveDashboard';
 import { nameCase } from '../../../../shared/format';
-import { stretchLabel } from '../../../utils/stopLabel';
+import { stretchLabel } from '../../../../shared/stopLabel';
 import { delayHeatPoints } from './delayHeatModel';
 import { BUNCHING_STEP_LIMITS } from './routeStripModel';
 import { BUNCHING_LABEL, EXTRA_WAIT_LABEL, LATE_LABEL, TRIP_TIME_LABEL } from '../../../../shared/liveWording';
@@ -22,7 +22,8 @@ import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/
  * `speed` (CIV-4074, Studio only): each Speed stretch by vehicles' average km/h (the route's Speed file, shared/liveSpeed.ts).
  * `stuck` (CIV-4074, Studio only): each Speed stretch by the minutes per trip vehicles stood still there (STUCK_TIME).
  */
-export type MapMeasure = 'late' | 'runTime' | 'extraWait' | 'bunching' | 'delayStarts' | 'fallsBehind' | 'speed' | 'stuck';
+export type { MapMeasure } from '../../../../shared/liveTypes';
+import type { MapMeasure } from '../../../../shared/liveTypes';
 /** CIV-4074: the measures read from a route's Speed file (its stretches, not stop pairs); no one figure per route. */
 export const SPEED_FILE_MEASURES: ReadonlySet<MapMeasure> = new Set(['speed', 'stuck']);
 /** The measure switch, in order, with the labels the tiles already use. */

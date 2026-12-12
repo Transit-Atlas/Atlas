@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { type RouteModeFilterKey } from '../../utils/routeModeFilters';
 import { yearsAvailable } from '../../../shared/historyV2Reader';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { encodeHistoryUrlState } from '../../utils/shareUrlState';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { encodeHistoryUrlState } from '../../../shared/shareUrlState';
 import type { OpenAgencyState } from './useOpenAgency';
 import type { AgencyHistory } from './types';
 

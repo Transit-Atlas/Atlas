@@ -308,7 +308,9 @@
   ],
   "secondsRoutes": [
     "1",
-    "4"
+    "4",
+    "29",
+    "929"
   ],
   "lastTimetableKey": "38ca28b8861c096a",
   "timetableChangedAt": "20261113",
@@ -322,10 +324,25 @@
   ],
   "liveDeliveredNeedsTimedStop": true,
   "exceptionNotes": {
+    "secondsRoutes": {
+      "reason": "These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 and 929 often leave under a minute apart, so whole minutes put both in one minute and merged them: weekday evening at stop 2013 read 37 departures of 47 (Transit-Atlas/Atlas-Internal#1569).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1569",
+      "date": "2026-12-11"
+    },
     "liveDeliveredNeedsTimedStop": {
       "reason": "Live's service-delivered figure counts a trip as run only when its vehicle passed at least one timed stop: TTC trip numbers that only sent GPS reports were counted as run (504 read 100%).",
       "issue": "CIV-4235",
       "date": "2026-12-06"
+    },
+    "joinSplitTripRoutes": {
+      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11).",
+      "issue": "CIV-4682",
+      "date": "2026-12-09"
     }
-  }
+  },
+  "joinSplitTripRoutes": [
+    "63",
+    "47",
+    "900"
+  ]
 }

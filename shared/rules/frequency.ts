@@ -120,12 +120,11 @@ export const POOLED_MAX_GAP_RATIO = 1.75;
  */
 export const POOLED_MAX_GAP_GRACE_MINUTES = 5;
 /**
- * CIV-3512 (Ryan, 2026-11-30, "1"): where a window's trips, spread over the whole window, already come this often or more
- * (window minutes ÷ distinct departure minutes ≤ this), every departure in a different minute is a new chance to board, so
- * the one-minute merge (BUNCHED_DEPARTURE_MINUTES) is skipped. Yonge, Finch → Steeles, 7–9 AM: 69 distinct minutes in 120,
- * every 3 → every 2. Pairs on a sparser street (King St 504) keep the merge.
+ * CIV-1721 (#1548): a period whose only gap lies between two departures both inside it, at most this many minutes apart,
+ * has no longest gap: LA Metro 217's doubled school trip (15:32 and 15:33) read a PM peak longest gap of 1. Kept when
+ * CIV-5146 made both trips of a pair count: it is about the longest gap, not how many chances to board there are.
  */
-export const STEADY_STREAM_MAX_MINUTES = 2;
+export const LONE_PAIR_MAX_MINUTES = 1;
 /**
  * CIV-2976 F6: the period range (computePeriodHeadwayRanges) leaves out one exceptional hole: its largest gap, when that is at
  * least RANGE_HOLE_MIN_EXTRA_MINUTES longer than the next largest and at least RANGE_HOLE_MIN_RATIO times it. Named here from

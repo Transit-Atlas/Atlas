@@ -1,0 +1,27 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 44,
+ "routesRunningInPeriod": 27,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "40",
+   "name": "40 — Hamilton / Richmond Hill",
+   "mode": "Bus",
+   "shown": "every 25 min, with one 38 min gap",
+   "waitMinutes": 25
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=go&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

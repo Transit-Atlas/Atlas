@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1705: list_agencies finds an agency by its short name (HSR), as the route tools do.

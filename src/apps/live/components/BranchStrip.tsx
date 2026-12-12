@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { isMajorStop, shortStopName, stripStopName } from '../../../utils/stopLabel';
+import { isMajorStop, shortStopName, stripStopName } from '../../../../shared/stopLabel';
 import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, stopN, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
 import { COL_X, NAME_LEFT, StretchBracketPiece, StretchNote, phoneDotSize, phoneRowHeight, PHONE_TAP_ROW, StripFrame, StripLegend, Tooltip, swatchStyle } from './RouteStrip';
 import { allBranchStops, columnsOf, phoneSections, phoneStretchRows, type BranchModel } from './branchStripModel';

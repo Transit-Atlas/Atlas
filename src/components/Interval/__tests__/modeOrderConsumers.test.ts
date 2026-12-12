@@ -4,7 +4,7 @@ import { agencyStats, modesText, type AgencyPageRoute } from '../../../../shared
 import { buildAreaPageData } from '../../../../shared/areaPages';
 import { buildAgencyRouteFilters } from '../AgencyCard';
 import { buildRouteModeFilters } from '../../../utils/routeModeFilters';
-import { AVAILABLE_FILTER_MODES } from '../../../utils/shareUrlState';
+import { AVAILABLE_FILTER_MODES } from '../../../../shared/shareUrlState';
 
 // The label is not under test here.
 const NO_LABEL = { primary: '', secondary: undefined, text: '' };

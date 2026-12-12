@@ -1,0 +1,401 @@
+ok: true
+{
+ "agency": "BC Transit (Whistler)",
+ "day": "Weekday",
+ "matched": "Village Gate Blvd at Northlands Blvd",
+ "stopsRead": 3,
+ "reads": "Departures at Village Gate Blvd at Northlands Blvd, toward each destination, as the map's stop card shows them.",
+ "eachStop": [
+  {
+   "stopId": "102456",
+   "routes": [
+    "4",
+    "6",
+    "20",
+    "20X",
+    "21",
+    "25",
+    "30",
+    "31",
+    "32",
+    "33"
+   ]
+  },
+  {
+   "stopId": "102455",
+   "routes": [
+    "6",
+    "20",
+    "20X",
+    "21",
+    "25",
+    "30",
+    "31"
+   ]
+  },
+  {
+   "stopId": "130007",
+   "routes": [
+    "10"
+   ]
+  }
+ ],
+ "eachStopNote": "3 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "4",
+   "name": "4 — Marketplace Shuttle Free Service",
+   "destinations": [
+    {
+     "towards": "Marketplace - Free Shuttle",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 8 min",
+      "Midday (9 AM–3 PM)": "every 12 min",
+      "PM peak (3–7 PM)": "every 10 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "6",
+   "name": "6 — Tapley's/Blueberry",
+   "destinations": [
+    {
+     "towards": "Gondola Transit Exch Bay 6",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "10",
+   "name": "10 — Valley Express",
+   "destinations": [
+    {
+     "towards": "Cheakamus via Millar Creek - Valley Exp",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 25 min"
+     }
+    },
+    {
+     "towards": "Cheakamus - Valley Exp",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 25 min",
+      "PM peak (3–7 PM)": "every 21 min",
+      "Evening (7–11 PM)": "every 27 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "20",
+   "name": "20 — Cheakamus",
+   "destinations": [
+    {
+     "towards": "Village",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Village - via Function Jct",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Cheakamus - via Function Jct",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Cheakamus Crossing at Bayly Park",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "20X",
+   "name": "20X — Cheakamus Express",
+   "destinations": [
+    {
+     "towards": "Village Exp",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Village Exp- via Function Jct",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Cheakamus Exp - via Function Jct",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Cheakamus Exp",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "21",
+   "name": "21 — Spring Creek",
+   "destinations": [
+    {
+     "towards": "Village",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Spring Creek Dr at Khyber Lane",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "30",
+   "name": "30 — Emerald",
+   "destinations": [
+    {
+     "towards": "Alpine/Emerald - via Nesters",
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "31",
+   "name": "31 — Alpine",
+   "destinations": [
+    {
+     "towards": "Alpine - via Nesters",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 41 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Village",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 16 min",
+      "Midday (9 AM–3 PM)": "every 33 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "2 trips from 7⁠–⁠9 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "32",
+   "name": "32 — Emerald",
+   "destinations": [
+    {
+     "towards": "Emerald - via Spruve Grv",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "33",
+   "name": "33 — Alpine/Village",
+   "destinations": [
+    {
+     "towards": "Alpine - via Spruce Grv",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 41 min"
+     }
+    }
+   ]
+  }
+ ],
+ "noCardRow": [
+  "25"
+ ],
+ "noCardRowNote": "The map's stop card has no row for route 25 at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Marketplace - Free Shuttle",
+     "Gondola Transit Exch Bay 6",
+     "Spring Creek Dr at Khyber Lane",
+     "Alpine - via Nesters"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 47,
+      "departures": 42,
+      "every": "every 4 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 99,
+      "departures": 84,
+      "every": "every 8–13 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 73,
+      "departures": 59,
+      "every": "uneven: waits up to 12 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 42,
+      "departures": 36,
+      "every": "uneven: waits up to 15 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 22,
+      "departures": 22,
+      "every": "every 8–16 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 7,
+      "departures": 7,
+      "every": "uneven: waits up to 152 min"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Village",
+     "Gondola Transit Exch Bay 6",
+     "Village - via Function Jct",
+     "Village Exp- via Function Jct"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 30,
+      "departures": 27,
+      "every": "uneven: waits up to 27 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 59,
+      "departures": 57,
+      "every": "every 11–20 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 43,
+      "departures": 39,
+      "every": "every 6–19 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 31,
+      "departures": 25,
+      "every": "every 10–19 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 22,
+      "departures": 21,
+      "every": "every 10–18 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 8,
+      "departures": 7,
+      "every": "uneven: waits up to 150 min"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Cheakamus - Valley Exp",
+     "Cheakamus via Millar Creek - Valley Exp"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 7,
+      "departures": 7,
+      "every": "every 25 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 14,
+      "departures": 14,
+      "every": "every 26 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 10,
+      "departures": 10,
+      "every": "every 23 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 9,
+      "departures": 9,
+      "every": "every 28 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=whistler&day=Weekday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

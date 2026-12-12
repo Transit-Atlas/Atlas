@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
+import * as data from '../../mcp/atlasData';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1676 and #1675: agency names find the agency meant, and a parent agency groups its feeds in every tool.

@@ -17,6 +17,7 @@ export interface FeedMetaFields {
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
   lastFeedStart?: string | null;
   lastFeedVersion?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** #1423: the processed zip's content key (zipContentKey); decides "unchanged" before the byte hash. */
   lastFeedContentKey?: string | null;
@@ -470,6 +471,7 @@ export function feedContentsChanged(opts: {
   contentKey?: string | null;
   lastFeedContentKey?: string | null;
   zipDigest?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
 }): { changed: boolean; by: 'contents' | 'zip'; key: string } | null {
   if (opts.contentKey && opts.lastFeedContentKey) {
@@ -525,6 +527,7 @@ export function decideRefreshSkipUnchanged(opts: {
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** Without a recorded key: the stem of the newest zip in the agency's archive (newestArchivedZipStem). */
   archivedRawKey?: string | null;

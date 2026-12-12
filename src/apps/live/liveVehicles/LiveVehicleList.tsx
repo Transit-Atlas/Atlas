@@ -5,7 +5,7 @@ import { CARD_NOTE, CARD_NOTICE } from '../../../styles';
 import { getVehicleColors } from '../../../../shared/colors';
 import { andOthers } from '../../../../shared/overflowText';
 import { speedText } from '../../../../shared/unitText';
-import { delayLabel, vehicleRowName } from '../components/vehicleCardModel';
+import { delayLabel, vehicleRowName } from '../../../../shared/vehicleCardModel';
 import type { ColorMode } from './types';
 
 interface Props {

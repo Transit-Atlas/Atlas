@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
+import { directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
 import { DEFAULT_CUTOFFS } from './liveCutoffs';
 import { towardHeadsignLabel } from './cleanHeadsign';
 import { directionBranchFallback } from './headsignDisplay';
@@ -175,5 +175,54 @@ describe('a stop only lone trips serve (CIV-4547)', () => {
   it('names nothing at a stop no lone trip serves', () => {
     expect(loneTripTowards(rows, 'a')).toBeNull();
     expect(loneTripTowards([{ directionId: 0, stopLoneDepartures: { x: [] } }], 'x')).toBeNull();
+  });
+});
+
+describe('stops vehicles went past without being seen (#1573)', () => {
+  // Hamilton's B-Line read a 24-minute wait and "none seen" at stops vehicles had since passed beyond. Here A runs the
+  // trunk but leaves the line (300 m north) between 600 and 1400 m, so Trunk 2 and Trunk 3 are never seen passed.
+  function diverted(startSec: number): NowSnapshot[] {
+    const out: NowSnapshot[] = [];
+    for (let t = NOW - NOW_WINDOW_MIN * 60; t <= NOW; t += 60) {
+      if (t < startSec) { out.push({ capturedAt: t, vehicles: [] }); continue; }
+      const m = Math.min((t - startSec) * SPEED, 3200);
+      const p = m > 600 && m < 1400 ? at(m, 300) : pos(m, 'n');
+      out.push({ capturedAt: t, vehicles: [{ id: 'A', r: '504', tripId: 'A-trip', d: 0, ...p, t }] });
+    }
+    return out;
+  }
+  it('lists them apart, and keeps them out of none seen, gapped and the longest wait', () => {
+    const d = routeNow({ snapshots: diverted(NOW - 900), routeIds: ['504'], directions: [dir0], nowSec: NOW }).directions[0];
+    expect(d.wentPastNow.map(g => [g.fromStop, g.toStop])).toEqual([['Trunk 2', 'Trunk 3']]);
+    expect(d.noneSeen.flatMap(g => g.stopNames)).not.toContain('Trunk 2');
+    expect(d.gappedNow.flatMap(g => g.stopNames)).not.toContain('Trunk 3');
+    expect(['Trunk 2', 'Trunk 3']).not.toContain(d.longestWait?.stop);
+  });
+  it('lists nothing when every vehicle was seen at every stop it went past', () => {
+    expect(run([['A', NOW - 900, 'n']]).directions[0].wentPastNow).toEqual([]);
+  });
+});
+
+describe('the stop list follows the pattern most trips run, and names the other patterns\' own stops (#1562)', () => {
+  // The TTC 504: its longest pattern ran Queen St W (here the north branch, few trips) while most cars ran King St W (south).
+  const stops = new Map([...trunk, ...north, ...south].map(s => [s.stopId, s]));
+  const rows: NowRouteRow[] = [
+    { directionId: 0, headsign: 'Queen', stopOrder: [...trunk, ...north].map(s => s.stopId), departuresInDay: 20 },
+    { directionId: 0, headsign: 'King', stopOrder: [...trunk, ...south.slice(0, 2)].map(s => s.stopId), departuresInDay: 180 },
+  ];
+  it('leads with the busiest pattern, keeping the direction\'s name', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('South 2');
+    expect(d.label).toBe('To Queen');
+  });
+  it('lists where each other pattern leaves the list, its own stops, and where it rejoins', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionOtherPatternStops(d)).toEqual([{ after: 'Trunk 5', stopNames: ['North 1', 'North 2', 'North 3'], then: null }]);
+    const detour = { ...d, patterns: [d.patterns[0], [trunk[0], trunk[1], { ...north[0], stopId: 'q1', name: 'Queen 1' }, trunk[4], trunk[5]]] };
+    expect(directionOtherPatternStops(detour)).toEqual([{ after: 'Trunk 1', stopNames: ['Queen 1'], then: 'Trunk 4' }]);
+  });
+  it('keeps the longest first when the rows have no trip counts', () => {
+    const [d] = nowDirections(rows.map(({ departuresInDay: _n, ...r }) => r), stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('North 3');
   });
 });

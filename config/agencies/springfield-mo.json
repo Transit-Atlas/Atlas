@@ -49,7 +49,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "HTTP 403",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshRetryCount": 2,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://webapp.cityutilities.net/GTPM/google_transit.zip",
   "lastPeekedExpiry": "20270102",

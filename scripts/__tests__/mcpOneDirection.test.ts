@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runsOneDirection } from '../mcp/atlasData';
+import { runsOneDirection } from '../../mcp/atlasData';
 
 // #2095 (CIV-3789): STL's 12 gives every trip direction 0, its trips out and back included, and route_frequency still
 // said it read the route's slower direction.

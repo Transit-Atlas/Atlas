@@ -1,0 +1,27 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 1,
+ "routesRunningInPeriod": 1,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "Staten Island Ferry",
+   "name": "Staten Island Ferry",
+   "mode": "Ferry",
+   "shown": "every 15 min until 9:55 AM, then every 30 min",
+   "waitMinutes": 30
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=staten-island-ferry&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

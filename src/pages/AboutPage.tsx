@@ -77,7 +77,8 @@ export default function AboutPage() {
 
         {/* Ryan (2026-12-10, picked 1): "explore our research should be below a couple feature cards": the research row sits
             below the three feature cards, above the MCP card; the hero's "Explore our research" button stays. */}
-        {FEATURES.researchApps && <section className="pb-16 sm:pb-20">
+        {/* CIV-5082: with every story back in drafts, there is no row to show. */}
+        {FEATURES.researchApps && newestResearch(KEEP_LOOKING_COUNT).length > 0 && <section className="pb-16 sm:pb-20">
           <h2 id="research-heading" className="text-3xl font-black tracking-tight sm:text-4xl">{ABOUT_RESEARCH_HEADING}</h2>
           {/* Phones: one row to swipe, the next story peeking at the edge and each snapping into place (Ryan: "a carousel").
               While it scrolls it is a keyboard stop, so the arrow keys move it; wider screens show the stories three across.

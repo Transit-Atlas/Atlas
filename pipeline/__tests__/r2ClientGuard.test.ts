@@ -22,7 +22,7 @@ function sourceFiles(dir: string): string[] {
 
 describe('R2 client guard (CIV-2976 D1)', () => {
   it('builds the R2 client only in pipeline/r2.ts, outside the listed readers', () => {
-    const offenders = ['pipeline', 'scripts', 'shared', 'local-api']
+    const offenders = ['pipeline', 'mcp', 'scripts', 'shared', 'local-api']
       .flatMap(sourceFiles)
       .filter(file => !ALLOWED.has(file) && readFileSync(file, 'utf8').includes('new S3Client('));
     expect(offenders).toEqual([]);

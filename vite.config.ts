@@ -10,6 +10,7 @@ import { studioFiles } from './local-api/studioFiles.ts';
 import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
+import { editorialDrafts } from './scripts/editorialDrafts.ts';
 import { REVIEW_CONTENT_TYPES, reviewBlockedPage, reviewFilePath, reviewIndexAction } from './scripts/reviewIndexPath.ts';
 
 /**
@@ -376,6 +377,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     base: process.env.GITHUB_ACTIONS ? '/Atlas/' : '/',
     plugins: [
+      // CIV-5082: research drafts come from the Atlas-Editorial checkout, on the dev server only.
+      editorialDrafts(command),
       react(),
       tailwindcss(),
       earlyDataUrl,

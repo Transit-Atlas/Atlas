@@ -1,0 +1,346 @@
+ok: true
+{
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "sizeRange": "0–any weekday routes",
+ "agenciesCompared": 20,
+ "ranking": [
+  {
+   "rank": 1,
+   "tiedWith": 0,
+   "ofAgencies": 20,
+   "agency": "Massachusetts Bay Transportation Authority",
+   "region": "Massachusetts",
+   "kind": "buses and some rail",
+   "scheduleValidThrough": "2026-12-12",
+   "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+   "weekdayRoutes": 182,
+   "routesOnDay": 182,
+   "routesMeeting": 33,
+   "routesRunningInPeriod": 154,
+   "share": {
+    "percent": 21,
+    "of": "33 of the 154 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routesListed": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routes": [
+    "Blue Line (every 6 min)",
+    "Orange Line (every 6 min)",
+    "111 — Woodlawn - Haymarket Station (every 8 min)",
+    "Green Line B (every 8 min)",
+    "Green Line C (every 8 min)",
+    "Green Line D (every 8 min)",
+    "Green Line E (every 8 min)",
+    "SL1 — Logan Airport Terminals - South Station (every 8 min)",
+    "57 — Watertown Yard - Kenmore Station (every 9 min)",
+    "66 — Harvard Square - Nubian Station (every 9 min)"
+   ]
+  },
+  {
+   "rank": 2,
+   "tiedWith": 0,
+   "ofAgencies": 20,
+   "agency": "Hamilton Street Railway",
+   "region": "Ontario",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-26",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+   "weekdayRoutes": 31,
+   "routesOnDay": 31,
+   "routesMeeting": 7,
+   "routesRunningInPeriod": 29,
+   "share": {
+    "percent": 24,
+    "of": "7 of the 29 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "2 — Barton (every 6 min)",
+    "51 — University (every 10 min)",
+    "1 — King (every 12 min)",
+    "10 — B-Line Express (every 12 min)",
+    "21 — Upper Kenilworth (every 15 min)",
+    "25 — Upper Wentworth (every 15 min)",
+    "26 — Upper Wellington (every 15 min)"
+   ]
+  },
+  {
+   "rank": 3,
+   "tiedWith": 0,
+   "ofAgencies": 20,
+   "agency": "Steamboat Springs Transit (SST)",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-11",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+   "weekdayRoutes": 11,
+   "routesOnDay": 11,
+   "routesMeeting": 4,
+   "routesRunningInPeriod": 5,
+   "share": {
+    "percent": 80,
+    "of": "4 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Blue Line (every 15 min)",
+    "Green Line (every 15 min)",
+    "Orange Line (every 15 min)",
+    "Red Line (every 15 min)"
+   ]
+  },
+  {
+   "rank": 4,
+   "tiedWith": 0,
+   "ofAgencies": 20,
+   "agency": "Tompkins Consolidated Area Transit",
+   "region": "New York",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-19",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+   "weekdayRoutes": 24,
+   "routesOnDay": 24,
+   "routesMeeting": 3,
+   "routesRunningInPeriod": 14,
+   "share": {
+    "percent": 21,
+    "of": "3 of the 14 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "10 (every 12 min)",
+    "81 (every 12 min)",
+    "30 (every 15 min)"
+   ]
+  },
+  {
+   "rank": 5,
+   "tiedWith": 2,
+   "ofAgencies": 20,
+   "agency": "BC Transit (Whistler)",
+   "region": "British Columbia",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-17",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+   "weekdayRoutes": 13,
+   "routesOnDay": 13,
+   "routesMeeting": 2,
+   "routesRunningInPeriod": 10,
+   "share": {
+    "percent": 20,
+    "of": "2 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "4 — Marketplace Shuttle Free Service (every 12 min)",
+    "5 — Upper Village/Benchlands Shuttle Free Service (every 15 min)"
+   ]
+  },
+  {
+   "rank": 5,
+   "tiedWith": 2,
+   "ofAgencies": 20,
+   "agency": "Emery Go-Round",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-11-27",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+   "weekdayRoutes": 3,
+   "routesOnDay": 3,
+   "routesMeeting": 2,
+   "routesRunningInPeriod": 2,
+   "share": {
+    "percent": 100,
+    "of": "2 of the 2 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Hollis (every 15 min)",
+    "Shell/Pow — Shellmound/Powell WD (every 15 min)"
+   ]
+  },
+  {
+   "rank": 5,
+   "tiedWith": 2,
+   "ofAgencies": 20,
+   "agency": "Vail Transit",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-18",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+   "weekdayRoutes": 8,
+   "routesOnDay": 8,
+   "routesMeeting": 2,
+   "routesRunningInPeriod": 8,
+   "share": {
+    "percent": 25,
+    "of": "2 of the 8 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "INT — Intown (every 10 min)",
+    "WVE — West Vail Express (every 15 min)"
+   ]
+  },
+  {
+   "rank": 8,
+   "tiedWith": 3,
+   "ofAgencies": 20,
+   "agency": "Breckenridge Free Ride",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-04",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+   "weekdayRoutes": 6,
+   "routesOnDay": 6,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 5,
+   "share": {
+    "percent": 20,
+    "of": "1 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Loop — Gray Route (every 15 min)"
+   ]
+  },
+  {
+   "rank": 8,
+   "tiedWith": 3,
+   "ofAgencies": 20,
+   "agency": "Decatur Public Transit System",
+   "region": "Illinois",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+   "weekdayRoutes": 16,
+   "routesOnDay": 16,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 16,
+   "share": {
+    "percent": 6,
+    "of": "1 of the 16 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Decatur Trolley (every 15 min)"
+   ]
+  },
+  {
+   "rank": 8,
+   "tiedWith": 3,
+   "ofAgencies": 20,
+   "agency": "RoadRUNNER Transit (Las Cruces)",
+   "region": "New Mexico",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+   "weekdayRoutes": 10,
+   "routesOnDay": 10,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 10,
+   "share": {
+    "percent": 10,
+    "of": "1 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Green Aggie Shuttle (every 10 min)"
+   ]
+  },
+  {
+   "rank": 8,
+   "tiedWith": 3,
+   "ofAgencies": 20,
+   "agency": "Summit Stage",
+   "region": "Colorado",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-04-17",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+   "weekdayRoutes": 13,
+   "routesOnDay": 13,
+   "routesMeeting": 1,
+   "routesRunningInPeriod": 10,
+   "share": {
+    "percent": 10,
+    "of": "1 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": [
+    "Swan Meadow (every 15 min)"
+   ]
+  },
+  {
+   "rank": 12,
+   "tiedWith": 8,
+   "ofAgencies": 20,
+   "agency": "BC Ferries",
+   "region": "British Columbia",
+   "kind": "ferries only",
+   "scheduleValidThrough": "2027-05-06",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+   "weekdayRoutes": 23,
+   "routesOnDay": 23,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 18,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 18 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 12,
+   "tiedWith": 8,
+   "ofAgencies": 20,
+   "agency": "CAMBUS (University of Iowa)",
+   "region": "Iowa",
+   "kind": "buses only",
+   "scheduleValidThrough": "2027-03-01",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+   "weekdayRoutes": 7,
+   "routesOnDay": 7,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 6,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 6 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 12,
+   "tiedWith": 8,
+   "ofAgencies": 20,
+   "agency": "Fresno County Rural Transit Agency (FCRTA)",
+   "region": "California",
+   "kind": "buses only",
+   "scheduleValidThrough": "2026-12-31",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+   "weekdayRoutes": 7,
+   "routesOnDay": 7,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 3,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 3 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  },
+  {
+   "rank": 12,
+   "tiedWith": 8,
+   "ofAgencies": 20,
+   "agency": "GO Transit",
+   "region": "Ontario",
+   "kind": "buses and some rail",
+   "scheduleValidThrough": "2027-01-01",
+   "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+   "weekdayRoutes": 44,
+   "routesOnDay": 44,
+   "routesMeeting": 0,
+   "routesRunningInPeriod": 27,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 27 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "routes": []
+  }
+ ],
+ "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
+ "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers); [Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions); Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).; Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

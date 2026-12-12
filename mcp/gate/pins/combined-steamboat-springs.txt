@@ -1,0 +1,126 @@
+ok: true
+{
+ "agency": "SST",
+ "from": [
+  "Gondola Transit Center"
+ ],
+ "to": [
+  "Burgess Creek Road"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "routes": [
+  "Main Line",
+  "Purple Line",
+  "Blue Line",
+  "Night Line"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 11,
+    "departures": 11,
+    "every": "every 15–30 min"
+   },
+   "eachRoute": {
+    "Main Line": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 30 min"
+    },
+    "Purple Line": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 20 min"
+    },
+    "Blue Line": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 42,
+    "departures": 42,
+    "every": "every 9–15 min"
+   },
+   "eachRoute": {
+    "Purple Line": {
+     "trips": 18,
+     "departures": 18,
+     "every": "every 20 min"
+    },
+    "Blue Line": {
+     "trips": 24,
+     "departures": 24,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 28,
+    "departures": 28,
+    "every": "every 8–15 min"
+   },
+   "eachRoute": {
+    "Purple Line": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 20 min"
+    },
+    "Blue Line": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 12,
+    "departures": 12,
+    "every": "every 20 min"
+   },
+   "eachRoute": {
+    "Blue Line": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 15 min"
+    },
+    "Night Line": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 3,
+    "departures": 3,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Night Line": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 30 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

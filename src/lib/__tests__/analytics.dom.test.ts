@@ -2,7 +2,7 @@
 // @vitest-environment-options {"url": "https://transitatlas.fyi/"}
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../../shared/config';
-import { parseAgencyUrlRule, parseModesParam } from '../../utils/shareUrlState';
+import { parseAgencyUrlRule, parseModesParam } from '../../../shared/shareUrlState';
 import { withShareTags } from '../analytics';
 
 describe('analytics startup queue', () => {

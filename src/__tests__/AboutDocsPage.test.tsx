@@ -85,7 +85,7 @@ describe('Docs page in the public build (CIV-1440)', () => {
     // CIV-4905: since CIV-4247 (every map) a shared stretch sets its direction's figure; the slowest steady branch decides only at a hub.
     const pub = await renderWith(['modeTransitions']);
     expect(pub).toContain('Atlas reads that stretch as one, and its figure is the direction’s. Each branch gets its own figure on the route card but doesn’t set the route’s.');
-    expect(pub).toContain('as at a hub, Atlas reads each branch that runs steadily through the time period, and the slowest one sets the result');
+    expect(pub).toContain('as at a hub, Atlas reads each branch that runs consistently through the time period, and the slowest one sets the result');
     expect(pub).not.toMatch(/It and each steadily running branch set|A route’s rating is its slower branch’s/);
     expect(pub).toContain('It sets the route’s colour and filter result, and each branch is read on its own.');
   });

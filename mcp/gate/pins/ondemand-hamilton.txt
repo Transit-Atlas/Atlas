@@ -1,0 +1,44 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "beta": "On-demand service is only available on Atlas beta.",
+ "source": "Atlas's published on-demand zones, the same the map draws, from each agency's own zone maps and pages.",
+ "zoneCount": 3,
+ "zones": [
+  {
+   "zone": "Lower East Stoney Creek",
+   "service": "Trans-Cab",
+   "serviceHours": [
+    "Mon–Sat 4:30 AM–2 AM",
+    "Sun 5:30 AM–1 AM"
+   ],
+   "hoursNote": "Holidays follow Sunday hours.",
+   "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
+  },
+  {
+   "zone": "Lower North Stoney Creek",
+   "service": "Trans-Cab",
+   "serviceHours": [
+    "Mon–Sat 4:30 AM–2 AM",
+    "Sun 5:30 AM–1 AM"
+   ],
+   "hoursNote": "Holidays follow Sunday hours.",
+   "pickup": "Every trip starts or ends at this zone’s transfer point, shown on the map."
+  },
+  {
+   "zone": "West Glanbrook",
+   "service": "Trans-Cab",
+   "serviceHours": [
+    "Mon–Fri 4:30 AM–2 AM",
+    "Sat 4:30 AM–1 AM",
+    "Sun 4:30 AM–12 AM"
+   ],
+   "hoursNote": "Holidays follow Sunday hours.",
+   "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
+  }
+ ],
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

@@ -1,6 +1,6 @@
 /**
  * Live's route analysis for one archived agency (not the TTC), shared by the hosted MCP's private files
- * (scripts/mcp/releaseLivePrivate.ts, CIV-1860) and Studio's daily Live files (scripts/studio/studio-live-cloud.ts, CIV-2077).
+ * (mcp/releaseLivePrivate.ts, CIV-1860) and Studio's daily Live files (scripts/studio/studio-live-cloud.ts, CIV-2077).
  * Fetches the agency's archived positions, the timetable for each service date, and runs live-segment-delay.ts for every
  * route in the archive. Every child runs through `run`, so the caller decides where its output goes (a private log in
  * the cloud: this repository is public).

@@ -18,7 +18,7 @@ tester.run('atlas/import-boundary', atlas.rules['import-boundary'], {
     { filename: inSrc, code: "import { x } from '../../shared/config.js';" },
     // .vercelignore's exceptions stay importable.
     { filename: inSrc, code: "import { x } from '../../scripts/featureFlags.js';" },
-    { filename: inSrc, code: "import { x } from '../../scripts/mcp/tools.js';" },
+    { filename: inSrc, code: "import { x } from '../../mcp/tools.js';" },
     { filename: inSrc, code: "import { x } from 'react';" },
   ],
   invalid: [

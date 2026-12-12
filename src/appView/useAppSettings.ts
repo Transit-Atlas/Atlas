@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../utils/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
 
 /** The persisted general settings (theme, low-quality filter, legend, data saver) and the bundle Studio and Live read. */
 export function useAppSettings() {

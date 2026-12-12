@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { NOW_PERIOD, NOW_PERIOD_CHECK_MS, resolvePeriodSetting, useNowPeriod, type PeriodSetting } from '../nowPeriod';
-import { HISTORY_VIEW_URL, MAP_URL, readUrlParam, urlParamUpdate } from '../urlSchema';
+import { HISTORY_VIEW_URL, MAP_URL, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
 import { NOW_PERIOD_HINT, NOW_PERIOD_LABEL, nowPeriodChipLabel } from '../../../shared/noticeCopy';
 import { PERIOD_LABELS } from '../../../shared/rules/periods';
 

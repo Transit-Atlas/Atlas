@@ -6,7 +6,7 @@ import { AgencyCardTop, CardHelpNotice, CARD_HEADER_BLOCK, CardReportButton, REP
 import { historyRouteMatchesQuery } from '../../utils/historyRouteSearch';
 import { buildRouteModeFilters, routeMatchesModeFilter, type RouteModeFilterKey } from '../../utils/routeModeFilters';
 import { routesForYear } from '../../../shared/historyV2Reader';
-import { historyDayHasPeriods, historyDayPeriodValue, passesHistoryLimit, type HistoryView } from '../../utils/historyYearMap';
+import { historyDayHasPeriods, historyDayPeriodValue, passesHistoryLimit, type HistoryView } from '../../../shared/historyYearMap';
 import Panel, { PanelBody } from '../../components/ui/Panel';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import ModeFilterPillRow from '../../components/ui/ModeFilterPillRow';

@@ -26,7 +26,7 @@ const RIGHT_NOW_FILES = [
   'shared/liveCore.ts',
   'shared/liveSnapshots.ts',
   'shared/liveNow.ts',
-  'scripts/mcp/liveNowTools.ts',
+  'mcp/liveNowTools.ts',
   'local-api/live-recent.ts',
   'src/apps/live/components/LiveRoutePerformance.tsx',
   'src/apps/live/LiveVehicles.tsx',
@@ -73,7 +73,7 @@ describe('Live right now: one way of reading a route (CIV-3177)', () => {
   });
 
   it("route_now reads each direction's vehicles and gaps from the core, from the same recordings as the card", () => {
-    const tool = read('scripts/mcp/liveNowTools.ts');
+    const tool = read('mcp/liveNowTools.ts');
     expect(tool).toMatch(/routeDirectionsNow\(/);
     expect(tool).toMatch(/recentFromSnapshots\(/);
     // The core gets each vehicle's direction as route_now placed it, never the feed's own field alone (TTC sends none,
@@ -136,7 +136,7 @@ describe('Live rows: gaps over the vehicles each row counts (#1958)', () => {
     expect(card).toContain('rowVehicles={rowVehicles}');
     // Each destination row is measured along its own shape (the card's rows carry it), not only the direction's line.
     expect(card).toMatch(/rowLineModel\(directionId, r\.coordinates\)/);
-    expect(read('src/utils/liveScheduledHeadway.ts')).toMatch(/coordinates: shape\.length >= 2/);
+    expect(read('shared/liveScheduledHeadway.ts')).toMatch(/coordinates: shape\.length >= 2/);
   });
 });
 
@@ -146,7 +146,7 @@ describe('Live map and Studio: one model (CIV-3173 part 2)', () => {
     // sat on the other direction's row, on the map and in Studio.
     const card = read('src/apps/live/components/LiveRoutePerformance.tsx');
     expect(card).toContain('onDestinationGaps(cardDirId ?? directionId, gaps)');
-    expect(read('src/utils/liveScheduledHeadway.ts')).toMatch(/cardDirId: group\.dirId/g);
+    expect(read('shared/liveScheduledHeadway.ts')).toMatch(/cardDirId: group\.dirId/g);
   });
   it('the map pairs trip directions from vehicles placed by shape alone, as Studio does', () => {
     // Fed its own resolved vehicles, a wrong pairing held itself in place on the map only.

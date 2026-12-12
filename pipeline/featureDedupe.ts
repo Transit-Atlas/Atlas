@@ -7,7 +7,7 @@
  * already holding the slot; each is named after the case that introduced it. They are a pure
  * function of the two patterns' summaries, so the order and the exceptions are in one place.
  */
-import { computeDepartureSpan, computeHourDepartureCounts, computeHourHeadways, computeHourMaxGaps, computePeriodCoverageHeadways, computePeriodHeadwayRanges, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, countDayDepartures, HEADLINE_WINDOWS, MIN_ALL_DAY_TERMINAL_DEPARTURES, sparseOvernightHeadway } from './headway-utils.js';
+import { computeDepartureSpan, computeHourDepartureCounts, computeHourFigures, computeHourMaxGaps, computePeriodCoverageHeadways, computePeriodHeadwayRanges, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, countDayDepartures, HEADLINE_WINDOWS, MIN_ALL_DAY_TERMINAL_DEPARTURES, sparseOvernightHeadway } from './headway-utils.js';
 import { haversineDistance } from './utils.js';
 import { WEEKDAYS, type AnalysisResult, type DayName, type GtfsData } from '../types/gtfs.js';
 import { PERIOD_KEYS, SPARKLINE_HOURS } from '../shared/config.js';
@@ -552,7 +552,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
         partialWeekdayServiceByPeriod: result.partialWeekday
           ? Object.fromEntries(PERIOD_KEYS.map(key => [key, result.partialWeekdayPeriods?.includes(key) ?? false]))
           : undefined,
-        headwayByHour: computeHourHeadways(result.times, SPARKLINE_HOURS),
+        headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
         departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),
         departuresInDay: countDayDepartures(result.ownTripTimes ?? result.times),

@@ -7,7 +7,7 @@ vi.mock('../../shared/routeHeadwayFilter', async (orig) => ({
   readingKeptAt: () => kept.value,
 }));
 
-import { periodForAnswer } from '../mcp/atlasData';
+import { periodForAnswer } from '../../mcp/atlasData';
 import type { PeriodFigure } from '../../shared/mcpStore';
 
 const figure = (over: Partial<PeriodFigure>): PeriodFigure =>

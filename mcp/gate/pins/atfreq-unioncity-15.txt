@@ -1,0 +1,32 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 6,
+ "routesRunningInPeriod": 5,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "1",
+   "name": "1 — Delores",
+   "mode": "Bus",
+   "shown": "every 40 min",
+   "waitMinutes": 40
+  },
+  {
+   "route": "2",
+   "name": "2 — Whipple",
+   "mode": "Bus",
+   "shown": "every 40 min",
+   "waitMinutes": 40
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=unioncity&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

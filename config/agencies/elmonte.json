@@ -49,7 +49,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "pipeline produced 0 route lines",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 8,
+  "feedRefreshRetryCount": 9,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11664/Google_Transit.zip"
 }

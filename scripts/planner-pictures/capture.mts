@@ -90,7 +90,7 @@ const CARD_PICTURES: Record<string, Card> = {
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },
   // CIV-4543, Atlas Studio MCP: Ask in Your Own Words. The example question's 504 along King St, on its Sunday midday map.
   'mcp-ask': { view: { lat: 43.6470, lon: -79.3990, z: 13, p: 'midday', day: 'Sunday', h: 60 }, label: 'Sunday · Midday' },
-  // CIV-4543, Atlas Studio MCP: What It Can Answer. The routes near a station, one of the questions the card names.
+  // CIV-4543, Atlas Studio MCP: What You Can Ask. The routes near a station, one of the questions the card names.
   'mcp-covers': { view: { lat: 43.6453, lon: -79.3806, z: 14, ...DAY, h: 60 }, label: 'Routes near Union Station' },
 };
 const CARDS = process.env.CARDS ? process.env.CARDS.split(',') : Object.keys(CARD_PICTURES);

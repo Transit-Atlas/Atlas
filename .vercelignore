@@ -20,17 +20,18 @@ scripts/*
 !scripts/vercel-ignore-build.sh
 # vite.config.ts imports it to write /flags.json (CIV-1402).
 !scripts/featureFlags.ts
+# CIV-5082: vite.config.ts loads the research-draft plugin (it serves no draft on a build).
+!scripts/editorialDrafts.ts
 # vite.config.ts imports it for the dev server's review-folder links (CIV-3882).
 !scripts/reviewIndexPath.ts
 # reviewIndexPath.ts imports it to refuse review pages over the picture cap (CIV-5104).
 !scripts/reviewPictureCap.ts
 # local-api/liveFiles.ts (the dev server's Live files, CIV-2186) imports the Live bucket's pointer names; tsc type-checks it.
 !scripts/studioLiveRun.ts
-# src/McpDocsPage.tsx imports the MCP's tool definitions, and tsc type-checks them (CIV-1991 merge).
-!scripts/mcp
 # Imported by shared/agencyPlaces.test.ts, which the build's `tsc` type-checks.
 !scripts/build-area-page-list.ts
-# local-api/researchIndex.ts (the /internal Research page's rows, CIV-5123) imports these two; tsc type-checks them.
+# local-api/researchIndex.ts (the /internal Research page's rows, CIV-5123) imports these two, and mcp/questionBank.ts
+# imports atlasInternal.ts (where Atlas-Internal is, CIV-4572); tsc type-checks them.
 !scripts/lib
 scripts/lib/*
 !scripts/lib/atlasInternal.ts
@@ -38,5 +39,3 @@ scripts/lib/*
 # Imported by src/data/__tests__/frequentCoverageMetros.test.ts, which the build's `tsc` type-checks (CIV-1577).
 !scripts/build-frequent-coverage-metros.ts
 types/
-# Research data (~100 MB) isn't needed at build time, except one file
-# imported by src/data/frequentServiceStory.ts.

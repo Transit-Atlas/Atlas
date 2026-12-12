@@ -12,17 +12,17 @@ const stopPoint = { type: 'Feature', geometry: { type: 'Point', coordinates: [-7
 
 async function setup(arrivalsMin: number[] | null, extraStops: unknown[] = []) {
   process.env.ATLAS_MCP_NOW_AT = String(NOW);
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lines, stopPoint, ...extraStops] as never } }));
   const calls: string[] = [];
-  const { useLiveStopFetch } = await import('../mcp/liveStopData');
+  const { useLiveStopFetch } = await import('../../mcp/liveStopData');
   useLiveStopFetch(async url => {
     calls.push(url);
     if (!arrivalsMin) return new Response('{}', { status: 502 });
     return Response.json({ now: NOW, arrivals: arrivalsMin.map(m => ({ route: '29', epoch: NOW + m * 60 })), observedGapMin: null });
   });
-  return { h: (await import('../mcp/liveNowTools')).liveNowHandlers, calls };
+  return { h: (await import('../../mcp/liveNowTools')).liveNowHandlers, calls };
 }
 afterEach(() => { delete process.env.ATLAS_MCP_NOW_AT; });
 
@@ -67,14 +67,14 @@ describe('stop_now (CIV-3233)', () => {
   it('names the other stops whose names hold every word asked for, so one terminal never reads as the whole station (#2326)', async () => {
     const terminal = { ...stopPoint, properties: { ...stopPoint.properties, stopId: '2025', stopName: 'Dufferin St at Test Ave North Terminal' } };
     const { h } = await setup([2, 10], [terminal]);
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     expect(await h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave' })).toMatchObject({ stop: 'Dufferin St at Test Ave', otherStopsNamedAlike: ['Dufferin St at Test Ave North Terminal'], otherStopsNote: MCP_ANSWER_NOTES.otherStops });
     const alone = await setup([2, 10]);
     expect(await alone.h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave' })).not.toHaveProperty('otherStopsNamedAlike');
   });
   it("says so for an agency Live doesn't cover", async () => {
     const { h } = await setup([2]);
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     data.useStore(memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: {} }));
     expect(await h.stop_now({ agency: 'Fixture Transit', stop: 'Main St' })).toMatchObject({ live: null });

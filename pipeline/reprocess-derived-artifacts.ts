@@ -55,6 +55,7 @@
  */
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import './loadEnv.js';
@@ -210,9 +211,13 @@ function shouldProcess(agency: Agency): boolean {
   return isReprocessTarget(agency, { includeHidden, includeUnrefreshed });
 }
 
+// CIV-5172: a dry run's sides pick from the plan job's one listing (ATLAS_ARCHIVE_LISTING), not the live archive.
+const archiveListing = archiveLister(r2ListArchiveObjects);
+if (archiveListing.pinnedAt) console.log(`Archive listing pinned at ${archiveListing.pinnedAt} (ATLAS_ARCHIVE_LISTING)`);
+
 async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null } | null> {
   // CIV-4870: the pick itself is in archivePick.ts, written once (the read-only probe uses it too).
-  const objects = await r2ListArchiveObjects(`gtfs/archive/${agency.slug}/`);
+  const objects = await archiveListing.list(`gtfs/archive/${agency.slug}/`);
   const pick = await reprocessArchivePick(objects, agency, agencyTodayYmd(agency), r2GetArchiveBuffer);
   if (pick && 'refuse' in pick) throw new Refusal(pick.refuse);
   return pick;

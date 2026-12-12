@@ -58,7 +58,7 @@ describe('SiteFooter', () => {
   });
 
   // CIV-4898 (Ryan picked it): the MCP's product page sits under Product after Live, only where its page shows.
-  it('lists Atlas Studio MCP under Product when the MCP is on, and hides it when it is off (CIV-4898)', () => {
+  it('lists Atlas MCP under Product when the MCP is on, and hides it when it is off (CIV-4898)', () => {
     flags.studio = true;
     flags.live = true;
     flags.aiAssistant = true;

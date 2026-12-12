@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { setSourceData } from './setSourceData';
+import { FEATURES } from '../../../../shared/config';
+import { PART_PERIOD_ROUTES_LAYER } from './routeStyle';
 
 /**
  * Route line visibility: the loaded-GeoJSON route layer (fed `localRouteData`) and the PMTiles
@@ -36,5 +38,7 @@ export function useRouteLayerVisibility(
     if (map.getLayer('overview-routes-hit-layer')) map.setLayoutProperty('overview-routes-hit-layer', 'visibility', visibility);
     if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', visibility);
     if (map.getLayer('routes-hit-layer')) map.setLayoutProperty('routes-hit-layer', 'visibility', visibility);
+    // CIV-4269: the faded part-period lines follow the route lines, on the dev server only (FEATURES.partPeriodLines).
+    if (map.getLayer(PART_PERIOD_ROUTES_LAYER)) map.setLayoutProperty(PART_PERIOD_ROUTES_LAYER, 'visibility', FEATURES.partPeriodLines ? visibility : 'none');
   }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers, mapRef]);
 }

@@ -28,9 +28,9 @@ import { useDevFile } from './useDevFile';
 import { MODE_EASE, useModeLeaving } from '../../components/ModeTransition';
 import { FEATURES } from '../../../shared/config';
 import { StudioMapFrameProvider, studioFrameKey } from '../../context/StudioMapFrame';
-import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../utils/urlSchema';
+import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
 import { takeFirstVisit } from '../../components/Interval/map/mapView';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { NOW_PERIOD, type PeriodSetting } from '../../utils/nowPeriod';
 
 /**

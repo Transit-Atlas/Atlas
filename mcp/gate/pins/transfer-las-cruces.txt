@@ -1,0 +1,44 @@
+ok: true
+{
+ "agency": "RoadRUNNER Transit (Las Cruces)",
+ "from": "Route 1",
+ "to": "Route 2",
+ "stop": "MVITT",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 2,
+   "shortestWait": 7,
+   "typicalWait": 7,
+   "longestWait": 7
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 12,
+   "shortestWait": 7,
+   "typicalWait": 7,
+   "longestWait": 7
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 6,
+   "shortestWait": 7,
+   "typicalWait": 7,
+   "longestWait": 7
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 4,
+   "shortestWait": 7,
+   "typicalWait": 7,
+   "longestWait": 7,
+   "noLaterDeparture": 1
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Route 1 trip arriving here, the minutes until the next Route 2 trip leaves, grouped by the part of the day the Route 1 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Route 2 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

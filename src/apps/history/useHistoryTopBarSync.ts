@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { agencyNames } from '../../../shared/agencyName';
-import { agencyHasWeekendValues } from '../../utils/historyYearMap';
+import { agencyHasWeekendValues } from '../../../shared/historyYearMap';
 import type { AgencyHistory } from './types';
 
 export function useHistoryTopBarSync({ active, query, setQuery, selectedSlug, setSelectedSlug, setSelectedRouteShortName, routeQuery, setRouteQuery, historyData, historyEntries, onOpenAgencyChange, onOpenAgencyWeekendChange }: {

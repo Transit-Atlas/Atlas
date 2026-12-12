@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeUrlSearchParams, readUrlSearchNumber, readUrlSearchParam } from '../syncUrlParams';
+import { mergeUrlSearchParams, readUrlSearchNumber, readUrlSearchParam } from '../../../shared/syncUrlParams';
 
 describe('mergeUrlSearchParams', () => {
   it('sets and deletes keys without dropping siblings', () => {

@@ -21,13 +21,22 @@ export interface PatternTrips {
   trips: number;
 }
 
+/**
+ * The pattern most trips run (the first of a tie), or undefined when none has trips: the main pattern the Live page orders
+ * a direction's stops by (CIV-5088: route_now's stop list too).
+ */
+export function mostCommonPattern<P extends PatternTrips>(patterns: readonly P[]): P | undefined {
+  const all = patterns.filter(p => p.trips > 0 && p.stops.length > 0);
+  return all.length ? all.reduce((a, b) => (b.trips > a.trips ? b : a)) : undefined;
+}
+
 /** The spec's regular patterns: at least 20% of the direction's trips, or the most common one alone. */
 export function regularPatterns<P extends PatternTrips>(patterns: readonly P[]): P[] {
   const all = patterns.filter(p => p.trips > 0 && p.stops.length > 0);
   if (!all.length) return [];
   const total = totalDepartures(all.map(p => p.trips));
   const regular = all.filter(p => p.trips >= REGULAR_PATTERN_MIN_SHARE * total);
-  return regular.length ? regular : [all.reduce((a, b) => (b.trips > a.trips ? b : a))];
+  return regular.length ? regular : [mostCommonPattern(all)!];
 }
 
 /**

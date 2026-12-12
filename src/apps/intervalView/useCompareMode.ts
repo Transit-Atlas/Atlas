@@ -7,11 +7,11 @@ import type * as maplibregl from 'maplibre-gl';
 import { defaultCompareSide, type CompareSide } from '../../components/Interval/CompareControl';
 import { linkCompareMaps } from '../../utils/compareMapSync';
 import { modeFadeIn, useChangedSince, useMapDrawn, useReadyOrTimeout, useModeEasing, useModeEntering, useModeLeaving, useShownWhenDrawn, useShownWithCount } from '../../components/ModeTransition';
-import { COMPARE_PATH, compareStepForPathChange } from '../../utils/appGate';
+import { COMPARE_PATH, compareStepForPathChange } from '../../../shared/appGate';
 import { DAY_TYPES, type DayType as DayTypeName } from '../../../shared/dayTypes';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { NOW_PERIOD, useNowPeriod } from '../../utils/nowPeriod';
-import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../utils/shareUrlState';
+import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../../shared/shareUrlState';
 import type { IntervalProps } from './intervalProps';
 
 export function useCompareState({ searchParams, pathname, compareAvailable, day, period, maxHeadway }: {

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { routeKey } from '../../../hooks/useIntervalStats';
-import { historyFeatureKey } from '../../../utils/historyYearMap';
+import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
 import { topMapHit } from './mapHitTargets';
 import { pickLiveVehicles } from './liveVehiclePick';

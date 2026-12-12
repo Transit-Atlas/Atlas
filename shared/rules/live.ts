@@ -69,8 +69,12 @@ export const LIVE_MIN_HEALTHY_DAYS_PER_WEEK = 4;
  * Reuses the week-comparison bar until Live sets its own rule for this.
  */
 export const LIVE_MIN_DAYS_TO_SHOW = LIVE_MIN_HEALTHY_DAYS_PER_WEEK;
-/** A day is compared with the median of at least this many other days of its own type; with fewer, with every other day. */
-export const LIVE_MIN_SAME_TYPE_DAYS = 2;
+/**
+ * A day is compared with the median of at least this many other days of its own type; with fewer, with every other day.
+ * One (CIV-5083, #1557): Live's 15-day window holds only two of each weekend day, so at two a Saturday or Sunday was always
+ * held to weekdays, and a route whose Sunday service starts later (TTC 504) lost every Sunday as a bad recording day.
+ */
+export const LIVE_MIN_SAME_TYPE_DAYS = 1;
 /** A stop, stretch or stop pair is shown only with evidence from at least this many days. */
 export const LIVE_MIN_EVIDENCE_DAYS = 5;
 /**

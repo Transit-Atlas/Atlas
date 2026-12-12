@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from './fixtures/ttc-505-routes.json';
-import { liveCardModelAt, liveCardRowKeys } from '../liveScheduledHeadway';
-import { groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../liveGrouping';
-import { streetJoin } from '../stopLabel';
+import { liveCardModelAt, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
+import { groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../../../shared/liveGrouping';
+import { streetJoin } from '../../../shared/stopLabel';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 
 // The TTC 505 shapes as published (2026-11-27); car 4511 is from the feed (2026-11-27 21:20), the Broadview cars take its

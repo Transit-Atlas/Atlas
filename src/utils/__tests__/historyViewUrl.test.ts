@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultPeriod, historyDefaultView, historyEffectiveView, parseHistoryView } from '../historyViewUrl';
-import { agencyHasWeekendValues } from '../historyYearMap';
+import { agencyHasWeekendValues } from '../../../shared/historyYearMap';
 import { DAY_PREF_KEY, openingDay, saveDayPref } from '../openingDay';
 
 const at = (hour: number) => new Date(2026, 9, 28, hour, 30);

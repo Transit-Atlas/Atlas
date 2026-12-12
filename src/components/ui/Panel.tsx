@@ -1,4 +1,4 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, HTMLAttributes, ReactNode, Ref } from 'react';
 import { useCompareCardTop } from '../../context/SidebarFrame';
 import { FLOATING_CARD, PANEL_BODY, SIDEBAR_CARD_SURFACE, PANEL_ENTER, PANEL_TITLE, PANEL_TITLE_BAR, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, SIDEBAR_PANEL_WIDTH, sidebarFrameStyle } from '../../styles';
 
@@ -9,6 +9,18 @@ interface PanelProps extends ComponentProps<'div'> {
   sidebarSurface?: boolean;
   /** Play the shared entrance animation. */
   enter?: boolean;
+}
+
+/**
+ * A data card in the left sidebar slot (agency card, on-demand card, Near you): the sidebar Panel with the shared
+ * entrance, framed beside the search bar, and the report flag's anchor (CIV-5214: one copy for all three).
+ */
+export function SidebarReportPanel({ ref, sidebarLeft, searchBarWidth, children }: { ref?: Ref<HTMLDivElement>; sidebarLeft?: number; searchBarWidth?: number; children: ReactNode }) {
+  return (
+    <Panel ref={ref} data-report-anchor="true" sidebar enter style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}>
+      {children}
+    </Panel>
+  );
 }
 
 /** Floating glass card that clips its children and stacks them in a column. Title bar and body are the shared sections. */

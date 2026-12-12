@@ -67,7 +67,7 @@ describe('the Live pointer names Spokane files only where its analysis shows (CI
 describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)", () => {
   it('the hosted path (no local reader) asks the cloud reader, which refuses Spokane', async () => {
     vi.resetModules();
-    const data = await import('../../scripts/mcp/liveStopData');
+    const data = await import('../../mcp/liveStopData');
     const fetched: string[] = [];
     data.useLiveStopFetch(async url => { fetched.push(url); return new Response('{}', { status: 404 }); });
     expect(await data.readLiveVehicles('spokane')).toBeNull();
@@ -76,7 +76,7 @@ describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)
 
   it("the Mac's reader answers for Spokane; an agency the cloud serves still reads the cloud", async () => {
     vi.resetModules();
-    const data = await import('../../scripts/mcp/liveStopData');
+    const data = await import('../../mcp/liveStopData');
     const fetched: string[] = [];
     data.useLiveStopFetch(async url => { fetched.push(url); return new Response(JSON.stringify({ vehicles: [{ id: 'cloud' }] }), { status: 200 }); });
     data.useLocalVehicles(async slug => [{ id: `local-${slug}` }]);

@@ -44,10 +44,10 @@ describe('routeCardNotices (CIV-1200)', () => {
     expect(elsewhere.footer).toEqual([]);
   });
 
-  it('puts variants under the title, booking below the rows, and nothing else on a plain card', () => {
+  it('puts variants under the title, shows no booking notice, and nothing else on a plain card', () => {
     const n = routeCardNotices({ ...base, variantShortNames: ['51A', '51B'], directions: [{ bookingRequired: true } as any] });
     expect(n.variants).toMatchObject({ code: 'N15', place: 1, text: 'Includes variants 51A, 51B' });
-    expect(n.booking).toMatchObject({ code: 'N16', place: 3 });
+    expect('booking' in n).toBe(false);
     expect([n.filter, n.period, n.footer.length]).toEqual([null, null, 0]);
   });
 

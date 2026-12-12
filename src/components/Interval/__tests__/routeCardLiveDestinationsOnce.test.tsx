@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../../hooks/useIntervalStats';
 import { RouteCardHeadway } from '../panels/RouteCardHeadway';
-import { DIRECTION_UNCLEAR, rowDirectionKey } from '../../../utils/liveGrouping';
+import { DIRECTION_UNCLEAR, rowDirectionKey } from '../../../../shared/liveGrouping';
 
 // #1877 guard (Ryan, asked four times; first on Burlington 1: "I don't like how the Live vehicles is separate here from the
 // regular destinations"): on the Live route card each destination shows once. A row carries its own vehicles; the list

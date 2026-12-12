@@ -34,6 +34,15 @@ export function CardHelpNotice({
   );
 }
 
+/** The agency's schedule and feed-check facts the About panel's help topics read (CIV-5214: one copy for every card). */
+export const feedCheckInfo = (agency: Agency | undefined) => ({
+  lastRefreshedAt: agency?.lastRefreshedAt ?? undefined,
+  lastFeedCheckAt: agency?.lastFeedCheckAt ?? undefined,
+  expiredFeedCheckCount: agency?.expiredFeedCheckCount,
+  expiredFeedCheckSince: agency?.expiredFeedCheckSince ?? undefined,
+  websiteUrl: agency?.websiteUrl ?? undefined,
+});
+
 /** "New schedule data is being verified.": the agency card and the route card show it the same way. */
 export function NewScheduleDataNotice({ agency, onInfoOpen, on }: { agency: Agency; onInfoOpen: OpenInfoFn; on: 'route' | 'agency' }) {
   return (
@@ -42,11 +51,7 @@ export function NewScheduleDataNotice({ agency, onInfoOpen, on }: { agency: Agen
       onLearnMore={() => onInfoOpen('about', {
         helpTopic: explainerFor(on === 'route' ? 'N4' : 'N21'),
         agencyName: agency.name,
-        lastRefreshedAt: agency.lastRefreshedAt ?? undefined,
-        lastFeedCheckAt: agency.lastFeedCheckAt ?? undefined,
-        expiredFeedCheckCount: agency.expiredFeedCheckCount,
-        expiredFeedCheckSince: agency.expiredFeedCheckSince ?? undefined,
-        websiteUrl: agency.websiteUrl ?? undefined,
+        ...feedCheckInfo(agency),
       })}
     />
   );

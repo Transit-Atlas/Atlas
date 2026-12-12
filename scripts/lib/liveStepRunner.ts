@@ -1,5 +1,5 @@
 /**
- * The two cloud runners that build Live files from the archive (scripts/mcp/releaseLivePrivate.ts for the hosted
+ * The two cloud runners that build Live files from the archive (mcp/releaseLivePrivate.ts for the hosted
  * MCP, scripts/studio/studio-live-cloud.ts for Studio) share their command line and the way they run Live's scripts
  * (CIV-4056). Both run in a public repo's Actions logs: each child script's output goes only to the private log file,
  * never to stdout.

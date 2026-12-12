@@ -16,7 +16,7 @@ const ROOT = new URL('../../../', import.meta.url).pathname;
 const FILES = [
   ...['workers/atlas-mcp/src', 'workers/atlas-mcp/migrations'].flatMap(d => readdirSync(join(ROOT, d)).filter(f => !f.endsWith('.test.ts')).map(f => join(d, f))),
   'workers/atlas-mcp/wrangler.jsonc', 'workers/atlas-mcp/wrangler.pilot-test.jsonc',
-  'scripts/mcp/weeklyReview.ts', 'shared/mcpCallLog.ts', 'shared/mcpTesters.ts', 'shared/mcpLinks.ts', 'local-api/mcp-testers.ts', 'src/pages/McpDocsPage.tsx', 'shared/mcpDocsCopy.ts',
+  'mcp/weeklyReview.ts', 'shared/mcpCallLog.ts', 'shared/mcpTesters.ts', 'shared/mcpLinks.ts', 'local-api/mcp-testers.ts', 'src/pages/McpDocsPage.tsx', 'shared/mcpDocsCopy.ts',
 ];
 
 describe('no MCP link is named in code or config (CIV-4222)', () => {

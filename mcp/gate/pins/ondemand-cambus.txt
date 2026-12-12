@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for CAMBUS (University of Iowa).",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027."
+}

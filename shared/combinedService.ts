@@ -8,64 +8,49 @@
  *   departures (the pipeline's main stretch, CIV-4164, CIV-4165). The map reads neither.
  * - addTripsToWait / hourlyCombinedWait: the same adding from an hour's trip counts, unrounded, for the route chart's
  *   patterns (src/utils/servicePatterns.ts, CIV-4257).
- * - pooledReading: merges real departures, counts two within BUNCHED_DEPARTURE_MINUTES as one (not on a steady stream,
- *   CIV-3512), reads the typical gap
+ * - pooledReading: merges real departures, counts trips in the same minute as one (every other trip counts, CIV-5146),
+ *   reads the typical gap
  *   and refuses an uneven list (pooled stop values, #690; the MCP's combined_frequency and stop_frequency).
  * - averageRiderWait: the average wait of a rider who turns up at random, as an even headway (the parked corridors build).
  *   No caller yet.
  *
  * Nothing here reads a feed; the pipeline passes its own window readers into pooledReading (pipeline/stopPools.ts).
  */
-import { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO, STEADY_STREAM_MAX_MINUTES } from './rules/frequency.js';
+import { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO } from './rules/frequency.js';
 
-export { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO, STEADY_STREAM_MAX_MINUTES };
-
-/**
- * Merged departures this close together are one bus to a rider: two every-10 patterns one minute apart are a bus every
- * 10, not every 9 or 5 (Ryan's IndyGo point). GTFS times are whole minutes, so one minute is the smallest offset two
- * trips can have without being the same time; two minutes apart is kept, since subway trunks really run every 2.
- */
-export const BUNCHED_DEPARTURE_MINUTES = 1;
+export { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO };
 
 /**
- * Collapse departures within BUNCHED_DEPARTURE_MINUTES of the previous kept one into it. `sorted` is in time order.
- * CIV-3512: given the window's length, a steady stream (window ÷ distinct minutes ≤ STEADY_STREAM_MAX_MINUTES) keeps every
- * distinct minute; only same-minute trips stay one. Measured over the whole window, never the list's own span, so three
- * trips a minute apart in an otherwise empty period are still pairs, not "every 1".
+ * CIV-5146 (Ryan, 2026-12-11, "1 and next?"): every trip in a different minute is its own chance to board; only trips
+ * leaving in the same minute are one (GTFS times are whole minutes, so those leave together). This replaced the
+ * one-minute merge (#851, CIV-3512) and its steady-stream exception: a streetcar pair a minute apart is two trips.
+ * `sorted` is in time order.
  */
-export function collapseBunched(sorted: readonly number[], windowMinutes?: number): number[] {
-  if (windowMinutes != null && windowMinutes > 0) {
-    const distinct = sorted.filter((t, i) => i === 0 || t !== sorted[i - 1]);
-    if (distinct.length > 0 && windowMinutes / distinct.length <= STEADY_STREAM_MAX_MINUTES) return distinct;
-  }
-  const out: number[] = [];
-  for (const t of sorted) {
-    if (out.length > 0 && t - out[out.length - 1] <= BUNCHED_DEPARTURE_MINUTES) continue;
-    out.push(t);
-  }
-  return out;
+export function collapseBunched(sorted: readonly number[]): number[] {
+  return sorted.filter((t, i) => i === 0 || t !== sorted[i - 1]);
 }
 
 /**
- * How a window's trips in [start, end) become departures (#2026): trips leaving the same minute are one, then
- * collapseBunched folds each into the one kept before it. trips − sameMinute − withinAMinute = departures, the count
- * pooledReading reads the wait from.
+ * How a window's trips in [start, end) become departures (#2026): trips leaving the same minute are one.
+ * trips − sameMinute = departures, the count pooledReading reads the wait from.
  */
 export function departureMerge(starts: readonly number[], start: number, end: number) {
   const trips = starts.filter(t => t >= start && t < end);
-  const distinct = [...new Set(trips)].sort((a, b) => a - b);
-  const departures = collapseBunched(distinct, end - start).length;
-  return { trips: trips.length, sameMinute: trips.length - distinct.length, withinAMinute: distinct.length - departures, departures };
+  const departures = collapseBunched([...trips].sort((a, b) => a - b)).length;
+  return { trips: trips.length, sameMinute: trips.length - departures, departures };
 }
 
+/** Atlas-Internal#1569: departures this close after the one before leave as a pair (see closePairs). */
+export const CLOSE_PAIR_MAX_MINUTES = 2;
+
 /**
- * Atlas-Internal#1569: how many of a window's departures, after the merge departureMerge counts, leave one minute past it
- * (2 minutes after the one before). The typical wait reads past these, so the window divided by the departures reads shorter.
+ * Atlas-Internal#1569: how many of a window's departures leave within CLOSE_PAIR_MAX_MINUTES of the one before. The typical
+ * wait reads past these, so the window divided by the departures reads shorter.
  */
 export function closePairs(starts: readonly number[], start: number, end: number): number {
-  const kept = collapseBunched([...new Set(starts.filter(t => t >= start && t < end))].sort((a, b) => a - b), end - start);
+  const kept = collapseBunched(starts.filter(t => t >= start && t < end).sort((a, b) => a - b));
   let n = 0;
-  for (let i = 1; i < kept.length; i++) if (kept[i] - kept[i - 1] === BUNCHED_DEPARTURE_MINUTES + 1) n++;
+  for (let i = 1; i < kept.length; i++) if (kept[i] - kept[i - 1] <= CLOSE_PAIR_MAX_MINUTES) n++;
   return n;
 }
 
@@ -151,7 +136,7 @@ export interface PooledReading { value: number | null; worstWait: number | null;
  * POOLED_MAX_GAP_RATIO times the mean, so no pooled value is published.
  */
 export function pooledReading(read: WindowReaders, times: readonly number[], start: number, end: number, minDeps = 3, allDay = false, own?: readonly number[]): PooledReading {
-  const inWindow = collapseBunched(read.inWindow(times, start, end), end - start);
+  const inWindow = collapseBunched(read.inWindow(times, start, end));
   if (inWindow.length < minDeps) return { value: null, worstWait: null };
   const typical = read.typical(inWindow, start, end, minDeps, allDay);
   if (typical == null || inWindow.length < 2) return { value: typical, worstWait: null };

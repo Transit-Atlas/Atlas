@@ -6,7 +6,8 @@ name: "MCP: weekly question bank"
 # morning's deploy; "Run workflow" starts it by hand.
 # Secrets: ATLAS_MCP_TESTS_ANTHROPIC_KEY (the Claude key for answering and grading; without it the run skips with a
 # notice), ATLAS_MCP_TESTS_LINK (a hosted tester link; without it the checkout's local server is asked, and the summary
-# says so), ATLAS_INTERNAL_ISSUES_TOKEN (the score comment and the drop issue in Atlas-Internal).
+# says so), ATLAS_INTERNAL_ISSUES_TOKEN (the score comment and the drop issue in Atlas-Internal), ATLAS_INTERNAL_READ_TOKEN
+# (reads the question bank from Atlas-Internal, CIV-4572).
 # Each run keeps its full log (every question, tool call, raw tool answer, final answer and verdict) as an artifact.
 
 on:
@@ -46,6 +47,11 @@ jobs:
           [ -n "$ATLAS_MCP_TESTS_LINK" ] && echo "::add-mask::$ATLAS_MCP_TESTS_LINK" || true
       - uses: actions/checkout@v4
         if: steps.key.outputs.ok == 'true'
+      # CIV-4572: the question bank lives in Atlas-Internal (mcp/QUESTIONS.md).
+      - uses: ./.github/actions/atlas-internal
+        if: steps.key.outputs.ok == 'true'
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         if: steps.key.outputs.ok == 'true'
         with:
@@ -59,7 +65,7 @@ jobs:
         env:
           QUESTIONS: ${{ inputs.questions || '38' }}
           MODEL: ${{ inputs.model || 'sonnet' }}
-        run: python3 scripts/mcp/weekly-bank.py run --out "$RUNNER_TEMP/bank" --n "$QUESTIONS" --model "$MODEL"
+        run: python3 mcp/weekly-bank.py run --out "$RUNNER_TEMP/bank" --n "$QUESTIONS" --model "$MODEL"
       - name: Keep the full log
         if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
         uses: actions/upload-artifact@v4
@@ -85,7 +91,7 @@ jobs:
           num=$(find_issue "$track" all)
           [ -n "$num" ] || num=$(gh issue create --title "$track" --body "Each week's question-bank score (CIV-3199), one comment per run, from .github/workflows/mcp-bank-weekly.yml. Leave open." | grep -o '[0-9]*$')
           gh issue view "$num" --json comments --jq '[.comments[].body | capture("<!-- bank-summary (?<j>.*) -->").j | fromjson]' > "$RUNNER_TEMP/history.json"
-          python3 scripts/mcp/weekly-bank.py trend --summary "$RUNNER_TEMP/bank/summary.json" --history "$RUNNER_TEMP/history.json" > "$RUNNER_TEMP/trend.json"
+          python3 mcp/weekly-bank.py trend --summary "$RUNNER_TEMP/bank/summary.json" --history "$RUNNER_TEMP/history.json" > "$RUNNER_TEMP/trend.json"
           md=$(jq -r .markdown "$RUNNER_TEMP/trend.json")
           summary=$(jq -c '{week, date, score, passed, graded, asked, coreFails, server, model}' "$RUNNER_TEMP/bank/summary.json")
           gh issue comment "$num" --body "$(printf '%s\n\nRun: %s\n\n<!-- bank-summary %s -->' "$md" "$RUN_URL" "$summary")"

@@ -33,6 +33,12 @@
     "Guelph, Ontario"
   ],
   "timezone": "America/Toronto",
+  "directionLabels": {
+    "99": {
+      "0": "Northbound",
+      "1": "Southbound"
+    }
+  },
   "lastRawArchiveKey": "20270102-2080a0f055669820",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://drive.usercontent.google.com/download?id=1SsCgQ0agO_EONavJoOuBPMlbcu2VcUs4&export=download",
@@ -66,5 +72,12 @@
   "lastFeedStart": "20260906",
   "lastFeedContentKey": "2dfd828e60848a23",
   "lastTimetableKey": "9ade7e06df041abc",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "exceptionNotes": {
+    "directionLabels": {
+      "reason": "Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainline Northbound (0) and Mainline Southbound (1).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1599",
+      "date": "2026-12-12"
+    }
+  }
 }

@@ -23,40 +23,37 @@
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
   "feedQuality": {
-    "status": "review",
-    "score": 87,
-    "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 51,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 55,
       "feedExpiry": "20270228",
-      "routeCount": 8,
+      "routeCount": 9,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20270228-75e3e51d49fb0382",
-  "lastFeedContentKey": "170f5cc1e7e2264f",
+  "lastRawArchiveKey": "20270228-3bcf3148468f909d",
+  "lastFeedContentKey": "9c5e477c65fb750a",
   "lastFeedExpiry": "20270228",
   "lastPeekedExpiry": "20270228",
-  "lastFeedStart": "20261130",
-  "lastFeedVersion": "202612140/20261201 15:46:40/20261214 04:00:00",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedStart": "20261210",
+  "lastFeedVersion": "202612230/20261211 15:46:46/20261223 04:00:00",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d8bc42c56fc97c80",
-  "feedObtainedAt": "20261208",
-  "lastTimetableKey": "76dca9d61c2259b0",
-  "timetableChangedAt": "20261208"
+  "lastServiceWeek": "c9a0f47388294742",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "07cd20d82d2dc6fe",
+  "timetableChangedAt": "20261211"
 }

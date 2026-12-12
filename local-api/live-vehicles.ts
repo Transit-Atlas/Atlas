@@ -15,7 +15,7 @@ import { RECORDER_SLUGS } from '../shared/liveAccess.js';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds.js';
 import { agencyShows } from '../shared/agencyShows.js';
 import { latestSnapshot } from '../shared/liveSource.js';
-import { nowSource } from '../scripts/mcp/liveNowData.js';
+import { nowSource } from '../mcp/liveNowData.js';
 import { stopPlaces, type StopPlace } from './stopNames.js';
 import type { UpcomingStop } from '../shared/livePatterns.js';
 import { routeNames } from './routeNames.js';

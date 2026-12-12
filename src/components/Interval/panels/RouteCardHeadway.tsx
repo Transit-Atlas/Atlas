@@ -16,6 +16,7 @@ import {
   CardSectionLabel,
   CardHelpNotice,
   CorrectedDataNotice,
+  feedCheckInfo,
   NewScheduleDataNotice,
   SidebarCardHeaderBlock,
   SidebarCardList,
@@ -40,7 +41,7 @@ import type { RouteLabel } from '../../../../shared/routeFacts';
 import { directionBranchFallback } from '../../../../shared/headsignDisplay';
 import type { LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowValue';
-import { soleDestinationRow } from '../../../utils/liveGrouping';
+import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
 import { useRouteCardModel } from './useRouteCardModel';
 import { routeCardReport } from './routeCardReport';
@@ -219,11 +220,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyName: routeAgency?.name,
               listingEndedDate,
               listingEnded,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
+              ...feedCheckInfo(routeAgency),
             })}
           />
         );
@@ -238,11 +235,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyName: routeAgency?.name,
               expDateStr: expDateStr || undefined,
               manualFeedSource: routeAgency?.manualFeedSource,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
+              ...feedCheckInfo(routeAgency),
             })}
           />
         );
@@ -459,11 +452,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         {notices.period && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice message={notices.period.text} />
-          </div>
-        )}
-        {notices.booking && (
-          <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
-            <CardHelpNotice message={notices.booking.text} />
           </div>
         )}
         {onInfoOpen && notices.footer.length > 0 && (

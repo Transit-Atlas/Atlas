@@ -1,0 +1,245 @@
+ok: true
+{
+ "agency": "Steamboat Springs Transit (SST)",
+ "day": "Weekday",
+ "matched": "Gondola Transit Center",
+ "stopsRead": 1,
+ "reads": "Departures at Gondola Transit Center, toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Gondola Transit Center itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "74382",
+   "name": "Green Line",
+   "destinations": [
+    {
+     "towards": "Hotels & Condominiums",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "74383",
+   "name": "Red Line",
+   "destinations": [
+    {
+     "towards": "Downtown & West Steamboat Springs",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Ski Area",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "74384",
+   "name": "74384 — Main Line to Condominiums",
+   "destinations": [
+    {
+     "towards": "Condominiums",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "74385",
+   "name": "Main Line",
+   "destinations": [
+    {
+     "towards": "Downtown & West Steamboat Springs",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Ski Area",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "74872",
+   "name": "Orange Line",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Walton Pond - The Ponds",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "74873",
+   "name": "Purple Line",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "76379",
+   "name": "Night Line",
+   "destinations": [
+    {
+     "towards": "Stockbridge",
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "11th and Lincoln",
+     "direction": 0,
+     "periods": {
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 1,
+     "periods": {
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "76380",
+   "name": "76380 — Night Line to Condominiums",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "77221",
+   "name": "Blue Line",
+   "destinations": [
+    {
+     "towards": "Downtown & West Steamboat Springs",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  }
+ ],
+ "noCardRow": [
+  "Regional"
+ ],
+ "noCardRowNote": "The map's stop card has no row for route Regional at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Downtown & West Steamboat Springs",
+     "Hotels & Condominiums",
+     "Walton Pond - The Ponds",
+     "Gondola Transit Center"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 29,
+      "departures": 24,
+      "every": "every 7–27 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 115,
+      "departures": 85,
+      "every": "every 4 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 78,
+      "departures": 58,
+      "every": "every 4 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 34,
+      "departures": 29,
+      "every": "every 8–27 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 5,
+      "departures": 5,
+      "every": "every 15–27 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&day=Weekday",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

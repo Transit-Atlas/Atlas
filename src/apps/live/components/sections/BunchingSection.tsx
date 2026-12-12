@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { LINK_LABELS, bunchingSentence, linkValueText, type DashboardBand, type DashboardBunchingBand, type LiveV3, type UncertainStart } from '../../../../../shared/liveDashboard';
 import type { LiveGaps, StopGaps } from '../../../../hooks/useLiveGaps';
-import { isMajorStop, shortStopName } from '../../../../utils/stopLabel';
+import { isMajorStop, shortStopName } from '../../../../../shared/stopLabel';
 import GapsChart from '../../../../components/charts/GapsChart';
 import ProfileBars, { sharedScale, type ProfilePoint } from '../../../../components/charts/ProfileBars';
 import DirectionStrip, { StripsLegend } from '../DirectionStrip';

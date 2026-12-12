@@ -3,10 +3,10 @@ import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 // CIV-4584: the MCP modules are imported once at the top, while vitest collects the file, which no test timeout covers.
 // Imported inside a test, their first load took 5-30 s on a loaded Mac and timed the test out; the clock is fixed by
 // ATLAS_MCP_NOW_AT, read on each call, so nothing here depends on load or the time of day.
-import * as data from '../mcp/atlasData';
+import * as data from '../../mcp/atlasData';
 import { memoryStore } from '../../shared/mcpMemoryStore';
-import * as live from '../mcp/liveNowData';
-import { liveNowHandlers } from '../mcp/liveNowTools';
+import * as live from '../../mcp/liveNowData';
+import { liveNowHandlers } from '../../mcp/liveNowTools';
 
 // CIV-3207: network_now gives Studio Fleet's "In service now" and "Not on a trip" from the recorder's latest count.
 const NOW = 1_764_360_000;

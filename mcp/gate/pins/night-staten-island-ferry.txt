@@ -1,0 +1,34 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 1,
+ "routesOnDay": 1,
+ "routes": [
+  {
+   "route": "Staten Island Ferry",
+   "name": "Staten Island Ferry",
+   "night": "every 30 min or better from 2–5 AM",
+   "late": {
+    "hours": "11 PM–2 AM",
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   },
+   "overnight": {
+    "hours": "2–6 AM",
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
+  }
+ ],
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

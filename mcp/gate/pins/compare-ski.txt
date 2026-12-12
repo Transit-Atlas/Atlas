@@ -1,0 +1,86 @@
+ok: true
+{
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 30,
+ "agencies": [
+  {
+   "agency": "Summit Stage",
+   "routesOnDay": 13,
+   "routesRunningInPeriod": 10,
+   "routesMeeting": 8,
+   "share": {
+    "percent": 80,
+    "of": "8 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 4,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 8,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2027-04-17"
+  },
+  {
+   "agency": "BC Transit (Whistler)",
+   "routesOnDay": 13,
+   "routesRunningInPeriod": 10,
+   "routesMeeting": 8,
+   "share": {
+    "percent": 80,
+    "of": "8 of the 10 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 4,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 8,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2027-04-17"
+  },
+  {
+   "agency": "Steamboat Springs Transit (SST)",
+   "routesOnDay": 11,
+   "routesRunningInPeriod": 5,
+   "routesMeeting": 5,
+   "share": {
+    "percent": 100,
+    "of": "5 of the 5 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 8,
+     "tiedWith": 2,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 1,
+     "tiedWith": 3,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2027-04-11"
+  }
+ ],
+ "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
+ "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=summit-stage.whistler.steamboat-springs&h=30&p=midday&day=Weekday",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

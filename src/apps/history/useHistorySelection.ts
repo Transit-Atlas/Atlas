@@ -1,6 +1,6 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { type RouteModeFilterKey } from '../../utils/routeModeFilters';
-import { parseHistoryUrlState, type HistoryUrlState } from '../../utils/shareUrlState';
+import { parseHistoryUrlState, type HistoryUrlState } from '../../../shared/shareUrlState';
 
 export function useHistorySelection({ active, initialAgencySlug, inViewAgencySlugs }: {
   active: boolean;

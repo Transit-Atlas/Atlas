@@ -17,9 +17,6 @@
     -122.11
   ],
   "feedUrl": "http://data.trilliumtransit.com/gtfs/westcat-ca-us/westcat-ca-us.zip",
-  "excludeTripHeadsigns": [
-    "Out of Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

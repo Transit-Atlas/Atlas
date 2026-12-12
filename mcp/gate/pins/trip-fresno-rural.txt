@@ -1,0 +1,27 @@
+ok: true
+{
+ "agency": "FCRTA",
+ "from": [
+  "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)"
+ ],
+ "to": [
+  "Reedley College (Manning Ave) - Shelter west of driveway to Parking Lot B on E Manning Ave",
+  "Reedley College"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "routes": [
+  {
+   "route": "Orange Cove Transit",
+   "trips": 2,
+   "typicalMinutes": 68,
+   "shortest": 68,
+   "longest": 68,
+   "byHour": []
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

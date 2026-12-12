@@ -153,6 +153,10 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 // The stop card's "Nearby routes" section: routes at other stops close by, with stop and distance (CIV-3338; Ryan,
 // 2026-11-30: "I thnk keep but local only for now"). Local only: on the Vite dev server, never on beta or public builds.
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
+// number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
+// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
+export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -197,6 +201,8 @@ export const FEATURES = {
   branchReadings: BRANCH_READINGS_ENABLED,
   /** CIV-3338: the stop card's "Nearby routes" section: the dev server only. */
   nearbyRoutes: NEARBY_ROUTES_ENABLED,
+  /** CIV-4269: faded lines, in no frequency colour, for card rows that read a number with start/stop words: the dev server only. */
+  partPeriodLines: PART_PERIOD_LINES_ENABLED,
   /** CIV-1872: the /internal home page and the header's internal links: the dev server only. */
   internal: STUDIO_ENABLED,
 } as const;

@@ -7,7 +7,7 @@ import { cardFramePadding, cardInFramingPlace } from './map/routeFraming';
 import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { getRegionalView } from '../../utils/regionView';
 import { useViewport } from '../../context/ViewportContext';
-import { useHistoryMapOverlay } from '../../context/HistoryMapOverlay';
+import { useSideHistoryOverlay } from '../../context/HistoryMapOverlay';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { useHistoryLayer } from './map/useHistoryLayer';
 import { useContextLayer } from './map/useContextLayer';
@@ -166,7 +166,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   const { setBoundsAndZoom } = useViewport();
   const onDemandStatus = useOnDemandStatus();
-  const { overlay: historyOverlay } = useHistoryMapOverlay();
+  const historyOverlay = useSideHistoryOverlay(secondary);
   const { overlay: liveOverlay } = useLiveVehiclesMapOverlay();
   const [liveLayerRequested, setLiveLayerRequested] = useState(false);
 
@@ -345,7 +345,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, FEATURES.modeTransitions);
 
   // Overlay layers (history, live vehicles) — extracted to hooks
-  useHistoryLayer(mapRef, mapLoaded);
+  useHistoryLayer(mapRef, mapLoaded, secondary);
   const contextLayer = useContextLayer(mapRef, mapLoaded, contextMetric);
   useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year, onContextYearChange]);
   // Clean up deck overlay on unmount

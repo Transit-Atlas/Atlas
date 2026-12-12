@@ -1,0 +1,138 @@
+ok: true
+{
+ "agency": "Vail Transit",
+ "from": [
+  "Vail Transportation Center"
+ ],
+ "to": [
+  "Chamonix"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-18",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+ "routes": [
+  "WVE — West Vail Express",
+  "WVG — West Vail Green",
+  "WVR — West Vail Red"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 13,
+    "departures": 12,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "WVE — West Vail Express": {
+     "trips": 13,
+     "departures": 12,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 24,
+    "departures": 24,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "WVE — West Vail Express": {
+     "trips": 24,
+     "departures": 24,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 16,
+    "departures": 16,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "WVE — West Vail Express": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 14,
+    "departures": 14,
+    "every": "every 20 min"
+   },
+   "eachRoute": {
+    "WVE — West Vail Express": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 15 min"
+    },
+    "WVG — West Vail Green": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 40 min"
+    },
+    "WVR — West Vail Red": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 40 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 7,
+    "departures": 7,
+    "every": "every 26 min"
+   },
+   "eachRoute": {
+    "WVG — West Vail Green": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 40 min"
+    },
+    "WVR — West Vail Red": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 45 min"
+    }
+   }
+  },
+  {
+   "window": "Overnight (2–6 AM)",
+   "combined": {
+    "trips": 1,
+    "departures": 1,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "WVR — West Vail Red": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 13,
+   "sameMinute": 1,
+   "departuresCountedAsOne": 1,
+   "departures": 12
+  }
+ ],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -13,7 +13,7 @@ import DevHint from './components/DevHint';
 import DirectionStrip, { StripsLegend } from './components/DirectionStrip';
 import { routeStripFromV3 } from './components/routeStripModel';
 import PillGroup, { PILL_ROW } from '../../components/ui/PillGroup';
-import { shortStopName } from '../../utils/stopLabel';
+import { shortStopName } from '../../../shared/stopLabel';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import Card from '../../components/ui/Card';
 import { KPI_TILE } from './components/kpiTileStyle';

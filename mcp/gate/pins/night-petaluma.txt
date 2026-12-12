@@ -1,0 +1,19 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 11,
+ "routes": [],
+ "note": "No Petaluma Transit route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "2099-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

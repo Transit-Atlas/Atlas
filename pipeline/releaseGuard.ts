@@ -106,7 +106,7 @@ export function liveCodePublishError(manifest: ReleaseManifest, health: unknown,
   const mcpReleaseId = (mcpManifest as { releaseId?: unknown } | null)?.releaseId;
   if (mcpReleaseId !== manifest.releaseId) {
     return `The Atlas Studio MCP files for ${manifest.releaseId} are not up (mcp/manifest.json ${mcpManifest ? `names ${String(mcpReleaseId)}` : 'is missing'}); `
-      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (scripts/mcp/releaseMcpFiles.ts), then publish.';
+      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (mcp/releaseMcpFiles.ts), then publish.';
   }
   // CIV-4641: no answer at all is not an old build. GitHub's runners got HTTP 403 from mcp.transitatlas.fyi (a Cloudflare
   // block), and the old wording sent two refreshes to a daily deploy that could not help.

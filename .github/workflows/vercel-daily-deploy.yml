@@ -131,7 +131,7 @@ jobs:
       - name: Type Check the MCP Worker
         if: ${{ !inputs.check_only }}
         run: npm run typecheck:mcp-worker
-      # CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the fixed-answer gate. Every pinned MCP call (scripts/mcp/gate/)
+      # CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the fixed-answer gate. Every pinned MCP call (mcp/gate/)
       # runs against its frozen snapshot with this commit's code; any changed answer stops the run here, so neither the database
       # migrations nor the MCP Worker deploy below start, and the mcp-files job (it needs this one) is skipped. No AI, no secrets.
       - name: Check the MCP's pinned answers
@@ -153,7 +153,7 @@ jobs:
           if [ "$OUTCOME" = "success" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The MCP answer gate passed and the MCP deployed: $RUN_URL"
           else
-            body=$(printf "A pinned Atlas Studio MCP answer changed, so the daily deploy stopped before the MCP (CIV-3199). The hosted MCP keeps yesterday's code. The run log lists each changed call. If the change is meant, run npm run mcp-gate:update and commit pins.json with an \"MCP-pins:\" line.\n\nRun: %s" "$RUN_URL")
+            body=$(printf "A pinned Atlas Studio MCP answer changed, so the daily deploy stopped before the MCP (CIV-3199). The hosted MCP keeps yesterday's code. The run log lists each changed call. If the change is meant, run npm run mcp-gate:update and commit mcp/gate/pins with an \"MCP-pins:\" line.\n\nRun: %s" "$RUN_URL")
             if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           fi
       # CIV-4222 (Ryan, 2026-12-05, picked 1: "Go ahead, and have the daily deploy apply database changes automatically from
@@ -327,7 +327,7 @@ jobs:
         id: mcpfiles
         continue-on-error: true
         timeout-minutes: 80
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --live-release
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --live-release
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

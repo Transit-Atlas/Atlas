@@ -16,9 +16,9 @@
   ],
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/19_gtfs.zip",
   "mergeEquivalentShapeVariantsAllModes": true,
-  "lastFeedExpiry": "20270102",
-  "lastFeedVersion": "20260927",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20270109",
+  "lastFeedVersion": "20261208",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Olympia, Washington",
     "Lakewood, Washington"
@@ -26,7 +26,7 @@
   "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270109",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
@@ -40,15 +40,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 189,
-      "feedExpiry": "20270102",
+      "feedExpiry": "20270109",
       "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,12 +55,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/19_gtfs.zip",
-  "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "c0e8f93b9486f234",
-  "feedObtainedAt": "20261016",
-  "lastFeedStart": "20260927",
-  "lastRawArchiveKey": "20270102-52ec11657dfd7852",
-  "lastFeedContentKey": "3f1475354903f110",
-  "lastTimetableKey": "d051663b9b65d934",
-  "timetableChangedAt": "20261016"
+  "lastPeekedExpiry": "20270109",
+  "lastServiceWeek": "b96b7b4432d97cd8",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270109-260c85a8811ba793",
+  "lastFeedContentKey": "c728cf50ec7f4c35",
+  "lastTimetableKey": "510093482dd05d92",
+  "timetableChangedAt": "20261211"
 }

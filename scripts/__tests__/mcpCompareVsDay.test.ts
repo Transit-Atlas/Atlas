@@ -7,10 +7,10 @@ const fx = JSON.parse(readFileSync(join(import.meta.dirname, '../../src/utils/__
 const features = fx.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
 
 async function handlers() {
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: features as never } }));
-  return (await import('../mcp/tools')).handlers;
+  return (await import('../../mcp/tools')).handlers;
 }
 type Row = { routesOnDay: number; routesRunningInPeriod: number; routesMeeting: number; vs?: { routesOnDay: number; routesRunningInPeriod: number; routesMeeting: number; change: number } };
 

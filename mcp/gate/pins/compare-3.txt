@@ -1,0 +1,86 @@
+ok: true
+{
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "agencies": [
+  {
+   "agency": "Massachusetts Bay Transportation Authority",
+   "routesOnDay": 182,
+   "routesRunningInPeriod": 154,
+   "routesMeeting": 33,
+   "share": {
+    "percent": 21,
+    "of": "33 of the 154 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 1,
+     "tiedWith": 0,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 5,
+     "tiedWith": 1,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2026-12-12"
+  },
+  {
+   "agency": "Hamilton Street Railway",
+   "routesOnDay": 31,
+   "routesRunningInPeriod": 29,
+   "routesMeeting": 7,
+   "share": {
+    "percent": 24,
+    "of": "7 of the 29 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 2,
+     "tiedWith": 0,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 4,
+     "tiedWith": 0,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2026-12-26"
+  },
+  {
+   "agency": "Kingston Transit",
+   "routesOnDay": 26,
+   "routesRunningInPeriod": 24,
+   "routesMeeting": 0,
+   "share": {
+    "percent": 0,
+    "of": "0 of the 24 routes running on weekdays in the Midday (9 AM–3 PM)"
+   },
+   "place": {
+    "byRoutesMeeting": {
+     "rank": 12,
+     "tiedWith": 8,
+     "ofAgencies": 20
+    },
+    "byShare": {
+     "rank": 12,
+     "tiedWith": 8,
+     "ofAgencies": 20
+    },
+    "note": "A rank counts the 20 agencies Atlas ranks on this server by routes meeting the bar, ties sharing a place (tiedWith); say what it is of (\"3rd of 20 agencies\"). rank_agencies lists them with filters and ranks by share on request."
+   },
+   "scheduleValidThrough": "2027-05-02"
+  }
+ ],
+ "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
+ "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=mbta.hamilton.kingston&h=15&p=midday&day=Weekday",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions); [Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf); Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

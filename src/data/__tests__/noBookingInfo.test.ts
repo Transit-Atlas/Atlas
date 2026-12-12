@@ -11,10 +11,10 @@ const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
 const onDemandConfigs = readdirSync(resolve(root, 'config/on-demand')).filter(f => f.endsWith('.json')).map(f => `config/on-demand/${f}`);
 // shared/onDemand holds the on-demand data since CIV-3189; it is read with src/data, so the move never left it unchecked.
 const dataFiles = ['src/data', 'shared/onDemand'].flatMap(dir => readdirSync(resolve(root, dir)).filter(f => /\.tsx?$/.test(f)).map(f => `${dir}/${f}`));
-const codeFiles = ['src/App.tsx', 'shared/onDemandAvailability.ts', 'src/components/Interval/AgencyCard.tsx', 'src/components/Interval/agencyCard/agencyRoutes.ts', 'src/components/Interval/agencyCard/onDemandHours.tsx', 'src/components/Interval/agencyCard/OnDemandServiceCard.tsx', 'src/components/Interval/agencyCard/RouteListSection.tsx', 'scripts/mcp/onDemandTools.ts'];
+const codeFiles = ['src/App.tsx', 'shared/onDemandAvailability.ts', 'src/components/Interval/AgencyCard.tsx', 'src/components/Interval/agencyCard/agencyRoutes.ts', 'src/components/Interval/agencyCard/onDemandHours.tsx', 'src/components/Interval/agencyCard/OnDemandServiceCard.tsx', 'src/components/Interval/agencyCard/RouteListSection.tsx', 'mcp/onDemandTools.ts'];
 
 // Zone text fields a rider reads on the zone card or in the MCP's on_demand_zones answer.
-const ZONE_TEXT_FIELDS = ['serviceName', 'serviceHours', 'hoursNote', 'eligibility', 'tripRules'];
+const ZONE_TEXT_FIELDS = ['serviceName', 'serviceHours', 'hoursNote', 'tripRules'];
 const BOOKING_TEXT = [
   /\bbook(?:ing|ed)?\b(?! ?let)/i, // "Book in the app", "booking ahead", "must be booked"
   /\b(?:the|its|our) [\w/ -]{0,40}\bapp\b/i, // "in the GPM Connect app"
@@ -37,6 +37,13 @@ function zoneTexts(value: unknown, out: string[] = []): string[] {
 describe('no on-demand booking info (Ryan, 2026-11-24)', () => {
   it('no booking field in the on-demand data or the code that reads it', () => {
     const offenders = [...onDemandConfigs, ...dataFiles, ...codeFiles].filter(f => /\bbooking(?:Info|Url)\b/.test(read(f)));
+    expect(offenders).toEqual([]);
+  });
+
+  // CIV-5097 (#1570): who may ride (ages to ride alone, who rides with an adult) is a rider rule, not service data; the
+  // map card already left it out, and the data and the MCP's on_demand_zones drop it too.
+  it('no rider rules (an eligibility field) in the on-demand data or the code that reads it', () => {
+    const offenders = [...onDemandConfigs, ...dataFiles, ...codeFiles].filter(f => /["']?\beligibility["']?\s*[:?]/.test(read(f)));
     expect(offenders).toEqual([]);
   });
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computePeriodGapSpread } from '../headway/periods';
 import { routeCardRowValue } from '../../shared/routeCardRowValue';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
-import { cardModelFor } from '../../scripts/mcp/atlasData/cardLines';
+import { cardModelFor } from '../../mcp/atlasData/cardLines';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import type { PeriodGapSpread } from '../../shared/routeProperties';
 

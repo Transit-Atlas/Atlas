@@ -9,7 +9,7 @@ import { buildRegionPageData, regionPages } from './regionPages';
 import type { AreaConfig } from './areas';
 import { parentAgencyPagePath } from './pagePaths';
 import { PARENT_AGENCIES, parentAgency, parentAgencyPageData, parentMembers, parentRoutes } from './parentAgencies';
-import { parseAgencyUrlRule } from '../src/utils/shareUrlState';
+import { parseAgencyUrlRule } from './shareUrlState';
 
 // CIV-1277: parent agencies, read from the committed summaries and configs the pages are built from.
 const all = agencyPageSummaries();

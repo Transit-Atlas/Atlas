@@ -3,9 +3,9 @@
  * many share it, and an agency asked about (similar_to) that falls past the cap still gets its place.
  */
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { MCP_ANSWER_NOTES } from '../mcp/answerNotes';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { MCP_ANSWER_NOTES } from '../../mcp/answerNotes';
 import { splitPaths, splitStore } from '../../shared/mcpSplitStore';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
 import { RANK_AGENCIES_MAX } from '../../shared/rules/limits';

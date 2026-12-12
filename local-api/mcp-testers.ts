@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fillDays, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
 
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
-import { localCallGroups } from '../scripts/mcp/localCallLog.js';
+import { localCallGroups } from '../mcp/localCallLog.js';
 import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');

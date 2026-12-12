@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { placesNamed } from '../mcp/places';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { placesNamed } from '../../mcp/places';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1699: "Washington DC" found no place once WMATA was left out, "Washington" silently meant Washington State Ferries,

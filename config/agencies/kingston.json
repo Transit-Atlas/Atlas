@@ -22,9 +22,6 @@
     -75.99
   ],
   "feedUrl": "https://api.cityofkingston.ca/gtfs/gtfs.zip",
-  "excludeTripHeadsigns": [
-    "Not In Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

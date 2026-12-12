@@ -25,7 +25,7 @@
     "Rockford, Illinois"
   ],
   "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 9,
+  "expiredFeedCheckCount": 10,
   "expiredFeedCheckSince": "20261010",
   "expiredFeedCheckExpiry": "20261010",
   "timezone": "America/Chicago",
@@ -34,7 +34,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261010)",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 9,
+  "feedRefreshRetryCount": 10,
   "lastPeekedExpiry": "20261010",
   "feedQuality": {
     "status": "degraded",

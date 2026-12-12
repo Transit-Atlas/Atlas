@@ -41,6 +41,13 @@ jobs:
       - name: Rewrite the files that follow from agency-pages.json
         run: npx tsx scripts/build/build-agency-page-summaries.ts --derived-only
 
+      - name: Clear a stale automation/agency-derived-files branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-derived-files
+
       - name: Open a pull request if they differed
         id: pr
         uses: peter-evans/create-pull-request@v8

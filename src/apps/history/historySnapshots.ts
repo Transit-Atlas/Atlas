@@ -1,5 +1,5 @@
-import { snapshotsNewestFirst, usableSnapshots } from '../../utils/snapshotOrder';
-import { historyDayPeriodValue, historyDayTrunk } from '../../utils/historyYearMap';
+import { snapshotsNewestFirst, usableSnapshots } from '../../../shared/snapshotOrder';
+import { historyDayPeriodValue, historyDayTrunk } from '../../../shared/historyYearMap';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { headwayExactAmount, runTimeAmount } from '../../utils/headwayText';

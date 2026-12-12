@@ -190,7 +190,7 @@ back_to_main() { git switch --quiet main && detached=0; }
 # merge-check-tag.yml; then the branches that passed are merged again here (HEAD holds them, as after merge_batch) and
 # their files compared with what the cloud checked. Sets todo, bad and WHY like merge_batch.
 cloud_checks() {
-  local rc tip name msg i run_id="" status="" url="" waited=0 limit dir line tree=""
+  local rc tip name msg i url="" dir tree=""
   build "${!B[@]}"; rc=$?
   [ "$rc" = 0 ] || return "$rc"
   tip="$(git rev-parse HEAD)"
@@ -199,30 +199,9 @@ cloud_checks() {
   msg="base=$before"
   # CIV-4856: the tips as tagged are what the cloud checks and what main gets, even if a branch moves during the wait.
   for i in "${!B[@]}"; do REF[$i]="$(git rev-parse "${B[$i]}")"; msg+=$'\n'"merge=${REF[$i]} ${B[$i]} ${C[$i]}"; done
-  git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name. main is unchanged." >&2; return 2; }
   cloud_tag="$name"
-  if ! git push --quiet origin "refs/tags/$name"; then
-    echo "Could not push the tag $name. main is unchanged." >&2; return 2
-  fi
-  echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
-  limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
-  while [ "$waited" -lt "$limit" ]; do
-    sleep "${MERGE_CLOUD_POLL_SEC:-30}"; waited=$((waited + ${MERGE_CLOUD_POLL_SEC:-30} + 1))
-    line="$(gh run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
-      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' 2>/dev/null | head -1)"
-    [ -n "$line" ] || continue
-    read -r run_id status url <<<"$line"
-    [ "$status" = completed ] && break
-  done
-  if [ "$status" != completed ]; then
-    echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${url:+ ($url)}. main is unchanged." >&2
-    git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
-    return 5
-  fi
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
-  if ! gh run download "$run_id" -n merge-check-result -D "$dir" >/dev/null 2>&1 || [ ! -s "$dir/result.txt" ]; then
-    echo "The cloud run ended without a result ($url). main is unchanged." >&2; rm -rf "$dir"; return 5
-  fi
+  cloud_run_tag "$name" "$msg" "$tip" || { rc=$?; echo "main is unchanged." >&2; return "$rc"; }
+  url="$CLOUD_URL" dir="$(dirname "$CLOUD_RESULT")"
   todo=() bad=() WHY=()
   while read -r kind i rest; do
     case "$kind" in

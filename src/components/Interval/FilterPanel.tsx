@@ -7,7 +7,7 @@ import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODA
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
-import { AVAILABLE_FILTER_MODES } from '../../utils/shareUrlState';
+import { AVAILABLE_FILTER_MODES } from '../../../shared/shareUrlState';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { DayPicker, FrequencyPicker, PeriodPicker, PickerSection } from './pickers';

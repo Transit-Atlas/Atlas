@@ -1,0 +1,639 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "matched": "Downtown",
+ "stopsRead": 6,
+ "reads": "Departures at Downtown, toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Downtown itself (a loop), so it names no other destination.",
+ "eachStop": [
+  {
+   "stopId": "S02037",
+   "routes": [
+    "4",
+    "502",
+    "701",
+    "N1"
+   ]
+  },
+  {
+   "stopId": "S02036",
+   "routes": [
+    "701",
+    "702",
+    "801"
+   ]
+  },
+  {
+   "stopId": "S02039",
+   "routes": [
+    "1",
+    "2",
+    "4",
+    "12",
+    "501",
+    "601",
+    "701",
+    "801",
+    "N1"
+   ]
+  },
+  {
+   "stopId": "S02040",
+   "routes": [
+    "1",
+    "702",
+    "802"
+   ]
+  },
+  {
+   "stopId": "S02035",
+   "routes": [
+    "2",
+    "702"
+   ]
+  },
+  {
+   "stopId": "S02038",
+   "routes": [
+    "12",
+    "602"
+   ]
+  }
+ ],
+ "eachStopNote": "6 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "1",
+   "name": "1 — Montreal St - St Lawrence College",
+   "destinations": [
+    {
+     "towards": "Montreal Street",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "St. Lawrence College",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 30 min"
+   }
+  },
+  {
+   "route": "2",
+   "name": "2 — Division St - Train Station",
+   "destinations": [
+    {
+     "towards": "Division Street",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min from 6:56 AM",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 59 min",
+      "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "4",
+   "name": "4 — Downtown - Cataraqui Centre",
+   "destinations": [
+    {
+     "towards": "Cataraqui Centre via Princess St",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 31 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Downtown via Princess St",
+     "direction": 1,
+     "periods": {
+      "PM peak (3–7 PM)": "every 27 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 30 min"
+   }
+  },
+  {
+   "route": "12",
+   "name": "12 — St. Lawrence College - CFB Kingston",
+   "destinations": [
+    {
+     "towards": "St. Lawrence College",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "Midday (9 AM–3 PM)": "12 trips from 9 AM⁠–⁠3 PM",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "CFB Kingston",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 31 min",
+      "PM peak (3–7 PM)": "every 30 min; every 30 min until 6:02 PM"
+     }
+    },
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min; every 30 min until 6:02 PM"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 30 min"
+   }
+  },
+  {
+   "route": "501",
+   "name": "501 — Express - Cataraqui Centre - Downtown",
+   "destinations": [
+    {
+     "towards": "Express - Cataraqui Centre via Front/Bayridge",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 12 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 12 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Express - Downtown via Princess St",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 23 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "502",
+   "name": "502 — Express - Cataraqui Centre - Downtown",
+   "destinations": [
+    {
+     "towards": "Express - Downtown via Bayridge/Front",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 12 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 12 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Express - Cataraqui Centre via Princess",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 24 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 23 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "601",
+   "name": "601 — Express - Queen's / KGH - Innovation / 15",
+   "destinations": [
+    {
+     "towards": "Express - Queen's/KGH via Highway 15",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Express - Downtown",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Express - Queen's/KGH via CFB Kingston",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "1 trip from 6⁠–⁠7 PM",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "602",
+   "name": "602 — Express - Innovation / 15 - Queen's / KGH",
+   "destinations": [
+    {
+     "towards": "Express - Innovation / Highway 15",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Express - Innovation / Highway 15 via CFB",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "701",
+   "name": "701 — Express - King's Crossing - Cataraqui Centre",
+   "destinations": [
+    {
+     "towards": "Express - Cataraqui Centre via Brock/Bath",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min; every 15 min from 6:27 AM",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min; every 15 min until 8:45 PM, then every 30 min",
+      "Late (11 PM–2 AM)": "every 25 min; every 25 min until 12:05 AM"
+     }
+    },
+    {
+     "towards": "Express - Cataraqui Centre via Downtown",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 18 min; every 15 min from 6:27 AM",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 30 min; every 15 min until 8:45 PM, then every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "702",
+   "name": "702 — Express - Cataraqui Centre - King's Crossing",
+   "destinations": [
+    {
+     "towards": "Express - King's Crossing via Division",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 22 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Express - King's Crossing via Downtown",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 17 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 21 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Express - Downtown",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 41 min",
+      "Evening (7–11 PM)": "every 30 min until 9:24 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "801",
+   "name": "801 — Express - Montreal St Park & Ride - Downtown",
+   "destinations": [
+    {
+     "towards": "Express - Downtown",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 23 min",
+      "PM peak (3–7 PM)": "every 50 min",
+      "Evening (7–11 PM)": "every 30 min until 8:22 PM"
+     }
+    },
+    {
+     "towards": "Express - Cataraqui Centre via Brock/Bath",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 39 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "802",
+   "name": "802 — Express - Downtown - Montreal St Park & Ride",
+   "destinations": [
+    {
+     "towards": "Express - Montreal Street Park & Ride",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "N1",
+   "name": "N1 — Night",
+   "destinations": [
+    {
+     "towards": "Princess / Midland",
+     "direction": 0,
+     "periods": {
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Bus Terminal",
+     "direction": 1,
+     "periods": {
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Express - Cataraqui Centre via Princess",
+     "Cataraqui Centre via Princess St",
+     "Bus Terminal"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 15,
+      "departures": 15,
+      "every": "every 12 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 24,
+      "departures": 24,
+      "every": "every 15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 20,
+      "departures": 20,
+      "every": "every 12 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 15,
+      "departures": 15,
+      "every": "every 16–30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 6,
+      "departures": 6,
+      "every": "every 35 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Express - Cataraqui Centre via Brock/Bath"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 10,
+      "departures": 10,
+      "every": "every 15 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 24,
+      "departures": 24,
+      "every": "every 15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 16,
+      "departures": 16,
+      "every": "every 15 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 12,
+      "departures": 12,
+      "every": "every 20 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 3,
+      "departures": 3,
+      "every": "every 25 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Express - Cataraqui Centre via Front/Bayridge",
+     "St. Lawrence College",
+     "Express - Queen's/KGH via Highway 15",
+     "Express - Cataraqui Centre via Brock/Bath"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 36,
+      "departures": 33,
+      "every": "every 5 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 64,
+      "departures": 62,
+      "every": "every 6 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 56,
+      "departures": 53,
+      "every": "uneven: waits up to 12 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 30,
+      "departures": 24,
+      "every": "every 12 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 8,
+      "departures": 8,
+      "every": "every 30 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 4,
+      "departures": 4,
+      "every": "every 67–138 min"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Montreal Street",
+     "Express - Montreal Street Park & Ride"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 12,
+      "departures": 11,
+      "every": "uneven: waits up to 30 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 24,
+      "departures": 24,
+      "every": "every 26 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 20,
+      "departures": 20,
+      "every": "every 14 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 14,
+      "departures": 14,
+      "every": "every 18–30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Express - King's Crossing via Division",
+     "Division Street",
+     "Bus Terminal"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 13,
+      "departures": 13,
+      "every": "every 12–23 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 24,
+      "departures": 24,
+      "every": "uneven: waits up to 26 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 19,
+      "departures": 19,
+      "every": "every 15–22 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 13,
+      "departures": 13,
+      "every": "every 18–30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 3,
+      "departures": 3,
+      "every": "every 13–22 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Express - Innovation / Highway 15 via CFB",
+     "Express - Innovation / Highway 15",
+     "CFB Kingston"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 16,
+      "departures": 16,
+      "every": "every 15–30 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 14,
+      "departures": 14,
+      "every": "every 30 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 22,
+      "departures": 22,
+      "every": "every 11 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 9,
+      "departures": 9,
+      "every": "every 30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=kingston&day=Weekday",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

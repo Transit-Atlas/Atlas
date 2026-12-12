@@ -12,7 +12,7 @@ describe("Live's thresholds (shared/rules/live.ts)", () => {
   // CIV-1812 item 9: five minimum-day rules, each named for its meaning, values unchanged.
   it('keeps each minimum-day rule under its own name', () => {
     expect({ LIVE_MIN_GOOD_DAYS, LIVE_MIN_SPREAD_DAYS, LIVE_MIN_HEALTHY_DAYS_PER_WEEK, LIVE_MIN_SAME_TYPE_DAYS, LIVE_MIN_EVIDENCE_DAYS })
-      .toEqual({ LIVE_MIN_GOOD_DAYS: 3, LIVE_MIN_SPREAD_DAYS: 3, LIVE_MIN_HEALTHY_DAYS_PER_WEEK: 4, LIVE_MIN_SAME_TYPE_DAYS: 2, LIVE_MIN_EVIDENCE_DAYS: 5 });
+      .toEqual({ LIVE_MIN_GOOD_DAYS: 3, LIVE_MIN_SPREAD_DAYS: 3, LIVE_MIN_HEALTHY_DAYS_PER_WEEK: 4, LIVE_MIN_SAME_TYPE_DAYS: 1, LIVE_MIN_EVIDENCE_DAYS: 5 });
   });
 
   // CIV-1828: Studio's Live page lists an agency after 7 days of recordings (Ryan).

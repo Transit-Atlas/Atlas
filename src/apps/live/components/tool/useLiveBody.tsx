@@ -11,7 +11,7 @@ import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
-import { stretchLabel } from '../../../../utils/stopLabel';
+import { stretchLabel } from '../../../../../shared/stopLabel';
 import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT } from '../../../../../shared/liveWording';
 import { PERIOD_LABELS } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';

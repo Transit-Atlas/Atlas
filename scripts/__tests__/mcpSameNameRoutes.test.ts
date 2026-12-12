@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAME_NAME_MAX_ROUTES, sameNameMatches, sameNameService } from '../mcp/atlasData/routes';
+import { SAME_NAME_MAX_ROUTES, sameNameMatches, sameNameService } from '../../mcp/atlasData/routes';
 
 // #2186 (CIV-4178): route_frequency's sameNameRoutes for RTD route 0 listed only SKIP (Boulder's Broadway) and missed 0L.
 const rtd = [

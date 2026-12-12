@@ -7,13 +7,12 @@
  */
 
 import { LIVE_MAP_TITLE } from './liveWording';
-import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
+import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
 import { titleCase } from './titleCase';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
 import { siteModeLabel } from './siteMode';
 import { ABOUT_PATH, CHANGELOG_PATH, COMPARE_PATH, DOCS_PATH, FREQUENCY_PATH, HISTORY_PATH, LIVE_PATH, PLANNERS_PATH, PRIVACY_PATH, RESEARCH_PATH, RESEARCHERS_PATH, TERMS_PATH } from './pagePaths';
-import { FALLOFF_STORY, FREE_CHILD_FARES_STORY, FREQUENT_SERVICE_STORY, OVERNIGHT_STORY } from './researchStories';
 
 // The site's origins are in shared/rules/paths.ts (rules audit, move 6).
 import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL, AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX, FARES_APP_PATH, HOME_PATH } from './rules/paths';
@@ -101,7 +100,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     // CIV-1320: title and description are the page's own words. Local only (CIV-1704): not indexed or in the sitemap.
     path: PLANNERS_PATH,
     title: tabTitle(PAGE_NAMES.planners),
-    description: 'Atlas shows how often transit really runs, across every agency in a region, on one map.',
+    description: 'Atlas shows how often transit is scheduled to run, across every agency in a region, on one map.',
     indexable: false,
     gate: 'planners',
     prerender: true,
@@ -126,14 +125,15 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: TERMS_PATH,
     title: tabTitle(PAGE_NAMES.terms),
-    description: 'The terms for using Atlas, including what its scheduled-service data can and cannot be relied on for.',
+    description: 'The terms for using Atlas, including what its figures from published schedules can and cannot be relied on for.',
     indexable: true,
     prerender: true,
     includeInSitemap: true,
   },
   {
     path: HISTORY_PATH,
-    title: tabTitle(PAGE_NAMES.serviceHistory),
+    // CIV-4690 (one name per page, Ryan 2026-11-15): the tab says History, as its button and tag do (FEATURE_NAMES).
+    title: tabTitle(FEATURE_NAMES.history),
     description: 'See how scheduled transit service changed over time, using dated snapshots of agency schedules.',
     indexable: false,
     gate: 'history',
@@ -154,45 +154,12 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     gate: 'live',
   },
   {
-    path: OVERNIGHT_STORY.path,
-    title: OVERNIGHT_STORY.tabTitle,
-    description: OVERNIGHT_STORY.description,
-    indexable: false,
-    gate: 'researchApps',
-    // Ryan's pick 1 (CIV-1167), rendered from public/assets/research/share/night-light.svg.
-    shareImage: { path: '/assets/research/share/night.png', alt: OVERNIGHT_STORY.shareImageAlt! },
-  },
-  {
     path: RESEARCH_PATH,
     title: tabTitle(PAGE_NAMES.research),
-    description: 'Research tools that show the service patterns the everyday frequency map cannot show on its own.',
+    description: 'Research tools that show service patterns beyond the frequency map.',
     indexable: false,
     gate: 'researchApps',
     prerender: true,
-  },
-  {
-    path: FEATURE_ROUTES.bustangConnections,
-    title: tabTitle('Bustang Connections'),
-    description: 'How long riders wait for a local bus after each Bustang arrival.',
-    indexable: false,
-    gate: 'researchApps',
-  },
-  {
-    path: FREE_CHILD_FARES_STORY.path,
-    title: FREE_CHILD_FARES_STORY.tabTitle,
-    description: FREE_CHILD_FARES_STORY.description,
-    // Ryan's yes (CIV-1629 follow-up, 2026-11-15): its card picture, rendered from free-child-fares-light.svg with Inter.
-    shareImage: { path: '/assets/research/share/free-child-fares.png', alt: FREE_CHILD_FARES_STORY.shareImageAlt! },
-    indexable: false,
-    gate: 'researchApps',
-    prerender: true,
-  },
-  {
-    path: FALLOFF_STORY.path,
-    title: FALLOFF_STORY.tabTitle!,
-    description: FALLOFF_STORY.description!,
-    indexable: false,
-    gate: 'researchApps',
   },
   {
     path: FEATURE_ROUTES.frequentService.map,
@@ -201,15 +168,6 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     description: 'Routes that meet Atlas consistent-frequency thresholds, mapped across agencies.',
     indexable: false,
     gate: 'researchApps',
-  },
-  {
-    path: FREQUENT_SERVICE_STORY.path,
-    title: FREQUENT_SERVICE_STORY.tabTitle,
-    description: FREQUENT_SERVICE_STORY.description,
-    indexable: false,
-    gate: 'researchApps',
-    // Ryan's pick B4 (CIV-1167): bus 1303 at a real TTC shelter. Photo credits: public/assets/research/share/CREDITS.md.
-    shareImage: { path: '/assets/research/share/frequent-light.png', alt: FREQUENT_SERVICE_STORY.shareImageAlt! },
   },
   {
     path: CHANGELOG_PATH,

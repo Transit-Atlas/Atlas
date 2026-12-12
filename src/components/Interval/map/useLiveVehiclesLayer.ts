@@ -12,7 +12,7 @@ import { LIVE_VEHICLE_ARROW_EDGE_PX, LIVE_VEHICLE_ARROW_PX, LIVE_VEHICLE_LAYER_I
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { focusOpacity } from '../../../utils/routeFocus';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
-import { liveAgencyDayHour } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
 import { metresPerPixel } from '../../../../shared/geoDistance';
 import { MAP_HALO } from '../../../../shared/rules/colours';
 

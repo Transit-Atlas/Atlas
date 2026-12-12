@@ -262,8 +262,8 @@ export function areaPageDescription(d: AreaPageData): string {
 export function groupPageDescription(where: string, d: Pick<AgencyGroupData, 'totalRoutes' | 'agencies'>): string {
   const n = d.agencies.length;
   return firstThatFits([
-    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where} side by side: routes and weekday waits by time of day, from published schedules.`,
-    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where}: routes and weekday waits by time of day.`,
+    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where} side by side: routes and weekday frequency by time of day, from published schedules.`,
+    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where}: routes and weekday frequency by time of day.`,
     `${groupLeadSentence(where, d)} Compare each agency’s routes and frequency.`,
     groupLeadSentence(where, d),
   ], DESCRIPTION_MAX);

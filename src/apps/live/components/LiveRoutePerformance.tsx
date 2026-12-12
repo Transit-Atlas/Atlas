@@ -8,7 +8,7 @@ import { LIVE_AGENCY_TIMEZONES } from '../../../../shared/livePollingConfig';
 import { clockTime } from '../../../../shared/timeText';
 import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentDelayView';
 import { headwayEvery } from '../../../../shared/headwayText';
-import { liveAgencyDayHour, type LiveScheduledRow } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour, type LiveScheduledRow } from '../../../../shared/liveScheduledHeadway';
 import { ownStopsByRow, vehiclesByPattern } from '../../../../shared/livePatterns';
 import { gapText } from '../../../../shared/liveFormat';
 import { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
@@ -19,7 +19,7 @@ import { LIVE_FEED_INCOMPLETE, LIVE_ROUTE_FIGURES_UNAVAILABLE, LOADING_LABEL, LI
 import { LIVE_SHARED_GAP_KEY, LONGEST_GAP_LABEL, ON_TIME_LABEL, SHORTEST_GAP_LABEL, type LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps } from '../../../utils/liveRowValue';
 import { median } from '../../../../shared/segmentDelay';
-import { rowDirectionKey, soleDestinationRow } from '../../../utils/liveGrouping';
+import { rowDirectionKey, soleDestinationRow } from '../../../../shared/liveGrouping';
 import { LIVE_RECENT_REFRESH_SEC, LIVE_STALE_SEC, RIGHT_NOW_STALE_SEC } from '../../../../shared/rules/live';
 import { CARD_NOTE } from '../../../styles';
 

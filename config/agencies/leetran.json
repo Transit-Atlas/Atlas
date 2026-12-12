@@ -25,7 +25,7 @@
     "Lehigh Acres, Florida"
   ],
   "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 4,
+  "expiredFeedCheckCount": 5,
   "expiredFeedCheckSince": "20261118",
   "expiredFeedCheckExpiry": "20261118",
   "timezone": "America/New_York",
@@ -57,7 +57,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261118)",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 4,
+  "feedRefreshRetryCount": 5,
   "lastServiceWeek": "dcbad4a14fe758f4",
   "feedObtainedAt": "20260415",
   "lastFeedStart": "20260423",

@@ -1,7 +1,7 @@
 import { FEATURE_ROUTES } from '../../shared/config';
 import { parseStudioPath } from '../../shared/studioAgencies';
 import { FREQUENCY_PATH, HISTORY_PATH, LIVE_PATH, HOME_PATH } from '../../shared/rules/paths';
-import { COMPARE_PATH, type AppId } from '../utils/appGate';
+import { COMPARE_PATH, type AppId } from '../../shared/appGate';
 
 const PATH_TO_APP: Record<string, AppId> = {
   [HOME_PATH]: 'frequency',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vsRouteLists } from '../mcp/compareVs';
+import { vsRouteLists } from '../../mcp/compareVs';
 
 // #1409 (CIV-4538): Brampton midday at every 15 min, weekday 501, 30 and 502 against Sunday 7 and 502. An assistant said 2 of
 // the 3 weekday routes stay on Sunday from the counts; only 502 does.

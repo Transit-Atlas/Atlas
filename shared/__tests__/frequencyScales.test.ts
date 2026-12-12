@@ -51,7 +51,7 @@ describe('the frequency scales (one home)', () => {
   const KEYS = new RegExp(`\\b${T}\\s*:\\s*[^,{}\\n]+,\\s*${T}\\s*:\\s*[^,{}\\n]+,\\s*${T}\\s*:`);
 
   it('has no hand-typed tier list outside shared/rules/frequency.ts', () => {
-    const found = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api']
+    const found = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api']
       .flatMap(files)
       .filter(f => f !== HOME && !(f in NOT_A_SCALE))
       .filter(f => {
@@ -63,7 +63,7 @@ describe('the frequency scales (one home)', () => {
 
   it('has no mode-specific scale anywhere in the code', () => {
     const MODE_SCALE = /\b(?:RAIL_TIER_MAXES|SURFACE_TIER_MAXES|BUS_TIER_MAXES|MODE_TIER_SCALES|modeTierOverrides|getTiersForCriteria)\b/;
-    const found = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'types']
+    const found = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'types']
       .flatMap(files)
       .filter(f => MODE_SCALE.test(readFileSync(join(ROOT, f), 'utf8')));
     expect(found).toEqual([]);

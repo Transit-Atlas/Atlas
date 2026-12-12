@@ -25,7 +25,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "GTFS validation failed (3 error(s))",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 5,
+  "feedRefreshRetryCount": 6,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rrmetro.cadavl.com/RRMETRO/GTFS/GTFS_RRMETRO.zip",
   "feedQuality": {

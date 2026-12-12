@@ -22,7 +22,7 @@ import { NEW_FILE_CAP, compareLineCounts, lowerBaseline } from './lineGuardLogic
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const BASELINE = join(ROOT, 'scripts', 'line-counts-baseline.json');
-const DIRS = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 const isSource = f => {
   if (!/\.(ts|tsx|js|mjs)$/.test(f) || /\.d\.ts$/.test(f) || /\.(test|spec)\.[a-z]+$/.test(f)) return false;

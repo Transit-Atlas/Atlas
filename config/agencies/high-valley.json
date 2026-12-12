@@ -17,7 +17,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-7037/latest.zip",
   "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 2,
+  "expiredFeedCheckCount": 3,
   "expiredFeedCheckSince": "20261206",
   "expiredFeedCheckExpiry": "20261206",
   "feedQuality": {
@@ -52,7 +52,7 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261206)",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 2,
+  "feedRefreshRetryCount": 3,
   "lastServiceWeek": "0c06d3bd0358d5c4",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "1c38365794db68c9",

@@ -12,7 +12,7 @@
     30.65,
     -86.95
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/mdb-335/latest.zip",
+  "feedUrl": "https://passio3.com/ecat/passioTransit/gtfs/google_transit.zip",
   "region": "Florida",
   "lastFeedExpiry": "20221101",
   "lastFeedVersion": "UTC: 24-Feb-2022 22:06",
@@ -25,13 +25,13 @@
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20221101-cc58fb6d6d6ac384",
   "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 13,
+  "expiredFeedCheckCount": 14,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20221101",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20221101)",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 11,
+  "feedRefreshRetryCount": 12,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-335/latest.zip"
 }

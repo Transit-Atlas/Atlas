@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { snapshotsNewestFirst, usableSnapshots } from '../snapshotOrder';
+import { snapshotsNewestFirst, usableSnapshots } from '../../../shared/snapshotOrder';
 
 const s = (label: string, year: number) => ({ label, year });
 

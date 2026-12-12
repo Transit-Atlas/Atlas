@@ -17,9 +17,6 @@
     -121.54
   ],
   "feedUrl": "https://gtfs.vta.org/gtfs_vta.zip",
-  "excludeTripHeadsigns": [
-    "NOT IN SERVICE"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

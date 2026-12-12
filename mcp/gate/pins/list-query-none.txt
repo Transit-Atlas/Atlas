@@ -1,0 +1,6 @@
+ok: true
+{
+ "matches": 0,
+ "agencies": [],
+ "columns": "name | region | schedule valid through"
+}

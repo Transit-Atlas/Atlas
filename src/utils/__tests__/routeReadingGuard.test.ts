@@ -14,7 +14,7 @@ const ACCESSORS = ['shared/routeReading.ts', 'shared/routeReadingFields.ts', 'sh
 // routeHeadwayFilter.ts defines routeFilterHeadway, which routeReadingFields.ts re-exports as filterHeadway.
 const DEFINITIONS = ['shared/routeProperties.ts', 'shared/routeHeadwayFilter.ts'];
 
-const files = execSync('git ls-files src shared scripts local-api workers api', { encoding: 'utf8' })
+const files = execSync('git ls-files src shared mcp scripts local-api workers api', { encoding: 'utf8' })
   .split('\n').filter(f => /\.(ts|tsx|mts)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f));
 
 describe('route readings go through routeReading.ts (CIV-3616)', () => {

@@ -1,0 +1,12 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "route": "1 — Montreal St - St Lawrence College",
+ "source": "Atlas Live's recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.",
+ "live": null,
+ "note": "Atlas has no current reading for this route in the last half hour, so it has no figures for right now. Offer the latest recorded week (route_reliability, route_bunching).",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

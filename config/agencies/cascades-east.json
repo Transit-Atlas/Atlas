@@ -64,7 +64,7 @@
   "lastFeedContentKey": "e0ec3b18b2adf513",
   "lastTimetableKey": "4bf6e9fe4c21bd6c",
   "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "88a1786a54c0cc6340b8a01efb25652e59be111684d6593ccacb7ed04658c52e",
+  "refusedFeedSha256": "e1b68e5ca083ed6d80b8096f0872e4bf968e1983ac8c52d69e4b15677a40376b",
   "dataLicense": {
     "url": "https://cascadeseasttransit.com/gtfs/",
     "attribution": "none",

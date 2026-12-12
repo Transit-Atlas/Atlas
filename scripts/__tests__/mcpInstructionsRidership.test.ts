@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUCTIONS } from '../mcp/toolDefs';
+import { INSTRUCTIONS } from '../../mcp/toolDefs';
 
 // #1689, Ryan picked 1: asked for ridership or fares, the answer says Atlas has no figure and gives no remembered number unless asked.
 describe('server instructions: ridership and fares', () => {

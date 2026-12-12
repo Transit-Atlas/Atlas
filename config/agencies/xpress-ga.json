@@ -23,13 +23,13 @@
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20250705-37f33282ddbabbdf",
   "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 5,
+  "expiredFeedCheckCount": 6,
   "expiredFeedCheckSince": "20260918",
   "expiredFeedCheckExpiry": "20260918",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20260918)",
   "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 11,
+  "feedRefreshRetryCount": 12,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gamobility.info/wp-content/uploads/2025/09/google_transit.zip"
 }
