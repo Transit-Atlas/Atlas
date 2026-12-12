@@ -3,7 +3,6 @@ import Card, { CARD_TITLE } from '../components/ui/Card';
 import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
 import { Clock, MapPin, Repeat } from 'lucide-react';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
-import { ATLAS_MODE } from '../../shared/rules/flags';
 import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import AppLink from '../components/ui/AppLink';
@@ -12,8 +11,8 @@ import { newestResearch } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
-import FeatureCard, { FEATURE_CARD_SIZES, featureCardColours, type FeatureCardSize } from '../components/FeatureCard';
-import { PRODUCT_CARD_KIND, PRODUCT_CARDS } from '../content/productCards';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardColours } from '../components/FeatureCard';
+import { PRODUCT_CARDS } from '../content/productCards';
 
 /** "Explore our research" (Ryan) shows the newest research, so a new page appears here without editing this one (CIV-1205). */
 const KEEP_LOOKING_COUNT = 3;
@@ -30,21 +29,13 @@ const QUESTIONS = ABOUT_QUESTIONS.map((q, i) => ({ ...q, Icon: QUESTION_ICONS[i]
 /**
  * CIV-5108 (Ryan: "thought we were gonna put some product/feature cards above the xplore our reserach", and of the Where /
  * When / How often cards: "This here is weak ngl"): what Atlas is, as one card per product with a real picture of it and a
- * link, in place of those cards. A dev-only trial on ?productCards until Ryan picks it; words from Editorial (CIV-4304). The
- * hero clip (CIV-5109) is parked and off this trial.
- * CIV-5207 (Ryan, on the card sizes: "Holy up  these pics are not the same size as the product pahe cards", "I meant
- * cards"): each product is the product pages' own card (FeatureCard), at their size, never a copy of it
- * (aboutProductCards-5207 checks).
+ * link, in place of those cards and of the AI assistant card below the research. Words from Editorial (CIV-4304).
+ * CIV-5207: each is the shared feature card, never a copy of it. CIV-5224 (Ryan picked 1, "Mini", four across): the
+ * cards' Mini size; their words, pictures and links are PRODUCT_CARDS (featureCardSizes-5224 checks). They show where two or
+ * more products do (FEATURES): the public site, with only the map, keeps Where / When / How often and the AI card until then.
  */
-const productCardsTrial = (): FeatureCardSize | null => {
-  if (ATLAS_MODE !== 'dev' || typeof location === 'undefined') return null;
-  // A dev-only trial switch, not a map link key (urlSchema), so it is read here and never written. CIV-5224: its value is
-  // the card's named size (?productCards=compact, =full); Mini, the four-across trial, when it names none.
-  const params = new URLSearchParams(location.search);
-  if (!params.has('productCards')) return null;
-  const size = params.get('productCards');
-  return size && size in FEATURE_CARD_SIZES ? size as FeatureCardSize : 'mini';
-};
+const PRODUCT_SIZE = 'mini' as const;
+const MIN_PRODUCT_CARDS = 2;
 
 /** True while the box is wider inside than out: only then is the story row a scroller worth a keyboard stop. */
 function useOverflows<T extends HTMLElement>() {
@@ -67,9 +58,9 @@ function useOverflows<T extends HTMLElement>() {
 export default function AboutPage() {
   const tiers = useHeadwayTiers();
   const stories = useOverflows<HTMLDivElement>();
-  const productCards = productCardsTrial();
   const products = Object.values(PRODUCT_CARDS).filter(c => c.show);
   const productColours = featureCardColours(tiers, products.map(() => false));
+  const productCards = products.length >= MIN_PRODUCT_CARDS;
   return (
     <PageShell variant="wide">
 
@@ -84,16 +75,13 @@ export default function AboutPage() {
 
         {productCards ? <section className="py-16 sm:py-20" aria-labelledby="products-heading">
           <h2 id="products-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">{aboutProductsHeading(products.length)}</h2>
-          <div className={`mt-10 ${FEATURE_CARD_SIZES[productCards].list}`}>
-            {products.map(({ title, line, link, href, picture }, i) => productCards === 'compact'
-              // CIV-5224: Compact is the research tile itself, as the research row draws it.
-              ? <ResearchTile key={title} entry={{ href, kind: PRODUCT_CARD_KIND, title, body: line, linkText: link, picture: `${picture}-desktop`, pictureExt: 'webp' }} />
-              : (
-                <FeatureCard key={title} title={title} color={productColours[i]} picture={picture} size={productCards} flip={i % 2 === 1}>
-                  <p>{line}</p>
-                  <ArrowLink href={href}>{link}</ArrowLink>
-                </FeatureCard>
-              ))}
+          <div data-product-row className={`mt-10 ${FEATURE_CARD_SIZES[PRODUCT_SIZE].list}`}>
+            {products.map(({ title, line, link, href, picture }, i) => (
+              <FeatureCard key={title} title={title} color={productColours[i]} picture={picture} size={PRODUCT_SIZE}>
+                <p>{line}</p>
+                <ArrowLink href={href}>{link}</ArrowLink>
+              </FeatureCard>
+            ))}
           </div>
         </section> : <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
           <h2 id="questions-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Understand the network beyond the route map.</h2>

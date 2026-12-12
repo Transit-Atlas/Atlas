@@ -21,7 +21,8 @@ export const FEATURE_CARD_SIZES = {
   // Compact is drawn by ResearchTile, not by FeatureCard; only its row lives here.
   // auto-rows-fr: a card alone on its row keeps the others' height.
   compact: { list: `grid auto-rows-fr gap-5 ${RESEARCH_ROW_COLUMNS}` },
-  mini: { list: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4', card: 'flex flex-col', padding: 'regular', picture: 'mb-5 block aspect-[4/3] w-full rounded-xl border border-[var(--border-primary)] object-cover object-top', body: 'flex flex-1 flex-col' },
+  // min-w-0: a long word wraps inside its card instead of widening the column, so all four always fit the row.
+  mini: { list: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4', card: 'flex min-w-0 flex-col', padding: 'regular', picture: 'mb-5 block aspect-[4/3] w-full rounded-xl border border-[var(--border-primary)] object-cover object-top', body: 'flex flex-1 flex-col' },
 } as const;
 export type FeatureCardSize = keyof typeof FEATURE_CARD_SIZES;
 /** The sizes FeatureCard draws itself (Compact is ResearchTile). */

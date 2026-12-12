@@ -54,11 +54,6 @@ describe('About page (CIV-1206 D)', () => {
     expect(screen.getByText('Atlas gathers published agency schedules in one place. Planners, researchers and advocates can compare routes across cities, time periods and modes, and see the patterns in scheduled service.')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/trip plan|live alerts|does not replace/i);
   });
-
-  it('keeps Where, When and How often', () => {
-    render(<AboutPage />);
-    for (const name of ['Where', 'When', 'How often']) expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument();
-  });
 });
 
 describe('research share pictures (CIV-1206)', () => {
@@ -67,24 +62,15 @@ describe('research share pictures (CIV-1206)', () => {
   });
 });
 
-// CIV-5108: the product cards, a dev-only trial on ?productCards; the page is unchanged without it.
-describe('About product cards trial (CIV-5108)', () => {
-  const withSearch = (search: string) => window.history.replaceState(null, '', `/about${search}`);
-
-  it('keeps today\'s page without the switch', () => {
-    withSearch('');
-    render(<AboutPage />);
-    expect(screen.queryByRole('heading', { name: /ways to look at transit service/ })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeInTheDocument();
-  });
-
-  it('shows a card per product, each with its picture and link', () => {
-    withSearch('?productCards');
+// CIV-5108, CIV-5224 (Ryan picked 1, Mini): one card per product, four across, in place of Where / When / How often and the
+// AI assistant card.
+describe('About product cards (CIV-5108, CIV-5224)', () => {
+  it('shows a card per product, each with its picture and link, and no Where / When / How often', () => {
     const { container } = render(<AboutPage />);
-    withSearch('');
     const shown = [true, FEATURES.live, FEATURES.studio, FEATURES.aiAssistant].filter(Boolean).length;
     expect(screen.getByRole('heading', { name: aboutProductsHeading(shown) })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeNull();
+    for (const name of ['Where', 'When', 'How often']) expect(screen.queryByRole('heading', { level: 3, name })).toBeNull();
     expect(screen.getAllByRole('link', { name: 'Try Atlas' })).toHaveLength(2);
     expect(container.querySelectorAll('section[aria-labelledby="products-heading"] picture.theme-light-only')).toHaveLength(shown);
   });

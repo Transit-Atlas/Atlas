@@ -10,9 +10,6 @@ import { featureCardAsset } from '../components/FeatureCard';
  * its title and subheading from the same entry, so the two can't drift (featureCardSizes-5224 checks). `show` follows
  * FEATURES; the pictures are FeatureCardPicture's desktop and phone files (CIV-5116).
  */
-/** The kind tag a product card shows at Compact, where the research tile it is drawn as always shows one (its research
- * kinds are Map, Story and Data). Not Ryan's word: listed under "Not asked for" on CIV-5224. */
-export const PRODUCT_CARD_KIND = 'Product';
 
 export const PRODUCT_CARDS = {
   map: { show: true, title: PAGE_NAMES.map, line: ATLAS_MAP_ONE_LINE, link: MAP_LINK, href: HOME_PATH, picture: '/assets/cards/map-route' },

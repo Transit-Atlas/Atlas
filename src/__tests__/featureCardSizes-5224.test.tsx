@@ -4,9 +4,8 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import AboutPage from '../pages/AboutPage';
 import ProductPage from '../pages/ProductPage';
-import { FEATURE_CARD_SIZES, type FeatureCardSize } from '../components/FeatureCard';
+import { FEATURE_CARD_SIZES } from '../components/FeatureCard';
 import { PRODUCT_CARDS } from '../content/productCards';
-import ResearchTile from '../components/ResearchTile';
 
 // CIV-5224 (Ryan: one card in "multiple sizes … but pull from the same info/code/editorial", "Full", "Compact" and Mini): one
 // feature card with named sizes from one source, and each product's card content from one source.
@@ -42,35 +41,27 @@ describe('feature card sizes and content (CIV-5224)', () => {
     expect(container.textContent).toContain(PRODUCT_CARDS.live.line);
   });
 
-  const aboutAt = (size: FeatureCardSize) => {
-    window.history.replaceState(null, '', `/about?productCards=${size}`);
-    const { container } = render(<AboutPage />);
-    window.history.replaceState(null, '', '/');
-    return container;
-  };
   const shown = Object.values(PRODUCT_CARDS).filter(c => c.show).length;
 
-  for (const size of ['full', 'mini'] as const) {
-    it(`About at ${size}: every card is the shared card at that size, in that size's list`, () => {
-      const cards = [...aboutAt(size).querySelectorAll<HTMLElement>(`section[data-card-size="${size}"]`)];
-      expect(cards.length).toBe(shown);
-      for (const c of cards) for (const cls of FEATURE_CARD_SIZES[size].card.split(' ')) expect(c.classList).toContain(cls);
-      expect(cards[0].parentElement!.className).toContain(FEATURE_CARD_SIZES[size].list);
-    });
-  }
-
-  it('About at compact: the research tile itself, class for class with a research tile', () => {
-    const page = aboutAt('compact');
-    const list = page.querySelector('section[aria-labelledby="products-heading"] > div')!;
-    expect(list.className).toContain(FEATURE_CARD_SIZES.compact.list);
-    const tiles = [...list.children] as HTMLElement[];
-    expect(tiles).toHaveLength(shown);
-    const research = render(<ResearchTile entry={{ href: '/research/x', kind: 'Story', title: 'A study', body: 'What it found.', linkText: 'Read it', picture: '/assets/x' }} />).container.querySelector('a')!;
-    for (const t of tiles) {
-      expect(t.tagName).toBe('A');
-      expect(t.querySelector('img')!.className).toBe(research.querySelector('img')!.className);
-      expect(t.querySelector('h2, h3, h4')!.className).toBe(research.querySelector('h2, h3, h4')!.className);
-      expect(t.querySelector('p')!.className).toBe(research.querySelector('p')!.className);
+  it('About shows every product as the shared card at Mini, in the Mini row', () => {
+    const { container } = render(<AboutPage />);
+    const row = container.querySelector<HTMLElement>('[data-product-row]')!;
+    expect(row.className).toContain(FEATURE_CARD_SIZES.mini.list);
+    const cards = [...row.children] as HTMLElement[];
+    expect(cards).toHaveLength(shown);
+    for (const c of cards) {
+      expect(c.dataset.cardSize).toBe('mini');
+      for (const cls of FEATURE_CARD_SIZES.mini.card.split(' ')) expect(c.classList).toContain(cls);
     }
+  });
+
+  it('the Mini row fits all four at every width: four equal columns, and nothing in a card can widen its column', () => {
+    // Ryan picked "Mini, four across". Tailwind's grid-cols-N is N equal minmax(0, 1fr) columns, so the row never grows past
+    // its width; min-w-0 lets a long word wrap inside its card. Measured at 1440, 1280, 1024, 768 and 390 wide: every card
+    // inside the row (CIV-5224 review). No typed width anywhere in the card.
+    expect(FEATURE_CARD_SIZES.mini.list).toMatch(/\blg:grid-cols-4\b/);
+    expect(FEATURE_CARD_SIZES.mini.list).not.toMatch(/grid-cols-\[|auto-cols|w-\[|min-w-\[/);
+    expect(FEATURE_CARD_SIZES.mini.card).toMatch(/\bmin-w-0\b/);
+    expect(`${FEATURE_CARD_SIZES.mini.card} ${FEATURE_CARD_SIZES.mini.picture}`).not.toMatch(/(?<![\w-])w-(\d|\[)|(?<![\w-])min-w-(?!0\b)/);
   });
 });
