@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import LinkCard from './ui/LinkCard';
+import { PANEL_PARAGRAPH_GAP } from './ui/PanelHeader';
 import AgencyName from './ui/AgencyName';
 import ArrowLink from './ui/ArrowLink';
 import { OutboundLink } from './OutboundLink';
@@ -50,12 +51,16 @@ export default function SourceCredits({ credits, onOpen }: { credits: readonly S
   );
 }
 
-/** One agency's credit page: the licence's name linked to the licence, the feed link, then any wording it requires word for word. */
+/**
+ * One agency's credit page: the licence's name linked to the licence, the feed link, then any wording it requires word for
+ * word. CIV-5309 (Ryan: "do we need para breaks lol"): each is its own paragraph, a panel paragraph's gap apart; the links
+ * wrap inline, so without their own block the gap never applied and the licence ran into its sentence.
+ */
 export function SourceCreditPage({ credit }: { credit: SourceCredit }) {
   return (
-    <div className="space-y-2">
-      {credit.link && <ArrowLink as={OutboundLink} href={credit.link.href} kind="attribution" tone="inline" size="xs" external wrap>{credit.link.text}</ArrowLink>}
-      {credit.feedLink && <ArrowLink as={OutboundLink} href={credit.feedLink.href} kind="attribution" tone="inline" size="xs" external wrap>{credit.feedLink.text}</ArrowLink>}
+    <div className={PANEL_PARAGRAPH_GAP}>
+      {credit.link && <p><ArrowLink as={OutboundLink} href={credit.link.href} kind="attribution" tone="inline" size="xs" external wrap>{credit.link.text}</ArrowLink></p>}
+      {credit.feedLink && <p><ArrowLink as={OutboundLink} href={credit.feedLink.href} kind="attribution" tone="inline" size="xs" external wrap>{credit.feedLink.text}</ArrowLink></p>}
       {credit.words && <p className={`text-xs leading-relaxed text-[var(--text-dim)]${credit.wordsBold ? ' font-bold' : ''}`}><CreditWords words={credit.words} link={credit.wordsLink} /></p>}
     </div>
   );
