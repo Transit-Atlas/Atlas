@@ -6,7 +6,7 @@ import Pill from './ui/Pill';
 import { canShareMapExport, createMapExport, DEFAULT_MAP_EXPORT_SIZE, downloadMapExport, getMapExportLayout, MAP_EXPORT_SIZES, MapExportBlockedError, shareMapExport, type MapExportSizeId } from '../utils/mapExport';
 import type { MapExportBox, MapExportDetails } from '../utils/mapExportDetails';
 import { trackEvent } from '../lib/analytics';
-import { CLOSE_PLACES, closeLabel, MAP_EXPORT_NOT_READY, MAP_EXPORT_WAITING, EXPORT_MAP_TITLE } from '../../shared/noticeCopy';
+import { CLOSE_PLACES, closeLabel, MAP_EXPORT_NOT_READY, MAP_EXPORT_PROGRESS, MAP_EXPORT_WAITING, EXPORT_MAP_TITLE } from '../../shared/noticeCopy';
 
 interface Props {
   open: boolean;
@@ -151,7 +151,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
             className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            {exportingMode === 'download' ? (waitingForMap ? 'Map still loading…' : 'Preparing download…') : 'Download PNG'}
+            {exportingMode === 'download' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.download) : 'Download PNG'}
           </button>
           {shareSupported && (
             <button
@@ -161,7 +161,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
               className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Share2 className="h-3.5 w-3.5" />
-              {exportingMode === 'share' ? (waitingForMap ? 'Map still loading…' : 'Preparing share…') : 'Share image'}
+              {exportingMode === 'share' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.share) : 'Share image'}
             </button>
           )}
         </div>

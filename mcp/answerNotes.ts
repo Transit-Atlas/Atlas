@@ -41,6 +41,10 @@ export const MCP_ANSWER_NOTES = {
   typicalDelayMin: 'typicalDelayMin is the typical (median) delay of every departure counted at the stop, late or not: not the delay of late departures only.',
   typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings: Atlas gives no scheduled gap here.',
 
+  // Atlas-Internal#1605: a part of the day the route's rows count no trip in, though its first trip, from the timetable, leaves in it.
+  timetableOnlyTrips: 'some trips, from the timetable, but no regular frequency',
+  timetableOnlyFirst: (time: string) => `The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at ${time}; Atlas has no frequency for it.`,
+
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
@@ -85,7 +89,13 @@ export const MCP_ANSWER_NOTES = {
   // buses_needed
   nowDay: (day: string, figuresName: string) => `It's ${day} there now, but ${MCP_SERVER_TITLE}'s ${figuresName} are for a weekday.`,
   olderSchedule: (feed: string) => `These figures come from an older schedule file (${feed}) than the newest one on this Mac.`,
-  targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out only for ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes. For any other frequency, say Atlas has no figure; don't work one out yourself.`,
+  targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out only for ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes. For any other frequency, say Atlas has no figure; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
+  // #1586 (CIV-4236 S3): the typical wait sat unlabelled beside the grade ("every 20 min" → "every 60 min", waitMinutes "20 → 31"),
+  // and an answer gave "every 20 to every 30". The words travel with the figures.
+  changeTypicalWait: (before: number | string, after: number | string) => `typical wait ${before} → ${after} min`,
+  // #1586 (CIV-4236 H2): History's newest schedule, read the older way, is named so on its own row where today's map row
+  // follows it (504 midday: Nov 2026 "every 5–10", today "every 10"), so the two figures aren't swapped.
+  historyOlderRow: (label: string) => `${label} (read the older way; see olderReading)`,
   // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
   busesHowToRead: (vehicles: string) => `Every count here is of ${vehicles}; the field names say "Buses" for every mode. 'scheduledNow' is ${vehicles} on these routes at the middle of the period; 'neededAtCurrentFrequency' is ${vehicles} needed at each pattern's own frequency (running time plus layover, divided by the minutes between ${vehicles}, rounded up once for the group). Where branches share a middle section, a target is for that middle, and its trips go to the branches in their current shares ('WithBranchesEven' splits them evenly). Trips to and from the garage are not in schedules and not counted. 'runningMinutesAllPatterns' and 'layoverMinutesAllPatterns' add up every direction and branch of the group (short turns left out), so they are not one round trip: never divide them by a frequency to check or replace a count. Atlas gives no total across groups: asked to add them up, count each group once (routes listed together in routesSharingBuses share the same ${vehicles}, so never add them route by route) and say the total is your sum, not an Atlas figure.`,
 
@@ -297,10 +307,12 @@ export const MCP_ANSWER_NOTES = {
     : 'Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.'}`,
   routeStandardsSpanEdge: (edge: string) => `Atlas grades whole parts of the day, so ${edge} overlap the span only in part and their frequency there is not graded. Their part inside the span is checked for its first or last wait only (CIV-4813): a route fails when the wait from the span's opening to its first trip, or from its last trip to the span's close, breaks the standard under Atlas's first- and last-wait rule, read from the route's trip start times in both directions together. Each route's first and last trip are given too; startsAfterSpanOpens and endsBeforeSpanCloses name the routes whose first or last trip falls inside the span, for information.`,
   routeStandardsEdgeWaitsUnchecked: (count: number) => `First and last waits couldn't be checked for ${count === 1 ? '1 route' : `${count} routes`}: Atlas has no published timetable for them here, so only their period figures were tested.`,
-  /** CIV-4813: a first or last wait that breaks the standard, with the trip and the edge it is measured to. */
+  /** CIV-4813: a first or last wait that breaks the standard, with the trip and the edge it is measured to. #1596: the trip is
+   *  named as the last to start before the edge (or first after it), from both directions, so a later last trip (HSR 11's
+   *  1:10 AM beside an 11:20 PM before midnight) doesn't read as a second last trip. */
   routeStandardsEdgeMiss: (m: { side: 'open' | 'close'; wait: number; trip: number | null; window: { start: number; end: number } }, every: number, of: string) => m.side === 'close'
-    ? `Last wait: ${m.wait} min from the last trip (${clockTime(m.trip ?? m.window.start)}) to ${clockTime(m.window.end)}, the end of ${of}, which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`
-    : `First wait: ${m.wait} min from ${clockTime(m.window.start)}, the start of ${of}, to the first trip (${clockTime(m.trip ?? m.window.end)}), which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`,
+    ? `Last wait: ${m.wait} min from the last trip to start before ${clockTime(m.window.end)} (${clockTime(m.trip ?? m.window.start)}, either direction) to ${clockTime(m.window.end)}, the end of ${of}, which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`
+    : `First wait: ${m.wait} min from ${clockTime(m.window.start)}, the start of ${of}, to the first trip to start after it (${clockTime(m.trip ?? m.window.end)}, either direction), which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`,
   routeStandardsPartPeriods: (periods: readonly string[]) => `${joinList(periods)} ${periods.length > 1 ? 'are' : 'is'} only partly inside the span: its frequency there isn't graded, but the wait to the span's edge is checked.`,
   routeStandardsWhole: 'No Atlas period lies wholly inside the span, so the periods it overlaps are tested whole.',
   routeStandardsPeriodsOnly: 'The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas\'s rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.',

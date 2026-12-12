@@ -67,6 +67,14 @@ export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown }
   return !s.v2 || s.olderReading === true;
 }
 
+/**
+ * CIV-4921: whether an agency's year was read the older way (CIV-4851): any snapshot in that year was. History Compare
+ * labels a pick across that line, since a compare across it can show changes that are only the reading.
+ */
+export function yearReadOlderWay(agency: { routes: Array<{ snapshots: Array<{ year: number; v2?: unknown; olderReading?: unknown }> }> }, year: number): boolean {
+  return agency.routes.some(r => r.snapshots.some(s => s.year === year && snapshotReadOlderWay(s)));
+}
+
 export interface HistoryRouteLike<S extends HistorySnapshotLike = HistorySnapshotLike> {
   routeShortName: string;
   routeName?: string;

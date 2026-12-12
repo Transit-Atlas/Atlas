@@ -45,6 +45,17 @@ export function liveBand(p: unknown): string | null {
   return k;
 }
 const liveWeeks = (m: { thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null }) => ({ thisWeek: m.thisWeek, lastWeek: m.lastWeek });
+/**
+ * #1598: a route's own weeks, from the days its figures count (its whole-day band), not the agency manifest's. The
+ * manifest joins every route's weeks, and TTC's routes end on different days, so it read 8-day weeks sharing a day.
+ */
+type WeekDates = { dates?: readonly string[] } | null | undefined;
+const span = (w: WeekDates) => (w?.dates?.length ? { from: w.dates[0], to: w.dates[w.dates.length - 1] } : null);
+export const routeWeeks = (bands: Partial<Record<string, { thisWeek?: WeekDates; lastWeek?: WeekDates } | null | undefined>>, m: Parameters<typeof liveWeeks>[0]) => {
+  const b = bands.all ?? Object.values(bands).find(v => v?.thisWeek?.dates?.length);
+  const thisWeek = span(b?.thisWeek), lastWeek = span(b?.lastWeek);
+  return thisWeek || lastWeek ? { thisWeek, lastWeek } : liveWeeks(m);
+};
 /** Any public agency, whether or not its route files are on hand: Live figures don't need them. */
 /** Atlas-Internal#1560: the recorded routes a ranking neither lists nor holds. `recorded` is already in the ranking's names
  *  (recordedRouteNames, Atlas-Internal#1579: MBTA 741 is SL1, Mattapan stays Mattapan), so the two lists compare as they are. */
@@ -144,7 +155,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
@@ -159,6 +170,6 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const { cutoffCounts, ...rest } = v;
       return [bandLabel(k), { ...rest, ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
+    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },
 };

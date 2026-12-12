@@ -12,8 +12,10 @@ import { COMPARE_DIVIDER, CompareSideSlot } from './intervalParts';
 import type { IntervalProps } from './intervalProps';
 import { useCompareView } from './useCompareMode';
 import { useConnectionsBar } from './useRouteHandoffs';
+import type { HistoryCompareSides } from '../../context/HistoryMapOverlay';
+import { HistoryCompareSide } from '../history/HistoryCompareSide';
 
-export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB }: {
+export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB, historyCompare = null }: {
   compareView: ReturnType<typeof useCompareView>;
   compareActive: boolean;
   compareA: CompareSide;
@@ -61,17 +63,21 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
   setPhoneMapErrors: (errors: string[]) => void;
   setMapA: (map: maplibregl.Map | null) => void;
   setMapB: (map: maplibregl.Map | null) => void;
+  /** CIV-4921 (dev-only History Compare): History's year on each half, with History's scrubbers in place of Compare's side bars. */
+  historyCompare?: HistoryCompareSides | null;
 }) {
   const {
     compareTransitions, compareEntering, compareEasing, compareLeaving, compareFadeIn, compareBDrawn,
     setRenderedA, setRenderedB, shownLabelA, shownCountA, shownLabelB, shownCountB, compareSideAShown, compareSideBShown,
   } = compareView;
+  // The split is on for Compare, or for History Compare (whose halves show History's years, not Compare's settings).
+  const split = compareActive || historyCompare != null;
   return (
     <>
-      <div className={`absolute inset-0 flex ${compareActive ? 'flex-col sm:flex-row gap-1 bg-[var(--text-primary)]' : ''}`}>
+      <div className={`absolute inset-0 flex ${split ? 'flex-col sm:flex-row gap-1 bg-[var(--text-primary)]' : ''}`}>
         {/* Map A: while Compare's split eases in, it glides to the centre of its half and resizes once at the end. */}
         <ModeSplitPane enabled={FEATURES.modeTransitions} anchor="center" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
-          overlay={compareActive && (
+          overlay={historyCompare ? <HistoryCompareSide side="A" sides={historyCompare} /> : compareActive && (
             <CompareSideSlot side="A" className={modeFadeWhen(compareTransitions, compareSideAShown)}>
               <CompareSideBar
                 side="A"
@@ -105,18 +111,18 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
             day={day}
             hideSpan={hideSpan && !bustangView}
             tileFilter={tileFilter}
-            exportEnabled={exportEnabled && !compareActive}
+            exportEnabled={exportEnabled && !split}
             initialOnDemandSlug={initialMapCenter || !onDemandAllowed ? null : readUrlParam(searchParams, MAP_URL.onDemand)?.split('::', 1)[0] ?? null}
             onTileLoadingChange={setIsTilesLoading}
             onBasemapLoadingChange={setIsBasemapLoading}
             onMapReady={setMapA}
             pageView={pageView}
             onPhoneErrorsChange={setPhoneMapErrors}
-            showMapControls={!compareActive}
-        onRenderedRouteKeysChange={compareActive ? setRenderedA : undefined}
+            showMapControls={!split}
+        onRenderedRouteKeysChange={split ? setRenderedA : undefined}
           />
         </ModeSplitPane>
-        {(compareActive || compareLeaving) && (
+        {(split || compareLeaving) && (
           // Map B's half: slides in as a plain panel already showing "Loading map…"; map B is set up once it has arrived.
           // Closing, map B goes at once and its half slides back out as a plain panel (CIV-1567).
           <ModeSplitPane enabled={compareTransitions || compareLeaving} anchor="left" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
@@ -143,6 +149,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 onMapReady={setMapB}
         onRenderedRouteKeysChange={setRenderedB}
               />
+            {historyCompare ? <HistoryCompareSide side="B" sides={historyCompare} /> : (
             <CompareSideSlot side="B" className={modeFadeWhen(compareTransitions, compareSideBShown)}>
               <CompareSideBar
                 side="B"
@@ -153,10 +160,11 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 counts={shownCountB}
               />
             </CompareSideSlot>
+            )}
             </ModeEnter>
           </ModeSplitPane>
         )}
-        {compareActive && (
+        {split && (
           <div data-map-overlay="compare-link" className={`absolute left-1/2 top-1/2 ${Z_PANEL_RAISED} -translate-x-1/2 -translate-y-1/2 max-sm:hidden ${compareFadeIn}`}>
             <CompareLinkToggle linked={compareLinked} onChange={setCompareLinked} />
           </div>

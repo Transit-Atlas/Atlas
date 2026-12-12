@@ -22,7 +22,11 @@ let handlers: Record<string, (a: Record<string, unknown>) => Promise<any>>;
 beforeAll(async () => {
   (await import('./atlasData')).useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: features as never } }));
   handlers = (await import('./tools')).handlers as never;
-});
+  // The store reads the large agency's routes once, on its first call (1.5 s alone, over 5 s under a full suite's load), and
+  // every later call reads them back. Read here, with the setup's own timeout, so no test pays it against its 5 s limit; the
+  // tests still check every answer as before (the #1608 budget below already ran warm, as the last test).
+  await handlers.route_standards({ agency: 'FX', every: 10, periods: ['Midday'] });
+}, 30_000);
 
 describe('route_standards answer size (#1511)', () => {
   it('a large agency stays under the size cap, with every count in it', async () => {

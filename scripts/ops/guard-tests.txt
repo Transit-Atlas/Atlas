@@ -228,6 +228,7 @@ src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
 src/content/__tests__/explainerPieces.test.ts
+src/content/__tests__/inlineNoticeGuard.test.ts
 src/content/__tests__/marketingCardWords.test.ts
 src/content/__tests__/mcpProductName.test.ts
 src/content/__tests__/noticeCodes.test.ts

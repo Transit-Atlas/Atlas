@@ -12,6 +12,7 @@ import { MINUTES_PER_DAY, PERIOD_MINUTES, SPARKLINE_START_HOUR, isHourInPeriod }
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
 import { cardLinesFor } from './cardLines';
+import { MCP_ANSWER_NOTES } from '../answerNotes';
 
 /** A part of the day with departures but no regular frequency, in route_frequency's words (its periods and its hours, #1788). */
 export const someTripsText = (trips: number) => `some trips (${trips}), but no regular frequency`;
@@ -137,12 +138,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} end the night, the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} start the morning, ${split.morningHours}${earlierFirst ? `; the route's first trip of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : ''}`
     : `All ${split.morning} start the morning, ${split.morningHours}${earlierFirst ? `; the route's first trip of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : ''}; the night's last boarding is at ${serviceClock(lastBoarding!)}, so none run in the night`;
   const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
+  // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
+  // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
+  const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
   return {
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: shown ?? (trips > 0 ? someTripsText(trips) : 'no service'),
-    ...(meaning ? { meaning } : {}),
+    shown: shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
+    ...(meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? 'service starts or stops partway through it' : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),

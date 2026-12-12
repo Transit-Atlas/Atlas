@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { FLOATING_CARD, Z_MODAL_TOP, CARD_NOTE, SIDEBAR_CARD_TOP, SIDEBAR_LEFT_EDGE, SIDEBAR_PANEL_WIDTH, sidebarFrameStyle } from '../styles';
 import { agencyNames } from '../../shared/agencyName';
-import { loadingText } from '../../shared/noticeCopy';
+import { loadingText, modeNotCoveredText } from '../../shared/noticeCopy';
 
 type NamedAgency = { slug: string; name: string; cities?: string[]; displayArea?: string };
 
@@ -47,7 +47,7 @@ export default function ModeUnavailableNote({ mode, slugs, agencies, onJump, onC
       className={`fixed ${SIDEBAR_CARD_TOP} left-6 ${SIDEBAR_LEFT_EDGE} ${SIDEBAR_PANEL_WIDTH} ${FLOATING_CARD} p-3 flex flex-col gap-2 ${Z_MODAL_TOP} pointer-events-auto`}
       style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
     >
-      <p className="text-xs font-bold text-[var(--text-primary)]">{mode} isn’t available here. These cities have it:</p>
+      <p className="text-xs font-bold text-[var(--text-primary)]">{modeNotCoveredText(mode)}</p>
       {rows.length === 0 ? (
         <p className={CARD_NOTE}>{loadingText('the list')}</p>
       ) : (

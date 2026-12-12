@@ -884,6 +884,13 @@ jobs:
             echo "::error::index/catalog rebuild failed; the stamp PR may fail check:agency-index"
             echo "index_failed=true" >> "$GITHUB_OUTPUT"
           fi
+          # The stamps can end a no-feed-end exception, so the committed exceptions list and its baseline are rebuilt too,
+          # or the stamp PR fails CI's exceptions check and sits blocked (#2353, 2026-12-11). Like the index above, a failure
+          # keeps the stamps and ends the run red at its last step (CIV-4355), never a warning on a green run.
+          if ! npm run build:agency-exceptions; then
+            echo "::error::agency exceptions rebuild failed; the stamp PR will fail check:agency-exceptions"
+            echo "index_failed=true" >> "$GITHUB_OUTPUT"
+          fi
           git add -A
           git diff --cached --binary > tmp/rebuild-state/stamps.patch
           git reset --quiet
