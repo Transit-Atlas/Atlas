@@ -122,6 +122,18 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
     expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long']));
   });
 
+  it("adds no day's pick that would cut a chosen shape the day runs on a schedule of its own (#1607, NJT 400)", () => {
+    // Each day runs the 45 km pattern on its own shape id, so Saturday's chosen shape runs 8 of its 22 trips and the others
+    // never. Saturday's own pick, the 67 km shape (12 trips), would read those 8 as its short turn and drop them from the row
+    // (dry run 48973752612: 22 trips became 14), so the day keeps the all-days pick.
+    const ctx = build(
+      [...trips(10, 'wd', 'short-wd'), ...trips(8, 'wd', 'mid-wd'), ...trips(8, 'sun', 'short-sun'),
+        ...trips(2, 'sat', 'long'), ...trips(12, 'sat', 'mid-sat'), ...trips(8, 'sat', 'short-sat')],
+      [line('short-wd', 45), line('short-sun', 45), line('short-sat', 45), line('mid-wd', 67), line('mid-sat', 67), line('long', 121)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['short-wd', 'short-sun', 'short-sat']));
+  });
+
   it('still drops a short turn on a day the main shape serves', () => {
     const ctx = build([...trips(20, 'wd', 'main'), ...trips(5, 'wd', 'short'), ...trips(10, 'sat', 'main')], [line('main', 10), line('short', 5)]);
     expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));

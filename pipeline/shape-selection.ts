@@ -170,6 +170,10 @@ function withEachDaysPattern(
         if ((counts.get(sid) ?? 0) < MIN_SCHEDULE_DEPARTURES) { dayPick.delete(sid); picked -= counts.get(sid) ?? 0; }
       }
       if (![...dayPick].some(sid => !selected.has(sid))) continue;
+      // A chosen shape the day runs on a schedule of its own stays whole: a pick that leaves it out reads it as a short turn
+      // of the pick's longer shape, and its trips drop from the row (NJT 400 Saturday to Philadelphia: the pick took the
+      // 67-stop shape and the 45-stop one's 8 trips were lost; dry run 48973752612).
+      if ([...selected].some(sid => !dayPick.has(sid) && (counts.get(sid) ?? 0) >= MIN_SCHEDULE_DEPARTURES)) continue;
     }
     let kept = picked;
     for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
