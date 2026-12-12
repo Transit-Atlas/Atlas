@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { atlasInternalForTests, atlasInternalPath } from '../../../scripts/lib/atlasInternal';
 
 // The style guide's checkable rules (docs/style/TEXT.md and docs/style/VISUAL.md, each marked "(checked)"), run over
 // every file in src/ and shared/. CIV-1237 started it, CIV-1238 added the retired "no regular service" and "one-off",
@@ -325,7 +326,9 @@ describe('docs follow the style guide (docs/style/TEXT.md, Docs)', () => {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? docs(path) : name.endsWith('.md') ? [path] : [];
   });
-  const headings = docs(join(ROOT, 'docs')).flatMap(f => {
+  // CIV-4572: most docs live in Atlas-Internal; both sets follow the guide.
+  const roots = [join(ROOT, 'docs'), ...(atlasInternalForTests('docs follow the style guide') ? [atlasInternalPath('docs')] : [])];
+  const headings = roots.flatMap(docs).flatMap(f => {
     let fenced = false;
     return readFileSync(f, 'utf8').split('\n').flatMap((line, i) => {
       if (line.startsWith('```')) fenced = !fenced;

@@ -6,7 +6,7 @@ import { routeDirectionOverrides, buildDirectionGroups } from '../../../../share
 import { buildCurrentRoute, routeCardFeedDates, routeVariantFamily } from '../../../../shared/routeCardRoute';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { routeKeyForShortName } from '../../../../shared/routeKey';
-import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
 

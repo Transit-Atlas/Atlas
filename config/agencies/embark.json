@@ -8,10 +8,10 @@
     -97.52
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
-  "lastFeedExpiry": "20271129",
-  "lastFeedVersion": "28/11/2026-22:30",
+  "lastFeedExpiry": "20271210",
+  "lastFeedVersion": "09/12/2026-22:30",
   "region": "Oklahoma",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Oklahoma City, Oklahoma",
     "Edmond, Oklahoma",
@@ -19,10 +19,10 @@
     "Midwest City, Oklahoma",
     "Moore, Oklahoma"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271207",
+  "expiredFeedCheckExpiry": "20271210",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
@@ -36,28 +36,28 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 166,
-      "feedExpiry": "20271129",
+      "feedExpiry": "20271210",
       "routeCount": 43,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20271129",
-  "lastServiceWeek": "d8dfb9bbb18877d0",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20260930",
-  "lastRawArchiveKey": "20271129-b3f239507f1234a5",
-  "lastFeedContentKey": "ed45bb1593692ab0",
-  "lastTimetableKey": "7e4bef2296424fa2",
-  "timetableChangedAt": "20261123",
+  "lastPeekedExpiry": "20271210",
+  "lastServiceWeek": "45a7303ae7891aac",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261012",
+  "lastRawArchiveKey": "20271210-121b5e969ba5418b",
+  "lastFeedContentKey": "827bcd60a24ae4f0",
+  "lastTimetableKey": "bf9b5454be6edfb8",
+  "timetableChangedAt": "20261211",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -69,7 +69,6 @@
       "date": "2026-11-22"
     }
   },
-  "refusedFeedSha256": "e3d9ca0c8dbc5fe982ce0dcda70e15e2efec83021a9774a3c69795f9d247856a",
   "dataLicense": {
     "url": "https://www.embarkok.com/terms-of-use",
     "attribution": "none",

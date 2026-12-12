@@ -14,10 +14,11 @@ describe('LegalPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Atlas' })).toHaveAttribute('href', '/');
-    expect(screen.getByText('Last updated December 7, 2026.')).toBeTruthy();
+    expect(screen.getByText('Last updated December 12, 2026.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Analytics' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Location' })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(1); // CIV-5117: once, in Contact
+    expect(screen.getAllByRole('link', { name: 'contact us' })).toHaveLength(2);
   });
 
   it('renders the expanded terms with accuracy and regional-rights sections', () => {
@@ -30,6 +31,8 @@ describe('LegalPage', () => {
     expect(screen.getByRole('heading', { name: 'Enforcement' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Regional Rights' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(1); // CIV-5117: once, in Contact
+    expect(screen.getByRole('link', { name: 'contact us' })).toHaveAttribute('href', '/terms#contact');
   });
 });
 
@@ -70,6 +73,14 @@ describe('LegalPage text comes from docs/legal', () => {
       expect(html).toContain(sources[document].match(/^Last updated .+$/m)![0]);
     });
   }
+
+  it('quotes the shared contact address in each Contact section, its only mention (CIV-5117)', () => {
+    for (const source of [termsSource, privacySource]) {
+      const contact = source.slice(source.indexOf('{#contact}'));
+      expect([...contact.matchAll(/\[([^\]]+)\]\(mailto:/g)].map(m => m[1])).toEqual([CONTACT_EMAIL]);
+      expect(source.split(CONTACT_EMAIL).length - 1).toBe(2); // the link text and its mailto, in Contact only
+    }
+  });
 
   it('rejects markdown the legal renderer does not support', () => {
     expect(() => parseLegalMarkdown('# T\n\nLast updated today.\n\n- a list item')).toThrow();

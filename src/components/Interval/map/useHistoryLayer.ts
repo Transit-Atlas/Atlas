@@ -4,7 +4,7 @@ import { historyOverlaySlugs, useHistoryMapOverlay } from '../../../context/Hist
 import { isDrawableLineCoordinates, lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import { selectionFramePadding } from './routeFraming';
-import { historyFeatureKey } from '../../../utils/historyYearMap';
+import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { moveMapView, takeFirstVisit } from './mapView';
 
 /**

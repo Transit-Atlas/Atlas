@@ -17,7 +17,7 @@ export { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../sha
  * single worst gap blow past it by enough that a rider would actually notice? "Is the specific
  * number we're about to report actually representative of this window's real gaps."
  *
- * Previously used the same grace/violation-count tolerance determineTier (tierDeterminer.ts)
+ * Previously used the same grace/violation-count tolerance determineTier (shared/tierDeterminer.ts)
  * uses for full-day tier classification. That tolerance counts *how many* gaps land somewhat
  * above the median, which made it fail on routes whose frequency legitimately tapers across a
  * multi-hour period (a subway running 2-3 min early evening, 4-5 min late evening: no single gap
@@ -36,7 +36,7 @@ export { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../sha
  * Issue #281 (TTC route 10, Weekday, Van Horne -> Victoria Park): midday gaps [315, 30], median
  * 173. Excess is 315-173=142 and ratio is 315/173=1.82 -- clears both bars, still correctly
  * flags "173" as not a fair description of that period. Deliberately does NOT touch
- * tierDeterminer.ts's determineTier itself, which drives live tier/color for every route on the
+ * shared/tierDeterminer.ts's determineTier itself, which drives live tier/color for every route on the
  * map and is unrelated to this rider-facing signal.
  */
 export function isSustainedHeadway(

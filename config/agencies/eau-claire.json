@@ -16,7 +16,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.ect.cadavl.com/ECT/GTFS/GTFS_ECT.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -37,21 +37,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20261231-810178ad6b986ec3",
-  "lastFeedContentKey": "e194955cc160324a",
+  "lastRawArchiveKey": "20261231-ac1e8ccf422ff92e",
+  "lastFeedContentKey": "976275e11372b388",
   "lastFeedExpiry": "20261231",
   "lastPeekedExpiry": "20261231",
-  "lastFeedStart": "20261208",
+  "lastFeedStart": "20261211",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "ab6933a197b7f939",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "c22faf3a1281544e",
   "timetableChangedAt": "20261127"
 }

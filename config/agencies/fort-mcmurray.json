@@ -23,9 +23,11 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -40,12 +42,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261210",
+  "expiredFeedCheckExpiry": "20270318",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -59,5 +61,6 @@
   "lastRawArchiveKey": "20261210-c2b3f3185c2c49d8",
   "lastFeedContentKey": "0715f1c16df5b479",
   "lastTimetableKey": "430d77c550d47a6b",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "refusedFeedSha256": "58a397d451bfbf15e7fb1cd194ccbec735d56986d3554ded0c9bf7340f286a01"
 }

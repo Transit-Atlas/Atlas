@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { ViewportBounds } from '../../../hooks/useIntervalStats';
 import { saveView, urlView } from '../../../utils/regionView';
-import { syncUrlParams } from '../../../utils/syncUrlParams';
-import { MAP_URL, linkUpdate } from '../../../utils/urlSchema';
+import { syncUrlParams } from '../../../../shared/syncUrlParams';
+import { MAP_URL, linkUpdate } from '../../../../shared/urlSchema';
 
 /**
  * After every move: the zoom state, the saved view and the URL's lat/lon/z (main map only), and

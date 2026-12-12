@@ -23,7 +23,7 @@
     "Indio, California",
     "Palm Desert, California"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -50,7 +50,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,5 +65,12 @@
   "lastFeedContentKey": "89f8371c5dfc3df5",
   "noFeedEnd": true,
   "lastTimetableKey": "704d7872e77a73be",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

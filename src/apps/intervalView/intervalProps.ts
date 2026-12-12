@@ -3,7 +3,7 @@ import React from 'react';
 import type { DayType } from '../../hooks/useIntervalStats';
 import type { Agency } from '../../App';
 import type { OpenInfoFn } from '../../components/InfoPanel';
-import type { HistoryView } from '../../utils/historyYearMap';
+import type { HistoryView } from '../../../shared/historyYearMap';
 import type { NowPeriodChoice } from '../../utils/nowPeriod';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';

@@ -27,6 +27,36 @@ describe('with a measured width the charts draw their marks', () => {
   beforeEach(() => { HTMLElement.prototype.getBoundingClientRect = () => ({ width: 400, height: 200, top: 0, left: 0, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }); });
   afterEach(() => { HTMLElement.prototype.getBoundingClientRect = original; });
 
+  // CIV-4927 (Ryan: "why not make this a popup beside the dot instead of here"; "having calls there is odd why not have it
+  // beside one of th enumbers").
+  it('scatter: the dot\'s line opens in a popup beside the dot, and the unit sits beside the last x number', () => {
+    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Average time" formatX={String} formatY={String} formatXEnd={v => `${v} calls`}
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 2, y: 20, sentence: 'two' }]} />);
+    expect(screen.queryByTestId('scatter-popup')).toBeNull();
+    fireEvent.focus(screen.getByRole('img', { name: 'A: one' }));
+    const popup = screen.getByTestId('scatter-popup');
+    expect(popup).toHaveTextContent('A one');
+    expect(popup.style.left).not.toBe('');
+    fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
+    expect(screen.getByTestId('scatter-popup').style.right).not.toBe('');
+    // Ryan: "it shows me th eI pointer here": the popup never takes the pointer, and the chart never shows a text cursor.
+    expect(screen.getByTestId('scatter-popup').className).toMatch(/pointer-events-none/);
+    expect(screen.getByRole('group', { name: 'Tools' }).className).toMatch(/cursor-default/);
+    const ticks = [...document.querySelectorAll('svg text')].map(t => t.textContent);
+    expect(ticks).toContain('2 calls');
+    expect(ticks).not.toContain('Calls');
+  });
+
+  it('scatter: the popup opens on the side away from the dot\'s name', () => {
+    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Average time" formatX={String} formatY={String} labelDots
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 50, y: 15, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
+    fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
+    const popup = screen.getByTestId('scatter-popup');
+    const nameAt = [...document.querySelectorAll('svg text')].find(t => t.textContent === 'B')!;
+    const nameLeft = nameAt.getAttribute('text-anchor') === 'end';
+    expect(nameLeft ? popup.style.left : popup.style.right).not.toBe('');
+  });
+
   it('scatter: a focused dot says what it is and fades the others', () => {
     render(<ScatterPlot label="Metros" xTitle="People" yTitle="Share" formatX={String} formatY={v => `${v}%`}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 2, y: 20, sentence: 'two' }]} />);

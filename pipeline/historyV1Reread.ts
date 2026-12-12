@@ -15,6 +15,26 @@ import { historyListLowEndByPeriod } from './historyV2.js';
 import { routeKeyMismatch } from './historyV2NoTrip.js';
 import { pinnedReadFor, type PinnedRead } from './historyV2Pin.js';
 import type { HistoryV2Sidecar } from '../shared/historyV2.js';
+import { pipelineRunDateYmd } from './pipelineTimeZone.js';
+import { serviceAnchor } from './service-days/days.js';
+
+/**
+ * CIV-5060 (#2352): the first full day refresh runs read the week riders face: CIV-1011 stage 4 reached main on
+ * 2026-10-28 (73f03183e) with riderWeek on unless ATLAS_LEGACY_REFERENCE_DATE=1, which no workflow ever set (CIV-1105
+ * removed it on 2026-11-18). pickRiderWeek's body is the same today as on 2026-10-28 (2fb8f88a1). A v1 save with no v2 sidecar, written by a refresh run on or after this
+ * date (its processedAt), is re-read with that run's own anchor, so it reads the same week the save was written from.
+ * Earlier saves stay as they are: the week they read can't be known for sure.
+ */
+export const RIDER_WEEK_REFRESH_FROM = '20261029';
+
+/** The anchor a refresh run at `processedAt` read from, or null where it can't be known (before RIDER_WEEK_REFRESH_FROM). */
+export function refreshRunAnchor(processedAt: unknown): string | null {
+  if (typeof processedAt !== 'string') return null;
+  const at = new Date(processedAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const run = pipelineRunDateYmd(at);
+  return run >= RIDER_WEEK_REFRESH_FROM ? serviceAnchor(run) : null;
+}
 
 export const REREAD_TICKET = 'CIV-4851';
 export const REREAD_BACKUP_PREFIX = `history-v1-replaced/${REREAD_TICKET}/`;
@@ -122,7 +142,7 @@ export interface PlanDeps {
 
 type PeriodSource = { features: RebuiltFeature[] } | { skip: string };
 
-async function sourceForPeriod(deps: PlanDeps, slug: string, periodKey: string, currentPeriodKey: string | null, zips: string[]): Promise<PeriodSource> {
+async function sourceForPeriod(deps: PlanDeps, slug: string, periodKey: string, currentPeriodKey: string | null, zips: string[], anchor: string | null = null): Promise<PeriodSource> {
   if (currentPeriodKey && periodKey === currentPeriodKey) {
     const live = await deps.liveFeatures(slug);
     return live ? { features: live } : { skip: 'current period: live release has no agency GeoJSON' };
@@ -131,7 +151,18 @@ async function sourceForPeriod(deps: PlanDeps, slug: string, periodKey: string, 
   const named = zips.filter(k => stem(k) === periodKey || stem(k).startsWith(`${periodKey}-`));
   if (named.length === 0) return { skip: 'no archived zip for the period' };
   const sidecarRaw = await deps.get(`history-v2/${slug}/${periodKey}.json`);
-  if (sidecarRaw == null) return { skip: 'no v2 sidecar to pin the read date' };
+  if (sidecarRaw == null) {
+    // CIV-5060: no sidecar; the save's own refresh run sets the week, where it is known for sure.
+    if (!anchor) return { skip: 'no v2 sidecar to pin the read date' };
+    if (named.length !== 1) return { skip: `${named.length} archived zips for the period` };
+    const b = await deps.getBuffer(named[0]);
+    if (!b) return { skip: 'zip download returned nothing' };
+    const dates = await deps.feedDates(b);
+    if (!dates.feedStart || !dates.feedExpiry || anchor < dates.feedStart || anchor > dates.feedExpiry) return { skip: 'refresh run outside the zip service dates' };
+    try {
+      return { features: (await deps.rebuild(b, { refDate: '', how: `rider week from the refresh run's anchor ${anchor}`, overrides: { serviceAnchor: anchor } })).features };
+    } catch (error) { return { skip: `processing failed: ${error instanceof Error ? error.message : String(error)}` }; }
+  }
   const sc = JSON.parse(sidecarRaw) as HistoryV2Sidecar & Record<string, unknown>;
   let buf: Buffer | null = null;
   if (sc.feedSha256) {
@@ -167,13 +198,28 @@ export async function planReread(deps: PlanDeps, slug: string, opts: { currentPe
   for (const periodKey of [...new Set(files.map(f => f.parsed.periodKey))]) {
     sources.set(periodKey, await sourceForPeriod(deps, slug, periodKey, opts.currentPeriodKey ?? null, zips));
   }
+  // CIV-5060: a period with no sidecar is read once per refresh run its saves came from (each save's processedAt).
+  const bodies = new Map<string, string | null>();
+  const runSources = new Map<string, PeriodSource>();
+  const sourceFor = async (f: { key: string; parsed: { periodKey: string } }): Promise<PeriodSource> => {
+    const src = sources.get(f.parsed.periodKey)!;
+    if (!('skip' in src) || src.skip !== 'no v2 sidecar to pin the read date') return src;
+    if (!bodies.has(f.key)) bodies.set(f.key, await deps.get(f.key));
+    const body = bodies.get(f.key);
+    let anchor: string | null = null;
+    try { anchor = body ? refreshRunAnchor((JSON.parse(body) as { processedAt?: unknown }).processedAt) : null; } catch { anchor = null; }
+    if (!anchor) return src;
+    const k = `${f.parsed.periodKey}|${anchor}`;
+    if (!runSources.has(k)) runSources.set(k, await sourceForPeriod(deps, slug, f.parsed.periodKey, opts.currentPeriodKey ?? null, zips, anchor));
+    return runSources.get(k)!;
+  };
   const reports: FileReport[] = [];
   const changes: PlannedChange[] = [];
   for (const f of files) {
     const base = { key: f.key, periodKey: f.parsed.periodKey, routeKey: f.parsed.routeKey };
-    const src = sources.get(f.parsed.periodKey)!;
+    const src = await sourceFor(f);
     if ('skip' in src) { reports.push({ ...base, status: 'skipped', reason: src.skip }); continue; }
-    const body = await deps.get(f.key);
+    const body = bodies.has(f.key) ? bodies.get(f.key)! : await deps.get(f.key);
     if (body == null) { reports.push({ ...base, status: 'skipped', reason: 'listed but missing' }); continue; }
     if (!src.features.some(x => historyRouteKey(x.properties) === f.parsed.routeKey)) { reports.push({ ...base, status: 'skipped', reason: 'route key not in the rebuild' }); continue; }
     const r = rereadBody(body, f.parsed.routeKey, src.features);

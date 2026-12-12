@@ -12,7 +12,7 @@ import { apiPath } from './rules/paths.js';
  * the Live coverage files). Nothing here is typed per agency. Pure, so a test can check it.
  */
 
-/** Where the dev API serves the private bucket's coverage files, and the key prefix inside it (scripts/mcp/liveData.ts liveSplitPaths.coverage). */
+/** Where the dev API serves the private bucket's coverage files, and the key prefix inside it (mcp/liveData.ts liveSplitPaths.coverage). */
 export const MCP_COVERAGE_API_URL = apiPath('mcp-coverage');
 export const MCP_COVERAGE_PREFIX = 'live';
 

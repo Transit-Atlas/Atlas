@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeIntoCardRows, DIRECTION_UNCLEAR } from '../liveGrouping';
+import { mergeIntoCardRows, DIRECTION_UNCLEAR } from '../../../shared/liveGrouping';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 
 const car = (id: string, directionId: number | null, lastStop?: string) => ({ id, directionId, lastStop: lastStop ? { name: lastStop } : null }) as unknown as LiveVehicle;

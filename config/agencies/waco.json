@@ -38,15 +38,15 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20501231",
+  "expiredFeedCheckExpiry": "20501230",
   "timezone": "America/Chicago",
   "stopTimeFixes": [
     {
@@ -94,5 +94,6 @@
   "lastFeedContentKey": "b24ac43298e3dd74",
   "noFeedEnd": true,
   "lastTimetableKey": "41ad7a0b48d6d1d3",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "refusedFeedSha256": "81807d6e5d523f19ddb548d9fce4639964c9f48788b2917496d9db42e5c1e35e"
 }

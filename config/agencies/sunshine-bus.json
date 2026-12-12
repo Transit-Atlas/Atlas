@@ -37,15 +37,15 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20301031",
   "noFeedEnd": true,
   "noFeedEndFor": "20301031",
   "lastFeedVersion": "20240118",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261208",
+  "lastRefreshedAt": "2026-12-11",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301031",
@@ -53,13 +53,22 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.ftis.org/PostFileDownload.aspx?id=1011A0",
   "lastPeekedExpiry": "20301031",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "HTTP 503",
-  "feedRefreshErrorAt": "20261109",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastServiceWeek": "4a8b87a8adaaac94",
   "feedObtainedAt": "20260319",
   "lastFeedStart": "20230801",
   "lastTimetableKey": "894036621a3c4449",
-  "timetableChangedAt": "20260319"
+  "timetableChangedAt": "20260319",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  },
+  "lastRawArchiveKey": "20301031-3ca5bae5b17e8dff",
+  "lastFeedContentKey": "6582a3b84be87983"
 }

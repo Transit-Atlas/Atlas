@@ -20,8 +20,8 @@ function repo() {
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');
   git('config', 'core.hooksPath', '/dev/null');
-  mkdirSync(join(dir, 'scripts/mcp/gate'), { recursive: true });
-  const pins = (text: string) => writeFileSync(join(dir, 'scripts/mcp/gate/pins.json'), text);
+  mkdirSync(join(dir, 'mcp/gate'), { recursive: true });
+  const pins = (text: string) => writeFileSync(join(dir, 'mcp/gate/pins.json'), text);
   pins('[]\n');
   writeFileSync(join(dir, 'other.txt'), 'a\n');
   git('add', '.');

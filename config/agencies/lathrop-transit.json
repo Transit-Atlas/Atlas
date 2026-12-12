@@ -13,7 +13,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 99479). Dry run: 4 routes, schedule to 20261231.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.remix.com/cityoflathrop.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -34,7 +34,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20261231-4b166e86fad10880",
   "lastFeedContentKey": "7f19dbe5aacfbbbf",

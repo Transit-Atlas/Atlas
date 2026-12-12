@@ -51,7 +51,8 @@ describe('a rush-hour-only pattern never takes an all-day slot (#720, dedupe Ste
     // CDTA 233 to Pearl & Hudson: three trips a day (04:13, 05:27, 17:02) read 34 once the
     // rush-hour pattern to ESP/Downtown Albany pooled with it, against 385 before.
     expect(await weekdayLine('cdta-233', 'cdta', 1, 'Pearl & Hudson')).toMatchObject({ headway: 385 });
-  });
+  // Heavy: processes the fixture feed more than once (a control run without the rush trips), ~5.5 s in CI.
+  }, 60_000); // CIV-ops 2026-12-11: timed out at 20 s in the refresh job's full suite under load
 
   it('a rush-hour-only pattern still takes a slot from a pattern with no rating at all (Pittsburgh G3, #1174)', async () => {
     // Pittsburgh Regional Transit G3 inbound, official feed S1000171 (Oct 2026), trimmed to G3:

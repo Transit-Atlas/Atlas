@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { urlView } from '../../../utils/regionView';
-import { mergeUrlSearchParams } from '../../../utils/syncUrlParams';
-import { MAP_URL, linkUpdate } from '../../../utils/urlSchema';
+import { mergeUrlSearchParams } from '../../../../shared/syncUrlParams';
+import { MAP_URL, linkUpdate } from '../../../../shared/urlSchema';
 import { withShareTags, SHARE_UTM_MEDIUM_LINK, type ShareMedium } from '../../../lib/analytics';
 import { CLIPBOARD_DENIED, LOCATION_URL_COPIED } from '../../../../shared/noticeCopy';
 import { reportDetails } from '../../../utils/reportIssue';

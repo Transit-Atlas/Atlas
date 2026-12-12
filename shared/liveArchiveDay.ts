@@ -1,10 +1,10 @@
 /**
  * CIV-2217: one UTC day of an agency's recorded positions, for the readers that still took the v1 archive
  * (positions/<slug>/<day>/<unix>.json): the weekly Live report and Studio Live (scripts/live/live-fetch-archive.ts), the
- * MCP's reliability and bunching data (scripts/mcp/releaseLivePrivate.ts) and the streetcar scripts.
+ * MCP's reliability and bunching data (mcp/releaseLivePrivate.ts) and the streetcar scripts.
  *
  * An agency on the cloud recorder (RECORDER_SLUGS) is read from its v2 snapshots, slot by slot from the clock
- * (shared/liveSlots.ts, no LIST), as route_now reads them (scripts/mcp/liveNowData.ts withV2). The v1 archive is read
+ * (shared/liveSlots.ts, no LIST), as route_now reads them (mcp/liveNowData.ts withV2). The v1 archive is read
  * only for the part of the day before the first v2 snapshot, so a day the recorder started on, and every day before it,
  * still reads in full until v1's files expire (60 days). Any other agency reads v1 as before. Every snapshot comes back
  * in the v1 shape, so the analysis after it is unchanged.

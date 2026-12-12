@@ -86,5 +86,48 @@
       "issue": "CIV-4838",
       "date": "2026-12-09"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://laxflyaway.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271230",
+  "feedQuality": {
+    "status": "review",
+    "score": 80,
+    "reasons": [
+      "2 minor schedule issues found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 2,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 12,
+      "feedExpiry": "20271230",
+      "routeCount": 2,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
+  },
+  "lastRawArchiveKey": "20271230-8619d75a82bd12bb",
+  "lastFeedContentKey": "11c44a1e19933cf3",
+  "lastFeedExpiry": "20271230",
+  "lastPeekedExpiry": "20271230",
+  "lastFeedStart": "20260705",
+  "lastFeedVersion": null,
+  "lastRefreshedAt": "2026-12-11",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "449dedab35186d34",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "e080f32f1e0ed975",
+  "timetableChangedAt": "20261211"
 }

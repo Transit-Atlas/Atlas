@@ -9,7 +9,7 @@
  *
  * Usage:
  *   node scripts/audit/check-line-counts.mjs           check against the baseline (CI, npm run check:line-counts)
- *   node scripts/audit/check-line-counts.mjs --update  lower the baseline to today's counts and drop deleted files
+ *   node scripts/audit/check-line-counts.mjs --update  lower the baseline to today's counts and drop deleted files (merges run it)
  *                                                      (never raises a count or adds a file)
  *   node scripts/audit/check-line-counts.mjs --rebuild today's counts become the baseline, new files included: only
  *                                                      the manager runs it, at merge time on main, never a work branch
@@ -22,7 +22,7 @@ import { NEW_FILE_CAP, compareLineCounts, lowerBaseline } from './lineGuardLogic
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const BASELINE = join(ROOT, 'scripts', 'line-counts-baseline.json');
-const DIRS = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 const isSource = f => {
   if (!/\.(ts|tsx|js|mjs)$/.test(f) || /\.d\.ts$/.test(f) || /\.(test|spec)\.[a-z]+$/.test(f)) return false;
@@ -57,7 +57,7 @@ if (process.argv.includes('--update')) {
 }
 
 const { grew, tooBig, shrank, gone } = compareLineCounts(found, listed);
-if (shrank.length || gone.length) console.log(`${shrank.length} file(s) shrank and ${gone.length} are gone: run npm run check:line-counts -- --update to lock that in.`);
+if (shrank.length || gone.length) console.log(`${shrank.length} file(s) shrank and ${gone.length} are gone; the merge lowers the baseline (CIV-5077).`);
 if (grew.length || tooBig.length) {
   if (grew.length) {
     console.error(`Files grew past their baseline (${grew.length}): split the new code into its own file instead of growing these.`);

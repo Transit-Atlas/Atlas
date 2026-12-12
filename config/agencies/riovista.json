@@ -31,7 +31,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20271231-cfadae8689dd0d95",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -61,7 +61,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastFeedContentKey": "61eddf7dd38a016a",
   "lastPeekedExpiry": "20271231",

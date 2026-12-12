@@ -1,6 +1,8 @@
 import { MapLegendCard } from '../ui/MapLegendCard';
 import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
-import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_UNIT, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { FEATURES } from '../../../shared/config';
+import { PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY } from './map/routeStyle';
 import { headwayTierNumber } from '../../../shared/headwayText';
 import { ContextKey } from './ContextLegend';
 import { MAP_PILL_HEIGHT } from '../../styles';
@@ -42,6 +44,14 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
             ))}
           </div>
         </div>
+        {/* CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the faded line's own entry,
+            drawn in the map layer's colour and opacity. The dev server only (FEATURES.partPeriodLines). */}
+        {FEATURES.partPeriodLines && (
+          <div data-legend-part-period className="flex items-center gap-2">
+            <span aria-hidden className="h-1 w-6 flex-none rounded-full" style={{ background: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY }} />
+            <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{MAP_KEY_PART_PERIOD}</p>
+          </div>
+        )}
         {contextMetric && <div className="border-t border-[var(--border-primary)] mt-1.5 pt-1.5"><ContextKey metric={contextMetric} /></div>}
       </div>
     </MapLegendCard>

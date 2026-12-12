@@ -8,8 +8,8 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-1660_1/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "Updated: Dec 2, 2026, 7:11 PM",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "Updated: Dec 8, 2026, 10:01 PM",
+  "lastRefreshedAt": "2026-12-11",
   "region": "Kansas",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-1660_1/latest.zip",
   "bbox": [
@@ -21,7 +21,7 @@
   "cities": [
     "Topeka, Kansas"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -52,11 +53,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-1660_1/latest.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "23a2b8f53a184eff",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "fa2515722dd7a584",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260101",
-  "lastRawArchiveKey": "20271231-8663110b239ddbfe",
-  "lastFeedContentKey": "a82a947cb8adf968",
-  "lastTimetableKey": "f08db5d7f7ed3ee1",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20271231-cdb53ba93cdb480e",
+  "lastFeedContentKey": "53a5baf784903a2c",
+  "lastTimetableKey": "5e7083a917733341",
+  "timetableChangedAt": "20261211"
 }

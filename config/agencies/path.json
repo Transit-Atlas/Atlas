@@ -15,9 +15,9 @@
     -73.9883
   ],
   "feedUrl": "https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",
-  "lastFeedExpiry": "20261114",
+  "lastFeedExpiry": "20270101",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-11",
   "websiteUrl": "http://www.panynj.gov/path/",
   "cities": [
     "East Village, New York",
@@ -28,44 +28,43 @@
     "New York City, New York"
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20260601-572eaf8ff298767c",
-  "lastFeedCheckAt": "20261208",
-  "expiredFeedCheckCount": 4,
-  "expiredFeedCheckSince": "20261114",
-  "expiredFeedCheckExpiry": "20261114",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "all available feeds expired (latest 20261114)",
-  "feedRefreshErrorAt": "20261208",
-  "feedRefreshRetryCount": 4,
+  "lastRawArchiveKey": "20270101-9846257d473d3c8b",
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270101",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/14843/PATHGTFS.zip",
-  "lastPeekedExpiry": "20261114",
+  "lastFeedSourceUrl": "https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",
+  "lastPeekedExpiry": "20270101",
   "feedQuality": {
-    "status": "degraded",
-    "score": 35,
+    "status": "review",
+    "score": 80,
     "reasons": [
-      "2 route have stops whose frequency differs from the overall route schedule.",
-      "The schedule dates in this feed have passed."
+      "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 3,
+      "routeHeadwayMismatches": 2,
       "featureCount": 30,
-      "feedExpiry": "20261114",
+      "feedExpiry": "20270101",
       "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 2,
+      "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-11-14",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastServiceWeek": "7c1ef8082468e813",
-  "feedObtainedAt": "20261102",
-  "lastFeedStart": "20260720",
+  "lastServiceWeek": "40eb91c7492828c1",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261210",
   "borrowedShapesArchive": "gtfs/archive/path/20261114-",
   "exceptionNotes": {
     "borrowedShapesArchive": {
@@ -73,5 +72,8 @@
       "issue": "CIV-4194",
       "date": "2026-12-08"
     }
-  }
+  },
+  "lastFeedContentKey": "8ecad2ca9cb4a945",
+  "lastTimetableKey": "58541c2b524b4029",
+  "timetableChangedAt": "20261211"
 }

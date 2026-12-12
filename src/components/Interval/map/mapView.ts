@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { getSavedView, parseUrlView } from '../../../utils/regionView';
-import { currentSearch } from '../../../utils/urlSchema';
+import { currentSearch } from '../../../../shared/urlSchema';
 
 /**
  * CIV-4911 (Ryan, 2026-12-09: "in studio opening live mode still lfuckng moves the viewpoint of the map omfg"; "it sounds like

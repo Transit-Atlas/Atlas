@@ -16,7 +16,7 @@
 #      "Validated: n/a - merge of <branch>; its commits carry the validation". A conflict stops before any check and
 #      names the two branches (or main) that clash.
 #   4. Runs the MANAGER.md §5 merge checks once on the whole batch: the UI guard suites when it touches src/, the
-#      source-reading guard tests (names with Guard, rulesBoundary, Parity or Copies) when it touches workers/ or shared/,
+#      guard tests listed in scripts/ops/guard-tests.txt (CIV-5074),
 #      and the tests related to its files, through run-checks.sh / run-heavy.sh (vitest runs with CI=true there, so a
 #      missing snapshot fails). Merges and checks run on a detached HEAD: main moves only once all pass (CIV-4404), with
 #      a compare-and-swap. If a batch fails, it bisects for the first branch that makes it fail, leaves that one out,

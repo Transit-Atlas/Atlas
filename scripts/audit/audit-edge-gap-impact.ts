@@ -1,6 +1,6 @@
 import { basename } from 'path';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../pipeline/tierDeterminer';
+import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
 

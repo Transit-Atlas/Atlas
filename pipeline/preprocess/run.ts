@@ -3,6 +3,7 @@ import { dropFeedSeconds } from '../parseGtfs.js';
 import { totalDepartures } from '../../shared/combinedService.js';
 import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes, uncoveredNonPassengerHeadsigns } from '../filterGtfs.js';
 import { synthesizeMissingDirections, synthesizeTripHeadsigns } from '../synthesize-directions.js';
+import { headsignsFromLongName } from '../transforms/long-name-destinations.js';
 import { mergeLetterSuffixBranches } from '../transforms/letter-suffix-branches.js';
 import { mergeNrtDayNightRoutes, sanitizeNrtFeed } from '../transforms/nrt-day-night.js';
 import { synthesizeLondonRouteNames } from '../transforms/london-route-names.js';
@@ -64,6 +65,8 @@ export interface GtfsTransformOptions {
   routeNumberFromLongName?: boolean;
   /** CIV-2999: a trip headsign that is a street and a direction word ("101 Rainbow Northbound") reads its last stop instead (RTC); CIV-3797: so does a code headsign ("22"). */
   headsignFromLastStop?: boolean;
+  /** CIV-5143: a code headsign reads the place in the route's full name, a loop reads none, a stop number leading a headsign goes (Bangor). */
+  headsignFromLongName?: boolean;
   /** CIV-4022: a trip is never named after a last stop closed to riders (a layover or garage: LA Metro, Duluth, Santa Barbara). */
   lastOpenStopNames?: boolean;
   /** CIV-3976: read stops by stop_code, for an agency switching its stop_ids to its codes (WMATA; transforms/stop-ids-from-codes.ts). */
@@ -358,6 +361,12 @@ export function normalizeGtfs(
   // CIV-4022: agency-level, before the headsigns are filled from last stops; read again in phase 1 and shape selection.
   if (options?.lastOpenStopNames) gtfs = { ...gtfs, skipClosedLastStops: true };
   gtfs = synthesizeTripHeadsigns(gtfs);
+  if (options?.headsignFromLongName) {
+    // CIV-5143: after the last-stop fill, which is where Bangor's code names ("A - 300") come from.
+    const result = headsignsFromLongName(gtfs);
+    gtfs = result.gtfs;
+    if (result.renamed + result.loops + result.numbersDropped > 0) onStatus?.(`Destinations: ${result.renamed} trip(s) with a code headsign read the place in the route's full name, ${result.loops} loop trip(s) read no destination, ${result.numbersDropped} drop a leading stop number (CIV-5143)`);
+  }
   {
     // CIV-3799: again once the empty headsigns are filled from last stops: Dayton 1's unnamed trips read "DREXEL" beside the
     // feed's "Drexel", PVTA's "the X" beside "The X". Before the paired-departure check, which groups trips by name.

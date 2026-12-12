@@ -16,16 +16,16 @@
   ],
   "feedUrl": "https://gtfs.rvtd.cadavl.com/RVTD/GTFS/GTFS_RVTD.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3219/latest.zip",
-  "lastFeedExpiry": "20270605",
-  "lastFeedVersion": "12-08-26  02:35",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedExpiry": "20270607",
+  "lastFeedVersion": "12-11-26  02:35",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Medford, Oregon"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270605",
+  "expiredFeedCheckExpiry": "20270607",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -36,14 +36,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 28,
-      "feedExpiry": "20270605",
+      "feedExpiry": "20270607",
       "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -52,12 +53,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rvtd.cadavl.com/RVTD/GTFS/GTFS_RVTD.zip",
-  "lastPeekedExpiry": "20270605",
+  "lastPeekedExpiry": "20270607",
   "lastServiceWeek": "6fb3825244e61c52",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260605",
-  "lastRawArchiveKey": "20261122-35b62ca8c17a711b",
-  "lastFeedContentKey": "5b0c2819c4e44981",
+  "lastRawArchiveKey": "20261122-0cd92c9aa20758e7",
+  "lastFeedContentKey": "483d03004136ad45",
   "lastTimetableKey": "ebfef62497534096",
   "timetableChangedAt": "20261208"
 }

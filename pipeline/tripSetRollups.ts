@@ -5,7 +5,7 @@
  */
 import { NIGHT_GRADES } from '../shared/nightService.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from '../shared/periodEligibility.js';
-import { edgeWaitFailMask } from './edgeWaits.js';
+import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
 import { computeHeadwayStats } from './headwayStats.js';
@@ -13,7 +13,7 @@ import { ALL_DAY_MIDDAY_MAX_WAIT, MIDDAY_READING_MAX_WAIT } from '../shared/wors
 import { departuresInWindow, computeResearchFrequentService, forCrossMidnightWindow, hasSustainedFrequentService, isSparseOvernightWindow, isSustainedHeadway, medianHeadwayInWindow } from './headway-utils.js';
 import { headlineTrunk, trunkLongEnough } from './pieces.js';
 import { directionNightVerdict, directionNightValue } from './stretchNight.js';
-import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
+import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, periodLongGaps, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
 import { type StretchPeriod, stretchFilterValue, periodEdgeWithEdgeWaits, runsThroughPeriod, stretchPeriods, READ_WINDOWS, type ReadKey } from './stretchPeriods.js';
 import type { DirectionStretches, Stretch } from './tripSets.js';
 import type { DayType } from '../shared/rules/days.js';
@@ -45,7 +45,7 @@ export interface DirectionRollup {
      * branch minimum (Ryan, 2026-11-15). Nothing reads it yet.
      */
     trunkFilterValue: number | null;
-    /** CIV-238: the public grades the main stretch's first or last wait breaks in the period (pipeline/edgeWaits.ts); 0 = none. */
+    /** CIV-238: the public grades the main stretch's first or last wait breaks in the period (shared/edgeWaits.ts); 0 = none. */
     edgeWaitFail: number;
     /** The main stretch runs through the period (departures on both sides of its midpoint). */
     runs: boolean;
@@ -55,6 +55,12 @@ export interface DirectionRollup {
     edge: StretchPeriodEdge | null;
     /** Narrow D6: the main stretch runs through the period, steady but for one gap inside it (card wording only). */
     gap: StretchPeriodGap | null;
+    /**
+     * CIV-5037 (Ryan, 2026-12-10, CIV-4831: "A card names up to two long waits"): where the main stretch runs through the period
+     * steady but for two long waits, its usual wait and both (shorter first). Card words only, kept apart from `gap` so no
+     * number that reads `gap` changes. Null otherwise, and where either wait is over PERIOD_COVERAGE_MAX_HEADWAY (CIV-2171).
+     */
+    twoGaps: { every: number; gaps: [number, number] } | null;
     /**
      * #1142: the typical gap when the filter value comes from an uneven stretch (its longest wait),
      * so the card can read "every typical-worst". null otherwise.
@@ -157,6 +163,7 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
       hasService: false,
       edge: null,
       gap: null,
+      twoGaps: null,
     };
   }
   // CIV-1579: a trunk shorter than a branch may be (5 stops, 1 km) has no trunk value.
@@ -240,6 +247,9 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
     // Only where the settled checks count the period as running: a big-gap period that does not
     // run (TTC 504 overnight, 169 minutes against a typical 5) keeps "Irregular".
     period[key].gap = runs && !uneven && !period[key].edge ? periodOneGap(d.main.times, start, end) : null;
+    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end) : null;
+    period[key].twoGaps = long?.gaps?.length === 2 && long.gap <= PERIOD_COVERAGE_MAX_HEADWAY
+      ? { every: long.every, gaps: [Math.min(...long.gaps), Math.max(...long.gaps)] } : null;
   }
   // D3 with the D8 midpoint test: a tail runs at night only when it has departures on both sides
   // of the window's midpoint. One that only starts its day inside the window (CTA 20's downtown
@@ -320,7 +330,7 @@ export interface RouteRollup {
     filterValue: number | null;
     /** CIV-1579 shadow: every serving direction's trunkFilterValue, the worst; null when any has none. Nothing reads it yet. */
     trunkFilterValue: number | null;
-    /** CIV-238: the public grades the main stretch's first or last wait breaks in the period (pipeline/edgeWaits.ts); 0 = none. */
+    /** CIV-238: the public grades the main stretch's first or last wait breaks in the period (shared/edgeWaits.ts); 0 = none. */
     edgeWaitFail: number;
     /** At least one direction runs through the period ("All" for that period still draws the route). */
     runs: boolean;

@@ -45,8 +45,13 @@ export interface McpLinkRow { id: number; city: string; kinds: McpDataKind[] }
 /** A city as typed on the page: up to 80 characters, trimmed. */
 export const MCP_ROW_CITY_MAX = 80;
 
-/** A link's name: up to 60 letters, numbers, spaces, dots, dashes or underscores (new names use lower-case words and dashes). */
-export const MCP_LINK_NAME = /^[A-Za-z0-9 ._-]{1,60}$/;
+/**
+ * A link's name: up to 60 letters, numbers, spaces, dots, dashes, underscores or brackets. CIV-5021: brackets for the
+ * test-link pattern Ryan OK'd ("API test (CIV-4963)", CIV-4927).
+ */
+export const MCP_LINK_NAME = /^[A-Za-z0-9 ._()-]{1,60}$/;
+/** What the link store says when a name breaks MCP_LINK_NAME. */
+export const MCP_LINK_NAME_ERROR = 'Give a name of up to 60 letters, numbers, spaces, dots, dashes, underscores or brackets.';
 
 /** A change the MCP page asks of the local API (local-api/mcp-testers.ts), sent as a JSON body. */
 export type McpLinkChange =

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { LIVE_MAP_URL, currentSearch, linkUpdate, readLink } from '../utils/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { LIVE_MAP_URL, currentSearch, linkUpdate, readLink } from '../../shared/urlSchema';
 import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
 
 /**

@@ -101,25 +101,32 @@ describe('the rebuild writes stay off top-level until the release is public', ()
   });
 });
 
-describe('timetable uploads (CIV-3205)', () => {
-  it('leaves the timetable file out of uploads until ATLAS_TIMETABLE_UPLOAD=1 (the CIV-3213 rebuild)', () => {
-    expect(uploadedArtifactSuffixes({})).not.toContain('-timetable');
-    expect(uploadedArtifactSuffixes({ ATLAS_TIMETABLE_UPLOAD: '' })).not.toContain('-timetable');
+describe('timetable uploads (CIV-3205, CIV-5095)', () => {
+  // CIV-5095 (#1568): a timetable uploaded once went stale, so every run uploads it unless ATLAS_TIMETABLE_UPLOAD=0.
+  it('uploads the timetable file by default, and leaves it out only with ATLAS_TIMETABLE_UPLOAD=0', () => {
+    expect(uploadedArtifactSuffixes({})).toEqual([...AGENCY_ARTIFACT_SUFFIXES]);
+    expect(uploadedArtifactSuffixes({ ATLAS_TIMETABLE_UPLOAD: '' })).toEqual([...AGENCY_ARTIFACT_SUFFIXES]);
     expect(uploadedArtifactSuffixes({ ATLAS_TIMETABLE_UPLOAD: '1' })).toEqual([...AGENCY_ARTIFACT_SUFFIXES]);
+    expect(uploadedArtifactSuffixes({ ATLAS_TIMETABLE_UPLOAD: '0' })).not.toContain('-timetable');
+  });
+  it('the publish rebuild sends the timetables unless the run sets them off', () => {
+    const yml = readFileSync(resolve(__dirname, '../../.github/workflows/rebuild-release.yml'), 'utf8');
+    expect(yml).toMatch(/timetables:\n(?:.*\n){2}\s+default: true/);
+    expect(yml).toContain("ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables == false && '0' || '1' }}");
   });
 });
 
 describe('one upload list for an agency (CIV-5043)', () => {
   const files = Object.fromEntries(AGENCY_ARTIFACT_SUFFIXES.map(suffix => [suffix, `body${suffix}`])) as Parameters<typeof agencyUploadList>[1];
   it('lists the files process-gtfs and refreshAgency each listed, in the same order, main GeoJSON first', () => {
-    expect(agencyUploadList('ttc', files, null, {})).toEqual([
+    expect(agencyUploadList('ttc', files, null, { ATLAS_TIMETABLE_UPLOAD: '0' })).toEqual([
       ['atlas/ttc.json', 'body'], ['atlas/ttc-stops.json', 'body-stops'], ['atlas/ttc-corridors.json', 'body-corridors'],
       ['atlas/ttc-trips.json', 'body-trips'], ['atlas/ttc-stops-meta.json', 'body-stops-meta'], ['atlas/ttc-sections.json', 'body-sections'],
       ['atlas/ttc-stop-edges.json', 'body-stop-edges'],
     ]);
   });
-  it('adds the timetable only with ATLAS_TIMETABLE_UPLOAD=1, then the Live polling sidecar when there is one', () => {
-    const list = agencyUploadList('ttc', files, { poll: 1 }, { ATLAS_TIMETABLE_UPLOAD: '1' });
+  it('adds the timetable unless ATLAS_TIMETABLE_UPLOAD=0, then the Live polling sidecar when there is one', () => {
+    const list = agencyUploadList('ttc', files, { poll: 1 }, {});
     expect(list.slice(-2)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/live-polling/ttc.json', JSON.stringify({ poll: 1 }, null, 2)]]);
   });
 });

@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
       - name: Setup Node
         uses: actions/setup-node@v7

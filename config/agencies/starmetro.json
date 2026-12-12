@@ -16,14 +16,14 @@
   "region": "Florida",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "26-08-15 FALL BACK- UP PLAN _20261120",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-11",
   "websiteUrl": "http://www.talgov.com/starmetro",
   "cities": [
     "Tallahassee, Florida"
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20270101-baaf752c56cb001c",
-  "lastFeedCheckAt": "20261208",
+  "lastRawArchiveKey": "20270101-00fa8d140ed32e3d",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -31,12 +31,14 @@
   "lastFeedSourceUrl": "https://www.talgov.com/Uploads/Public/documents/starmetro/GTFS.zip",
   "lastPeekedExpiry": "20270101",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 77,
@@ -47,17 +49,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "67fa5934e19da45e",
-  "feedObtainedAt": "20261123",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260801",
-  "lastFeedContentKey": "f96350095f401aee",
+  "lastFeedContentKey": "e0bb58b660641e77",
   "lastTimetableKey": "e8c66d774ce115c6",
   "timetableChangedAt": "20261123"
 }

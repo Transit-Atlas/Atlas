@@ -7,7 +7,7 @@ import ResearchHeader from '../components/research/ResearchHeader';
 import ResearchMethod from '../components/research/ResearchMethod';
 import type { DataTableColumn } from '../components/ui/DataTable';
 import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayout';
-import { REGION_TILES } from '../data/regionTileGrid';
+import { REGION_TILES } from '../../shared/regionTileGrid';
 import { FALLOFF_MINUTES, FREQUENT_MORNING_MIN, FALLOFF_TIMES, HOLD_SHARE, MORNING, SUNDAY_EVENING, falloffStudy, gthaAgencies, holdingNetworks, noSundayRegions, noneOnSundayEvening, periodHours, steepestDrops, whenLabel, type FalloffAgency } from '../data/falloffStory';
 import { STORY_CHART_PANEL, STORY_HEADING, STORY_PARAGRAPH } from '../pages/pageStyles';
 import { longDate } from '../../shared/dateText';

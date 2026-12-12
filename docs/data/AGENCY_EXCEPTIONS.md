@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1181 config exceptions across 372 agencies (105 with reason, link and date); 39 in code.
+1183 config exceptions across 374 agencies (163 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -29,9 +29,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 9 | 9 | 2 | 2 | 2 |
+| Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 2 | 3 | 0 | 0 | 0 |
+| Direction labels set | `directionLabels` | 3 | 4 | 1 | 1 | 1 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -59,7 +60,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 59 | 59 | 2 | 2 | 2 |
+| Feed with no end date accepted | `noFeedEnd` | 59 | 59 | 58 | 58 | 58 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -75,11 +76,11 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
 | ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
-| communitytransit | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
-| kingcountymetro | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
-| piercetransit | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
-| rtd-denver | `scripts/mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
-| soundtransit | `scripts/mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
+| communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
+| kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
+| piercetransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
+| rtd-denver | `mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
+| soundtransit | `mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
 | stm | `shared/agencyNameMatch.ts` | reads "Société de transport de Montréal" as STM when an MCP tool is given an agency name | a logged MCP miss typed STM's full French name, which none of its feed or config names hold; no config field carries other names to the MCP | CIV-4445 | 2026-12-07 |
 | ttc | `shared/liveDashboard.ts` | adds a note on route 510 that first-stop delay is less exact | streetcars report location less often in the Union Station tunnel | — | — |
 | ttc | `shared/liveDashboard.ts` | leaves route 510's first 4 stops (direction 1) out of delay ranking | streetcars report location less often in the Union Station tunnel | — | — |
@@ -1248,6 +1249,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ulster-county | — | — | — | — |
 | windsor | — | — | — | — |
 
+## Headsign from the route's full name (`headsignFromLongName`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1267,6 +1274,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | go | 47 | — | — | — |
+| guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
 | rfta | BG | — | — | — |
 | rfta | HC | — | — | — |
 
@@ -1463,65 +1471,65 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| appalcart | — | — | — | — |
+| appalcart | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | appleton | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
-| bata | — | — | — | — |
-| beach-cities-transit | — | — | — | — |
-| bowling-green | — | — | — | — |
-| brownsville | — | — | — | — |
-| burbankbus | — | — | — | — |
-| butler-county-rta | — | — | — | — |
-| cache-valley | — | — | — | — |
-| chapel-hill-transit | — | — | — | — |
-| clemson-cat | — | — | — | — |
-| coast-rta | — | — | — | — |
-| commerce | — | — | — | — |
-| concord-kannapolis | — | — | — | — |
-| connect-transit | — | — | — | — |
-| cue-bus | — | — | — | — |
-| duke | — | — | — | — |
-| dutchess | — | — | — | — |
-| ez-rider | — | — | — | — |
-| fast-nc | — | — | — | — |
-| fond-du-lac | — | — | — | — |
-| fort-bend | — | — | — | — |
-| gaston-county | — | — | — | — |
-| greensboro | — | — | — | — |
-| indian-river | — | — | — | — |
-| jefftran | — | — | — | — |
-| jump-around-carson | — | — | — | — |
-| kaua-i-county | — | — | — | — |
-| kenosha | — | — | — | — |
-| knoxville | — | — | — | — |
-| ladot | — | — | — | — |
-| lafayette-la | — | — | — | — |
-| lcta | — | — | — | — |
-| matbus | — | — | — | — |
-| maui-county | — | — | — | — |
-| merced | — | — | — | — |
-| meva | — | — | — | — |
-| mountainline | — | — | — | — |
-| muscogee-county | — | — | — | — |
-| prince-albert | — | — | — | — |
-| rouyn-noranda | — | — | — | — |
-| santee-wateree | — | — | — | — |
-| sct | — | — | — | — |
-| siskiyou | — | — | — | — |
-| smart-or | — | — | — | — |
+| bata | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| beach-cities-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| bowling-green | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| brownsville | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| burbankbus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| butler-county-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| cache-valley | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| chapel-hill-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| clemson-cat | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| coast-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| commerce | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| concord-kannapolis | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| connect-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| cue-bus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| duke | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| dutchess | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| ez-rider | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fast-nc | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fond-du-lac | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fort-bend | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| gaston-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| greensboro | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| indian-river | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| jefftran | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| jump-around-carson | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| kaua-i-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| kenosha | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| knoxville | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| ladot | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| lafayette-la | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| lcta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| matbus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| maui-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| merced | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| meva | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| mountainline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| muscogee-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| prince-albert | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| rouyn-noranda | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| santee-wateree | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sct | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| siskiyou | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| smart-or | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | somerset-county-nj | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
-| space-coast | — | — | — | — |
-| streamline | — | — | — | — |
-| sunline | — | — | — | — |
-| sunshine-bus | — | — | — | — |
-| valley-express | — | — | — | — |
-| valley-metro-roanoke | — | — | — | — |
-| vctc | — | — | — | — |
+| space-coast | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| streamline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sunline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sunshine-bus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| valley-express | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| valley-metro-roanoke | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| vctc | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | waco | — | — | — | — |
-| whitehorse | — | — | — | — |
-| whitman-county | — | — | — | — |
-| winston-salem | — | — | — | — |
-| winter-park | — | — | — | — |
-| yakima | — | — | — | — |
+| whitehorse | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| whitman-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| winston-salem | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| winter-park | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| yakima | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 
 ## Feed with no end date accepted (one version) (`noFeedEndFor`)
 

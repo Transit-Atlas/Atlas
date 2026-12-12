@@ -16,16 +16,16 @@
   ],
   "feedUrl": "https://tracksctbus.org/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3115/latest.zip",
-  "lastFeedExpiry": "20281208",
+  "lastFeedExpiry": "20281211",
   "lastFeedVersion": "262-10/31/2026,265-11/19/2026,272-12/3/2026",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Brentwood, New York",
     "Levittown, New York",
     "Milford, Connecticut",
     "Stratford, Connecticut"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -38,15 +38,16 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 127,
-      "feedExpiry": "20281208",
+      "featureCount": 126,
+      "feedExpiry": "20281211",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -57,10 +58,10 @@
   "lastFeedSourceUrl": "https://tracksctbus.org/gtfs",
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "01b3b55495923173",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20261030",
-  "lastRawArchiveKey": "unknown-2e9ce4cbe1c7e60c",
-  "lastFeedContentKey": "2081d91a120079d1",
+  "lastRawArchiveKey": "unknown-215bdaec48a8b107",
+  "lastFeedContentKey": "6d0e98c77c7c3f6f",
   "noFeedEnd": true,
   "lastTimetableKey": "df574af9d732cd9a",
   "timetableChangedAt": "20261208",
@@ -68,5 +69,12 @@
     "url": "https://www.suffolkcountyny.gov/Departments/Public-Works/Transportation/Terms-and-Conditions",
     "attribution": "none",
     "checkedOn": "2026-12-10"
+  },
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
   }
 }

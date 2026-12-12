@@ -46,7 +46,7 @@ import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
 import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, agencyRouteCount, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
-import { agencyNow } from '../../../scripts/mcp/nowClock';
+import { agencyNow } from '../../../mcp/nowClock';
 import { useNetworkInService, type NetworkCount } from './useNetworkInService';
 
 /**
@@ -317,7 +317,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
   const { agencies } = useAgencies();
   // CIV-4420 (Editorial): the heading names the agency it shows ("York Region Transit buses — 86 routes").
   const headingName = useMemo(() => { const a = agencies.find(x => x.slug === slug); return a ? fleetAgencyName(a) : agency; }, [agencies, slug, agency]);
-  // The agency's own "now", as the MCP reads it (scripts/mcp/nowClock.ts): its service day and time of day.
+  // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day.
   const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so

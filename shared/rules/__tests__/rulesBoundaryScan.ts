@@ -7,7 +7,7 @@ import { join } from 'node:path';
  * so a comment may quote an old value.
  */
 export const ROOT = join(import.meta.dirname, '..', '..', '..');
-const DIRS = ['src', 'shared', 'pipeline', 'local-api', 'api', 'workers', 'scripts'];
+const DIRS = ['src', 'shared', 'pipeline', 'local-api', 'api', 'workers', 'mcp', 'scripts'];
 /** Files that can't import a TS module, checked for origins only. */
 const PLAIN = ['vercel.json', 'index.html'];
 

@@ -1,0 +1,275 @@
+/**
+ * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
+ * map links, and the notes answers carry.
+ */
+import { timeRange } from '../shared/timeText';
+import * as data from './atlasData';
+import { agencyNow, isNow, todayIso, type NowInfo } from './nowClock';
+import type { PeriodKey } from '../shared/config';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
+import { SITE_URL } from '../shared/rules/paths';
+import { MAP_URL } from '../shared/urlSchema';
+import { AGENCIES_PARAM } from '../shared/shareUrlState';
+import { buildRouteKey } from '../shared/routeKey';
+import { isoDate } from '../shared/dateText';
+import { noEndDateValidThrough } from '../shared/agencyPages';
+import { NO_END_DATE_SHORT } from '../shared/agencyPages/dates';
+import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { endedScheduleHidden } from '../shared/feedAvailability';
+import { PERIODS } from './toolDefs';
+import { MINUTES_PER_DAY } from '../shared/rules/periods';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { stopNameNamesOther } from '../shared/stopNameText';
+
+export type Args = Record<string, unknown>;
+
+/**
+ * A link to the same view on the Atlas map, built from the map's own link parameters (shared/urlSchema.ts): the
+ * route card, or the agencies with a frequency filter, a day and a part of the day. The map always shows the live
+ * release, so a link opens on the newest schedule; the answer's scheduleValidThrough says which one that is.
+ */
+export function mapLink(view: { route?: { agency: string; routeId: string }; agencies?: string[]; day?: string; period?: string; every?: number }): string {
+  const q = new URLSearchParams();
+  if (view.agencies?.length) q.set(AGENCIES_PARAM, view.agencies.join('.'));
+  if (view.route) q.set(MAP_URL.route.key, buildRouteKey(view.route.agency, view.route.routeId));
+  if (view.every != null && (PUBLIC_TIER_MAXES as readonly number[]).includes(view.every)) q.set(MAP_URL.headway.key, MAP_URL.headway.serialize(view.every));
+  if (view.period) q.set(MAP_URL.period.key, view.period);
+  if (view.day) q.set(MAP_URL.day.key, view.day);
+  return `${SITE_URL}/?${q.toString()}`;
+}
+
+// The early-morning window rule lives with the hour-by-hour view that also reads it (#1868).
+export { startsInWindow, windowHas } from './atlasData';
+/** The schedule's end date, or for a feed that gives none Ryan's "no end date" words (CIV-3115), never the placeholder cap. */
+export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
+  a.noFeedEnd ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);
+
+/**
+ * CIV-2081: an answer whose schedule ends within FEED_EXPIRING_DAYS (scheduleValidThrough, YYYY-MM-DD) carries a
+ * warning beside it, and one whose schedule has already ended says so (#1955), so the figures aren't read as lasting. Every tool's answer passes through here on both servers.
+ */
+/** CIV-4443 (Ryan picked 1): whether a schedule end date (YYYY-MM-DD) is over ENDED_SCHEDULE_HIDE_DAYS days ended on `today`: the same test as the map and the cards (shared/feedAvailability). */
+export const endedLongIso = (end: unknown, today = todayIso()): boolean =>
+  typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && endedScheduleHidden(end.replace(/-/g, ''), today.replace(/-/g, ''));
+/** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
+export const figuresHiddenNote = (end: string): string =>
+  `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
+const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
+/** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
+function withoutFigures(answer: object, end: string): object {
+  const kept = Object.fromEntries(Object.entries(answer).filter(([k]) => KEPT_WHEN_HIDDEN.includes(k)));
+  return { ...kept, scheduleEnded: figuresHiddenNote(end), figuresHidden: true };
+}
+
+/** CIV-5153 (#1584): the answer's end date with the note to give it, placed right after scheduleValidThrough. */
+function withEndDateNote(answer: object, end: string): object {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(answer)) { out[k] = v; if (k === 'scheduleValidThrough') out.scheduleValidThroughNote = MCP_ANSWER_NOTES.giveEndDate(end); }
+  return out;
+}
+
+export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
+  const rows = (result as { agencies?: unknown } | null)?.agencies;
+  if (Array.isArray(rows) && rows.some(r => endedLongIso((r as { scheduleValidThrough?: unknown })?.scheduleValidThrough, today))) {
+    return { ...(result as object), agencies: rows.map(r => { const e = (r as { scheduleValidThrough?: unknown })?.scheduleValidThrough; return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : r; }) };
+  }
+  const end = (result as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
+  if (typeof end === 'string' && end.startsWith(NO_END_DATE_SHORT)) return withEndDateNote(result as object, end);
+  if (typeof end !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return result;
+  // CIV-4443: over 90 days ended, no figures at all; a compare answer hides each such agency's own row the same way.
+  if (endedLongIso(end, today)) return withoutFigures(result as object, end);
+  // #1955: a schedule that has already ended (Moose Jaw, 2024-03-31) said nothing, so its figures read as current.
+  if (end < today) return { ...(result as object), scheduleEnded: `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.` };
+  const days = Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000);
+  if (days > FEED_EXPIRING_DAYS) return withEndDateNote(result as object, end);
+  return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
+}
+
+/** Every agency name an answer names: its `agency` fields at any depth, and list_agencies' "name | …" rows. */
+export function agencyNamesIn(result: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, key?: string) => {
+    if (typeof v === 'string') { if (key === 'agency' || key === 'agencies') out.push(v); return; }
+    if (Array.isArray(v)) { for (const x of v) walk(x, key); return; }
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  walk(result);
+  return out;
+}
+/** #1694, CIV-3102: an answer that uses an agency whose licence or feed publisher requires a credit carries it, to give at the end with its link. */
+export async function withFeedCredits(result: unknown): Promise<unknown> {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return result;
+  const names = agencyNamesIn(result);
+  if (!names.length) return result;
+  const credits = await data.creditsFor(names);
+  if (!credits.length) return result;
+  return { ...(result as object), credit: credits.map(creditMarkdown).join('; '), creditNote: CREDIT_NOTE };
+}
+
+/** CIV-3192: how an assistant gives the credit: word for word, its link kept as a link on the licence's name. */
+export const CREDIT_NOTE = 'Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence\'s name; show no bare address): the data\'s licence requires it.';
+
+/**
+ * CIV-3192 (Ryan: "like the text is the link i mean"): a credit as markdown, its words unchanged. The licence's name,
+ * where the credit says it, becomes the link; otherwise the whole line is the link. Never a bare address.
+ */
+export function creditMarkdown(c: { label: string; href: string; linkText?: string | null }): string {
+  const esc = (s: string) => s.replace(/([\\[\]])/g, '\\$1');
+  if (c.linkText && c.label.includes(c.linkText)) {
+    const i = c.label.indexOf(c.linkText);
+    return `${esc(c.label.slice(0, i))}[${esc(c.linkText)}](${c.href})${esc(c.label.slice(i + c.linkText.length))}`;
+  }
+  return `[${esc(c.label)}](${c.href})`;
+}
+
+/** CIV-3192: which assistant asked, from the MCP initialize clientInfo name; "mcp" when it doesn't say. */
+export type McpClient = 'claude' | 'chatgpt' | 'mcp';
+export const MCP_CLIENTS: readonly McpClient[] = ['claude', 'chatgpt', 'mcp'];
+export function mcpClientFrom(name: unknown): McpClient {
+  if (typeof name !== 'string') return 'mcp';
+  if (/claude|anthropic/i.test(name)) return 'claude';
+  if (/openai|chatgpt/i.test(name)) return 'chatgpt';
+  return 'mcp';
+}
+
+/** CIV-3192: every Atlas link in an answer carries utm_source=mcp and utm_medium=<the assistant>, so visits from MCP answers can be counted. */
+export function withMapLinkTags(value: unknown, client: McpClient): unknown {
+  if (typeof value === 'string') {
+    if (!value.startsWith(`${SITE_URL}/`)) return value;
+    const u = new URL(value);
+    u.searchParams.set('utm_source', 'mcp');
+    u.searchParams.set('utm_medium', client);
+    return u.toString();
+  }
+  if (Array.isArray(value)) return value.map(v => withMapLinkTags(v, client));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withMapLinkTags(v, client)]));
+  return value;
+}
+/**
+ * CIV-4391 (#2246): an answer about one agency that gives no schedule end date of its own (the Live tools, on-demand
+ * zones) gets the agency's, read as the tool read the agency, so every answer says how current the schedule behind it is.
+ */
+export async function withAgencyScheduleEnd(result: unknown, args: Args): Promise<unknown> {
+  if (!result || typeof result !== 'object' || Array.isArray(result) || 'scheduleValidThrough' in result) return result;
+  if (typeof args.agency !== 'string' || !args.agency.trim()) return result;
+  const a = await data.findAgency(args.agency, await data.publicAgencies()).catch(() => null);
+  return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
+}
+
+/** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
+const UNCREDITED = new WeakSet<object>();
+export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
+
+/** Every tool's answer, with the schedule-ending warning (CIV-2081) and any credit a feed publisher requires (#1694). */
+export function withScheduleWarning<T extends Record<string, (args: Args) => unknown | Promise<unknown>>>(handlers: T): T {
+  return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => {
+    const raw = await h(args);
+    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args));
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
+  }])) as T;
+}
+export const SOURCE = "Atlas's published schedule data for this agency.";
+
+/**
+ * The agency a tool was asked about. CIV-4445: a name that answers to several (MTA New York's feeds, "Valley Metro") is
+ * settled by the route asked, when exactly one of them runs a route by that name; a name that matches none says the
+ * closest few, as find_route lists them.
+ */
+export async function needAgency(q: unknown, route?: unknown) {
+  let a;
+  try { a = await data.findAgency(String(q ?? '')); } catch (e) {
+    const r = typeof route === 'string' || typeof route === 'number' ? String(route).trim() : '';
+    if (!(e instanceof data.AgencyChoiceError) || !r) throw e;
+    const running = (await Promise.all(e.candidates.map(async c => (await data.runsRouteNamed(c, r)) ? c : null))).filter(c => c !== null);
+    if (running.length !== 1) throw e;
+    return running[0];
+  }
+  if (!a) {
+    const elsewhere = await data.agencyNotOnThisServer(String(q ?? ''));
+    if (elsewhere) throw new Error(await data.notOnThisServerNote([elsewhere.name]));
+    throw await data.noAgencyMatching(q);
+  }
+  return a;
+}
+/**
+ * CIV-4418: a period left out (or sent as the text "undefined") says it is missing, and a day type sent as the period
+ * says to pass it as day, each with the choices, instead of echoing 'Unknown period "undefined"'.
+ * `nowToo` adds "now" to the choices, for the tools that take it.
+ */
+export function needPeriod(p: unknown, nowToo = false) {
+  const k = data.parsePeriod(p);
+  if (k) return k;
+  const choices = `${PERIODS.join(', ')}${nowToo ? ', or "now" for the agency\'s current part of the day' : ''}`;
+  const typed = String(p ?? '').trim();
+  if (!typed || typed === 'undefined' || typed === 'null') throw new Error(`No period was given. Call again with period set to one of: ${choices}.`);
+  const day = DAY_TYPES.find(d => d.toLowerCase() === typed.toLowerCase());
+  if (day) throw new Error(`"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${choices}.`);
+  throw new Error(`Unknown period "${typed}". Use one of: ${choices}.`);
+}
+/** A time window from from_time/to_time, or null when neither is given. */
+export function window(args: Args): { start: number; end: number; label: string; periods: string[] } | null {
+  if (args.from_time == null && args.to_time == null) return null;
+  const start = data.parseClock(args.from_time ?? '0:00'), clockEnd = data.parseClock(args.to_time ?? '24:00');
+  // A window that ends earlier on the clock runs past midnight (10 PM to 4 AM), read as the schedule writes it (to 28:00).
+  const end = clockEnd != null && start != null && clockEnd <= start && clockEnd + MINUTES_PER_DAY - start <= MINUTES_PER_DAY ? clockEnd + MINUTES_PER_DAY : clockEnd;
+  if (start == null || end == null || end <= start) throw new Error('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
+  return { start, end, label: timeRange(start, end), periods: data.periodsIn(start, end) };
+}
+/** The asked agency plus any also_agencies, each once. */
+export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: Args) {
+  const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
+  return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
+}
+/** Trip times read the schedule file on this Mac, which can be older than the schedule behind the map's figures: say so first. */
+// CIV-3115: no note for a feed with no end date, whose lastFeedExpiry is only the placeholder cap.
+export const staleNote = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !a.noFeedEnd && ends < a.lastFeedExpiry
+  ? { scheduleWarning: `These trip times come from an older schedule file on this Mac (service to ${isoDate(ends)}); the map's figures use the current one (to ${validThrough(a)}). Times may have changed since.` }
+  : {});
+export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
+
+/** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
+export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
+/** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
+export const nowBlock = (n: NowInfo, noService = false) => ({
+  now: { used: n.used, holidays: n.holidays },
+  ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
+});
+/** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
+export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
+  if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };
+  const now = await nowAt(a);
+  return { key: now.period, dayType: d != null ? data.parseDay(d) : now.day, now };
+}
+/** A time window that may start "now": the hour from the agency's current time, on the service day's clock (1:30 AM after a weekday is 25:30). */
+export async function windowOrNow(a: { slug: string; name: string }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowInfo | null }> {
+  if (!isNow(args.from_time) && !isNow(args.to_time)) return { w: window(args), now: null };
+  const now = await nowAt(a);
+  const start = now.minutes, end = now.minutes + 60;
+  return { w: { start, end, label: timeRange(start, end), periods: data.periodsIn(start, end) }, now };
+}
+
+/**
+ * CIV-2087 (#1685), Ryan picked option 1: each answer says which figure it gives. The frequency tools give the typical
+ * wait; History and Changes give the map's grade. The numbers are unchanged.
+ */
+export const FIGURE_LABELS = {
+  typical: 'the typical wait',
+  grade: 'the slowest regular wait in this part of the day (the map\'s grade)',
+} as const;
+
+/**
+ * CIV-3731: the one sentence History and Changes answers use to say their figure is the map's grade, and which tool gives
+ * the typical wait instead ("Each figure is ..., not the typical wait route_frequency gives.").
+ */
+export const gradeFigure = (subject: string, typicalTool: string): string =>
+  `${subject} ${FIGURE_LABELS.grade}, not ${FIGURE_LABELS.typical} ${typicalTool} gives.`;
+
+/**
+ * CIV-4720: every tool that takes both a stop name and a stop_id says when the name names a different stop, never
+ * answering for the stop_id's stop without a word.
+ */
+export function stopIdNameNote(stopId: string | null, matched: string, asked: unknown): { stopAsked?: string; stopNameNote?: string } {
+  const name = String(asked ?? '').trim();
+  return stopId && stopNameNamesOther(name, matched) ? { stopAsked: name, stopNameNote: MCP_ANSWER_NOTES.stopIdNameDiffers(stopId, matched, name) } : {};
+}

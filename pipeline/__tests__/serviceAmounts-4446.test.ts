@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
 import { buildTimetable } from '../timetable';
 import { kmAlongShape, shapeFromLatLon } from '../tripKm';
-import { serviceAmountsOf, splitTimetable } from '../../shared/timetable';
+import { mergeTimetables, serviceAmountsOf, splitTimetable } from '../../shared/timetable';
 
 const all = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
 const st = (trip: string, stop: string, seq: number, time: string) => ({ trip_id: trip, stop_id: stop, stop_sequence: String(seq), arrival_time: time, departure_time: time });
@@ -58,5 +58,16 @@ describe('service amounts (CIV-4446)', () => {
 
   it('an index released before service amounts gives none', () => {
     expect(serviceAmountsOf({ routes: [['f', 'F']], trips: [[0, -1, 1, 2, 480]] }, 'Weekday')).toBeNull();
+  });
+
+  // #1568 (CIV-5095): the MCP can tell a timetable built before km (no km anywhere) from trips with no shape.
+  it('marks a timetable that measured km, through the merge of supplemental feeds and into the split index', () => {
+    const t = buildTimetable(asTrips);
+    expect(t.kmMeasured).toBe(true);
+    expect(splitTimetable(t).index.kmMeasured).toBe(true);
+    expect(mergeTimetables(t, buildTimetable(asTrips)).kmMeasured).toBe(true);
+    const { kmMeasured: _k, ...old } = t;
+    expect(mergeTimetables(t, old).kmMeasured).toBeUndefined();
+    expect(splitTimetable(old).index.kmMeasured).toBeUndefined();
   });
 });

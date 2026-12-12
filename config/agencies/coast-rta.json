@@ -38,12 +38,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501231",
@@ -51,10 +51,10 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://coastrta.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastPeekedExpiry": "20501231",
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "unreadable zip (550317 bytes: Corrupted zip: can't find end of central directory)",
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 1,
   "lastServiceWeek": "3569b3433d99e0a3",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20240315",
@@ -62,5 +62,12 @@
   "lastFeedContentKey": "18254999288d7545",
   "noFeedEnd": true,
   "lastTimetableKey": "5ebc05fae27c487a",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

@@ -17,7 +17,7 @@
   "timezone": "Canada/Eastern",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2603/latest.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300101",
@@ -41,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20300101-f9d3ee15e0f86beb",
@@ -58,5 +58,12 @@
   "lastServiceWeek": "446831c8404986f3",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "8a387e0436467d72",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

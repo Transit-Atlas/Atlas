@@ -3,7 +3,7 @@ import { loadingText } from '../../../shared/noticeCopy';
 
 /**
  * CIV-2003: a docs-style page's loading line and its "could not load" line with Retry, the one look the agency pages
- * (Studio's Coverage, the uneven-headway diagnostics) share while their agency list loads.
+ * (Studio's Coverage) share while their agency list loads.
  */
 export default function PageLoadState({ state, what, onRetry }: { state: 'loading' | 'error'; what: string; onRetry: () => void }) {
   return state === 'loading'

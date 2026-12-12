@@ -58,6 +58,17 @@ export function departureMerge(starts: readonly number[], start: number, end: nu
   return { trips: trips.length, sameMinute: trips.length - distinct.length, withinAMinute: distinct.length - departures, departures };
 }
 
+/**
+ * Atlas-Internal#1569: how many of a window's departures, after the merge departureMerge counts, leave one minute past it
+ * (2 minutes after the one before). The typical wait reads past these, so the window divided by the departures reads shorter.
+ */
+export function closePairs(starts: readonly number[], start: number, end: number): number {
+  const kept = collapseBunched([...new Set(starts.filter(t => t >= start && t < end))].sort((a, b) => a - b), end - start);
+  let n = 0;
+  for (let i = 1; i < kept.length; i++) if (kept[i] - kept[i - 1] === BUNCHED_DEPARTURE_MINUTES + 1) n++;
+  return n;
+}
+
 /** CIV-3642: departures several branches run together, from each one's count (a missing count adds nothing). */
 export function totalDepartures(counts: readonly (number | null | undefined)[]): number {
   return counts.reduce<number>((sum, n) => sum + (n ?? 0), 0);

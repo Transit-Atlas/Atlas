@@ -7,7 +7,7 @@
  */
 
 import { LIVE_MAP_TITLE } from './liveWording';
-import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
+import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
 import { titleCase } from './titleCase';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
@@ -133,7 +133,8 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   },
   {
     path: HISTORY_PATH,
-    title: tabTitle(PAGE_NAMES.serviceHistory),
+    // CIV-4690 (one name per page, Ryan 2026-11-15): the tab says History, as its button and tag do (FEATURE_NAMES).
+    title: tabTitle(FEATURE_NAMES.history),
     description: 'See how scheduled transit service changed over time, using dated snapshots of agency schedules.',
     indexable: false,
     gate: 'history',

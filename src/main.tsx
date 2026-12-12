@@ -1,5 +1,5 @@
 import React from 'react';
-import { DIAGNOSTICS_PERFORMANCE_PATH, DIAGNOSTICS_UNEVEN_PATH } from '../shared/internalPages';
+import { DIAGNOSTICS_PERFORMANCE_PATH } from '../shared/internalPages';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router';
 import App from './App';
@@ -11,7 +11,7 @@ import { loadErrorReports } from './lib/errorReports';
 import { runAfterLoad } from './lib/afterLoad';
 import { startAnalytics } from './lib/startAnalytics';
 import { ColorVisionProvider } from './context/ColorVisionContext';
-import { RETIRED_APP_PATHS } from './utils/appGate';
+import { RETIRED_APP_PATHS } from '../shared/appGate';
 import RouteTracker from './components/RouteTracker';
 import RouteSeo from './components/RouteSeo';
 import ScrollToTop from './components/ScrollToTop';
@@ -53,8 +53,7 @@ const McpUsersPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpU
 const McpAnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpAnalyticsPage')) : () => null;
 const McpToolsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpToolsPage')) : () => null;
 const AnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/AnalyticsPage')) : () => null;
-// The diagnostics pages are maintainer-only (#1518): the same DEV check as Studio keeps them out of built bundles entirely.
-const DiagnosticsUnevenPage = import.meta.env.DEV ? React.lazy(() => import('./pages/DiagnosticsUnevenPage')) : () => null;
+const InternalResearchPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalResearchPage')) : () => null;
 const DiagnosticsPerformancePage = import.meta.env.DEV ? React.lazy(() => import('./pages/DiagnosticsPerformancePage')) : () => null;
 
 /** Night Service moved from /apps/night to /research/night; keep old links and their filters working. */
@@ -131,7 +130,6 @@ ReactDOM.createRoot(rootElement).render(
           {/* Maintainer-only research page; it is never included in built bundles. */}
           {import.meta.env.DEV && (
             <>
-              <Route path={DIAGNOSTICS_UNEVEN_PATH} element={<DiagnosticsUnevenPage />} />
               <Route path={DIAGNOSTICS_PERFORMANCE_PATH} element={<DiagnosticsPerformancePage />} />
               {/* CIV-1550: research stories still being built, for Ryan's review; the list is empty outside the dev server. */}
               {RESEARCH_DRAFTS.map(({ href, Component }) => <Route key={href} path={href} element={<Component />} />)}
@@ -157,6 +155,7 @@ ReactDOM.createRoot(rootElement).render(
           {/* CIV-4535: the MCP's tool list, linked from the MCP page. */}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTools} element={<McpToolsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.analytics} element={<AnalyticsPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalResearch} element={<InternalResearchPage />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioCoverage} element={<StudioCoveragePage />} />}
           {/* CIV-4301: Live's product page shows where Live shows. */}
           {FEATURES.live && <Route path={FEATURE_ROUTES.liveProduct} element={<ProductPage product="live" />} />}

@@ -8,7 +8,7 @@ import { rowTrips } from './rowTrips';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
-import { medianOfSorted } from './segmentStats';
+import { medianHeadway } from './segmentStats';
 import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
@@ -96,12 +96,8 @@ export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] 
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
 }
 
-/** The middle value, rounded to a whole minute when it falls between two. */
-export function medianHeadway(values: number[]): number {
-  // The mean of the middle two is rounded to a whole minute (an odd count's middle value is kept as it is).
-  const value = medianOfSorted([...values].sort((a, b) => a - b));
-  return values.length % 2 === 1 ? value : Math.round(value);
-}
+// CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
+export { medianHeadway } from './segmentStats';
 
 export function medianTerminalHeadway(branches: ShapeProperties[], period: TimePeriod): number | null {
   const vals = branches
@@ -200,10 +196,14 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number } | undefined {
+): { every: number; gap: number; gaps?: readonly number[] } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
-  const gap = stretchMetaFeature(group.directionFeatures)?.stretchPeriodGap?.[period];
-  return gap && gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  const meta = stretchMetaFeature(group.directionFeatures);
+  const gap = meta?.stretchPeriodGap?.[period];
+  if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  const two = meta?.stretchPeriodTwoGaps?.[period];
+  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
 }
 
 /**

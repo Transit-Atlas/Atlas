@@ -20,7 +20,7 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": null,
   "region": "Illinois",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "South Shore, Illinois",
     "Waukegan, Illinois",
@@ -33,7 +33,7 @@
     "Chicago Lawn, Illinois",
     "Skokie, Illinois"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -61,17 +61,18 @@
       "mismatchRoutes": 3,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8643cf89b11425b2",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "7a866b76e916a445",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260101",
-  "lastRawArchiveKey": "20271231-d03e405cf2ceca7f",
-  "lastFeedContentKey": "c6e199f1fd5fe5e7",
-  "lastTimetableKey": "778e01b840a0a158",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20271231-0a5de21294b4a2d7",
+  "lastFeedContentKey": "05e8539f278ea188",
+  "lastTimetableKey": "e3a5291a0f6501b6",
+  "timetableChangedAt": "20261211"
 }

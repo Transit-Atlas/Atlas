@@ -34,6 +34,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   timezoneOverride: 'Time zone corrected',
   referenceDateFromRunDate: 'Reference date from the run date',
   headsignFromLastStop: 'Headsign from the last stop',
+  headsignFromLongName: 'Headsign from the route\'s full name',
   lastOpenStopNames: 'Destination skips a closed layover stop',
   directionHeadsigns: 'Direction headsign set',
   directionLabels: 'Direction labels set',
@@ -167,7 +168,7 @@ export const isComplete = (e: Pick<ConfigException, 'reason' | 'link' | 'date'>)
 
 // ---- Code: agency slugs named in non-test source ----
 
-const CODE_DIRS = ['pipeline', 'shared', 'src', 'scripts', 'api', 'local-api', 'workers'];
+const CODE_DIRS = ['pipeline', 'shared', 'src', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 const SLUG_LITERAL = /['"`]([a-z0-9][a-z0-9-]*)(?:::[^'"`\n]*)?['"`]/g;
 const SKIP_PATH = /(^|\/)(node_modules|__tests__|data)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/;
 

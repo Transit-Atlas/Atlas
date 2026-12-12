@@ -9,7 +9,7 @@ import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import ScrollX from '../components/ui/ScrollX';
-import { TOOLS, TOOL_SUMMARIES } from '../../scripts/mcp/toolDefs';
+import { TOOLS, TOOL_SUMMARIES } from '../../mcp/toolDefs';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { TOOL_GROUPS, type ToolGroup } from '../../shared/mcpToolGroups';
 import { MCP_TOOLS_PATH } from '../../shared/rules/paths';

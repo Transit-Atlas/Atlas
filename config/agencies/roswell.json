@@ -23,7 +23,7 @@
   "hiddenReason": "no-route-lines",
   "internalNote": "Real fixed-route bus service (route_type 3, ordered stop sequences) but upstream feed never published shapes.txt — nothing to draw on the map. Needs a stop-sequence fallback capability Atlas doesn't have yet. Tracked in #216.",
   "pmtilesPending": true,
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -49,11 +49,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "stale",
   "feedRefreshError": "pipeline produced 0 route lines",
-  "feedRefreshErrorAt": "20261208",
-  "feedRefreshRetryCount": 6
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 8
 }

@@ -30,17 +30,27 @@ generated_files() {
   while IFS= read -r p; do specs+=("$p"); done < <(scripts/ops/regenerate-generated.sh --list)
   git ls-files -- "${specs[@]}"
 }
-# A merge that stopped on conflicts only in generated files: take main's copy, rebuild from the merged inputs, finish.
+# CIV-5077: the shrink-only baselines (scripts/ops/shrink-baselines.sh --list), lowered on merge, never merged by hand.
+baseline_files() {
+  [ -x scripts/ops/shrink-baselines.sh ] || return 0
+  scripts/ops/shrink-baselines.sh --list
+}
+# A merge that stopped on conflicts only in generated files or baselines: take main's copy, rebuild the generated files
+# from the merged inputs, and finish. The baselines are lowered after the last merge (shrink_into_merge); a branch that
+# raised a count in a clashing baseline loses the raise here, so its check fails and names the count.
 settle_generated() {
-  local conflicts gen f
+  local conflicts gen base f
   conflicts="$(git diff --name-only --diff-filter=U)"
   [ -n "$conflicts" ] || return 1
-  gen="$(generated_files)"
-  for f in $conflicts; do printf '%s\n' "$gen" | grep -qxF "$f" || return 1; done
-  echo "Conflict only in generated files ($(echo $conflicts)): rebuilding them from the merged inputs." >&2
+  gen="$(generated_files)"; base="$(baseline_files)"
+  for f in $conflicts; do printf '%s\n%s\n' "$gen" "$base" | grep -qxF "$f" || return 1; done
+  echo "Conflict only in generated files or baselines ($(echo $conflicts)): taking main's copy, then rebuilding and lowering them." >&2
   git checkout --ours -- $conflicts && git add -- $conflicts || return 1
-  scripts/ops/regenerate-generated.sh >/dev/null || return 1
-  git add -- $(generated_files) && git commit --quiet --no-edit
+  if [ -n "$gen" ] && [ -x scripts/ops/regenerate-generated.sh ]; then
+    scripts/ops/regenerate-generated.sh >/dev/null || return 1
+    git add -- $gen
+  fi
+  git commit --quiet --no-edit
 }
 # After a merge: rebuild the generated files and fold any change into the merge commit.
 regenerate_into_merge() {
@@ -49,6 +59,17 @@ regenerate_into_merge() {
   changed="$(scripts/ops/regenerate-generated.sh)" || { echo "Rebuilding the generated files failed after merging; stopping." >&2; return 1; }
   [ -n "$changed" ] || return 0
   echo "Rebuilt generated files: $(echo $changed)" >&2
+  git add -- $changed && git commit --quiet --amend --no-edit
+}
+# CIV-5077: after the last merge of a build, lower the shrink-only baselines to what the merged code has and fold them
+# into that merge commit, naming each one lowered. Checks are one-way, so a branch that removed a finding passed without
+# editing its baseline; this locks the lower count in.
+shrink_into_merge() {
+  [ -x scripts/ops/shrink-baselines.sh ] || return 0
+  local changed
+  changed="$(scripts/ops/shrink-baselines.sh)" || { echo "Lowering the baselines failed after merging; stopping." >&2; return 1; }
+  [ -n "$changed" ] || return 0
+  echo "Lowered baselines: $(echo $changed)" >&2
   git add -- $changed && git commit --quiet --amend --no-edit
 }
 build() {
@@ -82,6 +103,10 @@ build() {
     SHA[$i]="$(git rev-parse --short=7 HEAD)"
     done_+=("$i")
   done
+  if [ ${#done_[@]} -gt 0 ]; then
+    shrink_into_merge || { back_to_main; return 2; }
+    SHA[${done_[${#done_[@]}-1]}]="$(git rev-parse --short=7 HEAD)"
+  fi
   return 0
 }
 
@@ -104,24 +129,20 @@ check_head() {
     run "$heavy" npm run check:line-counts || return 1
     run "$heavy" node scripts/audit/check-duplicates.mjs || return 1
     run "$heavy" npm run -s check:lint || return 1
+    # CIV-5073: the MCP's pinned answers (CI and the daily deploy run it too); main went red 5 times when merges skipped it.
+    run "$heavy" npm run -s check:mcp-gate || return 1
   fi
   if group_on build && [ "${VERCEL_BUILD:-0}" = 1 ]; then run "$heavy" npm run check:vercel || return 1; fi
   group_on tests || return 0
   if printf '%s\n' ${changed[@]+"${changed[@]}"} | grep -q '^src/'; then
     run "$checks" vitest run src/components/ui/__tests__ src/content/__tests__ || return 1
   fi
-  # Repo-wide guard tests (CIV-4361; CIV-4856 after repoFunctionTwins slipped through): they read files as text, so
-  # `vitest related` never finds them. Every batch runs them all: test files named as guards (…Guard, rulesBoundary,
-  # …Parity, …Copies, …Twins) and any test that walks the repo itself (git ls-files, a directory walk, an only-shrinks
-  # baseline), such as repoFunctionTwins, frequencyDisplay, atlasCoverage and sharedValueCopies.
-  while IFS= read -r f; do guards+=("$f"); done < <({
-    git ls-files | grep -E '(^|/)[^/]*([Gg]uards?|rulesBoundary|[Pp]arity|Copies|Twins)[^/]*\.test\.tsx?$'
-    git grep -l -e 'git ls-files' -e 'expectOnlyShrinks' -e 'withFileTypes' -- '*.test.ts' '*.test.tsx'
-    # A hand-rolled directory walk (readdirSync with isDirectory() or recursive: true), such as urlSchema's: batch 14
-    # failed on it for CIV-4911 while 4911 alone passed, and the bisect blamed four innocent branches (CIV-4915).
-    git grep -l --all-match -e 'readdirSync' -e 'isDirectory()' -- '*.test.ts' '*.test.tsx'
-    git grep -l --all-match -e 'readdirSync' -e 'recursive: true' -- '*.test.ts' '*.test.tsx'
-  } | sort -u)
+  # Repo-wide guard tests: they read files as text, so `vitest related` never finds them. Every batch runs the declared
+  # set in scripts/ops/guard-tests.txt (CIV-5074; scripts/ops/guardTests.test.ts fails when a guard is missing from it).
+  # It replaced a name regex plus directory-walk sniffing that missed cloudOnlyReaders and urlSchema (CIV-4361, 4856, 4915).
+  # ATLAS_SKIP_GUARD_SET tells run-checks.sh not to add its own guard pass to these runs: this one covers them.
+  export ATLAS_SKIP_GUARD_SET=1
+  while IFS= read -r f; do [ -e "$f" ] && guards+=("$f"); done < <([ -f scripts/ops/guard-tests.txt ] && sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' scripts/ops/guard-tests.txt)
   if [ ${#guards[@]} -gt 0 ]; then run "$checks" vitest run "${guards[@]}" || return 1; fi
   for f in ${changed[@]+"${changed[@]}"}; do
     case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // on_demand_zones (CIV-2078): the map's zone wording, zones covering or near a place, beta marked, a zone in pieces once.
-vi.mock('../mcp/atlasData', () => {
+vi.mock('../../mcp/atlasData', () => {
   const hamilton = { slug: 'hamilton', name: 'Hamilton Street Railway' };
   return {
     publicAgencies: async () => [hamilton, { slug: 'ttc', name: 'Toronto Transit Commission' }],
@@ -41,11 +41,27 @@ describe('on_demand_zones', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const call = async (args: Record<string, unknown>) => {
-    const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', true);
     return onDemandHandlers.on_demand_zones(args) as Promise<Record<string, any>>;
   };
 
+  // Atlas-Internal#1401 (CIV-4504): a zone with virtual stops keeps both lines a rider needs, how pickups work and where trips
+  // may go (King County Metro Flex, Tukwila). A model once left both out; the tool must keep giving them.
+  it('gives a virtual-stops zone its pickup line and its trip rules together', async () => {
+    const { onDemandPickupSentence } = await import('../../shared/noticeCopy');
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const east = index.services[0].area.zoneMetadata.East;
+    east.pickup = { method: 'virtual-stops' };
+    try {
+      const zone = (await call({ agency: 'Hamilton' })).zones[0];
+      expect(zone.pickup).toBe(onDemandPickupSentence({ pickup: { method: 'virtual-stops' } } as never, undefined));
+      expect(zone.pickup).toMatch(/virtual stops, not door to door/);
+      expect(zone.tripRules).toBe('Trips can start and end anywhere in the zone.');
+    } finally {
+      delete east.pickup;
+    }
+  });
   // #2344 (CIV-4973): a zone with a known last day gives the date (RTS On Demand's Brockport ends 2027-01-22).
   it('gives a zone’s last day when it has one', async () => {
     const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
@@ -108,7 +124,7 @@ describe('on_demand_zones', () => {
       { type: 'Feature', properties: { areaName: 'Far West' }, geometry: { type: 'Polygon', coordinates: [[[-9, 0], [-8, 0], [-8, 1], [-9, 1], [-9, 0]]] } },
     ] };
     try {
-      const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+      const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
       const r = await call({ agency: 'Hamilton', place: 'Inside' });
       expect(r.zones.map((z: { zone: string }) => z.zone)).toEqual(['East']);
       expect(r.otherZones).toEqual(['Far West']);
@@ -124,7 +140,7 @@ describe('on_demand_zones', () => {
   });
 
   it('hides beta-only services when told to read promoted ones only', async () => {
-    const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', false);
     expect(((await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' })) as { zones: unknown[] }).zones).toEqual([]);
   });
@@ -133,7 +149,7 @@ describe('on_demand_zones', () => {
 describe('on_demand_zones finds an on-demand-only agency by the city it serves (#2073)', () => {
   const svc = (slug: string, name: string, cities: string[], displayArea?: string) => ({ slug, geometryKey: '', area: {} as never, agency: { slug, name, cities, ...(displayArea ? { displayArea } : {}) } });
   it('"Twin Falls" finds Ride TFT; a city two agencies serve is asked about; no match is undefined', async () => {
-    const { onDemandOnlyInPlace } = await import('../mcp/onDemandTools');
+    const { onDemandOnlyInPlace } = await import('../../mcp/onDemandTools');
     const services = [svc('ride-tft', 'Ride TFT', ['Twin Falls, Idaho'], 'Twin Falls'), svc('a', 'Alpha', ['Springfield, Ohio']), svc('b', 'Beta', ['Springfield, Ohio'])];
     expect(onDemandOnlyInPlace(services, 'Twin Falls')?.slug).toBe('ride-tft');
     expect(onDemandOnlyInPlace(services, 'twin')?.slug).toBe('ride-tft');
@@ -147,7 +163,7 @@ describe('on_demand_zones finds an on-demand-only agency by the city it serves (
 // the answer lists at most ON_DEMAND_ZONES_MAX entries, and a zone with no hours says Atlas has none.
 describe('on_demand_zones with many zones (#2247)', () => {
   it('lists zones that read the same once, with all their names', async () => {
-    const { groupedZones } = await import('../mcp/onDemandTools');
+    const { groupedZones } = await import('../../mcp/onDemandTools');
     const same = { service: 'On Demand', serviceHours: ['Mon–Fri 5 AM–1 AM'] };
     const r = groupedZones([{ zone: 'A', ...same }, { zone: 'B', ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
     expect(r.zoneCount).toBe(3);
@@ -156,7 +172,7 @@ describe('on_demand_zones with many zones (#2247)', () => {
   });
 
   it('lists at most ON_DEMAND_ZONES_MAX entries and counts the zones left', async () => {
-    const { groupedZones } = await import('../mcp/onDemandTools');
+    const { groupedZones } = await import('../../mcp/onDemandTools');
     const { ON_DEMAND_ZONES_MAX } = await import('../../shared/rules/limits');
     const list = Array.from({ length: ON_DEMAND_ZONES_MAX + 5 }, (_, i) => ({ zone: `Z${i}`, serviceHours: [`${i}`] }));
     const r = groupedZones(list);
@@ -174,7 +190,7 @@ describe('on_demand_zones with many zones (#2247)', () => {
       return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
     });
     try {
-      const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
       useOnDemandBase('https://od.test', true);
       const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { zones: Array<Record<string, unknown>> };
       const west = r.zones.find(z => z.zone === 'West')!;
@@ -199,7 +215,7 @@ describe('on_demand_zones for a service with no zone outline (#2240)', () => {
       return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
     });
     try {
-      const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
       useOnDemandBase('https://od.test', true);
       return await onDemandHandlers.on_demand_zones({ agency: 'Hamilton', ...(place ? { place } : {}) }) as Record<string, any>;
     } finally {

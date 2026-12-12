@@ -1,6 +1,6 @@
 import Widget from './Widget';
 import { STUDIO_LIVE_PENDING as W } from '../../../../../shared/liveWording';
-import { stretchLabel } from '../../../../utils/stopLabel';
+import { stretchLabel } from '../../../../../shared/stopLabel';
 import { nameCase } from '../../../../../shared/format';
 import type { SlowStretch } from '../../../../../shared/liveSpeedRank';
 import { STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';

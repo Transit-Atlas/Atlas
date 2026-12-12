@@ -18,13 +18,13 @@
     "Clovis, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-90/latest.zip",
-  "lastFeedCheckAt": "20261208",
-  "expiredFeedCheckCount": 0,
-  "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270110",
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 2,
+  "expiredFeedCheckSince": "20261211",
+  "expiredFeedCheckExpiry": "20261101",
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://gis4u.fresno.gov/downloads/zip/fax_gtfs.zip",
+  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-90/latest.zip",
   "lastPeekedExpiry": "20270110",
   "feedQuality": {
     "status": "healthy",
@@ -44,12 +44,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "all available feeds expired (latest 20261101)",
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 2,
   "lastRawArchiveKey": "20270110-1b617e83edfe558f",
   "lastFeedContentKey": "34f3c78df8b31bc4",
   "lastFeedStart": "20261102",

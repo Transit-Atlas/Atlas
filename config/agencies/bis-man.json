@@ -10,7 +10,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/tld-6095/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "region": "North Dakota",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-6095/latest.zip",
   "bbox": [
@@ -22,7 +22,7 @@
   "cities": [
     "Bismarck, North Dakota"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -49,17 +49,18 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "8d1488151c5eac18",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20270106-b1589fd5a40e1e9a",
-  "lastFeedContentKey": "dbb825fb11b3accb",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261209",
+  "lastRawArchiveKey": "20270109-136b697f8f1339a0",
+  "lastFeedContentKey": "513a811148ac327d",
   "lastTimetableKey": "56d33110e63ac858",
   "timetableChangedAt": "20261123"
 }

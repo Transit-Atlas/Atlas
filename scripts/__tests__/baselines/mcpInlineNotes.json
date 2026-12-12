@@ -1,4 +1,4 @@
 {
-  "about": "CIV-4524: answer notes (note, ...Note, howToRead) typed inline in scripts/mcp, per file. Moving one into scripts/mcp/answerNotes.ts lowers its count; a new inline note fails.",
+  "about": "CIV-4524: answer notes (note, ...Note, howToRead) typed inline in mcp, per file. Moving one into mcp/answerNotes.ts lowers its count; a new inline note fails.",
   "counts": {}
 }

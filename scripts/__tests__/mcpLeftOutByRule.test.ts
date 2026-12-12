@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figurePasses, leftOutByRule } from '../mcp/atlasData';
+import { figurePasses, leftOutByRule } from '../../mcp/atlasData';
 import { edgeWaitBit } from '../../shared/rules/frequency';
 
 // CIV-2086: OC Transpo 34, Sunday midday, reads every 30 but the map's every-30 filter leaves it out (breaks 8).

@@ -18,7 +18,7 @@
   "feedUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Sainte-Foy, Quebec",
     "Les Rivières, Quebec",
@@ -28,10 +28,10 @@
     "La Cité-Limoilou, Quebec",
     "Québec, Quebec"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270604",
+  "expiredFeedCheckExpiry": "20270607",
   "timezone": "America/Montreal",
   "feedQuality": {
     "status": "review",
@@ -45,7 +45,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 482,
+      "featureCount": 486,
       "feedExpiry": "20270319",
       "routeCount": 143,
       "problemShapes": 0,
@@ -53,7 +53,8 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,12 +62,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
-  "lastPeekedExpiry": "20270604",
-  "lastServiceWeek": "3db7e38a61a18eff",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20270604-a5c54114e70e23d8",
-  "lastFeedContentKey": "e79d7eb6be3537f6",
+  "lastPeekedExpiry": "20270607",
+  "lastServiceWeek": "ef35c1599d91cc6a",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261211",
+  "lastRawArchiveKey": "20270607-c64cb30f45e0f144",
+  "lastFeedContentKey": "6b60867dd4fae207",
   "dataLicense": {
     "url": "https://www.rtcquebec.ca/donnees-ouvertes",
     "attribution": "required",
@@ -75,6 +76,6 @@
     "updatedLabel": "mises à jour le",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "c28d480b488330b0",
-  "timetableChangedAt": "20261208"
+  "lastTimetableKey": "b17ea992ef9d5d55",
+  "timetableChangedAt": "20261211"
 }

@@ -7,7 +7,7 @@ import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGr
 import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
-import { liveAgencyDayHour, liveScheduledHeadway } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
 import { capitalizeFirst, headwayAbout, headwayEvery } from '../../../utils/headwayText';
 import type { useLiveFeeds } from '../../../hooks/useLiveFeeds';
 import type { RouteGroup, RouteLayerFn } from './types';

@@ -11,12 +11,12 @@
   "region": "Nebraska",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2269/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261102",
-  "lastRefreshedAt": "2026-11-09",
+  "lastFeedVersion": "20261211",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Lincoln, Nebraska"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -39,8 +39,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -50,9 +50,11 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "54179d061905233f",
-  "feedObtainedAt": "20261109",
+  "lastServiceWeek": "f1da789a5dbdda04",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260827",
-  "lastTimetableKey": "a749baf1419584a2",
-  "timetableChangedAt": "20261109"
+  "lastTimetableKey": "154f51c0601a9225",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20271231-f8d71ab402d40978",
+  "lastFeedContentKey": "eed42b2c938a374e"
 }

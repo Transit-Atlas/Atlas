@@ -1,8 +1,8 @@
 import { NOW_PERIOD, getNowPeriodForTimezone, resolvePeriodSetting, type PeriodSetting } from './nowPeriod';
 import { type TimePeriod } from '../hooks/useIntervalStats';
-import { type HistoryView } from './historyYearMap';
+import { type HistoryView } from '../../shared/historyYearMap';
 import { FEATURES } from '../../shared/config';
-import { HISTORY_VIEW_URL, linkUpdate, readLink } from './urlSchema';
+import { HISTORY_VIEW_URL, linkUpdate, readLink } from '../../shared/urlSchema';
 import { openingDay } from './openingDay';
 
 /** The period History opens on (CIV-1097): the current one, from the same helper the map opens on. */

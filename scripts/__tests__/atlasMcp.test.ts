@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { formatBranchLabel } from '../../shared/format';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { minutesInShownText } from '../mcp/atlasData/figures';
-import { HOURLY_NOTE, hourlyFrequency, edgeWait, edgeBehindWait, waitAboveShown, waitBelowShown, frequencyChanges, parseClock, parseDay, parsePeriod, periodsIn, publicAgencies, useStore } from '../mcp/atlasData';
-import { agencyLabel, withAgency } from '../mcp/tripData';
-import { diskStore } from '../mcp/diskStore';
-import { MCP_ANSWER_NOTES } from '../mcp/answerNotes';
-import { startsInWindow, windowHas } from '../mcp/tools';
+import { minutesInShownText } from '../../mcp/atlasData/figures';
+import { HOURLY_NOTE, hourlyFrequency, edgeWait, edgeBehindWait, edgeOnlyInCards, waitAboveShown, waitBelowShown, frequencyChanges, parseClock, parseDay, parsePeriod, periodsIn, publicAgencies, useStore } from '../../mcp/atlasData';
+import { agencyLabel, withAgency } from '../../mcp/tripData';
+import { diskStore } from '../../mcp/diskStore';
+import { MCP_ANSWER_NOTES } from '../../mcp/answerNotes';
+import { startsInWindow, windowHas } from '../../mcp/tools';
 import { stopToStopRuns } from '../../pipeline/stopToStop';
 import type { GtfsData } from '../../types/gtfs';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
@@ -83,6 +83,13 @@ describe('edgeWait', () => {
     expect(edgeBehindWait('every 5–10 min', 47, 'every 5 min until 1:13 AM')).toBe(true);
     expect(edgeBehindWait('every 5–10 min', 47, undefined)).toBe(false);
     expect(edgeBehindWait('every 5–10 min', 10, 'every 5 min until 1:13 AM')).toBe(false);
+  });
+  it('Atlas-Internal#1380: names the card\'s edge lines when shown has no figure beside the wait (Guelph 99 weekday Late)', () => {
+    const cards = ['every 15 min until 1:03 AM', 'every 15 min until 12:35 AM'];
+    expect(edgeOnlyInCards('Irregular', 85, cards)).toBe('every 15 min until 1:03 AM; every 15 min until 12:35 AM');
+    expect(edgeOnlyInCards('Irregular', 85, ['every 15 min', 'Irregular'])).toBeNull();
+    expect(edgeOnlyInCards('every 15 min until 1:03 AM', 85, cards)).toBeNull();
+    expect(edgeOnlyInCards('Irregular', null, cards)).toBeNull();
   });
 });
 
@@ -174,6 +181,19 @@ describe('time windows that start after midnight (CIV-1840)', () => {
     expect(shared.byHour).toEqual([{ hour: '7–8 AM', every: 'every 5 min', eachBranch: 'Roncesvalles every 10 min and Dundas West every 11 min' }]);
     expect(HOURLY_NOTE).toMatch(/sharedStretch names the stretch all those branches run, by its first and last stops/);
   });
+  it('reads each branch\'s own figure from its own row\'s tail, never a figure read at the shared stop (Atlas-Internal#1565: TTC 504 to Broadview)', () => {
+    // As published: each row carries the direction's tails, with rows.hourly only on its own tail, and a tail row's headwayByHour
+    // read at the shared stop. The column row's tails gave Broadview no figure, so it read every 4 beside the card's every 10.
+    const tails = (own: string, h: number) => ['R', 'D'].map(id => ({ refStop: id, ...(id === own ? { rows: { hourly: { 12: h } } } : {}) }));
+    const main = { refStop: 'B', departuresByHour: { 12: 12 }, rows: { hourly: { 12: 5 } } };
+    const ron = { directionId: 1, headsign: 'Roncesvalles', stretchRole: 'main', stopOrder: ['A', 'B', 'C', 'R'], departuresByHour: { '12': 12 }, headwayByHour: { '12': 5 }, stretchMeta: { main, tails: tails('R', 5) } };
+    const dun = { directionId: 1, headsign: 'Dundas West', stretchRole: 'tail', stretchIndex: 1, stopOrder: ['A', 'B', 'C', 'D'], departuresByHour: { '12': 6 }, headwayByHour: { '12': 4 }, stretchMeta: { main, tails: tails('D', 10) } };
+    const r504 = { key: 't', name: '504', shortName: '504', longName: null, mode: 'Tram', rows: [ron, dun] } as unknown as Parameters<typeof hourlyFrequency>[0];
+    const names = (id: string) => ({ A: 'Parliament St', B: 'Church St', C: 'Dufferin St', R: 'Roncesvalles', D: 'Dundas West' } as Record<string, string>)[id] ?? null;
+    const endOf = (row: { stopOrder: string[] }) => names(row.stopOrder.at(-1)!);
+    const shared = hourlyFrequency(r504, 720, 780, endOf as never, names).find(c => c.timesAt === 'Church St')!;
+    expect(shared.byHour).toEqual([{ hour: '12–1 PM', every: 'every 5 min', eachBranch: 'Roncesvalles every 5 min and Dundas West every 10 min' }]);
+  });
   it("lists a shared stop's column once when two branches are read there (#2126: GO Barrie north at Maple GO)", () => {
     const main = { refStop: 'MP', departuresByHour: { 17: 4 }, rows: { hourly: { 17: 15 } } };
     const meta = { main, tails: [] };
@@ -191,14 +211,14 @@ describe('time windows that start after midnight (CIV-1840)', () => {
     expect(HOURLY_NOTE).toMatch(/measured at the same stop as the map \(timesAt\)/);
     expect(HOURLY_NOTE).toMatch(/or the branch's end stop where it has none/);
     expect(HOURLY_NOTE).not.toMatch(/reach its end stop/);
-    const tools = readFileSync(resolve(__dirname, '../mcp/tools.ts'), 'utf8');
+    const tools = readFileSync(resolve(__dirname, '../../mcp/tools.ts'), 'utf8');
     expect(tools).toContain('hourlyNote: data.HOURLY_NOTE');
   });
 });
 
 describe('tool annotations (CIV-1854: every directory asks for a title and readOnlyHint)', () => {
   it('marks every tool read-only, with a title', async () => {
-    const { TOOLS } = await import('../mcp/tools');
+    const { TOOLS } = await import('../../mcp/tools');
     for (const t of TOOLS) {
       expect(t.title, t.name).not.toBe(t.name);
       expect(t.annotations).toMatchObject({ title: t.title, readOnlyHint: true, destructiveHint: false, openWorldHint: false });
@@ -273,8 +293,8 @@ describe('hourly figures by branch (CIV-1840)', () => {
 
 describe('Live tools (CIV-1860)', () => {
   it('say plainly when an agency has no Live recordings, and which routes have figures', async () => {
-    const { useLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
+    const { useLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
     useLiveReader({ manifest: async slug => (slug === 'ttc' ? { agency: 'ttc', thisWeek: { from: '2026-11-10', to: '2026-11-16' }, lastWeek: null, routes: ['504', '510'] } : null), ranking: async () => null, route: async () => null, coverage: async () => null });
     const none = await handlers.route_reliability({ agency: 'OC Transpo', route: '1' }) as { live: null; note: string };
     expect(none.live).toBeNull();
@@ -285,9 +305,9 @@ describe('Live tools (CIV-1860)', () => {
   });
 
   it('#2319 (CIV-4542): the ranking lists every route late more often than last week, so "the only one" is never a guess', async () => {
-    const { useLiveReader, publishedLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     const row = (route: string, lateShare: number | null, lateLastWeek: number | null) => ({ route, titleLabel: route, lateShare, lateN: 2000, lateLastWeek, bunchingShare: 0.1, bunchedShare: 0.05, gappedShare: 0.05, deliveredShare: 0.99 });
     useLiveReader({
       manifest: async slug => (slug === 'ttc' ? { agency: 'ttc', thisWeek: { from: '2026-11-10', to: '2026-11-16' }, lastWeek: { from: '2026-11-03', to: '2026-11-09' }, routes: ['512', '511', '510', '504'] } : null),
@@ -299,10 +319,33 @@ describe('Live tools (CIV-1860)', () => {
     expect(r.lateMoreThanLastWeekNote).toBe(MCP_ANSWER_NOTES.lateMoreThanLastWeek);
     useLiveReader(publishedLiveReader);
   });
+  it('Atlas-Internal#1560: routes Live records but cannot rank are named with the reason', async () => {
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+    const row = (route: string) => ({ route, titleLabel: route, lateShare: 0.05, lateN: 2000, lateLastWeek: 0.05, bunchingShare: 0.1, bunchedShare: 0.05, gappedShare: 0.05, deliveredShare: 0.99 });
+    useLiveReader({
+      manifest: async slug => (slug === 'ttc' ? { agency: 'ttc', thisWeek: { from: '2026-12-04', to: '2026-12-11' }, lastWeek: { from: '2026-11-27', to: '2026-12-04' }, routes: ['504', '505'] } : null),
+      ranking: async () => ({ generatedAt: 'x', covered: ['504', '505'], held: [{ route: '509' }], routes: [row('504'), row('505')] }),
+      route: async () => null,
+      coverage: async () => ({ slug: 'ttc', feeds: ['vehicle positions'], routes: ['504', '505', '509', '7', '25'], firstDay: '2026-10-19', lastDay: '2026-12-11', daysRecorded: 52, recordingNow: true }),
+    } as never);
+    const r = await handlers.route_reliability({ agency: 'TTC' }) as Record<string, unknown>;
+    expect(r.recordedNotRanked).toEqual(['7', '25']);
+    expect(r.recordedNotRankedNote).toBe(MCP_ANSWER_NOTES.recordedNotRanked(2));
+    useLiveReader({ manifest: async () => ({ agency: 'ttc', thisWeek: { from: 'a', to: 'b' }, lastWeek: { from: 'a', to: 'b' }, routes: ['504'] }), ranking: async () => ({ generatedAt: 'x', covered: ['504'], held: [], routes: [row('504')] }), route: async () => null, coverage: async () => null } as never);
+    expect((await handlers.route_reliability({ agency: 'TTC' }) as Record<string, unknown>).recordedNotRanked).toBeUndefined();
+    useLiveReader(publishedLiveReader);
+  });
+  it('Atlas-Internal#1560: recorded routes the ranking neither lists nor holds are the unranked ones', async () => {
+    const { recordedNotRanked } = await import('../../mcp/liveTools');
+    expect(recordedNotRanked(['SL1', 'SL2', '23', '57'], ['SL1', '23'])).toEqual(['SL2', '57']);
+    expect(recordedNotRanked(['SL1', '23'], ['SL1', '23'])).toEqual([]);
+  });
   it('#2320 (CIV-4540): one route\'s late stops from every part of the day come in one list, most delayed first', async () => {
-    const { useLiveReader, publishedLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     const stop = (stopId: string, name: string, typicalDelayMin: number) => ({ stopId, name, direction: 'To Division Street', lateShare: 0.05, typicalDelayMin, departures: 100 });
     const band = (lateStops: unknown[]) => ({ thisWeek: null, lastWeek: null, lateStops });
     useLiveReader({
@@ -320,8 +363,8 @@ describe('Live tools (CIV-1860)', () => {
     useLiveReader(publishedLiveReader);
   });
   it('#2332: a recorded route the quality check holds back says so, with its reason, never "not one of them"', async () => {
-    const { useLiveReader, publishedLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
     const reason = 'Buses are replacing its streetcars between Spadina Avenue and Union Station until December 19, and the schedule Atlas compares with doesn’t show the change. Its delays cannot be measured against the schedule.';
     useLiveReader({
       manifest: async slug => (slug === 'ttc' ? { agency: 'ttc', thisWeek: { from: '2026-11-10', to: '2026-11-16' }, lastWeek: null, routes: ['504'] } : null),
@@ -337,7 +380,7 @@ describe('Live tools (CIV-1860)', () => {
     const net = await handlers.route_reliability({ agency: 'TTC' }) as { held: unknown[] };
     expect(net.held).toEqual([{ route: '509', reason }, { route: '505' }]);
     // A route Live doesn't record at all still lists the routes with figures, and says Live doesn't record it (#2305, CIV-4500).
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     const r29 = await handlers.route_reliability({ agency: 'TTC', route: '29' }) as { note: string; routesWithFigures: string[] };
     expect(r29.routesWithFigures).toEqual(['504']);
     expect(r29.note).toBe(MCP_ANSWER_NOTES.liveRoutesOnly({ name: 'Toronto Transit Commission' }, '29'));
@@ -350,8 +393,8 @@ describe('Live files in the private bucket (CIV-1860)', () => {
   const week = (healthy: number) => ({ days: 7, dates: ['2026-11-10', '2026-11-16'], healthyDates: Array.from({ length: healthy }, (_, i) => `2026-11-1${i}`), late: null, tripTime: null, extraWait: null, bunching: null, delivered: null });
 
   it('reads the files the builder writes, only for agencies the index lists', async () => {
-    const { splitLiveReader, liveSplitPaths, liveIndexPath, useLiveReader, publishedLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
+    const { splitLiveReader, liveSplitPaths, liveIndexPath, useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
     const files = new Map<string, unknown>([
       [liveIndexPath, { generatedAt: 'x', agencies: { ttc: { figures: true, routes: 1 } } }],
       [liveSplitPaths.manifest('ttc'), { agency: 'ttc', thisWeek: { from: '2026-11-10', to: '2026-11-16' }, lastWeek: null, routes: ['504'] }],
@@ -384,8 +427,8 @@ describe('Live files in the private bucket (CIV-1860)', () => {
     const partial = liveCoverage('hamilton', new Map([['2026-11-18', 467], ['2026-11-19', 1420], ['2026-11-20', 1338], ['2026-11-21', 900]]), '2026-11-21');
     expect([partial.firstDay, partial.lastDay, partial.daysRecorded]).toEqual(['2026-11-18', '2026-11-21', 2]);
 
-    const { useLiveReader, publishedLiveReader } = await import('../mcp/liveData');
-    const { handlers } = await import('../mcp/tools');
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
     useLiveReader({ manifest: async () => null, ranking: async () => null, route: async () => null, coverage: async slug => (slug === 'kingston' ? c : null) });
     const k = await handlers.route_reliability({ agency: 'Kingston Transit', route: '501' }) as { live: null; note: string; limits: string[] };
     expect(k.live).toBeNull();
@@ -395,7 +438,7 @@ describe('Live files in the private bucket (CIV-1860)', () => {
   });
 
   it('the builder prints counts only: no agency, route or figure in its log lines', () => {
-    const src = readFileSync(resolve(__dirname, '../mcp/releaseLivePrivate.ts'), 'utf8');
+    const src = readFileSync(resolve(__dirname, '../../mcp/releaseLivePrivate.ts'), 'utf8');
     const logs = src.match(/console\.(log|error|warn)\([^;]*\);/g) ?? [];
     expect(logs.length).toBeGreaterThan(0);
     for (const line of logs) expect(line).not.toMatch(/\$\{(slug|route|coverage|built|manifest|summary|title|e)\b/);
@@ -406,7 +449,7 @@ describe('Live files in the private bucket (CIV-1860)', () => {
 // #1773: routes_near found no stop for STM's hyphenated and accented station names.
 describe('stops a place names (#1773)', () => {
   it('reads hyphens and accents in stop names the way the place is read', async () => {
-    const { stopsNamed } = await import('../mcp/atlasData');
+    const { stopsNamed } = await import('../../mcp/atlasData');
     const { placeParts } = await import('../../shared/stopNameText');
     const stops = [{ name: 'Station Lionel-Groulx' }, { name: 'Station Guy-Concordia' }, { name: 'YUL Aéroport Montréal-Trudeau' }, { name: 'Georges-Vanier / Lionel-Groulx' }];
     const names = (place: string) => stopsNamed(stops, placeParts(place)).map(s => s.name);
@@ -421,7 +464,7 @@ describe('stops a place names (#1773)', () => {
 // CIV-4721: "Cedarvale Station Bay 7" found no stop; the TTC names it "Cedarvale Station at Bus Bay 7".
 describe('a place typed without the stop name\'s small words (CIV-4721)', () => {
   it('finds the stop whose name holds every word typed, when no name holds the phrase', async () => {
-    const { stopsNamed } = await import('../mcp/atlasData');
+    const { stopsNamed } = await import('../../mcp/atlasData');
     const { placeParts } = await import('../../shared/stopNameText');
     const stops = [{ name: 'Cedarvale Station at Bus Bay 7' }, { name: 'Cedarvale Station at Bus Bay 17' }, { name: 'Cedarvale Station - Southbound Platform' }];
     const names = (place: string) => stopsNamed(stops, placeParts(place)).map(s => s.name);
@@ -434,7 +477,7 @@ describe('a place typed without the stop name\'s small words (CIV-4721)', () => 
 // #2242 (CIV-4380): routes_near MBTA "Harvard" seeded from Harvard St and Harvard Ave stops, not Harvard station.
 describe('a place that is a stop\'s whole name (#2242)', () => {
   it('reads only the stops named exactly the place, and every stop holding it otherwise', async () => {
-    const { stopsNamed, wholeNameFirst } = await import('../mcp/atlasData/stopsNear');
+    const { stopsNamed, wholeNameFirst } = await import('../../mcp/atlasData/stopsNear');
     const { placeParts } = await import('../../shared/stopNameText');
     const stops = [{ name: 'Harvard' }, { name: 'Harvard St @ Beacon St' }, { name: 'Harvard Ave @ Brighton Ave' }, { name: 'Harvard' }, { name: 'Central' }];
     const seeds = (place: string) => wholeNameFirst(stopsNamed(stops, placeParts(place)), place).map(s => s.name);
@@ -447,7 +490,7 @@ describe('a place that is a stop\'s whole name (#2242)', () => {
 
 describe('route lookup (CIV-1864)', () => {
   it('uses the map search rule after exact names and lines: leading zeros, numbers, names, rail first', async () => {
-    const { findRoute } = await import('../mcp/atlasData');
+    const { findRoute } = await import('../../mcp/atlasData');
     const r = (shortName: string, longName: string | null, mode = 'Bus') => ({ shortName, name: shortName, longName, mode });
     const routes = [r('01', 'King'), r('10', 'B-Line Express'), r('60', 'Blue Island'), r('Blue', 'Blue Line', 'Subway'), r('105', 'Kingsway')];
     expect(findRoute(routes, '1')?.shortName).toBe('01');
@@ -459,7 +502,7 @@ describe('route lookup (CIV-1864)', () => {
 
   // CIV-2025: the rail tie-break is removed for the dry run; if it proves protective it is restored and goes to Ryan.
   it.skip('among exact names, takes a short-name match, then rail before bus (#1623, GO "Lakeshore West")', async () => {
-    const { findRoute } = await import('../mcp/atlasData');
+    const { findRoute } = await import('../../mcp/atlasData');
     const r = (shortName: string, longName: string | null, mode = 'Bus') => ({ shortName, name: shortName, longName, mode });
     const period = (shown: string) => ({ shown });
     const nightOnly = { amPeak: period('no service'), midday: period('no service'), pmPeak: period('no service'), evening: period('no service'), late: period('some trips'), overnight: period('every 30 min') };
@@ -469,7 +512,7 @@ describe('route lookup (CIV-1864)', () => {
     expect(findRoute(routes, '18')?.shortName).toBe('18');
     expect(findRoute(routes, 'King')?.shortName).toBe('504');
     // The answer names the other route of that name, unless the query was the picked route's own number.
-    const { otherExactMatches } = await import('../mcp/atlasData');
+    const { otherExactMatches } = await import('../../mcp/atlasData');
     expect(otherExactMatches(routes, 'Lakeshore West', findRoute(routes, 'Lakeshore West')!).map(o => o.shortName)).toEqual(['18']);
     expect(otherExactMatches(routes, 'King', findRoute(routes, 'King')!).map(o => o.shortName)).toEqual(['304']);
     expect(otherExactMatches(routes, 'LW', findRoute(routes, 'LW')!)).toEqual([]);
@@ -477,7 +520,7 @@ describe('route lookup (CIV-1864)', () => {
 
   // #1777: TransLink's Expo Line has no short name; asked for by its route id, the lookup found nothing.
   it('finds a route by its id, bare or as its key, after every name', async () => {
-    const { findRoute } = await import('../mcp/atlasData');
+    const { findRoute } = await import('../../mcp/atlasData');
     const r = (key: string, shortName: string, longName: string | null, routeIds: string[]) => ({ key, shortName, name: shortName || longName || key, longName, mode: 'Bus', routeIds });
     const routes = [r('id:30053', '', 'Expo Line', ['30053']), r('99', '99', 'UBC B-Line', ['6641']), r('6641x', '6641', 'Other', ['777'])];
     expect(findRoute(routes, '30053')?.longName).toBe('Expo Line');
@@ -487,7 +530,7 @@ describe('route lookup (CIV-1864)', () => {
   });
 
   it('takes a name holding the words typed over one that only contains the letters (Metro Transit "E Line")', async () => {
-    const { findRoute } = await import('../mcp/atlasData');
+    const { findRoute } = await import('../../mcp/atlasData');
     const r = (shortName: string, longName: string | null, mode = 'Bus') => ({ shortName, name: shortName, longName, mode });
     const routes = [r('901', 'METRO Blue Line', 'Light rail'), r('925', 'METRO E Line'), r('921', 'METRO A Line')];
     expect(findRoute(routes, 'E Line')?.shortName).toBe('925');
@@ -500,7 +543,7 @@ describe('route lookup (CIV-1864)', () => {
 
 describe('schedule_changes on an old comparison (#1624)', () => {
   it('adds a note when the later schedule is more than 45 days before today', async () => {
-    const { staleComparisonNote } = await import('../mcp/tools');
+    const { staleComparisonNote } = await import('../../mcp/tools');
     const nov19 = Date.parse('2026-11-19T12:00:00Z');
     expect(staleComparisonNote('20260527', nov19).staleNote).toMatch(/check route_frequency/);
     expect(staleComparisonNote('20261125', nov19)).toEqual({});
@@ -510,7 +553,7 @@ describe('schedule_changes on an old comparison (#1624)', () => {
 
 describe('schedule_changes gives trips beside the grades (#1633)', () => {
   it('carries each changed route\'s trips before and after', async () => {
-    const { frequencyChanges } = await import('../mcp/atlasData');
+    const { frequencyChanges } = await import('../../mcp/atlasData');
     const side = (pm: number, trips: number) => ({ headway: { amPeak: 15, midday: 15, pmPeak: pm, evening: 30, late: 31 }, trips, first: 300, last: 1580, runMinutes: [64, 68] });
     const file = { slug: 'x', before: { file: 'a', date: '20260819' }, after: { file: 'b', date: '20261209' }, day: 'Weekday', leftOut: [], unchanged: 0, lines: [],
       changes: [{ route: '6', name: 'Greenboro <> Rockcliffe', before: side(15, 154), after: side(38, 148), size: 'frequency' }] } as never;
@@ -521,8 +564,8 @@ describe('schedule_changes gives trips beside the grades (#1633)', () => {
 
 describe('schedule_changes never says "no service" for a route that still runs (#1674)', () => {
   it('marks a period with trips but no map grade as running', async () => {
-    const { frequencyChanges } = await import('../mcp/atlasData');
-    const { scheduleSideText } = await import('../mcp/tools');
+    const { frequencyChanges } = await import('../../mcp/atlasData');
+    const { scheduleSideText } = await import('../../mcp/tools');
     // Kingston 2, weekday: every 30 before; after November one direction has 2 trips, so the map grades no period.
     const before = { headway: { amPeak: 30, midday: 30, pmPeak: 30, evening: 60 }, trips: 67, first: 400, last: 1434, runMinutes: [40] };
     const after = { headway: {}, trips: 35, first: 416, last: 1434, runMinutes: [40] };
@@ -534,8 +577,8 @@ describe('schedule_changes never says "no service" for a route that still runs (
     expect(scheduleSideText(am.before, am.beforeRuns)).toBe('every 30 min');
   });
   it('still says "no service" where the route has no trips in the period, or none that day', async () => {
-    const { frequencyChanges } = await import('../mcp/atlasData');
-    const { scheduleSideText } = await import('../mcp/tools');
+    const { frequencyChanges } = await import('../../mcp/atlasData');
+    const { scheduleSideText } = await import('../../mcp/tools');
     const day = { headway: { amPeak: 15, midday: 15, pmPeak: 15 }, trips: 60, first: 360, last: 1130, runMinutes: [30] };
     const file = { slug: 'x', before: { file: 'a', date: '20260923' }, after: { file: 'b', date: '20261118' }, day: 'Weekday', leftOut: [], unchanged: [],
       changes: [{ route: '9', name: null, before: { ...day, headway: { ...day.headway, evening: 30 }, last: 1380 }, after: day, size: 'frequency' },
@@ -550,7 +593,7 @@ describe('schedule_changes never says "no service" for a route that still runs (
 
 describe('schedule_changes gives each side as its map grade (#2278)', () => {
   it('Hamilton 01 AM peak, 15 then 16 minutes, reads every 15 to every 20 with the waits beside it', async () => {
-    const { mapGradeOf, scheduleSideText } = await import('../mcp/tools');
+    const { mapGradeOf, scheduleSideText } = await import('../../mcp/tools');
     expect([15, 16, 5, 90].map(mapGradeOf)).toEqual([15, 20, 10, 90]);
     expect([scheduleSideText(mapGradeOf(15), true), scheduleSideText(mapGradeOf(16), true)]).toEqual(['every 15 min', 'every 20 min']);
     expect(scheduleSideText(mapGradeOf(null), false)).toBe('no service');

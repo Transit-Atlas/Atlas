@@ -18,7 +18,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270306-e60c49b30823e390",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -46,7 +46,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastServiceWeek": "907d109a26cb8b6e",
   "lastFeedStart": "20260823",

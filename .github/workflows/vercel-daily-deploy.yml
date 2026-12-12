@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: vercel-daily-deploy
@@ -130,7 +131,7 @@ jobs:
       - name: Type Check the MCP Worker
         if: ${{ !inputs.check_only }}
         run: npm run typecheck:mcp-worker
-      # CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the fixed-answer gate. Every pinned MCP call (scripts/mcp/gate/)
+      # CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the fixed-answer gate. Every pinned MCP call (mcp/gate/)
       # runs against its frozen snapshot with this commit's code; any changed answer stops the run here, so neither the database
       # migrations nor the MCP Worker deploy below start, and the mcp-files job (it needs this one) is skipped. No AI, no secrets.
       - name: Check the MCP's pinned answers
@@ -272,6 +273,29 @@ jobs:
         if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts ${{ inputs.check_only && '--check' || '' }}
 
+      # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
+      # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
+      # The MCP answer gate has its own issue above. No AI.
+      - name: Report a failed daily deploy
+        if: ${{ !cancelled() && !inputs.check_only }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUNS_TOKEN: ${{ github.token }}
+        run: |
+          title="Daily deploy failed"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ "$JOB_STATUS" = "success" ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
+            exit 0
+          fi
+          failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%%Y-%%m-%%d %%H:%%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
@@ -303,7 +327,7 @@ jobs:
         id: mcpfiles
         continue-on-error: true
         timeout-minutes: 80
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --live-release
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --live-release
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

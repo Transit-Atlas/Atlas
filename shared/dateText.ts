@@ -39,6 +39,13 @@ export function longDate(value: string | null | undefined): string | null {
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;
 }
 
+/** "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one. */
+export function monthYearText(value: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})/.exec(value ?? '');
+  const month = m ? Number(m[2]) : 0;
+  return m && month >= 1 && month <= 12 ? `${LONG_MONTHS[month - 1]} ${m[1]}` : null;
+}
+
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Thu, Dec 4"; null when the value isn't a date. */

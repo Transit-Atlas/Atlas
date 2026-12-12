@@ -1,0 +1,63 @@
+/**
+ * CIV-4790: how many routes each agency runs, and how many meet a frequency, in a part of the day, read from the ranking
+ * files' waits alone. The one count rank_agencies (its rows, shares and places) and compare_agencies (each agency's place
+ * among all of them) both read, so the two never rank differently.
+ */
+import type { RankAgency, RankWait } from '../shared/mcpStore';
+import type { DayType } from '../shared/rules/days';
+import { groupAgencies, groupHome } from '../shared/agencyGroups';
+import { PARENT_AGENCIES } from '../shared/parentAgencyList';
+import * as data from './atlasData';
+
+export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; members: RankAgency[] }
+export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes running in the part of the day (hasPeriodWait, as routes_at_frequency counts): the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
+
+const labelKey = ([route, name]: [string, string | null]) => `${route}\u0000${name ?? ''}`;
+const parentSlug = (name: string | null) => (name ? PARENT_AGENCIES.find(p => p.name === name)?.slug : undefined);
+
+/**
+ * One entry per agency or region (shared/agencyGroups.ts): a parent's feeds rank as one agency, a route in two of them
+ * counted once. `parts` lists the feeds on their own instead.
+ */
+export async function rankEntries(feeds: readonly RankAgency[], parts: boolean): Promise<RankEntry[]> {
+  const groups = groupAgencies(feeds.map(a => ({ ...a, parentAgency: parts ? undefined : parentSlug(a.partOf) })));
+  return Promise.all(groups.map(async g => {
+    const home = groupHome(g);
+    if (!g.parent) return { slug: home.slug, name: home.name, region: home.region, country: home.country, partOf: home.partOf, kind: home.kind, hasRail: home.railRoutes > 0, weekdayRoutes: home.weekdayRoutes, members: [home] };
+    const weekday = new Set<string>();
+    for (const m of g.members) for (const l of await data.rankLabels(m.slug, 'Weekday')) weekday.add(labelKey(l));
+    // #2237 (CIV-4375): a parent is rail or ferry only when every feed is, as kindOfAgency reads one feed's routes (CIV-2025);
+    // exo's train feed beside its bus feeds made it "rail only" with 222 weekday routes.
+    const kinds = g.members.map(m => m.kind);
+    return { slug: g.slug, name: g.parent.name, region: home.region, country: home.country, partOf: null, kind: kinds.every(k => k === 'rail') ? 'rail' as const : kinds.every(k => k === 'ferry') ? 'ferry' as const : 'bus' as const, hasRail: g.members.some(m => m.railRoutes > 0), weekdayRoutes: weekday.size, members: g.members };
+  }));
+}
+
+/** Count from the waits alone (a parent's routes once each by name), then read route names only for the agencies shown. */
+export function countRankEntries(pool: readonly RankEntry[], waits: Record<string, Array<Array<RankWait>>>, dayType: DayType, at: number, minutes: number): Promise<RankCount[]> {
+  return Promise.all(pool.map(async (a): Promise<RankCount> => {
+    if (a.members.length === 1) {
+      const routes = waits[a.slug] ?? [];
+      const meeting = routes.map((w, i) => ({ slug: a.slug, i, w: w[at], wait: data.rankWaitValue(w[at]) })).filter(r => data.rankWaitPasses(r.w, minutes)).map(({ slug, i, wait }) => ({ slug, i, wait })).sort((x, y) => x.wait! - y.wait!);
+      return { a, routesOnDay: routes.length, running: routes.filter(w => data.rankWaitRuns(w[at])).length, meeting };
+    }
+    const seen = new Set<string>();
+    let routesOnDay = 0, running = 0;
+    const meeting: Array<{ slug: string; i: number; wait: number | null }> = [];
+    for (const m of a.members) {
+      const labels = await data.rankLabels(m.slug, dayType);
+      (waits[m.slug] ?? []).forEach((w, i) => {
+        const k = labels[i] ? labelKey(labels[i]) : `${m.slug}\u0000${i}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        routesOnDay++;
+        if (data.rankWaitRuns(w[at])) running++;
+        if (data.rankWaitPasses(w[at], minutes)) meeting.push({ slug: m.slug, i, wait: data.rankWaitValue(w[at]) });
+      });
+    }
+    return { a, routesOnDay, running, meeting: meeting.sort((x, y) => x.wait! - y.wait!) };
+  }));
+}
+
+/** A share of the routes running in the part of the day, as a whole percent, or null when none run. */
+export const sharePercent = (n: number, base: number): number | null => (base > 0 ? Math.round((n / base) * 100) : null);

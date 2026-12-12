@@ -15,13 +15,13 @@ vi.mock('../hooks/useLiveFeeds', () => ({ useLiveFeeds: () => ({ vehiclesBySlug:
 vi.mock('../hooks/useAgencyGeo', () => ({ useAgencyGeo: () => ({ type: 'FeatureCollection', features: [] }) }));
 vi.mock('../hooks/useLiveTripDirections', () => ({ useLiveTripDirections: () => ({ byVehicle: null, settled: true }) }));
 vi.mock('../utils/liveResolveVehicles', () => ({ resolveLiveVehicles: (vs: unknown[]) => vs }));
-vi.mock('../utils/liveScheduledHeadway', () => ({
+vi.mock('../../shared/liveScheduledHeadway', () => ({
   liveCardModelNow: () => ({ fixture: true }),
   liveCardRowKeys: () => [{ key: 'Finch' }],
   liveScheduledRowsNow: () => null,
 }));
-vi.mock('../utils/liveGrouping', async orig => ({
-  ...(await orig<typeof import('../utils/liveGrouping')>()),
+vi.mock('../../shared/liveGrouping', async orig => ({
+  ...(await orig<typeof import('../../shared/liveGrouping')>()),
   routeDirectionLabels: () => new Map(),
   groupVehiclesByDirection: (vs: unknown[]) => new Map([['Finch', vs]]),
   mergeIntoCardRows: (g: unknown) => g,

@@ -7,7 +7,7 @@ import RouteCardTitle from '../../components/RouteCardTitle';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { bottomSheetFrameClass, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet } from '../../components/ui/BottomSheet';
-import { historyDayPeriodValue } from '../../utils/historyYearMap';
+import { historyDayPeriodValue } from '../../../shared/historyYearMap';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import ExpandDialog, { ExpandButton } from '../../components/ui/ExpandDialog';

@@ -30,13 +30,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20280115",
-  "lastFeedVersion": "1/20261124 15:50:51/20261125 00:00:00",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
+  "lastRefreshedAt": "2026-12-11",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280115",
@@ -49,10 +49,10 @@
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-owensound.zip",
   "lastPeekedExpiry": "20280115",
   "lastServiceWeek": "92a495bb0b1b81c3",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261124",
-  "lastRawArchiveKey": "20280115-d3980b5f344cb6a1",
-  "lastFeedContentKey": "3fc018e84b3df678",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261208",
+  "lastRawArchiveKey": "20280115-26973f36853211b2",
+  "lastFeedContentKey": "0a3454fca5a2e9ea",
   "lastTimetableKey": "a0448aafc50cab7f",
   "timetableChangedAt": "20261123"
 }

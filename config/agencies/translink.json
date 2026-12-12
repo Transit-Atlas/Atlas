@@ -34,9 +34,9 @@
   "feedUrl": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-696/latest.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "26SEP_20261204",
+  "lastFeedVersion": "26SEP_20261211",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Vancouver, British Columbia",
     "North Vancouver, British Columbia",
@@ -49,7 +49,7 @@
     "Brighouse-City Centre, British Columbia",
     "Langley, British Columbia"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -64,7 +64,7 @@
       "validationWarnings": 2,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 1486,
+      "featureCount": 1491,
       "feedExpiry": "20270103",
       "routeCount": 237,
       "problemShapes": 0,
@@ -72,7 +72,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -82,11 +83,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "d569be62c88b7256",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "6586d1e14960d6dd",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260907",
-  "lastRawArchiveKey": "20270103-2b05ad42d251cb12",
-  "lastFeedContentKey": "fb484b67eec4182d",
-  "lastTimetableKey": "fd9eed8c43a10f60",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20270103-ceedd52b0b03d78b",
+  "lastFeedContentKey": "e5b7c82af947d5d5",
+  "lastTimetableKey": "f9d9e5c2a8dc0261",
+  "timetableChangedAt": "20261211"
 }

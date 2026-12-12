@@ -17,13 +17,13 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=43",
   "lastFeedExpiry": "20270614",
-  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
+  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2563/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "North Vancouver, British Columbia"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270614",
@@ -44,7 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -54,11 +55,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=43",
   "lastPeekedExpiry": "20270614",
-  "lastServiceWeek": "fb75be0d153ca069",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20270614-8b94ea34ac312296",
-  "lastFeedContentKey": "c05bd382aa49c846",
-  "lastTimetableKey": "eee4dca275d425d5",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "e881e3af31c94ec4",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261209",
+  "lastRawArchiveKey": "20270614-c2c8e6c8509a2c94",
+  "lastFeedContentKey": "dbeaf22a3370d5f7",
+  "lastTimetableKey": "d06a843fd693d443",
+  "timetableChangedAt": "20261211"
 }

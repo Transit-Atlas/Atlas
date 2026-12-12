@@ -54,7 +54,7 @@ export const ROUTE_DATA_QUALITY_LEAD = "Part of this route’s line on the map m
 // E6: N7's full sentence (CIV-2896: its own, not the card line).
 export const NO_ROUTE_SHAPE_LEAD = NO_ROUTE_SHAPE_SENTENCE;
 
-// E7: N14's full sentence, then the allowance (CIV-1077); 10 minutes is EDGE_GAP_ALLOWANCE_MINUTES (pipeline/tierDeterminer.ts).
+// E7: N14's full sentence, then the allowance (CIV-1077); 10 minutes is EDGE_GAP_ALLOWANCE_MINUTES (shared/tierDeterminer.ts).
 export const EDGE_GAP_ALLOWANCE_LEAD = `${FIRST_LAST_TRIP_ALLOWANCE_SENTENCE} That trip can come up to 10 minutes later than usual.`;
 
 // E8: N1's full sentence, then one more sentence.

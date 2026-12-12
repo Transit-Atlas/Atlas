@@ -8,7 +8,7 @@ import { expectOnlyShrinks } from './onlyShrinks';
 // a bunched-departure collapse or constant, a pooled evenness test from its two numbers, or a second average rider wait. (pipeline/routeGrading.ts riderWait reads one stop's own list, not a combination.)
 const root = join(__dirname, '../..');
 const MODULE = 'shared/combinedService.ts';
-const DIRS = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 function sources(dir: string): string[] {
   const out: string[] = [];

@@ -4,7 +4,7 @@ import { buildTimetable } from '../timetable';
 import { watchedSpeedLegs, watchKeyForSlug } from '../watchedTripFlags';
 import { decideRefreshSkipUnchanged } from '../refreshMeta';
 import { mergeTimetables, shardFor, splitTimetable, tripsBetween, type Timetable } from '../../shared/timetable';
-import { flaggedLegSentence, flaggedTripsWarning } from '../../scripts/mcp/tripTools';
+import { flaggedLegSentence, flaggedTripsWarning } from '../../mcp/tripTools';
 
 // CIV-3557 (#2041): Athens Line 6 times JFS County Home to Columbus Rd - HRS, 4.2 km, at 1 minute. Trips that pass a leg
 // the weekly feed watch names say the agency's time looks wrong in trip_time; the warning clears with the feed.

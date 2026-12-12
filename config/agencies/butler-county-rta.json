@@ -29,12 +29,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "Fall 2026 11172026",
   "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -53,5 +53,12 @@
   "lastFeedContentKey": "2dad187035b03561",
   "noFeedEnd": true,
   "lastTimetableKey": "13ae2b8b39b53a8e",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

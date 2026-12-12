@@ -22,14 +22,14 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20211231-b8f85ab96a9ec3fb",
-  "lastFeedCheckAt": "20261208",
-  "expiredFeedCheckCount": 12,
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 14,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20211231",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20211231)",
-  "feedRefreshErrorAt": "20261208",
-  "feedRefreshRetryCount": 10,
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 12,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2238/latest.zip"
 }

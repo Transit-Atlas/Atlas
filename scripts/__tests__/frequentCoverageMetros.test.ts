@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildCoverageMetros } from '../build-frequent-coverage-metros';
-import coverageMetros from '../../src/data/frequent-coverage-metros.json';
+import coverageMetros from '../../shared/data/frequent-coverage-metros.json';
 import { LARGEST_COUNT, metroDisplayName, selectCoverageMetros, WIPED_OUT_MIN_POPULATION, WIPED_OUT_MIN_THIRTY } from '../../src/data/frequentCoverageMetrosRule';
 import { frequentCoverageWindows } from '../../src/data/frequentServiceStory';
 import { CHART_WINDOWS } from '../../pipeline/stretchPeriods';

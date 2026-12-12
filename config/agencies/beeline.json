@@ -17,7 +17,7 @@
   "mdbFeedUrl": "https://s3.amazonaws.com/datatools-511ny/public/Westchester_County_Bee-Line_System.zip",
   "lastFeedExpiry": "20270604",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "White Plains, New York",
     "Greenburgh, New York",
@@ -31,7 +31,7 @@
     "Kings Bridge, New York"
   ],
   "timezone": "America/New_York",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -54,7 +54,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 3,
-      "featureCount": 249,
+      "featureCount": 250,
       "feedExpiry": "20270604",
       "routeCount": 57,
       "problemShapes": 0,
@@ -62,9 +62,10 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastServiceWeek": "5c908fb368bb85d8",
+  "lastServiceWeek": "5f1bae1e519b6511",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270604-9032e876e779fe19",

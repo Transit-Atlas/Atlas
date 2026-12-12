@@ -18,7 +18,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2455/latest.zip",
   "lastFeedExpiry": "20270403",
   "lastFeedVersion": "S1000256",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "websiteUrl": "http://www.actransit.org",
   "dataLicense": {
     "url": "https://www.actransit.org/data-terms-and-conditions/",
@@ -38,7 +38,7 @@
     "Castro Valley, California",
     "Milpitas, California"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -47,17 +47,15 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2455/latest.zip",
   "lastPeekedExpiry": "20270403",
   "feedQuality": {
-    "status": "review",
-    "score": 90,
-    "reasons": [
-      "1 minor schedule issue found while reading the feed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 520,
+      "featureCount": 523,
       "feedExpiry": "20270403",
       "routeCount": 123,
       "problemShapes": 0,
@@ -65,13 +63,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f58e5172775dcd43",
+  "lastServiceWeek": "ecaf69826bcce5f3",
   "feedObtainedAt": "20260723",
   "lastFeedStart": "20260809",
   "lastRawArchiveKey": "20270403-073404069aa19e66",

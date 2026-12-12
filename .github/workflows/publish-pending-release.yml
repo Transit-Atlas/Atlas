@@ -140,6 +140,14 @@ jobs:
           git checkout --quiet -B main origin/main
           if [ -s "$RUNNER_TEMP/pages.patch" ]; then git apply --3way "$RUNNER_TEMP/pages.patch"; fi
 
+      - name: Clear a stale automation/agency-pages branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: steps.pages.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-pages
+
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: steps.pages.outcome == 'success'

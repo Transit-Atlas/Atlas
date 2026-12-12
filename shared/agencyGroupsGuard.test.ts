@@ -23,9 +23,9 @@ const SITES = [
   'src/utils/chooserRoutes.ts', // route chooser's agency name
   'src/utils/mapExportDetails.ts', // export credit "Schedules from N agencies"
   'src/components/InfoPanel.tsx', // agency browser
-  'scripts/mcp/tools.ts', // list_agencies, rank_agencies, compare_agencies
-  'scripts/mcp/atlasData/stopsNear.ts', // list_agencies near
-  'scripts/mcp/atlasData/catalog.ts', // compare's parent lookup
+  'mcp/tools.ts', // list_agencies, rank_agencies, compare_agencies
+  'mcp/atlasData/stopsNear.ts', // list_agencies near
+  'mcp/atlasData/catalog.ts', // compare's parent lookup
   'src/apps/NightService.tsx', // Night list sections
   'src/apps/history/useHistoryAgencyNames.ts', // History agency list and the open agency
   'src/utils/historyGroups.ts', // History's merge of a parent's feeds
@@ -42,7 +42,6 @@ const PARENT_PAGE_MODULES = new Set(['shared/parentAgencies.ts', 'shared/parentS
 const PAGE_GLOBS = ['src/*Page.tsx', 'src/pages/*Page.tsx', 'src/apps/**/*.tsx'];
 const PAGE_EXCEPTIONS: Record<string, string> = {
   'src/pages/StudioCoveragePage.tsx': 'passes the catalog to coverageRows (shared/coverageRows.ts), which groups it',
-  'src/pages/DiagnosticsUnevenPage.tsx': 'a per-feed diagnostic: loads each feed\'s own file, lists no agencies',
 };
 
 describe('one entry per agency or region (CIV-1963)', () => {
@@ -52,7 +51,7 @@ describe('one entry per agency or region (CIV-1963)', () => {
 
   it('no other module groups members by their parent itself', async () => {
     const { globSync } = await import('node:fs');
-    const files = globSync(['src/**/*.{ts,tsx}', 'shared/**/*.ts', 'scripts/mcp/**/*.ts'], { cwd: root }).filter(f => !/\.test\.tsx?$/.test(f));
+    const files = globSync(['src/**/*.{ts,tsx}', 'shared/**/*.ts', 'mcp/**/*.ts'], { cwd: root }).filter(f => !/\.test\.tsx?$/.test(f));
     const offenders = files.filter(f => !PARENT_PAGE_MODULES.has(f) && f !== 'shared/agencyGroups.ts'
       && /parentsWithMembers\(|parentMembers\(|\.parentAgency\s*===|groups\.find\([^)]*\.name\s*===/.test(read(f)));
     expect(offenders).toEqual([]);

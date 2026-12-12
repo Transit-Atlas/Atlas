@@ -6,9 +6,6 @@
  * expects. Everything here is pure so it can be tested without R2.
  */
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION, type AcceptedReleaseVersions } from '../shared/artifactSchema.js';
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
@@ -27,24 +24,8 @@ export interface ReleaseManifest {
   sourcePrefix?: string;
 }
 
-/** Files whose output is baked into tile properties at build time. */
-export const TILE_RULES_SOURCE_FILES = [
-  // Overview property list and zoom thresholds are baked here.
-  'pipeline/build-pmtiles.ts',
-  'pipeline/prepareAgencyRoutesForTiles.ts',
-  'shared/routeHeadwayFilter.ts',
-  'shared/worstDirection.ts',
-  'shared/pmtilesProps.ts',
-] as const;
-
-export function tileRulesFingerprint(root = process.cwd()): string {
-  const hash = createHash('sha256');
-  for (const file of TILE_RULES_SOURCE_FILES) {
-    hash.update(`${file}\n`);
-    hash.update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
-  }
-  return hash.digest('hex');
-}
+// CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not
+// their text: pipeline/__tests__/tileRulesBehaviour.ts, pinned in releaseGuard.test.ts.
 
 /** Field written into each release route snapshot and into PMTiles metadata (`name`). */
 export const RELEASE_STAMP_FIELD = 'atlasReleaseId';
@@ -125,7 +106,7 @@ export function liveCodePublishError(manifest: ReleaseManifest, health: unknown,
   const mcpReleaseId = (mcpManifest as { releaseId?: unknown } | null)?.releaseId;
   if (mcpReleaseId !== manifest.releaseId) {
     return `The Atlas Studio MCP files for ${manifest.releaseId} are not up (mcp/manifest.json ${mcpManifest ? `names ${String(mcpReleaseId)}` : 'is missing'}); `
-      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (scripts/mcp/releaseMcpFiles.ts), then publish.';
+      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (mcp/releaseMcpFiles.ts), then publish.';
   }
   // CIV-4641: no answer at all is not an old build. GitHub's runners got HTTP 403 from mcp.transitatlas.fyi (a Cloudflare
   // block), and the old wording sent two refreshes to a daily deploy that could not help.

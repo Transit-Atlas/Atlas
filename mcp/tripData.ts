@@ -1,0 +1,320 @@
+/**
+ * CIV-3205: trips between two stops, read from the agency's published timetable (shared/timetable.ts) through the
+ * store, so the hosted server answers trip_time and combined_frequency as the local server once did from the schedule zip.
+ * A place is matched by stops whose name holds the words (a stop's station counts as one place),
+ * else, on another agency, stops within SAME_PLACE_METRES of the stops matched elsewhere.
+ */
+import type { DayType } from '../shared/rules/days';
+import { stopMatchText } from '../shared/stopNameText';
+import { headwayAmount, headwayEvery, headwayEveryList } from '../shared/headwayText';
+import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
+import { metresBetween } from '../shared/geoDistance';
+import { tripsBetween, departuresFrom, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { periodWithHours } from '../shared/config';
+import { TIME_PERIODS } from '../shared/rules/periods';
+import { feedPlaceName } from '../shared/nameCase';
+import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
+import type { McpStop } from '../shared/mcpStore';
+import { pooledReadingInWindow } from '../pipeline/stopPools';
+import { BUNCHED_DEPARTURE_MINUTES, STEADY_STREAM_MAX_MINUTES, closePairs, departureMerge } from '../shared/combinedService';
+import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
+import { agencyNames } from '../shared/agencyName';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { currentStore, routeLongNames, findRoute } from './atlasData';
+import { routeLabels } from '../shared/format';
+
+export { runningTimeSummary, runsRange };
+export const BUNCHED_MINUTES = BUNCHED_DEPARTURE_MINUTES;
+/** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
+const SAME_PLACE_METRES = 500;
+/** Shard reads one answer may make: the hosted server allows 50 reads a call, and the stops and index take some. The transfer
+ *  tools read the same limit (CIV-4827). */
+export const MAX_SHARD_READS = 30;
+
+/**
+ * How often any of the departures leaves in a window, by the rule Atlas combines trips at a stop with (two a minute or less apart count as one, except where trips already come every
+ * STEADY_STREAM_MAX_MINUTES minutes or more often across the window, CIV-3512).
+ * Uneven combined trips read as the stops read them (#1667, CIV-53; #2009): the typical wait to the longest gap, in the one range rule's
+ * words, and only the longest gap where that rule shows no range.
+ */
+export function combinedReading(starts: number[], start: number, end: number) {
+  const r = pooledReadingInWindow(starts, start, end);
+  // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.
+  const { trips, departures: n } = departureMerge(starts, start, end);
+  const low = r.typical != null ? Math.round(r.typical) : null;
+  const uneven = r.worstWait == null ? null
+    : frequencyShown(low, r.worstWait)?.top != null ? frequencyText(low, r.worstWait)
+    : `uneven: waits up to ${headwayAmount(r.worstWait)}`;
+  // Atlas-Internal#1569: Dufferin Station southbound, 68 departures in 6 hours read every 7 (pairs 2 minutes apart), and a
+  // reader divided the hours by the departures (every 5). Said only where that division gives a shorter wait than the reading.
+  const pairs = closePairs(starts, start, end) > 0 && r.value != null && n > 0 && Math.round(r.value) > Math.round((end - start) / n);
+  return { trips, departures: n, every: r.value != null ? headwayEvery(Math.round(r.value)) : uneven ?? (n ? 'too few trips for a regular frequency' : 'no trips'), ...(pairs ? { note: MCP_ANSWER_NOTES.closePairs } : {}) };
+}
+export { departureMerge };
+/** #2026: the leaveTogether line for one window, whose counts add up: tripsListed − departuresCountedAsOne = departures. */
+export function leaveTogether(window: string, starts: number[], start: number, end: number) {
+  const m = departureMerge(starts, start, end);
+  return { window, tripsListed: m.trips, sameMinute: m.sameMinute, withinAMinute: m.withinAMinute, departuresCountedAsOne: m.sameMinute + m.withinAMinute, departures: m.departures };
+}
+export const LEAVE_TOGETHER_NOTE = `tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute), then trips within ${BUNCHED_DEPARTURE_MINUTES} minute of the one before (withinAMinute), are one bus to a rider (except where the window's trips already come ${headwayEveryList([STEADY_STREAM_MAX_MINUTES])} minutes or more often, where each different minute counts), which leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.`;
+
+/** A short label for an agency in a list of several: its short name, never a city (CIV-4003). */
+export const agencyLabel = (name: string) => agencyNames(name).name;
+/** A route named with its agency, without repeating a word ("LA Metro" and "Metro E Line": "LA Metro E Line"). */
+export function withAgency(label: string, route: string): string {
+  const last = label.split(' ').pop()!;
+  return route.toLowerCase().startsWith(`${last.toLowerCase()} `) ? `${label} ${route.slice(last.length + 1)}` : `${label} ${route}`;
+}
+
+const placeOf = (s: McpStop) => s.parent ?? s.id;
+type StopMatch = (stops: McpStop[], query: string) => McpStop[];
+// #2245 (CIV-4383): a platform's "towards" clause names where its trains go, not where it is: TTC's "Union Station -
+// Northbound Platform Towards Vaughan Metropolitan Centre" matched a trip to Vaughan Metropolitan Centre.
+const placeText = (name: string) => ` ${stopMatchText(name).replace(/ towards? .*$/, '')} `;
+// Whole words only (#2010): "Finch" matched "Martin Grove Rd / Goldfinch Pl". #2241 (CIV-4379): stops named exactly the
+// query come first, so CTA "O'Hare" reads O'Hare, not Damen-O'Hare (reached first, so every trip ended there at 8 min).
+export const named: StopMatch = (stops, query) => {
+  const want = stopMatchText(query), q = ` ${want} `;
+  const exact = stops.filter(s => stopMatchText(s.name) === want);
+  return exact.length ? exact : stops.filter(s => placeText(s.name).includes(q));
+};
+// CIV-4379: every word of the query as a whole word, in any order: Calgary "Brentwood Station" reads "Brentwood LRT
+// Station", which the phrase match misses (it found only a bus stop "S. of Brentwood Station", with no CTrain trip).
+export const namedByWords: StopMatch = (stops, query) => {
+  const words = stopMatchText(query).split(' ').filter(Boolean);
+  return words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
+};
+const near = (stops: McpStop[], points: ReadonlyArray<{ lat: number; lon: number }>) => stops.filter(s => points.some(p => metresBetween(p, { lat: s.lat, lon: s.lon }) <= SAME_PLACE_METRES));
+
+/** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
+export interface StopDepartures { towards: string[]; starts: number[] }
+
+/**
+ * #2184: a departure's destination through the cards' cleanup with its own route's name (so "36 Finch West Station" and
+ * "West: Finch West Station" read as one), cleaned before counting; a headsign that only repeats the route names nothing.
+ */
+export function towardsOfDeparture(headsign: string | null, route: string | null, longName: string | null = null): string {
+  if (!headsign?.trim()) return '';
+  const short = route ?? '';
+  // CIV-5143: with the route's full name too, so a loop whose headsign is that name (Bangor's O) names no destination, as on the card.
+  if (branchRepeatsRouteName(headsign, short, longName)) return '';
+  return branchPlaceName(headsign, short, longName) || feedPlaceName(headsign);
+}
+
+/** The most common of the names (a stop side's destinations), most common first, at most `n`. */
+export function mostCommon(names: Iterable<string>, n = 4): string[] {
+  const count = new Map<string, number>();
+  for (const name of names) if (name) count.set(name, (count.get(name) ?? 0) + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, n);
+}
+
+/** CIV-3571 (#2044): a route's first departure on a day type from the published timetable, or null (see firstDepartureOf), whether it may be the night before's tail (CIV-3629), and the day's first start after that tail (CIV-3935). */
+export async function routeFirstDeparture(slug: string, routeIds: readonly string[], day: DayType): Promise<{ first: number | null; mayBeNightTail: boolean; dayFirst: number | null }> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index
+    ? { first: firstDepartureOf(index, routeIds, day), mayBeNightTail: firstStartMayBeNightTail(index, routeIds, day), dayFirst: dayFirstStartOf(index, routeIds, day) }
+    : { first: null, mayBeNightTail: false, dayFirst: null };
+}
+
+/** CIV-5103 (#1576): every trip start of a route on a day type by headsign, for each direction's first; null without a timetable. */
+export async function routeStartsByHeadsign(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<string, number[]> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? dayStartsByHeadsignOf(index, routeIds, day) : null;
+}
+
+/**
+ * CIV-4813: every trip start of a route on a day type from the published timetable, both directions together, sorted; null
+ * when the agency has no timetable here. route_standards reads its first and last waits from these.
+ */
+export async function routeTripStarts(slug: string, routeIds: readonly string[], day: DayType): Promise<number[] | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? dayStartsOf(index, routeIds, day).sort((a, b) => a - b) : null;
+}
+
+/**
+ * CIV-3264 (#1971): every departure from the stops with this exact name, one entry per place (a side of the street, or a
+ * station), from the published timetable, so both servers give stop_frequency's every-route reading. Null when the agency
+ * has no timetable yet or no departures there.
+ */
+export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null): Promise<StopDepartures[] | null> {
+  const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes);
+  const longNames = raw ? await routeLongNames(slug) : null;
+  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start) })).filter(e => e.starts.length);
+  return out?.length ? out : null;
+}
+
+/** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
+export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
+  const store = currentStore();
+  const index = (await store.timetableIndex?.(slug)) ?? null;
+  if (!index || !store.timetableShard) return null;
+  const want = stopMatchText(stopName);
+  // #2181: with a stop ID, only that one stop (one side of the street), not every stop of its name.
+  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : stopMatchText(s.name) === want);
+  const places = [...new Set(at.map(placeOf))];
+  // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
+  // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
+  // #2330: a route asked for that doesn't stop here reads nothing, never every route at the stop.
+  if (onlyRoutes && !onlyRoutes.length) return null;
+  const routes = new Set(onlyRoutes ?? at.flatMap(s => s.routeIds));
+  const routeIds = routes.size ? routes : null;
+  const shards = [...new Set(places.map(p => shardFor(index, p)))];
+  if (!places.length || shards.length > MAX_SHARD_READS) return null;
+  const loaded = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(slug, n)) ?? {}] as const)));
+  // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
+  // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
+  const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
+  const keys = [...new Set(at.map(keyOf))];
+  const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
+  const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
+  return out.length ? out : null;
+}
+
+/**
+ * #2300 (CIV-4486): the answer key stop_frequency puts this reading under. With a route asked for it reads that route alone, so
+ * it never goes out as "allRoutes", which an assistant read as every route at the stop (or quoted as the route's own figure).
+ */
+export const STOP_READING_KEY = { everyRoute: 'allRoutes', oneRoute: 'thisRoute' } as const;
+export const stopReadingKey = (oneRoute: boolean) => oneRoute ? STOP_READING_KEY.oneRoute : STOP_READING_KEY.everyRoute;
+
+/**
+ * CIV-4449 (Atlas-Internal#1366): the destinations a stop's departures go to that no destination row names (RIPTA 20 at Elmwood & Reservoir:
+ * one row every 30, the route's reading every 15), so the reading's faster figure can be checked against what it counts.
+ */
+export function destinationsWithoutRow(routes: readonly { destinations: readonly { towards: string | null }[] }[], stops: readonly StopDepartures[]): string[] {
+  const named = new Set(routes.flatMap(r => r.destinations.map(d => d.towards)).filter((t): t is string => !!t).map(stopMatchText));
+  return [...new Set(stops.flatMap(s => s.towards))].filter(t => t && !named.has(stopMatchText(t)));
+}
+
+/** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
+export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
+  // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
+  // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
+  if (countsOnly) return {
+    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(TIME_PERIODS.map(p => { const { trips, departures } = combinedReading(s.starts, p.startHour * 60, p.endHour * 60); return [periodWithHours(p.key), { trips, departures }]; }).filter(([, r]) => (r as { departures: number }).departures > 0)) })),
+    rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting two ${BUNCHED_MINUTES} minute or less apart as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
+  };
+  return {
+    stops: stops.map(s => ({
+      // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
+      // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
+      towards: s.towards,
+      periods: Object.fromEntries(TIME_PERIODS.map(p => [periodWithHours(p.key), combinedReading(s.starts, p.startHour * 60, p.endHour * 60)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+    })),
+    // #2228: with a route asked for, the reading is that route's alone, and says so.
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: two departures ${BUNCHED_MINUTES} minute or less apart count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since a rider waits at one.`,
+  };
+}
+
+/** An agency's stops grouped by the feed their routes came from (one group when it has one feed). */
+function byFeed(stops: McpStop[], index: TimetableIndex): McpStop[][] {
+  if (!index.routeFeeds) return [stops];
+  const feedOf = new Map(index.routes.map(([id], i) => [id, index.routeFeeds![i]]));
+  const groups = new Map<number, McpStop[]>();
+  for (const s of stops) { const k = feedOf.get(s.routeIds.find(r => feedOf.has(r)) ?? '') ?? 0; (groups.get(k) ?? groups.set(k, []).get(k)!).push(s); }
+  return [...groups.values()];
+}
+
+/**
+ * #2128: the route ids a `routes` filter names. A timetable route is named by its short name, else its long name, so "6" never
+ * equals Athens' "Line 6 Chauncey". Every name that equals a query exactly counts as before; a query with no exact name is
+ * resolved by findRoute, the rule route_frequency uses (short name, long name, route id, "Line 6", the map's search).
+ */
+export function routeIdsNamed(routes: ReadonlyArray<[string, string]>, longNames: ReadonlyMap<string, string | null>, want: ReadonlySet<string>): Set<string> {
+  const ids = new Set<string>();
+  const byName = new Map<string, { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }>();
+  for (const [id, name] of routes) {
+    if (want.has(name.toLowerCase())) ids.add(id);
+    const r = byName.get(name) ?? byName.set(name, { shortName: name, name, longName: longNames.get(name) ?? null, mode: '', routeIds: [] }).get(name)!;
+    r.routeIds.push(id);
+  }
+  const list = [...byName.values()];
+  for (const q of want) {
+    if (routes.some(([, n]) => n.toLowerCase() === q)) continue;
+    const hit = findRoute(list, q);
+    if (hit) hit.routeIds.forEach(id => ids.add(id));
+  }
+  return ids;
+}
+
+export interface TripAgency { slug: string; name: string; label: string; scheduleEnds: string | null }
+
+/**
+ * Trips from one place to another on one or more agencies. With more than one agency, routes are named with their agency.
+ * `routes` limits the answer to those route names. Agencies with no timetable are listed in `noTimetable`.
+ */
+export async function tripTimes(agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[]) {
+  const store = currentStore();
+  const loaded = await Promise.all(agencies.map(async a => ({ a, stops: (await store.stops(a.slug)) ?? [], index: (await store.timetableIndex?.(a.slug)) ?? null, longNames: await routeLongNames(a.slug) })));
+  // CIV-4379: the phrase match first; where it finds no trip, every word of each name, sharing one shard-read budget so
+  // the retry never reads past the hosted limit (over it, the first answer stands).
+  const budget = { reads: 0 };
+  const byWords = () => tripTimesBy(namedByWords, loaded, agencies, fromQuery, toQuery, day, routes, budget);
+  let first: Awaited<ReturnType<typeof tripTimesBy>>;
+  try { first = await tripTimesBy(named, loaded, agencies, fromQuery, toQuery, day, routes, budget); } catch (err) {
+    try { return await byWords(); } catch { throw err; }
+  }
+  if (first.byRoute.size) return first;
+  try { const retry = await byWords(); return retry.byRoute.size ? retry : first; } catch { return first; }
+}
+
+type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | null; longNames: Map<string, string | null> };
+
+async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
+  const store = currentStore();
+  const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
+  const toPts = loaded.flatMap(l => named(l.stops, toQuery));
+  const names = agencies.map(a => a.label).join(', ');
+  if (!fromPts.length) throw new Error(`No stop matching "${fromQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  if (!toPts.length) throw new Error(`No stop matching "${toQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  const many = agencies.length > 1;
+  const want = new Set(routes.map(r => r.trim().toLowerCase()));
+  const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
+  const from: string[] = [], to: string[] = [], ends: string[] = [], noTimetable: string[] = [];
+  // #2244 (CIV-4382): the stops matched, kept even where no trip joins them, so an answer with no direct trip still says
+  // which stops it read (Calgary's Brentwood to City Hall gave two empty lists).
+  const matchedFrom: string[] = [], matchedTo: string[] = [];
+  let readOn: string | null = null;
+  for (const { a, stops, index, longNames } of loaded) {
+    if (!index) { noTimetable.push(a.label); continue; }
+    // Feed by feed, as the local tool read each schedule file: a feed whose stop names don't match (LA Metro's bus feed
+    // against "7th Street / Metro Center", named only in its rail feed) uses its stops a short walk from the matched ones.
+    const f: McpStop[] = [], t: McpStop[] = [];
+    for (const g of byFeed(stops, index)) {
+      let gf = named(g, fromQuery), gt = named(g, toQuery);
+      if (!gf.length) gf = near(g, fromPts);
+      if (!gt.length) gt = near(g, toPts);
+      if (gf.length && gt.length) { f.push(...gf); t.push(...gt); }
+    }
+    if (!f.length || !t.length) continue;
+    matchedFrom.push(...f.map(s => s.name)); matchedTo.push(...t.map(s => s.name));
+    const fromPlaces = new Set(f.map(placeOf)), toPlaces = new Set(t.map(placeOf));
+    const shards = [...new Set([...fromPlaces, ...toPlaces].map(p => shardFor(index, p)))];
+    budget.reads += shards.length;
+    if (budget.reads > MAX_SHARD_READS) throw new Error(`"${fromQuery}" or "${toQuery}" matches too many stops in ${a.label}. Name a station or a stop as the agency writes it.`);
+    const loadedShards = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(a.slug, n)) ?? {}] as const)));
+    const visitsAt = (p: string) => loadedShards.get(shardFor(index, p))?.[p];
+    const routeIds = want.size ? routeIdsNamed(index.routes, longNames, want) : undefined;
+    if (routeIds && !routeIds.size) continue;
+    const runs = tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds);
+    if (!runs.length) continue;
+    from.push(...f.map(s => s.name)); to.push(...t.map(s => s.name)); readOn ??= index.days[day];
+    if (a.scheduleEnds) ends.push(a.scheduleEnds);
+    // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
+    const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
+    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
+  }
+  const listed = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)].slice(0, 8);
+  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+}
+
+/**
+ * CIV-4446: each route's scheduled trips, trip minutes and km on a day type (serviceAmountsOf), with the calendar date the
+ * day type was read on. Null when the agency has no timetable, or one released before service amounts.
+ */
+export async function serviceAmounts(slug: string, day: DayType): Promise<{ date: string | null; byRoute: Map<string, RouteServiceAmount>; kmMeasured: boolean } | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  const byRoute = index ? serviceAmountsOf(index, day) : null;
+  // #1568: a timetable built before km was measured has no km for any trip; that is not "no shape".
+  return index && byRoute ? { date: index.days[day], byRoute, kmMeasured: index.kmMeasured === true } : null;
+}

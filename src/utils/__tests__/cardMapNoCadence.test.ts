@@ -6,6 +6,7 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
 import { routeFilterColourHeadway } from '../../../shared/routeHeadwayFilter';
+import { isStartingLegRow } from '../../../shared/routeCardRowValue';
 import { routeGroupKey } from '../../../shared/routeGroupKey';
 import { PERIOD_KEYS } from '../../../shared/rules/periods';
 import type { PeriodKey } from '../../../shared/config';
@@ -53,14 +54,26 @@ describe('a card row the map gives no value reads Irregular (CIV-4255)', () => {
   });
 });
 
+describe('a starting leg is judged by its own trips at its start (CIV-5133, #1545)', () => {
+  // Ryan, 2026-12-11, picked 1 ("1 and next?"): TransLink 314 weekday midday keeps "every 62" on its "from River Rd @ Centre St"
+  // row, whose midday trips all start there (9:25, 10:21, 11:17, 12:15, 1:17, 2:19), though the map gives the direction no value.
+  it('TransLink 314 weekday midday: the starting leg keeps every 62 beside a direction the map gives no value', () => {
+    const rows = cardRows(featuresOf('translink-314-weekday-civ4956.json').filter(p => p.day === 'Weekday'), 'midday');
+    const leg = rows.filter(r => isStartingLegRow(r.feature));
+    expect(leg).toHaveLength(1);
+    expect(leg[0].feature.routeVariant).toMatch(/^from .*River Rd @ Centre St/);
+    expect(routeFilterColourHeadway(leg[0].feature, 'midday')).toBeNull();
+    expect(leg[0].value.headway).toBe(62);
+    expect(leg[0].value.mapNoCadence).toBeFalsy();
+  });
+});
+
 // Guard: across every card fixture, a row prints a number the map has no value for only where a settled rule keeps it: words
 // saying when its service starts or stops (#934 / D6, CIV-4269), its direction's own filter value (an open question, CIV-4263),
-// or a route the map gives no figure for another reason than its cadence (routeNoFigureReason).
+// a route the map gives no figure for another reason than its cadence (routeNoFigureReason), or a starting leg, read by its own
+// trips at its start (CIV-5133).
 // Known cases, each with its open issue; anything else a fixture prints still fails.
-const KNOWN_OFFENDERS: Record<string, string[]> = {
-  // Transit-Atlas/Atlas-Internal#1545 (found by CIV-4956): a starting-leg row's own number beside a direction with no map value.
-  'translink-314-weekday-civ4956.json': ['Weekday|314 midday: every 62'],
-};
+const KNOWN_OFFENDERS: Record<string, string[]> = {};
 describe('guard: no card fixture prints a number the map gives no value, outside the kept cases (CIV-4255)', () => {
   const files = readdirSync(FIXTURES).filter(f => f.endsWith('.json'));
   it.each(files)('%s', file => {
@@ -79,7 +92,7 @@ describe('guard: no card fixture prints a number the map gives no value, outside
       try { rows = cardRows(rs, period); } catch { continue; }
       for (const { feature, value } of rows) {
         if (value.headway == null || routeFilterColourHeadway(feature, period) != null) continue;
-        if (value.edgeText != null || value.headway === feature.directionFilterHeadwayByPeriod?.[period] || feature.routeNoFigureReason != null) continue;
+        if (value.edgeText != null || value.headway === feature.directionFilterHeadwayByPeriod?.[period] || feature.routeNoFigureReason != null || isStartingLegRow(feature)) continue;
         offenders.push(`${k} ${period}: every ${value.headway}`);
       }
     }

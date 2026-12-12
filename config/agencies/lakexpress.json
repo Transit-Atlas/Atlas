@@ -107,7 +107,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.ridelakexpress.com/gtfs/gtfs.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -129,7 +129,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20261231-93d38a9105c85e5f",
   "lastFeedContentKey": "ba519a3a5ea26c8b",

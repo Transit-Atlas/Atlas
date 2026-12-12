@@ -1,16 +1,16 @@
 /**
  * Atlas Studio MCP, hosted pilot (CIV-1840). A stateless Streamable HTTP MCP endpoint at /t/<token>/mcp serving the
- * published-data tools in scripts/mcp/tools.ts, read-only from the live release, with one private link per tester, a
+ * published-data tools in mcp/tools.ts, read-only from the live release, with one private link per tester, a
  * fair-use limit and a log of every call (arguments, the question and its ID, the answer) that the tester can have deleted.
  *
  * It reads the same split files the local check reads (shared/mcpSplitStore.ts) from `<DATA_ORIGIN>/atlas/releases/<id>/mcp/`,
  * found through the release pointer the map reads, so it is never staler than the map.
  */
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
-import * as data from '../../../scripts/mcp/atlasData';
-import { INSTRUCTIONS, SERVER_VERSION, LIVE_TOOLS } from '../../../scripts/mcp/tools';
-import { withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../scripts/mcp/toolHelpers';
-import { serverHandlers as handlers, SERVER_TOOLS } from '../../../scripts/mcp/serverTools';
+import * as data from '../../../mcp/atlasData';
+import { INSTRUCTIONS, stampedVersion, LIVE_TOOLS } from '../../../mcp/tools';
+import { withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../mcp/toolHelpers';
+import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverTools';
 
 import { linkToken } from './linkToken';
 import { listRow } from './listRow';
@@ -23,20 +23,20 @@ import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
-import { isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
 import { MCP_POINTER_RECHECK_MS } from '../../../shared/rules/limits';
-import { initializeResult, runTool, toolCallResult } from '../../../scripts/mcp/rpc';
-import { splitLiveReader, useLiveReader } from '../../../scripts/mcp/liveData';
-import { bucketNowSource, useNowSource } from '../../../scripts/mcp/liveNowData';
-import { useLiveStopFetch } from '../../../scripts/mcp/liveStopData';
+import { initializeResult, runTool, toolCallResult } from '../../../mcp/rpc';
+import { splitLiveReader, useLiveReader } from '../../../mcp/liveData';
+import { bucketNowSource, useNowSource } from '../../../mcp/liveNowData';
+import { useLiveStopFetch } from '../../../mcp/liveStopData';
 import { WORKER_HEALTH_PATH, MCP_ADMIN_PATH, MCP_MORE_PATH_PATTERN, hideMcpTesterToken } from '../../../shared/rules/paths';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_LOGGED_RESULT = 1_500_000; // D1 rows top out at 2 MB
-/** The pointer recheck the local MCP server uses too (scripts/mcp/currentRelease.ts). */
+/** The pointer recheck the local MCP server uses too (mcp/currentRelease.ts). */
 const POINTER_TTL_SECONDS = MCP_POINTER_RECHECK_MS / 1000;
 
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) => Response.json(body, { status, headers });
@@ -60,7 +60,7 @@ let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = nu
 type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher };
 
 /**
- * The Live tools read the private bucket (CIV-1860; scripts/mcp/releaseLivePrivate.ts writes it daily), with a short
+ * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
  * per-isolate cache so a conversation's calls don't re-read the same few-KB files. Without the binding they read Live's
  * public TTC files instead.
  */
@@ -175,7 +175,7 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
   if (id === undefined) return new Response(null, { status: 202 }); // notifications need no answer
   switch (method) {
     case 'initialize': {
-      const res = rpcResult(id, initializeResult(params?.protocolVersion, SERVER_VERSION, INSTRUCTIONS));
+      const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA), INSTRUCTIONS));
       res.headers.set(SESSION_HEADER, sessionIdFor(mcpClientFrom(params?.clientInfo?.name), clientInfoFrom(params?.clientInfo)));
       return res;
     }
@@ -221,7 +221,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, logged, ms, releaseId, info.name, info.version, SERVER_VERSION).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -240,7 +240,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, SERVER_VERSION).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
@@ -318,7 +318,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   if (!name && request.method === 'POST') {
     const body = await request.json<{ name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }>().catch(() => ({} as { name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }));
     const who = String(body.name ?? '').trim();
-    if (!MCP_LINK_NAME.test(who)) return json({ error: 'Give a name of up to 60 letters, numbers, spaces, dots, dashes or underscores.' }, 400);
+    if (!MCP_LINK_NAME.test(who)) return json({ error: MCP_LINK_NAME_ERROR }, 400);
     const kind = body.kind === undefined ? MCP_LINK_KIND_DEFAULT : body.kind;
     if (!isMcpLinkKind(kind)) return json({ error: 'Unknown link kind.' }, 400);
     const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -364,7 +364,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   if (name && what === 'rename' && request.method === 'POST') {
     const body = await request.json<{ to?: string }>().catch(() => ({} as { to?: string }));
     const to = String(body.to ?? '').trim();
-    if (!MCP_LINK_NAME.test(to)) return json({ error: 'Give a name of up to 60 letters, numbers, spaces, dots, dashes or underscores.' }, 400);
+    if (!MCP_LINK_NAME.test(to)) return json({ error: MCP_LINK_NAME_ERROR }, 400);
     if (to === name) return json({ renamed: false });
     if (await env.DB.prepare('SELECT 1 FROM testers WHERE name = ?').bind(to).first()) return json({ error: `A link named "${to}" already exists.` }, 409);
     const [tester, calls] = await env.DB.batch([

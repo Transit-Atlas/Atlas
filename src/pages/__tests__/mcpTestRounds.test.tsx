@@ -45,6 +45,8 @@ describe('MCP page Test rounds table (CIV-4221)', () => {
   it('keeps the not-scored wording where nothing was scored', () => {
     const c = table().cells('Gemini');
     expect(c[TT.questions]).toBe(countText(20));
+    // CIV-4927 (Ryan: "N/A instead of Nots cored"): one short word, so the cells stay on one line.
+    expect(TT.notScored).toBe('N/A');
     for (const col of [TT.scored, TT.passed, TT.failed, TT.rate]) expect(c[col]).toBe(TT.notScored);
   });
 });

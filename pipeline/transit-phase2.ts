@@ -16,7 +16,7 @@ import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { computeRawDepartures } from './transit-phase1';
 import { forCrossMidnightWindow } from './headway-utils';
-import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from './tierDeterminer';
+import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from '../shared/tierDeterminer';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
 import { computeHeadwayStats, computeResourceStats } from './headwayStats';
 import { representativeRollupEntry, representativeWeekdayIndex } from './representativeWeekday';

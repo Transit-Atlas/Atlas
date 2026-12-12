@@ -9,7 +9,7 @@ import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue'
 import { isoDate } from '../../../../shared/dateText';
 import { BACK_TO_MAP_LABEL, explainerFor, notOnMapYetNotice, officialDataOnlyNotice, onDemandPickupSentence, ON_DEMAND_SERVICE_LABEL } from '../../../../shared/noticeCopy';
 import { namedOnDemandService, onDemandCardName, resolveOnDemandLinkTarget } from '../../../utils/onDemandSelection';
-import { ON_DEMAND_OFFICIAL_DATA_ONLY, type onDemandCoverageNote } from '../../../data/onDemandCoverage';
+import { ON_DEMAND_OFFICIAL_DATA_ONLY, type onDemandCoverageNote } from '../../../../shared/onDemandCoverage';
 import { onDemandRunningNote, resolveOnDemandZone } from '../../../../shared/onDemandAvailability';
 import { AgencyCardTop, AgencyDataSourceLink, SidebarCardHeader, CARD_HEADER_BLOCK, CARD_BODY_TEXT, CARD_SUMMARY, CardBodyText, CardHelpNotice, CardSectionLabel, CardReportButton, REPORT_REASON } from '../cardUi';
 import { OnDemandHoursRows, onDemandZoneHoursRows } from './onDemandHours';

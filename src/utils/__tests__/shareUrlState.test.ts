@@ -14,8 +14,8 @@ import {
   parseModesParam,
   settleAgencyUrlRule,
   shouldPersistAgencySelection,
-} from '../shareUrlState';
-import { mergeUrlSearchParams } from '../syncUrlParams';
+} from '../../../shared/shareUrlState';
+import { mergeUrlSearchParams } from '../../../shared/syncUrlParams';
 import { withShareTags } from '../../lib/analytics';
 
 const catalog = (n: number) => Array.from({ length: n }, (_, i) => `agency-${String(i).padStart(3, '0')}`);
@@ -179,7 +179,7 @@ describe('on-demand stays out of public builds (CIV-50)', () => {
     vi.resetModules();
     vi.stubEnv('VITE_ATLAS_MODE', 'public');
     const { ATLAS_MODE, FEATURES } = await import('../../../shared/config');
-    const shareUrl = await import('../shareUrlState');
+    const shareUrl = await import('../../../shared/shareUrlState');
     expect(ATLAS_MODE).toBe('public');
     expect(FEATURES.onDemand).toBe(false);
     expect(shareUrl.AVAILABLE_FILTER_MODES.some(m => m.id === -1)).toBe(false);

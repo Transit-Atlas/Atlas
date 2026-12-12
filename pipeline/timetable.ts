@@ -103,5 +103,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}) };
 }

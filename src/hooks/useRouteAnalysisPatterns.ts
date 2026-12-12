@@ -3,14 +3,8 @@ import { fetchLiveDashboard } from '../lib/liveDashboardFetch';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import type { StopPattern } from '../../shared/livePatterns';
 
-export interface RouteAnalysisPatterns {
-  /** The analysis's run-time patterns per direction: main, branch, short turn. */
-  patterns: NonNullable<NonNullable<LiveV3['runningTime']>['patterns']>;
-  /** Every stop name the analysis has for the route. */
-  stopNames: string[];
-  /** CIV-2047: each direction's trip patterns, their stops with their places, for which pattern a live vehicle runs. */
-  stopPatterns?: Record<string, StopPattern[]>;
-}
+export type { RouteAnalysisPatterns } from '../../shared/liveTypes';
+import type { RouteAnalysisPatterns } from '../../shared/liveTypes';
 
 /** Each direction's trip patterns with each stop's place, from the analysis's stop list (same stop ids, same direction). */
 function placedPatterns(v3: LiveV3): Record<string, StopPattern[]> | undefined {

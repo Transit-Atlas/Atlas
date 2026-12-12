@@ -5,13 +5,16 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { atlasInternalForTests, atlasInternalPath } from '../lib/atlasInternal';
 
-const DIR = 'docs/product/decisions';
-const INDEX = 'docs/product/DECISIONS.md';
+// CIV-4572: DECISIONS lives in Atlas-Internal, at the same paths.
+const DIR = atlasInternalPath('docs/product/decisions');
+const INDEX = atlasInternalPath('docs/product/DECISIONS.md');
+const present = atlasInternalForTests('DECISIONS stays split');
 /** The index lists topics and months; well over this means the log came back into it. */
 const INDEX_MAX_LINES = 200;
 
-describe('DECISIONS stays split (CIV-3790)', () => {
+describe.runIf(present)('DECISIONS stays split (CIV-3790)', () => {
   it('keeps the decisions folder with its monthly logs and topic rules', () => {
     expect(existsSync(DIR)).toBe(true);
     const files = readdirSync(DIR);
@@ -29,7 +32,7 @@ describe('DECISIONS stays split (CIV-3790)', () => {
   // the top both land instead of conflicting. The union can't order them or notice a line kept twice; this does. Logs
   // from December 2026 on (the older ones were written before this check and are left as logged).
   it('merges the month logs with the union driver', () => {
-    expect(readFileSync('.gitattributes', 'utf8')).toMatch(/^docs\/product\/decisions\/\[0-9\]\[0-9\]\[0-9\]\[0-9\]-\[0-9\]\[0-9\]\.md merge=union$/m);
+    expect(readFileSync(atlasInternalPath('.gitattributes'), 'utf8')).toMatch(/^docs\/product\/decisions\/\[0-9\]\[0-9\]\[0-9\]\[0-9\]-\[0-9\]\[0-9\]\.md merge=union$/m);
   });
 
   it('keeps each month log newest first, in its own month, with no entry twice', () => {
@@ -47,6 +50,6 @@ describe('DECISIONS stays split (CIV-3790)', () => {
     const text = readFileSync(INDEX, 'utf8');
     const linked = [...text.matchAll(/\]\((decisions\/[^)#]+\.md)/g)].map(m => m[1]);
     expect(linked.length).toBeGreaterThan(0);
-    for (const path of linked) expect(existsSync(`docs/product/${path}`), path).toBe(true);
+    for (const path of linked) expect(existsSync(atlasInternalPath('docs/product', path)), path).toBe(true);
   });
 });

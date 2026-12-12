@@ -23,7 +23,7 @@ describe('what Atlas covers (CIV-1724)', () => {
   });
 
   it("the Agencies page count is agencyCount, the count the MCP's list_agencies gives (#2070)", () => {
-    // list_agencies counts its catalog with agencyCount (scripts/mcp/store.test.ts); the page must count the same way.
+    // list_agencies counts its catalog with agencyCount (mcp/store.test.ts); the page must count the same way.
     // Both files here come from one build step, so this can't fail on a bot run that regenerates them.
     expect(coverage.public.agencies).toBe(agencyCount(agencies.filter(a => agencyShowsOf(a, 'agencyPages', 'public'))));
   });

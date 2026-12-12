@@ -22,7 +22,7 @@ import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import { isoDate } from '../../../shared/dateText';
 import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCardName } from '../../utils/onDemandSelection';
-import { onDemandCoverageNote } from '../../data/onDemandCoverage';
+import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import ArrowLink from '../ui/ArrowLink';
 import PanelEmpty from '../ui/PanelEmpty';

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * transitatlas.fyi and the GitHub organisation are names of their own and don't match.
  */
 const ROOT = resolve(__dirname, '../../..');
-const DIRS = ['src', 'shared', 'scripts/mcp', 'workers', 'api'];
+const DIRS = ['src', 'shared', 'mcp', 'workers', 'api'];
 const FILES = ['index.html', 'public/404.html'];
 const SKIP_DIRS = new Set(['__tests__', 'node_modules', 'data']);
 

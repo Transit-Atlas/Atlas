@@ -300,5 +300,5 @@ jobs:
       - run: npm ci
 
       - name: Build and upload the MCP's Live files
-        run: npx tsx scripts/mcp/releaseLivePrivate.ts --days 15 --work "$RUNNER_TEMP/mcp-live"
+        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --work "$RUNNER_TEMP/mcp-live"
 

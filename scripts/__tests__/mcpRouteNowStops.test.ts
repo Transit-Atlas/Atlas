@@ -4,12 +4,12 @@ import { join } from 'node:path';
 // CIV-4584: the MCP modules are imported once at the top, while vitest collects the file, which no test timeout covers.
 // Imported inside a test, their first load took 5-30 s on a loaded Mac and timed the test out; the clock is fixed by
 // ATLAS_MCP_NOW_AT, read on each call, so nothing here depends on load or the time of day.
-import * as data from '../mcp/atlasData';
+import * as data from '../../mcp/atlasData';
 import { memoryStore } from '../../shared/mcpMemoryStore';
-import * as live from '../mcp/liveNowData';
-import { liveNowHandlers } from '../mcp/liveNowTools';
-import { MCP_ANSWER_NOTES } from '../mcp/answerNotes';
-import { useLiveStopFetch } from '../mcp/liveStopData';
+import * as live from '../../mcp/liveNowData';
+import { liveNowHandlers } from '../../mcp/liveNowTools';
+import { MCP_ANSWER_NOTES } from '../../mcp/answerNotes';
+import { useLiveStopFetch } from '../../mcp/liveStopData';
 import { setLiveFilesSource } from '../../local-api/liveFiles';
 
 // CIV-3234: route_now lists each direction's stops in order, so an assistant can place a stop against a stretch.

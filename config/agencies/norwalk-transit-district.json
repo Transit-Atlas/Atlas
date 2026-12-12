@@ -13,7 +13,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10057). Dry run: 9 routes, schedule to 20270531.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mystop.norwalktransit.com/InfoPoint/gtfs-zip.ashx",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",
@@ -36,7 +36,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20270531-95315af7abe653b8",
   "lastFeedContentKey": "6a7dd9202969bd22",

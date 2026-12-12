@@ -144,7 +144,7 @@ const SOURCE_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\.static\.microsoft$|(^|\.)teams\.microsoft\.com$/, 'Microsoft Teams'],
   [/^open\.toronto\.ca$/, 'City of Toronto open data'],
 ];
-/** GA's region names that the tile grid (src/data/regionTileGrid.ts) knows by another name. */
+/** GA's region names that the tile grid (shared/regionTileGrid.ts) knows by another name. */
 export const GA_REGION_ALIASES: Readonly<Record<string, string>> = { 'Newfoundland and Labrador': 'Newfoundland', 'District of Columbia': 'Washington DC' };
 /** The countries the tile map covers, as GA names them; the rest are listed beside it. */
 export const TILE_MAP_COUNTRIES: readonly string[] = ['United States', 'Canada'];

@@ -4,6 +4,7 @@
 // listed one is fixed by its area's chat after a look at that effect, never in bulk.
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
+import atlas from './scripts/audit/eslintImportBoundary.mjs';
 
 export default [
   { ignores: ['**/node_modules/**', 'dist/**', 'public/**', '**/*.d.ts'] },
@@ -17,5 +18,13 @@ export default [
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
     },
+  },
+  // CIV-5079: code Vercel builds (and the Workers) may not import what .vercelignore leaves out (pipeline/, most of
+  // scripts/). Imports that exist today are in the baseline's "boundaries" list, which may only shrink.
+  {
+    files: ['src/**/*.{ts,tsx}', 'shared/**/*.{ts,tsx}', 'api/**/*.{ts,tsx}', 'workers/**/*.{ts,tsx}'],
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    plugins: { atlas },
+    rules: { 'atlas/import-boundary': 'error' },
   },
 ];

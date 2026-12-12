@@ -52,7 +52,7 @@ const RANGE_CALL = /\b(headwayEveryRange|headwayAboutRange|headwayRangeShown)\s*
 const HAND_WRITTEN = /`[^`]*\bevery \$\{/g;
 
 describe('frequency text goes through frequencyDisplay.ts (CIV-3746)', () => {
-  const files = execSync('git ls-files src shared scripts/mcp local-api workers api', { encoding: 'utf8' })
+  const files = execSync('git ls-files src shared mcp local-api workers api', { encoding: 'utf8' })
     .split('\n').filter(f => /\.(ts|tsx|mts)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f));
 
   it('reads real source files', () => {

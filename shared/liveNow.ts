@@ -68,7 +68,11 @@ export interface NowDirectionFigures {
    * CIV-3242: each vehicle on this direction now and the last stop it was seen passing in the half hour (null when it
    * passed none yet), front of the line first: the vehicle furthest along leads.
    */
-  lastPassedNow: Array<{ vehicleId: string; stop: string | null; passedAt: number | null; moving: boolean }>;
+  lastPassedNow: Array<{
+    vehicleId: string; stop: string | null; passedAt: number | null; moving: boolean;
+    /** CIV-5162 (#1593): the line's stops between that last stop and the map's next stop, which it wasn't seen passing. */
+    stopsNotSeenPassed?: number;
+  }>;
   /** Where the last two vehicles passed within the bunched cut-off, the later one in the last NOW_RECENT_MIN minutes. */
   bunchedNow: NowStretch[];
   /**
@@ -241,7 +245,10 @@ export function routeNow(input: {
       const last = before.reduce<(typeof best.passages)[number] | null>((m, x) => (!m || x.t > m.t ? x : m), null);
       const end = best.pattern.stops.at(-1)?.along ?? 0;
       const along = last ? alongOf(last.stopId) - end : -Infinity;
-      lasts.get(best.dir)!.push({ vehicleId: run.id, stop: last ? stopNames.get(last.stopId) ?? null : null, passedAt: last?.t ?? null, moving: best.moving, along });
+      // CIV-5162 (#1593): the map's next stop can sit several stops past the last one seen passed (TTC 504's 4632: Shaw St
+      // passed, King & Bay next, 12 stops on), so the answer says how many stops lie between rather than reading as adjacent.
+      const between = next && last ? best.pattern.stops.filter(s => s.along > alongOf(last.stopId) && s.along < next.along).length : 0;
+      lasts.get(best.dir)!.push({ vehicleId: run.id, stop: last ? stopNames.get(last.stopId) ?? null : null, passedAt: last?.t ?? null, moving: best.moving, along, ...(between ? { stopsNotSeenPassed: between } : {}) });
     }
   }
 

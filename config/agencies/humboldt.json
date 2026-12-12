@@ -19,7 +19,7 @@
   "lastFeedVersion": "UTC: 30-Nov-2026 17:23",
   "referenceDateFromRunDate": true,
   "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -41,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",

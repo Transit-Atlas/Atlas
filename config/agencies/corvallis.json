@@ -16,12 +16,12 @@
   "feedUrl": "http://www.corvallistransit.com/rtt/public/resource/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2283/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20260921",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "20261210",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Corvallis, Oregon"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,8 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -53,9 +53,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.corvallistransit.com/rtt/public/resource/gtfs.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "6c6e2e86d092cdc0",
-  "feedObtainedAt": "20260921",
+  "lastServiceWeek": "ff6b49994942a108",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260921",
-  "lastTimetableKey": "b1e8a8f2f4d378f5",
-  "timetableChangedAt": "20260921"
+  "lastTimetableKey": "925cf6bb6ef0641e",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20271231-d7bd8af9722aeb37",
+  "lastFeedContentKey": "4adb6c652d513a3c"
 }

@@ -12,7 +12,7 @@ import { OutboundLink } from '../OutboundLink';
 import { CONTEXT_CREDIT_SHORT, contextCreditTitle, MASSDOT_CREDIT_SHORT, MASSDOT_CREDIT_URL, MBTA_VEHICLES_CREDIT, ABOUT_ATLAS, WHATS_NEW_TITLE, FEEDBACK_LABEL } from '../../../shared/noticeCopy';
 import { acsWindow } from '../../utils/contextLayer';
 import { FEED_CREDITS, type FeedCreditKey } from '../../../shared/feedCredits';
-import type { AgencyCredit } from '../../utils/agencyCredits';
+import type { AgencyCredit } from '../../../shared/agencyCredits';
 import { ABOUT_PATH } from '../../../shared/pagePaths';
 import { mailto } from '../../../shared/contact';
 import { andOthers, countOf } from '../../../shared/overflowText';

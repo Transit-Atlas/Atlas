@@ -17,47 +17,45 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
   "feedQuality": {
     "status": "review",
-    "score": 82,
+    "score": 90,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "1 route has stops whose frequency differs from the overall route schedule."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 17,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 16,
       "feedExpiry": "20271231",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20261230-5dc2cbe5f5746d18",
-  "lastFeedContentKey": "4392d78e70fed211",
+  "lastRawArchiveKey": "20270110-292ee691da2a610d",
+  "lastFeedContentKey": "88922ec596a53959",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261129",
+  "lastFeedStart": "20261210",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "654e382af3a1ac4b",
-  "feedObtainedAt": "20261130",
-  "lastTimetableKey": "cdb237c3dfd84a02",
-  "timetableChangedAt": "20261128",
-  "refusedFeedSha256": "bdba1bca0e4f92e26a00ab675db39ec3e26ed3d4c82d6684fdb1b0779eea48fb"
+  "lastServiceWeek": "a951f0a23460f047",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "a1510b65657769ac",
+  "timetableChangedAt": "20261211"
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import AppLink from '../components/ui/AppLink';
-import { mailto } from '../../shared/contact';
+import { CONTACT_EMAIL, mailto } from '../../shared/contact';
 import SiteContact from '../components/SiteContact';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
@@ -31,7 +31,8 @@ function Inline({ paragraph }: { paragraph: LegalParagraph }) {
   })}</>;
 }
 
-/** The Contact section keeps the shared site contact block: its sentence, then the email link on its own line. */
+/** The Contact section keeps the shared site contact block: its sentence, then the email link on its own line. CIV-5117: it is
+ * the one place each page shows the address (other mentions link here), and the address shown is the shared CONTACT_EMAIL (LegalPage.test fails if the markdown's address differs; the page never throws for it). */
 function Contact({ id, title, paragraphs }: { id: string; title: string; paragraphs: LegalParagraph[] }) {
   const [sentence, linkLine] = paragraphs;
   const link = linkLine?.length === 1 && linkLine[0].type === 'link' ? linkLine[0] : null;
@@ -39,7 +40,7 @@ function Contact({ id, title, paragraphs }: { id: string; title: string; paragra
     throw new Error('The legal Contact section must be one plain sentence, then one line with only the contact email link');
   }
   return (
-    <SiteContact id={id} title={title} subject={decodeURIComponent(link.href.slice(CONTACT_PREFIX.length))} linkLabel={link.text}>
+    <SiteContact id={id} title={title} subject={decodeURIComponent(link.href.slice(CONTACT_PREFIX.length))} linkLabel={CONTACT_EMAIL}>
       {sentence.map(part => part.text).join('')}
     </SiteContact>
   );

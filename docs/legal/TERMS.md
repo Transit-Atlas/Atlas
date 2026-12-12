@@ -1,8 +1,12 @@
 # Terms of Service
 
-Last updated December 7, 2026.
+Last updated December 12, 2026.
 
 Atlas is a free public transit frequency map and analysis service by Civic Minds. It processes public transit schedule data into map views, service-frequency measurements, and related tools.
+
+By using Atlas, you agree to these Terms. If you do not agree, do not use Atlas.
+
+Civic Minds may also offer Atlas services to transit agencies and other organizations under a separate paid agreement. Where that agreement differs from these Terms, the agreement applies.
 
 ## Using Atlas {#using-atlas}
 
@@ -16,13 +20,13 @@ Atlas relies on public GTFS schedules and other data supplied by transit agencie
 
 Atlas is not a substitute for an agency’s official service alerts, schedules, accessibility information, or emergency instructions. Verify time-sensitive travel information with the relevant transit agency.
 
-## Atlas Studio MCP {#mcp}
+## Atlas MCP {#mcp}
 
-Atlas Studio MCP lets an AI assistant look up Atlas’s published schedule figures. It is a pilot open only to invited testers. Your link is for you alone, so do not share or publish it. Calls are limited per minute and per day, and we may revoke a link at any time.
+Atlas MCP lets an AI assistant look up Atlas’s published schedule figures and its live transit readings. It is a pilot open only to people we invite, such as testers and transit agencies. Your link is for you alone, so do not share or publish it. Calls are limited per minute and per day, and we may revoke a link at any time.
 
-MCP answers are Atlas’s figures from published transit schedules, as of the dates the answers give. They are not travel, planning, engineering, or other professional advice, and your assistant may summarize or present them inaccurately. Check figures that matter against the agency’s own sources. The Accuracy and Liability sections apply to MCP answers as well.
+Atlas MCP answers are Atlas’s figures from published transit schedules and, in its live tools, from Atlas Live’s recordings, as of the dates and times the answers give. They are not travel, planning, engineering, or other professional advice, and your assistant may summarize or present them inaccurately. Civic Minds is not responsible for what your AI assistant says or does, including anything it adds that did not come from Atlas. Check figures that matter against the agency’s own sources. The Accuracy and Liability sections apply to Atlas MCP answers as well.
 
-Calls made through your link are logged as described in the [Privacy Policy](/privacy#mcp). For help with Atlas Studio MCP, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Studio%20MCP).
+Calls made through your link are logged as described in the [Privacy Policy](/privacy#mcp). For help with Atlas MCP, [contact us](/terms#contact).
 
 ## Third-Party Services {#third-party}
 
@@ -36,11 +40,11 @@ Civic Minds owns Atlas’s software, branding, presentation, and original analys
 
 Subject to these Terms, Civic Minds grants you a limited, revocable, non-exclusive, non-transferable licence to access and use Atlas for lawful personal, educational, or research use. This licence does not transfer ownership or permit you to copy, modify, redistribute, sell, or commercially exploit Atlas’s software or branding, except where Civic Minds or an applicable third-party licence expressly allows it. Applicable third-party licences govern third-party materials.
 
-You may share and reuse what Atlas shows or answers, including its maps, charts, figures, exported images, and Atlas Studio MCP answers, if you credit Atlas. Where a transit agency’s data licence requires credit, you are responsible for crediting that agency too. Atlas shows agency credits where it can, but does not guarantee that every credit a licence requires is shown. This does not apply where Civic Minds has agreed other terms with you in writing, for example as part of a paid agreement.
+You may share and reuse what Atlas shows or answers, including its maps, charts, figures, exported images, and Atlas MCP answers, if you credit Atlas. Where a transit agency’s data licence requires credit, you are responsible for crediting that agency too. Atlas shows agency credits where it can, but does not guarantee that every credit a licence requires is shown. This does not apply where Civic Minds has agreed other terms with you in writing, for example as part of a paid agreement.
 
 ## Availability {#availability}
 
-Atlas is provided free of charge and on an “as-is” and “as-available” basis. We do not promise uninterrupted availability, complete coverage, current data, accurate results, or continued support for any particular feature or agency.
+Except where a paid agreement says otherwise, Atlas is provided free of charge and on an “as-is” and “as-available” basis. We do not promise uninterrupted availability, complete coverage, current data, accurate results, or continued support for any particular feature or agency.
 
 ## Feedback {#feedback}
 
@@ -56,9 +60,17 @@ We may change, suspend, or discontinue Atlas or any feature at any time. We may 
 
 To the extent permitted by law, Civic Minds is not liable for indirect, incidental, special, consequential, or similar losses arising from your use of or reliance on Atlas, including losses caused by unavailable, delayed, incomplete, or inaccurate transit information. Nothing in these Terms limits liability that cannot legally be limited or excluded.
 
+## Your Responsibility {#your-responsibility}
+
+If you use Atlas in a way that breaks these Terms or the law, and someone makes a claim against Civic Minds because of it, you agree to cover Civic Minds’s reasonable losses and costs from that claim, to the extent the law allows.
+
 ## Enforcement {#enforcement}
 
 We may limit or suspend access to Atlas when reasonably necessary to protect the service, investigate misuse, address security or operational risks, comply with law, or enforce these Terms. We are not required to monitor every use of Atlas or preserve access to any particular feature.
+
+## Governing Law {#governing-law}
+
+These Terms are governed by the laws of Ontario and the federal laws of Canada that apply there. Any dispute about these Terms or Atlas will be settled in the courts of Ontario, in Toronto, unless the law where you live gives you the right to bring it elsewhere.
 
 ## Regional Rights {#regional-rights}
 

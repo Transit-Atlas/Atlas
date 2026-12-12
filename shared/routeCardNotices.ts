@@ -320,6 +320,11 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
   // #2194: with no frequency filter the out-of-filter line is "This route has no trips from …", which is wrong beside the
   // period line saying when it does run in the period (a route with trips in only part of it: Caltrain Express, CARTA XP1).
   if (filter?.code === 'N11' && periodNotice?.code === 'N9') filter = drop(filter, 'the period line says when it runs');
+  // #1552: "This route has no trips" is only true when the card's own directions have none in the period. The map's
+  // out-of-filter flag reads the clicked route id alone, while the card reads every route id of the line: MTD 130 Silver
+  // weekday Late read "This route has no trips from 11 PM–2 AM" under rows every 20 and 40 min, because its SILVER EVENING
+  // id ends at 11:42 PM and the 9 trips to 2:46 AM run as SILVER LATE NIGHT.
+  if (filter?.code === 'N11' && allDirectionRanges.length > 0) filter = drop(filter, "the card's directions have trips in the period");
   if (filter?.code === 'N12') {
     // The rows or the period line already say why the route misses the filter.
     if (periodNotice && (periodNotice.code === 'N8' || periodNotice.code === 'N9')) filter = drop(filter, 'the period line says when it runs');

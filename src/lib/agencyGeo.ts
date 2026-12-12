@@ -6,7 +6,9 @@ import type { AgencyStopEdges } from '../../shared/stopEdges';
 import { withVersionParam } from './versionedUrl';
 import { CACHE_BUILD } from '../../shared/cacheBuild';
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
-import { dataReleaseAgencyUrl, NoVerifiedDataReleaseError, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
+import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVerifiedDataReleaseError, releaseHasAgencyDayFiles, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
+import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
+import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 
 /** A hung agency download must fail (and be retried) rather than hold the load queue forever. */
 export const AGENCY_FETCH_TIMEOUT_MS = 60_000;
@@ -117,8 +119,8 @@ function getWorker(): Worker | null {
   if (!worker) {
     worker = new Worker(new URL('./geoWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent) => {
-      const { slug, type, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
-      const key = type === 'corridors' ? `${slug}-corridors` : slug;
+      const { slug, key: sentKey, type, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
+      const key: string = sentKey ?? (type === 'corridors' ? `${slug}-corridors` : slug);
       const req = pendingRequests.get(key);
       if (!req) return;
       if (success && parts > 1) {
@@ -145,7 +147,7 @@ function getWorker(): Worker | null {
         if (normalized) normalizedByWorker.add(data);
         req.resolve(data);
       } else {
-        req.reject(status === 404 ? new AgencyFileNotFoundError(key) : new Error(error));
+        req.reject(status === 404 ? new AgencyFileNotFoundError(sentKey ? slug : key) : new Error(error));
       }
     };
     worker.onerror = (e: ErrorEvent) => {
@@ -325,6 +327,98 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
   return pending;
 }
 
+/** CIV-5061: an agency's route data holding only one day's routes (with all its stops), by the day it holds. */
+const dayOnly = new WeakMap<GeoJSON.FeatureCollection, DayType>();
+const dayCache = new Map<string, GeoJSON.FeatureCollection>();
+
+/** The day a collection holds alone, or null for an agency's whole route data. */
+export const agencyGeoDayOnly = (data: GeoJSON.FeatureCollection): DayType | null => dayOnly.get(data) ?? null;
+
+/**
+ * Asks the worker for some of an agency's day files; resolves with what it read, normalized, with the beta's section
+ * colours put back on its routes (as fetchAgencyGeo does for the whole file).
+ */
+function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[string, string]>, release: DataRelease): Promise<GeoJSON.FeatureCollection> | null {
+  const w = getWorker();
+  if (!w) return null;
+  const dataVer = release.releaseId;
+  const read = new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
+    registerPendingRequest(key, data => {
+      if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
+      resolve(data);
+    }, reject);
+    w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
+  });
+  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, `${agency.slug}-sections`), dataVer)) : read;
+}
+
+/** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
+async function dayFilesRelease(agency: AgencyGeoSource) {
+  // Beta-only agencies have no release.
+  if (agency.previewOnly) return null;
+  const release = await resolveDataRelease(R2_PUBLIC_URL);
+  return releaseHasAgencyDayFiles(release) ? release : null;
+}
+
+/**
+ * CIV-5061: an agency's route data for the first view: its stops and one day's routes, about a third of the whole file.
+ * The whole data when it is already here, or when the release has no day files (the whole file is read as before).
+ * fetchAgencyGeoOtherDays brings the other two days.
+ */
+export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType): Promise<GeoJSON.FeatureCollection> {
+  const whole = lruGet(cache, agency.slug);
+  if (whole) return whole;
+  const release = await dayFilesRelease(agency);
+  if (!release) return fetchAgencyGeo(agency);
+  const held = dayCache.get(agency.slug);
+  if (held && dayOnly.get(held) === day) return held;
+  const key = `${agency.slug}@${day}`;
+  let pending = inflight.get(key);
+  if (!pending) {
+    const read = fetchDayParts(agency, key, [
+      [dataReleaseAgencyDayUrl(release, agency.slug, 'shared'), 'shared'],
+      [dataReleaseAgencyDayUrl(release, agency.slug, day), day.toLowerCase()],
+    ], release);
+    if (!read) return fetchAgencyGeo(agency);
+    pending = read.then(data => {
+      dayOnly.set(data, day);
+      dayCache.set(agency.slug, data);
+      return data;
+    }).finally(() => inflight.delete(key));
+    inflight.set(key, pending);
+  }
+  return pending;
+}
+
+/**
+ * CIV-5061: the agency's whole route data, given the one day already read: the other two day files joined to it in the
+ * whole file's order. The whole file when no day is held.
+ */
+export async function fetchAgencyGeoOtherDays(agency: AgencyGeoSource): Promise<GeoJSON.FeatureCollection> {
+  const whole = lruGet(cache, agency.slug);
+  if (whole) return whole;
+  const held = dayCache.get(agency.slug);
+  const day = held ? dayOnly.get(held) : undefined;
+  const release = held && day ? await dayFilesRelease(agency) : null;
+  if (!held || !day || !release) return fetchAgencyGeo(agency);
+  const key = `${agency.slug}@others`;
+  let pending = inflight.get(key);
+  if (!pending) {
+    const others = DAY_TYPES.filter(d => d !== day);
+    const read = fetchDayParts(agency, key, others.map(d => [dataReleaseAgencyDayUrl(release, agency.slug, d), d.toLowerCase()]), release);
+    if (!read) return fetchAgencyGeo(agency);
+    pending = read.then(rest => {
+      const { shared, days } = splitAgencyDays(held as unknown as Parameters<typeof splitAgencyDays>[0]);
+      const data = joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection;
+      lruSet(cache, agency.slug, data);
+      dayCache.delete(agency.slug);
+      return data;
+    }).finally(() => inflight.delete(key));
+    inflight.set(key, pending);
+  }
+  return pending;
+}
+
 /** Fetch agency corridor GeoJSON (isCorridor features), loaded lazily for the Corridors band view. */
 export async function fetchAgencyCorridors(slug: string, corridorsUrl: string): Promise<GeoJSON.FeatureCollection> {
   const hit = lruGet(corridorsCache, slug);
@@ -396,6 +490,7 @@ export async function fetchAgencyCorridors(slug: string, corridorsUrl: string): 
 /** @internal test helper */
 export function clearAgencyGeoCache(): void {
   cache.clear();
+  dayCache.clear();
   inflight.clear();
   corridorsCache.clear();
   corridorsInflight.clear();

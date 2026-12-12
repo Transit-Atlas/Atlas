@@ -70,6 +70,9 @@ jobs:
           esac
 
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
       - uses: actions/setup-node@v7
         with:
@@ -188,6 +191,14 @@ jobs:
           echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           git reset --quiet
 
+      - name: Clear a stale automation/weekly-gtfs-refresh branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: env.MODE == 'write'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/weekly-gtfs-refresh
+
       # Persist feed metadata through the protected-branch workflow before the
       # independent PMTiles verification gate. CIV-4967: the release never depends on this step (on 12-09 GitHub
       # refused to let Actions open the pull request and METS never published); a failure here fails the run at the end.
@@ -292,8 +303,11 @@ jobs:
 
       - name: Rebuild PMTiles vector tiles
         if: env.MODE == 'write'
-        run: npm run build-pmtiles
+        # CIV-5150: Node's default ~4 GB heap ran out here (run 48874704251); the runner has 16 GB. The wrapper puts the
+        # step's peak memory in the run summary, so a build nearing the limit shows before it fails.
+        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -329,7 +343,7 @@ jobs:
       - name: Build and upload the Atlas Studio MCP files
         if: env.MODE == 'write'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -392,6 +406,14 @@ jobs:
         id: agency-pages-release
         if: env.MODE == 'write'
         run: echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
+
+      - name: Clear a stale automation/agency-pages branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: env.MODE == 'write'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-pages
 
       - name: Open agency pages pull request
         id: agency-pages-pr

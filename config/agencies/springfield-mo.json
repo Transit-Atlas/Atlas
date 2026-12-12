@@ -21,7 +21,7 @@
   "cities": [
     "Springfield, Missouri"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -44,12 +44,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "HTTP 403",
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 2,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://webapp.cityutilities.net/GTPM/google_transit.zip",
   "lastPeekedExpiry": "20270102",

@@ -26,7 +26,7 @@
     "Gresham, Oregon",
     "Portland, Oregon"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -48,7 +48,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -65,5 +65,12 @@
   "lastFeedContentKey": "4f43e95bc60e150b",
   "noFeedEnd": true,
   "lastTimetableKey": "0046461e185e28fe",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

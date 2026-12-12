@@ -200,7 +200,8 @@ export function runTimeRange(lowMinutes: number | null | undefined, highMinutes:
  * 5:40 PM", "every 10 min, with a 45 min gap", "every 15 min until 8:57 PM, then every 30 min" (CIV-1913),
  * "every 32 min, then every 17 from 4:37 PM" (CIV-3135).
  */
-export function headwayPeriodShape(shape: { from?: string; until?: string; every: number; gap?: number; then?: number; thenGap?: number; before?: number }): string {
+export function headwayPeriodShape(shape: { from?: string; until?: string; every: number; gap?: number; gaps?: readonly number[]; then?: number; thenGap?: number; before?: number }): string {
+  if (shape.gaps != null && shape.gaps.length > 0) return withLongGaps(headwayEvery(shape.every), shape.gaps);
   if (shape.gap != null) return withOneGap(headwayEvery(shape.every), shape.gap);
   // CIV-3135 (Ryan, 2026-11-28, "1"): service that comes more often partway through names the slower part first, so a plain
   // "from" only ever means the first bus: "every 32 min, then every 17 from 4:37 PM".
@@ -234,6 +235,16 @@ export function periodShapeParts(text: string): { main: string; note: string | n
 /** D6's one-gap note after a frequency ("every 26–45 min" -> "every 26–45 min, with one 45 min gap"; #1856, a list range keeps it). */
 export function withOneGap(text: string, gap: number): string {
   return `${text}, with one ${delayAmount(gap)} gap`;
+}
+
+/**
+ * CIV-4831 (Ryan, 2026-12-10, picked 1): up to two long waits after a frequency: one is D6's "with one 40 min gap", two the
+ * same "with two 35 min gaps", two different "with gaps of 48 and 58 min" (shorter first). Three or more are never named.
+ */
+export function withLongGaps(text: string, gaps: readonly number[]): string {
+  if (gaps.length === 1) return withOneGap(text, gaps[0]);
+  const [a, b] = [...gaps].sort((x, y) => x - y);
+  return num(a) === num(b) ? `${text}, with two ${delayAmount(a)} gaps` : `${text}, with gaps of ${num(a)} and ${delayAmount(b)}`;
 }
 
 /** #1856: the one gap D6's words name ("every 30 min, with one 59 min gap" -> 59), the inverse of headwayPeriodShape's gap form; null otherwise. */

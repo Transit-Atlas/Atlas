@@ -34,8 +34,8 @@ export const RELIABILITY_DEFINITION_TEXT = {
 } as const;
 
 /**
- * CIV-2222: the late and early definitions for one agency, at its own published on-time window (TTC: more than 5 minutes
- * late, 1 minute or more early) or Atlas's where it publishes none. Bunched and gapped are Atlas's for every agency.
+ * CIV-2222: the late and early definitions for one agency, at its own published on-time window (onTimeWindow,
+ * shared/rules/live.ts) or Atlas's where it publishes none. Bunched and gapped are Atlas's for every agency.
  */
 export function reliabilityDefinitionText(slug: string | null | undefined): Record<keyof typeof RELIABILITY_DEFINITION_TEXT, string> & { onTimeWindow?: string } {
   const w = onTimeWindow(slug);

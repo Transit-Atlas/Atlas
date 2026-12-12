@@ -92,10 +92,10 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270228-bbba2826dd135997",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270228",
+  "expiredFeedCheckExpiry": "20270314",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -120,7 +120,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "modeOverrides": [
     {
@@ -143,7 +143,7 @@
   "lastFeedContentKey": "9a8b77d66c803241",
   "lastTimetableKey": "672b7d14237da697",
   "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "7e5eaf11b77c4550b6d7d66f5555a254aa8e4eea7c3fca95d7248828f96b92a6",
+  "refusedFeedSha256": "efc72b0016cec2ace0b20197afd6032afcb53188f2504372c09ae5843c211001",
   "dataLicense": {
     "url": "https://www.metrostlouis.org/developer-resources/",
     "attribution": "none",

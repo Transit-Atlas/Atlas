@@ -19,7 +19,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20177). Dry run: 77 routes, schedule to 20270701.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cmscdn.trailways.com/gtfs/trailways_gtfs.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -40,21 +40,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20270701-d0c1aae2a0cf6b5e",
-  "lastFeedContentKey": "6f596ca06eaa20bd",
+  "lastRawArchiveKey": "20270701-9813d86d48530fd7",
+  "lastFeedContentKey": "a005da8d241b104b",
   "lastFeedExpiry": "20270701",
   "lastPeekedExpiry": "20270701",
   "lastFeedStart": "20261001",
-  "lastFeedVersion": "20261202-0930",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "20261209-0930",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ca3bde822ddb884a",
-  "feedObtainedAt": "20261208",
-  "lastTimetableKey": "5245e1a46cdc318c",
-  "timetableChangedAt": "20261208"
+  "lastServiceWeek": "d26af805748842ea",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "874bee26b89fa381",
+  "timetableChangedAt": "20261211"
 }

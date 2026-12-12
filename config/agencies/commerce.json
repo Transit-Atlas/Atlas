@@ -16,7 +16,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-994/latest.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -37,24 +37,31 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20301231-6e0e3b1deee7d7a4",
-  "lastFeedContentKey": "0bb72cb8607b71fd",
+  "lastRawArchiveKey": "20301231-6b42a36fe0c2f012",
+  "lastFeedContentKey": "0637a0cf7ebc2408",
   "lastFeedExpiry": "20301231",
   "noFeedEnd": true,
   "noFeedEndFor": "20301231",
   "lastPeekedExpiry": "20301231",
   "lastFeedStart": "20251231",
   "lastFeedVersion": "New Import File",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "4e7c77d08c102182",
-  "feedObtainedAt": "20261127",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "ec8c862c1185210f",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

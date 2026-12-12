@@ -20,9 +20,9 @@
     "Whitman County, Washington"
   ],
   "timezone": "America/Los_Angeles",
-  "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "resume Fall service",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedExpiry": "20281211",
+  "lastFeedVersion": "resume Fall service,Winter Break with Sunday and no Friday and no tripper",
+  "lastRefreshedAt": "2026-12-11",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -33,17 +33,17 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 8,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281211",
       "routeCount": 8,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -54,12 +54,19 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://pullmanbusbeacon.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "63fd8d36c970fc55",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "7c93f56d6d720ea0",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "unknown-c5152cf8669bd0ce",
-  "lastFeedContentKey": "ed66985a9b8d6b4a",
+  "lastRawArchiveKey": "unknown-4c1e44ef9030b348",
+  "lastFeedContentKey": "c6d4840c63ee361b",
   "noFeedEnd": true,
-  "lastTimetableKey": "b0fa8be7e576c9df",
-  "timetableChangedAt": "20261130"
+  "lastTimetableKey": "5038140ee1cdae3a",
+  "timetableChangedAt": "20261211",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

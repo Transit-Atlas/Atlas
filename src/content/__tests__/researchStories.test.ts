@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RESEARCH_STORIES, RESEARCH_STORY_DRAFTS, type ResearchStoryText } from '../../../shared/researchStories';
 import { SEO_ROUTES } from '../../../shared/seo';
 import { RESEARCH } from '../../data/research';
-import { NIGHT_INFO_HEADING, NIGHT_LIST_TITLE } from '../researchRules';
+import { NIGHT_INFO_HEADING, NIGHT_LIST_TITLE } from '../../../shared/researchRules';
 
 // CIV-1629 (Ryan, option 1): each research story's words live in one entry in shared/researchStories.ts. The cards, the
 // pages, the SEO table and the drafts read it; none of the texts may be typed anywhere else.

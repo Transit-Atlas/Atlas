@@ -30,9 +30,10 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, write
 import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
-import { LIVE_V2_BUCKET, snapshotsPerDay } from '../../shared/liveArchiveDay';
+import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
-import { staleAgencies, thinRecorderDays, watchDates, watchReport } from '../studioLiveWatch';
+import { lastServiceDay, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport } from '../studioLiveWatch';
+import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { LIVE_TTC_ANALYSED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
@@ -200,27 +201,47 @@ const partwayTotal = [...partway.values()].reduce((t, c) => ({ runs: t.runs + c.
 if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway, of ${partwayTotal.starts} rated trip starts, in ${partway.size} agencies (per agency in the private log)`);
 
 // CIV-3866: the daily watch (scripts/studioLiveWatch.ts), publish runs only: the workflow opens or updates one GitHub issue
-// from watch.md when watch-problem is 1. Counts only in public (#1811); the names go to the private log.
+// from watch.md when watch-problem is 1. Counts only in public (#1811); the names go to the private log and (CIV-5064) to
+// watchNamesKey in the private bucket, which the issue names. Each recorder is judged on its last full service day.
 if (!dryRun) {
   const now = new Date();
   const recording = LIVE_ARCHIVE_SLUGS.filter(s => isRecordingNow(s) && (!only || only.includes(s)));
   const recorders = RECORDER_SLUGS.filter(s => recording.includes(s));
-  const { yesterday, dates } = watchDates(now);
   const minutesBySlug = new Map<string, Map<string, number>>();
-  let listFailed = 0;
+  const lastDays = new Map<string, string>();
+  const listFailed: string[] = [];
   for (const slug of recorders) {
     try {
-      const keys = (await Promise.all(dates.map(d => listKeys(`${LIVE_V2_PREFIX}/${slug}/${d}/`, LIVE_V2_BUCKET)))).flat();
-      minutesBySlug.set(slug, snapshotsPerDay(keys, []));
-    } catch (e) { listFailed++; appendFileSync(log, `\nwatch ${slug}: ${(e as Error).stack ?? e}\n`); }
+      const { timeZone, serviceDayEndHour } = loadLiveAgencyConfig(slug);
+      const lastDay = lastServiceDay(now, timeZone, serviceDayEndHour);
+      const keys = (await Promise.all(watchFolders(lastDay).map(d => listKeys(`${LIVE_V2_PREFIX}/${slug}/${d}/`, LIVE_V2_BUCKET)))).flat();
+      minutesBySlug.set(slug, serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay));
+      lastDays.set(slug, lastDay);
+    } catch (e) { listFailed.push(slug); appendFileSync(log, `\nwatch ${slug}: ${(e as Error).stack ?? e}\n`); }
   }
   const staleBuilds = staleAgencies(pointer, recording, now);
-  const thinRecorders = thinRecorderDays(minutesBySlug, yesterday);
-  appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; listing failed ${listFailed}\n`);
-  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed;
+  const thinRecorders = thinRecorderDays(minutesBySlug, s => lastDays.get(s)!);
+  appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; listing failed ${listFailed.join(',') || 'none'}\n`);
+  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length;
   const runUrl = process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, recorders: recorders.length, yesterday, runUrl });
+  const days = [...new Set(lastDays.values())].sort();
+  const day = days.length > 1 ? `${days[0]} to ${days.at(-1)}` : days[0] ?? 'none';
+  let namesKey: string | undefined;
+  if (staleCount || thinCount) {
+    const names = {
+      runUrl,
+      stale: staleBuilds.map(slug => ({ slug, builtAt: pointer.agencies[slug]?.builtAt })),
+      thin: thinRecorders.map(slug => ({ slug, serviceDay: lastDays.get(slug), minutes: minutesBySlug.get(slug)?.get(lastDays.get(slug)!) ?? 0 })),
+      listFailed,
+    };
+    try {
+      const key = watchNamesKey(now.toISOString().slice(0, 10));
+      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: key, Body: JSON.stringify(names, null, 2), ContentType: 'application/json' }));
+      namesKey = key;
+    } catch (e) { appendFileSync(log, `\nwatch names: ${(e as Error).stack ?? e}\n`); }
+  }
+  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, recorders: recorders.length, day, runUrl, namesKey });
   writeFileSync(join(work, 'watch.md'), report.body);
   writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   console.log(`Watch: ${staleCount} stale builds, ${thinCount} thin recorder days.`);

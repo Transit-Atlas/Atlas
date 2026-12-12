@@ -13,7 +13,7 @@ import { hasNoPeriodService, PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibi
 import { hourlyHeadways } from './routeReadingFields';
 import { buildRouteServiceSummary, metricValueForPeriod } from './routeFacts';
 import { pairedTripPeriodFloor, pairedTripSafeHeadway } from './pairedTripFloor';
-import { isLongWait } from './oneLongWait';
+import { isLongWait, namedLongWaits } from './oneLongWait';
 import { EVERY_HOUR_STEADY_RATIO, MIN_SCHEDULE_DEPARTURES, SLOW_START_STEADY_RATIO } from './rules/frequency';
 import { rowReadsPeriodEdge, routeCardPeriodShapeText } from './periodEdgeWords';
 import { isOneGapRow } from './routeContract';
@@ -233,4 +233,16 @@ export function hasDirectionPeriodService(p: ShapeProperties, period: TimePeriod
   if (p.periodCoverageHeadway && Object.prototype.hasOwnProperty.call(p.periodCoverageHeadway, period)) return false;
   if (p.headsignMinStopHeadwayByPeriod?.[period] != null) return true;
   return false;
+}
+
+/**
+ * CIV-4831 (Ryan, 2026-12-10, picked 1): the long waits a row's gap words name, given the period's longest gap `gap`: up to
+ * two from the period's three longest gaps (periodTopGaps, read only where their longest is `gap`, so they describe the same
+ * departures), or null where three or more are long and the row names none. Without such data (older releases, or gaps
+ * from another list) the words name `gap` alone, as before.
+ */
+export function rowGapWaits(p: ShapeProperties, period: TimePeriod, every: number, gap: number): number[] | null {
+  const top = period === 'all' ? undefined : p.periodTopGaps?.[period];
+  if (!top || Math.round(top[0]) !== Math.round(gap)) return [gap];
+  return namedLongWaits(top, every);
 }

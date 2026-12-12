@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { splitTimetable, type Timetable } from '../../shared/timetable';
 import type { AtlasStore } from '../../shared/mcpStore';
-import { TRIP_TIME_ONE_WAY } from '../mcp/tripTimeText';
+import { TRIP_TIME_ONE_WAY } from '../../mcp/tripTimeText';
 
 // CIV-3205: trip_time and combined_frequency answer from the published timetable through the store, as the hosted server reads it.
 const days = { Weekday: '20261202', Saturday: '20261205', Sunday: null };
@@ -28,14 +28,14 @@ const stops = [
 ];
 
 async function withStore(timetableToo: boolean) {
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
   const store: AtlasStore = timetableToo
     ? { ...base, stops: async () => stops, timetableIndex: async slug => (slug === 'fx' ? index : null), timetableShard: async (slug, n) => (slug === 'fx' ? shards[n].places : null) }
     : { ...base, stops: async () => stops };
   data.useStore(store);
-  return (await import('../mcp/tools')).handlers;
+  return (await import('../../mcp/tools')).handlers;
 }
 
 describe('trip_time and combined_frequency from the timetable (CIV-3205)', () => {
@@ -58,7 +58,7 @@ describe('trip_time and combined_frequency from the timetable (CIV-3205)', () =>
   });
   it('says one call covers one direction, in the description and in every answer (CIV-4326, #2222)', async () => {
     const h = await withStore(true);
-    const { TOOLS } = await import('../mcp/toolDefs');
+    const { TOOLS } = await import('../../mcp/toolDefs');
     expect(TOOLS.find(t => t.name === 'trip_time')?.description).toContain(TRIP_TIME_ONE_WAY);
     const there = await h.trip_time({ agency: 'Fixture Transit', from_stop: 'Alpha', to_stop: 'Charlie', day: 'Weekday' }) as { note: string };
     const back = await h.trip_time({ agency: 'Fixture Transit', from_stop: 'Bravo', to_stop: 'Alpha', day: 'Weekday' }) as { note: string };
@@ -72,13 +72,13 @@ describe('trip_time and combined_frequency from the timetable (CIV-3205)', () =>
     expect(res.answer).toMatch(/No scheduled trip/);
   });
   it('retries with every word of a name when the phrase finds no trip (CIV-4379: Calgary Brentwood Station)', async () => {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
     // "Alpha Station" as a phrase finds only the bus stop at B, with no trip from C; by its words it also finds A, which route 10 reaches.
     const renamed = [{ ...stops[0], name: 'Alpha LRT Station' }, stops[1], { ...stops[2], name: 'S. of Alpha Station' }];
     data.useStore({ ...base, stops: async () => renamed, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n].places });
-    const h = (await import('../mcp/tools')).handlers;
+    const h = (await import('../../mcp/tools')).handlers;
     const res = await h.trip_time({ agency: 'Fixture Transit', from_stop: 'Charlie Ave', to_stop: 'Alpha Station', day: 'Weekday' }) as { answer?: string; to: string[] };
     expect(res.answer ?? '').not.toMatch(/No scheduled trip/);
     expect(res.to).toContain('Alpha LRT Station');
@@ -95,7 +95,7 @@ describe('trip_time and combined_frequency from the timetable (CIV-3205)', () =>
   // CIV-4736: asked with no stops, it asks for them instead of 'No stop matching ""'.
   it('combined_frequency with no stops asks for the two stops', async () => {
     const h = await withStore(true);
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     expect(await h.combined_frequency({ agency: 'Fixture Transit' })).toMatchObject({ combined: null, note: MCP_ANSWER_NOTES.giveTwoStops });
     expect(await h.combined_frequency({ agency: 'Fixture Transit', from_stop: 'Alpha' })).toMatchObject({ combined: null });
   });
@@ -119,13 +119,13 @@ describe('trip_time and combined_frequency from the timetable (CIV-3205)', () =>
 
 describe('trip answers name routes as the map does (CIV-3507)', () => {
   it('reads each route\'s long name and labels it with routeLabels, not the feed\'s code', async () => {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const { routeLabels } = await import('../../shared/format');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
     const labels = { Weekday: [['9', 'BATHURST'], ['10', null]], Saturday: [['10', 'VIVA BLUE']] } as const;
     data.useStore({ ...base, stops: async () => stops, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n].places, rankLabels: async () => labels as never });
-    const { handlers } = await import('../mcp/tools');
+    const { handlers } = await import('../../mcp/tools');
     const res = await handlers.combined_frequency({ agency: 'Fixture Transit', from_stop: 'Alpha', to_stop: 'Charlie', day: 'Weekday', from_time: '10:00', to_time: '11:00' }) as { routes: string[] };
     const nine = routeLabels({ shortName: '9', longName: 'BATHURST', agencySlug: 'fx', agencyName: 'Fixture Transit' }).text;
     const ten = routeLabels({ shortName: '10', longName: 'VIVA BLUE', agencySlug: 'fx', agencyName: 'Fixture Transit' }).text;
@@ -138,7 +138,7 @@ describe('trip answers name routes as the map does (CIV-3507)', () => {
 describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1971)', () => {
   it('gives every departure from the stop with a later stop to go to, on the day type, with its destinations', async () => {
     await withStore(true);
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     const res = await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday');
     // From A: 9 at 10:00 and 10:10, 10 at 10:10; the 10 that ends at A (C to A) doesn't leave from it.
     // #2184: the feed's "To C" reads "C", through the cards' cleanup with the departure's own route.
@@ -148,7 +148,7 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
   });
   it('reads them together by the combined_frequency rule, per part of the day', async () => {
     await withStore(true);
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     const all = trips.allRoutesReading((await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday'))!);
     const [midday] = Object.entries(all.stops[0].periods);
     expect(midday[0]).toMatch(/^Midday/);
@@ -156,31 +156,31 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
   });
   it('with a route asked for, reads only that route (#2228)', async () => {
     await withStore(true);
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     expect((await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday', null, ['r9']))?.[0].starts).toEqual([600, 610]);
     expect((await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday', null, ['r10']))?.[0].starts).toEqual([610]);
   });
   it('says the reading is only this route when a route is asked for, every route otherwise (#2228)', async () => {
     await withStore(true);
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     const deps = (await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday'))!;
     expect(trips.allRoutesReading(deps, true).rule).toMatch(/^Only this route, /);
     expect(trips.allRoutesReading(deps, true).rule).not.toMatch(/Every route/);
     expect(trips.allRoutesReading(deps).rule).toMatch(/^Every route leaving this stop together, /);
   });
   it('puts a one-route reading under thisRoute, never the every-route key (#2300)', async () => {
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     expect(trips.stopReadingKey(true)).toBe('thisRoute');
     expect(trips.stopReadingKey(false)).toBe('allRoutes');
     // Guard: the handler names the key only through stopReadingKey, never a hand-typed allRoutes.
-    const src = readFileSync(join(import.meta.dirname, '../mcp/tools.ts'), 'utf8');
+    const src = readFileSync(join(import.meta.dirname, '../../mcp/tools.ts'), 'utf8');
     const handler = src.slice(src.indexOf('stop_frequency: async'), src.indexOf('route_history: async'));
     expect(handler).toMatch(/\[trips\.stopReadingKey\(oneRoute\)\]: reading/);
     expect(handler).not.toMatch(/\ballRoutes\b/);
   });
   it('reads only the routes of the stops matched, not every platform under their station (#2227)', async () => {
     // A streetcar platform and a subway platform share parent station A; the subway (r10) doesn't stop at the streetcar one.
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
     const platforms = [
@@ -188,7 +188,7 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
       { id: 'A-sub', name: 'Alpha Subway Platform', lat: 43.65, lon: -79.38, routeIds: ['r10'], parent: 'A' },
     ];
     data.useStore({ ...base, stops: async () => platforms, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n].places });
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     expect((await trips.departuresAtStop('fx', 'Alpha Streetcar Platform', 'Weekday'))?.[0].starts).toEqual([600, 610]);
     expect((await trips.departuresAtStop('fx', 'Alpha Subway Platform', 'Weekday'))?.[0].starts).toEqual([610]);
   });
@@ -209,7 +209,7 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
     const built = buildTimetable(gtfs);
     expect(Object.keys(built.childStops ?? {}).sort()).toEqual(['OS1', 'OS2']);
     const split = splitTimetable(built);
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
     const bays = [
@@ -217,7 +217,7 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
       { id: 'OS2', name: 'Ossington Station - Bay 2', lat: 43.66, lon: -79.43, routeIds: ['r63'], parent: 'OS' },
     ];
     data.useStore({ ...base, stops: async () => bays, timetableIndex: async () => split.index, timetableShard: async (_s, n) => split.shards[n].places });
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     const bay2 = (await trips.departuresAtStop('fx', 'Ossington Station - Bay 2', 'Weekday'))!;
     expect(bay2.map(s => s.starts)).toEqual([[600, 610, 620]]);
     expect(bay2[0].towards.join(' ')).not.toMatch(/Liberty/);
@@ -229,7 +229,7 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
   });
   it('is null where the agency has no timetable yet, so the answer says Atlas has no departure times', async () => {
     await withStore(false);
-    const trips = await import('../mcp/tripData');
+    const trips = await import('../../mcp/tripData');
     expect(await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday')).toBeNull();
   });
 });
@@ -249,11 +249,11 @@ describe('a place named only in one of the agency\'s feeds (CIV-3205)', () => {
       { id: 'bA', name: 'Main / 1st', lat: 43.6501, lon: -79.3801, routeIds: ['bus'] },
       { id: 'bC', name: 'Main / 9th', lat: 43.6601, lon: -79.3801, routeIds: ['bus'] },
     ];
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] } });
     data.useStore({ ...base, stops: async () => twoStops, timetableIndex: async () => split.index, timetableShard: async (_s, n) => split.shards[n].places });
-    const { handlers } = await import('../mcp/tools');
+    const { handlers } = await import('../../mcp/tools');
     const res = await handlers.trip_time({ agency: 'Fixture Transit', from_stop: 'Alpha Station', to_stop: 'Charlie Station', day: 'Weekday' }) as { routes: Array<{ route: string; typicalMinutes: number }> };
     expect(res.routes.map(r => [r.route, r.typicalMinutes])).toEqual([['Red', 10], ['20', 25]]);
   });

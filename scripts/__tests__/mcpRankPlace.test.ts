@@ -3,8 +3,9 @@
  * many share it, and an agency asked about (similar_to) that falls past the cap still gets its place.
  */
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { MCP_ANSWER_NOTES } from '../../mcp/answerNotes';
 import { splitPaths, splitStore } from '../../shared/mcpSplitStore';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
 import { RANK_AGENCIES_MAX } from '../../shared/rules/limits';
@@ -39,6 +40,15 @@ describe('rank_agencies says each agency\'s place (#2333)', () => {
     expect(out.ranking.some(r => r.agency === 'a28')).toBe(false);
     expect(out.askedAgency).toMatchObject({ agency: 'a28', rank: 28, tiedWith: 2, routesMeeting: 1 });
     expect(out.shownLimit).toContain('of the 30 compared');
+  });
+
+  // CIV-5063: a limit over the cap was cut to it with the note after every row, so answers said nothing; it now names the
+  // number asked and comes before the ranking.
+  it('says a limit over the cap was cut, before the rows', async () => {
+    const out = await handlers.rank_agencies({ period: 'midday', every: 10, limit: 100 }) as Out & Record<string, unknown>;
+    expect(out.ranking).toHaveLength(RANK_AGENCIES_MAX);
+    expect(out.shownLimit).toBe(MCP_ANSWER_NOTES.rankShownLimit(100, RANK_AGENCIES_MAX, 30));
+    expect(Object.keys(out).indexOf('shownLimit')).toBeLessThan(Object.keys(out).indexOf('ranking'));
   });
 
   it('adds no separate place when the asked agency is already shown', async () => {

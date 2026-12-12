@@ -14,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 30011). Dry run: 30 routes, schedule to 20270130.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://amtran.rideralerts.com/InfoPoint/gtfs-zip.ashx",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -35,7 +35,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20270130-ce30d2d88619b2fd",
   "lastFeedContentKey": "6277b60594b871a8",

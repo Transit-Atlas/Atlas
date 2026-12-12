@@ -72,7 +72,7 @@ describe('diversions guard (CIV-3470)', () => {
     return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(n) ? [p] : [];
   });
   it('no source outside shared/liveDashboard.ts types a diversion\'s wording or its date range', () => {
-    const files = ['shared', 'src', 'scripts', 'local-api', 'api', 'workers'].flatMap(d => walk(join(root, d)))
+    const files = ['shared', 'src', 'mcp', 'scripts', 'local-api', 'api', 'workers'].flatMap(d => walk(join(root, d)))
       .filter(f => relative(root, f) !== join('shared', 'liveDashboard.ts'));
     const copies = files.filter(f => {
       const src = readFileSync(f, 'utf8');

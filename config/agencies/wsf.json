@@ -17,10 +17,10 @@
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": "PST: 03-Dec-2026 11:02",
   "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270117",
+  "expiredFeedCheckExpiry": "20270131",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
@@ -43,7 +43,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,5 +65,6 @@
     "attribution": "none",
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "refusedFeedSha256": "c5bae5b835f56b75cfa37eee8d31f51772bc9685fe433dcee0fde949025b1f3e"
 }

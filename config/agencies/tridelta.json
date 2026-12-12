@@ -24,15 +24,15 @@
   "feedApiKeyEnvVar": "MUNI_511_API_KEY",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1974/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20260810",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "20261209",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Antioch, California",
     "Pittsburg, California",
     "Brentwood, California",
     "Concord, California"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -56,19 +56,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "e485f080bf53f60f",
-  "feedObtainedAt": "20260810",
+  "lastServiceWeek": "560f6fb9da8c11c5",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260809",
-  "lastTimetableKey": "7392311ef7d720b5",
-  "timetableChangedAt": "20260810",
-  "lastRawArchiveKey": "20271231-3973fb782f461304",
-  "lastFeedContentKey": "c3b6e8f2462db470"
+  "lastTimetableKey": "763d46caedba48a6",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20271231-0e60e6629174bac0",
+  "lastFeedContentKey": "0e686543909abfe2"
 }

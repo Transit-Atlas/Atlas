@@ -14,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 50184). Dry run: 8 routes, schedule to 20261231.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://catchamax.org/wp-content/maxgtfs/MAXGTFS.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -35,7 +35,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20261231-7446dfbdfdd652c7",
   "lastFeedContentKey": "ba88628edd848ccd",

@@ -37,12 +37,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261208",
+  "lastRefreshedAt": "2026-12-11",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -55,10 +56,10 @@
   "lastFeedSourceUrl": "https://passio3.com/kootenai/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "4ef348f9ed0cb650",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261207",
-  "lastRawArchiveKey": "20270107-2909abcb134c6dc1",
-  "lastFeedContentKey": "3829c0c7145ca7e1",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261210",
+  "lastRawArchiveKey": "20270110-14f19d87a17f6ba4",
+  "lastFeedContentKey": "c3a6ce4b9d5befb9",
   "lastTimetableKey": "b00f34ca3103050b",
   "timetableChangedAt": "20261123"
 }

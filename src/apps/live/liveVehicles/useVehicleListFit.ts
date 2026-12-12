@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
-import { mergeIntoCardRows, orderAlongRoute } from '../../../utils/liveGrouping';
+import { mergeIntoCardRows, orderAlongRoute } from '../../../../shared/liveGrouping';
 import type { RouteGroup, RouteLayerFn } from './types';
 
 interface Args {

@@ -5,6 +5,7 @@
     "api/**/*.ts",
     "local-api/**/*.ts",
     "workers/**/*.ts",
+    "mcp/**/*.{ts,mts,mjs,js,cjs}",
     "scripts/**/*.{ts,mts,mjs,js,cjs}",
     "pipeline/**/*.ts"
   ],
@@ -14,6 +15,7 @@
     "api/**/*.ts",
     "local-api/**/*.ts",
     "workers/**/*.ts",
+    "mcp/**/*.{ts,mts,mjs}",
     "scripts/**/*.{ts,mts,mjs}",
     "pipeline/**/*.ts",
     "types/**/*.ts"

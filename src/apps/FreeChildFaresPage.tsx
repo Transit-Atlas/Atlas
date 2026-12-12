@@ -6,7 +6,7 @@ import { niceAxis } from '../components/charts/ProfileBars';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import LegendItem from '../components/ui/LegendItem';
-import { REGION_TILES } from '../data/regionTileGrid';
+import { REGION_TILES } from '../../shared/regionTileGrid';
 import CategorySpark, { type SparkColumn } from '../components/charts/CategorySpark';
 import SplitBar, { type SplitBarSegment } from '../components/charts/SplitBar';
 import { CHART_COUNT } from '../components/charts/useActivePart';

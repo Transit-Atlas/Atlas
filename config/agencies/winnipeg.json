@@ -17,12 +17,12 @@
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-717/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Winnipeg, Manitoba",
     "Fort Garry South, Manitoba"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -45,7 +45,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Winnipeg",
   "lastFeedSourceKind": "configured",
@@ -56,10 +57,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "adc6e465c456b1cc",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260906",
   "lastTimetableKey": "ab5ffa3c6a315ff6",
   "timetableChangedAt": "20261208",
-  "lastRawArchiveKey": "20270410-7764fbe274042903",
-  "lastFeedContentKey": "099a5ac102752b57"
+  "lastRawArchiveKey": "20270410-9de3a1126ebc6127",
+  "lastFeedContentKey": "d20c2aa6c8510a0f"
 }

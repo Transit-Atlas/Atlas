@@ -25,7 +25,7 @@
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=21",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270627",
@@ -46,21 +46,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20270627-357145985dd38e59",
-  "lastFeedContentKey": "a35b38e190fda94f",
+  "lastRawArchiveKey": "20270627-5776ab906f82f00b",
+  "lastFeedContentKey": "a6879b363756d1ad",
   "lastFeedExpiry": "20270627",
   "lastPeekedExpiry": "20270627",
-  "lastFeedStart": "20261206",
-  "lastFeedVersion": "202612080/20261207 21:00:00/20261208 04:00:00",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedStart": "20261209",
+  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "4b5dce19628a0688",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "dfb95615281a835f",
   "timetableChangedAt": "20261127"
 }

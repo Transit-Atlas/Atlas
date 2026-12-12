@@ -12,7 +12,7 @@
   "region": "Colorado",
   "lastFeedVersion": "2026.11 Trolley-Loop-Fix",
   "lastRefreshedAt": "2026-11-23",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300131",
@@ -37,7 +37,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

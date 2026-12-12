@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { longDate } from '../../shared/dateText';
+import { longDate, monthYearText } from '../../shared/dateText';
 import { clockTime, hourTime } from '../../shared/timeText';
 import ResearchMethod from '../components/research/ResearchMethod';
 import ResearchHeader from '../components/research/ResearchHeader';
@@ -7,7 +7,9 @@ import DocsPageLayout, { DOCS_PAGE_COLUMN } from '../components/ui/DocsPageLayou
 import AirportStoryMap, { ZOOMS } from '../components/AirportStoryMap';
 import { AIRPORTS, AIRPORT_SAMPLE_DATES, landableAt, landableCount, noDirectDowntownCount, noTransitCount } from '../data/airportHourly';
 import { useColorVision } from '../context/ColorVisionContext';
-import { AIRPORT_STORY_DRAFT } from '../../shared/researchStories';
+import { AIRPORT_FLIGHTS_COPY, AIRPORT_STORY_DRAFT } from '../../shared/researchStories';
+import AirportFlightsMap from '../components/AirportFlightsMap';
+import { AIRPORT_FLIGHTS_SOURCE } from '../data/airportFlights';
 import { STORY_HEADING, STORY_PARAGRAPH } from '../pages/pageStyles';
 import { DevPlaceholder, devPlaceholder } from '../content/devPlaceholder';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
@@ -120,7 +122,7 @@ export default function AirportStory() {
     <ResearchMethod parts={{
       dateConducted: <>{longDate(AIRPORT_STORY_CONDUCTED)}.</>,
       sample: <>the {TOTAL} passenger airports with scheduled airline service in the cities Atlas covers in Canada and the United States, matched by stop names and distance from published airport locations.</>,
-      sources: <>each agency’s own schedule data, for {longDate(AIRPORT_SAMPLE_DATES.wk)}, {longDate(AIRPORT_SAMPLE_DATES.sat)} and {longDate(AIRPORT_SAMPLE_DATES.sun)}.</>,
+      sources: <>each agency’s own schedule data, for {longDate(AIRPORT_SAMPLE_DATES.wk)}, {longDate(AIRPORT_SAMPLE_DATES.sat)} and {longDate(AIRPORT_SAMPLE_DATES.sun)}. {AIRPORT_FLIGHTS_COPY.source}</>,
       whatCounted: <>a departure counts when the same vehicle later stops within 1.2 km of downtown (city hall or the main downtown transit hub). An hour counts when someone landing at the start of it can catch a departure within 60 minutes.</>,
       rechecked: <>every airport with no direct ride was checked by hand against the airport’s and agency’s own websites.</>,
       limitations: <>only public transit in agency schedule data is counted. Airport-run and private shuttles are not. LAX FlyAway (about 5 AM to 11 PM to Union Station) has no current schedule data, so it is noted but not measured. On-demand services, such as Waterloo’s route 79, are noted but not measured. Newark’s round-the-clock result is for downtown Newark; Manhattan needs a change. Flight schedules change by season.</>,
@@ -162,6 +164,13 @@ export default function AirportStory() {
 
           <StorySection id="airport-downtown-heading" heading="Not quite downtown">
             <p className={STORY_PARAGRAPH}>{noDirectDowntownCount(AIRPORTS)} airports have no direct ride downtown. At most of them, a bus or train takes you to a rail line, where you change. That includes some of the biggest: JFK, LaGuardia, Phoenix and Miami. At Los Angeles, a direct bus runs only overnight; by day, riders change at the Metro transit center, which is off the terminal loop.</p>
+          </StorySection>
+
+          {/* CIV-5013: flights that land or leave when no transit runs (BTS, September 2026; US airports only). */}
+          <StorySection id="airport-flights-heading" heading={AIRPORT_FLIGHTS_COPY.heading}>
+            <p className={STORY_PARAGRAPH}>{AIRPORT_FLIGHTS_COPY.intro}</p>
+            <div className="mt-6"><AirportFlightsMap colorMode={colorVisionFriendly ? 'friendly' : 'default'} /></div>
+            <p className={`${STORY_PARAGRAPH} mt-6`}>{AIRPORT_FLIGHTS_COPY.scope(monthYearText(AIRPORT_FLIGHTS_SOURCE.month) ?? AIRPORT_FLIGHTS_SOURCE.month)}</p>
           </StorySection>
 
           <StorySection id="airport-far-heading" heading="How far you can get">

@@ -47,6 +47,7 @@ jobs:
       sides: ${{ steps.refs.outputs.sides }}
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
+      archive_listing: ${{ steps.listing.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -129,6 +130,30 @@ jobs:
             echo "Artifacts: \`rebuild-report-dry-run-$GITHUB_RUN_ID-<side>\` and \`rebuild-all-agency-json-$GITHUB_RUN_ID-<side>\`, side = change or base."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # CIV-5172 (Atlas-Internal#1604): one listing of the raw-zip archive for both sides, so a zip uploaded while the run is
+      # going (Omaha, run 48888929976) can't reach one side and not the other. Each side still picks by its own code's rule.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Pin one archive listing for both sides
+        id: listing
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "artifact=archive-listing-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-listing-${{ github.run_id }}
+          path: tmp/archive-listing/archive-listing.json
+          retention-days: 2
+          if-no-files-found: error
+
   build:
     needs: plan
     strategy:
@@ -144,6 +169,8 @@ jobs:
       # CIV-3952: feedUrls compare with the base, so a feed switch in the change reads its new feed (the base side matches itself).
       # CIV-4307: or with the tag's feed_base, so a switch already in main reads its new feed on both sides.
       feed_base: ${{ needs.plan.outputs.feed_base }}
+      # CIV-5172: both sides pick each agency's zip from the plan's one archive listing.
+      archive_listing: ${{ needs.plan.outputs.archive_listing }}
     secrets: inherit
     # GitHub checks a called workflow's every job against these, the skipped publish job included, so they must
     # cover its permissions. The dry-run job still sets its own token to contents: read, and the publish job

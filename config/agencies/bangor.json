@@ -7,9 +7,10 @@
     -68.77
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-7824/latest.zip",
+  "headsignFromLongName": true,
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "region": "Maine",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7824/latest.zip",
   "bbox": [
@@ -18,7 +19,7 @@
     44.94,
     -68.63
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -45,17 +46,25 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "559a96ae7b415bd9",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20270106-a98bc7f566bb535e",
-  "lastFeedContentKey": "7d20a5f6b34c4134",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261209",
+  "lastRawArchiveKey": "20270109-40ffe3f338d25afc",
+  "lastFeedContentKey": "e564455c0619e0f8",
   "lastTimetableKey": "166a35eb97bbdc31",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "exceptionNotes": {
+    "headsignFromLongName": {
+      "reason": "The feed has no headsigns and its stops are named by code (\"A - 300\", \"000 Transit Center\"), so cards read \"to 300\"; each outer end reads the place in the route's full name (\"to Capehart\"), the inbound end \"to Transit Center\", and the O loop no destination (Ryan picked 1, 2026-12-11).",
+      "issue": "CIV-5143",
+      "date": "2026-12-11"
+    }
+  }
 }

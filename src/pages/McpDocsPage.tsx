@@ -20,13 +20,14 @@ import DataTable, { PAGE_FIGURE_COLUMN_REM, type DataTableColumn } from '../comp
 import ScrollX from '../components/ui/ScrollX';
 import ExpandDialog from '../components/ui/ExpandDialog';
 import Pill from '../components/ui/Pill';
+import ArrowLink from '../components/ui/ArrowLink';
 import Toggle from '../components/ui/Toggle';
 import { CardDivider, CardSectionLabel } from '../components/Interval/cardUi';
 import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
 import { closeLabel, LIVE_FEED_STATE_LABEL } from '../../shared/noticeCopy';
 import { LiveStatusDot } from '../apps/live/components/LiveStatusPill';
 import { useMcpDataFreshness, type McpDataFreshness } from '../hooks/useMcpDataFreshness';
-import { SERVER_VERSION } from '../../scripts/mcp/toolDefs';
+import { SERVER_VERSION } from '../../mcp/toolDefs';
 import { MCP_DOCS as C, MCP_TESTERS_SECTION_ID } from '../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_DATA_KINDS, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_ROW_CITY_MAX, type McpAgencyCall, type McpDataKind, type McpLinkChange, type McpLinkKind } from '../../shared/mcpLinks';
 import { tabTitle } from '../../shared/pageNames';
@@ -467,6 +468,8 @@ function clientCell(t: McpCallTotal) {
 /** CIV-4222: every call, hosted and local together, per app and per tool (slowest on average first). */
 /** CIV-4928: how many tools the scatter plot shows ("the top 10 or smth"); the rest are in the full list. */
 const TOOLS_PLOTTED = 10;
+/** The Analytics page's chart panel (STORY_CHART_PANEL with its padding). */
+const TOOL_CHART_PANEL = `${STORY_CHART_PANEL} p-5 sm:p-8`;
 
 function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataTableColumn<McpCallTotal>[] }) {
   const [open, setOpen] = useState(false);
@@ -474,27 +477,33 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
   const top = [...tools].sort((a, b) => b.calls - a.calls).slice(0, TOOLS_PLOTTED);
   const rate = (t: McpCallTotal) => percentText(t.calls ? t.errors / t.calls : 0);
   return (
-    <>
-      <p className={CARD_NOTE}>{CL.topTools(top.length)}</p>
+    // CIV-4927 (Ryan: "should this have some sort of background even remotely"): on the panel the Analytics page's charts sit on.
+    <div className={TOOL_CHART_PANEL}>
+      {/* CIV-4927 (Ryan: "This can be a text link beside this or smth too"; "all 30 tools could be better aligned"): the heading
+          left and its link right on one baseline, at the heading's size, as the agency page's "See all" header sits. */}
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className={CARD_NOTE}>{CL.topTools(top.length)}</p>
+        <ArrowLink as="button" tone="inline" size="xs" onClick={() => setOpen(true)}>{CL.allTools(tools.length)}</ArrowLink>
+      </div>
       <ScatterPlot
         label={CL.topTools(top.length)}
         xTitle={CL.calls}
         yTitle={CL.average}
         formatX={v => countText(v)}
         formatY={v => CL.ms(v)}
+        formatXEnd={v => CL.callsTick(countText(v))}
         yMin={0}
         labelDots
         xLog
         height={380}
         points={top.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)) }))}
       />
-      <Pill {...ACTION_PILL} className={`mt-3 ${ACTION_PILL.className}`} onClick={() => setOpen(true)}>{CL.allTools(tools.length)}</Pill>
       {open && (
         <ExpandDialog title={CL.allTools(tools.length)} ariaLabel={CL.allTools(tools.length)} closeLabel={closeLabel(CL.allTools(tools.length))} onClose={close} width={EXPAND_DIALOG_WIDTH}>
           <div className="mt-4"><ScrollX><DataTable layout="page" columns={columns} rows={tools} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>
         </ExpandDialog>
       )}
-    </>
+    </div>
   );
 }
 

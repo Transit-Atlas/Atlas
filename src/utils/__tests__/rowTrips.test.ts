@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowTrips } from '../../../shared/rowTrips';
+import { rowRuleWords, rowTrips } from '../../../shared/rowTrips';
 import { routeCardRowValue } from '../../../shared/routeCardRowValue';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -228,12 +228,36 @@ describe('a row that starts or stops inside the period says when (CIV-1959 follo
     expect(rowTrips(g, 'evening', { branchReadings: true })).toMatchObject({ value: 55, partPeriod: 'every 28 min, with one 55 min gap', partPeriodEvery: 28 });
     expect(rowTrips(g, 'evening').partPeriod).toBeUndefined();
   });
+  it('a row with steady service and two long waits names both (CIV-5029, Ryan 2026-12-10: "A card names up to two long waits")', () => {
+    const g = row({ headsign: '21C', stretchRole: 'tail', stretchIndex: 3, headwayByPeriod: { evening: 30 }, headwayByPeriodSustained: { evening: false }, periodCoverageHeadway: { evening: 58 }, maxGapByPeriod: { evening: 58 }, rowPeriodGap: { evening: { every: 32, gap: 58, gaps: [58, 48] } } } as Partial<ShapeProperties>);
+    expect(rowTrips(g, 'evening', { branchReadings: true })).toMatchObject({ value: 58, partPeriod: 'every 32 min, with gaps of 48 and 58 min', partPeriodEvery: 32 });
+    // Words only: the number is the one the row reads without the reading.
+    const without = rowTrips({ ...g, rowPeriodGap: undefined }, 'evening', { branchReadings: true });
+    expect(rowTrips(g, 'evening', { branchReadings: true }).value).toBe(without.value);
+    expect(rowRuleWords(rowTrips(g, 'evening', { branchReadings: true }))).toBe(without.partPeriod);
+    const same = row({ ...g, periodCoverageHeadway: { evening: 35 }, maxGapByPeriod: { evening: 35 }, rowPeriodGap: { evening: { every: 23, gap: 35, gaps: [35, 35] } } } as Partial<ShapeProperties>);
+    expect(rowTrips(same, 'evening', { branchReadings: true }).partPeriod).toBe('every 23 min, with two 35 min gaps');
+  });
   it('one gap over an hour is never named: the row reads Runs irregularly (CIV-2171, as #773\'s gap words)', () => {
     const g = row({ headsign: '21C', stretchRole: 'tail', stretchIndex: 3, headwayByPeriod: { evening: 30 }, headwayByPeriodSustained: { evening: false }, periodCoverageHeadway: { evening: 75 }, maxGapByPeriod: { evening: 75 }, rowPeriodGap: { evening: { every: 28, gap: 75 } } } as Partial<ShapeProperties>);
     expect(rowTrips(g, 'evening', { branchReadings: true })).toMatchObject({ value: null, partPeriod: undefined, waitNotCadence: true });
     // A gap of exactly an hour keeps its words.
     const hour = row({ ...g, periodCoverageHeadway: { evening: 60 }, maxGapByPeriod: { evening: 60 }, rowPeriodGap: { evening: { every: 28, gap: 60 } } } as Partial<ShapeProperties>);
     expect(rowTrips(hour, 'evening', { branchReadings: true }).partPeriod).toBe('every 28 min, with one 60 min gap');
+  });
+  it('a main stretch with two long waits names both on the row, words only (CIV-5037)', () => {
+    const m = row({ headsign: 'Main', stretchRole: 'main', headwayByPeriod: { midday: 20 }, headwayByPeriodSustained: { midday: true }, periodCoverageHeadway: { midday: 50 }, maxGapByPeriod: { midday: 50 }, stretchPeriodTwoGaps: { midday: { every: 20, gaps: [40, 50] } } } as Partial<ShapeProperties>);
+    const before = rowTrips({ ...m, stretchPeriodTwoGaps: undefined }, 'midday');
+    const after = rowTrips(m, 'midday');
+    expect(after.partPeriod).toBe('every 20 min, with gaps of 40 and 50 min');
+    expect(after.value).toBe(before.value);
+    // A row whose number is not the stretch's usual wait keeps today's reading.
+    const other = row({ ...m, stretchPeriodTwoGaps: { midday: { every: 18, gaps: [40, 50] } } } as Partial<ShapeProperties>);
+    expect(rowTrips(other, 'midday')).toEqual(before);
+    // A row whose own longest wait is longer than the stretch's two keeps today's reading (exo L'Assomption 400 PM peak: own 40,
+    // the stretch's 29 and 30).
+    const longer = row({ ...m, maxGapByPeriod: { midday: 60 }, periodCoverageHeadway: { midday: 60 } } as Partial<ShapeProperties>);
+    expect(rowTrips(longer, 'midday').partPeriod).toBe(rowTrips({ ...longer, stretchPeriodTwoGaps: undefined }, 'midday').partPeriod);
   });
   it('a main stretch\'s one-gap words over an hour read Runs irregularly too (CIV-2171: D6, "every 5 min, with one 169 min gap")', () => {
     const m = row({ headsign: 'Main', stretchRole: 'main', headwayByPeriod: { late: 5 }, headwayByPeriodSustained: { late: false }, periodCoverageHeadway: { late: 169 }, maxGapByPeriod: { late: 169 }, stretchPeriodGap: { late: { every: 5, gap: 169 } }, stretchPeriodSustained: { late: false } } as Partial<ShapeProperties>);

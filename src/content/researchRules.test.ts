@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { frequentRuleText, nightReportTitle, nightRuleText } from './researchRules';
+import { frequentRuleText, nightReportTitle, nightRuleText } from '../../shared/researchRules';
 
 describe('research rule text', () => {
   it('a Night list report is titled with the period name and the frequency filter (CIV-3167)', () => {

@@ -34,9 +34,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270404",
@@ -54,5 +54,5 @@
   "lastFeedContentKey": "d7466cdc776f5c40",
   "lastTimetableKey": "bd07a6826c78c294",
   "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "32ee64d6d87f614dc7d160d70f2463cf88d1c3dfcf957b6ae7ff1f0852e2d689"
+  "refusedFeedSha256": "0d99e3f63053a91e8c5bd152e011dec34d0f647684337678874920225a81e29d"
 }

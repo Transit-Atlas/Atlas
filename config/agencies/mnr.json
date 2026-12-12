@@ -26,7 +26,7 @@
   "preprocess": "mnr-bus-pairs",
   "lastFeedExpiry": "20270522",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Greenburgh, New York",
     "Danbury, Connecticut",
@@ -39,7 +39,7 @@
     "East Norwalk, Connecticut",
     "Kings Bridge, New York"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270522",
@@ -48,17 +48,16 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-524/latest.zip",
   "feedQuality": {
     "status": "review",
-    "score": 73,
+    "score": 83,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 6,
-      "featureCount": 69,
+      "routeHeadwayMismatches": 5,
+      "featureCount": 70,
       "feedExpiry": "20270522",
       "routeCount": 6,
       "problemShapes": 0,
@@ -66,16 +65,17 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270522",
-  "lastServiceWeek": "8867da2894cb60f4",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261130",
+  "lastServiceWeek": "aeffd597f13f1dfa",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261210",
   "branchReadCorrections": [
     {
       "routeShortName": "id:2",
@@ -94,8 +94,8 @@
       "reason": "Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read and the route showed the trunk's 61."
     }
   ],
-  "lastRawArchiveKey": "20270522-49a5bf16b807c185",
-  "lastFeedContentKey": "9ec6c852d9c223b6",
-  "lastTimetableKey": "09ef59a782d5b0a3",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20270522-0e3feff8e10df95b",
+  "lastFeedContentKey": "991bb06499b58a20",
+  "lastTimetableKey": "5195254542c08dc6",
+  "timetableChangedAt": "20261211"
 }

@@ -6,10 +6,10 @@ import { expectOnlyShrinks, stripComments } from '../../shared/__tests__/onlyShr
 // CIV-3947 (refactor P13-b, CIV-3534): a time of day's name comes from PERIOD_LABELS (shared/rules/periods.ts) or
 // PERIOD_WORD / PERIOD_IN_SENTENCE (shared/periodWords.ts). A period key paired with a hand-typed name ("amPeak: 'AM
 // peak'", "['midday', 'midday']") is a copy that can drift; today's copies are a per-file baseline that only shrinks.
-const SOURCES = new Set(['shared/rules/periods.ts', 'shared/periodWords.ts', 'scripts/mcp/allDayLabel.ts']);
+const SOURCES = new Set(['shared/rules/periods.ts', 'shared/periodWords.ts', 'mcp/allDayLabel.ts']);
 // The MCP's test questions are what a person types, not labels Atlas prints.
-const USER_TYPED = /^scripts\/mcp\/[^/]+\.mjs$/;
-const FILES = execSync('git ls-files src shared pipeline scripts local-api api workers', { encoding: 'utf8' })
+const USER_TYPED = /^mcp\/[^/]+\.mjs$/;
+const FILES = execSync('git ls-files src shared pipeline mcp scripts local-api api workers', { encoding: 'utf8' })
   .split('\n')
   .filter(f => /\.(ts|tsx|mts|mjs)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f))
   .filter(f => !SOURCES.has(f) && !USER_TYPED.test(f));
@@ -20,7 +20,7 @@ const PERIOD_NAME_COPY = new RegExp(String.raw`${KEY}['"]?\s*[:,]\s*['"\`]${NAME
 // A bare key in quotes ("midday: 'midday'", a list of keys) reads as a key, not a name: only a name no key is spelled like
 // ("AM peak", "Midday", "Late night") counts.
 const KEYS = new Set(['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight']);
-// The whole day's name is ALL_DAY_LABEL (scripts/mcp/allDayLabel.ts; scripts only, the map has no All day option): a typed "All day" in code, quoted or inside a template, is a copy.
+// The whole day's name is ALL_DAY_LABEL (mcp/allDayLabel.ts; scripts only, the map has no All day option): a typed "All day" in code, quoted or inside a template, is a copy.
 const ALL_DAY_COPY = /All day\b/g;
 const copiesIn = (text: string) =>
   [...text.matchAll(PERIOD_NAME_COPY)].filter(m => !KEYS.has(m[2])).length + (text.match(ALL_DAY_COPY)?.length ?? 0);

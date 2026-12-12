@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { coverageHandlers } from '../mcp/coverageTools';
-import coverageFile from '../../src/data/frequent-coverage-metros.json';
+import { coverageHandlers } from '../../mcp/coverageTools';
+import coverageFile from '../../shared/data/frequent-coverage-metros.json';
 
 // CIV-2013: the tool serves the chart's default window, the first.
 const coverageMetros = coverageFile.windows[0];
@@ -45,7 +45,7 @@ describe('frequent_coverage', () => {
 
 describe("frequent_coverage's description names the served run's hours (#2282)", () => {
   it('gives the weekday window from the coverage file, not period names it does not read', async () => {
-    const { TOOLS } = await import('../mcp/toolDefs');
+    const { TOOLS } = await import('../../mcp/toolDefs');
     const { timeRange } = await import('../../shared/timeText');
     const d = TOOLS.find(t => t.name === 'frequent_coverage')!.description;
     expect(d).toContain(timeRange(coverageMetros.start, coverageMetros.end));

@@ -11,7 +11,7 @@
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20281229",
@@ -37,7 +37,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,5 +53,12 @@
     "url": "https://www.citypa.ca/parking-streets-and-transportation/transit/routes-schedules/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
+  },
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
   }
 }

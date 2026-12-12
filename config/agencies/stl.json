@@ -20,8 +20,8 @@
     -73.53
   ],
   "feedUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
-  "lastFeedExpiry": "20270108",
-  "lastFeedVersion": "20261208044710",
+  "lastFeedExpiry": "20270319",
+  "lastFeedVersion": "20261211045042",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3190/latest.zip",
   "directionRoutePairs": {
     "suffixes": [
@@ -35,7 +35,7 @@
       ]
     ]
   },
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Laval, Quebec",
     "Chomedey, Quebec",
@@ -48,10 +48,10 @@
     "Saint-Léonard, Quebec",
     "Saint-Laurent, Quebec"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270108",
+  "expiredFeedCheckExpiry": "20270319",
   "feedQuality": {
     "status": "review",
     "score": 86,
@@ -64,15 +64,16 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 260,
-      "feedExpiry": "20270108",
+      "featureCount": 267,
+      "feedExpiry": "20270319",
       "routeCount": 52,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -81,12 +82,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
-  "lastPeekedExpiry": "20270108",
+  "lastPeekedExpiry": "20270319",
   "lastFeedStart": "20261031",
-  "lastTimetableKey": "49a2a26586302d55",
-  "timetableChangedAt": "20261208",
-  "lastRawArchiveKey": "20270108-7036fccd9b23cb5f",
-  "lastFeedContentKey": "96c983fd26c2f568",
-  "lastServiceWeek": "d6265a4a6a42f1e3",
-  "feedObtainedAt": "20261208"
+  "lastTimetableKey": "428583379f2f56f8",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20270319-f88569a23fb23234",
+  "lastFeedContentKey": "05ad2e6feb5ed6a1",
+  "lastServiceWeek": "2b05a92a7a2723d9",
+  "feedObtainedAt": "20261211"
 }

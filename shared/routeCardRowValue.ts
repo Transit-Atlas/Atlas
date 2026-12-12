@@ -358,16 +358,31 @@ function rowNumber(d: ShapeProperties, ctx: RouteCardRowContext): RowNumber {
  * Not here: All day, the hovered hour, Overnight (the Night Service rules, #1267), a row with no number, and a row whose
  * number is its direction's filter value (the direction-level question is its own item, CIV-4263), and a row whose words say
  * when its service starts or stops ("every 30 min until 12:43 AM", #934 / D6; rules-frequency: such a row "keeps its number";
- * CIV-4269), and a route the map gives no figure for another reason (routeNoFigureReason).
+ * CIV-4269), and a route the map gives no figure for another reason (routeNoFigureReason), and a starting leg's row, read by
+ * its own trips at its start (isStartingLegRow, CIV-5133).
  * The CIV-3800 B reading
  * (ownDirectionReading) runs after this, on rows that read no number, so it is unchanged.
  */
+/**
+ * CIV-5133 (Transit-Atlas/Atlas-Internal#1545): the card's row for buses that start partway along the route (a starting leg,
+ * "from River Rd @ Centre St", CIV-4956), which routeCardModel builds from a branch piece with no feature of its own.
+ */
+export const STARTING_LEG_STOP_PREFIX = 'piece';
+export const startingLegStopOrder = (index: number) => [`${STARTING_LEG_STOP_PREFIX}${index}`];
+export function isStartingLegRow(d: Pick<ShapeProperties, 'stretchRole' | 'routeVariant' | 'stopOrder'>): boolean {
+  return d.stretchRole === 'tail' && typeof d.routeVariant === 'string' && d.routeVariant.startsWith('from ') && (d.stopOrder?.[0] ?? '').startsWith(STARTING_LEG_STOP_PREFIX);
+}
+
 function mapHasNoCadence(d: ShapeProperties, period: TimePeriod, number: RowNumber, edgeText: string | undefined): boolean {
   const { displayH, nightRow, allDayH, directionH, variantH, pooledH, uneven } = number;
   if (period === 'all' || period === 'overnight' || nightRow || allDayH != null || displayH == null || edgeText != null) return false;
   // The map gives the route no figure for a reason that is not its cadence (routeNoFigureReason: service that differs by weekday,
   // no stretch, on demand): that is no verdict on the row's spacing (SEPTA T1 weekday AM peak runs every 8).
   if (d.routeNoFigureReason != null) return false;
+  // CIV-5133 (#1545; Ryan, 2026-12-11, picked 1, "1 and next?"): a starting leg is judged by its own trips at its start, not by
+  // the full pattern's map colour (TransLink 314 weekday midday "from River Rd @ Centre St: every 62", trips at 9:25, 10:21, 11:17,
+  // 12:15, 1:17 and 2:19 beside a direction the map gives no value).
+  if (isStartingLegRow(d)) return false;
   // The direction's value, read directly: rowNumber sets directionH only when the row has no own number, and a row's own number can equal it.
   const directionValue = typeof directionH === 'number' ? directionH : d.directionFilterHeadwayByPeriod?.[period as keyof NonNullable<ShapeProperties['directionFilterHeadwayByPeriod']>];
   const fromDirectionValue = variantH === undefined && pooledH === undefined && uneven === undefined && typeof directionValue === 'number' && displayH === directionValue;

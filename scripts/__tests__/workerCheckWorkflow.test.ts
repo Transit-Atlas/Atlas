@@ -59,6 +59,28 @@ describe('worker-check-tag.yml', () => {
     expect(runStep('tool=tsc\narg=--noEmit\n', '', 0).written).toBe('0');
   });
 
+  // CIV-5074: the stand-in npx fails only the guard pass (a `vitest run` over the whole guard list, 100+ files).
+  const failGuards = 'if [ "$2" = run ] && [ $# -gt 100 ]; then echo "GUARD PASS $(( $# - 2 ))"; exit 1; fi; echo " Test Files  1 passed"';
+
+  it('runs the guard set after a vitest check, and fails the check when a guard fails', () => {
+    const r = runStepWith('tool=vitest\narg=related\narg=src/a.ts\narg=--run\n', failGuards);
+    expect(r.output).toMatch(/Running the guard set: \d+ files/);
+    expect(r.output).toMatch(/GUARD PASS \d+/);
+    expect(r.written).toBe('1');
+  });
+
+  it('skips the guard set for tsc, a whole-suite run, and ATLAS_SKIP_GUARD_SET=1', () => {
+    for (const message of [
+      'tool=tsc\narg=--noEmit\n',
+      'tool=vitest\narg=run\n',
+      'tool=vitest\nenv=ATLAS_SKIP_GUARD_SET=1\narg=run\narg=src/a.test.ts\n',
+    ]) {
+      const r = runStepWith(message, failGuards);
+      expect(r.output).not.toMatch(/guard set/);
+      expect(r.written).toBe('0');
+    }
+  });
+
   it('refuses a tool other than vitest or tsc', () => {
     const dir = mkdtempSync(join(tmpdir(), 'wcheck-'));
     writeFileSync(join(dir, 'tag-message.txt'), 'tool=bash\narg=-c\n');

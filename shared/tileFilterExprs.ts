@@ -222,7 +222,7 @@ export function buildTileHeadwayFilterClause(period: PeriodFilter | undefined, m
   if ((!period || period === 'all') && maxHeadway !== Infinity) {
     return ['all', ['<=', ['coalesce', ['get', 'routeMiddayCap'], ['get', 'worstDirectionMiddayCap'], 0], threshold], clause];
   }
-  // CIV-238 (Ryan, 2026-11-19): a period also fails a grade its first or last wait breaks (ewf_, pipeline/edgeWaits.ts).
+  // CIV-238 (Ryan, 2026-11-19): a period also fails a grade its first or last wait breaks (ewf_, shared/edgeWaits.ts).
   // Night Service keeps its own rule. A tile without the mask behaves as before.
   // CIV-3685 (Strategy, 2026-12-01): an edge wait that breaks a looser grade breaks every tighter one too ("counts like any
   // gap between buses" at every grade), so the grade fails when its own bit or any looser grade's bit is set. The bits

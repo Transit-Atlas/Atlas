@@ -40,7 +40,7 @@ import type { RouteLabel } from '../../../../shared/routeFacts';
 import { directionBranchFallback } from '../../../../shared/headsignDisplay';
 import type { LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowValue';
-import { soleDestinationRow } from '../../../utils/liveGrouping';
+import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
 import { useRouteCardModel } from './useRouteCardModel';
 import { routeCardReport } from './routeCardReport';

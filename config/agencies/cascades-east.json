@@ -22,7 +22,7 @@
   "cities": [
     "Bend, Oregon"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,7 +64,7 @@
   "lastFeedContentKey": "e0ec3b18b2adf513",
   "lastTimetableKey": "4bf6e9fe4c21bd6c",
   "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "d8c00232f306a148df1762e8e12340dd231f3cdfc619252ebd10ad9d42e85426",
+  "refusedFeedSha256": "e1b68e5ca083ed6d80b8096f0872e4bf968e1983ac8c52d69e4b15677a40376b",
   "dataLicense": {
     "url": "https://cascadeseasttransit.com/gtfs/",
     "attribution": "none",

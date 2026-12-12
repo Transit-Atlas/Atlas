@@ -23,7 +23,7 @@
     "Shreveport, Louisiana"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1060/latest.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -50,7 +50,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270109",
   "feedRefreshStatus": "current",

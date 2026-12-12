@@ -1,6 +1,6 @@
 import recheck from './definition-recheck-2026-10-30.json';
 import definitions from './frequent-definitions-by-agency.json';
-import coverageMetros from './frequent-coverage-metros.json';
+import coverageMetros from '../../shared/data/frequent-coverage-metros.json';
 import weekendCounts from './frequent-weekend-counts.json';
 import { headwayBandEvery, headwayEvery } from '../../shared/headwayText';
 import { decimalText } from '../../shared/numberText';

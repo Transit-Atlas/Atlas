@@ -33,7 +33,7 @@ interface Props {
 
 const HIGHLIGHT = 'YYZ';
 /** Canada and the lower 48, Victoria to St. John's. Anchorage, Whitehorse and the two Hawaii airports sit outside it. */
-const VIEW: maplibregl.LngLatBoundsLike = [[-126, 24.5], [-52, 54]];
+export const AIRPORT_STORY_VIEW: maplibregl.LngLatBoundsLike = [[-126, 24.5], [-52, 54]];
 /** One fly-in: from the slot of `hour` until the slot of `until`, the map shows one airport and the routes serving it. */
 export interface StoryZoom {
   hour: number;
@@ -137,8 +137,8 @@ export default function AirportStoryMap({ day, hour, night, zoom, colorMode, chi
   const [routeRows, setRouteRows] = useState<Array<{ slug: string; features: GeoJSON.Feature[] }>>([]);
   const routes = useMemo(() => zoomRouteCollection(routeRows, colorMode), [routeRows, colorMode]);
   const activeZoom = ZOOMS.find(z => z.code === zoom) ?? null;
-  const viewRef = useRef(activeZoom?.view ?? VIEW);
-  viewRef.current = activeZoom?.view ?? VIEW;
+  const viewRef = useRef(activeZoom?.view ?? AIRPORT_STORY_VIEW);
+  viewRef.current = activeZoom?.view ?? AIRPORT_STORY_VIEW;
   const count = useMemo(() => landableCount(AIRPORTS, day, hour), [day, hour]);
 
   // Colours come from the tokens on the map's own box, which follow the section's theme.
@@ -165,7 +165,7 @@ export default function AirportStoryMap({ day, hour, night, zoom, colorMode, chi
 
   useEffect(() => {
     if (!box.current) return;
-    const map = new maplibregl.Map({ container: box.current, style: basemapStyle(night < 1, { labels: false }), bounds: VIEW, fitBoundsOptions: { padding: viewPadding(box.current.clientWidth, box.current.clientHeight) }, interactive: false, attributionControl: false, fadeDuration: 0 });
+    const map = new maplibregl.Map({ container: box.current, style: basemapStyle(night < 1, { labels: false }), bounds: AIRPORT_STORY_VIEW, fitBoundsOptions: { padding: viewPadding(box.current.clientWidth, box.current.clientHeight) }, interactive: false, attributionControl: false, fadeDuration: 0 });
     mapRef.current = map;
     if (import.meta.env.DEV) (window as unknown as { __airportMap?: maplibregl.Map }).__airportMap = map;
     map.on('load', () => {
@@ -234,7 +234,7 @@ export default function AirportStoryMap({ day, hour, night, zoom, colorMode, chi
     if (!map || !mapReady) return;
     const container = map.getContainer();
     const reduced = prefersReducedMotion();
-    moveMapView(map, 'story-step', { fit: activeZoom?.view ?? VIEW, options: { padding: viewPadding(container.clientWidth, container.clientHeight), duration: reduced ? 0 : 1600, essential: false } });
+    moveMapView(map, 'story-step', { fit: activeZoom?.view ?? AIRPORT_STORY_VIEW, options: { padding: viewPadding(container.clientWidth, container.clientHeight), duration: reduced ? 0 : 1600, essential: false } });
     if (map.getLayer('zoom-routes')) {
       const shown = (opacity: number): maplibregl.ExpressionSpecification => ['case', ['==', ['get', 'zoom'], zoom ?? ''], opacity, 0];
       const line = activeZoom?.faded ? FADED_OPACITY : 0.95;

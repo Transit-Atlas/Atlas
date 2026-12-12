@@ -13,6 +13,8 @@ import { simplifyLine } from './geometry.js';
 import { isBuiltIntoTiles } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
 import { emptyAgencySections } from '../shared/agencySections.js';
+import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
+import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
 import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
@@ -193,6 +195,10 @@ async function main() {
         assertRouteArtifactSchema(data, `${slug}.json`);
         (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
         fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
+        // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
+        const split = splitAgencyDays(data as unknown as Parameters<typeof splitAgencyDays>[0]);
+        fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, 'shared')), JSON.stringify(split.shared));
+        for (const day of DAY_TYPES) fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, day)), JSON.stringify(split.days[day]));
         allRoutes.push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
       } else if (!data) {
         if (isStaged) {
@@ -394,6 +400,7 @@ async function main() {
         pmtilesKey: 'atlas.pmtiles',
         overviewPmtilesKey: 'atlas-overview.pmtiles',
         agencyPrefix: 'atlas/preview-agencies',
+        agencyDayFiles: AGENCY_DAY_FILES_VERSION,
         generatedAt: new Date().toISOString(),
       }, null, 2),
     );
@@ -411,6 +418,8 @@ async function main() {
     pmtilesKey: `${releasePrefix}/atlas.pmtiles`,
     overviewPmtilesKey: `${releasePrefix}/atlas-overview.pmtiles`,
     agencyPrefix,
+    // CIV-5061: every agency's route file is also split by day (agencyDayFiles.ts); the app reads the day files only then.
+    agencyDayFiles: AGENCY_DAY_FILES_VERSION,
     // CIV-2995: the staged run it was built from, so prune-runs keeps that run while this release is kept.
     ...(sourcePrefix ? { sourcePrefix } : {}),
   };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COMPARE_PATH, compareStepForPathChange, isAppGated, isCompareGated, RETIRED_APP_PATHS } from '../appGate';
+import { COMPARE_PATH, compareStepForPathChange, isAppGated, isCompareGated, RETIRED_APP_PATHS } from '../../../shared/appGate';
 
 const allOn = { live: true, history: true, researchApps: true };
 

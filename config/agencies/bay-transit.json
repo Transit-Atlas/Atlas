@@ -17,7 +17,7 @@
   "lastFeedExpiry": "20270501",
   "lastFeedVersion": "UTC: 08-Oct-2026 16:59",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -42,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

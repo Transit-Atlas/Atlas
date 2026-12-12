@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import { REDISTRIBUTION_REASONS, mayRedistribute, redistributionExcludedSlugs, redistributionExclusion } from '../../shared/rules/redistribution';
 import type { AtlasStore } from '../../shared/mcpStore';
 
@@ -80,7 +80,7 @@ describe('the MCP reads the per-city setting', () => {
       'fixture-nowhere': { default: 'public', mcp: 'nowhere' },
     } } }));
     if (where === 'dev') await import('../../shared/agencyShowsMac');
-    const fresh = await import('../mcp/atlasData');
+    const fresh = await import('../../mcp/atlasData');
     const shows = await import('../../shared/agencyShows');
     const red = await import('../../shared/rules/redistribution');
     fresh.useStore({

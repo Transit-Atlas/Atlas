@@ -14,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 50021). Dry run: 15 routes, schedule to 20280822.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/parta/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280822",
@@ -37,21 +37,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20270107-cf1bab1addb9d26e",
-  "lastFeedContentKey": "d993a6d1b1bb9a1f",
+  "lastRawArchiveKey": "20270110-50f6d79ad09be5a9",
+  "lastFeedContentKey": "0afbfec48d7de910",
   "lastFeedExpiry": "20280822",
   "lastPeekedExpiry": "20280822",
-  "lastFeedStart": "20261207",
+  "lastFeedStart": "20261210",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "09572e8b863a3d5e",
-  "feedObtainedAt": "20261208",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "eb27bb8650ec4b33",
   "timetableChangedAt": "20261208"
 }

@@ -1,7 +1,8 @@
 /**
  * Today's known copies of rule values outside shared/rules/, by file and kind, with how many each file has (rules
  * audit 4.2). Seeded on 2026-11-17 so the boundary test lands green. The list may only shrink: a file with more than
- * its count fails (a new copy), and a file with fewer fails until its count here is lowered or its row deleted.
+ * its count fails (a new copy); a file with fewer passes, and the merge lowers its count here or deletes its row
+ * (CIV-5077, scripts/audit/shrink-rules-boundary.ts).
  */
 import type { RuleKind } from './rulesBoundaryScan';
 

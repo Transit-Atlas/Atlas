@@ -21,7 +21,7 @@
     "Saint-Jean-sur-Richelieu, Quebec",
     "Brossard, Quebec"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",
@@ -43,7 +43,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",

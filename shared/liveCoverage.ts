@@ -41,6 +41,35 @@ export function routesRecorded(filterSource: string): 'every route' | string[] {
   return hits.length ? hits : 'every route';
 }
 
+/** The route filter of an agency's position feed; #1801: an agency only on the cloud recorder (YRT, DRT, Brampton) uses its recorder feed's. */
+function positionFilterSource(slug: string): string | undefined {
+  return LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource ?? (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined);
+}
+
+/**
+ * Atlas-Internal#1579: a route's name as Live's ranking gives it: the GTFS short name, else the route id (shortOf in
+ * scripts/live/liveArchiveAnalysis.ts). From an MCP route entry, whose name is the short name, else the long name: a name
+ * equal to the long name means the route has no short name (MBTA Mattapan: "Mattapan", not "Mattapan Line").
+ */
+export function liveRouteName(id: string, entry: { name: string; longName: string | null } | undefined): string {
+  if (!entry?.name) return id;
+  return entry.longName != null && entry.name === entry.longName ? id : entry.name;
+}
+
+/**
+ * Atlas-Internal#1579: the routes an agency's position feed keeps, by the names Live's ranking uses, from the agency's own
+ * route ids (MBTA: SL1 for 741, and Mattapan, which the number-only reading of the filter missed). 'every route' for a
+ * catch-all filter; null when the agency has no position feed or no route ids are given (callers keep coverage.routes).
+ */
+export function recordedRouteNames(slug: string, idNames: ReadonlyMap<string, { name: string; longName: string | null }>): 'every route' | string[] | null {
+  const filter = positionFilterSource(slug);
+  if (!filter || !idNames.size) return null;
+  if (filter === '.+' || filter === '.*') return 'every route';
+  const re = new RegExp(filter);
+  const names = [...new Set([...idNames].filter(([id]) => re.test(id)).map(([id, e]) => liveRouteName(id, e)))];
+  return names.length ? names.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : null;
+}
+
 /**
  * Whether Atlas Live records vehicle positions for a route at all (CIV-1928): the agency's position feed keeps only the
  * route ids its filter names (TTC: the streetcars), so any other route has no readings however busy it is. A route whose
@@ -48,8 +77,7 @@ export function routesRecorded(filterSource: string): 'every route' | string[] {
  */
 export function routeIsRecorded(slug: string, routeIds: readonly string[]): boolean {
   if (!agencyShows(slug, 'liveAnalysis')) return false; // CIV-4071, CIV-4187
-  // #1801: an agency only on the cloud recorder (YRT, DRT, Brampton) records the routes its recorder feed keeps.
-  const filter = LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource ?? (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined);
+  const filter = positionFilterSource(slug);
   if (!filter) return false;
   const re = new RegExp(filter);
   return routeIds.some(id => re.test(id));
@@ -106,10 +134,12 @@ export function earliestFiguresDay(c: LiveCoverage, today = new Date().toISOStri
   return day > today ? day : null;
 }
 
-/** The plain limits an answer states for an agency, from its coverage and how many routes have figures. */
-export function coverageLimits(c: LiveCoverage, routesWithFigures: number, today?: string): string[] {
+/** The plain limits an answer states for an agency, from its coverage and how many routes have figures; `recordedNames` from recordedRouteNames. */
+export function coverageLimits(c: LiveCoverage, routesWithFigures: number, today?: string, recordedNames?: 'every route' | string[] | null): string[] {
   const out: string[] = [];
-  out.push(c.routes === 'every route' ? `Live records ${c.feeds.join(' and ')} for every route.` : `Live records only ${plural(c.routes.length, 'route')} ${c.routes.join(', ')}.`);
+  // Atlas-Internal#1579: the recorded routes by Live's names (recordedRouteNames) where the caller has them, else the stored list.
+  const routes = recordedNames ?? c.routes;
+  out.push(routes === 'every route' ? `Live records ${c.feeds.join(' and ')} for every route.` : `Live records only ${plural(routes.length, 'route')} ${routes.join(', ')}.`);
   if (c.daysRecorded == null) out.push('How many days are recorded could not be checked.');
   else if (c.daysRecorded === 0) out.push('No recordings are kept now.');
   else out.push(`${countOf(c.daysRecorded, 'service day')} of recordings kept, ${c.firstDay} to ${c.lastDay}${c.recordingNow === false ? ' (not recording now)' : ''}.`);

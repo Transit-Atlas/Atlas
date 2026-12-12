@@ -37,7 +37,7 @@
     "Terrebonne, Quebec",
     "Laval, Quebec"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -68,7 +68,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270103",
   "lastServiceWeek": "1baa51f8550c5d03",

@@ -27,7 +27,7 @@
   "cities": [
     "West Raleigh, North Carolina"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -54,7 +54,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -72,5 +73,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "0fba669f08161fbe",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "refusedFeedSha256": "e64eaa0f07ae749439b8a4f69e7feb3580ef77f848f9c7861aba89c5fee2a20c"
 }

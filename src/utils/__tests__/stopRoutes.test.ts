@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noNumberRowLabel } from '../../../shared/noticeCopy';
-import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
+import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 import ttc102json from './fixtures/ttc-102-weekday-dir1.json';
 import bartYellowJson from './fixtures/bart-yellow-weekday.json';
@@ -85,6 +85,20 @@ describe('stopRouteLineHeadway', () => {
     const billings = branch(20, 20, { headsign: 'Billings Bridge', periodText: 'every 20 min from 4:46 PM' });
     const greenboro = branch(14, 15, { headsign: 'Greenboro', periodText: 'every 38 min, then every 17 min from 4:46 PM', poolsWithWords: true });
     expect(stopRouteLineHeadway([billings, greenboro], 'midday')).toBe(14);
+  });
+});
+
+// CIV-5163 (Atlas-Internal#1594): stop_now and route_now judge live gaps by the gap between any of the route's trips one way.
+describe('stopRouteDirectionGap', () => {
+  it("is the stop's own value where the card shows its rows alone, the line's where it has one", () => {
+    // TTC 504 east at King & Spadina, PM peak: Distillery every 5, Broadview every 10, the stop every 5 (no line: not better).
+    expect(stopRouteDirectionGap([branch(5, 10), branch(5, 5, { headsign: 'Distillery' })], 'midday')).toBe(5);
+    expect(stopRouteDirectionGap([branch(5, 10), branch(5, 10, { headsign: 'Distillery' })], 'midday')).toBe(5);
+    expect(stopRouteDirectionGap([branch(null, 10), branch(null, 5, { headsign: 'Distillery' })], 'midday')).toBeNull();
+  });
+  it("is the row's own figure for one row, words included", () => {
+    expect(stopRouteDirectionGap([branch(5, 10)], 'midday')).toBe(stopRowHeadway(branch(5, 10), 'midday'));
+    expect(stopRouteDirectionGap([branch(10, 10, { periodText: 'Irregular' })], 'midday')).toBeNull();
   });
 });
 

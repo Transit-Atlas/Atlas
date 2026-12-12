@@ -34,9 +34,9 @@
       "name": "Camden Line"
     }
   ],
-  "lastFeedExpiry": "20271126",
+  "lastFeedExpiry": "20271231",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Silver Spring, Maryland",
     "Baltimore, Maryland",
@@ -49,14 +49,14 @@
     "Bethesda, Maryland",
     "Rockville, Maryland"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271126",
+  "expiredFeedCheckExpiry": "20271231",
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://feeds.mta.maryland.gov/gtfs/marc",
-  "lastPeekedExpiry": "20271126",
+  "lastPeekedExpiry": "20271231",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -69,25 +69,25 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 14,
-      "feedExpiry": "20271126",
+      "feedExpiry": "20271231",
       "routeCount": 3,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8b9b682db50da46e",
-  "feedObtainedAt": "20261123",
+  "lastServiceWeek": "a0208979fc355f76",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20221114",
-  "lastRawArchiveKey": "20271126-7313b7f76d82a300",
-  "lastFeedContentKey": "2a9b05f2563eb4a6",
-  "lastTimetableKey": "a6b7fb0e7d4e052e",
-  "timetableChangedAt": "20261123"
+  "lastRawArchiveKey": "20271231-6296d8e7b7548952",
+  "lastFeedContentKey": "a1a1b29f33197a19",
+  "lastTimetableKey": "30d2c8d5e87e598f",
+  "timetableChangedAt": "20261211"
 }

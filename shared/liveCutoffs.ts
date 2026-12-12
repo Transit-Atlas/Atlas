@@ -110,28 +110,32 @@ export const bunchedText = (min: number) => `A gap of under ${minutes(min)} behi
 export const gappedText = (factor: number) => `A gap more than ${factor} times the scheduled gap.`;
 
 /** Share of trip-start departures more than `min` late. */
-export function lateShareAt(c: CutoffCounts, min: number): { share: number; departures: number } | null {
-  const n = total(c.lateness);
-  return n ? { share: sumWhere(c.lateness, i => i >= 2 * min + 1) / n, departures: n } : null;
+export function lateShareAt(c: CutoffCounts, min: number): { share: number; departures: number; meeting: number } | null {
+  const n = total(c.lateness), meeting = sumWhere(c.lateness, i => i >= 2 * min + 1);
+  return n ? { share: meeting / n, departures: n, meeting } : null;
 }
 /** Share of trip-start departures `min` or more early. */
-export function earlyShareAt(c: CutoffCounts, min: number): { share: number; departures: number } | null {
-  const n = total(c.lateness);
-  return n ? { share: sumWhere(c.lateness, i => i <= -2 * min) / n, departures: n } : null;
+export function earlyShareAt(c: CutoffCounts, min: number): { share: number; departures: number; meeting: number } | null {
+  const n = total(c.lateness), meeting = sumWhere(c.lateness, i => i <= -2 * min);
+  return n ? { share: meeting / n, departures: n, meeting } : null;
 }
 /** Share of gaps under `min` minutes. */
-export function bunchedShareAt(c: CutoffCounts, min: number): { share: number; gaps: number } | null {
-  const n = total(c.gaps);
-  return n ? { share: sumWhere(c.gaps, j => j < 2 * min) / n, gaps: n } : null;
+export function bunchedShareAt(c: CutoffCounts, min: number): { share: number; gaps: number; meeting: number } | null {
+  const n = total(c.gaps), meeting = sumWhere(c.gaps, j => j < 2 * min);
+  return n ? { share: meeting / n, gaps: n, meeting } : null;
 }
 /** Share of gaps more than `factor` times the scheduled gap, out of every gap (gaps with no scheduled gap never count as gapped). */
-export function gappedShareAt(c: CutoffCounts, factor: number): { share: number; gaps: number } | null {
-  const n = total(c.gaps);
-  return n ? { share: sumWhere(c.gapRatio, i => i >= 4 * factor + 1) / n, gaps: n } : null;
+export function gappedShareAt(c: CutoffCounts, factor: number): { share: number; gaps: number; meeting: number } | null {
+  const n = total(c.gaps), meeting = sumWhere(c.gapRatio, i => i >= 4 * factor + 1);
+  return n ? { share: meeting / n, gaps: n, meeting } : null;
 }
 
-/** One figure at a planner's own cut-off, with the cut-off in words beside it. `share` is null where the file has no counts yet. */
-export interface CustomFigure { share: number | null; count: number | null; definition: string; note?: string }
+/**
+ * One figure at a planner's own cut-off, with the cut-off in words beside it. `share` is null where the file has no counts yet.
+ * #1574: `count` is how many departures or gaps meet the cut-off and `outOf` how many were counted (it read as the number
+ * bunched while holding every gap: 23,561 of 23,561 on TTC 510).
+ */
+export interface CustomFigure { share: number | null; count: number | null; outOf: number | null; definition: string; note?: string }
 
 const NO_COUNTS = 'Atlas has no figure at this cut-off for this route yet; the figures above use the standard cut-offs.';
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -143,8 +147,8 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
  */
 export function figuresAtCutoffs(c: CutoffCounts | null | undefined, cut: Cutoffs, custom: ReadonlyArray<keyof Cutoffs>): Partial<Record<'late' | 'early' | 'bunched' | 'gapped', CustomFigure>> {
   const out: Partial<Record<'late' | 'early' | 'bunched' | 'gapped', CustomFigure>> = {};
-  const fig = (r: { share: number; departures?: number; gaps?: number } | null, definition: string): CustomFigure =>
-    r ? { share: r3(r.share), count: r.departures ?? r.gaps ?? 0, definition } : c ? { share: null, count: 0, definition } : { share: null, count: null, definition, note: NO_COUNTS };
+  const fig = (r: { share: number; meeting: number; departures?: number; gaps?: number } | null, definition: string): CustomFigure =>
+    r ? { share: r3(r.share), count: r.meeting, outOf: r.departures ?? r.gaps ?? 0, definition } : c ? { share: null, count: 0, outOf: 0, definition } : { share: null, count: null, outOf: null, definition, note: NO_COUNTS };
   for (const k of custom) {
     if (k === 'lateAfterMin') out.late = fig(c ? lateShareAt(c, cut.lateAfterMin) : null, lateText(cut.lateAfterMin));
     if (k === 'earlyBeforeMin') out.early = fig(c ? earlyShareAt(c, cut.earlyBeforeMin) : null, earlyText(cut.earlyBeforeMin));

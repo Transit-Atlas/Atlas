@@ -132,7 +132,7 @@ describe('card piece rules catch hand-built copies', () => {
 // CIV-4346 (Ryan, 2026-12-06: "I wonder if this can be more condensed bc this doesnt look like the standard chart style we
 // use on those agency pages", then "Look at the other tables on this page too"; Q2 "restyle both" Diagnostics pages, picked
 // 1): every table on these pages is the agency pages' table, the default variant in the page layout, never the ruled one.
-const INTERNAL_PAGES = ['DiagnosticsUnevenPage.tsx', 'DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx'];
+const INTERNAL_PAGES = ['DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx'];
 describe('internal pages share one text and table style (#1671, CIV-4346)', () => {
   for (const name of INTERNAL_PAGES) {
     const text = readFileSync(join(SRC, 'pages', name), 'utf8');

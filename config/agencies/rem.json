@@ -20,9 +20,9 @@
   ],
   "feedUrl": "https://gtfs.gpmmom.ca/gtfs/gtfs.zip",
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "20260520",
+  "lastFeedVersion": "20261014",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Pierrefonds-Roxboro, Quebec",
     "Saint-Laurent, Quebec",
@@ -33,7 +33,7 @@
     "Verdun, Quebec",
     "Montréal, Quebec"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -58,16 +58,16 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ade0672c5a779bd6",
-  "feedObtainedAt": "20260525",
-  "lastFeedStart": "20260519",
+  "lastServiceWeek": "e22e671b96ee6315",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261013",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -88,6 +88,8 @@
       "reason": "Light rail the feed publishes as route_type 0; listed here because modes are no longer guessed from agency or route names (CIV-2025)"
     }
   ],
-  "lastTimetableKey": "e3a32fc313cd6410",
-  "timetableChangedAt": "20260525"
+  "lastTimetableKey": "1257fe94f70a2d78",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20261231-9a6d8fd056277963",
+  "lastFeedContentKey": "9bf13d4e86c708ae"
 }

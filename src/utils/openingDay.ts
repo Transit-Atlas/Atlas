@@ -1,6 +1,6 @@
 import { DAY_TYPES, type DayType } from '../../shared/dayTypes';
 import { localDow, localHour } from '../../shared/liveAgencyConfig';
-import { serviceDayOf } from '../../scripts/mcp/nowClock';
+import { serviceDayOf } from '../../shared/serviceDay';
 
 /** The viewer's saved day, shared by the map and History (CIV-1433). */
 export const DAY_PREF_KEY = 'atlas_pref_day';

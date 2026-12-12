@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
 import type { PeriodFigure, RouteSummary } from '../../shared/mcpStore';
-import { figurePasses, leftOutByRule, meetingFromRoutes } from '../mcp/atlasData/routes';
+import { figurePasses, leftOutByRule, meetingFromRoutes } from '../../mcp/atlasData/routes';
 
 // routesMeeting and entryRoutesMeeting built their answer from a copied block; both now call meetingFromRoutes.
 // The old block, kept here word for word, must give exactly the same answer.
@@ -64,11 +64,11 @@ describe('meetingFromRoutes', () => {
         else if (/\.(ts|mts|mjs)$/.test(name) && !/\.test\.ts$/.test(name)) files.push(path);
       }
     };
-    for (const d of ['scripts', 'workers', 'shared']) walk(join(root, d));
+    for (const d of ['mcp', 'scripts', 'workers', 'shared']) walk(join(root, d));
     const copy = /\.filter\(\s*f\s*=>\s*figurePasses\(f,\s*every\)\)\.sort\(|leftOut:\s*figures\.filter\(\s*f\s*=>\s*leftOutByRule\(/;
     const hits = files.filter(f => copy.test(readFileSync(f, 'utf8'))).map(f => relative(root, f));
-    expect(hits).toEqual(['scripts/mcp/atlasData/routes.ts']);
-    const text = readFileSync(join(root, 'scripts/mcp/atlasData/routes.ts'), 'utf8');
+    expect(hits).toEqual(['mcp/atlasData/routes.ts']);
+    const text = readFileSync(join(root, 'mcp/atlasData/routes.ts'), 'utf8');
     expect(text.match(/figurePasses\(f, every\)\)\.sort\(/g)?.length).toBe(1);
   });
 });

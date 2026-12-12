@@ -4,7 +4,7 @@
  * split release stamps the map's label on each row and route_now prefers it.
  */
 import { describe, expect, it } from 'vitest';
-import { liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../liveGrouping';
+import { liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../../../shared/liveGrouping';
 
 const stops = new Map([
   ['a', { lat: 43.6, lon: -79.5 }],

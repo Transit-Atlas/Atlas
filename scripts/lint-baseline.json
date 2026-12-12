@@ -1,4 +1,9 @@
 {
-  "note": "react-hooks/exhaustive-deps findings per file (CIV-4750). May only shrink; see scripts/audit/check-lint.mjs. Adding a dependency makes an effect re-run: fix each after a look at that effect.",
-  "files": {}
+  "note": "react-hooks/exhaustive-deps findings per file (CIV-4750). May only shrink; see scripts/audit/check-lint.mjs. Adding a dependency makes an effect re-run: fix each after a look at that effect. \"boundaries\": imports of files .vercelignore leaves out of the upload (CIV-5079), listed not fixed; may only shrink.",
+  "files": {},
+  "boundaries": {
+    "workers/atlas-mcp/src/index.ts": 1,
+    "workers/atlas-mcp/src/requestMore.test.ts": 1,
+    "workers/atlas-mcp/src/requestMore.ts": 1
+  }
 }

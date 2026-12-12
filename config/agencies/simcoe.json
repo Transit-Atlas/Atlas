@@ -15,14 +15,14 @@
   ],
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
   "lastFeedExpiry": "20271119",
-  "lastFeedVersion": "1/20261124 15:50:51/20261125 00:00:00",
-  "lastRefreshedAt": "2026-11-30",
+  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Barrie, Ontario",
     "Newmarket, Ontario",
     "Caledon, Ontario"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271119",
@@ -43,8 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -54,11 +54,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
   "lastPeekedExpiry": "20271119",
-  "lastServiceWeek": "e645a802f19eb377",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261124",
-  "lastRawArchiveKey": "20271119-e330d5aa724cc00d",
-  "lastFeedContentKey": "a1a8c921fe6fda83",
-  "lastTimetableKey": "928da2b4fc084810",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "9cffb0ddf2954307",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261208",
+  "lastRawArchiveKey": "20271119-13c8354a8d0fde79",
+  "lastFeedContentKey": "04a0b0901bfe1e80",
+  "lastTimetableKey": "7fd3922ef2efc10b",
+  "timetableChangedAt": "20261211"
 }

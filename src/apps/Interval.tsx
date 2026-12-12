@@ -21,9 +21,9 @@ import { DEFAULT_NIGHT_GRADE } from '../../shared/nightService';
 import type * as maplibregl from 'maplibre-gl';
 import { CompareTab, CompareMenuItem } from '../components/Interval/CompareControl';
 import { compareSideBView } from '../utils/compareMapSync';
-import { MAP_URL, readUrlParam, urlParamUpdate } from '../utils/urlSchema';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { parseAreaBounds, parseRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../utils/shareUrlState';
+import { MAP_URL, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { parseAreaBounds, parseRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../shared/shareUrlState';
 import { comparePanelTop, searchOverlayHidesPanel } from '../../shared/format';
 import { CompareCardTopProvider } from '../context/SidebarFrame';
 import { parseUrlView } from '../utils/regionView';
@@ -31,7 +31,7 @@ import type { AreaSearchResult } from '../../shared/areaSearch';
 import { onDemandSelectionZoneId, resolveSelectedOnDemandSlug } from '../utils/onDemandSelection';
 import { NEAR_YOU_TITLE, LOCATE_ME_LABEL, DEFAULT_EXPORT_TITLE } from '../../shared/noticeCopy';
 import { resolveRouteCardBack, type ListOpenedRoute } from '../utils/routeCardBack';
-import { NIGHT_LIST_TITLE } from '../content/researchRules';
+import { NIGHT_LIST_TITLE } from '../../shared/researchRules';
 import { BUSTANG_LIST_TITLE } from '../utils/bustangConnections';
 import { isInCardLayer } from '../utils/cardLayer';
 import type { IntervalProps } from './intervalView/intervalProps';
@@ -222,6 +222,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     priorityAgencySlugs,
     urgentViewport: searchFocused || nightServiceView || frequentServiceView || userLocation !== null || compareActive,
     viewportLoadOpen,
+    // CIV-5061: the one day the regular map reads; the views that read several days (compare, night, frequent service) read whole agencies.
+    days: compareActive || nightServiceView || frequentServiceView ? undefined : [day],
   });
   const countsReady = mapCountsReady({ showMapContext, isLoading, inViewRouteCount: mapContextRouteCount });
 

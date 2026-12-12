@@ -15,7 +15,7 @@
   "cities": [
     "Champaign, Illinois"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261219",
@@ -39,14 +39,15 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://developer.mtd.org/gtfs/google_transit.zip",
+  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-50060/latest.zip",
   "lastPeekedExpiry": "20261219",
   "lastServiceWeek": "5579cfe9ed56856b",
   "feedObtainedAt": "20261208",

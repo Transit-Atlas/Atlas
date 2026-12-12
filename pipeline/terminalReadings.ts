@@ -4,7 +4,7 @@
  */
 import type { GtfsData } from '../types/gtfs.js';
 import { BURST_MAX_SPAN_MINUTES } from './scheduleShapeRules.js';
-import { determineTierWithEdgeGapAllowance } from './tierDeterminer.js';
+import { determineTierWithEdgeGapAllowance } from '../shared/tierDeterminer.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';

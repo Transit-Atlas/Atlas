@@ -1,8 +1,9 @@
 import { HEADER_TAG_INTERNAL } from './siteMode';
-import { ANALYTICS_PATH, INTERNAL_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
+import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
 import { MCP_DOCS } from './mcpDocsCopy';
 import { ANALYTICS_COPY } from './analyticsReport';
 import { PAGE_NAMES } from './pageNames';
+import { INTERNAL_RESEARCH_COPY } from './internalResearch';
 
 /**
  * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header's
@@ -23,8 +24,6 @@ export interface InternalGroup {
 
 export const INTERNAL_HOME_TITLE = HEADER_TAG_INTERNAL;
 
-/** The two diagnostics pages' addresses (main.tsx registers them on the dev server only). */
-export const DIAGNOSTICS_UNEVEN_PATH = '/dev/diagnostics/uneven-headway';
 export const DIAGNOSTICS_PERFORMANCE_PATH = '/dev/diagnostics/performance';
 
 export const INTERNAL_GROUPS: readonly InternalGroup[] = [
@@ -35,12 +34,12 @@ export const INTERNAL_GROUPS: readonly InternalGroup[] = [
       { title: PAGE_NAMES.studioCoverage, description: 'What each agency has: map, History, Live, Studio and the MCP’s figures.', path: STUDIO_COVERAGE_PATH },
       { title: MCP_DOCS.title, description: MCP_DOCS.card, path: MCP_DOCS_PATH },
       { title: ANALYTICS_COPY.title, description: ANALYTICS_COPY.card, path: ANALYTICS_PATH },
+      { title: INTERNAL_RESEARCH_COPY.title, description: INTERNAL_RESEARCH_COPY.card, path: INTERNAL_RESEARCH_PATH },
     ],
   },
   {
     heading: 'Diagnostics',
     pages: [
-      { title: 'Uneven headways', description: 'Directions with a gap much longer than their usual spacing.', path: DIAGNOSTICS_UNEVEN_PATH },
       { title: 'Load measurements', description: 'How long this page took to load, and what it asked for.', path: DIAGNOSTICS_PERFORMANCE_PATH },
     ],
   },

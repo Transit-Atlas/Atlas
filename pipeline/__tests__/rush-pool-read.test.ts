@@ -74,12 +74,13 @@ describe('what a rush-hour-only pattern still never changes (#720, CIV-850)', ()
     // CIV-850 (moved here from LA Metro 40, CIV-4022): in its own PM peak the rush row reads every bus serving its stops,
     // the trunk's and Marlton / King's with its own (every 10-11 from stop 2), not its own every 20.
     expect(periodRow(fairfax, 'pmPeak')).toEqual(runs('-,11x8,10x40'));
-  });
+  // Heavy: processes the fixture feed more than once (a control run without the rush trips), ~5.5 s in CI.
+  }, 20_000);
 
   it('CDTA 233 to Pearl & Hudson stays 385', async () => {
     const rows = await weekdayRows('cdta-233', 'cdta');
     expect(rows.find(p => p.directionId === 1 && p.headsign === 'Pearl & Hudson')).toMatchObject({ headway: 385 });
-  });
+  }, 60_000); // timed out at 5 s in the refresh job's full suite under load (2026-12-11)
 
   it('a skip-stop rush express never reads its local where it skips stops (ETS 202)', async () => {
     // Real ETS feed, route 202 eastbound weekday: the AM Kingsway TC Express serves the local's

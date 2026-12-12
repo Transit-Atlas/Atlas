@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REVIEW_PICTURE_CAP, reviewPictureCount, reviewPictureProblem } from '../audit/reviewPictureCap';
+import { REVIEW_CAP_START, REVIEW_PICTURE_CAP, reviewPageProblem, reviewPictureCount, reviewPictureProblem } from '../reviewPictureCap';
 
 const img = (n: number) => Array.from({ length: n }, (_, i) => `<img src="shot-${i}.png" alt="">`).join('\n');
 
@@ -25,4 +25,18 @@ describe('review page picture cap (CIV-4965)', () => {
     expect(reviewPictureProblem(`${img(4)}<p>Ryan asked for more: "show me every stop"</p>`)).toBeNull();
     expect(reviewPictureProblem(`${img(4)}<p>Ryan asked for more:</p>`)).toMatch(/4 pictures/);
   });
+
+  // CIV-5104: CIV-4978 and CIV-4928 reached Ryan over the cap after it began; pictures can also come from a script.
+  it('counts pictures a script builds from file names, with no <img> in the page text', () => {
+    const html = `<div id="g"></div><script>for (const f of ${JSON.stringify(Array.from({ length: 30 }, (_, i) => `shot-${i}.png`))}) { const i = new Image(); i.src = f; g.append(i); }</script>`;
+    expect(reviewPictureCount(html)).toBe(30);
+    expect(reviewPictureProblem(html)).toMatch(/30 pictures/);
+    expect(reviewPictureCount('<img src="today.png"><img src="today.png">')).toBe(2);
+  });
+
+  it('leaves pages last changed before the cap began, and checks every page since', () => {
+    expect(reviewPageProblem(img(30), REVIEW_CAP_START - 1)).toBeNull();
+    expect(reviewPageProblem(img(30), REVIEW_CAP_START)).toMatch(/30 pictures/);
+  });
 });
+

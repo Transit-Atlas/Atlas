@@ -8,10 +8,10 @@ import {
   MCP_HEALTH_TRIES,
   releaseFileExists,
   releasePublishError,
-  tileRulesFingerprint,
   type PublishEvidence,
   type ReleaseManifest,
 } from '../releaseGuard';
+import { TILE_RULES_PIN, tileRulesFingerprint } from './tileRulesBehaviour';
 
 const manifest: ReleaseManifest = {
   releaseId: 'release-b',
@@ -84,14 +84,13 @@ describe('releasePublishError', () => {
 });
 
 describe('tile rules fingerprint', () => {
-  // These files decide what build-pmtiles bakes into the map tiles, and the app
-  // re-applies them to agency JSON at load. If this hash changes:
-  //  - if the change can alter any tile property (for example the
-  //    worst-direction rule in #601), bump TILE_RULES_VERSION in
-  //    shared/artifactSchema.ts. The deployed app then shows no route data
-  //    until a release built with the new rules is published
-  //    (npm run refresh-release, or the "Feeds: download new feeds" workflow);
-  //  - if it cannot (comments, types, refactors), just update the hash here.
+  // CIV-5078: the fingerprint hashes what the tile rules produce over fixed inputs (tileRulesBehaviour.ts), so comments,
+  // types, refactors and file moves leave it alone. If it changes, a tile value would change:
+  //  - if older apps or older tiles would read it differently (for example the worst-direction rule in #601), bump
+  //    TILE_RULES_VERSION in shared/artifactSchema.ts. The deployed app then shows no route data until a release built
+  //    with the new rules is published (npm run refresh-release, or the "Feeds: download new feeds" workflow);
+  //  - if they wouldn't (a new key older apps ignore, as for #710), update the fingerprint in TILE_RULES_PIN only.
+  // The notes below are the history of the old source-text hash, kept for the version decisions they record.
   // #710 added pws_<period> (partial-weekday service) keys and the overview allowlist entry.
   // No version bump: older tiles lack pws and evaluate exactly as before, and older apps
   // ignore the new keys.
@@ -173,11 +172,10 @@ describe('tile rules fingerprint', () => {
   // CIV-4820 skips partial-weekday rows in clearTooFewNoStretchPeriods. No version bump: on today's releases those rows read
   // 0 trips and never took part, so every tile value evaluates as before; the newer one-trip rows evaluate as main did. Hash only.
   // CIV-5044 moves build-pmtiles' Feature/FeatureCollection types to pmtilesFeatures.ts (types only, no tile value). Hash only.
+  // CIV-4813 moves edgeWaits.ts and tierDeterminer.ts from pipeline/ to shared/ (file move, no tile value); only
+  // pmtilesProps.ts' comment naming edgeWaits' path changes here. Hash only.
   it('changes only together with a deliberate TILE_RULES_VERSION decision', () => {
-    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual({
-      version: 7,
-      fingerprint: '1f754c575f9fa3e0d0af337086e4a1a4f29eec0ee85e17f9d04dc04367587d69',
-    });
+    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual(TILE_RULES_PIN);
   });
 });
 

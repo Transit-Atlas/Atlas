@@ -1,5 +1,5 @@
 /**
- * CIV-3199: scripts/mcp/weekly-bank.py, run end to end against a stand-in `claude` (no AI, no network): it asks the Core 12
+ * CIV-3199: mcp/weekly-bank.py, run end to end against a stand-in `claude` (no AI, no network): it asks the Core 12
  * plus the draw, logs each tool call with its raw answer, grades, and the trend check calls a drop only when it is one.
  */
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const SCRIPT = join(ROOT, 'scripts/mcp/weekly-bank.py');
+const SCRIPT = join(ROOT, 'mcp/weekly-bank.py');
 const dir = mkdtempSync(join(tmpdir(), 'weekly-bank-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

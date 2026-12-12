@@ -1,20 +1,29 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tilePeriodServiceExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { CONTEXT_LINE_COLOUR } from '../../../../shared/rules/colours';
+import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
+import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
+import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
 
 /** Base route line width by zoom, shared by the regular map and the Live context lines. */
 // CIV-4919: the detailed lines start at the overview's width where they take over (zoom 8, ROUTE_DETAIL_MIN_ZOOM), so a
 // line keeps its width through the swap; they began at 1.5 px under an overview at 1.8 px.
-export const ROUTE_LINE_WIDTH_STOPS = [ROUTE_DETAIL_MIN_ZOOM, 1.8, 11, 2, 14, 2.5, 17, 3.5] as const;
+const TODAY_ROUTE_LINE_WIDTH_STOPS = [ROUTE_DETAIL_MIN_ZOOM, 1.8, 11, 2, 14, 2.5, 17, 3.5] as const;
+// CIV-4919: the dev-only line trial's thicker options add LINE_TRIAL_EXTRA_WIDTH_PX at every stop (shared/lineTrial.ts).
+export const ROUTE_LINE_WIDTH_STOPS: readonly number[] = lineTrialThicker()
+  ? TODAY_ROUTE_LINE_WIDTH_STOPS.map((v, i) => (i % 2 === 1 ? v + LINE_TRIAL_EXTRA_WIDTH_PX : v))
+  : TODAY_ROUTE_LINE_WIDTH_STOPS;
 export const ROUTE_LINE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], ...ROUTE_LINE_WIDTH_STOPS] as const;
 /** A detailed route line's opacity by zoom before the map styles it by frequency: the stops the styling uses (CIV-4757). */
 export const ROUTE_LINE_OPACITY_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], ...ROUTE_LINE_OPACITY_STOPS.flat()] as const;
+/** The lines from agency JSON that the tiles don't carry yet (local-routes-layer), at every zoom. */
+// CIV-4919: full colour under the dev-only line trial's full-colour options (shared/lineTrial.ts).
+export const LOCAL_ROUTE_LINE_OPACITY = lineTrialFullColour() ? LINE_TRIAL_FULL_COLOUR_OPACITY : 0.9;
 /** The overview route lines' opacity by zoom before the map styles them. */
 /** CIV-4919: it ends at the detailed lines' first opacity at the handover zoom (it was 0.8 there, the detailed lines 0.7). */
 export const OVERVIEW_ROUTE_OPACITY_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 0, 0.65, ROUTE_DETAIL_MIN_ZOOM, ROUTE_LINE_OPACITY_STOPS[0][1]] as const;
@@ -30,7 +39,7 @@ export const SELECTED_ROUTE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom']
 /** A route line faded behind a selection, px at zoom 11 (CIV-4919: it follows the base width's zoom curve, scaled). */
 export const FADED_ROUTE_WIDTH_PX = 1.25;
 /** CIV-4919: a faded line is this share of the base width at every zoom (1.25 px at zoom 11, as before), never a flat px. */
-export const FADED_ROUTE_WIDTH_SCALE = FADED_ROUTE_WIDTH_PX / ROUTE_LINE_WIDTH_STOPS[ROUTE_LINE_WIDTH_STOPS.indexOf(11) + 1];
+export const FADED_ROUTE_WIDTH_SCALE = FADED_ROUTE_WIDTH_PX / TODAY_ROUTE_LINE_WIDTH_STOPS[TODAY_ROUTE_LINE_WIDTH_STOPS.indexOf(11) + 1];
 
 /**
  * CIV-4919 (Ryan: "The fact the line was thin when it should not be is the bug"): a width by zoom with a feature case at
@@ -39,7 +48,7 @@ export const FADED_ROUTE_WIDTH_SCALE = FADED_ROUTE_WIDTH_PX / ROUTE_LINE_WIDTH_S
  */
 /** CIV-4919: a faded line's width at a zoom: the base width there (clamped at its ends) times FADED_ROUTE_WIDTH_SCALE. */
 export function fadedRouteWidthAt(zoom: number): number {
-  const st = ROUTE_LINE_WIDTH_STOPS;
+  const st: readonly number[] = TODAY_ROUTE_LINE_WIDTH_STOPS;
   let base: number = st[st.length - 1];
   if (zoom <= st[0]) base = st[1];
   else for (let i = 2; i < st.length; i += 2) if (zoom <= st[i]) { base = st[i - 1] + ((zoom - st[i - 2]) / (st[i] - st[i - 2])) * (st[i + 1] - st[i - 1]); break; }
@@ -50,7 +59,8 @@ export function widthByZoomWithFade(caseAt: (fadedPx: number, basePx: number, zo
   const out: unknown[] = ['interpolate', ['linear'], ['zoom']];
   for (let i = 0; i < ROUTE_LINE_WIDTH_STOPS.length; i += 2) {
     const [zoom, base] = [ROUTE_LINE_WIDTH_STOPS[i], ROUTE_LINE_WIDTH_STOPS[i + 1]];
-    out.push(zoom, caseAt(base * FADED_ROUTE_WIDTH_SCALE, base, zoom));
+    // The faded lines keep today's widths under the dev-only line trial (CIV-4919).
+    out.push(zoom, caseAt(TODAY_ROUTE_LINE_WIDTH_STOPS[i + 1] * FADED_ROUTE_WIDTH_SCALE, base, zoom));
   }
   return out;
 }
@@ -127,6 +137,45 @@ export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: 
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
   setRouteLayerPaint(map, 'line-width', fade.width);
+}
+
+/**
+ * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
+ * number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value (partPeriodLineByPeriod,
+ * tiles ppl_, shared/steadyCardRows.ts) is drawn on its own layer, faded, in the grey no palette covers. The route layers,
+ * their filter and their colours are untouched: this layer only adds lines the map would otherwise not draw.
+ */
+export const PART_PERIOD_ROUTES_LAYER = 'part-period-routes-layer';
+export const PART_PERIOD_LINE_COLOUR = FALLBACK_GREY;
+export const PART_PERIOD_LINE_OPACITY = 0.5;
+/** The zoom from which the map draws every route (the zoom gate's no-limit step): the faded lines show from there on. */
+const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
+export const PART_PERIOD_LINE_OPACITY_BY_ZOOM = ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, PART_PERIOD_LINE_OPACITY] as const;
+const NO_PART_PERIOD_LINES = ['==', ['get', 'agencySlug'], ''] as const;
+
+/** `expr` with every copy of `part` swapped for `withPart` (compared by value: both come from the same builder). */
+function swapClause(expr: unknown, part: unknown, withPart: unknown): unknown {
+  const key = JSON.stringify(part);
+  const walk = (e: unknown): unknown => {
+    if (!Array.isArray(e)) return e;
+    if (JSON.stringify(e) === key) return withPart;
+    return e.map(walk);
+  };
+  return walk(expr);
+}
+
+/**
+ * The faded layer's filter: the map's own route filter (search, agencies, day, hide settings), the line marked for the
+ * period, and the main layers drawing nothing for it (its zoom-gate headway past every zoom's limit). With Frequency on
+ * All the route filter's "runs in this period" test (tilePeriodServiceExpr) is lifted for these lines only: the card
+ * reads a number for them, and that test, built from the map's own values, has none to read. Under a frequency grade
+ * nothing is drawn: these lines have no number the grade could hold. Overnight and All day never mark a line.
+ */
+export function partPeriodLineFilter(period: TimePeriod, routeFilter: unknown, maxHeadway: number): unknown {
+  if (period === 'all' || period === 'overnight' || maxHeadway !== Infinity) return NO_PART_PERIOD_LINES;
+  const marked = ['==', ['get', `ppl_${period}`], true];
+  const undrawn = ['>', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT];
+  return concatFilters(swapClause(routeFilter, tilePeriodServiceExpr(period), ['literal', true]), marked, undrawn);
 }
 
 /** Live's context lines' opacity with no route picked; a picked route fades the others (liveContextPaint). */
@@ -297,11 +346,7 @@ export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: C
   return ['let', 'colourHeadway', tileFilterColourHeadwayExpr(period), expression];
 }
 
-export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode): string {
-  const value = typeof headway === 'number' && Number.isFinite(headway) ? headway : Infinity;
-  const tiers = getHeadwayTiers(mode);
-  return tiers.find(tier => value <= tier.max)?.color ?? tiers[tiers.length - 1].color;
-}
+export { localRouteHeadwayColor } from '../../../../shared/colors';
 
 export function buildFriendlyRouteWidthExpression(headwayExpr: unknown): any {
   const widthForZoom = (base: number) => ['case',
@@ -345,11 +390,11 @@ export function resetRoutesLayerDefaultPaint(map: maplibregl.Map, period: TimePe
     if (map.getLayer('overview-routes-layer')) {
       map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
     }
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', 0.9);
+    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
   } else {
     if (map.getLayer('routes-layer')) map.setPaintProperty('routes-layer', 'line-opacity', defaultOpacity);
     if (map.getLayer('overview-routes-layer')) map.setPaintProperty('overview-routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', 0.9);
+    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
   }
 }
 
@@ -396,4 +441,6 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'route-segments-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
+  // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.
+  [PART_PERIOD_ROUTES_LAYER]: 'selection-only',
 };

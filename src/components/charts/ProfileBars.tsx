@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import DataTable from '../ui/DataTable';
 import { LESS_EXACT_LABEL, fadedNoteText } from '../../../shared/liveWording';
-import { pickAxisLabels } from '../../utils/stopLabel';
+import { pickAxisLabels } from '../../../shared/stopLabel';
 import { countText } from '../../../shared/numberText';
 import { LIVE_MIN_SAMPLE } from '../../../shared/rules/live';
 import { RANGE_COLUMN } from '../../../shared/noticeCopy';

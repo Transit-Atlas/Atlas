@@ -21,6 +21,8 @@ export type HeadwayByHour = Partial<Record<number, number | null>>;
  * frequent row (shared/irregularRange.ts).
  */
 export interface PeriodGapSpread { low: number; typical: number; high: number; buses: number }
+/** CIV-4831: a period's three longest gaps, longest first (0 where there are fewer). */
+export type PeriodTopGaps = [number, number, number];
 
 export interface StretchRowValues {
   /** The stretch's settled reading (median where steady and even, else its longest wait), only where it runs through the period. */
@@ -33,6 +35,8 @@ export interface StretchRowValues {
   hourly: Partial<Record<number, number>>;
   /** CIV-4731: the stretch's gap spread per period (PeriodGapSpread). */
   gapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
+  /** CIV-4831: the stretch's three longest inner gaps per period (PeriodTopGaps); absent on older releases. */
+  topGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
 }
 
 export interface RouteProperties {
@@ -217,11 +221,15 @@ export interface RouteProperties {
    */
   stopPeriodEdges?: Record<string, Partial<Record<PeriodKey, [number, number, number]>>>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
-  rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
   /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */
   periodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
+  /** CIV-4831: the row's three longest gaps per period on its own list (PeriodTopGaps); the card's gap words read them only where their longest is the gap named. Absent on older releases. */
+  periodTopGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
   /** Narrow D6: periods the main stretch runs through, steady but for one gap inside: the median gap and the longest. Card wording only. */
   stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  /** CIV-5037: periods the main stretch runs through steady but for two long waits: the median gap and both waits, shorter first. Card words only; no number reads it. */
+  stretchPeriodTwoGaps?: Partial<Record<PeriodKey, { every: number; gaps: [number, number] }>>;
   /** CIV-321 S4: display-only full-length line of the row's slot (a longer rated pattern serving every stop the row draws), with its stops and positions; read only by the beta section colours. */
   fullLine?: Array<[number, number]>;
   fullStopOrder?: string[];
@@ -243,6 +251,8 @@ export interface RouteProperties {
   rowSteadyByPeriod?: Partial<Record<PeriodKey, boolean>>;
   /** CIV-3748 (Ryan 2026-12-05, "1"): per period, the number a card row that would read "Irregular" shows because its own trips run steadily, the slower of its own wait and the route's; the map colours the line at it (tiles: srv_). Stamped by stampSteadyRowHeadways. */
   steadyRowHeadwayByPeriod?: Partial<Record<PeriodKey, number>>;
+  /** CIV-4269 (Ryan 2026-12-11, picked 1): per period, true on a line the map gives no colour value whose card row shows a number with start/stop words ("every 21 min until 12:10 AM"); the map draws it faded, in no frequency colour (tiles: ppl_). A mark only: no filter or colour value reads it. Stamped by stampSteadyRowHeadways. */
+  partPeriodLineByPeriod?: Partial<Record<PeriodKey, true>>;
   /** CIV-3748 (shadow; nothing reads it): why the route-day has no stretch figure: it runs on some weekdays only, one direction has no stretch, no direction has one, or it runs on demand or by booking (its timetable is a placeholder). */
   routeNoFigureReason?: 'partialWeekday' | 'directionWithoutStretch' | 'noStretch' | 'onDemand';
   /** CIV-1588: on a variant row, per period in which every one of its trips runs the main stretch, the main stretch's steadiness (its rows.consistent). */

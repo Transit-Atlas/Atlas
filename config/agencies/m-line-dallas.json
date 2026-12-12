@@ -14,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 60133). Dry run: 2 routes, schedule to 20270520.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mata.tripshot.com/v1/gtfs/feed/public",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270520",
@@ -35,7 +35,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "unknown-70ac96f5a0014079",
   "lastFeedContentKey": "bc33dce4c6b7b535",

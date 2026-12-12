@@ -17,5 +17,5 @@ population >= 50000, mapping admin1 codes to region names, and sorting by popula
 
 The same format and source (GeoNames `cities15000`, CC BY 4.0), for US/CA populated places (`PPL`, `PPLA*`, `PPLC`) with
 population 20,000 to 49,999, sorted by population descending. Read only by Atlas Studio's place lookup
-(`scripts/mcp/places.ts`, CIV-3289), so "Poughkeepsie" and "Eureka" resolve; the pipeline's city naming keeps reading
+(`mcp/places.ts`, CIV-3289), so "Poughkeepsie" and "Eureka" resolve; the pipeline's city naming keeps reading
 `na-places.json` alone.

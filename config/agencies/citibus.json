@@ -22,10 +22,10 @@
     "Lubbock, Texas"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-569/latest.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270305",
+  "expiredFeedCheckExpiry": "20270601",
   "timezone": "America/Chicago",
   "feedQuality": {
     "status": "healthy",
@@ -44,7 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,5 +61,6 @@
   "lastFeedContentKey": "c1157cc4123ae0ab",
   "lastTimetableKey": "b091355c1597b5d7",
   "timetableChangedAt": "20261010",
-  "listingEndedOn": "20261209"
+  "listingEndedOn": "20261209",
+  "refusedFeedSha256": "4981fd8569e41c54d0cf98226297adcdc59d8268d3d8405dbffd83c4298b68a0"
 }

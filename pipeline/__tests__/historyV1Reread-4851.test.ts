@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyReread, diffPeriods, parseV1Key, planReread, REREAD_BACKUP_PREFIX, type ArchiveStore, type PlanDeps, type RebuiltFeature } from '../historyV1Reread';
+import { applyReread, diffPeriods, parseV1Key, planReread, refreshRunAnchor, REREAD_BACKUP_PREFIX, RIDER_WEEK_REFRESH_FROM, type ArchiveStore, type PlanDeps, type RebuiltFeature } from '../historyV1Reread';
 
 // CIV-4851 (#1515): the dry-run planner for re-reading older v1 History saves by the map's reader, and its guarded writer.
 const row = (route: string, directionId: number, own: number, grade: number): RebuiltFeature => ({
@@ -69,6 +69,31 @@ describe('planReread (#1515)', () => {
     const by = Object.fromEntries(plan.files.map(f => [f.key, f]));
     expect(by['history/s/9/20260101.json']).toMatchObject({ status: 'skipped', reason: 'route key not in the rebuild' });
     expect(by['history/s/1/20261231.json'].new?.headwayByPeriod).toEqual({ evening: 30 });
+  });
+
+  // CIV-5060 (#2352): Brampton 1's Dec 2026 save had no v2 sidecar, so it kept its older reading (every 20, not 37).
+  it('re-reads a save with no sidecar at its own refresh run’s week, and leaves saves from before the rider week as they are', async () => {
+    const { deps, objects } = fixture();
+    const withRun = (evening: number, processedAt: string) => JSON.stringify({ ...JSON.parse(saved(evening)), processedAt });
+    objects.set('history/s/1/20261220.json', withRun(20, '2026-12-06T12:00:00Z'));
+    objects.set('history/s/2/20261220.json', withRun(20, '2026-10-20T12:00:00Z'));
+    const anchors: string[] = [];
+    deps.list = async p => [...objects.keys(), 'gtfs/archive/s/20261220.zip'].filter(k => k.startsWith(p));
+    deps.getBuffer = async k => Buffer.from(k);
+    deps.rebuild = async (_b, pin) => { anchors.push(pin.overrides.serviceAnchor ?? ''); return { features: [row('1', 0, 20, 37), row('2', 0, 20, 37)], referenceDate: pin.refDate }; };
+    const plan = await planReread(deps, 's', { period: '20261220' });
+    const by = Object.fromEntries(plan.files.map(f => [f.key, f]));
+    expect(by['history/s/1/20261220.json'].new?.headwayByPeriod).toEqual({ evening: 37 });
+    expect(by['history/s/2/20261220.json']).toMatchObject({ status: 'skipped', reason: 'no v2 sidecar to pin the read date' });
+    expect(anchors).toEqual(['20261207']);
+  });
+
+  it('knows a refresh run’s anchor only from the rider-week refreshes on', () => {
+    expect(refreshRunAnchor('2026-12-06T12:00:00Z')).toBe('20261207');
+    expect(refreshRunAnchor('2026-11-02T14:50:17Z')).toBe('20261103');
+    expect(refreshRunAnchor('2026-10-27T12:00:00Z')).toBeNull();
+    expect(refreshRunAnchor(undefined)).toBeNull();
+    expect(RIDER_WEEK_REFRESH_FROM).toBe('20261029');
   });
 
   it('counts the other change kinds and parses keys', () => {

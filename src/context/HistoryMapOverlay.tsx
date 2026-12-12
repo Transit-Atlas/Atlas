@@ -1,6 +1,6 @@
 import type { DayType } from '../../shared/dayTypes';
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
-import type { HistoryYearRoute } from '../utils/historyYearMap';
+import type { HistoryYearRoute } from '../../shared/historyYearMap';
 
 export interface HistoryMapOverlay {
   slug: string;

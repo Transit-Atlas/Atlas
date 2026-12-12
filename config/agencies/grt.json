@@ -25,7 +25,7 @@
   ],
   "lastFeedExpiry": "20270425",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Waterloo, Ontario",
     "Kitchener, Ontario",
@@ -33,7 +33,7 @@
   ],
   "timezone": "America/Toronto",
   "lastRawArchiveKey": "20270425-cb3ab790f69d20a7",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -82,7 +82,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11"
   },
   "lastServiceWeek": "2a9a171cf93713f6",
   "feedObtainedAt": "20261208",

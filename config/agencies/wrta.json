@@ -14,17 +14,17 @@
     -71.802
   ],
   "feedUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastFeedExpiry": "20270308",
+  "lastFeedExpiry": "20270311",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-432/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Worcester, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270308",
+  "expiredFeedCheckExpiry": "20270311",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "review",
@@ -37,15 +37,16 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 128,
-      "feedExpiry": "20270308",
+      "featureCount": 126,
+      "feedExpiry": "20270311",
       "routeCount": 24,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,12 +54,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastPeekedExpiry": "20270308",
+  "lastPeekedExpiry": "20270311",
   "lastServiceWeek": "3d06bba5e8d44438",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20270308-ca123de89e40c428",
-  "lastFeedContentKey": "1d6f990bb06978b2",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261211",
+  "lastRawArchiveKey": "20270311-6c00a0ff98b178e2",
+  "lastFeedContentKey": "8ad6b13a0fb40160",
   "lastTimetableKey": "7a83c609a39a688b",
   "timetableChangedAt": "20261130"
 }

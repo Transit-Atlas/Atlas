@@ -2,7 +2,7 @@ import type { FeedCreditKey } from './feedCredits';
 import type { AgencyDataLicense } from './agencyCatalog';
 /**
  * What the Atlas Studio MCP tools read, behind one async interface (CIV-1840): the local server reads files on the
- * Mac (scripts/mcp/diskStore.ts), the hosted one reads the published release on R2, and tests use memory. The tools
+ * Mac (mcp/diskStore.ts), the hosted one reads the published release on R2, and tests use memory. The tools
  * never touch a file or a URL themselves, so every store must give them the same answers from the same data.
  */
 import type { NightServiceFrequency } from './nightService';
@@ -34,7 +34,7 @@ export interface IndexedAgency { slug: string; name: string; region: string | nu
 export type RankWait = number | null | [number, number];
 
 /**
- * One part of the day's figure for a route, as the map shows it (periodFigure in scripts/mcp/atlasData.ts). `filter` is the
+ * One part of the day's figure for a route, as the map shows it (periodFigure in mcp/atlasData.ts). `filter` is the
  * map filter's reading (shared/routeHeadwayFilter.ts routeFilterReading): what "every N or better" counts by (CIV-2014).
  * Summaries built before it have none; they count by waitMinutes.
  */

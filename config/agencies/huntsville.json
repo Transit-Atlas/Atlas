@@ -14,20 +14,20 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2081/latest.zip",
   "region": "Alabama",
-  "lastFeedExpiry": "20261231",
+  "lastFeedExpiry": "20271231",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Huntsville, Alabama"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20271231",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2081/latest.zip",
-  "lastPeekedExpiry": "20261231",
+  "lastPeekedExpiry": "20271231",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -40,23 +40,25 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 23,
-      "feedExpiry": "20261231",
+      "feedExpiry": "20271231",
       "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "1f04725f1905ccac",
-  "feedObtainedAt": "20260325",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20260311",
   "lastTimetableKey": "4d7ad5ccc80a37da",
-  "timetableChangedAt": "20260325"
+  "timetableChangedAt": "20260325",
+  "lastRawArchiveKey": "20271231-30f6c72bb0d10e55",
+  "lastFeedContentKey": "9bac2b293feca0ab"
 }

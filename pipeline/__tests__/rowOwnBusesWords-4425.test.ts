@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cardModelFor } from '../../scripts/mcp/atlasData/cardLines';
+import { cardModelFor } from '../../mcp/atlasData/cardLines';
 import type { ShapeProperties } from '../../shared/cardTypes';
 
 // CIV-4425 (Ryan, 2026-12-10, "1": "destination rows show only their own buses, never the shared stretch's figure"; "A row

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #2238 (CIV-4376): rank_agencies listed Red Deer Transit with a schedule that had ended, with no word of it. Each ranked

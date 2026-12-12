@@ -15,7 +15,7 @@
   "cities": [
     "Traverse City, Michigan"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -39,7 +39,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -56,5 +56,12 @@
   "lastFeedContentKey": "520b940def95755c",
   "noFeedEnd": true,
   "lastTimetableKey": "83f895cf6957aa99",
-  "timetableChangedAt": "20261101"
+  "timetableChangedAt": "20261101",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

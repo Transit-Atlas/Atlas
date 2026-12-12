@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_URL, orderUrlParams, readUrlParam, urlParamPresent, urlParamUpdate } from '../urlSchema';
-import { mergeUrlSearchParams } from '../syncUrlParams';
+import { MAP_URL, orderUrlParams, readUrlParam, urlParamPresent, urlParamUpdate } from '../../../shared/urlSchema';
+import { mergeUrlSearchParams } from '../../../shared/syncUrlParams';
 
 // CIV-1011 #11: the map view's link parameters read and write through one schema. Old links must
 // open the same view, so every form below is one a link may already carry.

@@ -10,7 +10,7 @@ import type { Agency } from '../../App';
 import { countOf, plural } from '../../../shared/overflowText';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { MASSDOT_CREDITED_SLUGS } from '../../../shared/liveArchiveFeeds';
-import { agencyCredits, viewFeedCredits } from '../../utils/agencyCredits';
+import { agencyCredits, viewFeedCredits } from '../../../shared/agencyCredits';
 import { focusSource } from '../../utils/sourcesFocus';
 import { type FrequentServiceFrequency } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';

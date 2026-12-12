@@ -1,0 +1,157 @@
+/**
+ * CIV-4073 (CIV-4070 M2): route_speed and network_slow_spots, from Live's Speed files (shared/liveSpeed.ts SpeedFile,
+ * one per route, built by Studio's Live run and named in studio-live/current.json). Both rank through
+ * shared/liveSpeedRank.ts, the one ranking Studio's slowest stretches use too. Stuck time (M4) is not in these answers
+ * until it ships and Ryan OKs it.
+ */
+import { periodWithHours } from '../shared/config';
+import { SPEED_MINIMUMS } from '../shared/rules/live';
+import { SPEED_LIST_DEFAULT, SPEED_LIST_MAX } from '../shared/rules/limits';
+import { DAYTIME_PERIOD_KEYS, type DaytimePeriodKey } from '../shared/rules/periods';
+import { SPEED_FILE_SCHEMA, SPEED_FILE_SUFFIX, speedFileName, speedNetworkFileName, type SpeedFile, type SpeedNetworkFile } from '../shared/liveSpeed';
+import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../shared/liveSpeedRank';
+import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
+import { liveFiles } from '../local-api/liveFiles';
+import { liveAgencyFor, liveBand } from './liveTools';
+import { validThrough, type Args } from './toolHelpers';
+import * as data from './atlasData';
+import { routeName } from './routeName';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+
+
+const SPEED_SOURCE = "Atlas Live's recordings of where vehicles were, on recorded weekdays: past service, not how the route is running right now.";
+const SPEED_DEFINITIONS = {
+  kmh: 'Average speed in km/h over the stretch in that part of the day: the total distance over the total time of the recorded weekday trips, from leaving the stretch\'s first stop to reaching its last, so time stopped at stops along the way counts.',
+  stretch: `A stretch is consecutive stops joined until it is at least ${SPEED_MINIMUMS.stretchM} m long.`,
+  minimums: minimumsText(SPEED_MINIMUMS.weekdays),
+  trips: 'trips is how many recorded weekday trips the figure counts.',
+};
+function minimumsText(weekdays: number): string {
+  return `A figure needs a stretch recorded on at least ${weekdays} weekdays with at least ${SPEED_MINIMUMS.trips} trips in all, and at least ${SPEED_MINIMUMS.tripsPerSlot} trips in that part of the day; below that Atlas gives no figure.`;
+}
+/** CIV-4488: under a Mac-only demo weekdays minimum (the file's minWeekdays), the minimums say its number. */
+const definitionsFor = (minWeekdays?: number) => (minWeekdays == null ? SPEED_DEFINITIONS : { ...SPEED_DEFINITIONS, minimums: minimumsText(minWeekdays) });
+
+function listLimit(limit: unknown): number {
+  const n = limit == null || limit === '' ? SPEED_LIST_DEFAULT : Math.floor(Number(limit));
+  if (!Number.isFinite(n) || n < 1) throw new Error(`limit must be a number from 1 to ${SPEED_LIST_MAX}.`);
+  return Math.min(n, SPEED_LIST_MAX);
+}
+
+/** The routes with a Speed file for an agency, by the route key the file name carries. */
+async function speedRoutes(slug: string): Promise<string[]> {
+  const prefix = `${slug}-`;
+  return (await liveFiles().list())
+    .filter(f => f.startsWith(prefix) && f.endsWith(SPEED_FILE_SUFFIX))
+    .map(f => f.slice(prefix.length, -SPEED_FILE_SUFFIX.length))
+    .filter(r => r.length > 0)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+type LiveAgency = Awaited<ReturnType<typeof liveAgencyFor>>;
+/**
+ * #2239 (CIV-4377): Speed files are named by Live's route id (Hamilton's "5789"); each with its rider-facing short name
+ * ("11") and long name from the agency's routes (routeIdNames), so a route is asked for and shown as every other tool does.
+ */
+async function speedRouteNames(a: LiveAgency, ids: readonly string[]) {
+  const names = await data.routeIdNames(a).catch(() => new Map<string, { name: string; longName: string | null; mode: string }>());
+  return ids.map(id => { const n = names.get(id); return { id, shortName: n?.name ?? id, name: n?.name ?? id, longName: n?.longName ?? null, mode: n?.mode ?? '' }; });
+}
+const speedLabel = (a: LiveAgency, r: { shortName: string; longName: string | null }) => routeName(a, r.shortName, r.longName);
+
+async function readSpeedFile(slug: string, route: string): Promise<SpeedFile | null> {
+  try {
+    const raw = await liveFiles().read(speedFileName(slug, route));
+    const f = raw ? (JSON.parse(raw) as SpeedFile) : null;
+    return f && f.schema === SPEED_FILE_SCHEMA && Array.isArray(f.stretches) ? f : null;
+  } catch { return null; }
+}
+
+async function readNetworkFile(slug: string): Promise<SpeedNetworkFile | null> {
+  try {
+    const raw = await liveFiles().read(speedNetworkFileName(slug));
+    const f = raw ? (JSON.parse(raw) as SpeedNetworkFile) : null;
+    return f && f.schema === SPEED_FILE_SCHEMA && Array.isArray(f.routes) ? f : null;
+  } catch { return null; }
+}
+
+const weekdaysOf = (f: { dates: string[] }) => ({ count: f.dates.length, from: f.dates[0] ?? null, to: f.dates.at(-1) ?? null });
+const directionName = (f: Pick<SpeedFile, 'directionLabels'>, d: number) => f.directionLabels?.[String(d)] ?? `direction ${d}`;
+// CIV-4488: under a demo weekdays minimum every figure says how many weekdays it rests on ("based on 4 weekdays").
+const row = (f: Pick<SpeedFile, 'directionLabels'>, s: SlowStretch, minWeekdays?: number) => ({
+  direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, metres: Math.round(s.metres),
+  partOfDay: periodWithHours(s.period), kmh: s.kmh, trips: s.trips,
+  ...(minWeekdays != null ? { basedOn: STUDIO_LIVE_PENDING.speedBasedOnWeekdays(s.weekdays) } : {}),
+});
+const measuredText = (band: DaytimePeriodKey | null) => (band
+  ? `${periodWithHours(band)}, slowest first.`
+  : `Each stretch at its slowest part of the day (${DAYTIME_PERIOD_KEYS.map(k => periodWithHours(k)).join(', ')}), slowest first.`);
+
+/** The agency, or the answer saying Atlas has no Speed figures for it. */
+async function speedAgency(q: unknown, found?: LiveAgency) {
+  const a = found ?? await liveAgencyFor(q);
+  const routes = await speedRoutes(a.slug);
+  if (routes.length) return { a, routes };
+  const note = !LIVE_ARCHIVE_SLUGS.includes(a.slug)
+    ? `Atlas does not record Live data for ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
+    : `Atlas records Live data for ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
+  return { none: { agency: a.name, speed: null, note, scheduleValidThrough: validThrough(a) } };
+}
+
+export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
+  route_speed: async ({ agency: q, route, period: p, limit }) => {
+    const band = liveBand(p) as DaytimePeriodKey | null;
+    const n = listLimit(limit);
+    const got = await speedAgency(q);
+    if ('none' in got) return got.none;
+    const { a, routes } = got;
+    const want = String(route ?? '').trim().toLowerCase();
+    const named = await speedRouteNames(a, routes);
+    // The rider-facing name first (findRoute, as route_frequency reads it), then Live's own id, which older answers gave.
+    // #2322: the route is found among all the agency's routes first, so "29" is the 29 even when only the 929 has speed
+    // figures; a substring hit in the speed-only list ("29" inside "929") never stands in for it.
+    const allNames = await data.routeIdNames(a).catch(() => new Map<string, { name: string; longName: string | null; mode: string }>());
+    const everyRoute = [...new Map([...allNames.values()].map(n => [n.name, { shortName: n.name, name: n.name, longName: n.longName, mode: n.mode, routeIds: [] as string[] }])).values()];
+    const asked = data.findRoute(everyRoute, want);
+    const hit = asked
+      ? named.find(r => r.shortName === asked.shortName) ?? null
+      : data.findRoute(named, want) ?? named.find(r => r.id.toLowerCase() === want) ?? named.find(r => want.startsWith(`${r.id.toLowerCase()} `));
+    const id = hit?.id;
+    if (!id) return { agency: a.name, speed: null, routesWithFiguresCount: named.length, routesWithFigures: named.map(r => speedLabel(a, r)), note: MCP_ANSWER_NOTES.speedRoutesOnly(a, route, named.length), scheduleValidThrough: validThrough(a) };
+    const f = await readSpeedFile(a.slug, id);
+    if (!f) return { agency: a.name, route: hit.shortName, speed: null, note: MCP_ANSWER_NOTES.noSpeedRoute(id), scheduleValidThrough: validThrough(a) };
+    const { slowest, notMeasured, atLineEnds } = rankRouteStretches(f.stretches, band, f.minWeekdays);
+    return {
+      agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), measured: measuredText(band),
+      stretches: { total: f.stretches.length, withFigure: slowest.length, withoutFigure: notMeasured.length, atLineEnds },
+      // CIV-4234: the list leaves out stretches at a line end, and says why, as Studio's list does.
+      lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
+      slowest: slowest.slice(0, n).map(s => row(f, s, f.minWeekdays)),
+      ...(slowest.length > n ? { more: `${slowest.length - n} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
+      ...(notMeasured.length ? { withoutFigure: notMeasured.slice(0, n).map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),
+      definitions: definitionsFor(f.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
+    };
+  },
+  network_slow_spots: async ({ agency: q, period: p, limit }) => {
+    const band = liveBand(p) as DaytimePeriodKey | null;
+    const n = listLimit(limit);
+    const a = await liveAgencyFor(q);
+    // One read for the whole network (Live's network Speed file), within the hosted MCP's reads a call.
+    const net = await readNetworkFile(a.slug);
+    if (!net || !net.routes.length) {
+      const got = await speedAgency(q, a);
+      return 'none' in got ? got.none : { agency: a.name, speed: null, note: MCP_ANSWER_NOTES.noNetworkSpeed(a), scheduleValidThrough: validThrough(a) };
+    }
+    const byRoute = new Map(net.routes.map(r => [r.route, r]));
+    const named = new Map((await speedRouteNames(a, net.routes.map(r => r.route))).map(r => [r.id, r]));
+    const ranked = rankNetworkStretches(net.routes.map(r => ({ route: r.route, stretches: r.stretches })), band);
+    return {
+      agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net),
+      measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
+      slowest: ranked.slice(0, n).map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
+      definitions: definitionsFor(net.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
+      note: MCP_ANSWER_NOTES.speedWeekdays,
+    };
+  },
+};

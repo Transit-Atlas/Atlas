@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayFirstStartOf, firstDepartureOf, firstStartMayBeNightTail, splitTimetable, timetableTripStarts, TIMETABLE_VERSION, type Timetable } from '../timetable';
-import { serviceClockMinutes, withTimetableFirst } from '../../scripts/mcp/atlasData';
+import { serviceClockMinutes, withTimetableFirst } from '../../mcp/atlasData';
 import { clockTime } from '../timeText';
 
 // CIV-3571 (#2044): Pittsburgh Regional Transit 1's first weekday trip leaves at 4:30 AM, before Atlas's 5 AM day start, so

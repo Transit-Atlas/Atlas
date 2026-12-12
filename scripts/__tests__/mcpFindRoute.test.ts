@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { needAgency } from '../mcp/toolHelpers';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { needAgency } from '../../mcp/toolHelpers';
 import type { AtlasStore } from '../../shared/mcpStore';
 import { closestByName, hasAllNameWords, nameWords } from '../../shared/agencyNameMatch';
 
@@ -55,7 +55,7 @@ describe('agency names read the same in every tool (CIV-4445)', () => {
 
   it('list_agencies finds a name the route tools resolve (#2297, CIV-4515)', async () => {
     data.useStore(store);
-    const { handlers } = await import('../mcp/tools');
+    const { handlers } = await import('../../mcp/tools');
     const res = await handlers.list_agencies({ query: 'NJ Transit Bus' }) as { matches: number; agencies: string[] };
     expect(res.matches).toBe(1);
     expect(res.agencies[0]).toMatch(/NJ Transit/);
@@ -74,7 +74,7 @@ describe('agency names read the same in every tool (CIV-4445)', () => {
     const rtd = await data.agenciesMatching('Denver RTD Rail', undefined, modesOf);
     expect(rtd.agencies).toEqual([]);
     expect(rtd.otherMode?.slug).toBe('fr-rtd');
-    const { handlers } = await import('../mcp/tools');
+    const { handlers } = await import('../../mcp/tools');
     const res = await handlers.list_agencies({ query: 'Valley Metro Bus' }) as { matches: number; agencies: string[] };
     expect(res.matches).toBe(2);
   });

@@ -37,6 +37,7 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchPeriodTypical',
   'stretchPeriodEdge',
   'stretchPeriodGap',
+  'stretchPeriodTwoGaps',
   'stretchRoutePeriodHeadway',
   'stretchPeriodRange',
   'stretchNight30',
@@ -61,6 +62,7 @@ export const STRETCH_SHADOW_KEYS = [
   'rowPeriodEdge',
   'rowPeriodGap',
   'periodGapSpread',
+  'periodTopGaps',
   'rowMeasuringStopEdge',
   'stopPeriodEdges',
   'headwayByPeriodSustainedMid',
@@ -240,6 +242,10 @@ export function stampStretchShadow(
       const gaps = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].gap ? [[key, dir.period[key].gap]] : [])));
       if (Object.keys(gaps).length > 0) p.stretchPeriodGap = gaps;
       else delete p.stretchPeriodGap;
+      // CIV-5037: the main stretch's two long waits, for the card's words only.
+      const twoGaps = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].twoGaps ? [[key, dir.period[key].twoGaps]] : [])));
+      if (Object.keys(twoGaps).length > 0) p.stretchPeriodTwoGaps = twoGaps;
+      else delete p.stretchPeriodTwoGaps;
     }
     p.stretchRoutePeriodHeadway = byPeriod(k => route.period[k].value);
     p.stretchPeriodRange = byPeriod(k => k === 'overnight' ? null : route.period[k].range);

@@ -1,5 +1,5 @@
 import { BUNCHED_DEPARTURE_MINUTES } from '../../shared/combinedService.js';
-import type { HeadwayByHour, PeriodGapSpread, RouteDepartureSpan } from '../../shared/routeProperties.js';
+import type { HeadwayByHour, PeriodGapSpread, PeriodTopGaps, RouteDepartureSpan } from '../../shared/routeProperties.js';
 import { median } from '../../shared/segmentStats.js';
 import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodRange, type PeriodKey } from '../../shared/config.js';
 import { MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
@@ -96,6 +96,39 @@ export function innerMaxGapInWindow(departureTimes: readonly number[], start: nu
   let longest: number | null = null;
   for (let i = 1; i < t.length; i++) longest = Math.max(longest ?? 0, t[i] - t[i - 1]);
   return longest;
+}
+
+/**
+ * CIV-4831 (Ryan, 2026-12-10, picked 1): a period's three longest gaps, longest first (0 where there are fewer), from the same
+ * gaps its published longest gap reads: `clipped` as computePeriodMaxGaps has them (the runs to the window's edges count,
+ * clipped to it), else as innerMaxGapInWindow (between two departures inside the window only). Null where the period has no
+ * gap. The card names up to two long waits and none with three or more, so the third tells two from more.
+ */
+export function periodTopGaps(departureTimes: readonly number[], start: number, end: number, clipped: boolean): PeriodTopGaps | null {
+  const gaps: number[] = [];
+  if (clipped) {
+    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow([...departureTimes], end))].sort((a, b) => a - b));
+    for (let i = 1; i < times.length; i++) {
+      const overlap = Math.min(end, times[i]) - Math.max(start, times[i - 1]);
+      if (overlap > 0) gaps.push(overlap);
+    }
+  } else {
+    const t = departuresInWindow(departureTimes, start, end, true);
+    for (let i = 1; i < t.length; i++) gaps.push(t[i] - t[i - 1]);
+  }
+  if (gaps.length === 0) return null;
+  gaps.sort((a, b) => b - a);
+  return [gaps[0], gaps[1] ?? 0, gaps[2] ?? 0];
+}
+
+/** CIV-4831: periodTopGaps for each period. */
+export function computePeriodTopGaps(departureTimes: readonly number[], clipped: boolean): Partial<Record<PeriodKey, PeriodTopGaps>> {
+  const result: Partial<Record<PeriodKey, PeriodTopGaps>> = {};
+  for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
+    const top = periodTopGaps(departureTimes, start, end, clipped);
+    if (top) result[key] = top;
+  }
+  return result;
 }
 
 /**

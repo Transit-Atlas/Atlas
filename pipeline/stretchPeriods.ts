@@ -4,14 +4,14 @@
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, SPARKLINE_HOURS, MINUTES_PER_DAY, type PeriodKey } from '../shared/config.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY, periodFilterValue } from '../shared/periodEligibility.js';
-import { edgeWaitFailMask } from './edgeWaits.js';
+import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
 import { departuresInWindow, hourReadingWithNextMorning, computeDepartureSpan, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
 import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
-import { computePeriodGapSpread } from './headway/periods.js';
+import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
 import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
@@ -246,13 +246,15 @@ export function stretchRowValues(s: Stretch): StretchRowValues {
   const hourly = Object.fromEntries(Object.entries(computeHourFigures([...s.times], SPARKLINE_HOURS)).filter(([, v]) => v != null)) as StretchRowValues['hourly'];
   // CIV-4731: the stretch's gap spread, read at the map stop like longestGap, for the card's range in place of Irregular.
   const gapSpread = computePeriodGapSpread(s.times);
-  return { cadence, longestGap, consistent, hourly, ...(Object.keys(gapSpread).length > 0 ? { gapSpread } : {}) };
+  // CIV-4831: the three longest inner gaps per period (the same gaps as longestGap), for the card's gap words.
+  const topGaps = computePeriodTopGaps(s.times, false);
+  return { cadence, longestGap, consistent, hourly, ...(Object.keys(gapSpread).length > 0 ? { gapSpread } : {}), ...(Object.keys(topGaps).length > 0 ? { topGaps } : {}) };
 }
 
 /**
  * CIV-3694 (Strategy, 2026-12-01): the card says when service starts or stops whenever the wait before a period's first
  * departure or after its last one fails the public grade the row's value reads at (or a slower one), as the filter's CIV-238 edge-wait mask
- * reads it (edgeWaits.ts), not only when that wait is the row's value: the stretch reader leaves a true start or end of
+ * reads it (shared/edgeWaits.ts), not only when that wait is the row's value: the stretch reader leaves a true start or end of
  * service out of the value. Existing words only, so the filter value and the map are unchanged:
  * - a period that slows and then ends the day (no departure after it): slowEndEdge's "every N min until <T>, then every M
  *   min", M being the longest gap after T (OC Transpo 1 to Blair, weekday late: every 8 to 12:11 AM, every 15 to 1:11 AM);

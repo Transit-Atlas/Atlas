@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { setSourceData } from './setSourceData';
 import * as maplibregl from 'maplibre-gl';
 import type { DayType } from '../../../../shared/dayTypes';
 import { frequentServiceBand, frequentServiceFeatureKey, frequentServiceQueryKey, type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../../shared/frequentService';
@@ -15,7 +16,7 @@ export function useGeoJsonFeaturesSource(mapRef: MapRef, mapLoaded: boolean, sou
     if (!map || !mapLoaded) return;
     const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features });
+    setSourceData(source, { type: 'FeatureCollection', features });
   }, [features, mapLoaded, mapRef, sourceId]);
 }
 
@@ -87,7 +88,7 @@ export function useNightServiceLayer(
     if (!map || !mapLoaded) return;
     const source = map.getSource('night-service-routes') as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features: nightServiceFeatures });
+    setSourceData(source, { type: 'FeatureCollection', features: nightServiceFeatures });
     if (map.getLayer('night-service-routes-layer')) {
       map.setLayoutProperty('night-service-routes-layer', 'visibility', nightServiceView ? 'visible' : 'none');
     }
@@ -163,7 +164,7 @@ export function useFrequentServiceLayer(
     if (!map || !mapLoaded) return;
     const source = map.getSource('frequent-service-routes') as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features: frequentServiceFeatures });
+    setSourceData(source, { type: 'FeatureCollection', features: frequentServiceFeatures });
     for (const id of ['frequent-service-routes-layer', 'frequent-service-routes-hit-layer']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', frequentServiceView ? 'visible' : 'none');
     }

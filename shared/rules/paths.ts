@@ -115,6 +115,8 @@ export const MCP_ANALYTICS_PATH = '/internal/mcp/analytics';
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */
 export const ANALYTICS_PATH = '/internal/analytics';
+/** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
+export const INTERNAL_RESEARCH_PATH = '/internal/research';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
 export const AGENCY_CARD_PARAM = 'operator';

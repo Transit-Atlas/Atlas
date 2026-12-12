@@ -17,7 +17,7 @@ import { setPublishedFileSource } from '../../../local-api/publishedFiles';
 import { liveCloudServes, RECORDER_SLUGS } from '../../../shared/liveAccess';
 import { LIVE_NETWORK_BY_HOUR_PATH, LIVE_NETWORK_COUNT_PATH, liveVehiclesCorsOrigin } from '../../../shared/liveCloud';
 import { liveAgencyCoverage } from '../../../shared/liveCore';
-import { bucketNowSource, useNowSource } from '../../../scripts/mcp/liveNowData';
+import { bucketNowSource, useNowSource } from '../../../mcp/liveNowData';
 import { setAgencyNameLookup } from '../../../local-api/agencyName';
 import { checkMcpRelease } from '../../../shared/mcpRelease';
 import { splitStore, urlReader } from '../../../shared/mcpSplitStore';

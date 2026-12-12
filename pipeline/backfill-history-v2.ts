@@ -71,7 +71,7 @@ import { historyRouteKey } from './historyRouteKey.js';
 import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2Pin.js';
 import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
-import { buildMergedV2Routes, historyV2InputFor } from './historyRefreshSidecar.js';
+import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 
 function arg(name: string): string | undefined {
@@ -223,6 +223,11 @@ async function main(): Promise<void> {
         mergeNote = `, merged ${merged.added.length} weekend field(s) into the published file (${merged.skipped.length} day(s) skipped)`;
       } else {
         sidecar.refDateQuality = await readPickedWeekQuality(railBuf ?? buf, evidence.refDate, weekStart);
+        // #2356: a new period records its feed set hash as the refresh does (main zip, then the supplemental zips in the
+        // agency's supplementalFeedUrls order), so a rebuild can match its rail zip. A pinned rebuild (above) keeps the
+        // published top-level fields as they are.
+        const configOrder = agency.supplementalFeedUrls ?? [];
+        sidecar.feedSha256 = historyFeedSha256({ buf, supplemental: [...supplemental].sort((a, b) => configOrder.indexOf(a.url) - configOrder.indexOf(b.url)) });
         // CIV-1929: another zip this run already took this period key; the newest refDate wins, whatever the file names sort to.
         const winner = periodWinner(periodRefDates, periodKey, evidence.refDate);
         if (winner === 'skip') {

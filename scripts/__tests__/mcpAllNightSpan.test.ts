@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allNightService, isNightRoute, serviceSpan, type RouteRows } from '../mcp/atlasData';
+import { allNightService, isNightRoute, serviceSpan, type RouteRows } from '../../mcp/atlasData';
 import { runsEveryHour } from '../../shared/routeRuns';
 
 // #1867: route_frequency's first and last trips. A route that runs through the night has neither; its first and last
@@ -82,8 +82,8 @@ describe('routes_near and route_frequency give an all-night route the same servi
   it('both read allNightServiceOf for a route that runs through the night', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const near = readFileSync(join(import.meta.dirname, '../mcp/atlasData/stopsNear.ts'), 'utf8');
-    const tools = readFileSync(join(import.meta.dirname, '../mcp/tools.ts'), 'utf8');
+    const near = readFileSync(join(import.meta.dirname, '../../mcp/atlasData/stopsNear.ts'), 'utf8');
+    const tools = readFileSync(join(import.meta.dirname, '../../mcp/tools.ts'), 'utf8');
     expect(near).toMatch(/runsThroughNight\(w\.night\) \? allNightServiceOf\(agency, w\) : w\.span/);
     expect(near).toMatch(/weekdayService: w \? await weekdayServiceOf\(agency, w\)/);
     expect(tools).toMatch(/service: allNight \? await data\.allNightServiceOf\(a, found\)/);

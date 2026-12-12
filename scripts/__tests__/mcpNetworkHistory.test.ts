@@ -18,10 +18,10 @@ const history: McpHistoryAgency[] = [{
 }];
 
 async function handlers() {
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fx: { shortName: 'FX', parentAgency: null } }, files: { fx: [] }, history }));
-  return (await import('../mcp/tools')).handlers;
+  return (await import('../../mcp/tools')).handlers;
 }
 
 describe('network_history (CIV-3206)', () => {
@@ -57,10 +57,10 @@ describe('network_history (CIV-3206)', () => {
     expect(await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10, day: 'Saturday' })).toMatchObject({ history: null, yearsWithHistory: [2019, 2021, 2024], note: expect.stringMatching(/no Saturday figures.*it has Weekday ones/) });
   });
   it('says when History has no data for the agency', async () => {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     data.useStore(memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: { fx: [] } }));
-    const { handlers: h } = await import('../mcp/tools');
+    const { handlers: h } = await import('../../mcp/tools');
     expect(await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10 })).toMatchObject({ history: null });
   });
 });
@@ -69,21 +69,21 @@ describe('network_history on a day History has no figures for (CIV-3206)', () =>
   it("says so for the agency, rather than zero routes every year (TTC Sundays store only an all-day figure)", async () => {
     const sunOnlyAllDay = { label: 'Sep 2024', year: 2024, weekdayHeadwayMin: 10, headwayByPeriod: { midday: 10 }, v2: { refDate: '20240904', rep: { h: 10, p: { midday: 10 } }, sun: { h: 12 } } };
     const noSunday = { ...sunOnlyAllDay, v2: { ...sunOnlyAllDay.v2, sun: { none: true } } };
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     data.useStore(memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: { fx: [] }, history: [{ slug: 'fx', routes: [{ routeShortName: '1', snapshots: [sunOnlyAllDay] }, { routeShortName: '2', snapshots: [noSunday] }] }] as never }));
-    const { handlers: h } = await import('../mcp/tools');
+    const { handlers: h } = await import('../../mcp/tools');
     expect(await h.network_history({ agency: 'Fixture Transit', period: 'Evening', every: 15, day: 'Sunday' })).toMatchObject({ history: null, note: expect.stringMatching(/no Sunday figures by part of the day/) });
   });
 });
 
 describe('network_history on a release built before it (CIV-3206)', () => {
   it("says the network view isn't published yet when History has the agency's routes but no network file", async () => {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: { fx: [] }, history });
     data.useStore({ ...base, historyNetwork: async () => null });
-    const { handlers: h } = await import('../mcp/tools');
+    const { handlers: h } = await import('../../mcp/tools');
     expect(await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10 })).toMatchObject({ history: null, note: expect.stringMatching(/isn't published yet/) });
   });
 });

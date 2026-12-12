@@ -8,8 +8,8 @@ import { splitPaths, splitUrl } from '../../../shared/mcpSplitStore';
 const SRC = 'workers/atlas-mcp/src';
 const FILES = [
   ...readdirSync(SRC).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts')).map(f => `${SRC}/${f}`),
-  'scripts/mcp/liveNowData.ts',
-  'scripts/mcp/liveData.ts',
+  'mcp/liveNowData.ts',
+  'mcp/liveData.ts',
   'shared/mcpSplitStore.ts',
   'shared/mcpRelease.ts',
 ];

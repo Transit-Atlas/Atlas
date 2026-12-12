@@ -9,7 +9,7 @@
 import { resolve } from 'node:path';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../pipeline/tierDeterminer';
+import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, type RawRouteDepartures } from '../../types/gtfs';
 import { gtfsZips, readGtfsZipWithAgency } from './auditFeeds';

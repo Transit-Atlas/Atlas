@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
 const onDemandConfigs = readdirSync(resolve(root, 'config/on-demand')).filter(f => f.endsWith('.json')).map(f => `config/on-demand/${f}`);
 // shared/onDemand holds the on-demand data since CIV-3189; it is read with src/data, so the move never left it unchecked.
 const dataFiles = ['src/data', 'shared/onDemand'].flatMap(dir => readdirSync(resolve(root, dir)).filter(f => /\.tsx?$/.test(f)).map(f => `${dir}/${f}`));
-const codeFiles = ['src/App.tsx', 'shared/onDemandAvailability.ts', 'src/components/Interval/AgencyCard.tsx', 'src/components/Interval/agencyCard/agencyRoutes.ts', 'src/components/Interval/agencyCard/onDemandHours.tsx', 'src/components/Interval/agencyCard/OnDemandServiceCard.tsx', 'src/components/Interval/agencyCard/RouteListSection.tsx', 'scripts/mcp/onDemandTools.ts'];
+const codeFiles = ['src/App.tsx', 'shared/onDemandAvailability.ts', 'src/components/Interval/AgencyCard.tsx', 'src/components/Interval/agencyCard/agencyRoutes.ts', 'src/components/Interval/agencyCard/onDemandHours.tsx', 'src/components/Interval/agencyCard/OnDemandServiceCard.tsx', 'src/components/Interval/agencyCard/RouteListSection.tsx', 'mcp/onDemandTools.ts'];
 
 // Zone text fields a rider reads on the zone card or in the MCP's on_demand_zones answer.
 const ZONE_TEXT_FIELDS = ['serviceName', 'serviceHours', 'hoursNote', 'eligibility', 'tripRules'];

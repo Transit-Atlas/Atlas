@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useHistoryMapOverlay } from '../../context/HistoryMapOverlay';
 import { useColorMode } from '../../hooks/useColorMode';
 import { yearsAvailable } from '../../../shared/historyV2Reader';
-import { historyYearRoutes, type HistoryView } from '../../utils/historyYearMap';
+import { historyYearRoutes, type HistoryView } from '../../../shared/historyYearMap';
 import type { useOpenAgency } from './useOpenAgency';
 import type { AgencyHistory } from './types';
 

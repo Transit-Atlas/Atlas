@@ -4,7 +4,7 @@ import { TIME_PERIODS } from '../../shared/rules/periods';
 import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { ABOUT_PATH, HISTORY_PATH, LIVE_PATH, RESEARCH_PATH } from '../../shared/rules/paths';
 import { FEATURE_ROUTES } from '../../shared/config';
-import { DIAGNOSTICS_PERFORMANCE_PATH, DIAGNOSTICS_UNEVEN_PATH } from '../../shared/internalPages';
+import { DIAGNOSTICS_PERFORMANCE_PATH } from '../../shared/internalPages';
 
 // CIV-1814 (copies sweep, 2026-11-28): plain-node .mjs and Python scripts can't import the TypeScript sources, so they keep
 // their own copy. Each copy must still match its one source (like liveRules.test.ts does for live-analyze.sh). The Python
@@ -33,6 +33,6 @@ describe('script copies match their shared source (CIV-1814)', () => {
     for (const path of [FEATURE_ROUTES.nightService, FEATURE_ROUTES.frequentService.map, LIVE_PATH]) expect(overlay).toContain(`path: '${path}'`);
     expect(overlay).toContain(`path: '${HISTORY_PATH}?`);
     const logo = read('scripts/audit/check-logo-consistency.mjs');
-    for (const path of [FEATURE_ROUTES.frequentService.map, DIAGNOSTICS_UNEVEN_PATH, DIAGNOSTICS_PERFORMANCE_PATH, ABOUT_PATH, RESEARCH_PATH]) expect(logo).toContain(`path: '${path}'`);
+    for (const path of [FEATURE_ROUTES.frequentService.map, DIAGNOSTICS_PERFORMANCE_PATH, ABOUT_PATH, RESEARCH_PATH]) expect(logo).toContain(`path: '${path}'`);
   });
 });

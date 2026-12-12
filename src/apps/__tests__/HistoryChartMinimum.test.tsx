@@ -2,7 +2,7 @@ import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import History, { type AgencyHistory } from '../History';
 import { HistoryMapOverlayProvider } from '../../context/HistoryMapOverlay';
-import { HISTORY_VIEW_ALL, type HistoryView } from '../../utils/historyYearMap';
+import { HISTORY_VIEW_ALL, type HistoryView } from '../../../shared/historyYearMap';
 
 // Brampton 81 (CIV-471), with Oct 2021 given a midday value so Midday has exactly two; All day has three.
 const brampton: AgencyHistory = {

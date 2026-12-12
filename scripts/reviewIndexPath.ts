@@ -4,6 +4,8 @@
  * config's review-index middleware uses this to redirect /_review/<name> to /_review/<name>/ (so the page's relative
  * image links resolve) and to serve index.html for /_review/<name>/.
  */
+import { reviewPageProblem } from './reviewPictureCap.js';
+
 export type ReviewIndexAction = { redirect: string } | { rewrite: string } | null;
 
 export function reviewIndexAction(url: string, hasIndex: (name: string) => boolean): ReviewIndexAction {
@@ -33,3 +35,17 @@ export const REVIEW_CONTENT_TYPES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
   mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8', md: 'text/plain; charset=utf-8',
 };
+
+/**
+ * CIV-5104: a review page over the picture cap (reviewPictureCap.ts) is not served, however its pictures were made: for
+ * a page's index.html that fails, this returns the short page shown instead (with the reason); otherwise null. Before,
+ * the cap was checked only by check:review-pages, which chats ran by hand, and over-cap pages still reached Ryan.
+ */
+export function reviewBlockedPage(file: string, dir: string, read: () => string, mtimeMs: number): string | null {
+  const inside = file.slice(dir.replace(/\/$/, '').length + 1);
+  if (!file.startsWith(dir) || !/^[\w.-]+\/index\.html$/.test(inside)) return null;
+  const problem = reviewPageProblem(read(), mtimeMs);
+  if (!problem) return null;
+  const escaped = problem.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<!doctype html><meta charset="utf-8"><title>Over the picture cap</title><p>This review page is not shown: ${escaped}</p>`;
+}

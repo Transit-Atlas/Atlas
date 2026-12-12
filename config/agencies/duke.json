@@ -23,7 +23,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20501230-d40d294dbbcc6b68",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -49,7 +49,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",
@@ -62,5 +62,12 @@
   "lastFeedContentKey": "21f9cf359e5e1241",
   "noFeedEnd": true,
   "lastTimetableKey": "1da865efc698f14b",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

@@ -24,7 +24,7 @@
   "noFeedEndFor": "20300725",
   "lastFeedVersion": "UTC: 02-Jul-2026 18:56",
   "lastRefreshedAt": "2026-12-01",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300925",
@@ -51,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-01",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -70,5 +70,12 @@
     "attribution": "none",
     "name": "County of Siskiyou website terms (site-wide public domain statement; no GTFS-specific terms)",
     "checkedOn": "2026-12-10"
+  },
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
   }
 }

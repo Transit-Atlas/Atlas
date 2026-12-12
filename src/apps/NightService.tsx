@@ -16,7 +16,7 @@ import { routeLabels } from '../../shared/format';
 import { agencyNames } from '../../shared/agencyName';
 import { headwayEvery, headwayOrBetter } from '../utils/headwayText';
 import ResearchInfo, { useResearchZoomedOut } from '../components/ResearchInfo';
-import { NIGHT_INFO_HEADING, NIGHT_LIST_TITLE, nightReportTitle, nightRuleText } from '../content/researchRules';
+import { NIGHT_INFO_HEADING, NIGHT_LIST_TITLE, nightReportTitle, nightRuleText } from '../../shared/researchRules';
 import { compareRouteNumber } from '../utils/sortCompare';
 import PanelEmpty from '../components/ui/PanelEmpty';
 import { CARD_SUMMARY } from '../components/Interval/cardUi';

@@ -12,17 +12,17 @@ const stopPoint = { type: 'Feature', geometry: { type: 'Point', coordinates: [-7
 
 async function setup(arrivalsMin: number[] | null, extraStops: unknown[] = []) {
   process.env.ATLAS_MCP_NOW_AT = String(NOW);
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lines, stopPoint, ...extraStops] as never } }));
   const calls: string[] = [];
-  const { useLiveStopFetch } = await import('../mcp/liveStopData');
+  const { useLiveStopFetch } = await import('../../mcp/liveStopData');
   useLiveStopFetch(async url => {
     calls.push(url);
     if (!arrivalsMin) return new Response('{}', { status: 502 });
     return Response.json({ now: NOW, arrivals: arrivalsMin.map(m => ({ route: '29', epoch: NOW + m * 60 })), observedGapMin: null });
   });
-  return { h: (await import('../mcp/liveNowTools')).liveNowHandlers, calls };
+  return { h: (await import('../../mcp/liveNowTools')).liveNowHandlers, calls };
 }
 afterEach(() => { delete process.env.ATLAS_MCP_NOW_AT; });
 
@@ -40,6 +40,20 @@ describe('stop_now (CIV-3233)', () => {
     expect(1 * 60 < DEFAULT_CUTOFFS.bunchedWithinMin * 60 && 20 > DEFAULT_CUTOFFS.gappedFactor * 8).toBe(true);
     expect(r.gapsMin).toEqual([{ minutes: 1, kind: 'bunched' }, { minutes: 20, kind: 'gapped' }, { minutes: 8, kind: 'even' }]);
   });
+  // CIV-5098 (Atlas-Internal#1571): inMin rounded the seconds between now and the arrival while at and asOf read the clock
+  // cut to the minute, so "in 7 min" sat beside 12:29 against 12:23. Now 12:00:50 (asOf 12:00): 12:06:10 read 5, 12:05:40
+  // from 12:00:10 read 6.
+  it('gives inMin as the clock time shown minus asOf, never a minute off', async () => {
+    const { h } = await setup([370 / 60, 340 / 60, 59 / 60]);
+    for (const [offset, want] of [[50, [6, 5, 0]], [10, [6, 5, 0]]] as const) {
+      process.env.ATLAS_MCP_NOW_AT = String(NOW + offset);
+      const res = await h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave' }) as { asOf: string; sides: Array<{ routes: Array<{ arrivals: Array<{ inMin: number; at: string }> }> }> };
+      const arrivals = res.sides[0].routes[0].arrivals;
+      expect(res.asOf).toMatch(/12 PM$/);
+      expect(arrivals.map(x => x.inMin)).toEqual(want);
+      expect(arrivals.map(x => x.at)).toEqual(['12:06 PM', '12:05 PM', '12 PM']);
+    }
+  });
   it('keeps to the number of arrivals asked for', async () => {
     const { h } = await setup([2, 10, 18, 26, 34, 42, 50]);
     const res = await h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave', count: 3 }) as { sides: Array<{ routes: Array<{ arrivals: unknown[]; gapsMin: unknown[] }> }> };
@@ -53,14 +67,14 @@ describe('stop_now (CIV-3233)', () => {
   it('names the other stops whose names hold every word asked for, so one terminal never reads as the whole station (#2326)', async () => {
     const terminal = { ...stopPoint, properties: { ...stopPoint.properties, stopId: '2025', stopName: 'Dufferin St at Test Ave North Terminal' } };
     const { h } = await setup([2, 10], [terminal]);
-    const { MCP_ANSWER_NOTES } = await import('../mcp/answerNotes');
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
     expect(await h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave' })).toMatchObject({ stop: 'Dufferin St at Test Ave', otherStopsNamedAlike: ['Dufferin St at Test Ave North Terminal'], otherStopsNote: MCP_ANSWER_NOTES.otherStops });
     const alone = await setup([2, 10]);
     expect(await alone.h.stop_now({ agency: 'TTC', stop: 'Dufferin St at Test Ave' })).not.toHaveProperty('otherStopsNamedAlike');
   });
   it("says so for an agency Live doesn't cover", async () => {
     const { h } = await setup([2]);
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     data.useStore(memoryStore({ catalog: [{ slug: 'fx', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: {} }));
     expect(await h.stop_now({ agency: 'Fixture Transit', stop: 'Main St' })).toMatchObject({ live: null });

@@ -13,14 +13,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-41/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261207",
+  "lastFeedVersion": "20261209",
   "region": "California",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Pasadena, California",
     "Arcadia, California"
   ],
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -44,18 +44,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "cb8dfe1bedd87baa",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "a8632aff14598d08",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20271231-72df7f1e78f37471",
-  "lastFeedContentKey": "c0e5916987c7baec",
-  "lastTimetableKey": "2a1ac85d62488874",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20271231-d10f8c0b99565ba6",
+  "lastFeedContentKey": "bc62370f351beb55",
+  "lastTimetableKey": "04dad065c21f24ef",
+  "timetableChangedAt": "20261211"
 }

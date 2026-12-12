@@ -1,12 +1,16 @@
 # Privacy Policy
 
-Last updated December 7, 2026.
+Last updated December 12, 2026.
 
 Atlas is a free public transit map and analysis service operated by Civic Minds. You do not need an account or need to provide personal information to browse the map.
 
 ## Scope {#scope}
 
-This policy applies to the Atlas website, map, documentation, Public deployment, Beta deployment, the Atlas Studio MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Vercel, Google, or other third-party services; their own policies apply to their processing.
+This policy applies to the Atlas website, map, documentation, Public deployment, Beta deployment, the Atlas MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Vercel, Google, or other third-party services; their own policies apply to their processing.
+
+## Who’s Responsible {#responsible}
+
+Civic Minds is responsible for the personal information Atlas handles. Our privacy lead is accountable for how we follow this policy and answers privacy questions and requests sent through the Contact section below.
 
 ## Information {#information}
 
@@ -40,11 +44,11 @@ If you choose the locate-me button, your browser may provide precise coordinates
 
 If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to center the map.
 
-## Atlas Studio MCP {#mcp}
+## Atlas MCP {#mcp}
 
-Atlas Studio MCP lets an AI assistant, such as Claude, look up Atlas’s published schedule figures and its live transit readings (where vehicles are now, and how reliably routes ran, from agencies’ live feeds). During the pilot it is open only to people we invite, such as testers and transit agencies, each through a private link.
+Atlas MCP lets an AI assistant, such as Claude, look up Atlas’s published schedule figures and its live transit readings (where vehicles are now, and how reliably routes ran, from agencies’ live feeds). During the pilot it is open only to people we invite, such as testers and transit agencies, each through a private link.
 
-For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects (such as Claude). Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts the MCP, processes request information as described under Third-Party Services.
+For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects (such as Claude). Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts Atlas MCP, processes request information as described under Third-Party Services.
 
 We use the log only to improve Atlas’s tools and data and to apply usage limits. Only Civic Minds can read it. We do not share it with other testers or sell it.
 
@@ -52,7 +56,7 @@ Each call’s record, including the question, the details the assistant sent and
 
 Your conversation with your assistant stays with that assistant’s provider under its own terms. Atlas receives only what the assistant sends in a call.
 
-For help with Atlas Studio MCP or to have your log deleted, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Studio%20MCP).
+For help with Atlas MCP or to have your log deleted, [contact us](/privacy#contact).
 
 ## Third-Party Services {#third-party}
 
@@ -66,9 +70,11 @@ Atlas does not sell personal information or use analytics for advertising or acc
 
 We keep information only for as long as reasonably necessary for the purpose for which it was collected, including operating the service, handling security and reliability issues, and responding to correspondence. Provider-specific systems may have their own retention periods.
 
-Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, email [ryan@transitatlas.fyi](mailto:ryan@transitatlas.fyi?subject=Atlas%20Privacy%20or%20Terms). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
+Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, [contact us](/privacy#contact). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
 
 You can withdraw Google Analytics consent through *Privacy & analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
+
+If you are not satisfied with how we handle a privacy concern, you can complain to the Office of the Privacy Commissioner of Canada or, if you live in the European Union or the United Kingdom, to your local data protection authority.
 
 ## Security and Processing {#security}
 

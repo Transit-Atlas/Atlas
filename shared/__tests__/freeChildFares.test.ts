@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FREE_CHILD_AGE_COUNTS, FREE_CHILD_AGENCIES_BY_COUNTRY, FREE_CHILD_REGIONS, freeChildFareStats } from '../freeChildFares';
-import { REGION_TILES } from '../../src/data/regionTileGrid';
+import { REGION_TILES } from '../regionTileGrid';
 
 // CIV-3184: the ledger these counts come from moved to the private Atlas-Editorial repo
 // (research/free-child-fares-2026-10-11/free-child-fare-ledger.csv), so the check against each ledger row lives with it.

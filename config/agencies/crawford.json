@@ -18,7 +18,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://catabus.rideralerts.com/InfoPoint/gtfs-zip.ashx",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301214",
@@ -26,37 +26,37 @@
     "status": "review",
     "score": 95,
     "reasons": [
-      "1 route shape needed adjustment before display."
+      "2 route shapes needed adjustment before display."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 7,
+      "shapeAnomalies": 9,
       "routeHeadwayMismatches": 0,
       "featureCount": 46,
       "feedExpiry": "20301214",
       "routeCount": 20,
-      "problemShapes": 1,
+      "problemShapes": 2,
       "problemShapeRoutes": 1,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20301214-4118b086fdc3f3e6",
-  "lastFeedContentKey": "688aa7b7d789cf16",
+  "lastRawArchiveKey": "20301214-168d691ad3dddb2a",
+  "lastFeedContentKey": "34562a29a0393be7",
   "lastFeedExpiry": "20301214",
   "lastPeekedExpiry": "20301214",
-  "lastFeedStart": "20261030",
-  "lastFeedVersion": "20261030",
-  "lastRefreshedAt": "2026-11-28",
+  "lastFeedStart": "20261210",
+  "lastFeedVersion": "20261209",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4d7839f29c6de9af",
-  "feedObtainedAt": "20261128",
-  "lastTimetableKey": "798d8f694c22950d",
-  "timetableChangedAt": "20261128"
+  "lastServiceWeek": "78056fe1bf5fb656",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "35fd2b433945e167",
+  "timetableChangedAt": "20261211"
 }

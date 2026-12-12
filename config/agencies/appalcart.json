@@ -26,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/appalcart.etaspot.net/gtfs.zip",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20400229",
@@ -52,7 +52,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-03",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20400229-b21e6711a0b88f8d",
   "lastFeedContentKey": "bfa9eaedb0ce229c",
@@ -66,5 +66,12 @@
   "lastServiceWeek": "28536b8d68b0e117",
   "feedObtainedAt": "20261203",
   "lastTimetableKey": "82565e32f6c37169",
-  "timetableChangedAt": "20261203"
+  "timetableChangedAt": "20261203",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

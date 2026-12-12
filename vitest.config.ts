@@ -39,8 +39,8 @@ export default defineConfig({
                     environment: 'node',
                     include: [
                         'src/**/*.test.ts',
-                        'pipeline/**/*.test.ts',
                         'shared/**/*.test.ts',
+                        'mcp/**/*.test.ts',
                         'scripts/**/*.test.ts',
                         'api/**/*.test.ts',
                         'local-api/**/*.test.ts',
@@ -48,6 +48,20 @@ export default defineConfig({
                     ],
                     exclude: [...configDefaults.exclude, '**/*.dom.test.ts'],
                     setupFiles: ['./src/test/clearRunClock.ts'],
+                },
+            },
+            {
+                // CIV-5076: pipeline tests run whole GTFS fixtures through processGtfsBuffer (real feeds up to 6 MB of
+                // stop_times), which takes seconds on a loaded Mac or runner. Their own project gives them room instead
+                // of vitest's 5 s default, which timed out main's CI on the LA Metro 105 rush tests (2026-12-11).
+                extends: true,
+                test: {
+                    name: 'pipeline',
+                    environment: 'node',
+                    include: ['pipeline/**/*.test.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts'],
+                    testTimeout: 30_000,
+                    hookTimeout: 60_000,
                 },
             },
         ],

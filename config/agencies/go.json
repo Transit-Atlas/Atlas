@@ -17,7 +17,7 @@
   "feedUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "20261203115515",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Mississauga, Ontario",
     "Brampton, Ontario",
@@ -37,20 +37,19 @@
       "1": "Westbound"
     }
   },
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
   "feedQuality": {
     "status": "review",
-    "score": 72,
+    "score": 82,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
       "8 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 15,
       "featureCount": 409,
@@ -61,7 +60,8 @@
       "mismatchRoutes": 8,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -70,7 +70,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastPeekedExpiry": "20270101",
-  "lastServiceWeek": "225540b39086c407",
+  "lastServiceWeek": "8d661b4e6dd5e5ac",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "endSectionRows": [

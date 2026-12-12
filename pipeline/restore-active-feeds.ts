@@ -108,7 +108,7 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
     r2Put(`atlas/${agency.slug}-stops-meta.json`, result.stopsMetaJson),
     r2Put(`atlas/${agency.slug}-sections.json`, result.sectionsJson),
     r2Put(`atlas/${agency.slug}-stop-edges.json`, result.stopEdgesJson),
-    // CIV-3205: off until the CIV-3213 rebuild (ATLAS_TIMETABLE_UPLOAD, runArtifacts.ts).
+    // CIV-3205, CIV-5095: on unless ATLAS_TIMETABLE_UPLOAD=0 (runArtifacts.ts).
     ...(timetableUploadOn() ? [r2Put(`atlas/${agency.slug}-timetable.json`, result.timetableJson)] : []),
   ]);
 

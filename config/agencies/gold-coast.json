@@ -25,10 +25,10 @@
   "timezone": "America/Los_Angeles",
   "timezoneOverride": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-f87d40f563072ee5",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270102",
+  "expiredFeedCheckExpiry": "20270717",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -47,7 +47,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-08"
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,5 +61,6 @@
   "lastFeedStart": "20260719",
   "lastFeedContentKey": "58b8ce862d45dc68",
   "lastTimetableKey": "61ed3a2f7ea7e525",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "heldFeedStart": "20270103"
 }

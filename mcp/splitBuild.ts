@@ -1,0 +1,88 @@
+/** The split release files (CIV-1840), as [path, value] pairs: the one place both the build and the tests make them. */
+import { DAY_TYPES } from '../shared/rules/days';
+import { splitPaths, type SplitRows, type SplitStop } from '../shared/mcpSplitStore';
+import type { AtlasStore, IndexedAgency, McpAgency, McpHistoryAgency } from '../shared/mcpStore';
+import { buildHistoryNetwork } from './historyNetwork';
+import { routeDirectionLabels } from '../shared/liveGrouping';
+import { currentStore, labelsOf, rankAgencyOf, routeNameLine, routesOn, summarize, waitsOf } from './atlasData';
+
+type Files = Array<[string, unknown]>;
+
+/** One agency's files: a summary per day, each route's rows with its stop names, its stops, its route names and its comparison. */
+export async function agencyFiles(a: McpAgency): Promise<Files> {
+  const store = currentStore();
+  const stops = (await store.stops(a.slug)) ?? [];
+  const stopName = new Map(stops.map(s => [s.id, s.name]));
+  const stopParent = new Map(stops.filter(s => s.parent).map(s => [s.id, s.parent!]));
+  const files: Files = [];
+  const routeNames = new Map<string, [string, string, string | null, string]>();
+  // CIV-4019: each row carries the map's direction label (the longest shape's headsign), since this release has no shapes.
+  const features = (await store.routeFeatures(a.slug)) as unknown as GeoJSON.Feature[] | null;
+  const mapLabels = new Map<string, Map<number, string>>();
+  const mapLabelOf = (row: { routeShortName?: unknown; directionId?: unknown }): string | undefined => {
+    if (!features || row.routeShortName == null || row.directionId == null) return undefined;
+    const short = String(row.routeShortName);
+    const labels = mapLabels.get(short) ?? mapLabels.set(short, routeDirectionLabels(features, short)).get(short)!;
+    return labels.get(Number(row.directionId));
+  };
+  for (const day of DAY_TYPES) {
+    const routes = await routesOn(a, day);
+    files.push([splitPaths.summary(a.slug, day), routes.map(summarize)]);
+    for (const r of routes) {
+      const names: Record<string, string> = {};
+      const parents: Record<string, string> = {};
+      for (const row of r.rows) for (const id of [...((row.stopOrder as string[] | undefined) ?? []), ...(row.endStopId ? [String(row.endStopId)] : [])]) { const n = stopName.get(id); if (n != null) names[id] = n; const p = stopParent.get(id); if (p != null) parents[id] = p; }
+      files.push([splitPaths.rows(a.slug, day, r.key), { rows: r.rows.map(row => { const l = mapLabelOf(row); return { ...row, ...(l ? { mapDirectionLabel: l } : {}) }; }), names, ...(Object.keys(parents).length ? { parents } : {}) } satisfies SplitRows]);
+      for (const row of r.rows) routeNames.set(String(row.routeId), [String(row.routeId), r.name, r.longName, r.mode]);
+    }
+  }
+  files.push([splitPaths.routeNames(a.slug), [...routeNames.values()]]);
+  files.push([splitPaths.stops(a.slug), stops.map((s): SplitStop => s.parent ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent] : [s.id, s.name, s.lon, s.lat, s.routeIds])]);
+  const cmp = await store.comparison(a.slug);
+  if (cmp) files.push([splitPaths.comparison(a.slug), cmp]);
+  const veh = await store.vehicles(a.slug);
+  if (veh) files.push([splitPaths.vehicles(a.slug), veh]);
+  // CIV-4437: each row's per-stop first / last / count, for stop_frequency's from / until words and trip counts.
+  const edges = await store.stopEdges?.(a.slug);
+  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), edges]);
+  // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
+  const tt = await store.timetableIndex?.(a.slug);
+  if (tt) {
+    files.push([splitPaths.timetableIndex(a.slug), tt]);
+    for (let n = 0; n < tt.shards; n++) files.push([splitPaths.timetableShard(a.slug, n), { places: (await store.timetableShard!(a.slug, n)) ?? {} }]);
+  }
+  return files;
+}
+
+/** The catalog with only the fields the tools use (the config behind it is about 90 fields an agency). */
+export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a => ({
+  slug: a.slug, name: a.name, ...(a.region != null ? { region: a.region } : {}), ...(a.cities ? { cities: a.cities } : {}),
+  ...(a.lastFeedExpiry != null ? { lastFeedExpiry: a.lastFeedExpiry } : {}), ...(a.noFeedEnd ? { noFeedEnd: true } : {}),
+  ...(a.timetableChangedAt != null ? { timetableChangedAt: a.timetableChangedAt } : {}), ...(a.lastRefreshedAt != null ? { lastRefreshedAt: a.lastRefreshedAt } : {}),
+  ...(a.center ? { center: a.center } : {}), ...(a.feedCredit ? { feedCredit: a.feedCredit } : {}),
+  ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
+}));
+
+/** The ranking files from the index: the agency list, each day's waits, each agency's route names (per agency, and per day for every agency, CIV-4940), and the weekday route-name text. */
+export function rankFiles(index: IndexedAgency[]): Files {
+  const files: Files = [[splitPaths.rankAgencies, index.map(rankAgencyOf)]];
+  for (const day of DAY_TYPES) files.push([splitPaths.rankWaits(day), Object.fromEntries(index.map(a => [a.slug, waitsOf(a.days[day] ?? [])]))]);
+  for (const day of DAY_TYPES) files.push([splitPaths.rankLabelsDay(day), Object.fromEntries(index.filter(a => a.days[day]).map(a => [a.slug, labelsOf(a.days[day]!)]))]);
+  for (const a of index) files.push([splitPaths.rankLabels(a.slug), Object.fromEntries(DAY_TYPES.filter(d => a.days[d]).map(d => [d, labelsOf(a.days[d]!)]))]);
+  files.push([splitPaths.routeNameText, Object.fromEntries(index.map(a => [a.slug, labelsOf(a.days.Weekday ?? []).map(l => routeNameLine(a, l)).join('\n')]))]);
+  return files;
+}
+
+/** History per agency: the list of its routes, then one file a route. */
+export function historyFiles(history: McpHistoryAgency[]): Files {
+  const files: Files = [];
+  for (const ag of history) {
+    files.push([splitPaths.historyIndex(ag.slug), ag.routes.map(r => [r.routeShortName, r.routeName ?? null])]);
+    ag.routes.forEach((r, i) => files.push([splitPaths.historyRoute(ag.slug, i), r]));
+    // CIV-3206: the whole network in each year, for network_history.
+    files.push([splitPaths.historyNetwork(ag.slug), buildHistoryNetwork(ag)]);
+  }
+  return files;
+}
+
+export type { AtlasStore };

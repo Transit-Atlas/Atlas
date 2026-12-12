@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 // builds its series in shared/hourChartModel.ts (directionHourSeries, which uses sparklineHeadwayByHour and
 // trunkSparklineByHour). This fails if any other file calls those helpers and so draws hours of its own.
 const root = join(__dirname, '../..');
-const DIRS = ['src', 'shared', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 /** Each helper and the only files allowed to call it: where it is made, and the one reading path. */
 const ALLOWED: Record<string, readonly string[]> = {
   sparklineHeadwayByHour: ['shared/hourChartModel.ts'],

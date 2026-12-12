@@ -24,10 +24,10 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20271208-7a0023239ca251c9",
-  "lastFeedCheckAt": "20261208",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271208",
+  "expiredFeedCheckExpiry": "20271207",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -45,7 +45,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

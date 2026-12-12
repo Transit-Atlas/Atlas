@@ -1,5 +1,7 @@
 import { useId, type Key } from 'react';
 import DataTable from '../ui/DataTable';
+import Panel from '../ui/Panel';
+import { Z_PANEL } from '../../styles';
 import { niceAxis } from './ProfileBars';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { AXIS_W } from './sparkParts';
@@ -104,7 +106,12 @@ export function scatterLayout(points: readonly ScatterPoint[], { width, height, 
   return { xa, ya, plotW, plotH, px, py, labels };
 }
 
-export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
+/** CIV-4927: the popup's width, so it can open on the dot's left where the right side has no room. */
+const POPUP_W = 224;
+/** How far the popup sits from the dot's centre, clear of the dot and its halo. */
+const POPUP_GAP = 14;
+
+export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
   points: readonly ScatterPoint[];
   /** What the chart shows, as its accessible name and the table's caption. */
   label: string;
@@ -112,6 +119,11 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   yTitle: string;
   formatX: (value: number) => string;
   formatY: (value: number) => string;
+  /**
+   * CIV-4927 (Ryan: "having calls there is odd why not have it beside one of th enumbers"): the last x tick's text, with
+   * the unit beside the number ("5,000 calls"); the x title is then not drawn under the axis (it still names the table column).
+   */
+  formatXEnd?: (value: number) => string;
   height?: number;
   /** Axis starts, when not the data's own minimum (0 for shares). */
   xMin?: number;
@@ -129,10 +141,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const labels = placed;
   return (
     <figure className="m-0">
-      <div className={`h-5 truncate ${CHART_TEXT}`} aria-hidden="true">
-        {shown && <><span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}</>}
-      </div>
-      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear}>
+      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className="relative cursor-default select-none">
         {width > 0 && points.length > 0 && (
           <svg width={width} height={height} className="block overflow-visible">
             {ya.ticks.map(t => (
@@ -141,10 +150,11 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
                 <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" fontSize={12} fill="var(--text-dim)">{formatY(t)}</text>
               </g>
             ))}
-            {xa.ticks.map(t => (
-              <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{formatX(t)}</text>
-            ))}
-            <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>
+            {xa.ticks.map((t, i) => {
+              const end = formatXEnd && i === xa.ticks.length - 1;
+              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
+            })}
+            {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
             <text x={0} y={10} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
             {labels && points.map(p => {
               const at = labels.get(p.key);
@@ -168,6 +178,25 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
           </svg>
         )}
         {width === 0 && <div style={{ height }} />}
+        {/* CIV-4927 (Ryan: "why not make this a popup beside the dot instead of here"): the dot's line opens beside it, on the
+            same Panel the map's floating cards use (ContextPopup). Ryan, on the first version: "it shows me th eI pointer here",
+            and it sat on the dot's name: it opens on the side away from the name (the left where the right has no room), never
+            takes the pointer, and the chart's text never shows a text cursor. */}
+        {shown && width > 0 && (() => {
+          const x = px(shown.x), y = py(shown.y);
+          const anchor = labels?.get(shown.key)?.anchor;
+          const nameOnRight = anchor !== 'end';
+          // A name above the dot ('middle'): the popup opens below the dot instead of level with it.
+          const below = anchor === 'middle';
+          const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
+          const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
+          return (
+            <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none cursor-default px-3 py-2 ${CHART_TEXT}`}
+              style={{ width: 'max-content', maxWidth: POPUP_W, ...(below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) }}>
+              <span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}
+            </Panel>
+          );
+        })()}
       </div>
       <div id={tableId} className="sr-only">
         <DataTable

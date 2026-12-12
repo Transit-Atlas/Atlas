@@ -8,7 +8,7 @@ import type { RouteListDisplay } from '../../shared/effectiveHeadway';
 import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useFadePresence } from '../hooks/useFadePresence';
 import { FEATURES } from '../../shared/config';
-import { HISTORY_VIEW_ALL, type HistoryView } from '../utils/historyYearMap';
+import { HISTORY_VIEW_ALL, type HistoryView } from '../../shared/historyYearMap';
 import Panel from '../components/ui/Panel';
 import PanelEmpty from '../components/ui/PanelEmpty';
 import { AGENCY_NOT_FOUND, HISTORY_LOAD_FAILED, loadingText } from '../../shared/noticeCopy';

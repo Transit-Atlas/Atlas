@@ -5,7 +5,7 @@ import { FEATURES } from '../../../shared/config';
 import type * as maplibregl from 'maplibre-gl';
 import { CompareSideBar, CompareLinkToggle, type CompareSide } from '../../components/Interval/CompareControl';
 import { ModeEnter, ModeLoadingLabel, ModeSplitPane, modeFadeWhen } from '../../components/ModeTransition';
-import { MAP_URL, readUrlParam } from '../../utils/urlSchema';
+import { MAP_URL, readUrlParam } from '../../../shared/urlSchema';
 import { parseUrlView } from '../../utils/regionView';
 import { loadingText } from '../../../shared/noticeCopy';
 import { COMPARE_DIVIDER, CompareSideSlot } from './intervalParts';

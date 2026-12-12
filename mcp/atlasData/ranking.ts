@@ -1,0 +1,117 @@
+import type { IndexedAgency, RankAgency, RankWait, RouteLabel } from '../../shared/mcpStore';
+import { PERIOD_KEYS } from '../../shared/config';
+import { type DayType } from '../../shared/rules/days';
+import { readingPassesHeadwayFilter, type RouteFilterReading } from '../../shared/routeHeadwayFilter';
+import { modeLabel } from '../../shared/modes';
+import { MODE_DEFINITIONS, PEOPLE_MOVER_MODE, RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../shared/rules/modes';
+import { mayRedistribute } from '../../shared/rules/redistribution';
+import { availableAgencies, hasWholeWords } from './catalog';
+import { hasPeriodWait } from './routes';
+import { index, setIndex, store } from './state';
+import { routeName as mapRouteName } from '../routeName';
+
+/** A ranking file's wait as a filter reading (RankWait). */
+export function rankWaitReading(w: RankWait | undefined): RouteFilterReading {
+  return Array.isArray(w) ? { wait: w[0], breaks: w[1] } : { wait: w ?? null, breaks: 0 };
+}
+/** Whether a ranking wait passes "every N or better" as the map's filter decides (figurePasses for the ranking files). */
+export const rankWaitPasses = (w: RankWait | undefined, every: number): boolean => readingPassesHeadwayFilter(rankWaitReading(w), every);
+/** A ranking wait's number, for sorting and showing. */
+export const rankWaitValue = (w: RankWait | undefined): number | null => rankWaitReading(w).wait;
+/** #1512: whether a ranking wait is a route running in the part of the day, by hasPeriodWait, the count routes_at_frequency gives (the files are built through it). */
+export const rankWaitRuns = (w: RankWait | undefined): boolean => hasPeriodWait({ waitMinutes: rankWaitValue(w) });
+
+// ---- Agency index for peers and rankings (CIV-1650 round 2) ----
+
+
+/** Mode labels that are rail, from the shared mode list (shared/rules/modes.ts) by the rail-like ids and streetcar. */
+export const RAIL_MODE_LABELS = new Set([...RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE.TRAM, PEOPLE_MOVER_MODE].map(id => modeLabel(id)));
+
+/** The index, or null when it hasn't been built for the current data (mcp/buildIndex.ts). */
+export async function agencyIndex(): Promise<IndexedAgency[] | null> {
+  if (index == null) setIndex((await store.index())?.filter(a => mayRedistribute(a.slug)) ?? null);
+  return index;
+}
+
+const FERRY = modeLabel(ROUTE_TYPE.FERRY);
+/**
+ * What an agency runs, for the bus, rail and ferry filters: rail when every weekday route is rail, ferry when every weekday
+ * route is a ferry, else bus. CIV-2025: one train route no longer files an agency under rail (rail is read as ferry is).
+ */
+export function kindOfAgency(a: Pick<IndexedAgency, 'railRoutes' | 'days'>): 'bus' | 'rail' | 'ferry' {
+  const weekday = a.days.Weekday ?? [];
+  if (weekday.length === 0) return 'bus';
+  return weekday.every(r => r.mode != null && RAIL_MODE_LABELS.has(r.mode)) ? 'rail' : weekday.every(r => r.mode === FERRY) ? 'ferry' : 'bus';
+}
+/** The ranking list's row for an indexed agency. */
+export const rankAgencyOf = (a: IndexedAgency): RankAgency => ({ slug: a.slug, name: a.name, region: a.region, country: a.country, partOf: a.partOf, railRoutes: a.railRoutes, weekdayRoutes: a.days.Weekday?.length ?? 0, kind: kindOfAgency(a) });
+/** Each route's wait in each part of the day, in the shared PERIOD_KEYS order. */
+export const waitsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): Array<Array<RankWait>> => routes.map(r => PERIOD_KEYS.map(k => { const w = r.wait[k] ?? null; const b = r.breaks?.[k]; return w != null && b ? [w, b] : w; }));
+export const labelsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): RouteLabel[] => routes.map(r => [r.route, r.name]);
+
+/**
+ * CIV-4523: the mode labels an agency may run, from its ranking row alone (one read on every server). The row tells rail
+ * from bus routes, and a ferry-only agency, so those are ruled in or out; every other mode can't be ruled out from it.
+ */
+export function modesMaybeRun(a: RankAgency): Set<string> {
+  const bus = a.weekdayRoutes > a.railRoutes && a.kind !== 'ferry';
+  return new Set(MODE_DEFINITIONS.map(m => m.label as string).filter(l =>
+    RAIL_MODE_LABELS.has(l) ? a.railRoutes > 0
+      : l === modeLabel(ROUTE_TYPE.BUS) || l === modeLabel(ROUTE_TYPE.TROLLEYBUS) ? bus
+      : l === modeLabel(ROUTE_TYPE.FERRY) ? a.kind !== 'rail'
+      : true));
+}
+
+/** The agencies ranking reads, or null when the index hasn't been built. A hosted store gives them ready-made, without any agency's routes. */
+export async function rankAgencies(): Promise<RankAgency[] | null> {
+  if (store.rankAgencies) return (await store.rankAgencies())?.filter(a => mayRedistribute(a.slug)) ?? null;
+  return (await agencyIndex())?.map(rankAgencyOf) ?? null;
+}
+/** Each agency's route waits on a day. */
+export async function rankWaits(day: DayType): Promise<Record<string, Array<Array<RankWait>>>> {
+  if (store.rankWaits) return (await store.rankWaits(day)) ?? {};
+  return Object.fromEntries(((await agencyIndex()) ?? []).map(a => [a.slug, waitsOf(a.days[day] ?? [])]));
+}
+/**
+ * An agency's route names on a day, in the order of its waits. CIV-4940: from the day's one file for every agency where the
+ * release has it; one file per agency read past the hosted Worker's cap on reads a call ("Too many subrequests", #1522).
+ */
+export async function rankLabels(slug: string, day: DayType): Promise<RouteLabel[]> {
+  const byDay = store.rankLabelsDay ? await store.rankLabelsDay(day) : null;
+  if (byDay) return byDay[slug] ?? [];
+  if (store.rankLabels) return (await store.rankLabels(slug))?.[day] ?? [];
+  return labelsOf(((await agencyIndex())?.find(a => a.slug === slug))?.days[day] ?? []);
+}
+/** CIV-3507: each route's long name by its short name, every day type, in one read, so an answer can name it as the map does. */
+export async function routeLongNames(slug: string): Promise<Map<string, string | null>> {
+  const byDay: Partial<Record<DayType, RouteLabel[]>> = store.rankLabels ? ((await store.rankLabels(slug)) ?? {})
+    : Object.fromEntries(Object.entries(((await agencyIndex())?.find(a => a.slug === slug))?.days ?? {}).map(([d, routes]) => [d, labelsOf(routes ?? [])]));
+  const out = new Map<string, string | null>();
+  for (const labels of Object.values(byDay)) for (const [route, name] of labels ?? []) if (!out.get(route)) out.set(route, name);
+  return out;
+}
+/**
+ * Atlas-Internal#1566: one line of the weekday route-name text: the route as the map labels it (routeName: "Metro E Line",
+ * not the raw join "Metro E Line Metro E Line"), a tab, then the raw short and long names a search matches on. The build
+ * (splitBuild) and the local reader both write it here; a line from an older build with no tab is its own label.
+ */
+export const routeNameLine = (agency: { slug: string; name: string }, [route, name]: RouteLabel): string =>
+  `${mapRouteName(agency, route, name)}\t${route}${name && name !== route ? ` ${name}` : ''}`;
+const lineLabel = (line: string) => line.split('\t')[0];
+const lineMatches = (line: string, q: string) => hasWholeWords(line.includes('\t') ? line.split('\t')[1] : line, q);
+
+/** Agencies with a weekday route whose name holds the text as whole words (#1682), each with up to six of those routes' names (finding a service brand such as Viva). */
+export async function agenciesWithRouteName(text: string): Promise<Array<{ agency: string; routes: string[] }>> {
+  const q = text.trim().toLowerCase();
+  // #1687: only agencies this server has schedules for, so a pointer never leads to "no data here".
+  const have = new Set((await availableAgencies()).map(a => a.slug));
+  const found = (agency: string, lines: readonly string[]) => {
+    const names = [...new Set(lines.filter(line => line && lineMatches(line, q)).map(lineLabel))];
+    return names.length ? [{ agency, routes: names.slice(0, 6) }] : [];
+  };
+  if (store.routeNameText) {
+    const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);
+    return (agencies ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (texts?.[a.slug] ?? '').split('\n')));
+  }
+  return ((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null]))));
+}

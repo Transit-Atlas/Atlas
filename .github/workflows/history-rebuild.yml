@@ -69,6 +69,11 @@ on:
         required: false
         default: false
         type: boolean
+      fetch_only:
+        description: 'CIV-5107, dry run only: list where each period zip would come from (our archive, the Mobility Database, or none) without downloading zips or rebuilding. slugs may be any list.'
+        required: false
+        default: false
+        type: boolean
       ticket:
         description: 'Write mode: the approval ticket (e.g. CIV-1430, CIV-4374). Dry run: optional; mbta defaults to CIV-1430 for the check.'
         required: false
@@ -97,6 +102,7 @@ jobs:
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
       REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'dryrun/civ-1313-') }}
+      FETCH_ONLY: ${{ inputs.fetch_only || false }}
       NODE_OPTIONS: --max-old-space-size=6144
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -111,11 +117,12 @@ jobs:
           [[ "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "slug must be one agency slug, got: $SLUG"; exit 1; }
           if [ -n "$TICKET" ] && ! [[ "$TICKET" =~ ^CIV-[0-9]+$ ]]; then echo "ticket must look like CIV-1430, got: $TICKET"; exit 1; fi
           if [ -n "$SLUGS" ]; then
-            [ "$TICKET" = CIV-4374 ] || { echo "slugs (a list of agencies) needs ticket CIV-4374, got: '$TICKET'"; exit 1; }
+            [ "$TICKET" = CIV-4374 ] || [ "$FETCH_ONLY" = true ] || { echo "slugs (a list of agencies) needs ticket CIV-4374 or fetch_only, got: '$TICKET'"; exit 1; }
             [ "$REPICK" != true ] || { echo "slugs cannot be combined with repick"; exit 1; }
             for s in ${SLUGS//,/ }; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug in slugs: $s"; exit 1; }; done
           fi
           [ "$TICKET" != CIV-4374 ] || [ "$REPICK" != true ] || { echo "CIV-4374 is the main-stretch re-read, not a re-pick"; exit 1; }
+          [ "$FETCH_ONLY" != true ] || [ "$REPICK" != true ] || { echo "fetch_only cannot be combined with repick"; exit 1; }
           [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys (R2_RO_ACCESS_KEY_ID, R2_RO_SECRET_ACCESS_KEY)."; exit 1; }
           # The agencies of this run: one space-separated list, and whether each gets its own folder under $OUT.
           if [ -n "$SLUGS" ]; then echo "LIST=${SLUGS//,/ }" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
@@ -141,11 +148,14 @@ jobs:
 
       # A single slug keeps tmp/history-rebuild/ as before; a slugs list uses tmp/history-rebuild/<slug>/ per agency (CIV-4374).
       - name: Download the published sidecars and their zips (read-only)
+        env:
+          # CIV-5107: a period with no archived zip is looked up in the Mobility Database's stored datasets (read-only API).
+          MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
         run: |
           rc=0
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-fetch-pinned.ts --slug "$s" --out "$D" || { echo "FETCH FAILED: $s"; rc=1; }
+            npx tsx pipeline/history-v2-fetch-pinned.ts --slug "$s" --out "$D" $([ "$FETCH_ONLY" = true ] && echo --plan-only) || { echo "FETCH FAILED: $s"; rc=1; }
           done
           exit $rc
 
@@ -153,7 +163,7 @@ jobs:
       # layout stays so it can be raised later.
       # CIV-1313: a re-pick reads each zip with the vote picker (no --pin-from); the sidecars go straight to full-rebuild/.
       - name: Re-pick every period with the vote picker
-        if: env.REPICK == 'true'
+        if: env.REPICK == 'true' && env.FETCH_ONLY != 'true'
         id: repick
         env:
           ATLAS_HISTORY_V2: '1'
@@ -163,7 +173,7 @@ jobs:
           npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/full-rebuild" 2>&1 | tee "$OUT/backfill-0.log"
 
       - name: Rebuild every period pinned to its published reference date
-        if: env.REPICK != 'true'
+        if: env.REPICK != 'true' && env.FETCH_ONLY != 'true'
         id: backfill
         continue-on-error: true
         env:
@@ -179,15 +189,20 @@ jobs:
               [ -e "$z" ] || continue
               mkdir -p "$D/shard-0"; ln -s "$(realpath "$z")" "$D/shard-0/"; i=$((i + 1))
             done
+            # CIV-5040: an agency with supplemental feeds (SEPTA's rail): the fetch put each period where its build goes,
+            # merged periods in zips/ with their supplemental zip (supplemental-args.txt), bus-only ones in zips-bus-only/.
+            SA=(); [ -f "$D/supplemental-args.txt" ] && mapfile -t SA < "$D/supplemental-args.txt"
+            if compgen -G "$D/zips-bus-only/*.zip" > /dev/null; then mkdir -p "$D/shard-b"; for z in "$D"/zips-bus-only/*.zip; do ln -s "$(realpath "$z")" "$D/shard-b/"; done; fi
             pids=()
-            for sh in 0 1 2; do
+            for sh in 0 1 2 b; do
               [ -d "$D/shard-$sh" ] || continue
-              npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$D/shard-$sh" --out-dir "$D/rebuilt-$sh" --pin-from "$D/published" $RR > "$D/backfill-$sh.log" 2>&1 &
+              EXTRA=("${SA[@]}"); [ "$sh" = b ] && EXTRA=(--bus-only)
+              npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$D/shard-$sh" --out-dir "$D/rebuilt-$sh" --pin-from "$D/published" $RR "${EXTRA[@]}" > "$D/backfill-$sh.log" 2>&1 &
               pids+=($!)
             done
             for p in "${pids[@]}"; do wait "$p" || { echo "BACKFILL FAILED: $s"; rc=1; }; done
             mkdir -p "$D/rebuilt/history-v2/$s"
-            for sh in 0 1 2; do
+            for sh in 0 1 2 b; do
               [ -d "$D/rebuilt-$sh" ] || continue
               cp "$D/rebuilt-$sh"/history-v2/"$s"/*.json "$D/rebuilt/history-v2/$s/" 2>/dev/null || true
               cp "$D/rebuilt-$sh/$s-report.json" "$D/rebuilt/$s-report-$sh.json" 2>/dev/null || true
@@ -201,7 +216,7 @@ jobs:
       # The full rebuild (today's rules on every route field) is what uploads; the weekend-only merge in rebuilt/
       # stays as a reference diff.
       - name: Diff every period and route against the published sidecars
-        if: always()
+        if: always() && env.FETCH_ONLY != 'true'
         run: |
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
@@ -211,7 +226,7 @@ jobs:
           done
 
       - name: Upload plan (dry run, with the approved-replacement check)
-        if: always()
+        if: always() && env.FETCH_ONLY != 'true'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -221,8 +236,11 @@ jobs:
             if [ -z "$ticket" ] && [ "$s" = mbta ]; then ticket=CIV-1430; [ "$REPICK" = true ] && ticket=CIV-1313; fi
             args=(--slug "$s" --dir "$D/full-rebuild")
             [ -n "$ticket" ] && args+=(--replace-approved "$ticket")
-            npx tsx pipeline/history-v2-upload.ts "${args[@]}" 2>&1 | tee "$D/upload-plan.txt"
+            # CIV-5048: an agency with no archived zip for any of its weeks has nothing to rebuild: named, not refused.
+            npx tsx pipeline/history-v2-upload.ts "${args[@]}" --zip-dir "$D/zips" 2>&1 | tee "$D/upload-plan.txt"
           done
+          skipped="$(cat "$OUT"/upload-plan.txt "$OUT"/*/upload-plan.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
+          if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the report
         if: always()
@@ -240,6 +258,7 @@ jobs:
             ${{ env.OUT }}/diff-weekend-merge.md
             ${{ env.OUT }}/upload-plan.txt
             ${{ env.OUT }}/backfill-*.log
+            ${{ env.OUT }}/*/sources.json
             ${{ env.OUT }}/*/published/
             ${{ env.OUT }}/*/rebuilt/
             ${{ env.OUT }}/*/full-rebuild/
@@ -317,6 +336,9 @@ jobs:
           [ "$zone" = "America/Toronto" ] || { echo "Expected America/Toronto, got $zone"; exit 1; }
 
       - name: Download the published sidecars and their zips (read-only)
+        env:
+          # CIV-5107: a period with no archived zip is looked up in the Mobility Database's stored datasets (read-only API).
+          MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
         run: |
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
@@ -334,7 +356,13 @@ jobs:
           if [ "$MULTI" = true ]; then
             for s in $LIST; do
               D="$OUT/$s"; mkdir -p "$D/rebuilt"
-              npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$D/zips" --out-dir "$D/rebuilt" --pin-from "$D/published" $RR > "$D/backfill.log" 2>&1 || { tail -50 "$D/backfill.log"; echo "BACKFILL FAILED: $s"; exit 1; }
+              # CIV-5040: merged periods with their supplemental zips; bus-only periods (zips-bus-only/) with --bus-only.
+              SA=(); [ -f "$D/supplemental-args.txt" ] && mapfile -t SA < "$D/supplemental-args.txt"
+              if compgen -G "$D/zips-bus-only/*.zip" > /dev/null; then
+                npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$D/zips-bus-only" --out-dir "$D/rebuilt" --pin-from "$D/published" --bus-only $RR > "$D/backfill-bus-only.log" 2>&1 || { tail -50 "$D/backfill-bus-only.log"; echo "BACKFILL FAILED: $s (bus-only periods)"; exit 1; }
+                grep -E "^Pinned:" "$D/backfill-bus-only.log" | sed 's/^/bus-only periods: /' || true
+              fi
+              npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$D/zips" --out-dir "$D/rebuilt" --pin-from "$D/published" $RR "${SA[@]}" > "$D/backfill.log" 2>&1 || { tail -50 "$D/backfill.log"; echo "BACKFILL FAILED: $s"; exit 1; }
               grep -E "PINNED|NOT PINNABLE|FAILED|^Pinned:" "$D/backfill.log" || true
             done
             exit 0
@@ -345,7 +373,12 @@ jobs:
             grep -E "FAILED|refDate" "$OUT/backfill.log" | tail -40 || true
             exit 0
           fi
-          npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/rebuilt" --pin-from "$OUT/published" $RR > "$OUT/backfill.log" 2>&1 || { tail -50 "$OUT/backfill.log"; exit 1; }
+          SA=(); [ -f "$OUT/supplemental-args.txt" ] && mapfile -t SA < "$OUT/supplemental-args.txt"
+          if compgen -G "$OUT/zips-bus-only/*.zip" > /dev/null; then
+            npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips-bus-only" --out-dir "$OUT/rebuilt" --pin-from "$OUT/published" --bus-only $RR > "$OUT/backfill-bus-only.log" 2>&1 || { tail -50 "$OUT/backfill-bus-only.log"; exit 1; }
+            grep -E "^Pinned:" "$OUT/backfill-bus-only.log" | sed 's/^/bus-only periods: /' || true
+          fi
+          npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/rebuilt" --pin-from "$OUT/published" $RR "${SA[@]}" > "$OUT/backfill.log" 2>&1 || { tail -50 "$OUT/backfill.log"; exit 1; }
           grep -E "PINNED|NOT PINNABLE|FAILED|^Pinned:" "$OUT/backfill.log" || true
 
       - name: Diff every period and route against the published sidecars
@@ -365,10 +398,14 @@ jobs:
         run: |
           set -o pipefail
           # One agency at a time, in list order; the first refusal or failure stops the run (agencies already uploaded stay, each backed up first).
+          # CIV-5048 (run 48680745417): an agency with no archived zip for any of its weeks has nothing to rebuild; it is
+          # skipped (exit 0) and listed at the end, so the agencies after it still go. Any other refusal still stops.
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --replace-approved "$TICKET" --write 2>&1 | tee "$D/upload.txt"
+            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" --write 2>&1 | tee "$D/upload.txt"
           done
+          skipped="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
+          if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the report
         if: always()
@@ -382,10 +419,13 @@ jobs:
             ${{ env.OUT }}/diff.md
             ${{ env.OUT }}/upload.txt
             ${{ env.OUT }}/backfill.log
+            ${{ env.OUT }}/backfill-bus-only.log
             ${{ env.OUT }}/*/rebuilt/
             ${{ env.OUT }}/*/diff.json
             ${{ env.OUT }}/*/diff.md
             ${{ env.OUT }}/*/upload.txt
             ${{ env.OUT }}/*/backfill.log
+            ${{ env.OUT }}/*/backfill-bus-only.log
+            ${{ env.OUT }}/*/sources.json
           retention-days: 90
           if-no-files-found: warn
