@@ -27,7 +27,7 @@ import { liveAgencyDayHour, liveCardModelNow, liveCardRowKeys } from '../../../s
 import { countOf } from '../../../shared/overflowText';
 import { liveAgencyStatus, newestReportSec, worstLiveStatus, type LiveAgencyFeed } from '../../../shared/liveStatus';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
-import { DIRECTION_UNCLEAR, rowlessGroupShown, focusDirectionKey, groupVehiclesByDirection, mergeIntoCardRows, orderDirectionGroups, routeDirectionLabels, rowDirectionKey, type CardRowKey } from '../../../shared/liveGrouping';
+import { DIRECTION_UNCLEAR, rowlessGroupShown, focusDirectionKey, groupVehiclesByDirection, mergeIntoCardRows, orderDirectionGroups, splitGroupsByDirection, routeDirectionLabels, rowDirectionKey, type CardRowKey } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
 import { buildRouteKey, routeFeatureForShortName, routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
 import type { MapFocus } from '../../utils/routeFocus';
@@ -400,6 +400,10 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       return new Map(prev).set(directionId, gaps);
     });
   }, []);
+  // #1619 (Ryan, 2026-12-12: "There are still 2 lists for each direction here"): without route rows, "Right now" shows a
+  // figures block per direction; each direction's vehicles row goes under its own block, never in a second list after.
+  const [shownDirs, setShownDirs] = useState<readonly number[]>([]);
+  const onShownDirections = useCallback((ids: readonly number[]) => setShownDirs(prev => (prev.join() === ids.join() ? prev : ids)), []);
   const liveRowFor = useCallback((feature: { headsign?: unknown }) => {
     if (!selectedGroup || !vehiclesByDirection || !canGroupByDirection) return null;
     const key = rowDirectionKey(feature.headsign, selectedGroup.routeShortName);
@@ -479,8 +483,20 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     if (!selectedGroup) return null;
     // CIV-3158 follow-up: under the card's rows, vehicles whose direction can't be told get no row of their own, as in Studio
     // (rowlessGroupShown, the one rule both read).
-    const unclaimed = orderDirectionGroups(vehiclesByDirection ?? new Map(), directionLabels).filter(([dirKey]) => !claimed.has(dirKey) && !(onRows && (inSections.has(dirKey) || !rowlessGroupShown(dirKey))));
+    const open = orderDirectionGroups(vehiclesByDirection ?? new Map(), directionLabels).filter(([dirKey]) => !claimed.has(dirKey) && !(onRows && (inSections.has(dirKey) || !rowlessGroupShown(dirKey))));
     const grouped = selectedGroup.vehicles.length > 0 && canGroupByDirection && !destination;
+    // #1619: groups under a direction's figures block are listed there only; the rest stay in the list after.
+    const split = splitGroupsByDirection(open, new Set(grouped ? shownDirs : []));
+    const unclaimed = split.rest;
+    const directionRow = ([dirKey, vehicles]: readonly [string, LiveVehicle[]]) => (
+      <CardDirectionRow
+        key={dirKey}
+        label={dirKey}
+        labelEnd={directionSummary(vehicles, selectedRouteModeWord)}
+        onClick={() => setSelectedDirection(dirKey)}
+        chevron
+      />
+    );
     return (
     <>
       <LiveRoutePerformance
@@ -493,6 +509,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         onDestinationGaps={onRows && canGroupByDirection ? onDestinationGaps : undefined}
         rowVehicles={vehiclesByDirection ?? undefined}
         staleInHeading={false}
+        onShownDirections={onShownDirections}
+        directionFooter={grouped ? id => split.byDirection.get(id)?.map(directionRow) ?? null : undefined}
       />
       {/* An open destination that a row carries lists its vehicles under that row, never here. */}
       {!(grouped && unclaimed.length === 0) && !(onRows && destination != null && (claimed.has(destination) || inSections.has(destination))) && <SidebarCardSection label={destination ?? (vehiclesOpen ? selectedRouteHeadwayLine : null) ?? undefined}>
@@ -500,15 +518,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         {selectedGroup.vehicles.length === 0 ? (
           <PanelEmpty>{LIVE_NO_VEHICLES_ON_ROUTE}</PanelEmpty>
         ) : grouped ? (
-          unclaimed.map(([dirKey, vehicles]) => (
-            <CardDirectionRow
-              key={dirKey}
-              label={dirKey}
-              labelEnd={directionSummary(vehicles, selectedRouteModeWord)}
-              onClick={() => setSelectedDirection(dirKey)}
-              chevron
-            />
-          ))
+          unclaimed.map(directionRow)
         ) : !vehiclesOpen && !destination ? (
           // CIV-2901 (mock v2): the vehicle list waits behind "N vehicles ›"; the counts per destination are in Right now above.
           <CardDirectionRow label={countOf(allListed.length, 'vehicle')} labelWeight="regular" chevron onClick={() => setVehiclesOpen(true)} />

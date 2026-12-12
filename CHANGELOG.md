@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Live route cards list each direction once**: a route without timetable rows showed each direction's figures and then a second list of the same directions; each direction's buses now sit under its own figures, and labels like "East to Appleby GO" no longer read "To East to"
 - **The internal MCP page's error rates count real failures only**: answers to a name Atlas couldn't match (no such agency, route or stop) are counted apart as "No match", so tools that get many typos no longer look broken.
 - **Hour-by-hour figures use one rule everywhere**: the map's stored hour values could read two buses 4 minutes apart as "every 4" (Brampton 31, weekdays 8–9 PM) while the hour chart said every 24; they now read the same middle-or-average gap as the chart ([#1373](https://github.com/Transit-Atlas/Atlas-Internal/issues/1373))
 - **Two trips a minute apart count as two chances to board**: stops counted a pair of streetcars or trains a minute apart as one, so TTC 506 at College and Elizabeth read every 7 in the AM peak where both trips give every 5; only trips in the same minute now count as one.
