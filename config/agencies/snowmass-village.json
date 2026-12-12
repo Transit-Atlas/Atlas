@@ -90,5 +90,12 @@
         "longName": ""
       }
     }
-  ]
+  ],
+  "exceptionNotes": {
+    "routeRenames": {
+      "reason": "The winter feed names routes 3 and 4 \"Summer Route 3\" and \"Summer Route 4\" though every trip runs on its Winter Service calendar; they read by their numbers, as the other routes do, until the feed carries a winter name.",
+      "issue": "CIV-5220",
+      "date": "2026-12-12"
+    }
+  }
 }
