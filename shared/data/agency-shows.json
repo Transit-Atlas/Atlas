@@ -4,9 +4,6 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "drt": {
-      "liveMap": "nowhere"
-    },
     "kingston": {
       "liveMap": "mac"
     },

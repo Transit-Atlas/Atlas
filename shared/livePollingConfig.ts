@@ -8,7 +8,7 @@ import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
  * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
  * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
  */
-export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton'] as const;
+export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton', 'drt'] as const;
 const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number =>
   (scheduledHeadways.headways as Record<string, Record<string, number>>)[slug]?.[route] ?? Number.NaN;
 /**
@@ -64,6 +64,8 @@ export const LIVE_AGENCY_BBOXES: Record<string, [number, number, number, number]
   yrt:        [-79.85, 43.73, -79.00, 44.45],
   // CIV-5308: from Brampton Transit's GTFS stops (2026-12-12), rounded outward.
   brampton:   [-79.90, 43.52, -79.49, 43.92],
+  // CIV-5308: from Durham Region Transit's GTFS stops (2026-12-12), rounded outward.
+  drt:        [-79.30, 43.74, -78.54, 44.47],
   halifax:    [-63.92, 44.48, -63.38, 44.85],
   translink:  [-123.50, 49.00, -122.20, 49.50],
   stm:        [-74.07, 45.10, -73.07, 45.90],
@@ -82,6 +84,7 @@ export const LIVE_AGENCY_PLACES: Record<string, string> = {
   edmonton: 'Edmonton',
   yrt: 'York Region',
   brampton: 'Brampton',
+  drt: 'Durham Region',
   halifax: 'Halifax',
   translink: 'Vancouver',
   stm: 'Montréal',
@@ -106,6 +109,7 @@ const recorderFeeds = (slug: string) => {
   return { tripUpdatesUrl: f.tripsUrl, vehiclePositionsUrl: f.positionsUrl };
 };
 const BRAMPTON_FEEDS = recorderFeeds('brampton');
+const DRT_FEEDS = recorderFeeds('drt');
 export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   {
     slug: 'burlington',
@@ -454,6 +458,93 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     scheduleOffsetMin: {
       '0': { '15090711': 0, '00092485': 12, '00045510': 24 },
       '1': { '00045510': 0, '00091370': 11, '15090711': 22 },
+    },
+  },
+  // CIV-5308 (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved"; on CIV-5312: "ngl drt buses are fckn slow so doesnt
+  // surprise me"): Durham's 900 series the recorder keeps, less 920 and 921 while the trip-number check holds them (Strategy's
+  // pick C1). Stops and minutes from DRT's GTFS (2026-12-15 weekday) by live-route-setup.ts stops; headways from the schedule.
+  {
+    slug: 'drt',
+    displayRouteShortName: '900',
+    routeIds: ['900'],
+    scheduledHeadwayMin: scheduled('drt', '900'),
+    targetStops: { '3589': 'Centennial Circle', '2242': 'Eastbound @ 69 Kingston', '3118': 'Ritson Northbound @ Richmond', '1163': 'Bond Westbound @ Ritson', '1594_merged_94453': 'Kingston Westbound @ Harwood' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '3589': 0, '2242': 39, '3118': 75 },
+      '1': { '1163': 0, '1594_merged_94453': 38, '3589': 75 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '901',
+    routeIds: ['901'],
+    scheduledHeadwayMin: scheduled('drt', '901'),
+    targetStops: { '1029': 'Lakeview Park Westbound @ Ritson', '674': 'Simcoe Northbound @ John', '93026_merged_94459': 'Simcoe Southbound @ Windfields Farm', '659': 'Centre Southbound @ King' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '1029': 0, '674': 21, '93026_merged_94459': 41 },
+      '1': { '93026_merged_94459': 0, '659': 22, '1029': 43 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '902',
+    routeIds: ['902'],
+    scheduledHeadwayMin: scheduled('drt', '902'),
+    targetStops: { '2585': 'Oshawa Station', '1200': 'King Eastbound @ Townline', '1498': 'Simpson Northbound @ King', '1163': 'Bond Westbound @ Ritson' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '2585': 0, '1200': 31, '1498': 60 },
+      '1': { '1498': 0, '1163': 32, '2585': 61 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '905',
+    routeIds: ['905'],
+    scheduledHeadwayMin: scheduled('drt', '905'),
+    targetStops: { '2576': 'Whitby Station', '2733': 'Simcoe Northbound @ Greenway', '93704': 'Railway Southbound @ Albert', '2464': 'Simcoe Southbound @ Snow Ridge' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '2576': 0, '2733': 50, '93704': 93 },
+      '1': { '93704': 0, '2464': 49, '2576': 93 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '915',
+    routeIds: ['915'],
+    scheduledHeadwayMin: scheduled('drt', '915'),
+    targetStops: { '2569': 'Ajax Station', '380': 'Eastbound @ 435 Taunton', '94250': 'Harmony Southbound @ Conlin', '94249': 'Harmony Northbound @ Conlin', '90088': 'Taunton Westbound @ Garden (East side stop)' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '2569': 0, '380': 35, '94250': 59 },
+      '1': { '94249': 0, '90088': 29, '2569': 56 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '916',
+    routeIds: ['916'],
+    scheduledHeadwayMin: scheduled('drt', '916'),
+    targetStops: { '93112': 'Pickering Parkway Terminal Platform B12', '93611': 'Rossland Eastbound @ Coronation', '94249': 'Harmony Northbound @ Conlin', '94250': 'Harmony Southbound @ Conlin', '465': 'Rossland Westbound @ Brock Street' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '93112': 0, '93611': 31, '94249': 61 },
+      '1': { '94250': 0, '465': 28, '93112': 61 },
+    },
+  },
+  {
+    slug: 'drt',
+    displayRouteShortName: '917',
+    routeIds: ['917'],
+    scheduledHeadwayMin: scheduled('drt', '917'),
+    targetStops: { '94125': 'Pickering Parkway Terminal Platform B13', '2308': 'Bayly Eastbound @ Porte', '2595': 'Oshawa Centre Terminal', '2312': 'Bayly Westbound @ Boone' },
+    ...DRT_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '94125': 0, '2308': 27, '2595': 57 },
+      '1': { '2595': 0, '2312': 28, '94125': 60 },
     },
   },
   {

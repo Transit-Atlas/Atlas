@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Live shows Durham Region Transit's 900 series (PULSE 900, 901, 915, 916 and routes 902, 905, 917)**: Atlas recorded them, but the map left them out; 920 and 921 stay off while their trip numbers don't match the schedule.
 - **Live shows Brampton Transit's five Züm routes, credited to Brampton Transit**: Atlas recorded them, but the map left them out.
 - **Live shows every York Region Viva line (Blue, Purple, Orange and Yellow)**: it showed only Blue, so York Region's rapid network looked like one line.
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
