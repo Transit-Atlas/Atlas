@@ -8,7 +8,7 @@ import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
  * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
  * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
  */
-export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt'] as const;
+export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton'] as const;
 const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number =>
   (scheduledHeadways.headways as Record<string, Record<string, number>>)[slug]?.[route] ?? Number.NaN;
 /**
@@ -62,6 +62,8 @@ export const LIVE_AGENCY_BBOXES: Record<string, [number, number, number, number]
   // CIV-4187: local build only (LOCAL_ONLY_LIVE_SLUGS); from the agency index's bbox, rounded outward.
   spokane:    [-117.75, 47.45, -117.00, 47.80],
   yrt:        [-79.85, 43.73, -79.00, 44.45],
+  // CIV-5308: from Brampton Transit's GTFS stops (2026-12-12), rounded outward.
+  brampton:   [-79.90, 43.52, -79.49, 43.92],
   halifax:    [-63.92, 44.48, -63.38, 44.85],
   translink:  [-123.50, 49.00, -122.20, 49.50],
   stm:        [-74.07, 45.10, -73.07, 45.90],
@@ -79,6 +81,7 @@ export const LIVE_AGENCY_PLACES: Record<string, string> = {
   hamilton: 'Hamilton',
   edmonton: 'Edmonton',
   yrt: 'York Region',
+  brampton: 'Brampton',
   halifax: 'Halifax',
   translink: 'Vancouver',
   stm: 'Montréal',
@@ -97,6 +100,12 @@ export const LIVE_ZONE_SLUGS: readonly string[] = [...new Set([...Object.keys(LI
  */
 export const LIVE_AGENCY_TIMEZONES: Record<string, string> = agencyTimezones.bySlug;
 
+const recorderFeeds = (slug: string) => {
+  const f = LIVE_RECORDER_ONLY_FEEDS.find(x => x.slug === slug);
+  if (!f) throw new Error(`livePollingConfig: no recorder feed for ${slug}`);
+  return { tripUpdatesUrl: f.tripsUrl, vehiclePositionsUrl: f.positionsUrl };
+};
+const BRAMPTON_FEEDS = recorderFeeds('brampton');
 export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   {
     slug: 'burlington',
@@ -381,6 +390,70 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     scheduleOffsetMin: {
       '0': { '9887': 0, '9847': 9, '9856': 17 },
       '1': { '9856': 0, '9846': 9, '9887': 16 },
+    },
+  },
+  // CIV-5308 (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved"): Brampton Transit's 5 Züm routes the recorder keeps
+  // (LIVE_RECORDER_ONLY_FEEDS' 5XX filter). Target stops and minutes from Brampton's GTFS (2026-12-15 weekday, each
+  // direction's longest pattern: first, middle and last stop) by scripts/live/live-route-setup.ts stops; headways from the
+  // schedule; feeds from the recorder's entry, never retyped.
+  {
+    slug: 'brampton',
+    displayRouteShortName: '501',
+    routeIds: ['501'],
+    scheduledHeadwayMin: scheduled('brampton', '501'),
+    targetStops: { '00050100': 'Downtown Terminal Zum Queen Stop', '00050126': 'Gore Zum Queen Stop EB', '18090455': 'Smart VMC Terminal - Route 501 Zum Queen WB', '00050156': 'Goreway - Zum Queen Station Stop WB' },
+    ...BRAMPTON_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '00050100': 0, '00050126': 35, '18090455': 68 },
+      '1': { '18090455': 0, '00050156': 38, '00050100': 73 },
+    },
+  },
+  {
+    slug: 'brampton',
+    displayRouteShortName: '502',
+    routeIds: ['502'],
+    scheduledHeadwayMin: scheduled('brampton', '502'),
+    targetStops: { '00028180': 'City Centre Transit Terminal - Platform L', '00030110': 'Brampton Gateway Terminal Route 502 NB Stop', '00012430': 'Sandalwood Loop - Route 502 Stop', '00026815': 'Hurontario St at Derry Rd (Zum)', '00028190': 'City Centre Transit Terminal - Arrival' },
+    ...BRAMPTON_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '00028180': 0, '00030110': 37, '00012430': 60 },
+      '1': { '00012430': 0, '00026815': 33, '00028190': 57 },
+    },
+  },
+  {
+    slug: 'brampton',
+    displayRouteShortName: '505',
+    routeIds: ['505'],
+    scheduledHeadwayMin: scheduled('brampton', '505'),
+    targetStops: { '14090132': 'Mount Pleasant GO Station - 5/5A/505 Zum Bovaird', '00016700': 'Airport Road - Zum Bovaird Station Stop EB', '26080305': 'NIU_Viscount Station - Route 505 Drop Off Only', '14090138': 'Dixie - Zum Bovaird Station Stop WB' },
+    ...BRAMPTON_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '14090132': 0, '00016700': 38, '26080305': 66 },
+      '1': { '26080305': 0, '14090138': 38, '14090132': 68 },
+    },
+  },
+  {
+    slug: 'brampton',
+    displayRouteShortName: '511',
+    routeIds: ['511'],
+    scheduledHeadwayMin: scheduled('brampton', '511'),
+    targetStops: { '00044406': 'Lisgar GO Station - Route 11/511 Stop', '00051100': 'Kennedy - Zum Steeles Station Stop EB', '15090802': 'Humber College Terminal- Zum Steeles 511/511A/511C', '00030102': 'Brampton Gateway Terminal Route 11/511/511C WB' },
+    ...BRAMPTON_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '00044406': 0, '00051100': 38, '15090802': 77 },
+      '1': { '15090802': 0, '00030102': 43, '00044406': 76 },
+    },
+  },
+  {
+    slug: 'brampton',
+    displayRouteShortName: '561',
+    routeIds: ['561'],
+    scheduledHeadwayMin: scheduled('brampton', '561'),
+    targetStops: { '15090711': 'Mount Pleasant GO Station - Route 1 / 561 Stop', '00092485': 'Creditview - Zum Queen West Station Stop EB', '00045510': 'Downtown Terminal Route 1/1A WB /561 Stop', '00091370': 'Creditview - Zum Queen West Station Stop WB' },
+    ...BRAMPTON_FEEDS,
+    scheduleOffsetMin: {
+      '0': { '15090711': 0, '00092485': 12, '00045510': 24 },
+      '1': { '00045510': 0, '00091370': 11, '15090711': 22 },
     },
   },
   {
