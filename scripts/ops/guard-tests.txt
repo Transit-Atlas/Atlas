@@ -245,6 +245,7 @@ src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/releaseReadiness.test.ts
+src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
