@@ -17,7 +17,8 @@ import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { parseCsv, synthesizeCalendarFromDates } from '../../../pipeline/parseGtfs';
 import { detectReferenceDate } from '../../../pipeline/transit-calendar';
-import { r2GetArchiveBuffer } from '../../../pipeline/r2';
+import { r2GetArchiveBuffer, r2ListArchiveObjects } from '../../../pipeline/r2';
+import { newestArchivedZipStem } from '../../../pipeline/archiveSelection';
 import { TIME_PERIODS } from '../../../shared/rules/periods';
 import { MCP_GRADER_CLIENT } from '../../../shared/mcpTestTally';
 import type { GtfsCalendar, GtfsCalendarDate } from '../../../types/gtfs';
@@ -63,9 +64,11 @@ function activeServices(calendar: GtfsCalendar[], dates: GtfsCalendarDate[], ymd
 async function sampleAgency(slug: string, agency: string, cfg: Record<string, any>): Promise<AgencySample> {
   const base: AgencySample = { slug, agency, routes: [] };
   if (cfg.supplementalFeedUrls?.length) return { ...base, skipped: 'supplemental feeds' };
-  if (!cfg.lastRawArchiveKey) return { ...base, skipped: 'no archived live zip key' };
+  // No recorded key: the newest archived zip, as refresh reads it (#1423).
+  const stem = cfg.lastRawArchiveKey ?? (process.env.SPOT_ZIP_DIR ? slug : newestArchivedZipStem(await r2ListArchiveObjects(`gtfs/archive/${slug}/`), cfg, new Date().toISOString().slice(0, 10).replaceAll('-', '')));
+  if (!stem) return { ...base, skipped: 'no archived live zip' };
   // SPOT_ZIP_DIR=<dir> reads <dir>/<slug>.zip instead (a local trial without archive keys).
-  const buf = process.env.SPOT_ZIP_DIR ? readFileSync(resolve(process.env.SPOT_ZIP_DIR, `${slug}.zip`)) : await r2GetArchiveBuffer(`gtfs/archive/${slug}/${cfg.lastRawArchiveKey}.zip`);
+  const buf = process.env.SPOT_ZIP_DIR ? readFileSync(resolve(process.env.SPOT_ZIP_DIR, `${slug}.zip`)) : await r2GetArchiveBuffer(`gtfs/archive/${slug}/${stem}.zip`);
   if (!buf) return { ...base, skipped: 'live zip missing from archive' };
   if (buf.length > MAX_ZIP_BYTES) return { ...base, skipped: `zip ${Math.round(buf.length / 1e6)} MB` };
   const zip = await JSZip.loadAsync(buf);
