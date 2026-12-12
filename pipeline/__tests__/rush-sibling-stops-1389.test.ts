@@ -56,9 +56,11 @@ describe('a sibling counts the rush-hour-only trips at the stops they share (CIV
     // #1667 (Ryan, 2026-11-21, "1"): 4220's refused pooled periods read a range, the merged list's typical wait to its
     // longest gap; the stop's value is the top (it was the own pattern's 14, 8 and 10 in midday, evening and late).
     expect(warden.stopPeriodHeadways['4220']).toMatchObject({ amPeak: 12, midday: 13, evening: 20, late: 20, overnight: 12 });
-    expect(warden.stopPeriodRangeLows?.['4220']).toEqual({ amPeak: 6, midday: 7, evening: 7, late: 7 });
+    // CIV-5146: both trips of a pair a minute apart count, so the midday and late lows read 6 (were 7).
+    expect(warden.stopPeriodRangeLows?.['4220']).toEqual({ amPeak: 6, midday: 6, evening: 7, late: 6 });
     // #1608: the row's headline follows the six stops above (15 → 12 on this October fixture); the tier stays.
-    expect(warden).toMatchObject({ headway: 12, tier: 'infrequent', serviceClass: 'regular' });
+    // CIV-5146: with both trips of a minute-apart pair counted, those stops read as before #1608 and the headline is 15 again.
+    expect(warden).toMatchObject({ headway: 15, tier: 'infrequent', serviceClass: 'regular' });
     expect(warden.headwayByPeriod).toEqual({ amPeak: 12, midday: 15, pmPeak: 30, evening: 8, late: 10, overnight: 13 });
     expect(warden.routeFilterHeadwayByPeriod).toEqual({ amPeak: 24, midday: 30, pmPeak: 30, evening: 30, late: 20, overnight: null });
     // The shared-stretch label still names only pool members: 102C is not one.

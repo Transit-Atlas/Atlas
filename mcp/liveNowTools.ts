@@ -42,16 +42,17 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const NOW_SOURCE = "Atlas Live's recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.";
 /** What each part of a route_now answer means. */
+const WENT_PAST_MEANING = "Stops a vehicle was seen before and after, but not passing, since the last vehicle seen there (#1573): it went another way (a diversion) or its readings there were lost. Atlas can't tell which; don't call these a gap or say no vehicle came. Each stretch lists its stops in stopNames. They are left out of gappedNow, noneSeen and longestWait.";
 const NOW_MEANING = {
   gap: 'A gap is the time between two vehicles passing the same stop, whichever branch they run.',
   bunchedNow: `Stretches of stops where the last two vehicles passed within the bunched cut-off, the later one in the last ${NOW_RECENT_MIN} minutes; minutes is the closest pair, minAgo when the later one passed.`,
-  gappedNow: 'Stretches of stops where riders have waited longer than the gapped cut-off since the last vehicle seen there; minutes is the longest wait so far.',
+  gappedNow: 'Stretches of stops where the time since the last vehicle seen there is longer than the gapped cut-off; minutes is the longest wait so far.',
   noneSeen: `Stops where the route is scheduled now but no vehicle was seen passing in the whole ${NOW_WINDOW_MIN} minutes: either none ran there, or vehicles ran another way (a diversion). Say both are possible; don't call it a gap.`,
-  longestWait: 'The stop where riders have waited longest since the last vehicle seen there.',
+  longestWait: 'The stop with the longest time since the last vehicle seen there.',
   stopsInOrder: "Each direction's stops in order along its longest pattern, first to last: use it to say whether a stop is before or after a bunched or gapped stretch. otherPatterns counts its branches and short turns, which share most of these stops.",
   stopNames: "Each bunchedNow, gappedNow and noneSeen stretch lists every stop in it, in order (stopNames): a stop is inside the stretch when it is in that list. A stretch on a branch or short turn can hold stops that stopsInOrder doesn't.",
   vehicles: `vehiclesNow counts the vehicles on this direction now, as the Live map's route card counts them; standingNow, of the vehicles seen on it, those that haven't moved in ${NOW_RECENT_MIN} minutes (at a terminal, held, out of service).`,
-  vehiclesWhere: `Where each vehicle on this direction is now, front of the line first (by how close each is to the end of its own trip's line, so a branch or short turn that ends elsewhere mixes in by that measure): the last stop it was seen passing in the last ${NOW_WINDOW_MIN} minutes and how many minutes ago (passedMinAgo), and its number and stop as the Live map's vehicle card shows them (nextStop for the card's "${NEXT_STOP_LABEL}", atStop for "${AT_STOP_LABEL}"; left out when the feed gives none). standing: it hasn't moved in ${NOW_RECENT_MIN} minutes. Atlas gives a passing time only for that last stop: asked when a vehicle passed any other stop, say Atlas has no time for it rather than estimate one (#2217). Each vehicle is under the direction the Live map's card gives its trip, so a car that has just turned at a terminal is at the back of its new direction; the list can differ by one or two from vehiclesNow while cars turn.`,
+  vehiclesWhere: `Where each vehicle on this direction is now, front of the line first (by how close each is to the end of its own trip's line, so a branch or short turn that ends elsewhere mixes in by that measure): the last stop it was seen passing in the last ${NOW_WINDOW_MIN} minutes and how many minutes ago (passedMinAgo), and its number and stop as the Live map's vehicle card shows them (nextStop for the card's "${NEXT_STOP_LABEL}", atStop for "${AT_STOP_LABEL}"; left out when the feed gives none or the map doesn't show the vehicle now). stopsNotSeenPassed: how many of the line's stops lie between the last stop passed and that next stop, which Atlas didn't see it pass: say the next stop is that many stops on, never that it comes right after the last stop passed. standing: it hasn't moved in ${NOW_RECENT_MIN} minutes. Atlas gives a passing time only for that last stop: asked when a vehicle passed any other stop, say Atlas has no time for it rather than estimate one (#2217). Each vehicle is under the direction the Live map's card gives its trip, so a car that has just turned at a terminal is at the back of its new direction; the list can differ by one or two from vehiclesNow while cars turn.`,
   gapsNow: "The gaps between this direction's vehicles now, in the Live map's route card's own words (\"live 3–5 min\"): how long ago the vehicle ahead passed the spot where the one behind is. Missing when too few were measured. This is the vehicles' spacing along the line, not a verdict: whether gaps are too far apart or bunched comes from bunchedNow and gappedNow, measured where vehicles pass stops.",
   lastHalfHour: `Every gap at every stop in the last ${NOW_WINDOW_MIN} minutes, and the shares bunched and gapped.`,
 };
@@ -112,6 +113,16 @@ async function liveToolAgency(q: unknown) {
   if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
   const recording = !LIVE_ARCHIVE_SLUGS.includes(a.slug) ? 'notRecorded' as const : !RECORDING_SLUGS.includes(a.slug) ? 'paused' as const : 'recording' as const;
   return { a, liveMap: isLiveEligibleSlug(a.slug), recording };
+}
+
+
+/**
+ * CIV-5163 (#1594): a live gap at a stop with its kind. Without a scheduled gap there only "bunched" can be told (King & Spadina
+ * east, 504: a 13.5 min gap read "even" because the stop had no figure); a longer gap gets no kind rather than "even".
+ */
+export function gapWithKind(gapSec: number, scheduledGapMin: number | null, cutoffs: Parameters<typeof gapKind>[2]): { minutes: number; kind?: ReturnType<typeof gapKind> } {
+  const kind = gapKind(gapSec, scheduledGapMin, cutoffs);
+  return { minutes: Math.round(gapSec / 6) / 10, ...(scheduledGapMin != null || kind === 'bunched' ? { kind } : {}) };
 }
 
 export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
@@ -193,7 +204,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
             route: r, ...(info ? { towards: info.towards } : {}),
             arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
             // One decimal, so two cars a few seconds apart don't read as 0 minutes.
-            gapsMin: next.slice(1).map((t, i) => ({ minutes: Math.round((t - next[i]) / 6) / 10, kind: gapKind(t - next[i], info?.scheduledGapMin ?? null, cutoffs) })),
+            gapsMin: next.slice(1).map((t, i) => gapWithKind(t - next[i], info?.scheduledGapMin ?? null, cutoffs)),
             ...(info?.scheduledGapMin != null ? { scheduledGapMin: info.scheduledGapMin } : {}),
           };
         }),
@@ -206,7 +217,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       sides: sidesOut,
       definitions: {
         arrivals: "The agency's own live predictions for when each vehicle reaches this stop in the next hour, as Atlas Live's stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.",
-        gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even.',
+        gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: gappedText(cutoffs.gappedFactor),
         sides: 'One entry per stop of this name (each side of the street or platform); towards says which way each route goes from it.',
@@ -271,6 +282,14 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const stops = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
     // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
     const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await liveNames(a, s, stops));
+    // CIV-5163 (#1594): each stop's scheduled gap is the stop card's figure there, as stop_now reads it (CIV-4975), never one
+    // row's raw stop value (TTC 501 west at Gladstone, PM peak: its rows hold 17 and 10, so one stop read both).
+    if (period) {
+      const names = await data.routeIdNames(a);
+      const ids = new Set(rows.map(x => String(x.routeId)));
+      const card = await data.stopCardGapsAt(a, day, period, [...new Set(directions.flatMap(d => d.patterns.flat().map(st => st.stopId)))], ids, names);
+      for (const d of directions) for (const st of d.patterns.flat()) st.scheduledGapMin = card.get(st.stopId)?.get(s.name)?.get(d.directionId) ?? null;
+    }
     if (!directions.length) return { agency: a.name, route: s.name, live: null, note: MCP_ANSWER_NOTES.noStopList(s) };
     const routeIds = [...new Set(rows.map(x => String(x.routeId)))];
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
@@ -324,12 +343,14 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const directionCounts = (xs: Placed[]) => ({ vehiclesNow: xs.length, standingNow: xs.filter(x => !x.moving).length });
     const vehiclesWhere = (d: (typeof r.directions)[number]) => listed(d).map(x => {
       const m = mapVehicles.get(x.vehicleId);
-      const name = m ? vehicleCardName({ id: m.id, vehicleLabel: m.vehicleLabel ?? null }, GENERIC_VEHICLE) : null;
+      // CIV-5162 (#1593): a vehicle the map's reader doesn't list now still has its number, from its own recorded id.
+      const name = vehicleCardName({ id: m?.id ?? x.vehicleId, vehicleLabel: m?.vehicleLabel ?? null }, GENERIC_VEHICLE);
       const stop = m?.nextStop?.trim();
       return {
         ...(name ? { vehicle: name } : {}),
         lastStopPassed: x.stop, ...(x.passedAt != null ? { passedMinAgo: Math.max(0, Math.round((now - x.passedAt) / 60)) } : {}),
         ...(stop ? (m!.atStop ? { atStop: stop } : { nextStop: stop }) : {}),
+        ...(stop && 'stopsNotSeenPassed' in x && x.stopsNotSeenPassed ? { stopsNotSeenPassed: x.stopsNotSeenPassed } : {}),
         ...(x.moving ? {} : { standing: true }),
       };
     });
@@ -342,13 +363,14 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       ...base,
       asOf, dataAgeMin: Math.round((r.ageSec ?? 0) / 6) / 10, timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
-      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: `${gappedText(cutoffs.gappedFactor)} Each stop's scheduled gap is Atlas's own for this period (branches that share a stop count together).`,
         // #2325: TTC 504 at 1-2 AM read scheduled gaps of 6, 8 and 11 min here and "every 10" in route_frequency.
         scheduledGapMin: "The gap scheduled at that stop in this part of the day, so it can differ from stop to stop and from route_frequency's one figure for the route (its typical wait). Give route_frequency's figure as how often the route runs and these as the gaps at each stop; they are not two answers to the same question.",
         ...NOW_MEANING,
+        ...(r.directions.some(d => d.wentPastNow.length) ? { wentPastNow: WENT_PAST_MEANING } : {}),
         ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cut-offs asked for; say so beside each figure.' } : {}),
       },
       note: MCP_ANSWER_NOTES.routeNowReading,

@@ -6,7 +6,7 @@
 import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type PeriodKey, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
 import { PERIOD_KEYS } from '../shared/rules/periods.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
-import { computeHourHeadways, computePeriodMaxGaps, computePeriodSustained, forCrossMidnightWindow, HEADLINE_WINDOWS, headlineWindowValue, isSparseOvernightWindow, medianHeadwayInWindow, periodHeadwayInWindow, sustainedMedianHeadwayInWindow, computePeriodCoverageHeadways, periodMedianHeadway } from './headway-utils.js';
+import { computeHourFigures, computePeriodMaxGaps, computePeriodSustained, forCrossMidnightWindow, HEADLINE_WINDOWS, headlineWindowValue, isSparseOvernightWindow, medianHeadwayInWindow, periodHeadwayInWindow, sustainedMedianHeadwayInWindow, computePeriodCoverageHeadways, periodMedianHeadway } from './headway-utils.js';
 import { buildPooledStopMap, pooledHeadwayInWindow, pooledReadingInWindow } from './stopPools.js';
 import { platformsAsStation, remapWith } from './platformAsStation.js';
 import { pieceReadingFromEnv } from './pieces.js';
@@ -304,7 +304,7 @@ export function computeRowStopValues(ctx: RowStopContext) {
       }
       // Hourly: widen past a strict hour only when it doesn't already have >=3 departures on its
       // own, up to a 90-min window [h*60, h*60+90] so 30-min routes still show up (issue #282).
-      allStopHourHw[stopId] = computeHourHeadways(times, SPARKLINE_HOURS);
+      allStopHourHw[stopId] = computeHourFigures(times, SPARKLINE_HOURS);
     }
     return { allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, worstWaitPeriodHw, rangePeriodHw };
   };

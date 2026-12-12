@@ -16,7 +16,7 @@ import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank } from '../../shared/routeMatc
 import { joinList } from '../../shared/overflowText';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, operatorNamed, parentNamed } from './catalog';
-import { periodFigure, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
+import { periodFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
 
@@ -437,7 +437,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const why: string[] = [];
     const tested = figs.map(({ k, f }) => {
       const meets = figurePasses(f, every) && shownMeets(f.shown, every);
-      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every)));
+      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null));
       return { period: f.period, hours: formatPeriodRange(k), waitMinutes: f.waitMinutes, shown: f.shown, meets };
     });
     if (edgesToRead) {

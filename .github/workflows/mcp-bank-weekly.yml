@@ -6,7 +6,8 @@ name: "MCP: weekly question bank"
 # morning's deploy; "Run workflow" starts it by hand.
 # Secrets: ATLAS_MCP_TESTS_ANTHROPIC_KEY (the Claude key for answering and grading; without it the run skips with a
 # notice), ATLAS_MCP_TESTS_LINK (a hosted tester link; without it the checkout's local server is asked, and the summary
-# says so), ATLAS_INTERNAL_ISSUES_TOKEN (the score comment and the drop issue in Atlas-Internal).
+# says so), ATLAS_INTERNAL_ISSUES_TOKEN (the score comment and the drop issue in Atlas-Internal), ATLAS_INTERNAL_READ_TOKEN
+# (reads the question bank from Atlas-Internal, CIV-4572).
 # Each run keeps its full log (every question, tool call, raw tool answer, final answer and verdict) as an artifact.
 
 on:
@@ -46,6 +47,11 @@ jobs:
           [ -n "$ATLAS_MCP_TESTS_LINK" ] && echo "::add-mask::$ATLAS_MCP_TESTS_LINK" || true
       - uses: actions/checkout@v4
         if: steps.key.outputs.ok == 'true'
+      # CIV-4572: the question bank lives in Atlas-Internal (mcp/QUESTIONS.md).
+      - uses: ./.github/actions/atlas-internal
+        if: steps.key.outputs.ok == 'true'
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         if: steps.key.outputs.ok == 'true'
         with:

@@ -9,15 +9,15 @@ describe('combinedPerMinute: adding published frequencies', () => {
   });
 });
 
-describe('bunched departures', () => {
-  it('a departure a minute or less after the last kept one is the same bus', () => {
-    expect(collapseBunched([600, 600, 601, 602, 610])).toEqual([600, 602, 610]);
+describe('departures (CIV-5146: only trips in the same minute are one)', () => {
+  it('trips in the same minute are one departure; a minute apart are two', () => {
+    expect(collapseBunched([600, 600, 601, 602, 610])).toEqual([600, 601, 602, 610]);
   });
   it('departureMerge says how trips become departures inside [start, end), and the counts add up (#2026)', () => {
-    // 600 and 601 fold, 620 twice is one, 640/641/642 keep 640 and 642 (642 is two after the kept 640), 700 is outside.
+    // 620 twice is one; 600/601 and 640/641/642 each count; 700 is outside.
     const m = departureMerge([600, 601, 620, 620, 640, 641, 642, 700], 600, 700);
-    expect(m).toEqual({ trips: 7, sameMinute: 1, withinAMinute: 2, departures: 4 });
-    expect(m.trips - m.sameMinute - m.withinAMinute).toBe(m.departures);
+    expect(m).toEqual({ trips: 7, sameMinute: 1, departures: 6 });
+    expect(m.trips - m.sameMinute).toBe(m.departures);
     expect(m.departures).toBe(collapseBunched([600, 601, 620, 620, 640, 641, 642]).length);
   });
 });
@@ -36,8 +36,11 @@ describe('pooledReading', () => {
     expect(r.value).toBeNull();
     expect(r.worstWait).toBe(27);
   });
-  it('two every-30 patterns a minute apart are one bus every 30', () => {
-    expect(pooledReading(plain, [...every(540, 900, 30), ...every(541, 900, 30)], 540, 900).value).toBe(30);
+  // CIV-5146: both trips count, so a minute apart reads like three minutes apart (CIV-1072): uneven, longest wait 29.
+  it('two every-30 patterns a minute apart are uneven, never every 15', () => {
+    const r = pooledReading(plain, [...every(540, 900, 30), ...every(541, 900, 30)], 540, 900);
+    expect(r.value).toBeNull();
+    expect(r.worstWait).toBe(29);
   });
 });
 
@@ -67,8 +70,9 @@ describe('averageRiderWait: a random rider\'s average wait, as an even headway',
     // Gaps 3 and 27: the average wait is (3² + 27²) / (2 × 30) = 12.3 minutes, an even 24.6.
     expect(averageRiderWait([...every(540, 900, 30), ...every(543, 900, 30)], 540, 900)).toBeCloseTo(24.6, 0);
   });
-  it('a bus a minute after another is the same bus', () => {
-    expect(averageRiderWait([...every(540, 900, 30), ...every(541, 900, 30)], 540, 900)).toBeCloseTo(30, 0);
+  // CIV-5146: a bus a minute after another is another trip, so the pair waits a little less than every 30.
+  it('a bus a minute after another counts as its own trip', () => {
+    expect(averageRiderWait([...every(540, 900, 30), ...every(541, 900, 30)], 540, 900)).toBeCloseTo(28.07, 1);
   });
   it('no value under 3 departures, or where service stops long before the period ends', () => {
     expect(averageRiderWait([540, 570], 540, 900)).toBeNull();

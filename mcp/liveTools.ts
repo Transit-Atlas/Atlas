@@ -24,6 +24,17 @@ const liveDefinitions = (slug: string) => ({
   shares: 'Shares are fractions: 0.093 means 9.3% of departures. Give them as percentages, never as "1 in N" or "4 in 10".',
 });
 const bandLabel = (k: string) => (k === 'all' ? ALL_DAY_LABEL : periodWithHours(k as keyof typeof PERIOD_LABELS));
+
+/**
+ * CIV-5166 (Atlas-Internal#1597): the days a route's late stops are counted over (every good recorded day of both weeks), where
+ * any part of the day lists them, so their departures aren't read against one week's route count.
+ */
+export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
+  if (!dates?.length || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
+  const sorted = [...dates].sort();
+  return { lateStopsDays: { from: sorted[0], to: sorted[sorted.length - 1], days: sorted.length }, lateStopsDaysNote: MCP_ANSWER_NOTES.lateStopsDays };
+}
+
 export function liveBand(p: unknown): string | null {
   if (p == null || p === '' || /^all/i.test(String(p))) return null;
   // The one period parser (CIV-4001), limited to the parts of the day Live measures.
@@ -122,14 +133,16 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       .map(([k, v]) => [bandLabel(k), v && { ...v, thisWeek: weekAtCutoffs(v.thisWeek, cutoffs, custom), lastWeek: weekAtCutoffs(v.lastWeek, cutoffs, custom) }]));
     // #2320 (CIV-4540): every part of the day's late stops in one list, so a claim about all of them is read, not assembled.
     const everyPart = new Map<string, { stopId: string; name: string; direction: string; mostDelayMin: number; partsOfDay: string[] }>();
-    for (const [part, v] of Object.entries(bands)) for (const s of v?.lateStops ?? []) {
+    // Atlas-Internal#1559: read from every part of the day, not only the one asked, so the list is what its name says (the 501's
+    // Evening-only call called Jarvis and Church late "in the evening only", though both are Midday late stops too).
+    for (const [part, v] of Object.entries(f.file.reliability.bands).map(([k, v]) => [bandLabel(k), v] as const)) for (const s of v?.lateStops ?? []) {
       const k = `${s.stopId}::${s.direction}`;
       const e = everyPart.get(k) ?? everyPart.set(k, { stopId: s.stopId, name: s.name, direction: s.direction, mostDelayMin: s.typicalDelayMin, partsOfDay: [] }).get(k)!;
       e.mostDelayMin = Math.max(e.mostDelayMin, s.typicalDelayMin);
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, byPartOfDay: bands, ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, byPartOfDay: bands, ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
@@ -144,6 +157,6 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const { cutoffCounts, ...rest } = v;
       return [bandLabel(k), { ...rest, ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
-    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: liveDefinitions(a.slug), ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
+    return { agency: a.name, route: f.file.routeTitle, ...liveWeeks(live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },
 };

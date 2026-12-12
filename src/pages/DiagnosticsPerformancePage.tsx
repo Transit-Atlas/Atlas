@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useAgencies } from '../hooks/useAgencies';
 import { ATLAS_MODE } from '../../shared/config';
 import { getAtlasMark, markAtlasOnce } from '../lib/performance';
-import DocsPageLayout from '../components/ui/DocsPageLayout';
+import DiagnosticsPageLayout from './DiagnosticsPageLayout';
 import PageSection, { PageTable, PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
@@ -48,6 +48,12 @@ function readMetrics(): PerformanceMetric[] {
     { label: 'Document transfer', value: navigation?.transferSize ? `${Math.round(navigation.transferSize / 1024)} KB` : 'Not available' },
   ];
 }
+
+/** The page's sections, for their headings and the side menu. */
+const SECTIONS = [
+  { id: 'performance-page', label: 'This Page' },
+  { id: 'performance-metrics-heading', label: 'Timings' },
+] as const;
 
 export default function DiagnosticsPerformancePage() {
   const { agencies, agenciesLoadState } = useAgencies();
@@ -144,22 +150,22 @@ export default function DiagnosticsPerformancePage() {
   ];
 
   return (
-    <DocsPageLayout width="wide">
+    <DiagnosticsPageLayout path={DIAGNOSTICS_PERFORMANCE_PATH} title={page.title} items={SECTIONS}>
       <PageTitle>{page.title}</PageTitle>
       <p className={PAGE_LEAD}>{page.description}</p>
       <div className="mt-6">
         <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>Reload and measure</Pill>
       </div>
-      <PageSection id="performance-page" title="This Page">
+      <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
         <PageTable>
-          <DataTable layout="page" caption="This Page" columns={factColumns} rows={facts} rowKey={f => f.label} />
+          <DataTable layout="page" caption={SECTIONS[0].label} columns={factColumns} rows={facts} rowKey={f => f.label} />
         </PageTable>
       </PageSection>
-      <PageSection id="performance-metrics-heading" title="Timings" intro="Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.">
+      <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label} intro="Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.">
         <PageTable>
-          <DataTable layout="page" caption="Timings" columns={metricColumns} rows={rows} rowKey={m => m.label} />
+          <DataTable layout="page" caption={SECTIONS[1].label} columns={metricColumns} rows={rows} rowKey={m => m.label} />
         </PageTable>
       </PageSection>
-    </DocsPageLayout>
+    </DiagnosticsPageLayout>
   );
 }

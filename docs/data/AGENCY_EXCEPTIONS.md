@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1181 config exceptions across 372 agencies (161 with reason, link and date); 39 in code.
+1183 config exceptions across 374 agencies (163 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -29,9 +29,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 9 | 9 | 2 | 2 | 2 |
+| Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 2 | 3 | 0 | 0 | 0 |
+| Direction labels set | `directionLabels` | 3 | 4 | 1 | 1 | 1 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -1248,6 +1249,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ulster-county | — | — | — | — |
 | windsor | — | — | — | — |
 
+## Headsign from the route's full name (`headsignFromLongName`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1267,6 +1274,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | go | 47 | — | — | — |
+| guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
 | rfta | BG | — | — | — |
 | rfta | HC | — | — | — |
 

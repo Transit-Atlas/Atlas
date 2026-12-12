@@ -85,7 +85,7 @@ export default function BustangConnections({ active, data, day, setDay, within, 
         </PanelBody>
       </Panel>
     }>
-      How long riders wait for a local bus after getting off Bustang, and before catching it. Open a Bustang route for its departures, or a stop for its connections.
+      The gap between each Bustang arrival and the next local departure, and between each local arrival and the next Bustang departure. Open a Bustang route for its departures, or a stop for its connections.
     </ResearchInfo>
   );
 }

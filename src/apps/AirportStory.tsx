@@ -125,7 +125,7 @@ export default function AirportStory() {
       sources: <>each agency’s own schedule data, for {longDate(AIRPORT_SAMPLE_DATES.wk)}, {longDate(AIRPORT_SAMPLE_DATES.sat)} and {longDate(AIRPORT_SAMPLE_DATES.sun)}. {AIRPORT_FLIGHTS_COPY.source}</>,
       whatCounted: <>a departure counts when the same vehicle later stops within 1.2 km of downtown (city hall or the main downtown transit hub). An hour counts when someone landing at the start of it can catch a departure within 60 minutes.</>,
       rechecked: <>every airport with no direct ride was checked by hand against the airport’s and agency’s own websites.</>,
-      limitations: <>only public transit in agency schedule data is counted. Airport-run and private shuttles are not. LAX FlyAway (about 5 AM to 11 PM to Union Station) has no current schedule data, so it is noted but not measured. On-demand services, such as Waterloo’s route 79, are noted but not measured. Newark’s round-the-clock result is for downtown Newark; Manhattan needs a change. Flight schedules change by season.</>,
+      limitations: <>only public transit in agency schedule data is counted. Airport-run and private shuttles aren’t. LAX FlyAway (about 5 AM to 11 PM to Union Station) has no current schedule data, so it is noted but not measured. On-demand services, such as Waterloo’s route 79, are noted but not measured. Newark’s round-the-clock result is for downtown Newark; Manhattan needs a change. Flight schedules change by season.</>,
     }} />
   );
 

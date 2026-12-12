@@ -1,11 +1,12 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tilePeriodServiceExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { CONTEXT_LINE_COLOUR } from '../../../../shared/rules/colours';
+import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
+import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
 
@@ -136,6 +137,45 @@ export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: 
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
   setRouteLayerPaint(map, 'line-width', fade.width);
+}
+
+/**
+ * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
+ * number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value (partPeriodLineByPeriod,
+ * tiles ppl_, shared/steadyCardRows.ts) is drawn on its own layer, faded, in the grey no palette covers. The route layers,
+ * their filter and their colours are untouched: this layer only adds lines the map would otherwise not draw.
+ */
+export const PART_PERIOD_ROUTES_LAYER = 'part-period-routes-layer';
+export const PART_PERIOD_LINE_COLOUR = FALLBACK_GREY;
+export const PART_PERIOD_LINE_OPACITY = 0.5;
+/** The zoom from which the map draws every route (the zoom gate's no-limit step): the faded lines show from there on. */
+const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
+export const PART_PERIOD_LINE_OPACITY_BY_ZOOM = ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, PART_PERIOD_LINE_OPACITY] as const;
+const NO_PART_PERIOD_LINES = ['==', ['get', 'agencySlug'], ''] as const;
+
+/** `expr` with every copy of `part` swapped for `withPart` (compared by value: both come from the same builder). */
+function swapClause(expr: unknown, part: unknown, withPart: unknown): unknown {
+  const key = JSON.stringify(part);
+  const walk = (e: unknown): unknown => {
+    if (!Array.isArray(e)) return e;
+    if (JSON.stringify(e) === key) return withPart;
+    return e.map(walk);
+  };
+  return walk(expr);
+}
+
+/**
+ * The faded layer's filter: the map's own route filter (search, agencies, day, hide settings), the line marked for the
+ * period, and the main layers drawing nothing for it (its zoom-gate headway past every zoom's limit). With Frequency on
+ * All the route filter's "runs in this period" test (tilePeriodServiceExpr) is lifted for these lines only: the card
+ * reads a number for them, and that test, built from the map's own values, has none to read. Under a frequency grade
+ * nothing is drawn: these lines have no number the grade could hold. Overnight and All day never mark a line.
+ */
+export function partPeriodLineFilter(period: TimePeriod, routeFilter: unknown, maxHeadway: number): unknown {
+  if (period === 'all' || period === 'overnight' || maxHeadway !== Infinity) return NO_PART_PERIOD_LINES;
+  const marked = ['==', ['get', `ppl_${period}`], true];
+  const undrawn = ['>', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT];
+  return concatFilters(swapClause(routeFilter, tilePeriodServiceExpr(period), ['literal', true]), marked, undrawn);
 }
 
 /** Live's context lines' opacity with no route picked; a picked route fades the others (liveContextPaint). */
@@ -401,4 +441,6 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'route-segments-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
+  // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.
+  [PART_PERIOD_ROUTES_LAYER]: 'selection-only',
 };

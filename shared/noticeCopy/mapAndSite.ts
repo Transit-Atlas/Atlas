@@ -90,9 +90,9 @@ export const ANALYTICS_CONSENT_PROMPT = 'Optional analytics help improve Atlas.'
 // N64 analytics-setting
 export const ANALYTICS_SETTING_NOTE = 'Optional analytics help us understand which parts of Atlas people use.';
 
-// N145 analytics-settings-intro (moved here unchanged from the Privacy & analytics panel, CIV-3405; CIV-4751: was N134, which the
+// N145 analytics-settings-intro (moved here unchanged from the Privacy and analytics panel, CIV-3405; CIV-4751: was N134, which the
 // diversion line already had)
-export const ANALYTICS_SETTINGS_INTRO = 'When enabled, Atlas sends page views and basic usage information to Google Analytics. Atlas does not use this information for advertising or account profiling.';
+export const ANALYTICS_SETTINGS_INTRO = 'When enabled, Atlas sends page views and basic usage information to Google Analytics. Atlas doesn’t use this information for advertising or account profiling.';
 
 // N132 umami-note (CIV-2023: Umami runs for everyone, Google Analytics only after accepting)
 export const UMAMI_NOTE = 'Atlas also counts page views with Umami, which sets no cookies and runs for every visitor.';

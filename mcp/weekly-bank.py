@@ -19,7 +19,9 @@ import argparse, json, os, re, statistics, subprocess, sys, tempfile, time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-QUESTIONS = REPO / 'mcp/QUESTIONS.md'
+# CIV-4572: the bank lives in Atlas-Internal (CI checks it out and sets ATLAS_INTERNAL_DIR; scripts/lib/atlasInternal.ts).
+INTERNAL = Path(os.environ.get('ATLAS_INTERNAL_DIR') or Path.home() / 'Developer/Code/Platforms/Atlas-Internal')
+QUESTIONS = INTERNAL / 'mcp/QUESTIONS.md'
 TIMEOUT = 900
 DROP_POINTS = 5
 TREND_WEEKS = 4

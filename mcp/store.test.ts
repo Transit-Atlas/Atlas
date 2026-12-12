@@ -215,6 +215,37 @@ describe('list_agencies near measures to where an agency runs (CIV-3289)', () =>
     expect((await data.agenciesNear('White Plains, New York', 20))?.agencies).toEqual([]);
   });
 
+  // CIV-5169 (Atlas-Internal#1600): the places file kept one point per 5 km cell, so Hamilton Street Railway read 3 km from the
+  // city of Hamilton (its nearest stop: 0.02 km) and Burlington Transit, 1.4 km off, closer. The grid is now about 1 km, and
+  // list_agencies near still reads one places file a call, never an agency's own files (the hosted Worker's subrequest cap).
+  it('puts the agency with a stop at the city first, from the places file alone', async () => {
+    const data = await import('./atlasData');
+    const { placesNamed } = await import('./places');
+    const city = placesNamed('Hamilton, Ontario')[0];
+    const pt = (id: string, lat: number, lon: number) => ({ geometry: { type: 'Point', coordinates: [lon, lat] as [number, number] }, properties: { stopId: id, stopName: id, routeIds: ['H1'] } });
+    const route = (lat: number, lon: number) => ({ ...line, geometry: { type: 'LineString', coordinates: [[lon, lat], [lon + 0.0002, lat]] } });
+    // HSR: its first stop 3 km north in the same old 5 km cell, then one at the city. Burlington: its nearest stop 1.4 km off.
+    const hsr = { ...corridor, slug: 'hsr', name: 'Hamilton Street Railway', region: 'Ontario', center: [city.lat, city.lon] as [number, number] };
+    const burl = { ...corridor, slug: 'burl', name: 'Burlington Transit', region: 'Ontario', center: [city.lat + 0.07, city.lon + 0.05] as [number, number] };
+    const files = {
+      hsr: JSON.parse(JSON.stringify([route(city.lat + 0.027, city.lon), pt('n', city.lat + 0.027, city.lon), pt('c', city.lat, city.lon)])),
+      burl: JSON.parse(JSON.stringify([route(city.lat + 0.0126, city.lon), pt('b', city.lat + 0.0126, city.lon)])),
+    };
+    const meta = { hsr: { shortName: 'HSR', parentAgency: null }, burl: { shortName: 'BT', parentAgency: null } };
+    data.useStore(memoryStore({ catalog: [hsr, burl], meta, files }));
+    const places = { hsr: await data.agencyPlacesOf('hsr'), burl: await data.agencyPlacesOf('burl') };
+    const split = new Map<string, unknown>([
+      [splitPaths.manifest, { releaseId: 'test', builtAt: '', agencies: ['hsr', 'burl'] }],
+      [splitPaths.catalog, [hsr, burl]], [splitPaths.meta, meta], [splitPaths.places, places],
+    ]);
+    const read: string[] = [];
+    data.useStore(splitStore(async path => { read.push(path); return split.has(path) ? JSON.parse(JSON.stringify(split.get(path))) : null; }));
+    const res = await data.agenciesNear('Hamilton, Ontario', 20);
+    expect(res?.agencies.map(a => [a.name, a.km])).toEqual([['Hamilton Street Railway', 0], ['Burlington Transit', 1]]);
+    // Guard: no agency's own files are read for a near list, whatever the radius holds.
+    expect(read.filter(p => p.startsWith('agencies/'))).toEqual([]);
+  });
+
   it('finds towns of 20,000 to 49,999 (Poughkeepsie, Eureka)', async () => {
     const { placesNamed } = await import('./places');
     expect(placesNamed('Poughkeepsie, New York')[0]).toMatchObject({ name: 'Poughkeepsie', region: 'New York' });

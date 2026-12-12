@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { activeQuestions, parseBank, QUESTION_ID, readBank, RETIRED_HEADING } from './questionBank';
 import { drawRound } from './drawRound';
+import { atlasInternalForTests } from '../scripts/lib/atlasInternal';
 
 const MD = [
   '## Frequency and routes', '', '| ID | Question | Audience | A good answer must include |', '|---|---|---|---|',
@@ -20,7 +21,7 @@ describe('question bank (CIV-3199)', () => {
     expect(activeQuestions(bank).map(q => q.id)).toEqual(['F1', 'F2', 'P1']);
   });
 
-  it('the real bank has unique IDs, a question and a good answer on every row, and a date and why on every retired one', () => {
+  it.runIf(atlasInternalForTests('the real question bank'))('the real bank has unique IDs, a question and a good answer on every row, and a date and why on every retired one', () => {
     const bank = readBank();
     expect(bank.length).toBeGreaterThan(100);
     expect(new Set(bank.map(q => q.id)).size).toBe(bank.length);

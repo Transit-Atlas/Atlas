@@ -9,7 +9,7 @@ import { buildHistoryNetwork, passesHistoryLimit, valueOf as networkValue } from
 import type { HistoryNetwork } from '../../shared/historyNetwork';
 import { snapshotReadOlderWay } from '../../shared/historyV2Reader';
 import { headwayEvery } from '../../shared/headwayText';
-import { frequencyWithLowText } from '../../shared/frequencyDisplay';
+import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
@@ -118,8 +118,25 @@ export function todayHistoryCell(f: PeriodFigure): string | null {
   const keptAt = periodForAnswer(f).filter?.keptAt ?? null;
   const ownTier = PUBLIC_TIER_MAXES.find(t => f.waitMinutes! <= t) ?? null;
   return keptAt != null && (ownTier == null || keptAt > ownTier)
-    ? `${headwayEvery(f.waitMinutes)} (the map's frequency filter keeps it at ≤${keptAt} min)`
-    : headwayEvery(f.waitMinutes);
+    ? `${frequencyWithLowText(f.waitMinutes, todayTrunk(f))} (the map's frequency filter keeps it at ≤${keptAt} min)`
+    : frequencyWithLowText(f.waitMinutes, todayTrunk(f));
+}
+
+/**
+ * CIV-5170 (Atlas-Internal#1601): a schedule's main stretch counts only where its row shows it (the low end of its range, by the
+ * one range rule), so a comparison never cites one the row doesn't give (TTC 504 Oct 2015 PM peak: stored 4, shown "every 5 min").
+ */
+export const shownMainStretch = (t: number | null | undefined, min: number): number | null => (t != null && t < min && frequencyShown(t, min)?.top != null ? t : null);
+
+/**
+ * CIV-5170 (Atlas-Internal#1601): today's main stretch, as History's own schedules store it: the low end of the range the route
+ * list shows ("every 5–10 min": 5), where it is faster than the wait; null for one number. So a comparison with today reads the
+ * same measure on both sides (TTC 504 midday: History's Oct 2015 every 4 against today's main stretch every 5, not its every 10).
+ */
+export function todayTrunk(f: PeriodFigure): number | null {
+  const m = /^every (\d+)–(\d+) min/.exec(f.shown);
+  const low = m ? Number(m[1]) : null;
+  return low != null && f.waitMinutes != null ? shownMainStretch(low, f.waitMinutes) : null;
 }
 
 export async function routeHistory(agency: CatalogAgency, routeQuery: string, day: DayType, dates: { from_date?: unknown; to_date?: unknown } = {}) {
@@ -170,7 +187,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
         const through = agency.lastFeedExpiry && !agency.noFeedEnd ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
-        todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: f.waitMinutes ?? null, none: f.waitMinutes == null, doubtful: false }]] : []; }));
+        todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: f.waitMinutes ?? null, trunk: todayTrunk(f), none: f.waitMinutes == null, doubtful: false }]] : []; }));
         todayWait = Object.fromEntries(PERIOD_KEYS.flatMap(k => today.figures[k].waitMinutes != null ? [[k, today.figures[k].waitMinutes!]] : []));
         current = { schedule: `Today's schedule on Atlas's map (History's newest is ${newest.label}${through})`, ...Object.fromEntries(cells) };
       }
@@ -198,7 +215,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
     const cells: DatedSchedule['cells'] = {};
     for (const k of PERIOD_KEYS) {
       const v = historyDayPeriodValue(sn as never, day, k);
-      if (v.kind === 'value') { const bad = suspect(sn, k); cells[k] = { text: bad ? `${historyText(sn, k, v.min)} (doubtful: likely a data error, being checked)` : historyText(sn, k, v.min), minutes: v.min, trunk: (() => { const t = trunkOf(sn, k); return t != null && t < v.min ? t : null; })(), none: false, doubtful: bad }; }
+      if (v.kind === 'value') { const bad = suspect(sn, k); cells[k] = { text: bad ? `${historyText(sn, k, v.min)} (doubtful: likely a data error, being checked)` : historyText(sn, k, v.min), minutes: v.min, trunk: shownMainStretch(trunkOf(sn, k), v.min), none: false, doubtful: bad }; }
       else if (v.kind === 'none') cells[k] = { text: 'no service', minutes: null, none: true, doubtful: false };
     }
     return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? `${ref.slice(0, 4)}-${ref.slice(4, 6)}-${ref.slice(6, 8)}` : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, cells };

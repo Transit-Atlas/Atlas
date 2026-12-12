@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverageHandlers } from '../../mcp/coverageTools';
 import coverageFile from '../../shared/data/frequent-coverage-metros.json';
+import { COVERAGE_METROS_RULE_TEXT } from '../../src/data/frequentCoverageMetrosRule';
 
 // CIV-2013: the tool serves the chart's default window, the first.
 const coverageMetros = coverageFile.windows[0];
@@ -40,6 +41,16 @@ describe('frequent_coverage', () => {
     const r = await call({ country: 'Canada' });
     expect(r.countries).toHaveLength(1);
     expect(r.countries[0].metros.length).toBe(coverageMetros.countries.find(c => c.country === 'canada')!.metros.length);
+  });
+
+  // #1572 (CIV-5099): "48 counted, 10 listed" read as unexplained, and the rule as a typo.
+  it('says how many metros it lists beside how many the country figure counts, and words the rule plainly', async () => {
+    const r = await call({ country: 'Canada' });
+    const canada = coverageMetros.countries.find(c => c.country === 'canada')!;
+    expect(r.countries[0]).toMatchObject({ metrosCounted: canada.metroCount, metrosListed: canada.metros.length });
+    expect(r.source.whichMetros).toBe(COVERAGE_METROS_RULE_TEXT);
+    expect(COVERAGE_METROS_RULE_TEXT).not.toMatch(/0% at 15 min/);
+    expect(COVERAGE_METROS_RULE_TEXT).toContain('not only the ones listed');
   });
 });
 

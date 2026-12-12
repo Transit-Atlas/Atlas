@@ -8,9 +8,12 @@
  * Usage: node scripts/docs/sortDecisions.mjs [--check] [file ...]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const DIR = 'docs/product/decisions';
+// CIV-4572: the logs live in Atlas-Internal (scripts/lib/atlasInternal.ts says where; this plain script repeats its rule).
+const DIR = join(process.env.ATLAS_INTERNAL_DIR || join(homedir(), 'Developer/Code/Platforms/Atlas-Internal'), 'docs/product/decisions');
 const FIRST = '2026-12.md';
 
 /** The log with its entries newest first: the text before the first entry stays on top, each entry keeps its lines. */

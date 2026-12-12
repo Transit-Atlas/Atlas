@@ -19,7 +19,7 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
  * the Data Comes From" and the shared Request a demo card. Live's words are LIVE_PRODUCT_COPY, approved by Ryan; Studio's
  * are STUDIO_PRODUCT_COPY, Editorial's on CIV-4304 (its demo line too), with the vehicle-count tool's heading PAGE_NAMES.studioVehicles,
  * "Fleet" (Editorial's pick, CIV-4287). CIV-4543: the hosted MCP's page is the third, in AI_ASSISTANT_COPY's words
- * (mcpProductCopy); its coverage counts and tested apps come from their shared sources. Its Ask and What It Can Answer
+ * (mcpProductCopy); its coverage counts and tested apps come from their shared sources. Its Ask and What You Can Ask
  * cards have real map pictures (scripts/planner-pictures/capture.mts); every other card keeps the empty picture area until it
  * has its own.
  */

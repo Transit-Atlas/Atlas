@@ -118,7 +118,7 @@ describe('Live route dashboard', () => {
     // The caveat is said once, in the method (not again under the chips).
     expect(screen.queryByText(/Linked means it was measured in this stretch/)).toBeNull();
     openTopic(METHOD_TITLE);
-    expect(document.body.textContent).toMatch(/shows what was measured in the same stretch\. It is not the cause\./);
+    expect(document.body.textContent).toMatch(/shows what was measured in the same stretch\. It isn’t the cause\./);
     // CIV-2128: the Full report keeps one "How this is measured", Explore's, outside the Full analysis parts.
     // Method.
     expect(screen.getByText(/Last 7 service days, Oct 8–14: 1,234 trips and 20,000 stop departures\./)).toBeTruthy();

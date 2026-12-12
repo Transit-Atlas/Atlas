@@ -8,7 +8,7 @@
  */
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
 import * as data from '../../../mcp/atlasData';
-import { INSTRUCTIONS, SERVER_VERSION, LIVE_TOOLS } from '../../../mcp/tools';
+import { INSTRUCTIONS, stampedVersion, LIVE_TOOLS } from '../../../mcp/tools';
 import { withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../mcp/toolHelpers';
 import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverTools';
 
@@ -175,7 +175,7 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
   if (id === undefined) return new Response(null, { status: 202 }); // notifications need no answer
   switch (method) {
     case 'initialize': {
-      const res = rpcResult(id, initializeResult(params?.protocolVersion, SERVER_VERSION, INSTRUCTIONS));
+      const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA), INSTRUCTIONS));
       res.headers.set(SESSION_HEADER, sessionIdFor(mcpClientFrom(params?.clientInfo?.name), clientInfoFrom(params?.clientInfo)));
       return res;
     }
@@ -221,7 +221,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, logged, ms, releaseId, info.name, info.version, SERVER_VERSION).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -240,7 +240,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, SERVER_VERSION).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 

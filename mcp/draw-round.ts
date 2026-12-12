@@ -13,7 +13,7 @@ import { activeQuestions, readBank } from './questionBank';
 import { drawRound } from './drawRound';
 import { defaultReportsDir } from './build-test-tally';
 import { readChats } from './testTally';
-import { SERVER_VERSION } from './toolDefs';
+import { releaseOf, SERVER_VERSION } from './toolDefs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { app: { type: 'string' }, version: { type: 'string' }, seed: { type: 'string' }, ids: { type: 'string' }, reports: { type: 'string' } } });
 const [prefix, howMany] = positionals;
@@ -34,7 +34,7 @@ if (values.ids) {
   const mine = chats.filter(c => c.app === values.app);
   const timesAsked = new Map<string, number>();
   for (const c of mine) for (const id of c.asked) timesAsked.set(id, (timesAsked.get(id) ?? 0) + 1);
-  const gradedThisVersion = new Set(mine.flatMap(c => c.graded.filter(g => g.version === version).map(g => g.id)));
+  const gradedThisVersion = new Set(mine.flatMap(c => c.graded.filter(g => releaseOf(g.version) === releaseOf(version)).map(g => g.id)));
   ids = drawRound(activeQuestions(bank), { n: Number(howMany), gradedThisVersion, timesAsked, seed: Number(values.seed ?? Date.now() % 2 ** 31) });
   console.log(`${values.app} on ${version}: ${gradedThisVersion.size} already graded on this version, ${activeQuestions(bank).length} active in the bank`);
 }

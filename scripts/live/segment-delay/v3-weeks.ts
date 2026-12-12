@@ -8,9 +8,9 @@ import { delivered, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } fr
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
-import { delaysExcluded, runDelays, scheduleKeyForDate, tripOutcomes } from './runs.js';
+import { delaysExcluded, runDelays, tripOutcomes } from './runs.js';
 import { headwayByStop, headwayByStopHour, segGeom } from './headways.js';
-import { BANDS, bandsV3, buildupV3, bunchingV3, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, orderIndex, r1, r3, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
+import { BANDS, bandsV3, buildupV3, bunchingV3, goodLimits, goodRuns, goodWindowDates, healthV3, inGoodDays, inWindow, nearCutoffShare, lastServiceDate, orderIndex, r1, r3, reachedDates, stopInfo, stopOrder, stopStatsV3, windowDates, windowLimits, windowRuns } from './v3-core.js';
 import { mainPatternRows, mainRunTimes, runningTimeV3 } from './v3-runtime.js';
 
 // Extra wait: at each stop, how much longer riders wait than scheduled (average wait from actual gaps minus from scheduled gaps), where service is every 15 min or better.
@@ -22,8 +22,8 @@ const extraWaitV3 = Object.fromEntries(BANDS.map(band => [band, [...headwayBySto
   return [{ directionId: Number(dir), ...stopInfo(stopId), order: orderIndex(Number(dir), stopId), scheduledGapMin: r1(stat.scheduledMedianGapSec / 60), extraWaitMin: r1(stat.excessWaitSec / 60), gaps: stat.gaps }];
 }).sort((a, b) => a.directionId - b.directionId || a.order - b.order)]));
 // Which days of the archive are healthy, then the same measures for this week and last week.
-const allValidDates = [...new Set(runDelays.map(r => r.date))].filter(d => scheduleKeyForDate(d)).sort();
-const weeks = weekSplit(allValidDates, healthV3);
+// CIV-5181: weeks are the calendar days ending on the archive's last service day, the same for every route.
+const weeks = weekSplit(reachedDates, healthV3, lastServiceDate);
 /**
  * The week's figures over `days`, for the whole day or one time of day (CIV-1459: the Live map's week tables follow the
  * period picked). A trip's time of day is the hour it starts, as the late-by-hour chart and run time count it.
@@ -71,16 +71,16 @@ const serviceDeliveredV3 = {
     return { ...dv, share: r3(dv.share), byDirection: Object.fromEntries([...new Set(rows.map(r => r.directionId))].sort().map(d => { const x = delivered(rows.filter(r => r.directionId === d)); return [String(d), { ...x, share: r3(x.share) }]; })) };
   })(),
 };
-// One day at a time, the same figures as a week (CIV-278, the Yesterday view): every valid date in the archive, with
+// One day at a time, the same figures as a week (CIV-278, the Yesterday view): every service date reached in the archive, with
 // whether it was a good day and its late share by the hour trips start.
-const dailyV3 = Object.fromEntries(allValidDates.map(date => {
+const dailyV3 = Object.fromEntries(reachedDates.map(date => {
   const h = healthV3.find(x => x.date === date);
   const hours = adherenceReport(runDelays.filter(r => r.date === date), { tripStartsOnly: true, window: WINDOW }).byHour;
   return [date, { healthy: !!h?.healthy, ...weekMetrics([date]), lateByHour: hours.map(x => ({ hour: x.hour, n: x.n, lateShare: r3(x.lateShare) })) }];
 }));
 const weeklyV3 = {
   minHealthyDays: MIN_HEALTHY_DAYS,
-  health: healthV3.filter(h => allValidDates.includes(h.date)),
+  health: healthV3.filter(h => reachedDates.includes(h.date)),
   thisWeek: { dates: weeks.thisWeek, healthyDates: weeks.thisHealthy, ...weekMetrics(weeks.thisHealthy, 'all', true) },
   lastWeek: { dates: weeks.lastWeek, healthyDates: weeks.lastHealthy, ...weekMetrics(weeks.lastHealthy, 'all', true) },
   comparable: weeks.thisHealthy.length >= MIN_HEALTHY_DAYS && weeks.lastHealthy.length >= MIN_HEALTHY_DAYS,

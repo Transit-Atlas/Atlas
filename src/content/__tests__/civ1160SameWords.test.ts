@@ -25,7 +25,7 @@ describe('CIV-1160 shared copy keeps the same words', () => {
     expect(FREQUENCY_LABEL).toBe('Frequency');
     expect(SPARKLINE_FREQUENCY_LABEL).toBe('Frequency');
     expect(DEFAULT_EXPORT_TITLE).toBe('Transit map');
-    expect(PRIVACY_SETTINGS_TITLE).toBe('Privacy & analytics');
+    expect(PRIVACY_SETTINGS_TITLE).toBe('Privacy and analytics');
     expect(RETRY_LABEL).toBe('Retry');
     expect(capitalizeFirst(LIMITED_SERVICE_LABEL)).toBe('Limited');
     expect(`A ${LIMITED_SERVICE_LABEL}`).toBe('A limited');

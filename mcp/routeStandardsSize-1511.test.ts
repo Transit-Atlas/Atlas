@@ -68,3 +68,17 @@ describe('route_standards answer size (#1511)', () => {
     for (const p of r.passing) expect(typeof p).toBe('string');
   });
 });
+
+// #1608 (CIV-5189): a hosted HSR call (every 30, 6 AM to midnight) left its client waiting 1,051 s, though the Worker's call
+// log has it answered in 336 ms (the retry in 396 ms): the wait was after the answer left the Worker. This keeps the
+// server's own share small for a large agency over a span that reaches past the periods (the edge-wait path).
+describe('route_standards time budget (#1608)', () => {
+  const BUDGET_MS = 3_000;
+  it(`answers a large agency over 6 AM to midnight within ${BUDGET_MS / 1000} s`, async () => {
+    const t = performance.now();
+    const r = await handlers.route_standards({ agency: 'FX', every: 30, day: 'Weekday', from_time: '06:00', to_time: 'midnight' });
+    expect(r.routesOnDay).toBeGreaterThan(150);
+    expect(performance.now() - t).toBeLessThan(BUDGET_MS);
+  });
+});
+

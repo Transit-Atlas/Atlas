@@ -14,6 +14,7 @@ import { AGENCIES_PARAM } from '../shared/shareUrlState';
 import { buildRouteKey } from '../shared/routeKey';
 import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
+import { NO_END_DATE_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { endedScheduleHidden } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
@@ -61,19 +62,27 @@ function withoutFigures(answer: object, end: string): object {
   return { ...kept, scheduleEnded: figuresHiddenNote(end), figuresHidden: true };
 }
 
+/** CIV-5153 (#1584): the answer's end date with the note to give it, placed right after scheduleValidThrough. */
+function withEndDateNote(answer: object, end: string): object {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(answer)) { out[k] = v; if (k === 'scheduleValidThrough') out.scheduleValidThroughNote = MCP_ANSWER_NOTES.giveEndDate(end); }
+  return out;
+}
+
 export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   const rows = (result as { agencies?: unknown } | null)?.agencies;
   if (Array.isArray(rows) && rows.some(r => endedLongIso((r as { scheduleValidThrough?: unknown })?.scheduleValidThrough, today))) {
     return { ...(result as object), agencies: rows.map(r => { const e = (r as { scheduleValidThrough?: unknown })?.scheduleValidThrough; return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : r; }) };
   }
   const end = (result as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
+  if (typeof end === 'string' && end.startsWith(NO_END_DATE_SHORT)) return withEndDateNote(result as object, end);
   if (typeof end !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return result;
   // CIV-4443: over 90 days ended, no figures at all; a compare answer hides each such agency's own row the same way.
   if (endedLongIso(end, today)) return withoutFigures(result as object, end);
   // #1955: a schedule that has already ended (Moose Jaw, 2024-03-31) said nothing, so its figures read as current.
   if (end < today) return { ...(result as object), scheduleEnded: `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.` };
   const days = Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000);
-  if (days > FEED_EXPIRING_DAYS) return result;
+  if (days > FEED_EXPIRING_DAYS) return withEndDateNote(result as object, end);
   return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
 }
 
@@ -148,9 +157,17 @@ export async function withAgencyScheduleEnd(result: unknown, args: Args): Promis
   return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
 }
 
+/** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
+const UNCREDITED = new WeakSet<object>();
+export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
+
 /** Every tool's answer, with the schedule-ending warning (CIV-2081) and any credit a feed publisher requires (#1694). */
 export function withScheduleWarning<T extends Record<string, (args: Args) => unknown | Promise<unknown>>>(handlers: T): T {
-  return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => withFeedCredits(scheduleEndsSoon(await withAgencyScheduleEnd(await h(args), args)))])) as T;
+  return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => {
+    const raw = await h(args);
+    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args));
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
+  }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";
 

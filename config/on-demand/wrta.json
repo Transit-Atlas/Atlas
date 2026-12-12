@@ -5,7 +5,6 @@
     "sourceUrl": "https://city.ridewithvia.com/via-wrta",
     "sourceLabel": "WRTA Via page, Via-WRTA rider page and Via-WRTA Service Area My Map",
     "sourceRetrievedAt": "2026-10-11",
-    "eligibility": "Riders must be 13 or older; under 13 may ride with a parent or guardian.",
     "pickup": {
       "method": "virtual-stops"
     },

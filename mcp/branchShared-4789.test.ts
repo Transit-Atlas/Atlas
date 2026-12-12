@@ -69,7 +69,7 @@ describe('route_frequency gives each branch and the shared stretch with no stop 
 
   it('route_frequency attaches it to each period with its note, and works out no combined figure of its own', () => {
     const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
-    expect(src).toMatch(/branchSharedFor\(r, p, branchSource\)/);
+    expect(src).toMatch(/branchSharedFor\(r, p, branchSource, cardContext\)/);
     expect(src).toMatch(/combinedReading: trips\.combinedReading/);
     expect(src).toMatch(/branchSharedNote: MCP_ANSWER_NOTES\.branchShared/);
     expect(readFileSync(join(import.meta.dirname, 'atlasData/branchShared.ts'), 'utf8')).not.toMatch(/pooledReading|departureMerge/);

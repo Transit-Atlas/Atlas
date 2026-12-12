@@ -54,8 +54,13 @@ export function placePoints(stops: Iterable<LatLon>, features: Iterable<PlaceFea
   return out;
 }
 
-/** Grid step (degrees, about 5 km) a place file keeps one point per cell of, so a big network's file stays small. */
-export const PLACE_GRID_DEG = 0.05;
+/**
+ * Grid step (degrees, about 1 km) a place file keeps one point per cell of, so a big network's file stays small. A distance read
+ * from the file is at most one cell's diagonal (about 1.4 km) more than the true one. CIV-5169 (Atlas-Internal#1600): at 0.05
+ * (about 5 km) Hamilton Street Railway read 3 km from the city of Hamilton, its nearest stop 0.02 km away, and Burlington
+ * Transit closer; 0.01 makes the release's file about 8 times bigger (about 2.3 MB for 644 agencies), still one read a call.
+ */
+export const PLACE_GRID_DEG = 0.01;
 
 /** One point per PLACE_GRID_DEG cell, rounded to 3 decimals (about 100 m), in first-seen order. */
 export function thinPlacePoints(points: Iterable<LatLon>, step = PLACE_GRID_DEG): Array<[number, number]> {

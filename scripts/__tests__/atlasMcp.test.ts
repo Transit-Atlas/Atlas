@@ -360,6 +360,10 @@ describe('Live tools (CIV-1860)', () => {
     const r = await handlers.route_reliability({ agency: 'TTC', route: '504' }) as { lateStopsEveryPart: Array<{ name: string; mostDelayMin: number; partsOfDay: string[] }>; lateStopsNote: string };
     expect(r.lateStopsEveryPart.map(x => [x.name, x.mostDelayMin, x.partsOfDay.length])).toEqual([['Stuart / George', 1.7, 1], ['Division / Colborne', 1.1, 2], ['Division / Pine', 0.7, 1]]);
     expect(r.lateStopsNote).toBe(MCP_ANSWER_NOTES.lateStopsEveryPart);
+    // Atlas-Internal#1559: a call for one part of the day still joins every part's late stops.
+    const one = await handlers.route_reliability({ agency: 'TTC', route: '504', period: 'midday' }) as typeof r & { byPartOfDay: Record<string, unknown> };
+    expect(Object.keys(one.byPartOfDay)).toHaveLength(1);
+    expect(one.lateStopsEveryPart.map(x => [x.name, x.partsOfDay.length])).toEqual([['Stuart / George', 1], ['Division / Colborne', 2], ['Division / Pine', 1]]);
     useLiveReader(publishedLiveReader);
   });
   it('#2332: a recorded route the quality check holds back says so, with its reason, never "not one of them"', async () => {

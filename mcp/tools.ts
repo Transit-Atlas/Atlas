@@ -29,7 +29,7 @@ import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
-import { needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
+import { withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
 import { isNow, todayIso } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
@@ -101,15 +101,23 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   // CIV-4445: the agencies (and their routes) a name that didn't settle may mean, closest first, read by the same matcher
   // every tool uses (findAgency): the one it settles on, the several it answers to, or the closest few when none.
   find_route: async ({ agency, route }) => {
-    const q = String(agency ?? '').trim(), r = String(route ?? '').trim();
+    const q = String(agency ?? '').trim();
+    let r = String(route ?? '').trim();
     if (!q) throw new Error('Give the agency name as asked (and the route, if one was named).');
     let found: Awaited<ReturnType<typeof data.closestAgencies>>, how: string;
+    let guessed = false;
     try {
       const a = await data.findAgency(q);
       // #1192: an on-demand-only service (no fixed routes) is in Atlas too: name it rather than the closest other agencies.
       const onDemand = a ? [] : await onDemandOnlyAgencies(q);
       if (onDemand.length) return { asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" ${MCP_ANSWER_NOTES.onDemandOnlyFound}`, matches: onDemand.slice(0, FIND_ROUTE_SHOWN).map(x => ({ agency: x.name, region: x.region, onDemandOnly: true })), note: MCP_ANSWER_NOTES.onDemandOnly };
-      [found, how] = a ? [[a], 'matches one agency'] : [await data.closestAgencies(q), 'matches no agency here; these are the closest'];
+      // #1591: a service's name given as the agency ("West Coast Express", TransLink's WCE) is looked for in route names, as
+      // list_agencies does, before the closest agency names.
+      const inRoutes = a || r ? [] : await data.agenciesWithRouteName(q);
+      const byRoute = (await Promise.all(inRoutes.map(x => data.findAgency(x.agency).catch(() => null)))).filter((x): x is NonNullable<typeof x> => x != null);
+      if (a) [found, how] = [[a], 'matches one agency'];
+      else if (byRoute.length) { [found, how] = [byRoute, byRoute.length === 1 ? "is no agency's name, but one agency runs a route by that name" : "is no agency's name, but these agencies run a route by that name"]; r = q; }
+      else { [found, how] = [await data.closestAgencies(q), 'matches no agency here; these are the closest']; guessed = true; }
     } catch (e) {
       if (!(e instanceof data.AgencyChoiceError)) throw e;
       [found, how] = [e.candidates, 'matches several agencies'];
@@ -133,11 +141,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }));
     // CIV-4987 (#1542): nothing close is said plainly, with how to ask for a route by its name, not as an empty closest list.
     if (!found.length) return { asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" matches no agency here.`, matches, note: MCP_ANSWER_NOTES.findRouteNoAgency };
-    return {
-      asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" ${how}.`, matches,
+    // #1591: the closest names are guesses with none of their data given, so they carry no feed credit.
+    const answer = {
+      asked: { agency: q, ...(route ? { route: String(route).trim() } : {}) }, result: `"${q}" ${how}.`, matches,
       ...(found.length > FIND_ROUTE_SHOWN ? { more: found.length - FIND_ROUTE_SHOWN } : {}),
       note: MCP_ANSWER_NOTES.findRoute,
     };
+    return guessed ? withoutCredit(answer) : answer;
   },
   list_agencies: async ({ query, region, country, near, km, include_parts }) => {
     if (near != null) {
@@ -360,10 +370,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const branchSource = {
       nameOf: stopName,
       startsAt: async (stopId: string, name: string, headsigns: { own: ReadonlySet<string>; other: ReadonlySet<string> }) => {
-        const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName)));
+        const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName, r.longName)));
         const own = clean(headsigns.own), other = clean(headsigns.other);
         const deps = ((await trips.rawDeparturesAtStop(a.slug, name, dayType, stopId, found.routeIds)) ?? []).flat();
-        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName); return own.has(h) || !other.has(h); }).map(d => d.start);
+        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => d.start);
       },
       combinedReading: trips.combinedReading,
     };
@@ -373,8 +383,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, figure: `waitMinutes is ${FIGURE_LABELS.typical}`,
       periodsRead: oneWay
-        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its steady branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives one stop\'s departures, so the two can differ (#2025).'
-        : 'The whole route, not one stop: its slower direction\'s main stretch plus its steady branches. stop_frequency gives one stop\'s departures, so the two can differ (#2025).',
+        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives one stop\'s departures, so the two can differ (#2025).'
+        : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches. stop_frequency gives one stop\'s departures, so the two can differ (#2025).',
       // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
       periods: await Promise.all(PERIOD_KEYS.map(async p => {
         // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
@@ -382,7 +392,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
         const cardLines = cardLinesFor(r, p, cardContext, stopName);
         // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
-        const branchShared = await branchSharedFor(r, p, branchSource);
+        const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
         return { ...data.periodForAnswer(figure), ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) };
       })),
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,

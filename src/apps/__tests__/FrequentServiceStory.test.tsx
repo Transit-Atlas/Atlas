@@ -12,7 +12,7 @@ const agencies = [{ slug: 'ttc', name: 'Toronto Transit Commission' }] as any;
 describe('FrequentServiceStory', () => {
   it('guides readers from the research question through the verified examples', () => {
     render(<FrequentServiceStory agencies={agencies} onExploreMap={() => {}} />);
-    expect(screen.getByRole('heading', { name: 'What happens when you miss the bus?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What does a missed vehicle cost?' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Most agencies pick 15 minutes.' })).toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByText(/at the slowest wait its source gives for weekday daytime service/)).toBeInTheDocument();

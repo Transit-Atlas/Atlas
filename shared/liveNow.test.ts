@@ -177,3 +177,28 @@ describe('a stop only lone trips serve (CIV-4547)', () => {
     expect(loneTripTowards([{ directionId: 0, stopLoneDepartures: { x: [] } }], 'x')).toBeNull();
   });
 });
+
+describe('stops vehicles went past without being seen (#1573)', () => {
+  // Hamilton's B-Line read a 24-minute wait and "none seen" at stops vehicles had since passed beyond. Here A runs the
+  // trunk but leaves the line (300 m north) between 600 and 1400 m, so Trunk 2 and Trunk 3 are never seen passed.
+  function diverted(startSec: number): NowSnapshot[] {
+    const out: NowSnapshot[] = [];
+    for (let t = NOW - NOW_WINDOW_MIN * 60; t <= NOW; t += 60) {
+      if (t < startSec) { out.push({ capturedAt: t, vehicles: [] }); continue; }
+      const m = Math.min((t - startSec) * SPEED, 3200);
+      const p = m > 600 && m < 1400 ? at(m, 300) : pos(m, 'n');
+      out.push({ capturedAt: t, vehicles: [{ id: 'A', r: '504', tripId: 'A-trip', d: 0, ...p, t }] });
+    }
+    return out;
+  }
+  it('lists them apart, and keeps them out of none seen, gapped and the longest wait', () => {
+    const d = routeNow({ snapshots: diverted(NOW - 900), routeIds: ['504'], directions: [dir0], nowSec: NOW }).directions[0];
+    expect(d.wentPastNow.map(g => [g.fromStop, g.toStop])).toEqual([['Trunk 2', 'Trunk 3']]);
+    expect(d.noneSeen.flatMap(g => g.stopNames)).not.toContain('Trunk 2');
+    expect(d.gappedNow.flatMap(g => g.stopNames)).not.toContain('Trunk 3');
+    expect(['Trunk 2', 'Trunk 3']).not.toContain(d.longestWait?.stop);
+  });
+  it('lists nothing when every vehicle was seen at every stop it went past', () => {
+    expect(run([['A', NOW - 900, 'n']]).directions[0].wentPastNow).toEqual([]);
+  });
+});

@@ -21,7 +21,7 @@ const plain = (s: string) => s.replace(/[  ⁠]/g, ' ').replace(/⁠/g, '');
 describe('CIV-1160 wording answers', () => {
   it('3: Extra wait keeps its definition', () => {
     expect(plain(LIVE_NO_FREQUENT_STOP)).toBe('No stop on this route has a vehicle every 15 min or better at this time of day.');
-    expect(plain(LIVE_EXTRA_WAIT_INTRO)).toBe('How much longer riders wait than scheduled, where a vehicle is due every 15 min or better.');
+    expect(plain(LIVE_EXTRA_WAIT_INTRO)).toBe('How much longer the wait at a stop is than scheduled, where a vehicle is due every 15 min or better.');
   });
 
   it('5: Live uses the map’s shared minutes format', () => {

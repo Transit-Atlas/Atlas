@@ -7,6 +7,10 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
 import { readCardAtMapStop } from './routeCardMapStop';
+import type { RouteCardRowValue } from './routeCardRowValue';
+
+/** #934 / D6: card words that say when a row's service starts or stops ("every 21 min until 12:10 AM", "… from 7:12 AM"). */
+export const saysStartOrStop = (words: string): boolean => /\b(from|until)\b/.test(words);
 
 /**
  * CIV-4165 (Ryan, 2026-12-07, picked 1): lists read each row at its stretch's measuring stop, as the route card does
@@ -137,7 +141,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   // that number or better plainly, the direction runs at it all period and the list reads the number. A direction whose
   // only reading names the time keeps it (Halifax 1 late: one direction ends at 12:42 AM). Words naming a later change
   // ("…, then every 30 min") and gap words (#1856) stay.
-  const timed = (w: string) => /\b(from|until)\b/.test(w) && !/\bthen\b/.test(w);
+  const timed = (w: string) => saysStartOrStop(w) && !/\bthen\b/.test(w);
   const covered = atHigh.length > 0 && atHigh.every(w => timed(w.words) && worded.plainBest[w.g] != null && worded.plainBest[w.g]! <= w.h);
   const plainOverWords = said.size === 1 && !rangeShown.range && covered;
   const words = said.size === 1 && !rangeShown.range && !plainOverWords ? [...said][0] : undefined;
@@ -189,4 +193,21 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
   });
   return model.groups.flatMap(group => group.rows.map(row => ({ feature: row.feature, irregular: row.display(null).value.rowNoRegular })));
+}
+
+/**
+ * CIV-4269: each card row the route card shows at the map's stop (readCardAtMapStop, as buildCurrentRoute and the lists read it),
+ * with the line it stands for and its reading, for a period. A line that isn't a card row of its own is not listed.
+ */
+export function cardRowReadings(features: readonly ShapeProperties[], period: TimePeriod): Array<{ feature: ShapeProperties; value: RouteCardRowValue }> {
+  if (period === 'all' || features.length === 0) return [];
+  const atMap = features.map(readCardAtMapStop);
+  const line = new Map(atMap.map((p, i) => [p, features[i]]));
+  const directions = routeCardDirectionOrder(atMap, period);
+  const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
+  const model = buildRouteCardModel({
+    ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+  });
+  return model.groups.flatMap(group => group.rows.map(row => ({ feature: line.get(row.feature) ?? row.feature, value: row.display(null).value })));
 }

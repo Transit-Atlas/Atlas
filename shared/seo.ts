@@ -7,7 +7,7 @@
  */
 
 import { LIVE_MAP_TITLE } from './liveWording';
-import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
+import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
 import { titleCase } from './titleCase';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
@@ -101,7 +101,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     // CIV-1320: title and description are the page's own words. Local only (CIV-1704): not indexed or in the sitemap.
     path: PLANNERS_PATH,
     title: tabTitle(PAGE_NAMES.planners),
-    description: 'Atlas shows how often transit really runs, across every agency in a region, on one map.',
+    description: 'Atlas shows how often transit is scheduled to run, across every agency in a region, on one map.',
     indexable: false,
     gate: 'planners',
     prerender: true,
@@ -133,7 +133,8 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   },
   {
     path: HISTORY_PATH,
-    title: tabTitle(PAGE_NAMES.serviceHistory),
+    // CIV-4690 (one name per page, Ryan 2026-11-15): the tab says History, as its button and tag do (FEATURE_NAMES).
+    title: tabTitle(FEATURE_NAMES.history),
     description: 'See how scheduled transit service changed over time, using dated snapshots of agency schedules.',
     indexable: false,
     gate: 'history',
@@ -173,7 +174,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: FEATURE_ROUTES.bustangConnections,
     title: tabTitle('Bustang Connections'),
-    description: 'How long riders wait for a local bus after each Bustang arrival.',
+    description: 'How long until a local route’s next departure after each Bustang arrival.',
     indexable: false,
     gate: 'researchApps',
   },

@@ -48,6 +48,13 @@ export function medianOfSorted(sorted: readonly number[]): number {
   return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
 }
 
+/** A median of waits in whole minutes: an odd count's middle value as it is, an even count's two middle values averaged and rounded. */
+export function medianHeadway(values: readonly number[]): number {
+  // The mean of the middle two is rounded to a whole minute (an odd count's middle value is kept as it is).
+  const value = medianOfSorted([...values].sort((a, b) => a - b));
+  return values.length % 2 === 1 ? value : Math.round(value);
+}
+
 export function median(xs: readonly number[]): number | null {
   if (xs.length === 0) return null;
   return medianOfSorted([...xs].sort((a, b) => a - b));

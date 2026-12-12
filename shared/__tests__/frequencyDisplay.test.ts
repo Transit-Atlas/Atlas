@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { frequencyShown, frequencyText, frequencyWithLowText } from '../frequencyDisplay';
 import { headwayAboutRange, headwayEvery, headwayEveryList, headwayEveryRange } from '../headwayText';
 import { joinList } from '../overflowText';
-import { PUBLIC_TIER_MAXES, STEADY_STREAM_MAX_MINUTES } from '../rules/frequency';
+import { PUBLIC_TIER_MAXES } from '../rules/frequency';
 import { expectOnlyShrinks, stripComments } from './onlyShrinks';
 
 // CIV-3746 / CIV-3749: one source for "one number or a range".
@@ -75,7 +75,7 @@ describe('frequency text goes through frequencyDisplay.ts (CIV-3746)', () => {
   it('names a grade list through headwayEveryList, the same words as before (CIV-3862)', () => {
     expect(headwayEveryList(PUBLIC_TIER_MAXES)).toBe(`every ${joinList(PUBLIC_TIER_MAXES.map(String), { conjunction: 'or' })}`);
     expect(headwayEveryList(PUBLIC_TIER_MAXES, 'comma')).toBe(`every ${PUBLIC_TIER_MAXES.join(', ')}`);
-    expect(headwayEveryList([STEADY_STREAM_MAX_MINUTES])).toBe(`every ${STEADY_STREAM_MAX_MINUTES}`);
+    expect(headwayEveryList([2])).toBe('every 2');
   });
 
   it('catches the slip it was written for', () => {

@@ -53,8 +53,8 @@ const text = (v: unknown) => String(v ?? '').trim();
 export const transferHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   transfer_waits: async (args) => {
     const fromRoute = text(args.from_route), toRoute = text(args.to_route), stopQ = text(args.stop), stopId = text(args.stop_id);
-    if (!fromRoute || !toRoute) throw new Error('Give both routes: from_route (the one the rider arrives on) and to_route (the one they change to).');
-    if (!stopQ && !stopId) throw new Error('Give the stop where the rider changes routes.');
+    if (!fromRoute || !toRoute) throw new Error('Give both routes: from_route (the route changed from) and to_route (the route changed to).');
+    if (!stopQ && !stopId) throw new Error('Give the stop where the change between routes happens.');
     const a = await needAgency(args.agency, fromRoute);
     const day = data.parseDay(args.day);
     // The stop, matched as stop_frequency matches it: every stop of the name (each side of the street, each platform).

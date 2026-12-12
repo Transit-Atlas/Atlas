@@ -7,6 +7,7 @@
     -68.77
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-7824/latest.zip",
+  "headsignFromLongName": true,
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
   "lastRefreshedAt": "2026-12-11",
@@ -58,5 +59,12 @@
   "lastRawArchiveKey": "20270109-40ffe3f338d25afc",
   "lastFeedContentKey": "e564455c0619e0f8",
   "lastTimetableKey": "166a35eb97bbdc31",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "exceptionNotes": {
+    "headsignFromLongName": {
+      "reason": "The feed has no headsigns and its stops are named by code (\"A - 300\", \"000 Transit Center\"), so cards read \"to 300\"; each outer end reads the place in the route's full name (\"to Capehart\"), the inbound end \"to Transit Center\", and the O loop no destination (Ryan picked 1, 2026-12-11).",
+      "issue": "CIV-5143",
+      "date": "2026-12-11"
+    }
+  }
 }

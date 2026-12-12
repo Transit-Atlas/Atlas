@@ -4,7 +4,7 @@ import { cardGroupLines } from '../../shared/routeCardRows';
 import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
 import { mainStretch } from '../../shared/routeReadingFields';
 import { feedPlaceName } from '../../shared/nameCase';
-import { cardModelFor } from './cardLines';
+import { cardModelFor, type CardDirectionContext } from './cardLines';
 import type { RouteRows } from './routes';
 
 /**
@@ -37,8 +37,10 @@ export interface BranchSharedSource {
  * stop-combining rule combined_frequency and stop_frequency use (combinedReading), at the stretch's own reference stop
  * (the one the card and the map read, else the middle of the stretch), only where the card shows no Shared stretch line.
  */
-export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, src: BranchSharedSource): Promise<BranchSharedStretch[]> {
-  const model = cardModelFor(r, period);
+export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, src: BranchSharedSource, context?: CardDirectionContext): Promise<BranchSharedStretch[]> {
+  // #1602: with the card's own direction names (cardLines' context), as the card's rows read: without them a row the
+  // card labels "511" under its Eastbound heading fell back to "511 · to Direction 1".
+  const model = cardModelFor(r, period, context);
   if (!model) return [];
   const window = PERIOD_MINUTES[period as keyof typeof PERIOD_MINUTES];
   const out: BranchSharedStretch[] = [];

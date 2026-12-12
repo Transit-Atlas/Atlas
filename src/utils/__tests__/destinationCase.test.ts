@@ -58,8 +58,9 @@ describe('destinations in normal case (CIV-2915)', () => {
     // stop_frequency's every-route destinations, one reading for both servers since CIV-3264; #2184: cleaned with each
     // departure's own route before counting.
     const trip = readFileSync(resolve(__dirname, '../../../mcp/tripData.ts'), 'utf8');
-    expect(trip).toMatch(/function towardsOfDeparture[\s\S]*?branchRepeatsRouteName\(headsign, short, null\)[\s\S]*?branchPlaceName\(headsign, short, null\) \|\| feedPlaceName\(headsign\)/);
-    expect(trip).toMatch(/towards: mostCommon\(deps\.map\(d => towardsOfDeparture\(d\.headsign, d\.route\)\)\)/);
+    // CIV-5143: with the route's full name, so a headsign that is that name names nothing.
+    expect(trip).toMatch(/function towardsOfDeparture[\s\S]*?branchRepeatsRouteName\(headsign, short, longName\)[\s\S]*?branchPlaceName\(headsign, short, longName\) \|\| feedPlaceName\(headsign\)/);
+    expect(trip).toMatch(/towards: mostCommon\(deps\.map\(d => towardsOfDeparture\(d\.headsign, d\.route, /);
   });
 });
 

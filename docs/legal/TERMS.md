@@ -24,7 +24,7 @@ Atlas is not a substitute for an agency’s official service alerts, schedules, 
 
 Atlas MCP lets an AI assistant look up Atlas’s published schedule figures and its live transit readings. It is a pilot open only to people we invite, such as testers and transit agencies. Your link is for you alone, so do not share or publish it. Calls are limited per minute and per day, and we may revoke a link at any time.
 
-MCP answers are Atlas’s figures from published transit schedules and, in its live tools, from Atlas Live’s recordings, as of the dates and times the answers give. They are not travel, planning, engineering, or other professional advice, and your assistant may summarize or present them inaccurately. Civic Minds is not responsible for what your AI assistant says or does, including anything it adds that did not come from Atlas. Check figures that matter against the agency’s own sources. The Accuracy and Liability sections apply to MCP answers as well.
+Atlas MCP answers are Atlas’s figures from published transit schedules and, in its live tools, from Atlas Live’s recordings, as of the dates and times the answers give. They are not travel, planning, engineering, or other professional advice, and your assistant may summarize or present them inaccurately. Civic Minds is not responsible for what your AI assistant says or does, including anything it adds that did not come from Atlas. Check figures that matter against the agency’s own sources. The Accuracy and Liability sections apply to Atlas MCP answers as well.
 
 Calls made through your link are logged as described in the [Privacy Policy](/privacy#mcp). For help with Atlas MCP, [contact us](/terms#contact).
 

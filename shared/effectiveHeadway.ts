@@ -1,4 +1,5 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
+import { medianHeadway } from './segmentStats';
 import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { isHourInPeriod, PERIOD_KEYS, type PeriodKey } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
@@ -87,7 +88,9 @@ function directionSharedHeadway(rows: readonly ShapeProperties[], period: TimePe
       .map(stop => stop.periods![index] as number)
       .sort((a, b) => a - b);
     if (values.length === 0 || values.length * 2 < stops.length) continue;
-    return values[Math.floor((values.length - 1) / 2)];
+    // CIV-4879: the shared median (two middle values averaged), not the lower middle value; 0 of 205,272 route-periods change
+    // (Atlas-Internal studies/2026-12-11-civ-4879-shared-median).
+    return medianHeadway(values);
   }
   return null;
 }

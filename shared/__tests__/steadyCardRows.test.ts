@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
-import { PERIOD_KEYS } from '../config';
-import { cardRowLines } from '../routeListRange';
-import { normalizeRouteFilterFeatures, routeFilterColourHeadway, routeFilterHeadway } from '../routeHeadwayFilter';
+import { HEADWAY_TIERS, PERIOD_KEYS } from '../config';
+import { cardRowLines, cardRowReadings } from '../routeListRange';
+import { featurePassesHeadwayFilter, normalizeRouteFilterFeatures, routeFilterColourHeadway, routeFilterHeadway, routeFilterTileProps } from '../routeHeadwayFilter';
 import { pickTileRouteProperties, flattenPeriodHeadwayProps } from '../pmtilesProps';
-import { stampSteadyRowHeadways, steadyRowFigure } from '../steadyCardRows';
+import { stampSteadyRowHeadways, startStopCardRows, steadyRowFigure } from '../steadyCardRows';
 import translink410 from './fixtures/translink-410-weekday.json';
+import cta35 from './fixtures/cta-35-weekday.json';
 
 const row = (p: Partial<ShapeProperties>) => p as ShapeProperties;
 
@@ -76,5 +77,74 @@ describe('CIV-3748: a steady "Irregular" card row shows a number and its line is
     for (const f of fc.features) delete f.properties!.rowSteadyByPeriod;
     stampSteadyRowHeadways(fc.features as never);
     expect(fc.features.every(f => f.properties!.steadyRowHeadwayByPeriod === undefined)).toBe(true);
+  });
+});
+
+// CTA 35 weekday (release-mxg3fst5, properties as published, lines cut to their two ends): Late reads "every 21 min until
+// 12:10 AM" on the card, but the map has no colour value for that line in Late, so it drew nothing for it.
+const loadCta = () => {
+  const fc = structuredClone(cta35) as unknown as GeoJSON.FeatureCollection;
+  const lines = fc.features.filter(f => f.geometry?.type === 'LineString');
+  normalizeRouteFilterFeatures(lines as never);
+  return lines.map(f => f.properties as unknown as ShapeProperties);
+};
+const LIMITS = [Infinity, ...HEADWAY_TIERS.map(t => t.max)];
+/** Every reading the map's filter and colours take from a line (fresh copies, so no cached tile view is read). */
+const readings = (line: ShapeProperties) => [...PERIOD_KEYS, 'all' as const].flatMap(period => [false, true].map(trunk => [
+  routeFilterHeadway({ ...line }, period, trunk),
+  routeFilterColourHeadway({ ...line }, period, trunk),
+  LIMITS.map(limit => featurePassesHeadwayFilter({ ...line }, period, limit, trunk)),
+]));
+
+describe('CIV-4269: a card row with start/stop words the map has no colour for is marked to draw faded', () => {
+  it('CTA 35 weekday Late: the row reads "every 21 min until 12:10 AM", has no map colour, and is marked for Late', () => {
+    const rows = loadCta();
+    const reading = cardRowReadings(rows, 'late').find(r => r.value.edgeText === 'every 21 min until 12:10 AM');
+    expect(reading).toBeDefined();
+    expect(reading!.value.shownHeadway).toBe(21);
+    expect(reading!.feature.partPeriodLineByPeriod?.late).toBe(true);
+    expect(routeFilterColourHeadway({ ...reading!.feature }, 'late')).toBeNull();
+    // The tiles carry it as ppl_late. The frequency filter (and so the route lists) is unchanged: it still leaves the line
+    // out; only the faded layer draws it (partPeriodLines.test.ts).
+    expect(routeFilterTileProps({ ...reading!.feature }).ppl_late).toBe(true);
+    expect(featurePassesHeadwayFilter({ ...reading!.feature }, 'late', Infinity)).toBe(false);
+  });
+
+  it('a line the map already colours gets no mark (CTA 35 weekday evening keeps its colour)', () => {
+    const rows = loadCta();
+    for (const line of rows) {
+      for (const period of PERIOD_KEYS) {
+        if (line.partPeriodLineByPeriod?.[period]) expect(routeFilterColourHeadway({ ...line }, period)).toBeNull();
+      }
+      expect(line.partPeriodLineByPeriod?.evening).toBeUndefined();
+    }
+  });
+
+  it('never marks Overnight, nor a number off the public scale; never stamps a steady-row value', () => {
+    const rows = loadCta();
+    expect(startStopCardRows(rows, 'overnight').size).toBe(0);
+    for (const [, figure] of startStopCardRows(rows, 'late')) expect(figure).toBeLessThanOrEqual(60);
+    for (const line of rows) expect(line.partPeriodLineByPeriod?.overnight).toBeUndefined();
+    for (const line of rows) expect(line.steadyRowHeadwayByPeriod?.late).toBeUndefined();
+  });
+
+  it('changes no filter value, colour value or filter result for any line, in any period, at any grade', () => {
+    const rows = loadCta();
+    const marked = rows.filter(r => r.partPeriodLineByPeriod);
+    expect(marked.length).toBeGreaterThan(0);
+    for (const line of rows) {
+      const without = { ...line };
+      delete without.partPeriodLineByPeriod;
+      expect(readings(line)).toEqual(readings(without));
+    }
+  });
+
+  it('marking twice gives the same result (the app and the tile build both run it)', () => {
+    const fc = structuredClone(cta35) as unknown as GeoJSON.FeatureCollection;
+    const lines = fc.features.filter(f => f.geometry?.type === 'LineString');
+    normalizeRouteFilterFeatures(lines as never);
+    const once = lines.map(f => JSON.stringify(f.properties?.partPeriodLineByPeriod ?? null));
+    normalizeRouteFilterFeatures(lines as never);
+    expect(lines.map(f => JSON.stringify(f.properties?.partPeriodLineByPeriod ?? null))).toEqual(once);
   });
 });

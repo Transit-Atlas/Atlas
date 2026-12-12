@@ -24,6 +24,7 @@ import '../shared/agencyShowsMac';
 }
 import { createInterface } from 'node:readline';
 import { initializeResult, runTool, toolCallResult } from './rpc';
+import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 // Anything an imported module prints must not reach stdout, which is the protocol channel.
 console.log = (...args: unknown[]) => console.error(...args);
@@ -41,7 +42,7 @@ const { useCurrentRelease } = await import('./currentRelease');
 const useCurrentData = async () => { if (!splitDir && !process.env.ATLAS_MCP_DATA_DIR) await useCurrentRelease(); };
 if (splitDir) data.useStore(splitStore(folderReader(splitDir)));
 else if (process.env.ATLAS_MCP_DATA_DIR) data.useStore((await import('./diskStore')).diskStore());
-else await useCurrentData().catch(e => console.error(`Atlas Studio MCP: ${(e as Error).message}`));
+else await useCurrentData().catch(e => console.error(`${MCP_PRODUCT_NAME}: ${(e as Error).message}`));
 // The Live tools read the private Live bucket, as the hosted server does (its MCP_LIVE binding), with the read-only keys.
 {
   const { splitLiveReader, useLiveReader } = await import('./liveData');
@@ -94,8 +95,8 @@ const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = ser
 // whether it runs the same MCP code as the hosted one. Never blocks start-up.
 const { localBuild, hostedBuild, compareBuilds, versionLine } = await import('./versionCheck');
 const macBuild = localBuild();
-const macVersion = macBuild ? `${tools.SERVER_VERSION}+${macBuild.slice(0, 7)}` : tools.SERVER_VERSION;
-void hostedBuild().then(h => console.error(`Atlas Studio MCP (Mac): ${versionLine(compareBuilds(macBuild, h))}`)).catch(() => {});
+const macVersion = tools.stampedVersion(macBuild);
+void hostedBuild().then(h => console.error(`${MCP_PRODUCT_NAME} (Mac): ${versionLine(compareBuilds(macBuild, h))}`)).catch(() => {});
 
 function reply(id: unknown, result: unknown) { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n'); }
 function fail(id: unknown, code: number, message: string) { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }) + '\n'); }

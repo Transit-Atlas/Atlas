@@ -122,6 +122,11 @@ on:
         required: false
         default: ''
         type: string
+      archive_listing:
+        description: 'CIV-5172: the name of an artifact in this run holding one archive listing (dryrun-tag.yml''s plan), so both sides pick from it. Empty: the live archive.'
+        required: false
+        default: ''
+        type: string
 
 # Processing output depends on the machine's timezone, and the runners are UTC: pin the zone
 # everything was reviewed on until the date math is timezone independent.
@@ -237,6 +242,20 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # CIV-5172 (Atlas-Internal#1604): a dryrun-tag call reads the plan's one archive listing, so its change and base pick
+      # from the same zips. Every later step gets ATLAS_ARCHIVE_LISTING; a listing that can't be read stops the run.
+      - name: Use the pinned archive listing
+        if: inputs.archive_listing
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.archive_listing }}
+          path: tmp/archive-listing
+      - name: Point the rebuild at the pinned archive listing
+        if: inputs.archive_listing
+        run: |
+          test -s tmp/archive-listing/archive-listing.json || { echo "::error::The pinned archive listing is missing."; exit 1; }
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
@@ -687,6 +706,9 @@ jobs:
           ref: ${{ inputs.ref || 'main' }}
 
       # Publishing rebuilds the live map, so it only ever builds the code that is on main.
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - name: Build main only
         run: |
           git fetch --no-tags --depth=1 origin main

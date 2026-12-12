@@ -99,7 +99,7 @@ describe('trip_time and combined_frequency from the timetable (CIV-3205)', () =>
     expect(await h.combined_frequency({ agency: 'Fixture Transit' })).toMatchObject({ combined: null, note: MCP_ANSWER_NOTES.giveTwoStops });
     expect(await h.combined_frequency({ agency: 'Fixture Transit', from_stop: 'Alpha' })).toMatchObject({ combined: null });
   });
-  it('combined_frequency counts the routes together, with two departures a minute or less apart as one', async () => {
+  it('combined_frequency counts the routes together, with departures in the same minute as one', async () => {
     const h = await withStore(true);
     const res = await h.combined_frequency({ agency: 'Fixture Transit', from_stop: 'Alpha', to_stop: 'Charlie', day: 'Weekday', from_time: '10:00', to_time: '11:00' }) as { routes: string[]; byWindow: Array<{ combined: { trips: number; departures: number }; eachRoute: Record<string, { trips: number }> }>; leaveTogether: Array<{ tripsListed: number; departuresCountedAsOne: number; departures: number }> };
     expect(res.routes.sort()).toEqual(['10', '9']);

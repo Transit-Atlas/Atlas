@@ -45,6 +45,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -90,6 +94,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/download-artifact@v8
         with:
           pattern: merge-check-group-*
@@ -136,6 +144,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -182,6 +194,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

@@ -62,7 +62,7 @@ export const OVERNIGHT_STORY: ResearchStoryText = {
   shareImageAlt: OVERNIGHT_TITLE,
 };
 
-const FREQUENT_STORY_HEADING = 'What happens when you miss the bus?';
+const FREQUENT_STORY_HEADING = 'What does a missed vehicle cost?';
 
 export const FREQUENT_SERVICE_STORY: ResearchStoryText = {
   path: FEATURE_ROUTES.frequentService.story,
@@ -71,7 +71,7 @@ export const FREQUENT_SERVICE_STORY: ResearchStoryText = {
   cardLink: 'Compare agency definitions',
   heading: FREQUENT_STORY_HEADING,
   intro: ({ agencies }) => [
-    'Miss one when the next vehicle comes in 10 minutes? Annoying, but manageable. Miss one when the next one takes 30? That can change your whole trip.',
+    'When the next vehicle comes in 10 minutes, a missed one costs little. When the next one takes 30, it can cost most of an hour.',
     'Transit maps show where routes go. Transit planning asks the harder questions. How often does service come, and how long does it run?',
     `We checked how ${agencies} agencies define frequent service on their own websites, to show how those decisions turn a network of lines into service people can actually rely on.`,
   ],

@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { MCP_PILOT_ORIGIN, type McpTester } from '../shared/mcpTesters';
 import { MCP_LINK_KIND_KEPT } from '../shared/mcpLinks';
 import { mcpAdminPath } from '../shared/rules/paths';
+import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 export interface LoggedCall { id: number; at: string; tool: string; args: string; question: string | null; question_id?: string | null; ok: number; result: string; ms: number }
 export interface ReviewQuestion { tester: string; question: string; firstAt: string; calls: LoggedCall[] }
@@ -43,7 +44,7 @@ export function groupQuestions(tester: string, calls: LoggedCall[]): ReviewQuest
 
 /** The review sheet: one section per question, oldest first, each call's tool, arguments and answer. */
 export function reviewSheet(questions: ReviewQuestion[], since: string): string {
-  const out = [`# Atlas Studio MCP: pilot questions since ${since.slice(0, 10)}`, '',
+  const out = [`# ${MCP_PRODUCT_NAME}: pilot questions since ${since.slice(0, 10)}`, '',
     'For each question, decide whether the answer was right by the rules at the top of QUESTIONS.md. Wrong ones go to its "From the pilot log" group, in your own words, with no tester name.', ''];
   if (!questions.length) out.push('No questions this week.');
   questions.sort((a, b) => a.firstAt.localeCompare(b.firstAt)).forEach((q, i) => {

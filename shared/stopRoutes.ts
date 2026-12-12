@@ -198,6 +198,20 @@ export function stopRouteLineHeadway(branches: readonly StopBranch[], period: Ti
   return pooled != null && rows.length > 0 && pooled < Math.min(...rows) ? pooled : null;
 }
 
+/**
+ * CIV-5163 (Atlas-Internal#1594): the scheduled gap between any of a route's trips one way at a stop, for judging live gaps:
+ * the route line's figure, or where the card shows its destination rows alone because the stop's own value is no better than
+ * the best row (TTC 504 east at King & Spadina, PM peak: Distillery every 5, Broadview every 10, the stop every 5), that stop
+ * value, which counts every trip there. Null where the stop has no value of its own.
+ */
+export function stopRouteDirectionGap(branches: readonly StopBranch[], period: TimePeriod): number | null {
+  if (branches.length === 1) return stopRowHeadway(branches[0], period);
+  const line = stopRouteLineHeadway(branches, period);
+  if (line != null) return line;
+  const pooled = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
+  return pooled.length ? Math.min(...pooled) : null;
+}
+
 /** The stop's best value across a route's branches, for ordering the stop card's routes. */
 export function stopRouteBestHeadway(branches: readonly StopBranch[], period: TimePeriod): number | null {
   const vals = branches.map(b => stopCardFigure(b, period, 'ordering')).filter((h): h is number => h != null);

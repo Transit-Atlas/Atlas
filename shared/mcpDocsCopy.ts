@@ -1,7 +1,7 @@
 import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
-import { PAGE_NAMES } from './pageNames';
+import { MCP_PRODUCT_NAME, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
@@ -22,12 +22,12 @@ export const MCP_DOCS = {
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
   contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', calls: 'Calls' },
-  card: 'What the MCP answers, its tools, how fresh its data is and how to connect it.',
-  intro: `The Atlas Studio MCP lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
+  card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
+  intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
   tools: {
     // CIV-4535: the rows are plain summaries, not what the AI receives. Not asked for: these words.
-    intro: 'Every tool the MCP has, grouped, each with a plain summary of what it answers. The AI app reads each tool’s own, longer description, not these.',
+    intro: `Every tool ${MCP_PRODUCT_NAME} has, grouped, each with a plain summary of what it answers. The AI app reads each tool’s own, longer description, not these.`,
     // Ryan, 2026-11-22: "In the MCP page should the Tools section be a table instead", picked 1; CIV-4535 drops the Live column.
     name: 'Tool', answers: 'What it answers',
     // Ryan, 2026-11-22: "For the tools should we group them together at all on the page too"; on the options, "1" (one
@@ -211,10 +211,10 @@ export const MCP_SETUP = {
   // CIV-4535: Editorial's heading list ("Connect the MCP" → "Connect"), the same word as the MCP page's card.
   title: MCP_DOCS.contents.connect,
   contentsTitle: 'Apps',
-  intro: 'Each tester has a private link. These are the AI apps the Atlas Studio MCP has been tested in. Follow the steps for yours.',
+  intro: `Each tester has a private link. These are the AI apps ${MCP_PRODUCT_NAME} has been tested in. Follow the steps for yours.`,
   // CIV-4494 (Ryan: "should this be better idk what is happening here"): say what the page is for and what to do on it.
   // Not asked for: these words (Editorial to approve).
-  purpose: 'This page is what a tester reads to add Atlas Studio MCP to their AI app. Send it with their private link.',
+  purpose: `This page is what a tester reads to add ${MCP_PRODUCT_NAME} to their AI app. Send it with their private link.`,
   // CIV-4535: Editorial's one-word heading ("Steps for the tester" → Setup).
   stepsHeading: 'Setup',
   link: MCP_LINK,

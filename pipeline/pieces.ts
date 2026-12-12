@@ -143,7 +143,7 @@ const runsThroughWindow = (list: readonly number[], start: number, end: number):
 /** A member pattern's own reading of a window: its list, 3+ departures (HEADLINE_MIN_DEPARTURES), steady by the settled 15 min / 1.7x test. */
 function memberReading(list: readonly number[] | undefined, start: number, end: number) {
   if (!list) return null;
-  const w = collapseBunched(departuresInWindow(list, start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow(list, start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES) return null;
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return null;
@@ -182,7 +182,7 @@ export interface PieceRead {
  */
 export function readPieceAt(ctx: PieceReadContext, stops: readonly string[], refIdx: number, start: number, end: number): PieceRead {
   const ref = stops[refIdx];
-  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES || !runsThroughWindow(w, start, end)) return { step: 0, value: null, list: w };
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return { step: 0, value: null, list: w };
@@ -337,10 +337,10 @@ export function classifyPiecePeriod(times: readonly number[], start: number, end
   const gaps = gapsOf(t);
   const mean = (t[t.length - 1] - t[0]) / (t.length - 1);
   const inner = Math.max(...gaps);
-  // Evenly spaced: the existing 1.75 x mean with the 5-minute grace (the pooled test's first clause; its 1.6 x value clause is a
-  // second test on a reading and does not apply to a piece with no value yet).
-  if (!gapFitsMean(inner, mean)) return { t: 'limited' };
   const every = Math.max(typical, Math.round(mean));
+  // Evenly spaced: the full pooled evenness test (CIV-4884, Ryan 2026-12-11, "1": one evenness test everywhere), the mean
+  // clause and the 1.6x-value clause against the piece's own spacing, as a row is tested against its own headway.
+  if (!pooledListIsEven(inner, mean, every)) return { t: 'limited' };
   // A whole-minute `every`, so this is the mean clause's own allowance (gapFitsMean), read on the lead and trail gaps.
   const lead = t[0] - start;
   const trail = end - t[t.length - 1];

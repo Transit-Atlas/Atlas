@@ -461,11 +461,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <CardHelpNotice message={notices.period.text} />
           </div>
         )}
-        {notices.booking && (
-          <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
-            <CardHelpNotice message={notices.booking.text} />
-          </div>
-        )}
         {onInfoOpen && notices.footer.length > 0 && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             {notices.footer.map(renderFooterNotice)}

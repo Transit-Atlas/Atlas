@@ -15,6 +15,13 @@ export const MAP_KEY_FREQUENCY = 'Frequency';
  */
 export const MAP_KEY_FREQUENCY_UNIT = '(min)';
 
+/**
+ * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the map key entry beside the
+ * faded line drawn where a route card row reads a number with start/stop words but the map has no colour for it.
+ * Placeholder wording, for Editorial (CIV-4304).
+ */
+export const MAP_KEY_PART_PERIOD = 'Runs part of this period';
+
 // K4 night-key (also the exported image's key)
 export const MAP_KEY_NIGHT = OVERNIGHT_STORY.cardTitle;
 

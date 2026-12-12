@@ -10,6 +10,7 @@
  */
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 export const RELOAD_CHILD_ENV = 'ATLAS_MCP_CHILD';
 const POLL_MS = Number(process.env.ATLAS_MCP_RELOAD_POLL_MS) || 30_000;
@@ -86,7 +87,7 @@ export function superviseReload(root: string, entry: string, argv: string[]): vo
     write({ ...gate.initialize!, id: REPLAY_ID });
     if (gate.initialized) write(gate.initialized);
     process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' })}\n`);
-    console.error(`Atlas Studio MCP: reloaded for ${at?.slice(0, 9)}`);
+    console.error(`${MCP_PRODUCT_NAME}: reloaded for ${at?.slice(0, 9)}`);
   };
   start();
   createInterface({ input: process.stdin }).on('line', line => {

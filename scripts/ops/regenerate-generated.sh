@@ -18,7 +18,6 @@ GENERATED=(
   "shared/data/agency-shows.json|"
   "shared/data/agency-timezones.json|"
   "public/sitemap.xml|npx tsx scripts/build-sitemap.ts"
-  "docs/product/decisions/[0-9][0-9][0-9][0-9]-[0-9][0-9].md|node scripts/docs/sortDecisions.mjs"
 )
 
 paths() { local e; for e in "${GENERATED[@]}"; do echo "${e%%|*}"; done; }

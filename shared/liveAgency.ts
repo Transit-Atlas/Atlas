@@ -6,7 +6,8 @@
  */
 import { directionLabel as dirLabel, runTimeDiffMin, withMainPatternTrip, dailyValuesOf, healthyLateByHour, rankStops, type DailyValues, type LiveV3, type UncertainStart, type WeekBands, type WeekMetrics } from './liveDashboard.js';
 import { DAYTIME_PERIOD_KEYS } from './rules/periods.js';
-import { LIVE_MIN_SAMPLE } from './rules/live.js';
+import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS } from './rules/live.js';
+import { daysAfter, weekEndingOn } from './routeMetrics.js';
 import { compareRouteNumber } from './sortCompare';
 
 /** Stops and stretches need this many measurements to be ranked (the route page's rule). */
@@ -103,8 +104,10 @@ export interface AgencySummary {
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 /** One week across routes, each figure weighted by its own sample (departures, trips, gaps). */
-export function combineWeeks(weeks: readonly WeekMetrics[]): WeekMetrics {
-  const dates = [...new Set(weeks.flatMap(w => w.dates))].sort();
+export function combineWeeks(weeks: readonly WeekMetrics[], lastDay?: string): WeekMetrics {
+  // CIV-5181: with a last day, the network's week is the 7 calendar days ending on it, never a union reaching past them.
+  const inWeek = lastDay ? new Set(weekEndingOn(lastDay)) : null;
+  const dates = [...new Set(weeks.flatMap(w => w.dates))].filter(d => !inWeek || inWeek.has(d)).sort();
   // A day counts for the network when every route had good recordings that day.
   const healthyDates = dates.filter(d => weeks.every(w => !w.dates.includes(d) || w.healthyDates.includes(d)));
   const late = weeks.flatMap(w => (w.late && w.late.n > 0 ? [w.late] : []));
@@ -181,22 +184,25 @@ export function agencySummary(input: {
   const topStops = input.top?.stops ?? 10, topStretches = input.top?.stretches ?? 10;
   const withWeekly = routes.filter(r => r.v3.weekly);
   const weekly = withWeekly.length ? (() => {
-    const thisWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.thisWeek));
-    const lastWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.lastWeek));
+    // CIV-5181: one shared last day (the newest any route reached), so both weeks are 7 calendar days and never share one.
+    const thisEnd = withWeekly.flatMap(r => r.v3.weekly!.thisWeek.dates).sort().at(-1);
+    const lastEnd = thisEnd ? daysAfter(thisEnd, -LIVE_WINDOW_DAYS) : undefined;
+    const thisWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.thisWeek), thisEnd);
+    const lastWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.lastWeek), lastEnd);
     const minHealthyDays = Math.max(...withWeekly.map(r => r.v3.weekly!.minHealthyDays));
     // A day every route that ran it left out (CIV-910 Q2). A day only some routes left out still counts on the others.
-    const everywhere = (weeks: readonly WeekMetrics[]) => [...new Set(weeks.flatMap(w => w.dates))].sort()
+    const everywhere = (weeks: readonly WeekMetrics[], network: WeekMetrics) => network.dates
       .filter(d => weeks.every(w => !w.dates.includes(d) || !w.healthyDates.includes(d)));
     const leftOutEverywhere = {
-      thisWeek: everywhere(withWeekly.map(r => r.v3.weekly!.thisWeek)),
-      lastWeek: everywhere(withWeekly.map(r => r.v3.weekly!.lastWeek)),
+      thisWeek: everywhere(withWeekly.map(r => r.v3.weekly!.thisWeek), thisWeek),
+      lastWeek: everywhere(withWeekly.map(r => r.v3.weekly!.lastWeek), lastWeek),
     };
     // Each time of day across routes, only where every route's file has it (CIV-1459): a period missing on some routes would
     // otherwise read as the network's.
     const periods = DAYTIME_PERIOD_KEYS.filter(b => withWeekly.every(r => r.v3.weekly!.bands?.[b]));
     const bands: WeekBands = Object.fromEntries(periods.map(b => [b, {
-      thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek)),
-      lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek)),
+      thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek), thisEnd),
+      lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek), lastEnd),
     }]));
     return { thisWeek, lastWeek, minHealthyDays, comparable: thisWeek.healthyDates.length >= minHealthyDays && lastWeek.healthyDates.length >= minHealthyDays, leftOutEverywhere, ...(periods.length ? { bands } : {}) };
   })() : null;

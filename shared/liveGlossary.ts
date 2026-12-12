@@ -21,7 +21,7 @@ export const RECORDING_GAPS_TERM = 'Recording gaps';
 const sentence = (stem: string, clause = '') => `${stem}${clause}.`;
 
 export const tripTimeText = (clause = '') => sentence('is how long a typical trip takes over the main stretch, compared with the schedule', clause);
-export const EXTRA_WAIT_TEXT = 'is how much longer riders wait than the schedule says, worked out from the gaps between vehicles at each stop.';
+export const EXTRA_WAIT_TEXT = 'is how much longer the wait at a stop is than the schedule says, worked out from the gaps between vehicles at each stop.';
 export const bunchingText = (underMin = 2) => `is when the gap between vehicles is under ${underMin} min, or more than twice the scheduled gap.`;
 export const deliveredText = (clause = '') => sentence('is the share of scheduled trips that actually ran', clause);
 export const POSITIONS_TEXT = 'are recorded once a minute for each vehicle. The time it left each stop is estimated from those and compared with the schedule.';
@@ -37,7 +37,7 @@ export const PHONE_METHOD_TEXT = {
   late: `${LATE_LIMIT_TEXT} behind schedule.`,
   ahead: (aheadMin: number) => `${aheadMin} min or more early.`,
   tripTime: 'the usual time from end to end.',
-  extraWait: 'how much longer riders wait than scheduled.',
+  extraWait: 'how much longer the wait at a stop is than scheduled.',
   bunching: (underMin = 2) => `a gap under ${underMin} min, or more than twice the scheduled gap.`,
   delivered: 'the share of scheduled trips that ran.',
 } as const;

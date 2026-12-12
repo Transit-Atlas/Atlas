@@ -192,7 +192,7 @@ export const SETTINGS_SECTION_APPEARANCE = 'Appearance';
 
 export const SETTINGS_SECTION_MAP = 'Map';
 
-export const SETTINGS_SECTION_DATA = 'Data & performance';
+export const SETTINGS_SECTION_DATA = 'Data and performance';
 
 export const SETTINGS_SECTION_ROUTES_SHOWN = 'Routes shown';
 

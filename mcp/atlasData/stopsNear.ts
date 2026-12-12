@@ -12,7 +12,7 @@ import { headwayEvery } from '../../shared/headwayText';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges } from '../../shared/stopEdges';
-import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
+import { buildStopRoutes, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { ALONG_ROUTE_METRES, NEARBY_SEARCH_METERS, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
@@ -194,7 +194,7 @@ export async function stopCardLayers(agency: CatalogAgency, day: DayType, stopId
 
 /**
  * CIV-4975 (#2345): each route's scheduled gap at one stop for the period, per direction, as the stop card shows it
- * (stopRowHeadway; the route's line figure where a direction has several destination rows, else none), keyed by the
+ * (stopRouteDirectionGap: the row's, the route's line figure, or the stop's own value where the card shows rows alone), keyed by the
  * route's short name (and its long name). stop_now judges live gaps against it, never the rows' raw stop values.
  */
 export function cardGapsByDirection(stopRoutes: ReturnType<typeof buildStopRoutes>, period: TimePeriod): Map<string, Map<number, number | null>> {
@@ -204,7 +204,7 @@ export function cardGapsByDirection(stopRoutes: ReturnType<typeof buildStopRoute
     const byDir = new Map<number, number | null>();
     for (const d of new Set(sr.branches.map(b => b.directionId))) {
       const mine = sr.branches.filter(b => b.directionId === d);
-      byDir.set(d, mine.length === 1 ? stopRowHeadway(mine[0], period) : stopRouteLineHeadway(mine, period));
+      byDir.set(d, stopRouteDirectionGap(mine, period));
     }
     // #2272: a route the stop's route list names by its long name finds its figure by either name.
     out.set(sr.shortName, byDir);
@@ -241,6 +241,16 @@ export async function stopCardGaps(agency: CatalogAgency, day: DayType, period: 
   const layers = await stopCardLayers(agency, day, [stopId], routeIds, routeNames);
   const stopRoutes = buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([stopId]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, layers, day, period });
   return { gaps: cardGapsByDirection(stopRoutes, period), towards: cardTowardsByDirection(stopRoutes, period) };
+}
+
+/**
+ * CIV-5163 (#1594): stopCardGaps for one route at many stops (route_now's whole direction), from one read of the layers, so
+ * route_now judges each stop's live gaps by the stop card's figure as stop_now does, never a row's raw stop value (TTC 501
+ * west at Gladstone, PM peak: rows of 17 and 10, so one stop read 17 in one answer and 10 in the next).
+ */
+export async function stopCardGapsAt(agency: CatalogAgency, day: DayType, period: TimePeriod, stopIds: readonly string[], routeIds: ReadonlySet<string>, routeNames: Awaited<ReturnType<typeof routeIdNames>>): Promise<Map<string, Map<string, Map<number, number | null>>>> {
+  const layers = await stopCardLayers(agency, day, stopIds, routeIds, routeNames);
+  return new Map(stopIds.map(id => [id, cardGapsByDirection(buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set([id]) }, routesByAgency: { [agency.slug]: new Set(routeIds) }, layers, day, period }), period)]));
 }
 
 /** #2181: one stop by its ID, for asking about one side of the street when several stops share a name. */

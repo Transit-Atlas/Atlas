@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { groupCalls, type McpCallGroup, type McpLocalCall } from '../shared/mcpCallLog';
+import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 /** The log folder, or null when logging is off or the main checkout can't be found. */
 export function callLogDir(env: Record<string, string | undefined> = process.env): string | null {
@@ -27,7 +28,7 @@ export function recordCall(dir: string | null, call: McpLocalCall): void {
   try {
     mkdirSync(dir, { recursive: true });
     appendFileSync(join(dir, `${call.at.slice(0, 7)}.jsonl`), `${JSON.stringify(call)}\n`);
-  } catch (e) { console.error(`Atlas Studio MCP: the call wasn't logged (${(e as Error).message})`); }
+  } catch (e) { console.error(`${MCP_PRODUCT_NAME}: the call wasn't logged (${(e as Error).message})`); }
 }
 
 /** Every logged call's totals per app and tool, for the MCP page; null when there is no log folder. */

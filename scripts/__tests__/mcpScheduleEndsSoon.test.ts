@@ -19,10 +19,20 @@ describe('schedule ending soon', () => {
     expect((scheduleEndsSoon({ scheduleValidThrough: '2026-11-20' }, today) as { scheduleEnded?: string }).scheduleEnded).toBeTruthy();
   });
 
-  it('leaves answers alone that end later or carry no date', () => {
-    for (const r of [{ scheduleValidThrough: '2026-11-29' }, { scheduleValidThrough: null }, { scheduleValidThrough: 'no end date' }, 'text', null]) {
+  it('leaves answers alone that carry no date', () => {
+    for (const r of [{ scheduleValidThrough: null }, 'text', null]) {
       expect(scheduleEndsSoon(r, today)).toBe(r);
     }
+  });
+
+  // CIV-5153 (#1584): an answer that ends later, or has no end date, gets the note to give it, right after the date.
+  it('adds the end-date note beside a later or undated end', () => {
+    const later = scheduleEndsSoon({ scheduleValidThrough: '2026-11-29', source: 's' }, today) as Record<string, unknown>;
+    expect(Object.keys(later)).toEqual(['scheduleValidThrough', 'scheduleValidThroughNote', 'source']);
+    expect(later.scheduleValidThroughNote).toBe("Give the schedule's end date with the figures, in the same answer: the schedule runs until November 29, 2026.");
+    expect(later.scheduleEndsSoon).toBeUndefined();
+    const undated = scheduleEndsSoon({ scheduleValidThrough: 'no end date' }, today) as Record<string, unknown>;
+    expect(undated.scheduleValidThroughNote).toBe("Say with the figures that the agency's schedule gives no end date.");
   });
 
   it('wraps every handler', async () => {

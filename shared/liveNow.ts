@@ -68,7 +68,11 @@ export interface NowDirectionFigures {
    * CIV-3242: each vehicle on this direction now and the last stop it was seen passing in the half hour (null when it
    * passed none yet), front of the line first: the vehicle furthest along leads.
    */
-  lastPassedNow: Array<{ vehicleId: string; stop: string | null; passedAt: number | null; moving: boolean }>;
+  lastPassedNow: Array<{
+    vehicleId: string; stop: string | null; passedAt: number | null; moving: boolean;
+    /** CIV-5162 (#1593): the line's stops between that last stop and the map's next stop, which it wasn't seen passing. */
+    stopsNotSeenPassed?: number;
+  }>;
   /** Where the last two vehicles passed within the bunched cut-off, the later one in the last NOW_RECENT_MIN minutes. */
   bunchedNow: NowStretch[];
   /**
@@ -86,6 +90,12 @@ export interface NowDirectionFigures {
   noneSeen: Array<{ fromStop: string; toStop: string; stops: number; stopNames: string[]; scheduledGapMin: number | null }>;
   /** The stop where riders have waited longest since the last vehicle seen there, against its scheduled gap. */
   longestWait: { stop: string; minutes: number; scheduledGapMin: number | null } | null;
+  /**
+   * #1573: stops a vehicle was seen before and after, but not passing, since the last vehicle seen at them: it went another
+   * way (a diversion) or its readings there were lost. Their wait isn't a real gap, so they are kept out of gappedNow,
+   * noneSeen and longestWait.
+   */
+  wentPastNow: Array<{ fromStop: string; toStop: string; stops: number; stopNames: string[] }>;
   /** Every gap at every stop in the half hour, against each stop's scheduled gap. */
   lastHalfHour: { gaps: number; bunchedShare: number; gappedShare: number } | null;
 }
@@ -217,6 +227,8 @@ export function routeNow(input: {
   const counts = new Map<number, { moving: number; standing: number; ids: string[] }>(input.directions.map(d => [d.directionId, { moving: 0, standing: 0, ids: [] }]));
   type Last = NowDirectionFigures['lastPassedNow'][number] & { along: number };
   const lasts = new Map<number, Last[]>(input.directions.map(d => [d.directionId, []]));
+  // #1573: per stop, the latest time a vehicle passed a stop beyond it having passed one before it, without being seen at it.
+  const wentPast = new Map<number, Map<string, number>>(input.directions.map(d => [d.directionId, new Map()]));
   const stopNames = new Map(input.directions.flatMap(d => d.patterns.flat().map(s => [s.stopId, s.name] as const)));
   for (const run of runs.values()) {
     // The pattern the vehicle was seen passing most stops on (feeds' direction ids don't always match the timetable's);
@@ -229,6 +241,13 @@ export function routeNow(input: {
     if (!best || (!best.passages.length && run.d !== best.dir)) continue;
     const at = passed.get(best.dir)!;
     for (const x of best.passages) (at.get(x.stopId) ?? at.set(x.stopId, []).get(x.stopId)!).push({ t: x.t, vid: run.id });
+    const alongAt = new Map(best.pattern.stops.map(s => [s.stopId, s.along]));
+    const inOrder = [...best.passages].sort((x, y) => x.t - y.t);
+    const past = wentPast.get(best.dir)!;
+    for (let i = 1; i < inOrder.length; i++) {
+      const a = alongAt.get(inOrder[i - 1].stopId)!, b = alongAt.get(inOrder[i].stopId)!;
+      for (const s of best.pattern.stops) if (s.along > a && s.along < b && (past.get(s.stopId) ?? -Infinity) < inOrder[i].t) past.set(s.stopId, inOrder[i].t);
+    }
     if (run.now) {
       const n = counts.get(best.dir)!; if (best.moving) n.moving++; else n.standing++; n.ids.push(run.id);
       // CIV-3242: its latest stop passed, and how far that stop is from its line's end, to put the line's vehicles in
@@ -241,7 +260,10 @@ export function routeNow(input: {
       const last = before.reduce<(typeof best.passages)[number] | null>((m, x) => (!m || x.t > m.t ? x : m), null);
       const end = best.pattern.stops.at(-1)?.along ?? 0;
       const along = last ? alongOf(last.stopId) - end : -Infinity;
-      lasts.get(best.dir)!.push({ vehicleId: run.id, stop: last ? stopNames.get(last.stopId) ?? null : null, passedAt: last?.t ?? null, moving: best.moving, along });
+      // CIV-5162 (#1593): the map's next stop can sit several stops past the last one seen passed (TTC 504's 4632: Shaw St
+      // passed, King & Bay next, 12 stops on), so the answer says how many stops lie between rather than reading as adjacent.
+      const between = next && last ? best.pattern.stops.filter(s => s.along > alongOf(last.stopId) && s.along < next.along).length : 0;
+      lasts.get(best.dir)!.push({ vehicleId: run.id, stop: last ? stopNames.get(last.stopId) ?? null : null, passedAt: last?.t ?? null, moving: best.moving, along, ...(between ? { stopsNotSeenPassed: between } : {}) });
     }
   }
 
@@ -262,7 +284,8 @@ export function routeNow(input: {
       if (k === 'bunched') bunched++; else if (k === 'gapped') gapped++;
     }
     // Each stop now: bunched (the last two passed close, recently) and the wait since the last vehicle.
-    type StopNow = { bunchedMin: number | null; minAgo: number | null; waitMin: number; atLeast: boolean; scheduledGapMin: number | null };
+    type StopNow = { bunchedMin: number | null; minAgo: number | null; waitMin: number; atLeast: boolean; scheduledGapMin: number | null; wentPast: boolean };
+    const past = wentPast.get(dir.directionId)!;
     const now = new Map<string, StopNow>();
     let closest: { stop: string; seconds: number } | null = null;
     // A pattern's first stop is left out: a vehicle waiting at the terminal is seen leaving it only roughly.
@@ -278,9 +301,10 @@ export function routeNow(input: {
         // Rounded down, so a gap just under the cut-off never reads as the cut-off itself ("2 min" for 1.97).
         bunchedMin: bunchedNow ? Math.floor(((last! - prev!) / 60) * 10) / 10 : null, minAgo: bunchedNow ? roundTenth((input.nowSec - last!) / 60) : null,
         waitMin: roundTenth((input.nowSec - (last ?? from)) / 60), atLeast: last == null, scheduledGapMin: s.scheduledGapMin,
+        wentPast: (past.get(s.stopId) ?? -Infinity) > (last ?? -Infinity),
       });
     }
-    const isGapped = (x: StopNow) => !x.atLeast && isLongGap(x.waitMin, x.scheduledGapMin, c.gappedFactor);
+    const isGapped = (x: StopNow) => !x.atLeast && !x.wentPast && isLongGap(x.waitMin, x.scheduledGapMin, c.gappedFactor);
     const stretches = (flag: (x: StopNow) => boolean, make: (run: NowStop[], xs: StopNow[]) => NowStretch) => {
       const out: NowStretch[] = [];
       // A stop shows in one stretch only, though every pattern through a shared trunk finds it: a branch's stretch
@@ -306,9 +330,11 @@ export function routeNow(input: {
       const k = xs.reduce((m, x) => (x.waitMin > m.waitMin ? x : m));
       return { ...ends(run), minutes: k.waitMin, scheduledGapMin: k.scheduledGapMin };
     });
-    const noneSeen = stretches(x => x.atLeast, (run, xs) => ({ ...ends(run), minutes: NOW_WINDOW_MIN, scheduledGapMin: xs[0].scheduledGapMin }))
+    const noneSeen = stretches(x => x.atLeast && !x.wentPast, (run, xs) => ({ ...ends(run), minutes: NOW_WINDOW_MIN, scheduledGapMin: xs[0].scheduledGapMin }))
       .map(({ fromStop, toStop, stops, stopNames, scheduledGapMin }) => ({ fromStop, toStop, stops, stopNames, scheduledGapMin }));
-    const longest = [...now].filter(e => !e[1].atLeast).reduce<[string, StopNow] | null>((m, e) => (!m || e[1].waitMin > m[1].waitMin ? e : m), null);
+    const wentPastNow = stretches(x => x.wentPast, run => ({ ...ends(run), minutes: 0, scheduledGapMin: null }))
+      .map(({ fromStop, toStop, stops, stopNames }) => ({ fromStop, toStop, stops, stopNames }));
+    const longest = [...now].filter(e => !e[1].atLeast && !e[1].wentPast).reduce<[string, StopNow] | null>((m, e) => (!m || e[1].waitMin > m[1].waitMin ? e : m), null);
     const cnt = counts.get(dir.directionId)!;
     return {
       directionId: dir.directionId,
@@ -321,6 +347,7 @@ export function routeNow(input: {
       closestNow: closest ? { stop: closest.stop, minutes: Math.floor((closest.seconds / 60) * 10) / 10, seconds: closest.seconds } : null,
       gappedNow,
       noneSeen,
+      wentPastNow,
       longestWait: longest ? { stop: stopInfo.get(longest[0])!.name, minutes: longest[1].waitMin, scheduledGapMin: longest[1].scheduledGapMin } : null,
       lastHalfHour: n ? { gaps: n, bunchedShare: r3(bunched / n), gappedShare: r3(gapped / n) } : null,
     };

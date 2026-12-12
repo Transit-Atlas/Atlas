@@ -21,6 +21,9 @@ const PERIOD_FLAT_PREFIXES = [
   ['routeEdgeWaitFailByPeriod', 'ewf'],
   // CIV-3748: a steady card row's own number per period (shared/steadyCardRows.ts), read first by tileEffectiveHeadwayExpr.
   ['steadyRowHeadwayByPeriod', 'srv'],
+  // CIV-4269: a line the map draws faded, in no frequency colour, per period (shared/steadyCardRows.ts). No filter or colour
+  // expression reads it; only the faded-line layer's filter does.
+  ['partPeriodLineByPeriod', 'ppl'],
 ] as const;
 
 // MVT (the format tippecanoe/PMTiles serialize to) has no null value type -- a property written
@@ -68,7 +71,7 @@ export function periodHeadwayFlatKeys(period: PeriodKey): [string, string, strin
  *
  * Add a key here when a style expression or a queryRenderedFeatures reader needs it from the tile
  * (shared/__tests__/tileRouteProperties.test.ts fails when one is missing). The period maps are
- * kept as the flat pch_/wdpch_/hps_/msph_/wdph_/hph_/pws_/rv_/rr_/tv_/ewf_ keys that flattenPeriodHeadwayProps adds.
+ * kept as the flat pch_/wdpch_/hps_/msph_/wdph_/hph_/pws_/rv_/rr_/tv_/ewf_/srv_/ppl_ keys that flattenPeriodHeadwayProps adds.
  */
 export const TILE_ROUTE_SCALAR_KEYS: readonly string[] = [
   'agencySlug', 'agencyName',
@@ -84,7 +87,7 @@ export const TILE_ROUTE_SCALAR_KEYS: readonly string[] = [
   'bookingRequired',
 ];
 
-export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv)_/;
+export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv|ppl)_/;
 
 /** The route properties that go into tiles: the allowed scalars plus the flat period keys. */
 export function pickTileRouteProperties(props: Record<string, unknown>): Record<string, unknown> {

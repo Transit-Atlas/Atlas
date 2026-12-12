@@ -21,7 +21,6 @@ export {
   expiredFeedCheckHistory,
   stopRouteNoTripsNotice,
   NO_ROUTE_SHAPE_NOTICE,
-  BOOKING_REQUIRED_NOTICE,
   EXPIRED_FEED_EXPLANATION,
 } from './noticeCopy/routeCardNotices';
 export {
@@ -107,6 +106,7 @@ export {
 export {
   MAP_KEY_FREQUENCY,
   MAP_KEY_FREQUENCY_UNIT,
+  MAP_KEY_PART_PERIOD,
   MAP_KEY_NIGHT,
   OVERNIGHT_PART_OF_ROUTE,
   ON_PART_OF_ROUTE,

@@ -53,7 +53,7 @@ function stretchSlot(d: ShapeProperties) {
 }
 
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
-import { gapFitsMean, totalDepartures } from './combinedService';
+import { pooledListIsEven, totalDepartures } from './combinedService';
 import { directionStretch, rowStretch, tailStretches } from './measuringStop';
 import { isLongWait } from './oneLongWait';
 
@@ -335,7 +335,7 @@ export function unsteadyDirectionFallback(d: ShapeProperties, period: TimePeriod
 
 /**
  * CIV-1959 (Ryan: "any piece with 3 or more evenly spaced trips gets a number"): whether a row's own trips in a period pass rule D: 3 or
- * more departures, evenly spaced (the longest gap within POOLED_MAX_GAP_RATIO x the spacing, or the spacing plus POOLED_MAX_GAP_GRACE_MINUTES; the pooled-list test's numbers). A row that passes keeps its own
+ * more departures, evenly spaced (the pooled evenness test, pooledListIsEven, since CIV-4883). A row that passes keeps its own
  * reading even where the piece it sits on has no number (the piece's list is thin or bunched at its reference stop by other destinations' trips).
  */
 /** A row's own departures in a period (departuresByHour), the count rule D and MIN_CARD_ROW_DEPARTURES read. */
@@ -366,13 +366,18 @@ export function rowStartsOrEndsIn(d: ShapeProperties, period: TimePeriod): Perio
   return edge != null && (edge.from != null || edge.until != null) ? edge : null;
 }
 
+/**
+ * Whether a row's own trips come evenly in the period: 3+ of them, and its longest gap passes the pooled evenness test
+ * (pooledListIsEven: the mean clause and the 1.6x-value clause). CIV-4883 (Ryan, 2026-12-11, "1"): one evenness test
+ * everywhere, so rows, pieces and pooled stop lists never disagree. The row's headway stands for both its mean and its value.
+ */
 export function rowOwnTripsEven(d: ShapeProperties, period: TimePeriod): boolean {
   if (period === 'all' || period === 'overnight') return false;
   const trips = ownDeparturesIn(d, period);
   const hw = d.headwayByPeriod?.[period];
   const gap = d.maxGapByPeriod?.[period];
   return trips >= MIN_SCHEDULE_DEPARTURES && typeof hw === 'number' && typeof gap === 'number'
-    && gapFitsMean(gap, hw);
+    && pooledListIsEven(gap, hw, hw);
 }
 
 /**

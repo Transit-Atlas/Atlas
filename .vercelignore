@@ -28,7 +28,8 @@ scripts/*
 !scripts/studioLiveRun.ts
 # Imported by shared/agencyPlaces.test.ts, which the build's `tsc` type-checks.
 !scripts/build-area-page-list.ts
-# local-api/researchIndex.ts (the /internal Research page's rows, CIV-5123) imports these two; tsc type-checks them.
+# local-api/researchIndex.ts (the /internal Research page's rows, CIV-5123) imports these two, and mcp/questionBank.ts
+# imports atlasInternal.ts (where Atlas-Internal is, CIV-4572); tsc type-checks them.
 !scripts/lib
 scripts/lib/*
 !scripts/lib/atlasInternal.ts

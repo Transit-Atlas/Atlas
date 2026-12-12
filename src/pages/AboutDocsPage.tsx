@@ -2,11 +2,10 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { GlossaryTerms, sortGlossary, type GlossaryEntry } from '../components/GlossaryTerms';
 import { FEATURES, PERIOD_LABELS, PUBLIC_TIER_MAXES, TIME_PERIODS } from '../../shared/config';
 import { headwayAmount, headwayEvery, headwayEveryRange } from '../../shared/headwayText';
-import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, MIN_CARD_ROW_DEPARTURES, nearMissGrace, RANGE_MAX_RATIO, STEADY_STREAM_MAX_MINUTES, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
+import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, MIN_CARD_ROW_DEPARTURES, nearMissGrace, RANGE_MAX_RATIO, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
 import { countText, percentText } from '../../shared/numberText';
 import { MIN_HISTORY_DISTINCT_YEARS } from '../../shared/historyEligibility';
 import { NIGHT_GRADES, OVERNIGHT_NIGHT_GRADE, NIGHT_HOURS_LABEL } from '../../shared/nightService';
-import { BUNCHED_DEPARTURE_MINUTES } from '../../shared/combinedService';
 import { metresText } from '../../shared/unitText';
 import { hourRange } from '../../shared/timeText';
 import { joinList, plural } from '../../shared/overflowText';
@@ -19,7 +18,7 @@ import { PageTitle, SectionTitle, SubsectionTitle } from '../components/ui/PageT
 import { SCROLL_BELOW_HEADER } from '../styles';
 import {
   BETA_ROLLOUT_NOTICE,
-  BOOKING_REQUIRED_NOTICE,
+  ON_DEMAND_NOT_MAPPED_NOTE,
   CORRECTED_DATA_NOTICE,
   DOCS_PAGE_TITLE,
   EXPLAINERS,
@@ -55,8 +54,8 @@ const RESEARCH_VIEWS = `${countText(RESEARCH.length)} focused ${plural(RESEARCH.
 /** The size of a branch, shared stretch or thin end part (PIECE_PARAMS), in the words of Ryan's CIV-4405 line (OK'd word for word 2026-12-07). */
 const PIECE_SIZE = 'at least 5 stops and 1 km';
 // CIV-4905: since CIV-4247 (Ryan, 2026-12-07, every map) a direction with a shared stretch of at least 5 stops and 1 km
-// (PIECE_PARAMS) takes its figure from that stretch alone; the slowest steady branch decides only where there is none.
-const ROUTE_RATING_SHARED = `A route’s line colour and filter result come from its slowest direction. Where a direction’s branches run together along a shared stretch of ${PIECE_SIZE}, Atlas reads that stretch as one, and its figure is the direction’s. Each branch gets its own figure on the route card but doesn’t set the route’s. Where the branches share no such stretch, as at a hub, Atlas reads each branch that runs steadily through the time period, and the slowest one sets the result. A branch that doesn’t run steadily through the period is left out.`;
+// (PIECE_PARAMS) takes its figure from that stretch alone; the slowest consistent branch decides only where there is none.
+const ROUTE_RATING_SHARED = `A route’s line colour and filter result come from its slowest direction. Where a direction’s branches run together along a shared stretch of ${PIECE_SIZE}, Atlas reads that stretch as one, and its figure is the direction’s. Each branch gets its own figure on the route card but doesn’t set the route’s. Where the branches share no such stretch, as at a hub, Atlas reads each branch that runs consistently through the time period, and the slowest one sets the result. A branch that doesn’t run consistently through the period is left out.`;
 /** CIV-1440 pick 3 (Ryan, 2026-11-20, word for word): where section colours are on (FEATURES.segmentColours). */
 const ROUTE_RATING_SECTIONS = 'A route’s line is coloured section by section. The shared stretch, where all branches run, gets its own colour, and each branch gets its own. The frequency filter reads the shared stretch, so a slow branch doesn’t hide the route.';
 const ROUTE_RATING = FEATURES.segmentColours ? ROUTE_RATING_SECTIONS : ROUTE_RATING_SHARED;
@@ -81,14 +80,14 @@ const inParens = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).
 const DOCS_GLOSSARY: GlossaryEntry[] = [
   { term: 'GTFS', node: <p><strong className="text-[var(--text-primary)]">GTFS.</strong> A standard set of files describing transit routes, stops, trips, calendars and shapes. Agencies publish it, and Atlas reads it.</p> },
   { term: 'GTFS-Flex', node: <p><strong className="text-[var(--text-primary)]">GTFS-Flex.</strong> GTFS extensions for demand-responsive service, including service areas, location groups, virtual stops and booking rules.</p> },
-  { term: 'Headway', node: <p><strong className="text-[var(--text-primary)]">Headway.</strong> The time between one scheduled departure and the next. For a rider who just missed a bus, it is roughly the wait for the next one.</p> },
+  { term: 'Headway', node: <p><strong className="text-[var(--text-primary)]">Headway.</strong> The time between one scheduled departure and the next. Just after a departure, it is roughly the wait for the next one.</p> },
   { term: 'Frequency', node: <p><strong className="text-[var(--text-primary)]">Frequency.</strong> How often a route runs. Atlas shows what the schedule promises, not what happened on the street.</p> },
   { term: '“Every N min”', node: <p><strong className="text-[var(--text-primary)]">“Every N min”.</strong> The time between trips in the selected period. A range such as “{headwayEveryRange(8, 25)}” means your wait is between the two. On a card it’s one row’s waits, and in a list it runs from the lowest to the highest number on the route’s card.</p> },
   { term: 'Frequency tier', node: <p><strong className="text-[var(--text-primary)]">Frequency tier.</strong> A broad band, such as {TIER_LIST.replace(/ and /, ' or ')}, used to colour and filter routes on the map. The filter and the legend show it as “≤10 min”.</p> },
   { term: 'Route rating', node: <p><strong className="text-[var(--text-primary)]">Route rating.</strong> {ROUTE_RATING}</p> },
   { term: 'Service period', node: <p><strong className="text-[var(--text-primary)]">Service period.</strong> A named time window, one of {PERIOD_LABELS.amPeak} ({PERIOD_TIMES.amPeak}), {PERIOD_LABELS.midday} ({PERIOD_TIMES.midday}), {PERIOD_LABELS.pmPeak} ({PERIOD_TIMES.pmPeak}), {PERIOD_LABELS.evening} ({PERIOD_TIMES.evening}), {PERIOD_LABELS.late} ({PERIOD_TIMES.late}), or {PERIOD_LABELS.overnight} ({PERIOD_TIMES.overnight}). Each period is measured on its own. A quiet evening is not hidden by a busy midday.</p> },
   { term: 'Branch', node: <p><strong className="text-[var(--text-primary)]">Branch.</strong> One of several paths under one route number, such as trips that split to different destinations or turn back early. The route card lists each one with its own frequency.</p> },
-  { term: 'Shared stretch', node: <p><strong className="text-[var(--text-primary)]">Shared stretch.</strong> The part of a route where its branches run together, and riders there get every branch’s trips. The card shows it as “{SHARED_STRETCH_LABEL}”. It sets the route’s colour and filter result, and each branch is read on its own.</p> },
+  { term: 'Shared stretch', node: <p><strong className="text-[var(--text-primary)]">Shared stretch.</strong> The part of a route where its branches run together, and every branch’s trips serve its stops. The card shows it as “{SHARED_STRETCH_LABEL}”. It sets the route’s colour and filter result, and each branch is read on its own.</p> },
   { term: 'Irregular', node: <p><strong className="text-[var(--text-primary)]">Irregular.</strong> Shown for a time period when a route runs but its trips don’t come at a consistent gap, so there is no frequency to give. Route cards, tables and lists say “{IRREGULAR_PERIOD_SHORT_LABEL}”.</p> },
   { term: 'Service class', node: <p><strong className="text-[var(--text-primary)]">Service class.</strong> The kind of service a route runs (regular, part-time or occasional).</p> },
   { term: 'Occasional', node: <p><strong className="text-[var(--text-primary)]">Occasional.</strong> {HIDE_ONE_OFF_SETTING.description} “{HIDE_ONE_OFF_SETTING.label}” hides them.</p> },
@@ -173,8 +172,8 @@ const NOTICE_GROUPS: { title: string; text: string; examples: string[]; onDemand
   },
   {
     title: 'Beta and on-demand service',
-    text: 'Agencies still being tested on Atlas beta, and service riders book ahead or that runs by request in a zone.',
-    examples: [BETA_ROLLOUT_NOTICE, BOOKING_REQUIRED_NOTICE],
+    text: 'Agencies still being tested on Atlas beta, and service booked ahead or run by request in a zone.',
+    examples: [BETA_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE],
     onDemand: true,
   },
   {
@@ -310,7 +309,7 @@ export default function AboutDocsPage() {
 
           <Section id="frequency">
             <p>Atlas calculates scheduled headways, the time between consecutive departures. It reads departure times from <code className="text-xs text-[var(--text-primary)]">stop_times.txt</code> and expands valid frequency-based trips from <code className="text-xs text-[var(--text-primary)]">frequencies.txt</code>; it does not treat that optional table as a single route-level answer.</p>
-            <p>Departures are grouped by route, direction, day and service period. {ROUTE_RATING} Stop-level cadence is calculated separately. For a group of departures, Atlas sorts the consecutive gaps and uses the median gap as the typical wait. On route cards, when a rider arriving at a random time would wait at least 10 min longer than the median, the card shows that wait instead. It is read at midday, or else the PM peak, or else across the day, and only where the route runs through that time. The frequency filter and map colours still use the median.</p>
+            <p>Departures are grouped by route, direction, day and service period. {ROUTE_RATING} Stop-level cadence is calculated separately. For a group of departures, Atlas sorts the consecutive gaps and uses the median gap as the typical wait. On route cards, when the expected wait from a random arrival time is at least 10 min longer than the median, the card shows that wait instead. It is read at midday, or else the PM peak, or else across the day, and only where the route runs through that time. The frequency filter and map colours still use the median.</p>
             <p>One odd gap does not change the median, so one unusually long gap does not make otherwise regular service {headwayEvery(10)} look like service {headwayEvery(30)}. The exception is service where short and long gaps alternate (for example gaps of 60, 120, 60 min). The median would show only the short gap and halve the real wait, so Atlas reads the longer wait instead.</p>
             <p>Period calculations are kept inside their own time windows. Atlas does not silently borrow an average from across the day to fill a period with sparse or missing service.</p>
             <p>Atlas keeps separate projections for display cadence, filter cadence, branch cadence, shared-stretch cadence and stop-specific cadence. A stop or shared stretch can have a different value from the whole route because it may combine branches or cover only part of the route.</p>
@@ -343,7 +342,7 @@ export default function AboutDocsPage() {
               <p>A short turn that runs fewer than one in five of a direction’s trips, along a longer pattern, doesn’t shape or rate the route.</p>
             </Subsection>
             <Subsection title="Stops and Combined Service">
-              <p>A stop’s figure for a period counts every trip of a route direction that serves it, including other branches’ trips that run through it. Branches are combined only along a run they share of {PIECE_SIZE}, so a hub stop or a short overlap never combines them. Two trips {headwayAmount(BUNCHED_DEPARTURE_MINUTES)} or less apart count as one chance to board, unless trips already come {headwayEvery(STEADY_STREAM_MAX_MINUTES)} or more often.</p>
+              <p>A stop’s figure for a period counts every trip of a route direction that serves it, including other branches’ trips that run through it. Branches are combined only along a run they share of {PIECE_SIZE}, so a hub stop or a short overlap never combines them. Trips leaving in the same minute count as one chance to board; every other trip counts.</p>
               <p>When the combined trips are uneven, the stop shows a range or its own pattern’s figure instead of a flattering one. A stop card row shows the slower of the stop’s figure and the route card row’s, and its {PERIOD_LABELS.overnight} figure is the route card’s. Atlas never adds different routes together on the map.</p>
             </Subsection>
             <Subsection title="Route Card Rows">

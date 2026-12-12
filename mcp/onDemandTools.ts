@@ -96,7 +96,6 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
     ...(z.validUntil ? { lastDay: z.validUntil } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
-    ...(z.eligibility ? { eligibility: z.eligibility } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,
   };

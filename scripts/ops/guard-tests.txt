@@ -13,12 +13,15 @@ mcp/cardLinesDirection-4792.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/docsMethods.test.ts
 mcp/historyTwoDates-4791.test.ts
+mcp/liveGaps-1594.test.ts
+mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/round3Tools-4418.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/serverTools-4239.test.ts
+mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts
 mcp/stopNowCardGap-4975.test.ts
@@ -28,6 +31,7 @@ mcp/tripTimeOutsidePeriods-4988.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
+pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
@@ -38,10 +42,12 @@ pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
+pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leg-continuing-guards.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
+pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
@@ -109,6 +115,7 @@ scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
+scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/audit/lineGuardLogic.test.ts
@@ -161,6 +168,7 @@ src/__tests__/liveParityGuard.test.ts
 src/__tests__/liveStates.test.tsx
 src/__tests__/mapPillHeight-4910.test.ts
 src/__tests__/mcpSetupApps.test.ts
+src/__tests__/noSteadyWording-4688.test.ts
 src/__tests__/numberFirstGuard.test.ts
 src/__tests__/oneFrame.test.ts
 src/__tests__/previewAgencyPages.test.ts
@@ -216,6 +224,7 @@ src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
 src/content/__tests__/explainerPieces.test.ts
 src/content/__tests__/marketingCardWords.test.ts
+src/content/__tests__/mcpProductName.test.ts
 src/content/__tests__/noticeCodes.test.ts
 src/content/__tests__/noticeTextGuard.test.ts
 src/content/__tests__/placeholderGuard.test.ts
