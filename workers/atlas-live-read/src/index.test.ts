@@ -44,6 +44,15 @@ describe('atlas-live-read serves only agencies Live shows', () => {
   });
 });
 
+describe('the per-mode count (CIV-4421)', () => {
+  it('passes the snapshot\'s per-mode split through with the count', async () => {
+    const body = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } } });
+    const env = { LIVE_ARCHIVE: { get: async (key: string) => (key.startsWith('live/ttc/') ? { arrayBuffer: async () => new TextEncoder().encode(body(key)).buffer } : null) }, MCP_LIVE: {} } as never;
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), env);
+    expect(await res.json()).toMatchObject({ vehicles: 1100, byMode: { '0': 150, '3': 900 } });
+  });
+});
+
 describe('the whole-network count (CIV-2939)', () => {
   const snap = (key: string) => {
     const capturedAt = Number(key.split('/').at(-1)!.replace('.json', ''));
