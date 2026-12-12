@@ -3,7 +3,6 @@ import ArrowLink from './ui/ArrowLink';
 import { PageTitle } from './ui/PageTitle';
 import { DOCS_PROSE_WIDTH, DOCS_TOP_GAP } from './ui/DocsPageLayout';
 import ThemedPicture from './ui/ThemedPicture';
-import HeroClip from './HeroClip';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { coverageAgenciesText, coverageCountriesText } from '../../shared/atlasCoverage';
 import { DATA_SOURCE_TITLE, MAP_LINK, READ_HOW_ATLAS_WORKS, dataSourceText } from '../../shared/noticeCopy';
@@ -15,9 +14,6 @@ import { HOME_PATH } from '../../shared/rules/paths';
  * closer." section: no rule above it and roomier spacing.
  */
 
-/** The hero picture's frame, a still or the clip. */
-const HERO_PICTURE = 'block aspect-[10/9] w-full rounded-2xl border sm:aspect-[16/9] lg:aspect-[10/9] border-[var(--border-primary)] object-cover';
-
 /**
  * The hero: the page's title and one grey line, the "Try Atlas" link (plus any `actions` after it), and a picture of
  * the map beside them (CIV-1206 D). `picture` is the path without its ending (ThemedPicture). `boldIntro` sets the line
@@ -25,8 +21,7 @@ const HERO_PICTURE = 'block aspect-[10/9] w-full rounded-2xl border sm:aspect-[1
  */
 /** `picture` left out: the hero is the text alone, across the page (CIV-3254: no placeholder picture). */
 /** `subtitle`: a one-line subheading under the title (CIV-5019: the product pages say what each product lets you do). */
-/** `clip`: the picture plays as a short silent loop of the map (HeroClip, CIV-5109); `picture` is then the clip's base path. */
-export function PageHero({ title, subtitle, intro, picture, clip = false, actions, boldIntro = false }: { title: ReactNode; subtitle?: ReactNode; intro: ReactNode; picture?: string; clip?: boolean; actions?: ReactNode; boldIntro?: boolean }) {
+export function PageHero({ title, subtitle, intro, picture, actions, boldIntro = false }: { title: ReactNode; subtitle?: ReactNode; intro: ReactNode; picture?: string; actions?: ReactNode; boldIntro?: boolean }) {
   return (
     <section className={`grid gap-12 border-b border-[var(--border-primary)] pb-20 ${DOCS_TOP_GAP} ${picture ? 'lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14' : ''}`}>
       <div>
@@ -38,7 +33,7 @@ export function PageHero({ title, subtitle, intro, picture, clip = false, action
           {actions}
         </div>
       </div>
-      {picture && (clip ? <HeroClip base={picture} className={HERO_PICTURE} /> : <ThemedPicture base={picture} ext="webp" className={HERO_PICTURE} />)}
+      {picture && <ThemedPicture base={picture} ext="webp" className="block aspect-[10/9] w-full rounded-2xl border sm:aspect-[16/9] lg:aspect-[10/9] border-[var(--border-primary)] object-cover" />}
     </section>
   );
 }

@@ -13,7 +13,7 @@ import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardColours, type FeatureCardSize } from '../components/FeatureCard';
-import { PRODUCT_CARDS } from '../content/productCards';
+import { PRODUCT_CARD_KIND, PRODUCT_CARDS } from '../content/productCards';
 
 /** "Explore our research" (Ryan) shows the newest research, so a new page appears here without editing this one (CIV-1205). */
 const KEEP_LOOKING_COUNT = 3;
@@ -30,8 +30,8 @@ const QUESTIONS = ABOUT_QUESTIONS.map((q, i) => ({ ...q, Icon: QUESTION_ICONS[i]
 /**
  * CIV-5108 (Ryan: "thought we were gonna put some product/feature cards above the xplore our reserach", and of the Where /
  * When / How often cards: "This here is weak ngl"): what Atlas is, as one card per product with a real picture of it and a
- * link, in place of those cards; and the hero's picture as a short loop of the map zooming out (Ryan: "like the vid we took for
- * linkedin"). A dev-only trial on ?productCards until Ryan picks it; words from Editorial (CIV-4304).
+ * link, in place of those cards. A dev-only trial on ?productCards until Ryan picks it; words from Editorial (CIV-4304). The
+ * hero clip (CIV-5109) is parked and off this trial.
  * CIV-5207 (Ryan, on the card sizes: "Holy up  these pics are not the same size as the product pahe cards", "I meant
  * cards"): each product is the product pages' own card (FeatureCard), at their size, never a copy of it
  * (aboutProductCards-5207 checks).
@@ -45,17 +45,6 @@ const productCardsTrial = (): FeatureCardSize | null => {
   const size = params.get('productCards');
   return size && size in FEATURE_CARD_SIZES ? size as FeatureCardSize : 'mini';
 };
-
-/**
- * CIV-5109: the hero clip on the same switch. Ryan of the zoom-out: "No tth ebiggest fan idk should we be more creative";
- * ?heroClip=day plays Marketing's "A day in 7 seconds" (one city's colours stepping through the day's periods) instead.
- */
-const HERO_CLIPS = { zoom: '/assets/about/atlas-zoom-out', day: '/assets/about/atlas-day' } as const;
-const heroClipTrial = (): string => {
-  const params = new URLSearchParams(location.search);
-  return params.get('heroClip') === 'day' ? HERO_CLIPS.day : HERO_CLIPS.zoom;
-};
-
 
 /** True while the box is wider inside than out: only then is the story row a scroller worth a keyboard stop. */
 function useOverflows<T extends HTMLElement>() {
@@ -89,20 +78,22 @@ export default function AboutPage() {
         <PageHero
           title={ABOUT_HEADLINE}
           intro={ATLAS_MAP_SUMMARY}
-          picture={productCards ? heroClipTrial() : '/assets/about/atlas-routes-toronto'}
-          clip={productCards !== null}
+          picture="/assets/about/atlas-routes-toronto"
           actions={FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
         />
 
         {productCards ? <section className="py-16 sm:py-20" aria-labelledby="products-heading">
           <h2 id="products-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">{aboutProductsHeading(products.length)}</h2>
           <div className={`mt-10 ${FEATURE_CARD_SIZES[productCards].list}`}>
-            {products.map(({ title, line, link, href, picture }, i) => (
-              <FeatureCard key={title} title={title} color={productColours[i]} picture={picture} size={productCards} flip={i % 2 === 1}>
-                <p>{line}</p>
-                <ArrowLink href={href}>{link}</ArrowLink>
-              </FeatureCard>
-            ))}
+            {products.map(({ title, line, link, href, picture }, i) => productCards === 'compact'
+              // CIV-5224: Compact is the research tile itself, as the research row draws it.
+              ? <ResearchTile key={title} entry={{ href, kind: PRODUCT_CARD_KIND, title, body: line, linkText: link, picture: `${picture}-desktop`, pictureExt: 'webp' }} />
+              : (
+                <FeatureCard key={title} title={title} color={productColours[i]} picture={picture} size={productCards} flip={i % 2 === 1}>
+                  <p>{line}</p>
+                  <ArrowLink href={href}>{link}</ArrowLink>
+                </FeatureCard>
+              ))}
           </div>
         </section> : <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
           <h2 id="questions-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Understand the network beyond the route map.</h2>

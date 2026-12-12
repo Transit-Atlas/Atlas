@@ -3,7 +3,7 @@ import Card, { CARD_TITLE, cardTint } from './ui/Card';
 import Tag from './ui/Tag';
 import { BETA_TAG } from '../../shared/siteMode';
 import type { FeatureCardCopy } from '../../shared/noticeCopy';
-import { RESEARCH_ROW_COLUMNS, RESEARCH_TILE_BODY, RESEARCH_TILE_PICTURE } from './ResearchTile';
+import { RESEARCH_ROW_COLUMNS } from './ResearchTile';
 
 /** @public The card tint, under its older name (CIV-1789: it lives in the base Card). Kept while open branches
  * (civ-1709, civ-1721, civ-1768) still import it from here; remove once they merge. */
@@ -14,15 +14,18 @@ export const featureTint = cardTint;
  * even have "Full", "Compact" and Mini - i would call [the] ones u showed me that were 4 across minis"; and of the research
  * cards, "Then these would rlly be "compact" size cards wouldnt they", "like as they exist today"): the feature card's named
  * sizes, the one source for every page's card size. Full: the product pages' card, one per row, text beside the picture.
- * Compact: the research tile's size as it is today (three across, its picture full width on top). Mini: four across, a
- * small picture on top. A page picks a size by name and never types a card size of its own (featureCardSizes-5224 checks).
+ * Compact: the research tile itself (ResearchTile), as it is today, three across. Mini: four across, a small picture on top. A page picks a size by name and never types a card size of its own (featureCardSizes-5224 checks).
  */
 export const FEATURE_CARD_SIZES = {
   full: { list: 'grid gap-5', card: 'grid gap-8 lg:items-start lg:gap-10', padding: 'roomy', picture: 'block aspect-[4/3] w-full rounded-xl border border-[var(--border-primary)] object-cover', body: '' },
-  compact: { list: `grid gap-5 ${RESEARCH_ROW_COLUMNS}`, card: 'flex flex-col overflow-hidden', padding: 'none', picture: RESEARCH_TILE_PICTURE, body: RESEARCH_TILE_BODY },
+  // Compact is drawn by ResearchTile, not by FeatureCard; only its row lives here.
+  // auto-rows-fr: a card alone on its row keeps the others' height.
+  compact: { list: `grid auto-rows-fr gap-5 ${RESEARCH_ROW_COLUMNS}` },
   mini: { list: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4', card: 'flex flex-col', padding: 'regular', picture: 'mb-5 block aspect-[4/3] w-full rounded-xl border border-[var(--border-primary)] object-cover object-top', body: 'flex flex-1 flex-col' },
 } as const;
 export type FeatureCardSize = keyof typeof FEATURE_CARD_SIZES;
+/** The sizes FeatureCard draws itself (Compact is ResearchTile). */
+type DrawnSize = Exclude<FeatureCardSize, 'compact'>;
 
 /** A picture in the feature cards' folder (CIV-1801: one helper for the planners and researchers pages). */
 export const featureCardAsset = (name: string) => `/assets/planners/${name}`;
@@ -35,7 +38,7 @@ const EMPTY_PICTURE = 'hidden aspect-[4/3] w-full rounded-xl border border-[var(
  * light and a dark version, and a smaller version for phones so the control's rows still read. `base` is the path
  * without its ending: `${base}-desktop-light.webp`, `${base}-phone-dark.webp` and so on (scripts/planner-pictures/capture.mts).
  */
-export function FeatureCardPicture({ base, size = 'full' }: { base: string; size?: FeatureCardSize }) {
+export function FeatureCardPicture({ base, size = 'full' }: { base: string; size?: DrawnSize }) {
   return (
     <>
       {(['light', 'dark'] as const).map(theme => (
@@ -62,7 +65,7 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
   /** The picture's path without its ending (FeatureCardPicture), or null for a card with no picture yet. */
   picture: string | null;
   /** Its named size (FEATURE_CARD_SIZES); the product pages' Full by default. */
-  size?: FeatureCardSize;
+  size?: DrawnSize;
   /** Picture on the left on desktop (Full only). */
   flip?: boolean;
   /** Shows the "Beta" tag beside the title. */
@@ -73,8 +76,8 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
     ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className={CARD_TITLE}>{title}</h2><Tag tone="accent" className="text-xs">{BETA_TAG}</Tag></div>
     : <h2 className={CARD_TITLE}>{title}</h2>;
   const shape = FEATURE_CARD_SIZES[size];
-  if (size !== 'full') {
-    // Compact and Mini: the picture on top, then the words; the link sits at the bottom so links line up across a row.
+  if (size === 'mini') {
+    // Mini: the picture on top, then the words; the link sits at the bottom so links line up across a row.
     return (
       <Card as="section" tone={{ tint: color }} padding={shape.padding} className={shape.card} data-card-size={size}>
         {picture ? <FeatureCardPicture base={picture} size={size} /> : null}

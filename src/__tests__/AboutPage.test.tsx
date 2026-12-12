@@ -67,7 +67,7 @@ describe('research share pictures (CIV-1206)', () => {
   });
 });
 
-// CIV-5108: the product cards and the hero clip, a dev-only trial on ?productCards; the page is unchanged without it.
+// CIV-5108: the product cards, a dev-only trial on ?productCards; the page is unchanged without it.
 describe('About product cards trial (CIV-5108)', () => {
   const withSearch = (search: string) => window.history.replaceState(null, '', `/about${search}`);
 
@@ -78,7 +78,7 @@ describe('About product cards trial (CIV-5108)', () => {
     expect(screen.getByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeInTheDocument();
   });
 
-  it('shows a card per product, each with its picture and link, and the hero clip\'s poster first', () => {
+  it('shows a card per product, each with its picture and link', () => {
     withSearch('?productCards');
     const { container } = render(<AboutPage />);
     withSearch('');
@@ -87,8 +87,5 @@ describe('About product cards trial (CIV-5108)', () => {
     expect(screen.queryByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeNull();
     expect(screen.getAllByRole('link', { name: 'Try Atlas' })).toHaveLength(2);
     expect(container.querySelectorAll('section[aria-labelledby="products-heading"] picture.theme-light-only')).toHaveLength(shown);
-    // The clip starts as its poster, a still, until the page has loaded.
-    expect(container.querySelector('img[src="/assets/about/atlas-zoom-out-light.webp"]')).not.toBeNull();
-    expect(container.querySelector('video')).toBeNull();
   });
 });

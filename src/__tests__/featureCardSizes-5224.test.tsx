@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import AboutPage from '../pages/AboutPage';
 import ProductPage from '../pages/ProductPage';
 import { FEATURE_CARD_SIZES, type FeatureCardSize } from '../components/FeatureCard';
-import { RESEARCH_TILE_PICTURE } from '../components/ResearchTile';
 import { PRODUCT_CARDS } from '../content/productCards';
+import ResearchTile from '../components/ResearchTile';
 
 // CIV-5224 (Ryan: one card in "multiple sizes … but pull from the same info/code/editorial", "Full", "Compact" and Mini): one
 // feature card with named sizes from one source, and each product's card content from one source.
@@ -42,16 +42,35 @@ describe('feature card sizes and content (CIV-5224)', () => {
     expect(container.textContent).toContain(PRODUCT_CARDS.live.line);
   });
 
-  for (const size of Object.keys(FEATURE_CARD_SIZES) as FeatureCardSize[]) {
+  const aboutAt = (size: FeatureCardSize) => {
+    window.history.replaceState(null, '', `/about?productCards=${size}`);
+    const { container } = render(<AboutPage />);
+    window.history.replaceState(null, '', '/');
+    return container;
+  };
+  const shown = Object.values(PRODUCT_CARDS).filter(c => c.show).length;
+
+  for (const size of ['full', 'mini'] as const) {
     it(`About at ${size}: every card is the shared card at that size, in that size's list`, () => {
-      window.history.replaceState(null, '', `/about?productCards=${size}`);
-      const { container } = render(<AboutPage />);
-      window.history.replaceState(null, '', '/');
-      const cards = [...container.querySelectorAll<HTMLElement>(`section[data-card-size="${size}"]`)];
-      expect(cards.length).toBe(Object.values(PRODUCT_CARDS).filter(c => c.show).length);
+      const cards = [...aboutAt(size).querySelectorAll<HTMLElement>(`section[data-card-size="${size}"]`)];
+      expect(cards.length).toBe(shown);
       for (const c of cards) for (const cls of FEATURE_CARD_SIZES[size].card.split(' ')) expect(c.classList).toContain(cls);
       expect(cards[0].parentElement!.className).toContain(FEATURE_CARD_SIZES[size].list);
-      if (size === 'compact') expect(cards[0].querySelector('img')!.className).toBe(RESEARCH_TILE_PICTURE);
     });
   }
+
+  it('About at compact: the research tile itself, class for class with a research tile', () => {
+    const page = aboutAt('compact');
+    const list = page.querySelector('section[aria-labelledby="products-heading"] > div')!;
+    expect(list.className).toContain(FEATURE_CARD_SIZES.compact.list);
+    const tiles = [...list.children] as HTMLElement[];
+    expect(tiles).toHaveLength(shown);
+    const research = render(<ResearchTile entry={{ href: '/research/x', kind: 'Story', title: 'A study', body: 'What it found.', linkText: 'Read it', picture: '/assets/x' }} />).container.querySelector('a')!;
+    for (const t of tiles) {
+      expect(t.tagName).toBe('A');
+      expect(t.querySelector('img')!.className).toBe(research.querySelector('img')!.className);
+      expect(t.querySelector('h2, h3, h4')!.className).toBe(research.querySelector('h2, h3, h4')!.className);
+      expect(t.querySelector('p')!.className).toBe(research.querySelector('p')!.className);
+    }
+  });
 });
