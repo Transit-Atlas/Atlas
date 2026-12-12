@@ -208,14 +208,8 @@ export function flagTripSpeed(gtfs: SpeedFlagInput, rules: { readonly [K in keyo
   const routeType = new Map((gtfs.routes ?? []).map(r => [r.route_id, r.route_type]));
   const tripRoute = new Map(gtfs.trips.map(t => [t.trip_id, t.route_id]));
   const templated = frequencyTripIds(gtfs);
-  const byTrip = new Map<string, typeof gtfs.stopTimes>();
-  for (const st of gtfs.stopTimes) {
-    let rows = byTrip.get(st.trip_id);
-    if (!rows) byTrip.set(st.trip_id, (rows = []));
-    rows.push(st);
-  }
   const flags: TripFlag[] = [];
-  for (const [tripId, rows] of byTrip) {
+  for (const [tripId, rows] of stopTimesByTrip(gtfs.stopTimes)) {
     const routeId = tripRoute.get(tripId);
     if (routeId == null) continue;
     const checkSlow = !templated.has(tripId);
@@ -247,6 +241,17 @@ export function flagTripSpeed(gtfs: SpeedFlagInput, rules: { readonly [K in keyo
   return flags;
 }
 
+/** Each trip's stop times, in feed order (each caller sorts by stop_sequence). */
+function stopTimesByTrip<T extends { trip_id: string }>(stopTimes: readonly T[]): Map<string, T[]> {
+  const byTrip = new Map<string, T[]>();
+  for (const st of stopTimes) {
+    let rows = byTrip.get(st.trip_id);
+    if (!rows) byTrip.set(st.trip_id, (rows = []));
+    rows.push(st);
+  }
+  return byTrip;
+}
+
 /**
  * CIV-3302: stop times that go backwards within a trip, in stop_sequence order. Times are compared as elapsed minutes
  * from the service day's midnight, so 23:50 then 24:10 runs forward, while 24:10 then 00:15 (an hour past midnight
@@ -254,14 +259,8 @@ export function flagTripSpeed(gtfs: SpeedFlagInput, rules: { readonly [K in keyo
  */
 export function flagTripBackwardsTimes(gtfs: TripFlagInput): TripFlag[] {
   const tripRoute = new Map(gtfs.trips.map(t => [t.trip_id, t.route_id]));
-  const byTrip = new Map<string, typeof gtfs.stopTimes>();
-  for (const st of gtfs.stopTimes) {
-    let rows = byTrip.get(st.trip_id);
-    if (!rows) byTrip.set(st.trip_id, (rows = []));
-    rows.push(st);
-  }
   const flags: TripFlag[] = [];
-  for (const [tripId, rows] of byTrip) {
+  for (const [tripId, rows] of stopTimesByTrip(gtfs.stopTimes)) {
     const routeId = tripRoute.get(tripId);
     if (routeId == null) continue;
     rows.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));

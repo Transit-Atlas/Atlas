@@ -1,16 +1,7 @@
 import type { GtfsData, GtfsShape } from '../../types/gtfs.js';
-import { haversineDistance } from '../utils.js';
+import { shapeLength } from './merge-equivalent-shapes.js';
 
-function shapeLength(shape: GtfsShape | undefined): number {
-  if (!shape) return 0;
-  let total = 0;
-  for (let i = 1; i < shape.points.length; i++) {
-    const [lat1, lon1] = shape.points[i - 1];
-    const [lat2, lon2] = shape.points[i];
-    total += haversineDistance(lat1, lon1, lat2, lon2);
-  }
-  return total;
-}
+const lengthOf = (shape: GtfsShape | undefined): number => (shape ? shapeLength(shape) : 0);
 
 /**
  * Draw a headsign whose trips each run on their own shape as one pattern.
@@ -42,7 +33,7 @@ export function poolSingleTripShapes(gtfs: GtfsData): { gtfs: GtfsData; pooledGr
   for (const [key, counts] of groups) {
     if (counts.size < 2 || [...counts.values()].some(n => n !== 1)) continue;
     const longest = [...counts.keys()].sort((a, b) =>
-      shapeLength(shapeById.get(b)) - shapeLength(shapeById.get(a)) || a.localeCompare(b))[0];
+      lengthOf(shapeById.get(b)) - lengthOf(shapeById.get(a)) || a.localeCompare(b))[0];
     target.set(key, longest);
   }
   if (target.size === 0) return { gtfs, pooledGroups: 0, pooledTrips: 0 };
