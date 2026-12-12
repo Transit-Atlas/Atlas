@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 - **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
+- **Seasonal timetables reach the map when they start**: a big frequency change from an agency's new schedule that has started now goes through, listed in the publish report, instead of waiting for approval; changes within the same schedule still wait.
 - **The internal MCP page's error rates count real failures only**: answers to a name Atlas couldn't match (no such agency, route or stop) are counted apart as "No match", so tools that get many typos no longer look broken.
 - **Hour-by-hour figures use one rule everywhere**: the map's stored hour values could read two buses 4 minutes apart as "every 4" (Brampton 31, weekdays 8–9 PM) while the hour chart said every 24; they now read the same middle-or-average gap as the chart ([#1373](https://github.com/Transit-Atlas/Atlas-Internal/issues/1373))
 - **Two trips a minute apart count as two chances to board**: stops counted a pair of streetcars or trains a minute apart as one, so TTC 506 at College and Elizabeth read every 7 in the AM peak where both trips give every 5; only trips in the same minute now count as one.
