@@ -135,17 +135,29 @@ function withEachDaysPattern(
 ): { shapes: Set<string>; fillsEmptyDay: Set<string> } {
   let result = selected;
   const fillsEmptyDay = new Set<string>();
-  for (const counts of countsByDay) {
+  const days = [...countsByDay];
+  // #1607: a chosen shape some day runs on a schedule of its own (MIN_SCHEDULE_DEPARTURES), so it is that day's pattern.
+  const scheduledSomeDay = new Set<string>();
+  for (const counts of days) for (const [sid, n] of counts) if (selected.has(sid) && n >= MIN_SCHEDULE_DEPARTURES) scheduledSomeDay.add(sid);
+  for (const counts of days) {
     let total = 0;
     let covered = 0;
     for (const [sid, n] of counts) {
       total += n;
       if (selected.has(sid)) covered += n;
     }
-    // #1607: a day the chosen shapes run in part gets its own pick only when they include a shape this day never runs, so
-    // other days' patterns set the pick (Ulster UPL-EB: Saturday's long shape cut the weekday's main one as a short turn).
-    const otherDaysShape = [...selected].some(sid => !counts.has(sid));
+    // #1607: a day the chosen shapes run in part gets its own pick only when they include a shape this day never runs that
+    // another day runs on a schedule of its own, so other days' patterns set the pick (Ulster UPL-EB: Saturday's long shape
+    // cut the weekday's main one as a short turn). A chosen shape no day runs on a schedule sets nothing (SEPTA 63's
+    // "59th-Columbia": one trip a day on each chosen shape, so Sunday's 3-trip short turn got rows on both weekend days).
+    const otherDaysShape = [...selected].some(sid => !counts.has(sid) && scheduledSomeDay.has(sid));
     if (total === 0 || (covered > 0 && (!otherDaysShape || covered >= total * DAY_PICK_MIN_SHARE))) continue;
+    // #1607: and only when no chosen shape the day runs has a schedule of its own that day: such a shape is the day's own
+    // pattern already, and a pick beside it adds a second row or widens the first (TransLink 640 weekday to Scott Rd: 18
+    // trips on 23 stops became 40 on 36; NJT 27 Saturday to Irvington: a second "IRVINGTON VIA PRU CTR" row, 78 trips), or
+    // a pick that leaves it out reads it as a short turn of the pick's longer shape and drops its trips (NJT 400 Saturday to
+    // Philadelphia: the 45-stop shape's 8 trips were lost; dry run 48973752612).
+    if (covered > 0 && [...selected].some(sid => (counts.get(sid) ?? 0) >= MIN_SCHEDULE_DEPARTURES)) continue;
     const dayPick = busAnalysisShapeIds([...counts].map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) })));
     let picked = 0;
     for (const [sid, n] of counts) if (dayPick.has(sid)) picked += n;
@@ -172,10 +184,6 @@ function withEachDaysPattern(
         if ((counts.get(sid) ?? 0) < MIN_SCHEDULE_DEPARTURES) { dayPick.delete(sid); picked -= counts.get(sid) ?? 0; }
       }
       if (![...dayPick].some(sid => !selected.has(sid))) continue;
-      // A chosen shape the day runs on a schedule of its own stays whole: a pick that leaves it out reads it as a short turn
-      // of the pick's longer shape, and its trips drop from the row (NJT 400 Saturday to Philadelphia: the pick took the
-      // 67-stop shape and the 45-stop one's 8 trips were lost; dry run 48973752612).
-      if ([...selected].some(sid => !dayPick.has(sid) && (counts.get(sid) ?? 0) >= MIN_SCHEDULE_DEPARTURES)) continue;
     }
     let kept = picked;
     for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
