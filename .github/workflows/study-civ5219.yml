@@ -1,0 +1,29 @@
+# CIV-5219 dry count, read-only: reads archived GTFS zips with the read-only R2 keys and prints each hold's service
+# periods. Runs only on a pushed study/civ-5219* tag (the workflow file lives on that tag's commit, never on main).
+name: study-civ5219
+on:
+  push:
+    tags: ['study/civ-5219*']
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/research/civ5219/hold-periods.ts scripts/research/civ5219/holds.json | tee hold-periods.txt
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hold-periods
+          path: hold-periods.txt

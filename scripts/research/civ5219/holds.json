@@ -1,0 +1,18 @@
+[
+  { "slug": "lake-charles", "date": "2026-11-02" },
+  { "slug": "st-george", "date": "2026-11-02" },
+  { "slug": "whitehorse", "date": "2026-11-02" },
+  { "slug": "tank", "date": "2026-11-07" },
+  { "slug": "whistler", "date": "2026-11-16" },
+  { "slug": "ncsu-wolfline", "date": "2026-11-23", "live": "20261216-95313e475d2523d2" },
+  { "slug": "rfta", "date": "2026-11-23", "live": "20261122-19556f98e4fd099c" },
+  { "slug": "rtcsnv", "date": "2026-11-23", "live": "20270821-1448e595969c5a9e" },
+  { "slug": "tarc", "date": "2026-11-23" },
+  { "slug": "unitrans", "date": "2026-11-23", "live": "20270103-1d73120ea8a66d00" },
+  { "slug": "lake-charles", "date": "2026-11-30" },
+  { "slug": "appalcart", "date": "2026-12-02", "live": "20220821-610eee790e21609e" },
+  { "slug": "rochester-mn", "date": "2026-12-08", "live": "20261231-955c74378570f62f" },
+  { "slug": "tarc", "date": "2026-12-08", "live": "20270109-5d5fca9c7b7b5c3a" },
+  { "slug": "vail-transit", "date": "2026-12-08", "live": "20270418-f5272602667cbd54" },
+  { "slug": "ncsu-wolfline", "date": "2026-12-11", "live": "20270107-347c3a48d96a25a8" }
+]
