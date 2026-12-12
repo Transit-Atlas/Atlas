@@ -144,6 +144,7 @@ shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
+shared/__tests__/liveTtcAnalysedRoutes.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
@@ -190,6 +191,8 @@ src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
 src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
+src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
+src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
 src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts

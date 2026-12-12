@@ -9,6 +9,7 @@ import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { directionStretch } from '../../shared/measuringStop';
+import { directionOrigins } from '../../shared/rowOriginLabel';
 import { PERIOD_KEYS } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
@@ -114,8 +115,10 @@ export interface DirectionSpan {
   first: string | null;
   last: string | null;
   breaks: string[];
-  /** Where trips of this direction start: its first stop, the place first and last are read at. */
+  /** Where trips of this direction start: its first stop, the place first and last are read at. Null where they start at different stops (see origins). */
   from: string | null;
+  /** CIV-5285: where a direction's trips start at more than one stop, each of them (GO Barrie southbound). */
+  origins?: string[];
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -171,7 +174,11 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const rowSpan = serviceSpan({ ...(r as RouteRows), rows });
     // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
     const span = starts.length ? withTimetableLast(withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
-    const origin = rows.map(p => p.stopOrder?.[0]).find((s): s is string => !!s);
+    // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
+    // Allandale Waterfront, Aurora and Bradford) are named as several, never as whichever row came first.
+    const firstStops = directionOrigins(rows);
+    const origin = firstStops.length === 1 ? firstStops[0] : null;
+    const originNames = firstStops.length > 1 ? firstStops.map(nameOf).filter((n): n is string => !!n) : [];
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
@@ -179,6 +186,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
       breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
+      ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };
   });

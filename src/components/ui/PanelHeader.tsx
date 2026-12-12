@@ -7,6 +7,8 @@ import { HOVER_TRANSITION } from '../../styles';
 export const PANEL_HEADER_BAR = 'shrink-0 flex items-center justify-between px-5 border-b border-[var(--border-primary)] h-12';
 
 /** The header's title text. */
+/** The gap between a side panel page's paragraphs (explainers, Schedule sources, an agency's credits; CIV-5309). */
+export const PANEL_PARAGRAPH_GAP = 'space-y-4';
 export const PANEL_HEADER_TITLE = 'text-xs font-black text-[var(--text-primary)]';
 
 /** The back arrow at the start of a dropdown panel's header. Give it an aria-label. */
