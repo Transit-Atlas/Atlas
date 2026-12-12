@@ -21,6 +21,9 @@ import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
 import { supplementalArchiveStem } from './agencyFeeds.js';
 import { feedSetSha256 } from './feedPeek.js';
+import JSZip from 'jszip';
+import Papa from 'papaparse';
+import { historyRouteKey } from './historyRouteKey.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -110,6 +113,44 @@ export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
 /** One Mobility Database dataset (GET /v1/gtfs_feeds/{id}/datasets). Dates are YYYY-MM-DD. */
 export interface MdbDataset { id: string; downloaded_at: string; hosted_url: string; hash?: string; service_date_range_start?: string; service_date_range_end?: string; feed_start_date?: string; feed_end_date?: string }
 
+/**
+ * CIV-5249: the MDB feed ids History searches, in order. historyMdbFeedIds when the config lists them (TTC: the full
+ * feed mdb-732 before the surface-only mdb-2253), else the one id mdbFeedUrl or feedUrl names.
+ */
+export function mdbFeedIdsOf(agency: { historyMdbFeedIds?: string[]; mdbFeedUrl?: string; feedUrl?: string }): string[] {
+  if (agency.historyMdbFeedIds?.length) return [...agency.historyMdbFeedIds];
+  const one = mdbFeedIdOf(agency);
+  return one ? [one] : [];
+}
+
+/**
+ * CIV-5249: History's route key for each row of a zip's routes.txt (historyRouteKey's order: short name, route_id,
+ * long name), so a candidate zip can be checked against the period's published routes.
+ */
+export async function zipHistoryRouteKeys(buf: Buffer): Promise<Set<string> | null> {
+  const zip = await JSZip.loadAsync(buf);
+  const file = Object.values(zip.files).find(f => !f.dir && /(^|\/)routes\.txt$/.test(f.name));
+  if (!file) return null;
+  const rows = Papa.parse<Record<string, string>>((await file.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data;
+  const keys = new Set<string>();
+  for (const r of rows) {
+    const key = historyRouteKey({ routeShortName: r.route_short_name, routeId: r.route_id, routeLongName: r.route_long_name }, { longNameFallback: true });
+    if (key) keys.add(key);
+  }
+  return keys;
+}
+
+/** CIV-5249: the period's main-feed routes (its supplemental-feed routes come from their own zip). */
+export function periodMainRoutes(sc: { routes?: Record<string, unknown>; supplementalRoutes?: Record<string, string[]> | null }): string[] {
+  const supplemental = new Set(Object.values(sc.supplementalRoutes ?? {}).flat());
+  return Object.keys(sc.routes ?? {}).filter(k => !supplemental.has(k));
+}
+
+/** CIV-5249: the published routes a candidate zip lacks; empty when it covers the period. */
+export function missingPeriodRoutes(required: readonly string[], zipKeys: ReadonlySet<string>): string[] {
+  return required.filter(k => !zipKeys.has(k));
+}
+
 /** The MDB feed id (mdb-NNN) an agency config names, from mdbFeedUrl or an MDB feedUrl. */
 export function mdbFeedIdOf(agency: { mdbFeedUrl?: string; feedUrl?: string }): string | null {
   for (const url of [agency.mdbFeedUrl, agency.feedUrl]) {
@@ -155,6 +196,23 @@ export function pickMdbSource(refDate: string, feeds: readonly ArchiveFeed[]): {
     source: { kind: 'url', url: pick.url, why: `Mobility Database ${pick.version}, in force ${pick.startDate}-${pick.endDate}${inForce.length > 1 ? ` (${before[0] ? 'last downloaded on or before' : 'first downloaded after'} refDate, of ${inForce.length} in force)` : ''}` },
     candidates: inForce.map(f => f.url),
   };
+}
+
+/**
+ * CIV-5249: pickMdbSource over each feed id in order. The first id with a dataset in force gives the pick; every
+ * id's in-force datasets become candidates, in id order, so the download can fall back when a zip lacks routes.
+ */
+export function pickMdbSourceAcross(refDate: string, feedsById: ReadonlyArray<{ id: string; feeds: readonly ArchiveFeed[] }>): { source: ZipSource | null; reason?: string; candidates: string[] } {
+  let first: ZipSource | null = null;
+  const candidates: string[] = [];
+  const reasons: string[] = [];
+  for (const { id, feeds } of feedsById) {
+    const one = pickMdbSource(refDate, feeds);
+    if (one.source && !first) first = { ...one.source, why: `${id}: ${one.source.why}` };
+    if (one.source?.kind === 'url') candidates.push(one.source.url, ...one.candidates.filter(u => u !== (one.source as { url: string }).url));
+    if (!one.source) reasons.push(`${id}: ${one.reason}`);
+  }
+  return first ? { source: first, candidates } : { source: null, reason: reasons.join('; ') || 'no Mobility Database feed id', candidates: [] };
 }
 
 export type ZipSource ={ kind: 'r2'; key: string; why: string } | { kind: 'url'; url: string; why: string };
@@ -256,19 +314,29 @@ async function main(): Promise<void> {
     console.log(`MBTA archive index: ${index.length} feeds`);
   }
   // CIV-1862: the Mobility Database's stored datasets, read when the archive (and MBTA's index) has no feed.
-  let mdbFeeds: ArchiveFeed[] | null = null;
+  let mdbFeeds: Array<{ id: string; feeds: ArchiveFeed[] }> | null = null;
   let mdbNote = '';
-  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { mdbFeedUrl?: string; feedUrl?: string };
-  const mdbId = mdbFeedIdOf(agencyConfig);
-  if (!mdbId) mdbNote = 'no Mobility Database feed id in the agency config';
+  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { historyMdbFeedIds?: string[]; mdbFeedUrl?: string; feedUrl?: string };
+  const mdbIds = mdbFeedIdsOf(agencyConfig);
+  if (mdbIds.length === 0) mdbNote = 'no Mobility Database feed id in the agency config';
   else if (!process.env.MDB_REFRESH_TOKEN) mdbNote = 'MDB_REFRESH_TOKEN not set';
   else {
-    try {
-      mdbFeeds = mdbDatasetsAsArchive(await fetchMdbDatasets(mdbId, process.env.MDB_REFRESH_TOKEN));
-      console.log(`Mobility Database ${mdbId}: ${mdbFeeds.length} distinct dataset(s) with a service window`);
-    } catch (error) {
-      mdbNote = `Mobility Database ${mdbId}: ${error instanceof Error ? error.message : String(error)}`;
+    const read: Array<{ id: string; feeds: ArchiveFeed[] }> = [];
+    const failed: string[] = [];
+    for (const mdbId of mdbIds) {
+      try {
+        const feeds = mdbDatasetsAsArchive(await fetchMdbDatasets(mdbId, process.env.MDB_REFRESH_TOKEN));
+        read.push({ id: mdbId, feeds });
+        const years = [...new Set(feeds.flatMap(f => [f.startDate.slice(0, 4), f.endDate.slice(0, 4)]))].sort();
+        console.log(`Mobility Database ${mdbId}: ${feeds.length} distinct dataset(s) with a service window${feeds.length ? `, service ${years[0]}-${years[years.length - 1]}` : ''}`);
+        // CIV-5107/5244: the plan lists every dataset's service window, so an archive survey can read the years.
+        if (bools.has('--plan-only')) for (const f of feeds) console.log(`  ${mdbId} ${f.startDate}-${f.endDate} ${f.version}`);
+      } catch (error) {
+        failed.push(`Mobility Database ${mdbId}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
+    if (read.length) mdbFeeds = read;
+    if (failed.length) (read.length ? console.log(failed.join('; ')) : (mdbNote = failed.join('; ')));
   }
   if (mdbNote) console.log(`Mobility Database not searched: ${mdbNote}`);
 
@@ -291,6 +359,13 @@ async function main(): Promise<void> {
       console.log(`${periodKey}: NO SUPPLEMENTAL ZIP (${reason})`);
       continue;
     }
+    // CIV-5249: a period with no routes (0 trips on its reference date) is never rebuilt: it would come out empty.
+    const required = periodMainRoutes(sc);
+    if (required.length === 0 && plan !== 'merged') {
+      sources.push({ periodKey, refDate: sc.refDate, zip: null, plan, reason: 'the published period has no routes; not rebuilt (CIV-5249)' });
+      console.log(`${periodKey}: SKIPPED (no routes in the published period)`);
+      continue;
+    }
     let pick = pickZipSource(periodKey, sc.refDate, sc.feedSha256, archiveKeys, index);
     if (bools.has('--latest-only') && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
       const indexJson = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null }> };
@@ -304,7 +379,7 @@ async function main(): Promise<void> {
       if (live.ok) pick = { ...pick, source: { kind: 'r2', key: live.key, why: `no zip carries the period key; the live archived zip (${live.reason}), held to the published week by the pin` }, candidates: [live.key] };
     }
     if (!pick.source && mdbFeeds) {
-      const mdb = pickMdbSource(sc.refDate, mdbFeeds);
+      const mdb = pickMdbSourceAcross(sc.refDate, mdbFeeds);
       pick = mdb.source ? mdb : { ...mdb, reason: `${pick.reason}; ${mdb.reason}` };
     } else if (!pick.source && mdbNote) pick = { ...pick, reason: `${pick.reason}; ${mdbNote}` };
     const row: Record<string, unknown> = { periodKey, refDate: sc.refDate, refDateQuality: sc.refDateQuality ?? null, candidates: pick.candidates };
@@ -316,13 +391,36 @@ async function main(): Promise<void> {
       continue;
     }
     try {
-      let buf: Buffer | null;
-      if (pick.source.kind === 'r2') buf = await r2.r2GetArchiveBuffer(pick.source.key);
-      else {
-        const res = await fetch(pick.source.url);
-        buf = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      // CIV-5249: the picked zip must hold every route the published period has. When it doesn't (a surface-only feed
+      // for a period with subway, the wrong one of two archived zips), the next candidate of the same kind is tried.
+      const download = async (src: ZipSource): Promise<Buffer | null> => {
+        if (src.kind === 'r2') return r2.r2GetArchiveBuffer(src.key);
+        const res = await fetch(src.url);
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      };
+      const picked: ZipSource = pick.source;
+      const others: ZipSource[] = pick.candidates
+        .filter(c => c !== (picked.kind === 'r2' ? picked.key : picked.url))
+        .map(c => (picked.kind === 'r2'
+          ? { kind: 'r2' as const, key: c, why: `the next archived candidate (${picked.key} lacks published routes)` }
+          : { kind: 'url' as const, url: c, why: `the next Mobility Database candidate (${picked.url} lacks published routes)` }));
+      let buf: Buffer | null = null;
+      const lacking: string[] = [];
+      for (const src of [picked, ...others]) {
+        const got = await download(src);
+        if (!got) { if (src === picked) throw new Error('download returned nothing'); continue; }
+        const keys = await zipHistoryRouteKeys(got);
+        const missing = keys ? missingPeriodRoutes(required, keys) : required;
+        if (missing.length === 0) { buf = got; pick = { ...pick, source: src }; break; }
+        lacking.push(`${src.kind === 'r2' ? src.key : src.url} lacks ${missing.length} (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', ...' : ''})`);
       }
-      if (!buf) throw new Error('download returned nothing');
+      if (!buf) {
+        sources.push({ ...row, zip: null, plan, reason: `no candidate zip holds every published route: ${lacking.join('; ')}` });
+        console.log(`${periodKey}: NO COVERING ZIP (${lacking.join('; ')})`);
+        continue;
+      }
+      if (lacking.length) row.skippedCandidates = lacking;
+      if (!pick.source) throw new Error('unreachable: no source after a covering download');
       if (plan === 'merged') {
         supplementalKeys ??= await r2.r2ListArchive(`gtfs/archive/${supplementalArchiveStem(slug, 0)}/`);
         const hit = await matchSupplementalZip(buf, sc.feedSha256!, supplementalCandidateOrder(supplementalKeys, sc.refDate), readSupplemental);
