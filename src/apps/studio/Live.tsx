@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { MEASURE_LABEL, TIME_LABEL } from '../../../shared/noticeCopy';
-import ViewLoadingPanel from '../../components/ViewLoadingPanel';
+import { MEASURE_LABEL } from '../../../shared/noticeCopy';
+import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
@@ -8,9 +8,10 @@ import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
 import { STUDIO_MAP_MEASURES, type MapMeasure } from '../live/components/routeMapModel';
-import { PERIOD_BANDS_ONLY } from '../live/components/sections/figures';
-import { periodMenuOptions } from '../../components/Interval/pickers';
-import { liveBandNow } from '../live/components/liveBandNow';
+import { periodChoices, timeChipLabel } from '../../components/Interval/pickers';
+import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
+import { LIVE_BAND_KEYS, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
+import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
 import { useLiveBody } from '../live/components/tool/useLiveBody';
 import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
@@ -42,7 +43,7 @@ import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
  * time of day, the direction and the picked stop or stretch.
  */
 
-export interface LiveProps {
+export interface LiveProps extends StudioTime {
   slug: string;
   route: string | null;
   setRoute: (r: string | null) => void;
@@ -64,25 +65,28 @@ export default function Live({ vehiclesOnly, frameTo, ...props }: LiveProps) {
   return <LiveWithFigures {...props} />;
 }
 
-function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'>) {
+function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'>) {
   const agencyName = useLiveAgencyName(slug);
   const { agencies } = useAgencies();
-  const [band, setBand] = useState<DashboardBand>(() => liveBandNow(agencies.find(a => a.slug === slug)?.timezone));
+  // CIV-4422: Time opens on Now, which follows the clock (Late and Overnight read as Evening, liveBandNow); picking a band holds it.
+  const [bandSetting, setBand] = useStudioTimeSetting<DashboardBand>({ time, setTime, showTime }, LIVE_BAND_KEYS);
+  const band = useLiveBand(bandSetting, agencies.find(a => a.slug === slug)?.timezone);
   if (state.kind !== 'done' || state.data.status !== 'ready') {
     return (
       <>
         <StudioChips container={headerPortal} menus={[agencyMenu]} />
-        {/* One loading panel and one way of saying why there's nothing (CIV-1925 phase 4). */}
-        {state.kind === 'loading' ? <ViewLoadingPanel what={agencyName} />
+        {/* CIV-4705 (Ryan: "IN STUDIO THE FUCKING LOADING PILL IS STILL NOT IN THE RIGHT PLACR"): loading shows only in the map's
+            own loading pill (CIV-3216, CIV-4419), never a card; one way of saying why there's nothing (CIV-1925 phase 4). */}
+        {state.kind === 'loading' ? <ViewLoadingPill what={agencyName} />
           : <StudioPanel style={frameStyle}><PanelEmpty kind={state.kind === 'error' ? 'error' : 'empty'}>{state.kind === 'error' ? state.reason : state.data.status !== 'ready' ? state.data.reason : null}</PanelEmpty></StudioPanel>}
       </>
     );
   }
-  return <Ready slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
+  return <Ready slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
 }
 
-function Ready({ slug, agencyName, s, route, setRoute, band, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo'> & {
-  agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; setBand: (b: DashboardBand) => void;
+function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
+  agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
   const [measure, setMeasure] = useState<MapMeasure | null>(null);
   const [dir, setDir] = useState<number | null>(null);
@@ -127,7 +131,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, setBand, agencyMenu
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx). Supersedes CIV-1878's pick.
     directionMenu,
-    { key: 'band', label: TIME_LABEL, value: band, options: periodMenuOptions(PERIOD_BANDS_ONLY.map(([k]) => k)), onPick: k => setBand(k as DashboardBand), panelClassName: 'w-56' },
+    { key: 'band', label: timeChipLabel(bandSetting === NOW_PERIOD, band), value: bandSetting, options: periodChoices(LIVE_BAND_KEYS, band), onPick: k => setBand(k as LiveBandSetting), panelClassName: 'w-56' },
   ];
 
   // CIV-1828 (Ryan picked option A with B's chart: "in A the chart is bad in B the chart is good"): Right now first with

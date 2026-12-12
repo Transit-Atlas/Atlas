@@ -1,0 +1,68 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "from": [
+  "Decoto Rd & Union Square"
+ ],
+ "to": [
+  "Union Landing Transit Center"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "routes": [
+  "3 — Almaden"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 3,
+    "departures": 3,
+    "every": "every 60 min"
+   },
+   "eachRoute": {
+    "3 — Almaden": {
+     "trips": 3,
+     "departures": 3,
+     "every": "every 60 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 6,
+    "departures": 6,
+    "every": "every 60 min"
+   },
+   "eachRoute": {
+    "3 — Almaden": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 60 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 4,
+    "departures": 4,
+    "every": "every 60 min"
+   },
+   "eachRoute": {
+    "3 — Almaden": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 60 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

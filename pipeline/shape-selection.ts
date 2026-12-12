@@ -2,9 +2,11 @@ import { MIN_TRIPS } from './convergingOrigins.js';
 import type { GtfsData, GtfsRoute } from '../types/gtfs.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 import { haversineDistance } from './utils.js';
+import { lastOpenStopByTrip } from './lastOpenStop.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
+import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -40,8 +42,6 @@ export interface ShapeSelectionContext {
   lastStopByTrip: Map<string, string>;
   stopNameById: Map<string, string>;
 }
-
-const SHORT_TURN_LEN_RATIO = 0.75;
 
 function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: number }[]): Set<string> {
   if (shapeEntries.length === 0) return new Set();
@@ -167,18 +167,9 @@ export function buildShapeSelectionContext(
   activeServiceIdsByDay: ReadonlyMap<DayType, ReadonlySet<string>> = new Map(),
   agencySlug?: string,
   keepOriginShapes: ReadonlySet<string> = new Set(),
+  fullRouteShapes: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): ShapeSelectionContext {
-  const lastStopByTrip = new Map<string, string>();
-  const maxSeqByTrip = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const seq = parseInt(st.stop_sequence);
-    if (Number.isNaN(seq)) continue;
-    const currentMax = maxSeqByTrip.get(st.trip_id) ?? -1;
-    if (seq > currentMax) {
-      maxSeqByTrip.set(st.trip_id, seq);
-      lastStopByTrip.set(st.trip_id, st.stop_id);
-    }
-  }
+  const lastStopByTrip = lastOpenStopByTrip(gtfs.stopTimes ?? [], gtfs.skipClosedLastStops, gtfs.stops);
 
   const stopNameById = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));
   const shapeCounts = new Map<string, Map<string, number>>();
@@ -296,7 +287,10 @@ export function buildShapeSelectionContext(
     return shapeStops.get(sid) ?? [];
   };
   /** CIV-3808: in a named direction (convergingOriginRows) every shape with MIN_TRIPS trips stays, so a short origin line is not dropped as a short turn. */
-  const keepOrigins = (key: string, counts: ReadonlyMap<string, number>, shapes: Set<string>): Set<string> => {
+  const keepOrigins = (key: string, counts: ReadonlyMap<string, number>, picked: Set<string>): Set<string> => {
+    // CIV-4854: a hand-checked full-route version under the short-turn cut-off is always read (fullRouteShapes.ts).
+    const named = fullRouteShapes.get(key.split('::').slice(0, 2).join('::'));
+    const shapes = named ? new Set([...picked, ...[...named].filter(sid => counts.has(sid) && shapeById.has(sid))]) : picked;
     if (!keepOriginShapes.has(key.split('::').slice(0, 2).join('::'))) return shapes;
     const out = new Set(shapes);
     for (const [sid, n] of counts) if (n >= MIN_TRIPS && shapeById.has(sid)) out.add(sid);
@@ -355,6 +349,16 @@ export function buildShapeSelectionContext(
     lastStopByTrip,
     stopNameById,
   };
+}
+
+/**
+ * CIV-4215: the shapes of a route direction (`routeId::dirId`) that the analysis left out as short turns (shorter than
+ * SHORT_TURN_LEN_RATIO of the longest), sorted. Their trips still leave from their own stops, so a stop only they serve
+ * gets the row's stop values (pipeline/featureDedupe.ts), whatever their share of the direction's trips.
+ */
+export function shortTurnShapes(ctx: Pick<ShapeSelectionContext, 'shapeCounts' | 'routeDirToAnalysisShapes'>, key: string): string[] {
+  const analysed = ctx.routeDirToAnalysisShapes.get(key) ?? new Set<string>();
+  return [...(ctx.shapeCounts.get(key)?.keys() ?? [])].filter(shapeId => !analysed.has(shapeId)).sort();
 }
 
 export function annotateShortTurnVariants(

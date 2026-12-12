@@ -1,13 +1,4 @@
 {
-  "about": "CIV-3616: weekday direction-periods (release-mx2dgdqx) where the hour chart reads a different figure from the route card for a multi-branch direction; the count is the hours that differ. 186 before CIV-3515 (CIV-3497), 35 after; 4 after CIV-3853, which stopped counting hours that differ by a settled rule (CIV-1106 thin hours, CIV-3515 edge waits) and fixed thin hours read from rows that miss their stretch's trips. CIV-4402: re-based once on the card as it shows (rows read at the map's stop, CIV-3676), not at each row's end stop: 4 direction-periods (11 hours) became 3 (8 hours); OC 40 and WMATA P90 agree as shown, SFMTA 38 amPeak appears.",
-  "counts": {
-    "sfmta 38 dir 1 amPeak": 2,
-    "sfmta 38 dir 1 overnight": 4,
-    "ttc 305 dir 1 overnight": 2
-  },
-  "notes": {
-    "sfmta 38 dir 1 amPeak": "CIV-4402: shows once the audit reads the card at the map's stop; card every 9, chart 12 at 6 AM and 10 at 7 AM.",
-    "sfmta 38 dir 1 overnight": "No Shared stretch: the card shows the main row's number, the chart adds the branches' waits (CIV-3853 cause C, a rule question for the manager).",
-    "ttc 305 dir 1 overnight": "No Shared stretch: the card shows the main row's number, the chart adds the branches' waits (CIV-3853 cause C, a rule question for the manager)."
-  }
+  "about": "CIV-3616: direction-periods on every day (release-mx9g1u6i, CIV-3534 Phase 4) where the hour chart reads a different figure from the route card for a multi-branch direction; the count is the hours that differ. 186 before CIV-3515 (CIV-3497), 35 after, 0 on release-mx9g1u6i. Causes and fixes: CIV-3534 Phase 2 (one reader, routeReading.ts) and Phase 4.",
+  "counts": {}
 }

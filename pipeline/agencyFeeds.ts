@@ -1,8 +1,9 @@
+import { storedJson } from './storedJson.js';
 import type { BranchEndOverride } from './branchEnds.js';
-import type { AgencyIdPick } from './filterGtfs.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
 import type { QuietTailRow } from './quietTails.js';
+import type { FirstStopPeriodRow } from './firstStopPeriods.js';
 import type { ConvergingOriginRow } from './convergingOrigins.js';
 import type { MainStretchByVisits } from './mainStretchByVisits.js';
 import type { EndSectionRow } from './endSectionRows.js';
@@ -21,29 +22,19 @@ import type { EndSectionRow } from './endSectionRows.js';
  */
 import { addIds, gtfsIdSets, idCollisions } from './supplementalIds.js';
 import { mergeTimetables, type Timetable } from '../shared/timetable.js';
-import type { RouteSplit } from './preprocess/split-routes.js';
-import type { SameNameRoute } from './preprocess/same-name-routes.js';
-import type { StopRename } from './transforms/stop-renames.js';
-import type { StopTimeFix } from './transforms/stop-time-fixes.js';
-import type { StopCoordinateFix } from './transforms/stop-coordinate-fixes.js';
-import type { HeadsignRename } from './transforms/headsign-renames.js';
-import type { TripSplit } from './transforms/trip-splits.js';
-import type { RouteRename } from './transforms/route-renames.js';
-import type { DirectionRoutePairs } from './transforms/direction-route-pairs.js';
-import { processGtfsBuffer, type GtfsPreprocessSetting, type ProcessOptions, type ProcessResult } from './process-core.js';
+import { processGtfsBuffer, type ProcessOptions, type ProcessResult } from './process-core.js';
+import type { GtfsTransformOptions } from './preprocess/run.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import { extractAgencySections } from '../shared/agencySections.js';
+import { extractStopEdges } from '../shared/stopEdges.js';
 import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
+import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
-export interface AgencyFeedConfig {
+/** CIV-4858: the preprocess options come from GtfsTransformOptions (preprocess/run.ts), typed and documented there once. */
+export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFromNextServiceDates'> {
   slug: string;
-  agencyId?: AgencyIdPick;
-  agencyName?: string;
-  routeTypes?: number[];
-  preprocess?: GtfsPreprocessSetting;
-  excludeRouteShortNames?: string[];
   /** #1119: routes (short names) that run on demand; nothing measured from their placeholder timetable is published. */
   onDemandRoutes?: string[];
   /** CIV-1006: force a route's booking-required status by short name (see bookedRoutes.ts). */
@@ -56,13 +47,6 @@ export interface AgencyFeedConfig {
   /** #1719: hand-checked branch ends where a row's stop list stops short of its trips' real end (pipeline/branchEnds.ts). */
   branchEnds?: BranchEndOverride[];
   timezoneOverride?: string;
-  excludeTripHeadsigns?: string[];
-  skipLetterSuffixMerge?: boolean;
-  mergeEquivalentShapeVariants?: boolean;
-  mergeEquivalentShapeVariantsAllModes?: boolean;
-  mergeEquivalentShapeVariantsRouteTypes?: string[];
-  /** #1287: one feed route that is several lines, split by the station each trip serves (preprocess/split-routes.ts). */
-  routeSplits?: RouteSplit[];
   /** #1292: the main stretch's reference stop for a route and direction (NYC J, skip-stop). */
   refStopOverrides?: Array<{ routeShortName: string; directionId: number; stopId: string }>;
   /** #1514: route-periods whose slower branch is read by branch pooling (pipeline/branchReadCorrections.ts). */
@@ -71,6 +55,8 @@ export interface AgencyFeedConfig {
   endTailRows?: EndTailRow[];
   /** CIV-4083: side stretches that never count for their route's figure (pipeline/quietTails.ts). */
   quietTails?: QuietTailRow[];
+  /** CIV-4465: routes whose named parts of the day count buses by first-stop departure (pipeline/firstStopPeriods.ts). */
+  firstStopPeriods?: FirstStopPeriodRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
@@ -79,41 +65,18 @@ export interface AgencyFeedConfig {
   unratedTieMoreTrips?: boolean;
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
+  /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
+  fullRouteShapes?: FullRouteShapeRow[];
   /** CIV-3964: route directions whose origin rows each read their own trips in every period (pipeline/convergingOrigins.ts). */
   originOwnTripRows?: ConvergingOriginRow[];
   /** CIV-3812: route-directions whose main stretch is the regular pattern with the most stop visits (pipeline/mainStretchByVisits.ts). */
   mainStretchByVisits?: MainStretchByVisits[];
   /** CIV-3802: route-direction-days whose rows each stand for the section their pattern ends on (pipeline/endSectionRows.ts). */
   endSectionRows?: EndSectionRow[];
-  /** #1289: names for separate lines that share a short name (preprocess/same-name-routes.ts). */
-  sameNameRoutes?: SameNameRoute[];
-  keepLongShapeJumps?: boolean;
-  skipClusteredJumpRepair?: boolean;
-  poolSingleTripShapes?: boolean;
-  mergeIdenticalShapeIds?: boolean;
-  /** CIV-1551: see GtfsTransformOptions.routeNumberFromLongName. */
-  routeNumberFromLongName?: boolean;
-  /** CIV-2999: see GtfsTransformOptions.headsignFromLastStop. */
-  headsignFromLastStop?: boolean;
-  /** CIV-3976: see GtfsTransformOptions.stopIdsFromCodes. */
-  stopIdsFromCodes?: boolean;
-  /** CIV-3021: see GtfsTransformOptions.stopRenames. */
-  stopRenames?: StopRename[];
-  /** CIV-3544: see GtfsTransformOptions.stopTimeFixes. */
-  stopTimeFixes?: StopTimeFix[];
-  /** CIV-3660: see GtfsTransformOptions.stopCoordinateFixes. */
-  stopCoordinateFixes?: StopCoordinateFix[];
-  /** CIV-3124: see GtfsTransformOptions.headsignRenames. */
-  headsignRenames?: HeadsignRename[];
-  /** CIV-2237: see GtfsTransformOptions.routeRenames. */
-  routeRenames?: RouteRename[];
-  /** CIV-3549: see GtfsTransformOptions.tripSplits. */
-  tripSplits?: TripSplit[];
-  /** CIV-3788: see GtfsTransformOptions.directionRoutePairs. */
-  directionRoutePairs?: DirectionRoutePairs;
+  /** CIV-4194: see ProcessOptions.borrowedShapesArchive. */
+  borrowedShapesArchive?: string;
   /** CIV-1485: History only. A route with no long name keeps the feed's route_desc for the reused-number test. */
   historyNameFromDesc?: boolean;
-  referenceDateFromRunDate?: boolean;
   /** Ignore block trips (only first and last stop timed) when counting departures (Clemson, #1040). */
   skipBlockTripHeadways?: boolean;
   fare?: number;
@@ -134,8 +97,14 @@ export interface AgencyFeedConfig {
    * For the feeds in nextServiceDatesFeedUrls: leave a weekday line's occasional weekend services
    * out of the Saturday and Sunday read (Sound Transit's Sounder game-day trains, CIV-445).
    */
-  nextServiceDatesSkipWeekendEvents?: boolean;
 }
+
+/** CIV-5022: the processing options every agency list repeats (refresh, reprocess, restore), typed once from AgencyFeedConfig. */
+export type AgencyProcessingOptions = Pick<AgencyFeedConfig,
+  | 'agencyId' | 'routeTypes' | 'preprocess' | 'excludeRouteShortNames' | 'excludeTripHeadsigns' | 'supplementalFeedUrls' | 'fare'
+  | 'skipLetterSuffixMerge' | 'mergeEquivalentShapeVariants' | 'mergeEquivalentShapeVariantsAllModes' | 'mergeEquivalentShapeVariantsRouteTypes'
+  | 'keepLongShapeJumps' | 'skipClusteredJumpRepair' | 'poolSingleTripShapes' | 'mergeIdenticalShapeIds'
+  | 'referenceDateFromRunDate' | 'skipBlockTripHeadways' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents'>;
 
 export interface AgencyProcessOverrides {
   /** Resolved fare (e.g. from fare-overrides.json); falls back to the agency's legacy `fare`. */
@@ -171,6 +140,8 @@ export interface AgencyFeedResult extends ProcessResult {
   featureSources: Array<{ url: string | null; count: number }>;
   /** CIV-321: the beta section colours' fields, moved off the route features (`{slug}-sections.json`). */
   sectionsJson: string;
+  /** CIV-4437: each row's per-stop first / last / count, moved off the route features (`{slug}-stop-edges.json`). */
+  stopEdgesJson: string;
 }
 
 /** The single ProcessOptions builder, so the main feed and every supplemental get identical options. */
@@ -184,6 +155,8 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     excludeRouteShortNames: agency.excludeRouteShortNames,
     routeNumberFromLongName: agency.routeNumberFromLongName,
     headsignFromLastStop: agency.headsignFromLastStop,
+    headsignFromLongName: agency.headsignFromLongName,
+    lastOpenStopNames: agency.lastOpenStopNames,
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,
     stopTimeFixes: agency.stopTimeFixes,
@@ -191,11 +164,13 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     headsignRenames: agency.headsignRenames,
     routeRenames: agency.routeRenames,
     tripSplits: agency.tripSplits,
+    joinSplitTripRoutes: agency.joinSplitTripRoutes,
     directionRoutePairs: agency.directionRoutePairs,
     bookingRequiredRoutes: agency.bookingRequiredRoutes,
     secondsRoutes: agency.secondsRoutes,
     branchEnds: agency.branchEnds,
     excludeTripHeadsigns: agency.excludeTripHeadsigns,
+    correctionNotices: agency.correctionNotices,
     skipLetterSuffixMerge: agency.skipLetterSuffixMerge,
     mergeEquivalentShapeVariants: agency.mergeEquivalentShapeVariants,
     mergeEquivalentShapeVariantsAllModes: agency.mergeEquivalentShapeVariantsAllModes,
@@ -205,15 +180,18 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     branchReadCorrections: agency.branchReadCorrections,
     endTailRows: agency.endTailRows,
     quietTails: agency.quietTails,
+    firstStopPeriods: agency.firstStopPeriods,
     branchLinesUnderNoNumberTrunk: agency.branchLinesUnderNoNumberTrunk,
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
     convergingOriginRows: agency.convergingOriginRows,
+    fullRouteShapes: agency.fullRouteShapes,
     originOwnTripRows: agency.originOwnTripRows,
     mainStretchByVisits: agency.mainStretchByVisits,
     endSectionRows: agency.endSectionRows,
     sameNameRoutes: agency.sameNameRoutes,
     keepLongShapeJumps: agency.keepLongShapeJumps,
+    borrowedShapesArchive: agency.borrowedShapesArchive,
     skipClusteredJumpRepair: agency.skipClusteredJumpRepair,
     poolSingleTripShapes: agency.poolSingleTripShapes,
     mergeIdenticalShapeIds: agency.mergeIdenticalShapeIds,
@@ -270,7 +248,7 @@ export async function loadSupplementalFeeds(
   return feeds;
 }
 
-type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute> };
+type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; routeLastDates?: Record<string, string> };
 type StopsMeta = { generatedAt: string; stopCount: number; stops: unknown[] };
 
 /**
@@ -313,6 +291,8 @@ export async function processAgencyFeeds(
   const resumingRoutes: Record<string, string> = { ...(primaryCollection.resumingRoutes ?? {}) };
   // CIV-3974: routes with no service this week or later, and the calendar that served each last; the main feed's win.
   const endedRoutes: Record<string, EndedRoute> = { ...(primaryCollection.endedRoutes ?? {}) };
+  // CIV-4398: each route's last service date; a route in several feeds keeps its latest.
+  const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
   const directionSplits = [...(primary.directionSplits ?? [])];
   const corridorFeatures = (JSON.parse(primary.corridorsGeojson) as FeatureCollection).features;
@@ -349,6 +329,7 @@ export async function processAgencyFeeds(
     Object.assign(runningTimePatterns, suppCollection.runningTimePatterns ?? {});
     for (const [id, date] of Object.entries(suppCollection.resumingRoutes ?? {})) resumingRoutes[id] ??= date;
     for (const [id, ended] of Object.entries(suppCollection.endedRoutes ?? {})) endedRoutes[id] ??= ended;
+    for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     directionSplits.push(...(supp.directionSplits ?? []));
     corridorFeatures.push(...(JSON.parse(supp.corridorsGeojson) as FeatureCollection).features);
     Object.assign(stopsIndex, JSON.parse(supp.stopsJson));
@@ -370,24 +351,28 @@ export async function processAgencyFeeds(
   if (onDemandChanged > 0) onProgress?.(`On-demand routes: ${onDemandChanged} features carry no timetable values (#1119, booked routes #1828)`);
   // CIV-321: one pass over the merged list, so supplemental features' keys number on from the main feed's.
   const sections = extractAgencySections(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
+  // CIV-4437: the per-stop edges go to their own file, the same pass and keys.
+  const stopEdges = extractStopEdges(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-3885 (refactor P4-b): each direction's card headline, stamped last, on the merged rows exactly as the agency file
   // is written (supplemental feeds and on-demand changes included), so it equals what the app works out from that file.
   const { stamped, skippedRoutes } = stampDirectionReadings(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   onProgress?.(`Direction readings stamped on ${stamped} feature(s)${skippedRoutes ? `; ${skippedRoutes} route(s) left to the card` : ''}`);
 
+  // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
-    corridorsGeojson: JSON.stringify({ type: 'FeatureCollection', features: corridorFeatures }),
-    stopsJson: JSON.stringify(stopsIndex),
-    tripsJson: JSON.stringify(tripsIndex),
-    stopsMetaJson: JSON.stringify(stopsMeta),
-    timetableJson: JSON.stringify(timetable),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
+    corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
+    stopsJson: storedJson(stopsIndex),
+    tripsJson: storedJson(tripsIndex),
+    stopsMetaJson: storedJson(stopsMeta),
+    timetableJson: storedJson(timetable),
     featureCount,
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,
-    sectionsJson: JSON.stringify(sections),
+    sectionsJson: storedJson(sections),
+    stopEdgesJson: storedJson(stopEdges),
     noTripPeriodsByRoute: Object.fromEntries(Object.entries(noTripPeriodsByRoute).filter(([routeId]) => !sharedRouteIds.has(routeId))),
   };
 }

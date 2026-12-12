@@ -46,7 +46,7 @@ describe('(a) the old fields are gone', () => {
       }
       return out;
     };
-    const files = ['shared', 'pipeline', 'scripts', 'src', 'api', 'local-api', 'workers'].filter(d => existsSync(join(REPO, d))).flatMap(d => walk(d));
+    const files = ['shared', 'pipeline', 'mcp', 'scripts', 'src', 'api', 'local-api', 'workers'].filter(d => existsSync(join(REPO, d))).flatMap(d => walk(d));
     expect(files.filter(f => !ALLOWED.has(f) && OLD.test(readFileSync(join(REPO, f), 'utf8')))).toEqual([]);
   });
 });

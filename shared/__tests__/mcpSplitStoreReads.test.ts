@@ -11,6 +11,22 @@ describe('split store reads (multi-tool chain test, 2026-11-21)', () => {
     expect(splitUrl('https://example.test/mcp', 'agencies/ttc/rows/Weekday/504.json')).toBe('https://example.test/mcp/agencies/ttc/rows/Weekday/504.json');
   });
 
+  // Round 5 call log (2026-12-09): a failed manifest read stayed failed, so rank_agencies kept answering
+  // "promise created by a request that has since ended" until the release changed.
+  it('reads the manifest again after a failed read instead of keeping the failure', async () => {
+    let calls = 0;
+    const store = splitStore(async path => {
+      if (path !== splitPaths.manifest) return null;
+      calls++;
+      if (calls === 1) throw new Error('This promise was created by a request that has since ended');
+      return { agencies: ['ttc'] };
+    });
+    await expect(store.available!()).rejects.toThrow();
+    await expect(store.available!()).resolves.toEqual(new Set(['ttc']));
+    await store.available!();
+    expect(calls).toBe(2);
+  });
+
   it('reads a file again after a failed read instead of keeping the failure', async () => {
     let calls = 0;
     const store = splitStore(async () => {

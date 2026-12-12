@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CONTACT_EMAIL } from '../../shared/contact';
 import { FEATURES } from '../../shared/config';
 import PlannersPage from '../pages/PlannersPage';
 import coverage from '../../shared/data/atlas-coverage.json';
@@ -88,12 +89,12 @@ describe('For Transit Planners page (CIV-1320)', () => {
     render(<PlannersPage />);
     const open = screen.getAllByRole('link', { name: 'Try Atlas' });
     expect(open.map(a => a.getAttribute('href'))).toEqual(['/']);
-    expect(screen.queryByRole('link', { name: 'hey@ryanisnota.pro' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: CONTACT_EMAIL })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'What Atlas Doesn’t Do' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Get in Touch' })).not.toBeInTheDocument();
     const demo = screen.getAllByRole('link', { name: 'Request a demo' });
     expect(demo).toHaveLength(1);
-    expect(demo[0]).toHaveAttribute('href', 'mailto:hey@ryanisnota.pro?subject=Request%20a%20demo');
+    expect(demo[0]).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}?subject=Request%20a%20demo`);
     // Ryan, 2026-11-16: the button sits in the shared Request a demo feature card, the last card on the page.
     expect(demo[0].closest('section')).toContainElement(screen.getByRole('heading', { level: 2, name: 'Request a Demo' }));
   });

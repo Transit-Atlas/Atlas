@@ -1,5 +1,6 @@
 import { AGENCY_COLUMN } from './learnMore';
 import { plural } from '../overflowText';
+import { PAGE_NAMES } from '../pageNames';
 
 // ---- Coverage page (CIV-1871, local only; new UI text, waiting on Ryan's OK) ----
 
@@ -28,18 +29,15 @@ export const COVERAGE_LIVE_TAGS = { recorded: 'Recorded', realtime: 'Real-time',
 
 /**
  * CIV-2173: the Live column's recording progress, days recorded against the minimum to be listed on Studio's Live page.
- * PENDING RYAN'S OK.
+ * The label is Ryan's pick for its own column (CIV-4536, 2026-12-08: "1 but Live Days recorded or smth"), in sentence case.
  */
 export const COVERAGE_LIVE_PROGRESS = {
-  label: 'Days recorded',
+  label: 'Live days recorded',
   days: (days: number, minDays: number) => (days < minDays ? `${days} of ${minDays} days` : `${days} ${plural(days, 'day')}`),
 } as const;
 
-/**
- * Studio's apps in the Studio column. Studio's settled menu names (CIV-1834, CIV-1807) are Schedule and Vehicles; the
- * menu doesn't carry them on main yet, so they are named here until it does, and then this reads them from there.
- */
-export const COVERAGE_STUDIO_TAGS = { schedule: 'Schedule', vehicles: 'Vehicles' } as const;
+/** Studio's apps in the Studio column, by their page names (CIV-4778: the tools are Schedules and Fleet, shared/pageNames.ts). */
+export const COVERAGE_STUDIO_TAGS = { schedule: PAGE_NAMES.studioSchedules, vehicles: PAGE_NAMES.studioVehicles } as const;
 
 /** What an MCP cell lists: Live, once the MCP answers Live questions (CIV-1993: nothing before then). Schedule answers are universal, so they aren't listed. */
 export const COVERAGE_MCP_TAGS = {
@@ -55,7 +53,7 @@ export const COVERAGE_TEXT = {
 } as const;
 
 /** CIV-1890: the About menu inside Studio, in place of the public atlas's text. Ryan OK'd it as written on 2026-11-21: "1 for now" (provisional). */
-export const STUDIO_ABOUT_LEAD = 'Studio is Atlas’s workspace for planners: see how routes ran against their schedule, how many vehicles a route needs, and what changed between schedules.';
+export const STUDIO_ABOUT_LEAD = 'Studio is Atlas’s workspace for planners. See how routes ran against their schedule, how many vehicles a route needs, and what changed between schedules.';
 
 /**
  * #1751 (Ryan, 2026-11-23, "Yes"): the info panel's Measurements page, under its Data heading, holds Live's definitions (the

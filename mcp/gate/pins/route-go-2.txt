@@ -1,0 +1,317 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "route": "12",
+ "name": "12 — Niagara Falls / Burlington",
+ "mode": "Bus",
+ "day": "Weekday",
+ "figure": "waitMinutes is the typical wait",
+ "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "periods": [
+  {
+   "period": "AM peak",
+   "hours": "6–9 AM",
+   "waitMinutes": null,
+   "shown": "Irregular",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 78 min"
+      },
+      {
+       "label": "to Burlington Carpool",
+       "value": "Irregular"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Niagara Falls",
+       "value": "Irregular"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Midday",
+   "hours": "9 AM–3 PM",
+   "waitMinutes": 67,
+   "shown": "every 35–63 min",
+   "meaning": "Atlas grades this part of the day as every 67 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (every 67 min, then every 35 from 10:17 AM), and Atlas counts the wait to the edge of the period (9 AM–3 PM). This is Atlas's rule, not a data error.",
+   "filter": {
+    "wait": 67,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 67 min, then every 35 from 10:17 AM"
+      },
+      {
+       "label": "12B · to Niagara Falls",
+       "value": "every 67 min, then every 35 from 10:17 AM"
+      },
+      {
+       "label": "12 · to Niagara Falls",
+       "value": "Irregular"
+      },
+      {
+       "label": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "value": "every 60 min"
+      }
+     ],
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "12B · to Burlington GO",
+       "value": "every 63 min"
+      },
+      {
+       "label": "12 · to Burlington Carpool",
+       "value": "every 60 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "PM peak",
+   "hours": "3–7 PM",
+   "waitMinutes": 66,
+   "shown": "every 30–66 min",
+   "meaning": "every 30 min on the busiest part of the route, every 66 min on the trips that start partway along it (the card's \"from Dundas St. @ Hwy. 407 Park & Ride\" row)",
+   "filter": {
+    "wait": 66,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 32 min"
+      },
+      {
+       "label": "12B · to Niagara Falls",
+       "value": "every 60 min"
+      },
+      {
+       "label": "12 · to Niagara Falls",
+       "value": "every 30 min"
+      },
+      {
+       "label": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "value": "every 66 min"
+      }
+     ]
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "12B · to Burlington GO",
+       "value": "every 44 min"
+      },
+      {
+       "label": "12 · to Burlington Carpool",
+       "value": "every 61 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Evening",
+   "hours": "7–11 PM",
+   "waitMinutes": 64,
+   "shown": "Irregular",
+   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min; every 29 min until 8:31 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
+   "filter": {
+    "wait": 64,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 58 min"
+      },
+      {
+       "label": "12B · to Burlington GO",
+       "value": "every 60 min"
+      },
+      {
+       "label": "12 · to Burlington Carpool",
+       "value": "every 60 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 32 min until 8:21 PM, then every 60 min"
+      },
+      {
+       "label": "12B · to Niagara Falls",
+       "value": "every 32 min until 8:21 PM, then every 60 min"
+      },
+      {
+       "label": "12 · to Niagara Falls",
+       "value": "every 29 min until 8:31 PM, then every 60 min"
+      },
+      {
+       "label": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "value": "every 60 min"
+      }
+     ],
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
+    }
+   ]
+  },
+  {
+   "period": "Late",
+   "hours": "11 PM–2 AM",
+   "waitMinutes": null,
+   "shown": "Irregular",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "12B · to Niagara Falls",
+       "value": "every 62 min"
+      },
+      {
+       "label": "12 · to Niagara Falls",
+       "value": "Irregular"
+      },
+      {
+       "label": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "value": "Irregular"
+      }
+     ]
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "12B · to Burlington GO",
+       "value": "Irregular"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Overnight",
+   "hours": "2–6 AM",
+   "waitMinutes": null,
+   "shown": "some trips (2), but no regular frequency",
+   "meaning": "All 2 start the morning, in the 5 AM hour; the night's last boarding is at 11:46 PM, so none run in the night",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  }
+ ],
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "directionSpans": [
+  {
+   "direction": "Westbound",
+   "first": "during the 5 AM hour",
+   "last": "10:27 PM",
+   "breaks": [],
+   "from": "Niagara Falls Bus Terminal",
+   "lastAtLineStop": {
+    "stop": "Fairview St. @ Maple Ave.",
+    "time": "11:13 PM"
+   }
+  },
+  {
+   "direction": "Eastbound",
+   "first": "6:37 AM",
+   "last": "11:46 PM",
+   "breaks": [],
+   "from": "Burlington GO Bus",
+   "lastAtLineStop": {
+    "stop": "Stanley Ave. @ Hwy. 420 Park & Ride",
+    "time": "1:16 AM (after midnight)"
+   }
+  }
+ ],
+ "directionSpansNote": "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
+ "runsAllNight": false,
+ "service": {
+  "first": "during the 5 AM hour",
+  "last": "11:46 PM",
+  "breaks": []
+ },
+ "branches": [
+  {
+   "direction": "0",
+   "towards": "Burlington Carpool 12",
+   "from": "Niagara Falls Bus Terminal",
+   "to": "Dundas St. @ Hwy. 407 Park & Ride",
+   "stops": 10,
+   "trips": 19
+  },
+  {
+   "direction": "0",
+   "towards": "Burlington GO 12B",
+   "from": "Niagara Falls Bus Terminal",
+   "to": "Burlington GO Bus",
+   "stops": 4,
+   "trips": 11
+  },
+  {
+   "direction": "1",
+   "towards": "Niagara Falls",
+   "from": "Burlington GO Bus or Dundas St. @ Hwy. 407 Park & Ride",
+   "to": "Niagara Falls Bus Terminal",
+   "stops": 4,
+   "trips": 28,
+   "startsAt": [
+    "Burlington GO Bus",
+    "Dundas St. @ Hwy. 407 Park & Ride"
+   ]
+  }
+ ],
+ "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
+ "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "otherAgenciesAlong": [
+  "Hamilton Street Railway"
+ ],
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from GO Transit, with a stop within 400 m of one of this route's stops. When the question names a place rather than GO Transit, name them: they serve the same area.",
+ "mapLink": "https://www.transitatlas.fyi/?route=go%3A%3A11260127-12&day=Weekday",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

@@ -11,7 +11,7 @@ import { plural } from './overflowText';
 import { compareAgencyName, compareText } from './sortCompare';
 import { AGENCY_INDEX_PATH, agencyIndexHeadingHref, agencyIndexHeadingId, parentAgencyPagePath } from './pagePaths';
 import { parentMembers, parentRoutes } from './parentAgencies';
-import { agencyCount, groupAgencies } from './agencyGroups';
+import { agencyCount, groupAgencies, groupHome } from './agencyGroups';
 import { countText } from './numberText';
 import { PAGE_NAMES, tabTitle } from './pageNames';
 import { agencyShowsOf } from './agencyShows';
@@ -107,13 +107,48 @@ export function buildAgencyIndexData(
  */
 export interface AtlasCoverage { agencies: number; countries: string[] }
 
-export function atlasCoverage(agencies: readonly AgencyPageSummary[]): AtlasCoverage {
+export function atlasCoverage(agencies: readonly AgencyPageSummary[]): AtlasCoverageTotals {
   const data = buildAgencyIndexData(agencies, [], null);
-  return { agencies: data.agencyCount, countries: data.groups.map(g => g.country).filter(c => c !== OTHER) };
+  return { agencies: data.agencyCount, countries: data.groups.map(g => g.country).filter(c => c !== OTHER), ...coverageTotals(agencies) };
+}
+
+/**
+ * CIV-4790 (CIV-4770: Marketing hand-summed "16,205 routes"): the agencies and routes the site counts, in total and by
+ * country and by state or province (an agency under its home one), as each agency's own page counts its routes
+ * (routeCount; a parent agency's feeds are one agency and a route in two of them counts once, parentRoutes). The MCP's
+ * list_agencies reads these, so the site and the MCP give the same totals.
+ */
+export interface CoverageCount { agencies: number; routes: number }
+export interface AtlasCoverageTotals extends AtlasCoverage {
+  routes: number;
+  byCountry: Array<{ country: string } & CoverageCount>;
+  byRegion: Array<{ country: string; region: string } & CoverageCount>;
+}
+
+export function coverageTotals(agencies: readonly AgencyPageSummary[]): Pick<AtlasCoverageTotals, 'routes' | 'byCountry' | 'byRegion'> {
+  const countries = new Map<string, CoverageCount>(), regions = new Map<string, { country: string; region: string } & CoverageCount>();
+  let routes = 0;
+  for (const g of groupAgencies(agencies)) {
+    const n = g.parent ? parentRoutes(parentMembers(g.parent, agencies)).length : g.members[0].routeCount;
+    const home = groupHome(g);
+    const country = home.country ?? countryForRegion(home.region) ?? OTHER, region = home.region ?? OTHER;
+    routes += n;
+    const c = countries.get(country) ?? countries.set(country, { agencies: 0, routes: 0 }).get(country)!;
+    c.agencies++; c.routes += n;
+    const key = `${country}\u0000${region}`;
+    const r = regions.get(key) ?? regions.set(key, { country, region, agencies: 0, routes: 0 }).get(key)!;
+    r.agencies++; r.routes += n;
+  }
+  const byName = (x: string, y: string) => compareText(x, y);
+  return {
+    routes,
+    byCountry: [...countries].map(([country, c]) => ({ country, ...c })).sort((x, y) => byName(x.country, y.country)),
+    byRegion: [...regions.values()].sort((x, y) => byName(x.country, y.country) || byName(x.region, y.region)),
+  };
 }
 
 /** The public site's coverage (preview-only agencies left out) and the beta site's, as the pages filter them (agencyPagesData). */
-export function atlasCoverageBySite(agencies: readonly AgencyPageSummary[]): { public: AtlasCoverage; beta: AtlasCoverage } {
+export function atlasCoverageBySite(agencies: readonly AgencyPageSummary[]): { public: AtlasCoverageTotals; beta: AtlasCoverageTotals } {
   return { public: atlasCoverage(agencies.filter(a => agencyShowsOf(a, 'agencyPages', 'public'))), beta: atlasCoverage(agencies) };
 }
 

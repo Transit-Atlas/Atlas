@@ -1,9 +1,10 @@
 /** Release diff gate: the individual comparisons between live and new summaries (CIV-4129, split out of releaseDiff.ts). */
 import { calendarNameOutlivesEnd, type EndedRoute } from './seasonalPause.js';
 import { TIER_RANK } from './headway-utils.js';
-import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
+import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
+import { outputDropRefusal, type ArtifactCounts } from './archiveSelection.js';
 
 const signatureSets = new WeakMap<ArtifactSummary, Set<string>>();
 
@@ -253,7 +254,11 @@ export interface LostLine {
   line: string;
   text: string;
   contradiction?: string;
-  /** CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); listed, not held. */
+  /**
+   * CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); CIV-4398: or its own
+   * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal').
+   * Listed, not held.
+   */
   pass?: string;
 }
 
@@ -285,22 +290,39 @@ function metersBetween(a: [number, number], b: [number, number]): number {
   return Math.sqrt(x * x + y * y) * EARTH_RADIUS_M;
 }
 
+/** A name's distinctive words: lower case, split on anything but letters and digits, generic words left out (CIV-5041). */
+export function distinctiveNameWords(name: string): Set<string> {
+  const generic = new Set(RENAME_GENERIC_WORDS);
+  return new Set(name.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !generic.has(w)));
+}
+
 /**
- * CIV-4307: the new line a lost line was renamed to: a line live doesn't have, with the same long name once each drops its
- * own short-name prefix, and an end within RENAME_END_METERS of the old line's (Sonoma County Transit 40 to 40x, #2211).
+ * The new line a lost line was renamed to, and how: 'same' (CIV-4307: the same long name once each drops its short-name
+ * prefix) or, failing that, 'similar' (CIV-5041: one name's distinctive words all appear in the other's, the most shared
+ * first; METS's "Road Fulton Road" became "3 - Fulton Road"). Either way an end must be within RENAME_END_METERS of the old line's.
  */
-export function renamedTo(live: ArtifactSummary, next: ArtifactSummary, line: string, newLines: readonly string[]): string | null {
+export function renameOf(live: ArtifactSummary, next: ArtifactSummary, line: string, newLines: readonly string[]): { line: string; how: 'same' | 'similar' } | null {
   const oldName = live.lineLongNames?.[line];
   if (!oldName) return null;
   const bare = bareLongName(oldName, line);
   const oldEnds = signatureEnds(live, line);
-  for (const candidate of newLines) {
-    const name = next.lineLongNames?.[candidate];
-    if (!name || bareLongName(name, candidate) !== bare) continue;
+  const endsMeet = (candidate: string) => {
     const ends = signatureEnds(next, candidate);
-    if (oldEnds.some(a => ends.some(b => metersBetween(a, b) <= RENAME_END_METERS))) return candidate;
+    return oldEnds.some(a => ends.some(b => metersBetween(a, b) <= RENAME_END_METERS));
+  };
+  const named = newLines.filter(candidate => next.lineLongNames?.[candidate]);
+  const same = named.find(candidate => bareLongName(next.lineLongNames![candidate], candidate) === bare && endsMeet(candidate));
+  if (same) return { line: same, how: 'same' };
+  const oldWords = distinctiveNameWords(bare);
+  let best: { line: string; shared: number } | null = null;
+  for (const candidate of named) {
+    const words = distinctiveNameWords(bareLongName(next.lineLongNames![candidate], candidate));
+    const shared = [...words].filter(w => oldWords.has(w)).length;
+    // One name's words all within the other's: "USI" in "USI BLUE", not "Sonoma, Petaluma" against "Sonoma Plaza Loop".
+    const nested = shared > 0 && (shared === words.size || shared === oldWords.size);
+    if (nested && (!best || shared > best.shared) && endsMeet(candidate)) best = { line: candidate, shared };
   }
-  return null;
+  return best ? { line: best.line, how: 'similar' } : null;
 }
 
 /** Whole days from one YYYYMMDD date to another, or -Infinity when either isn't a date. */
@@ -321,22 +343,36 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   // ran ended with it (Sonoma 66X); a next-day handover stays held.
   const liveEnd = service?.liveFeedExpiry, start = service?.start;
   const liveEndedFirst = !!liveEnd && !!start && daysBetween(liveEnd, start) >= LIVE_END_GAP_DAYS;
+  const feedEnd = service?.calendarEnd ?? service?.end ?? null;
   const out: LostLine[] = [];
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];
     if (ids.some(id => resumingIds[id])) continue;
-    const renamed = renamedTo(live, next, line, newLines);
-    if (renamed) { out.push({ line, text: `${line} renamed ${renamed} (same name, same ends)`, pass: 'renamed' }); continue; }
+    const renamed = renameOf(live, next, line, newLines);
+    if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
+      // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts
+      // (UTA 667, a summer shuttle, at a next-day handover). Read from the live artifact's routeLastDates; older artifacts
+      // lack it, so their lines stay held.
+      const liveLast = ids.map(id => live.routeLastDates?.[id]).filter((d): d is string => !!d).sort().at(-1);
+      const seasonal = !!liveLast && !!liveEnd && !!start && daysBetween(liveLast, liveEnd) > 0 && daysBetween(liveLast, start) > 0;
       out.push(liveEndedFirst
         ? { line, text: `${line} ended with the live feed on ${liveEnd}, before this feed starts ${start}`, pass: 'ended' }
+        : seasonal
+        ? { line, text: `${line} seasonal: its service ended ${liveLast}, before the live feed ended ${liveEnd}`, pass: 'seasonal' }
         : { line, text: `${line} not in the feed` });
       continue;
     }
     const outlives = calendarNameOutlivesEnd(last.name ?? last.service, last.end);
     const text = `${line} calendar "${last.name ?? last.service}" ended ${last.end}`;
-    out.push(outlives ? { line, text: `${text}, though its name runs to ${outlives}`, contradiction: `${text}, though its name runs to ${outlives}` } : { line, text });
+    if (outlives) { out.push({ line, text: `${text}, though its name runs to ${outlives}`, contradiction: `${text}, though its name runs to ${outlives}` }); continue; }
+    // CIV-4398 (Ryan's pick 1, 2026-12-07): "Let the gate pass a line that ends on its own date, or a seasonal line, and list
+    // each one on the gate's report." A line whose own calendar ends before the feed does ended on its own date (OC Transpo
+    // 404-406 event shuttles, calendar "12" to 20261219; SEPTA M1 Bus shuttle 940 to 20261219 in a feed to 20270220). With
+    // the feed's end unknown, it stays held.
+    const ownEnd = !!feedEnd && daysBetween(last.end, feedEnd) > 0;
+    out.push(ownEnd ? { line, text: `${text}, before the feed ends ${feedEnd}`, pass: 'own-end' } : { line, text });
   }
   return out;
 }
@@ -365,3 +401,64 @@ export function spanShifts(live: ArtifactSummary, next: ArtifactSummary): string
   return out;
 }
 
+
+/**
+ * CIV-4814: the live feed read again on the new output's own service week. The drop guard compares the published output,
+ * read on the week its refresh chose, with the new one, read on this run's: GO Transit's Nov 27 output read a Sunday with
+ * one-off Lakeshore West replacement buses (2104 departures) and its Dec 3 feed read Dec 13 (1669), a 21% "drop" with no
+ * service lost (the Nov 27 feed read on Dec 13: 1643). Where the drop is only in a day's departures or stops served, the
+ * refresh reads the live archive on the new week; a drop that holds there stays red.
+ */
+export interface SameWeekLive {
+  /** The live archive key read again. */
+  feed: string;
+  /** The service week both were read on (its first date, YYYYMMDD). */
+  weekStart: string;
+  counts: ArtifactCounts;
+}
+
+/** True when the agency's red drop flag comes only from day counts (departures, stops served), never stops or lines. */
+export function dropIsDayCountsOnly(live: ArtifactCounts | null | undefined, next: ArtifactCounts): boolean {
+  if (!live || !outputDropRefusal(live, next)) return false;
+  return outputDropRefusal({ ...live, stopsServed: {}, departures: {} }, next) == null;
+}
+
+/**
+ * The agency's red drop flag, answered by the live feed read on the new week: yellow where nothing drops there (named,
+ * with the same-week counts), red as before where the drop holds. Other flags are unchanged.
+ */
+export function acceptSameWeekDrop(flags: GateFlag[], slug: string, same: SameWeekLive, next: ArtifactCounts): GateFlag[] {
+  const holds = outputDropRefusal(same.counts, next);
+  return flags.map(f => {
+    if (f.slug !== slug || f.flag !== 'drop' || f.level !== 'red') return f;
+    return holds
+      ? { ...f, message: `${f.message}; the live feed read on the same week (from ${same.weekStart}) drops too: ${holds}` }
+      : { ...f, level: 'yellow' as const, message: `${f.message}; but read on the same week (from ${same.weekStart}, ${same.feed}) the live feed has no drop` };
+  });
+}
+
+/** The reading as recorded on the agency: `forCounts` is the output it answered, so it never carries over to another. */
+export type RecordedSameWeek = SameWeekLive & { forCounts: ArtifactCounts };
+
+const sortedJson = (value: unknown): string => JSON.stringify(value, (_key, v) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v);
+
+/**
+ * publish-data-release has no archive access: it applies the same-week reading the refresh or rebuild recorded, only
+ * to the very output it was made for (same counts), so a reading never answers a later feed's drop.
+ */
+export function acceptRecordedSameWeek(
+  flags: GateFlag[],
+  agencies: ReadonlyArray<{ slug: string; sameWeekDrop?: unknown }>,
+  nextCounts: (slug: string) => ArtifactCounts | null,
+): GateFlag[] {
+  let out = flags;
+  for (const agency of agencies) {
+    const same = agency.sameWeekDrop as Partial<RecordedSameWeek> | null | undefined;
+    if (!same?.counts || !same.weekStart || !same.feed || !same.forCounts) continue;
+    const next = nextCounts(agency.slug);
+    if (!next || sortedJson(next) !== sortedJson(same.forCounts)) continue;
+    if (out.some(f => f.slug === agency.slug && f.flag === 'drop' && f.level === 'red')) out = acceptSameWeekDrop(out, agency.slug, same as SameWeekLive, next);
+  }
+  return out;
+}

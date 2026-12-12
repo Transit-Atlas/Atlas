@@ -2,6 +2,7 @@ import { BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, R2_PUBLIC_URL } from '../../
 import { RELEASE_HISTORY_KEY, parseReleaseHistory, type ReleaseHistoryEntry } from '../../shared/releaseHistory';
 import { takeEarlyRelease } from './earlyData';
 import { isCompatibleReleasePointer } from '../../shared/artifactSchema';
+import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, type AgencyDayPart } from '../../shared/agencyDayFiles';
 
 export interface DataRelease {
   releaseId: string;
@@ -11,6 +12,8 @@ export interface DataRelease {
   routeArtifactSchemaVersion: number;
   tileRulesVersion?: number;
   generatedAt?: string;
+  /** CIV-5061: set when every agency's route file is also split by day (shared/agencyDayFiles.ts). */
+  agencyDayFiles?: number;
 }
 
 /**
@@ -142,4 +145,14 @@ export function dataReleaseAgencyUrl(
 ): string {
   const baseUrl = previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
   return dataReleaseAssetUrl(release, `${release.agencyPrefix.replace(/\/$/, '')}/${slug}.json`, baseUrl);
+}
+
+/** CIV-5061: whether this release has its agencies' route files split by day in the layout this app reads. */
+export const releaseHasAgencyDayFiles = (release: DataRelease | null | undefined): release is DataRelease =>
+  release?.agencyDayFiles === AGENCY_DAY_FILES_VERSION;
+
+/** One of an agency's day files (or its shared file) in a release that has them. */
+export function dataReleaseAgencyDayUrl(release: DataRelease, slug: string, part: AgencyDayPart, previewOnly = false): string {
+  const baseUrl = previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
+  return dataReleaseAssetUrl(release, `${release.agencyPrefix.replace(/\/$/, '')}/${agencyDayFileName(slug, part)}`, baseUrl);
 }

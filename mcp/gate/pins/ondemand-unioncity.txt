@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for Union City Transit.",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027."
+}

@@ -6,6 +6,8 @@
  *   npm run history:upload -- --slug marta --dir tmp/history-v2                  dry run (default)
  *   ATLAS_HISTORY_V2=1 npm run history:upload -- --slug marta --dir tmp/history-v2 --write
  *   --period <periodKey>   only that period (optional)
+ *   --zip-dir <dir>        CIV-5048: the zips the rebuild read; when it holds none and the rebuild wrote nothing, the agency
+ *                          has nothing to rebuild: it prints NOTHING TO REBUILD and exits 0 instead of refusing
  *
  * Reads what `backfill-history-v2.ts --out-dir <dir> --shapes` wrote:
  *   <dir>/history-v2/{slug}/{periodKey}.json          sidecars
@@ -25,7 +27,8 @@
  *                                 sidecar is then replaced only when the approval's check passes: mode
  *                                 'weekend' allows only added weekend p / t / tp (checkWeekendOnlyAddition),
  *                                 mode 'full' any route change with every top-level field unchanged
- *                                 (checkFullReplacement); anything else stays a CONFLICT,
+ *                                 (checkFullReplacement); CIV-4374 covers every slug (APPROVED_REREADS), mode 'reread' (checkRereadReplacement);
+ *                                 anything else stays a CONFLICT,
  *                                 is reported field by field, and stops the run with nothing written. Shapes
  *                                 files are never replaced. Before each replacement the old body is copied to
  *                                 an immutable backup key (history-v2-replaced/<ticket>/...), read back and
@@ -206,9 +209,17 @@ function totals(items: UploadItem[]) {
   return t;
 }
 
+/** CIV-5048: the line an agency with nothing to rebuild prints, which the history-rebuild workflow lists at the end. */
+export const NOTHING_TO_REBUILD = 'NOTHING TO REBUILD';
+
+/** Whether the folder the rebuild read holds any feed zip (a missing folder holds none). */
+export function hasZips(dir: string): boolean {
+  return existsSync(dir) && readdirSync(dir).some(name => name.endsWith('.zip'));
+}
+
 export async function runUpload(opts: UploadRunOptions): Promise<number> {
   const log = opts.log ?? (l => console.log(l));
-  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only'], ['--write']);
+  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only', '--zip-dir'], ['--write']);
   const write = bools.has('--write');
   assertWriteGate(write, opts.env);
   const slug = values['--slug'];
@@ -231,6 +242,14 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
     return 1;
   }
   if (scan.items.length === 0 && scan.skipped.length === 0) {
+    // CIV-5048 (run 48680745417): an agency whose published weeks have no archived zip has nothing to rebuild
+    // (bigbluebus: "Pinned: 0 rebuilt, 9 not pinnable, 0 failed"). That isn't an error: say so and let the batch go on.
+    // An empty rebuild from zips that are there is still refused.
+    const zipDir = values['--zip-dir'];
+    if (zipDir && !hasZips(zipDir)) {
+      log(`${NOTHING_TO_REBUILD}: ${slug} (no archived zip for any of its weeks in ${resolve(zipDir)}); nothing was read from or written to R2`);
+      return 0;
+    }
     log(`REFUSED: no sidecars or shapes found for ${slug}${period ? ` period ${period}` : ''} under ${resolve(dir)}`);
     return 1;
   }
@@ -269,7 +288,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (railTicket) log(remote ? `rail-only (${railTicket}): no other ${slug} archive file uses these period keys` : `rail-only (${railTicket}): period-key check skipped (no credentials); --write runs it`);
   for (const i of scan.items) {
     const verb = i.state === 'new' ? 'put (new)' : i.state === 'identical' ? 'no-op (identical)'
-      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
+      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
       : i.state === 'conflict' ? (i.check ? `CONFLICT (${ticket} refused: ${i.check.reason})` : 'CONFLICT (differs, never overwritten)') : 'put or no-op (state unknown)';
     log(`  ${i.key}  ${i.bytes} bytes  ${verb}`);
     if (i.state === 'conflict' && i.check) for (const c of i.check.changes.slice(0, 20)) log(`      ${c.path}: ${c.before ?? '(absent)'} -> ${c.after ?? '(absent)'}`);

@@ -1,0 +1,11 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "route": "1 — Harvard Square - Nubian Station",
+ "live": null,
+ "note": "Atlas has no current reading for this route: Atlas Live doesn't record it, so it has no figures for right now. Offer the published schedule (route_frequency).",
+ "scheduleValidThrough": "2026-12-12",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

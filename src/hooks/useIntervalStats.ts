@@ -6,7 +6,6 @@ import { isLivePollingRoute } from '../utils/livePolling';
 import { PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { buildRouteTileFilter, routeFeaturePassesMapFilter } from '../../shared/routeTileFilter';
 import { effectiveMode } from '../../shared/modes';
-import { featurePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
 import { collectStopHubSiblings, stopHubCandidates } from '../utils/stopHub';
 import { isHiddenByIrregularFilter, isLimitedService } from '../../shared/irregularRoutes';
 import { buildRouteKey } from '../../shared/routeKey';
@@ -57,7 +56,6 @@ export interface IntervalFilters {
   hideSpan?: boolean; // hide routes with no sustained tier (irregular/peak-only/school-run service)
   hideLimitedService?: boolean; // hide explicitly time-limited service without hiding regular infrequent routes
   livePollingOnly?: boolean; // only show routes covered by Atlas's GTFS-RT adherence polling
-  showCorridors?: boolean; // show segments where multiple routes overlap to provide higher frequency
   showCorridorBand?: boolean; // Corridors app is open; always pass isCorridor features through for band rendering
   hoveredBranch?: HoveredBranch | null; // reveal + highlight this headsign branch on the map
 }
@@ -75,7 +73,7 @@ export interface ViewportBounds {
 export function passesRouteFilter(
   p: ShapeProperties,
   slug: string,
-  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridors?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null },
+  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null },
   routesForStop: { slug: string; routeIds: Set<string> } | null,
   // skipFrequency: day/agency/mode/hideSpan/live-polling still apply, but the frequency check
   // does not. Used only to feed the #317 qualifying-segment overlay, which applies the same
@@ -83,7 +81,6 @@ export function passesRouteFilter(
   options?: { skipFrequency?: boolean },
 ): boolean {
   const isCorridor = !!p.isCorridor;
-  const corridorRouteIds = p.routeIds;
   // routesForStop drives stop-card sidebar and map dimming (sibling stopHeadways match)
 
   // Strip -corridors suffix so corridor layers (keyed as "{slug}-corridors") still pass the agency filter.
@@ -94,12 +91,8 @@ export function passesRouteFilter(
   if (isCorridor) {
     // showCorridorBand: Corridors app is open — always pass corridor features through so MapCanvas
     // can render the band; the band uses its own styling and doesn't need the frequency filter.
-    if (filters.showCorridorBand) return true;
-    if (!filters.showCorridors) return false;
-    // Filter out short/noisy corridor fragments: only show if 3+ routes overlap OR combined headway is high frequency (<= 15 min)
-    const routeCount = corridorRouteIds?.length ?? 0;
-    const headway = p.headway ?? Infinity;
-    if (routeCount < 3 && headway > 15) return false;
+    // Otherwise corridors never show: the Corridors view is retired, and with it the corridor filter.
+    return !!filters.showCorridorBand;
   }
 
   // A route feature passes exactly when the map draws it (CIV-1135): the map's own route filter expression
@@ -134,10 +127,8 @@ export function passesRouteFilter(
   if (p.day !== undefined && p.day !== filters.day) return false;
   if (filters.hideSpan && isHiddenByIrregularFilter(p)) return false;
   if (filters.hideLimitedService && isLimitedService(p)) return false;
-  if (options?.skipFrequency) return true;
   // Stops and other non-route features are not subject to the frequency threshold.
-  if (!isCorridor) return true;
-  return featurePassesHeadwayFilter(p, filters.period, filters.maxHeadway);
+  return true;
 }
 
 /**
@@ -235,7 +226,7 @@ export function inViewport(f: GeoJSON.Feature, b: ViewportBounds): boolean {
 }
 
 export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters) {
-  const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, showCorridors, showCorridorBand, hoveredBranch } = filters;
+  const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, hoveredBranch } = filters;
   const q = query.trim().toLowerCase();
   // Bounds update on every map moveend — defer stats/search so pan/zoom stays smooth.
   // Tile filters and layer filtering do not depend on bounds.
@@ -303,13 +294,13 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
   // reads (the memos below list the same ones).
   const passesCache = useMemo(() => new WeakMap<object, boolean>(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridors, showCorridorBand, selectedRoute]);
+  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, selectedRoute]);
   const mapFilterCache = useMemo<AgencyFilterCache>(() => new WeakMap(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridors, showCorridorBand, selectedRoute]);
+  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, selectedRoute]);
   const segmentFilterCache = useMemo<AgencyFilterCache>(() => new WeakMap(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [agencies, modes, day, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridors, showCorridorBand]);
+  [agencies, modes, day, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand]);
   const visibleFeatures = useMemo(() =>
     allFeatures.filter(f => {
       const p = f.properties as unknown as ShapeProperties;

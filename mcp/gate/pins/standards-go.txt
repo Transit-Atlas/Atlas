@@ -1,0 +1,512 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 32,
+ "pass": 0,
+ "fail": 32,
+ "routesOnDay": 44,
+ "notRunningInSpan": 12,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 32,
+   "routes": [
+    "11",
+    "12",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "21",
+    "22",
+    "25",
+    "27",
+    "29",
+    "30",
+    "33",
+    "36",
+    "40",
+    "41",
+    "47",
+    "48",
+    "56",
+    "61",
+    "68",
+    "70",
+    "88",
+    "92",
+    "94",
+    "96",
+    "BR",
+    "KI",
+    "LE",
+    "LW",
+    "ST"
+   ]
+  },
+  "Evening": {
+   "count": 32,
+   "routes": [
+    "11",
+    "12",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "21",
+    "22",
+    "25",
+    "27",
+    "29",
+    "30",
+    "33",
+    "36",
+    "40",
+    "41",
+    "47",
+    "48",
+    "56",
+    "61",
+    "68",
+    "70",
+    "88",
+    "92",
+    "94",
+    "96",
+    "BR",
+    "KI",
+    "LE",
+    "LW",
+    "ST"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 32 fail, 32 routes running in these periods; 12 of the 44 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "someTripsOnlyNote": "10 of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.",
+ "compactNote": "Totals first. Failing routes (32) are listed with their figures a page at a time (1–32 of 32); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "11",
+   "name": "11 — Brock University",
+   "why": [
+    "Midday: every 120 min (every 120 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+   ],
+   "first": "6:12 AM",
+   "last": "8:05 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "12",
+   "name": "12 — Niagara Falls / Burlington",
+   "why": [
+    "Midday: every 67 min (every 35–63 min), not every 15 min or better",
+    "Evening: every 64 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "11:46 PM"
+  },
+  {
+   "route": "15",
+   "name": "15 — Brantford / Aldershot",
+   "why": [
+    "Midday: every 157 min (every 89–151 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+   ],
+   "first": "5:15 AM",
+   "last": "12:08 AM (after midnight)"
+  },
+  {
+   "route": "16",
+   "name": "16 — Hamilton / Toronto Express",
+   "why": [
+    "Midday: every 146 min (every 65 min from 11:26 AM), not every 15 min or better",
+    "Evening: every 96 min (Irregular), not every 15 min or better"
+   ],
+   "first": "5:15 AM",
+   "last": "12:30 AM (after midnight)"
+  },
+  {
+   "route": "17",
+   "name": "17 — Waterloo / Hamilton",
+   "why": [
+    "Midday: every 120 min (every 55–80 min), not every 15 min or better",
+    "Evening: every 109 min (every 64–97 min), not every 15 min or better"
+   ],
+   "first": "5:05 AM",
+   "last": "9 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "18",
+   "name": "18 — Lakeshore West",
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 117 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "2:30 AM (after midnight)"
+  },
+  {
+   "route": "19",
+   "name": "19 — Mississauga / North York",
+   "why": [
+    "Midday: every 45 min (every 40–45 min), not every 15 min or better",
+    "Evening: every 63 min (Irregular), not every 15 min or better"
+   ],
+   "first": "5:15 AM",
+   "last": "12:20 AM (after midnight)"
+  },
+  {
+   "route": "21",
+   "name": "21 — Milton",
+   "why": [
+    "Midday: every 68 min (every 23–68 min), not every 15 min or better",
+    "Evening: every 62 min (every 30–62 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "2:20 AM (after midnight)"
+  },
+  {
+   "route": "22",
+   "name": "22 — Milton / Oakville",
+   "why": [
+    "Midday: every 124 min (every 124 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+   ],
+   "first": "6:54 AM",
+   "last": "9:10 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "25",
+   "name": "25 — Waterloo / Mississauga",
+   "why": [
+    "Midday: every 63 min (every 63 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "5:25 AM",
+   "last": "11:45 PM"
+  },
+  {
+   "route": "27",
+   "name": "27 — Milton / North York",
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 60 min (every 55–60 min), not every 15 min or better"
+   ],
+   "first": "5:05 AM",
+   "last": "12:15 AM (after midnight)"
+  },
+  {
+   "route": "29",
+   "name": "29 — Guelph / Mississauga",
+   "why": [
+    "Midday: every 128 min (Irregular), not every 15 min or better",
+    "Evening: every 117 min (every 58–65 min), not every 15 min or better"
+   ],
+   "first": "5:20 AM",
+   "last": "11:55 PM"
+  },
+  {
+   "route": "30",
+   "name": "30 — Kitchener / Vaughan",
+   "why": [
+    "Midday: every 65 min (Irregular), not every 15 min or better",
+    "Evening: every 86 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 6 AM hour",
+   "last": "12:08 AM (after midnight)"
+  },
+  {
+   "route": "33",
+   "name": "33 — Guelph / North York",
+   "why": [
+    "Midday: every 120 min (every 49–63 min), not every 15 min or better",
+    "Evening: every 55 min (every 30–55 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "12:30 AM (after midnight)"
+  },
+  {
+   "route": "36",
+   "name": "36 — Brampton / North York Express",
+   "why": [
+    "Midday: every 120 min (every 60–120 min), not every 15 min or better",
+    "Evening: every 110 min (Irregular), not every 15 min or better"
+   ],
+   "first": "5 AM",
+   "last": "12:55 AM (after midnight)"
+  },
+  {
+   "route": "40",
+   "name": "40 — Hamilton / Richmond Hill",
+   "why": [
+    "Midday: every 25 min (every 25 min, with one 38 min gap), not every 15 min or better",
+    "Evening: every 65 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "1:50 AM (after midnight)"
+  },
+  {
+   "route": "41",
+   "name": "41 — Hamilton / Pickering",
+   "why": [
+    "Midday: every 35 min (every 19–35 min), not every 15 min or better",
+    "Evening: every 80 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "10:10 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "47",
+   "name": "47 — Hamilton / Hwy 407 Terminal",
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "1:10 AM (after midnight)"
+  },
+  {
+   "route": "48",
+   "name": "48 — Guelph / Hwy 407 Terminal",
+   "why": [
+    "Midday: every 127 min (every 65 min), not every 15 min or better",
+    "Evening: every 125 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "12:45 AM (after midnight)"
+  },
+  {
+   "route": "56",
+   "name": "56 — Oshawa / Oakville",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 65 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "10:50 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "61",
+   "name": "61 — Richmond Hill",
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 86 min (Irregular), not every 15 min or better"
+   ],
+   "first": "5 AM",
+   "last": "1:40 AM (after midnight)"
+  },
+  {
+   "route": "68",
+   "name": "68 — Barrie / Newmarket",
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 120 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 6 AM hour",
+   "last": "10:55 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "70",
+   "name": "70 — Uxbridge / Mount Joy",
+   "why": [
+    "Midday: every 162 min (Irregular), not every 15 min or better",
+    "Evening: every 85 min (Irregular), not every 15 min or better"
+   ],
+   "first": "6:30 AM",
+   "last": "11:51 PM"
+  },
+  {
+   "route": "88",
+   "name": "88 — Peterborough / Oshawa",
+   "why": [
+    "Midday: every 131 min (every 131 min), not every 15 min or better",
+    "Evening: every 117 min (every 91–117 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "1:04 AM (after midnight)"
+  },
+  {
+   "route": "92",
+   "name": "92 — Oshawa / Yorkdale",
+   "why": [
+    "Midday: every 65 min (every 60–65 min), not every 15 min or better",
+    "Evening: every 121 min (every 61 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "12:50 AM (after midnight)"
+  },
+  {
+   "route": "94",
+   "name": "94 — Pickering / Square One",
+   "why": [
+    "Midday: every 120 min (every 60–130 min), not every 15 min or better",
+    "Evening: every 63 min (Irregular), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "2:30 AM (after midnight)"
+  },
+  {
+   "route": "96",
+   "name": "96 — Oshawa / Finch Express",
+   "why": [
+    "Midday: every 122 min (every 122 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+   ],
+   "first": "5 AM",
+   "last": "9:05 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "BR",
+   "name": "BR — Barrie",
+   "why": [
+    "Midday: every 87 min (every 61–66 min), not every 15 min or better",
+    "Evening: every 150 min (every 105–150 min), not every 15 min or better"
+   ],
+   "first": "during the 6 AM hour",
+   "last": "10:24 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "KI",
+   "name": "KI — Kitchener",
+   "why": [
+    "Midday: every 30 min (every 20–120 min), not every 15 min or better",
+    "Evening: every 60 min (every 30–60 min), not every 15 min or better"
+   ],
+   "first": "5:50 AM",
+   "last": "11:34 PM"
+  },
+  {
+   "route": "LE",
+   "name": "LE — Lakeshore East",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
+   ],
+   "first": "5 AM",
+   "last": "12:20 AM (after midnight)"
+  },
+  {
+   "route": "LW",
+   "name": "LW — Lakeshore West",
+   "why": [
+    "Midday: every 30 min (every 30–61 min), not every 15 min or better",
+    "Evening: every 30 min (every 30–61 min), not every 15 min or better"
+   ],
+   "first": "during the 5 AM hour",
+   "last": "11:47 PM"
+  },
+  {
+   "route": "ST",
+   "name": "ST — Stouffville",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "5:03 AM",
+   "last": "10:30 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–32 of 32",
+ "passing": [],
+ "failing": [
+  "11",
+  "12",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "21",
+  "22",
+  "25",
+  "27",
+  "29",
+  "30",
+  "33",
+  "36",
+  "40",
+  "41",
+  "47",
+  "48",
+  "56",
+  "61",
+  "68",
+  "70",
+  "88",
+  "92",
+  "94",
+  "96",
+  "BR",
+  "KI",
+  "LE",
+  "LW",
+  "ST"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "11",
+  "17",
+  "22",
+  "41",
+  "56",
+  "68",
+  "96",
+  "BR",
+  "ST"
+ ],
+ "notRunningRoutes": [
+  "31",
+  "32",
+  "37",
+  "38",
+  "43",
+  "52",
+  "65",
+  "67",
+  "71",
+  "90",
+  "MI",
+  "RH"
+ ],
+ "someTripsOnlyRoutes": [
+  "31",
+  "32",
+  "37",
+  "43",
+  "52",
+  "65",
+  "67",
+  "71",
+  "MI",
+  "RH"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=go&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

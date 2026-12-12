@@ -1,4 +1,5 @@
 import type { ViewportBounds } from '../hooks/useIntervalStats';
+import { moveMapView } from '../components/Interval/map/mapView';
 
 /** The slice of a MapLibre map the compare link needs (so it can be tested without a real map). */
 export interface LinkableMap {
@@ -21,7 +22,7 @@ export function linkCompareMaps(a: LinkableMap, b: LinkableMap): () => void {
     if (syncing) return;
     syncing = true;
     try {
-      to.jumpTo({ center: from.getCenter(), zoom: from.getZoom(), bearing: from.getBearing(), pitch: from.getPitch() });
+      moveMapView(to as unknown as Parameters<typeof moveMapView>[0], 'follow-map', { jump: { center: from.getCenter(), zoom: from.getZoom(), bearing: from.getBearing(), pitch: from.getPitch() } });
     } finally {
       syncing = false;
     }

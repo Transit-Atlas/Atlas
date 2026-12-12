@@ -31,7 +31,7 @@ export const ANALYZE_DEV_HINT = 'npm run live:analyze';
 
 /**
  * A Live report page's tab title: the shared tab format (liveTabTitle, CIV-1796) with the build's tag in front, as every
- * other page's title has it ("[Internal] Live: 504 King | Transit Atlas" locally, no tag on public).
+ * other page's title has it ("[Internal] Live: 504 King | Atlas" locally, no tag on public).
  */
 export const liveReportTitle = (name: string, route = false) => `${seoTitlePrefix(ATLAS_MODE)}${liveTabTitle(name, route)}`;
 
@@ -46,7 +46,7 @@ export function liveGapsDataUrl(agency: string, route: string): string | null {
 
 /**
  * R2 answers a missing file with an error page, not JSON: read that as "no such route", the API's own answer. The cloud
- * reader answers 404 with only an error ("Live has no cloud recording for this agency."): the same (#1922: Studio Live for
+ * reader answers 404 with only an error (LIVE_READ_NOT_RECORDED or, for an analysis-only agency, LIVE_READ_ANALYSIS_ONLY): the same (#1922: Studio Live for
  * Kingston and the MBTA was an empty box).
  */
 export const liveDataMissing = (r: Response) => r.status === 404 || (fromR2 && !r.ok);

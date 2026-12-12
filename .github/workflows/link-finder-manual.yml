@@ -39,7 +39,8 @@ jobs:
       # The inputs reach the shell only as environment variables, never pasted into the script.
       - name: Run the link finder
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
           LIMIT: ${{ inputs.limit }}
           POST: ${{ inputs.post }}

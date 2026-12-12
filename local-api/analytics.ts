@@ -9,7 +9,7 @@ import { createSign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ANALYTICS_ACTION_ROWS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analytics.js';
+import { analyticsFailureReason, ANALYTICS_ACTION_ROWS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analyticsReport.js';
 
 const CREDENTIALS = join(homedir(), 'Developer/Credentials');
 const KEY_FILE = join(CREDENTIALS, 'Google Analytics read-only for Atlas.json');
@@ -163,8 +163,10 @@ export default {
         return readWindow(days, reports, more);
       }));
       return json({ available: true, windows });
-    } catch {
-      return json({ available: false });
+    } catch (error) {
+      // CIV-4931: the cause goes to the server log (the error's message only, never the key) and, in a few words, to the page.
+      console.error(`[analytics] Google Analytics read failed: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`);
+      return json({ available: false, reason: analyticsFailureReason(error) });
     }
   },
 };

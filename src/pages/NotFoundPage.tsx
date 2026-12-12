@@ -4,6 +4,7 @@ import EmptyPage from '../components/ui/EmptyPage';
 import ArrowLink from '../components/ui/ArrowLink';
 import { NOT_FOUND_BODY, NOT_FOUND_TITLE, MAP_LINK } from '../../shared/noticeCopy';
 import { tabTitle } from '../../shared/pageNames';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Shown for addresses the app has no page for; public/404.html is the same page for the server's 404. */
 export default function NotFoundPage() {
@@ -18,6 +19,6 @@ export default function NotFoundPage() {
     robots.content = 'noindex';
   }, []);
   return (
-    <EmptyPage title={NOT_FOUND_TITLE} body={NOT_FOUND_BODY} action={<ArrowLink as={Link} to="/">{MAP_LINK}</ArrowLink>} />
+    <EmptyPage title={NOT_FOUND_TITLE} body={NOT_FOUND_BODY} action={<ArrowLink as={Link} to={HOME_PATH}>{MAP_LINK}</ArrowLink>} />
   );
 }

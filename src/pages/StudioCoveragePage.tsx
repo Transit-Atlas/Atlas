@@ -11,8 +11,9 @@ import { LINK } from './pageStyles';
 import { useAgencies } from '../hooks/useAgencies';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { FEATURES } from '../../shared/config';
+import { LIVE_ARCHIVE_SLUGS } from '../../shared/liveAccess';
 import { ELIGIBLE_SLUGS } from '../apps/live/liveVehicles/constants';
-import { LIVE_ARCHIVE_SLUGS, type LiveCoverage } from '../../shared/liveCoverage';
+import { type LiveCoverage } from '../../shared/liveCoverage';
 import { STUDIO_COVERAGE_DEV_URL } from '../../shared/studioAgencies';
 import { LIVE_STUDIO_AGENCIES_URL } from '../../shared/liveStudioAgencies';
 import { useDevFile } from '../apps/studio/useDevFile';
@@ -33,6 +34,8 @@ const WIDE = PAGE_FIGURE_COLUMN_REM + 2;
 /** CIV-3190 (Ryan: "should this be 2 lines so its less wide"): room for two tags a line, so Live's four sit on two lines
  * and Studio's two on one; the shared TagList wraps the rest inside the column. */
 const TWO_TAG_COLUMN_REM = WIDE + 6;
+// CIV-4536: the days-recorded bar (4rem) and its words, up to "13 of 14 days", on one line.
+const RECORDED_COLUMN_REM = WIDE + 2;
 
 type CoveragePill = TagListItem;
 
@@ -61,22 +64,19 @@ const mcpPills = (r: CoverageRow): CoveragePill[] => {
   return r.mcpLive === 'ready' ? [{ label: M.live }] : [];
 };
 
-// CIV-2173: each agency with Live recordings analysed shows its days recorded against the minimum to be listed.
-const liveCell = (r: CoverageRow, live: LiveDays | null) => {
+// CIV-2173: each agency with Live recordings analysed shows its days recorded against the minimum to be listed. CIV-4536 (Ryan,
+// 2026-12-07): in its own column, not stacked under the Live tags.
+const recordedCell = (r: CoverageRow, live: LiveDays | null) => {
   const days = live?.days[r.slug];
-  return (
-    <>
-      <TagList tags={livePills(r, live)} />
-      {live && days != null && <div className="mt-1 flex justify-end"><ProgressBar value={days} max={live.minDays} label={LP.label}>{LP.days(days, live.minDays)}</ProgressBar></div>}
-    </>
-  );
+  return live && days != null ? <ProgressBar value={days} max={live.minDays} label={LP.label}>{LP.days(days, live.minDays)}</ProgressBar> : null;
 };
 
 const columns = (live: LiveDays | null): DataTableColumn<CoverageRow>[] => [
   { key: 'name', header: H.agency, rowHeader: true, width: 11, className: 'font-normal', cell: r => <><AppLink className={LINK} to={agencyPagePath(r.slug)}>{r.name}</AppLink>{r.place && <span className="text-[var(--text-muted)]">{' · '}{r.place}</span>}</> },
   { key: 'history', header: H.history, width: PAGE_FIGURE_COLUMN_REM, cell: r => <TagList tags={historyPills(r)} /> },
   // #1816, CIV-3190: two tags a line; Live's four wrap onto two lines, both Studio tags fit one; the MCP column holds one tag.
-  { key: 'live', header: H.live, width: TWO_TAG_COLUMN_REM, cell: r => liveCell(r, live) },
+  { key: 'live', header: H.live, width: TWO_TAG_COLUMN_REM, cell: r => <TagList tags={livePills(r, live)} /> },
+  { key: 'recorded', header: LP.label, width: RECORDED_COLUMN_REM, cell: r => recordedCell(r, live) },
   { key: 'studio', header: H.studio, width: TWO_TAG_COLUMN_REM, cell: r => <TagList tags={studioPills(r)} /> },
   { key: 'mcp', header: H.mcp, width: WIDE, cell: r => <TagList tags={mcpPills(r)} /> },
 ];

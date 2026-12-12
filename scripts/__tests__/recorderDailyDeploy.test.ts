@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { changedRecorderFiles, deployDecision, latestBuild, packMinutes, recordedSince, snapshotReads, waitOutPackMinutes, type RecorderDeployment } from '../live/recorder-daily-deploy';
 import { PACK_FIRST_MINUTE } from '../../workers/gtfs-rt-archiver/src/v2';
-import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
+import { RECORDER_SLUGS } from '../../shared/liveAccess';
 
 const SHA = 'a6668d9a0'.padEnd(40, '0');
 

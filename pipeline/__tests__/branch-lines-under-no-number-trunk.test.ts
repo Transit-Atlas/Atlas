@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markBranchLinesUnderNoNumberTrunk } from '../branchLinesUnderNoNumberTrunk';
+import { markBranchLinesUnderNoNumberTrunk } from '../../shared/branchLinesUnderNoNumberTrunk';
 import brampton from '../../config/agencies/brampton.json';
 
 // CIV-3777: only the listed routes carry the flag; stamping all of Brampton changed 338 rows on 62 routes (dry run 47572867797).

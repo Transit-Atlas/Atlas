@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
+import * as data from '../../mcp/atlasData';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1676 and #1675: agency names find the agency meant, and a parent agency groups its feeds in every tool.
@@ -60,6 +60,23 @@ describe('agency lookup', () => {
     expect(data.hasWholeWords('Viva Blue', 'viv')).toBe(false);
   });
 
+  it('Atlas-Internal#1566: route names found by a search read once, as the map labels them, never short and long name joined', async () => {
+    const la = { slug: 'lacmta', name: 'LA Metro' }, mn = { slug: 'metro-transit', name: 'Metro Transit' };
+    // LA Metro's E Line has no short name, so its key is the long name; Minneapolis's has short "E Line", long "METRO E Line".
+    const laLine = data.routeNameLine(la, ['Metro E Line', 'Metro E Line']);
+    const mnLine = data.routeNameLine(mn, ['E Line', 'METRO E Line']);
+    data.useStore({ ...store, catalog: async () => [la, mn], available: async () => new Set([la.slug, mn.slug]), rankAgencies: async () => [la, mn], routeNameText: async () => ({ [la.slug]: laLine, [mn.slug]: mnLine }) } as unknown as AtlasStore);
+    const found = await data.agenciesWithRouteName('e line');
+    expect(found.map(a => a.agency)).toEqual(['LA Metro', 'Metro Transit']);
+    for (const { routes } of found) for (const r of routes) {
+      expect(r).not.toContain('\t');
+      expect(r).not.toMatch(/E Line.*E Line/i);
+    }
+    expect(found[0].routes).toEqual(['Metro E Line']);
+    // The raw names still find it ("METRO" is only in the long name).
+    expect((await data.agenciesWithRouteName('metro e line')).map(a => a.agency)).toContain('Metro Transit');
+  });
+
   it('finds a parent agency by its name or slug, never one of its feeds silently (#1806)', async () => {
     data.useStore(store);
     await expect(data.findAgency('MTA New York')).rejects.toThrow(/MTA New York is split across several feeds here: MTA NYCT Subway; MTA NYCT Bus \(Bronx\)/);
@@ -72,7 +89,8 @@ describe('agency lookup', () => {
   });
 
   it('asks which agency when an id, short name or bracketed name fits two (#1869: "RTC" went to Québec silently)', async () => {
-    const rtc = [{ slug: 'rtc', name: 'RTC (Québec)' }, { slug: 'rtcsnv', name: 'Regional Transportation Commission of Southern Nevada (RTC)' }, { slug: 'cta', name: 'Chicago Transit Authority (CTA)' }];
+    // CIV-4687: RTC Southern Nevada itself is off the MCP for its terms, so a stand-in slug keeps the second "(RTC)".
+    const rtc = [{ slug: 'rtc', name: 'RTC (Québec)' }, { slug: 'rtc-southern-nevada-fixture', name: 'Regional Transportation Commission of Southern Nevada (RTC)' }, { slug: 'cta', name: 'Chicago Transit Authority (CTA)' }];
     data.useStore({ ...store, catalog: async () => rtc, available: async () => new Set(rtc.map(a => a.slug)), meta: async () => new Map(rtc.map(a => [a.slug, { shortName: '', parentAgency: null }])) } as unknown as AtlasStore);
     await expect(data.findAgency('RTC')).rejects.toThrow(/"RTC" matches several agencies: RTC \(Québec\); Regional Transportation Commission of Southern Nevada \(RTC\)/);
     expect((await data.findAgency('RTC (Québec)'))?.slug).toBe('rtc');
@@ -112,5 +130,52 @@ describe("an agency's routes in other agencies' files (#1911)", () => {
     data.useStore(st);
     expect(await data.routeInOtherFileNote(sound, '999', 'Weekday')).toMatch(/None of them has a route "999" on Weekday either/);
     expect(await data.routeInOtherFileNote(cat[3] as unknown as Parameters<typeof data.routeInOtherFileNote>[0], '556', 'Weekday')).toBeNull();
+  });
+});
+
+describe('a route not found on the day asked (#2273)', () => {
+  const ccrta = { slug: 'ccrta', name: 'Cape Cod Regional Transit Authority (CCRTA)' };
+  const byDay: Record<string, string[]> = { Weekday: ['Sealine'], Saturday: ['Sealine', 'Flex'], Sunday: [] };
+  const st = { ...store, catalog: async () => [ccrta], available: async () => new Set(['ccrta']), summaries: async (_slug: string, day: string) => (byDay[day] ?? []).map(n => ({ shortName: n, name: n, longName: null, mode: 'Bus' })) } as unknown as AtlasStore;
+  const a = ccrta as unknown as Parameters<typeof data.routeNotFoundNote>[0];
+
+  it('says a seasonal route is in no day of the current schedule, with its end date, not that no such route exists', async () => {
+    data.useStore(st);
+    const note = await data.routeNotFoundNote(a, 'WHOOSH Trolley', 'Weekday', '2027-02-01');
+    expect(note).toBe(`Cape Cod Regional Transit Authority (CCRTA)'s current schedule (valid through 2027-02-01) has no route matching "WHOOSH Trolley" on any day. A route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`);
+  });
+
+  it('names the days a route does run when it is not on the day asked', async () => {
+    data.useStore(st);
+    expect(await data.routeNotFoundNote(a, 'Flex', 'Weekday', '2027-02-01')).toMatch(/no route matching "Flex" on Weekday\. It runs on Saturday: call again/);
+  });
+});
+
+// CIV-4786: names people type that tie only on letter case or on a word's start resolve; a real tie is still asked about.
+describe('agency names as people type them (CIV-4786)', () => {
+  const typed = [
+    { slug: 'metra', name: 'Metra (Chicago)', shortName: '' }, { slug: 'muscogee-county', name: 'METRA', shortName: '' },
+    { slug: 'sfmta', name: 'San Francisco Municipal Transportation Agency (SFMTA - Muni)', shortName: 'SFMTA' },
+    { slug: 'gtrans', name: 'GTrans (Gardena Municipal Bus Lines)', shortName: 'GTrans' },
+    { slug: 'rtc', name: 'RTC (Québec)', shortName: 'RTC' }, { slug: 'rtc-nevada', name: 'Regional Transportation Commission of Southern Nevada (RTC)', shortName: '' },
+  ];
+  const typedStore = {
+    catalog: async () => typed, available: async () => new Set(typed.map(a => a.slug)),
+    meta: async () => new Map(typed.map(a => [a.slug, { shortName: a.shortName, parentAgency: null }])),
+  } as unknown as AtlasStore;
+
+  it('takes the exact name typed letter for letter over one that differs only in case', async () => {
+    data.useStore(typedStore);
+    expect((await data.findAgency('Metra'))?.slug).toBe('metra');
+    await expect(data.findAgency('metra')).rejects.toThrow(/matches several agencies/);
+  });
+  it('takes a whole word over the start of a longer word', async () => {
+    data.useStore(typedStore);
+    expect((await data.findAgency('Muni'))?.slug).toBe('sfmta');
+  });
+  it('still asks about a real tie (#1869)', async () => {
+    data.useStore(typedStore);
+    await expect(data.findAgency('rtc')).rejects.toThrow(/matches several agencies/);
+    await expect(data.findAgency('RTC')).rejects.toThrow(/matches several agencies/);
   });
 });

@@ -66,10 +66,15 @@ export interface LiveAgencyConfig {
   unscheduledTripId: RegExp | null;
   /** CIV-4235: a trip counts as run only when its vehicle passed a timed stop (config/agencies/<slug>.json liveDeliveredNeedsTimedStop; TTC only). */
   deliveredNeedsTimedStop: boolean;
+  /**
+   * #2279, #2280: the agency's excludeTripHeadsigns (config/agencies/<slug>.json), trimmed and lower-cased: trips with one of
+   * these headsigns (Kingston's "Not In Service" deadheads) are left out of Live's timetable, as the map's processing leaves them out.
+   */
+  excludedHeadsigns: ReadonlySet<string>;
 }
 
 /** The settings read from config/agencies/<slug>.json besides the timezone. */
-export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean }
+export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: readonly string[] }
 
 export function liveAgencyConfig(slug: string, timeZone: string | undefined, settings: LiveAgencyJsonSettings = {}): LiveAgencyConfig {
   if (!timeZone) throw new Error(`live agency ${slug}: no timezone (set "timezone" in config/agencies/${slug}.json)`);
@@ -89,6 +94,7 @@ export function liveAgencyConfig(slug: string, timeZone: string | undefined, set
     shortName: x.shortName ?? slug,
     unscheduledTripId: x.unscheduledTripId ?? null,
     deliveredNeedsTimedStop: settings.liveDeliveredNeedsTimedStop === true,
+    excludedHeadsigns: new Set((settings.excludeTripHeadsigns ?? []).map(h => h.trim().toLowerCase())),
   };
 }
 

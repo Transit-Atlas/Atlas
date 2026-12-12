@@ -6,7 +6,8 @@
  */
 import { directionLabel as dirLabel, runTimeDiffMin, withMainPatternTrip, dailyValuesOf, healthyLateByHour, rankStops, type DailyValues, type LiveV3, type UncertainStart, type WeekBands, type WeekMetrics } from './liveDashboard.js';
 import { DAYTIME_PERIOD_KEYS } from './rules/periods.js';
-import { LIVE_MIN_SAMPLE } from './rules/live.js';
+import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS } from './rules/live.js';
+import { daysAfter, weekEndingOn } from './routeMetrics.js';
 import { compareRouteNumber } from './sortCompare';
 
 /** Stops and stretches need this many measurements to be ranked (the route page's rule). */
@@ -14,7 +15,8 @@ export const AGENCY_MIN_N = LIVE_MIN_SAMPLE;
 /** Worst stops: no more than this many from one route direction. */
 export const STOPS_PER_DIRECTION = 3;
 
-export interface AgencyRouteInput {
+/** A route's names, as both the analysis input and the agency table row carry them (CIV-5213). */
+interface AgencyRouteNames {
   route: string;
   /** The route's number as riders know it (GTFS route_short_name), where the analysis files are keyed by another id (Hamilton's feed uses route_id 5687 for route 01). */
   shortName?: string;
@@ -25,6 +27,9 @@ export interface AgencyRouteInput {
   /** GTFS route_type and route_long_name, for the routes table (grouped by mode, the agency pages' name cell). */
   mode?: number;
   longName?: string | null;
+}
+
+export interface AgencyRouteInput extends AgencyRouteNames {
   v3: LiveV3;
   uncertainStart?: readonly UncertainStart[];
 }
@@ -40,14 +45,8 @@ export function findLiveRouteRow<T extends { route: string; shortName?: string }
   return rows.find(r => r.route === route) ?? rows.find(r => liveRouteNumber(r) === route) ?? null;
 }
 
-export interface AgencyRouteRow {
-  route: string;
-  /** As AgencyRouteInput.shortName; absent when it is the same as route. */
-  shortName?: string;
-  label: string;
-  titleLabel?: string;
-  mode?: number;
-  longName?: string | null;
+/** shortName is absent when it is the same as route. */
+export interface AgencyRouteRow extends AgencyRouteNames {
   lateShare: number | null;
   lateN: number;
   lateLastWeek: number | null;
@@ -67,7 +66,9 @@ export interface AgencyRouteRow {
 }
 
 /** A route the quality check holds back (CIV-2000): listed, never counted in the network's figures. */
-export interface AgencyHeldRoute { route: string; mode?: number; longName?: string | null; swapRate?: number }
+export interface AgencyHeldRoute { route: string; mode?: number; longName?: string | null; swapRate?: number;
+  /** CIV-4555: why the quality check holds it back, qualityHold's sentence (the MCP gives it). Older files and hand holds: absent. */
+  reason?: string }
 
 export interface AgencyHotspotStop { route: string; routeLabel: string; stopId: string; name: string; directionId: number; direction: string; lateShare: number; medianMin: number; p90Min: number; n: number; lat?: number; lon?: number }
 export interface AgencyHotspotStretch { route: string; routeLabel: string; directionId: number; direction: string; fromStopId: string; toStopId: string; fromName: string; toName: string; value: number; n: number; from?: [number, number]; to?: [number, number];
@@ -101,8 +102,10 @@ export interface AgencySummary {
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 /** One week across routes, each figure weighted by its own sample (departures, trips, gaps). */
-export function combineWeeks(weeks: readonly WeekMetrics[]): WeekMetrics {
-  const dates = [...new Set(weeks.flatMap(w => w.dates))].sort();
+export function combineWeeks(weeks: readonly WeekMetrics[], lastDay?: string): WeekMetrics {
+  // CIV-5181: with a last day, the network's week is the 7 calendar days ending on it, never a union reaching past them.
+  const inWeek = lastDay ? new Set(weekEndingOn(lastDay)) : null;
+  const dates = [...new Set(weeks.flatMap(w => w.dates))].filter(d => !inWeek || inWeek.has(d)).sort();
   // A day counts for the network when every route had good recordings that day.
   const healthyDates = dates.filter(d => weeks.every(w => !w.dates.includes(d) || w.healthyDates.includes(d)));
   const late = weeks.flatMap(w => (w.late && w.late.n > 0 ? [w.late] : []));
@@ -179,22 +182,25 @@ export function agencySummary(input: {
   const topStops = input.top?.stops ?? 10, topStretches = input.top?.stretches ?? 10;
   const withWeekly = routes.filter(r => r.v3.weekly);
   const weekly = withWeekly.length ? (() => {
-    const thisWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.thisWeek));
-    const lastWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.lastWeek));
+    // CIV-5181: one shared last day (the newest any route reached), so both weeks are 7 calendar days and never share one.
+    const thisEnd = withWeekly.flatMap(r => r.v3.weekly!.thisWeek.dates).sort().at(-1);
+    const lastEnd = thisEnd ? daysAfter(thisEnd, -LIVE_WINDOW_DAYS) : undefined;
+    const thisWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.thisWeek), thisEnd);
+    const lastWeek = combineWeeks(withWeekly.map(r => r.v3.weekly!.lastWeek), lastEnd);
     const minHealthyDays = Math.max(...withWeekly.map(r => r.v3.weekly!.minHealthyDays));
     // A day every route that ran it left out (CIV-910 Q2). A day only some routes left out still counts on the others.
-    const everywhere = (weeks: readonly WeekMetrics[]) => [...new Set(weeks.flatMap(w => w.dates))].sort()
+    const everywhere = (weeks: readonly WeekMetrics[], network: WeekMetrics) => network.dates
       .filter(d => weeks.every(w => !w.dates.includes(d) || !w.healthyDates.includes(d)));
     const leftOutEverywhere = {
-      thisWeek: everywhere(withWeekly.map(r => r.v3.weekly!.thisWeek)),
-      lastWeek: everywhere(withWeekly.map(r => r.v3.weekly!.lastWeek)),
+      thisWeek: everywhere(withWeekly.map(r => r.v3.weekly!.thisWeek), thisWeek),
+      lastWeek: everywhere(withWeekly.map(r => r.v3.weekly!.lastWeek), lastWeek),
     };
     // Each time of day across routes, only where every route's file has it (CIV-1459): a period missing on some routes would
     // otherwise read as the network's.
     const periods = DAYTIME_PERIOD_KEYS.filter(b => withWeekly.every(r => r.v3.weekly!.bands?.[b]));
     const bands: WeekBands = Object.fromEntries(periods.map(b => [b, {
-      thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek)),
-      lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek)),
+      thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek), thisEnd),
+      lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek), lastEnd),
     }]));
     return { thisWeek, lastWeek, minHealthyDays, comparable: thisWeek.healthyDates.length >= minHealthyDays && lastWeek.healthyDates.length >= minHealthyDays, leftOutEverywhere, ...(periods.length ? { bands } : {}) };
   })() : null;
@@ -251,7 +257,7 @@ export function agencySummary(input: {
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     totalRoutes: input.totalRoutes,
     covered: routes.map(r => r.route),
-    held: (input.held ?? []).map(h => ({ route: h.route, ...(h.mode != null ? { mode: h.mode, longName: h.longName ?? null } : {}), ...(h.swapRate != null ? { swapRate: h.swapRate } : {}) })),
+    held: (input.held ?? []).map(h => ({ route: h.route, ...(h.mode != null ? { mode: h.mode, longName: h.longName ?? null } : {}), ...(h.swapRate != null ? { swapRate: h.swapRate } : {}), ...(h.reason ? { reason: h.reason } : {}) })),
     weekly,
     daily: weekly ? networkDaily(routes, weekly.thisWeek.healthyDates) : { late: [], delivered: [], tripTime: [], extraWait: [], bunching: [] },
     routes: rows,

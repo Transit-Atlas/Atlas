@@ -158,12 +158,6 @@ export function getPooledPeriod(
   };
 }
 
-/** Whether any pooled metric applies to this feature at this stop. */
-export function hasPooledStop(index: SharedStopIndex, feature: FeatureLike, stopId: string): boolean {
-  if (getPooledStop(index, feature, stopId, 'headway') !== undefined) return true;
-  return PERIOD_KEYS.some(pk => getPooledStop(index, feature, stopId, `median:${pk}`) !== undefined);
-}
-
 /** Opposite-direction pairing radius: covers opposite curbs and most one-way couplets. */
 export const OPPOSITE_STOP_MAX_M = 300;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { historyAgencyPath, liveMapAgencyPath } from '../pagePaths';
-import { parseAgencyCardParam } from '../../src/utils/shareUrlState';
+import { parseAgencyCardParam } from '../shareUrlState';
 import { studioPath } from '../studioAgencies';
 
 describe('Coverage pill links (CIV-2008)', () => {

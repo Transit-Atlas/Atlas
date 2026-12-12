@@ -3,14 +3,16 @@
  * Deterministic, read-only route accuracy audit.
  *
  * Samples four routes from each of twenty operators, compares the published
- * artifact with a fresh local GTFS reprocess, and writes a Markdown checklist.
+ * artifact with a fresh local GTFS reprocess, and writes a Markdown checklist: by default a dated write-up in the
+ * Atlas-Internal clone's studies/ (CIV-4855); --out=<path> writes elsewhere.
  * No R2 or registry data is written.
  *
  * Usage:
  *   npm run audit:route-accuracy -- --seed=20260926
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseGtfsZip } from '../../pipeline/parseGtfs.js';
 import { readWeekOf } from '../../pipeline/readWeek.js';
 import { computeRawDepartures } from '../../pipeline/transit-phase1.js';
@@ -20,7 +22,9 @@ import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { ROUTE_TYPE } from '../../shared/rules/modes.js';
 
 const SEED = Number(process.argv.find(a => a.startsWith('--seed='))?.slice(7) ?? '20260926');
-const OUTPUT = resolve(process.argv.find(a => a.startsWith('--out='))?.slice(6) ?? 'docs/audits/route-accuracy-spot-check-2026-09.md');
+/** CIV-4855: each run is a write-up in the private Atlas-Internal repo's studies/ (its local clone), dated the day it ran. */
+const RUN_DATE = new Date().toISOString().slice(0, 10);
+const OUTPUT = resolve(process.argv.find(a => a.startsWith('--out='))?.slice(6) ?? join(homedir(), 'Developer/Code/Platforms/Atlas-Internal/studies', `${RUN_DATE}-route-accuracy-spot-check.md`));
 const DATA_DIR = process.argv.find(a => a.startsWith('--data-dir='))?.slice(11);
 const ARTIFACT_ORIGIN = `${DEFAULT_R2_PUBLIC_URL}/atlas`;
 
@@ -221,6 +225,10 @@ async function main() {
 
   const lines = [
     '# Atlas route accuracy spot check', '',
+    '**Kind:** decision read',
+    `**Date:** ${RUN_DATE}`,
+    '**Question:** Do Atlas\'s published route frequencies match a fresh read of each agency\'s current schedule?',
+    `**Outcome:** ${allRows.filter(row => row.status === 'PASS').length} of ${allRows.length} routes passed`, '',
     `- Seed: \`${SEED}\``,
     `- Generated: ${new Date().toISOString()}`,
     '- Sample: 20 operators × 4 routes',

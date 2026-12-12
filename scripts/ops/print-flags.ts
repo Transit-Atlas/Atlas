@@ -68,6 +68,9 @@ export function renderTable(columns: Column[]): string {
   const notes = columns.filter(c => c.error).map(c => `${c.name}: ${c.error}`);
   if (notes.length) out.push('', ...notes);
   out.push('', "'-' = this build has no such feature (older code). Local columns come from the package.json script's env only.");
+  // A dev server has DEV on, so its "public" column also shows the dev-only features (Studio, Live, AI assistant): it is
+  // not what the public build ships. When a site column reads '?', that site couldn't be read; it is not the local one.
+  out.push("Local columns are the Vite dev server (DEV on): dev-only features such as Studio show 'on' there but are off in every beta and public build. Use the public and beta columns for what a site ships.");
   return out.join('\n');
 }
 

@@ -7,7 +7,7 @@ import { hasLiveAnalysis } from './livePollingConfig.js';
 import type { DaytimePeriodKey } from './rules/periods.js';
 import { dateRange, longDate } from './dateText.js';
 import { directionBranchFallback } from './headsignDisplay.js';
-import { minutesText as min } from './liveFormat.js';
+import { minutesText as min, roundTenth } from './liveFormat.js';
 import { hourTime } from './timeText.js';
 import { runTimeAmount } from './headwayText.js';
 import { NO_DATA_YET, NOT_MEASURED_VALUE, TRIP_TIME_LABEL } from './liveWording.js';
@@ -58,18 +58,6 @@ export interface RunTimeStretch { fromStopId: string; toStopId: string; fromName
 /** "Run time from Spadina Station to Queens Quay, all trips", or null for an older file. */
 export function runTimeStretchLabel(s: RunTimeStretch | undefined, nice: (name: string) => string = x => x): string | null {
   return s ? `${TRIP_TIME_LABEL} over ${countOf(s.stops, 'stop')}, ${nice(s.fromName)} to ${nice(s.toName)}, all trips` : null;
-}
-/**
- * The run-time tile's subject, so it never reads as the whole route: "over 7 stops, Humber Loop to Park Lawn".
- * Both directions share the tile, so both are named: "over 5–7 stops: Humber Loop to Park Lawn; Park Lawn to Stephen Dr".
- */
-export function runTimeTileStretch(stretch: Record<string, RunTimeStretch> | undefined, nice: (name: string) => string = x => x): string | null {
-  const dirs = Object.keys(stretch ?? {}).sort();
-  if (!stretch || !dirs.length) return null;
-  const counts = [...new Set(dirs.map(d => stretch[d].stops))].sort((a, b) => a - b);
-  const n = counts.length > 1 ? `${counts[0]}–${counts[counts.length - 1]} stops` : countOf(counts[0], 'stop');
-  const ends = dirs.map(d => `${nice(stretch[d].fromName)} to ${nice(stretch[d].toName)}`);
-  return dirs.length === 1 ? `over ${n}, ${ends[0]}` : `over ${n}: ${ends.join('; ')}`;
 }
 export interface RunTimeBranch { fromStopId: string; toStopId: string; fromName: string; toName: string; stops: number; all: RunTimeFigures; /** By time of day (older files: absent, all day only). */ bands?: Partial<Record<DashboardBand, RunTimeFigures | null>>; byHour: Array<{ hour: number } & RunTimeFigures> }
 /** A direction's name from the file ("Eastbound"), or the shared fallback ("Direction 1" for direction 0) where the file has none. */
@@ -249,8 +237,8 @@ export function activeDiversion(v3: LiveV3, routeKey: string): LiveDiversion | n
  * Calibrated on the 10 streetcars: 512 has 15% swaps (held), the rest 0-6%; 501's 35% unlisted runs stay shown.
  */
 export const QUALITY_MAX_SWAP_RATE = 0.1;
-export const QUALITY_MIN_TIMEPOINT_DEPARTURES = 300;
-export const QUALITY_MAX_UNLISTED_SHARE = 0.5;
+const QUALITY_MIN_TIMEPOINT_DEPARTURES = 300;
+const QUALITY_MAX_UNLISTED_SHARE = 0.5;
 /** Which quality check a route fails (CIV-2000), with the fact behind it: the one sentence qualityHold and Studio's line share. */
 export type QualityFail = { kind: 'diversion' | 'swaps' | 'fewDepartures' | 'noStopTimes' | 'unlisted'; fact: string };
 /** `routeKey`: liveRouteKey(agency, route), for the diversions list. */
@@ -285,7 +273,7 @@ export function qualityHold(v3: LiveV3, routeKey: string): string | null {
  * the stop's scheduled trip numbers: a swapped trip number still counts, and a thin week only means fewer gaps. A route
  * with no stop times has no scheduled gaps, and one run mostly under unlisted trip numbers would leave most vehicles out.
  */
-export const gapsTrusted = (f: QualityFail): boolean => f.kind === 'swaps' || f.kind === 'fewDepartures';
+const gapsTrusted = (f: QualityFail): boolean => f.kind === 'swaps' || f.kind === 'fewDepartures';
 
 /** Studio's one line on a held route (CIV-2000): what is shown and why. PENDING RYAN'S OK. */
 export function heldRouteLine(v3: LiveV3, routeKey: string): string | null {
@@ -395,9 +383,8 @@ export const LINK_LABELS: Record<BunchingLinkKind, string> = {
 export function linkValueText(kind: BunchingLinkKind, value: number | null): string {
   if (value == null) return NOT_MEASURED_VALUE;
   if (kind === 'terminal_departures') return `${percentText(value)} of gaps off`;
-  if (kind === 'stood_still') return `${Math.round(value * 10) / 10} a day`;
   if (kind === 'slow_stretch') return `${value >= 0 ? '+' : ''}${Math.round(value)} s vs schedule`;
-  return `${Math.round(value * 10) / 10} a day`;
+  return `${roundTenth(value)} a day`; // stood_still and the rest
 }
 
 /** B2: stops ranked by late share among those with enough departures, for the chosen direction (null = both). */
@@ -410,6 +397,12 @@ export function rankStops(stops: readonly DashboardStop[], directionId: number |
 
 /** The analysis is "stale" once its newest day is more than this many days old. */
 export const STALE_AFTER_DAYS = 2;
+
+/** How many days old an analysis is whose newest day is `upTo`, and whether that is past STALE_AFTER_DAYS. */
+export function analysisAge(upTo: string, now: number): { daysOld: number; stale: boolean } {
+  const daysOld = Math.floor((now - Date.parse(`${upTo}T12:00:00Z`)) / 86_400_000);
+  return { daysOld, stale: daysOld > STALE_AFTER_DAYS };
+}
 
 export interface Freshness {
   /** Newest service date in the window (YYYY-MM-DD). */
@@ -426,8 +419,7 @@ export interface Freshness {
 export function freshness(v3: LiveV3, route: string, now: number): Freshness {
   const upTo = v3.window.dates[v3.window.dates.length - 1] ?? null;
   if (!upTo) return { upTo: null, daysOld: null, stale: true, text: NO_DATA_YET, devHint: `npm run live:analyze -- ${route}` };
-  const daysOld = Math.floor((now - Date.parse(`${upTo}T12:00:00Z`)) / 86_400_000);
-  const stale = daysOld > STALE_AFTER_DAYS;
+  const { daysOld, stale } = analysisAge(upTo, now);
   return {
     upTo, daysOld, stale,
     // #1489: the short date every Live page writes ("Oct 14"), not the file's YYYY-MM-DD.

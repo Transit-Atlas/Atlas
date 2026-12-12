@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapMeasure, RouteMapModel } from '../apps/live/components/routeMapModel';
 import type { HeatPoint } from '../apps/live/components/delayHeatModel';
 
@@ -72,7 +72,9 @@ interface ContextValue {
   /** A page's loading words while its code is still arriving (CIV-3216: Studio's cold open): the map shows them in its
    *  own loading pill, in the loading pill's spot, before the page has set any overlay. */
   pageLoading: string | null;
-  setPageLoading: (label: string | null) => void;
+  /** Adds loading words and returns the call that takes them back. Several can be waiting at once (CIV-4419: Studio's code
+   *  and the agency list); the newest shows, and one finishing never clears another's. */
+  showPageLoading: (label: string) => () => void;
 }
 
 const PageMapOverlayContext = createContext<ContextValue | null>(null);
@@ -80,8 +82,15 @@ const PageMapOverlayContext = createContext<ContextValue | null>(null);
 export function PageMapOverlayProvider({ children }: { children: React.ReactNode }) {
   const [overlay, setOverlayState] = useState<PageMapOverlay | null>(null);
   const setOverlay = useCallback((o: PageMapOverlay | null) => setOverlayState(o), []);
-  const [pageLoading, setPageLoading] = useState<string | null>(null);
-  const value = useMemo(() => ({ overlay, setOverlay, pageLoading, setPageLoading }), [overlay, setOverlay, pageLoading]);
+  const [loads, setLoads] = useState<readonly { id: number; label: string }[]>([]);
+  const nextLoadId = useRef(0);
+  const showPageLoading = useCallback((label: string) => {
+    const id = nextLoadId.current++;
+    setLoads(prev => [...prev, { id, label }]);
+    return () => setLoads(prev => prev.filter(l => l.id !== id));
+  }, []);
+  const pageLoading = loads.length ? loads[loads.length - 1].label : null;
+  const value = useMemo(() => ({ overlay, setOverlay, pageLoading, showPageLoading }), [overlay, setOverlay, pageLoading, showPageLoading]);
   return <PageMapOverlayContext.Provider value={value}>{children}</PageMapOverlayContext.Provider>;
 }
 

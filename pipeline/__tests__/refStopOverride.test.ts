@@ -20,3 +20,17 @@ describe('main stretch reference stop override (#1292)', () => {
     expect(directionStretches('J::1::Weekday', trips, coord, trips, 'shared', 'elsewhere').main!.refStop).toBe('chauncey');
   });
 });
+
+describe('stale reference stop overrides (CIV-4428)', () => {
+  it('flags an override whose route, direction or stop is no longer in the feed', async () => {
+    const { staleRefStopOverrides } = await import('../stretchShadowPass');
+    const keys = ['id:2976::0::Weekday', 'id:2976::1::Saturday', 'J::1::Weekday'];
+    const stopIds = new Map([['800576', {}], ['J27S', {}]]);
+    const ok = { routeShortName: 'id:2976', directionId: 0, stopId: '800576' };
+    const renumbered = { routeShortName: 'id:3001', directionId: 0, stopId: '800576' };
+    const goneStop = { routeShortName: 'J', directionId: 1, stopId: 'J28S' };
+    const wrongDir = { routeShortName: 'J', directionId: 0, stopId: 'J27S' };
+    expect(staleRefStopOverrides([ok, renumbered, goneStop, wrongDir], keys, stopIds)).toEqual([renumbered, goneStop, wrongDir]);
+    expect(staleRefStopOverrides(undefined, keys, stopIds)).toEqual([]);
+  });
+});

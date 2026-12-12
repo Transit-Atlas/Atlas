@@ -1,6 +1,5 @@
 import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
 import { LIVE_AGENCIES } from './rules/liveAgencies.js';
-import { agencyShows } from './agencyShows.js';
 /**
  * Cloudflare Worker archiver canary feeds (atlas-live).
  *
@@ -88,16 +87,9 @@ export const LIVE_ARCHIVE_SHARDS = [
 ] as const;
 
 /** The slugs a shard carries: its v1 position and trip feeds and its cloud-recorder agencies. */
-const shardSlugs = (s: (typeof LIVE_ARCHIVE_SHARDS)[number]): readonly string[] => [...s.positionSlugs, ...s.tripSlugs, ...('v2Slugs' in s ? s.v2Slugs : [])];
+export const shardSlugs = (s: (typeof LIVE_ARCHIVE_SHARDS)[number]): readonly string[] => [...s.positionSlugs, ...s.tripSlugs, ...('v2Slugs' in s ? s.v2Slugs : [])];
 
-/**
- * The agencies being recorded now (Studio's "Recording"): every slug in a shard marked `recording`, which is a shard whose
- * Worker has a cron trigger (workers/gtfs-rt-archiver/wrangler*.toml; the test checks they agree). The others are paused.
- * CIV-2217: includes the cloud recorder's agencies, which since the v1 Workers stopped are the only ones recording.
- */
-export const RECORDING_SLUGS: readonly string[] = [...new Set(
-  LIVE_ARCHIVE_SHARDS.filter(s => 'recording' in s && s.recording).flatMap(shardSlugs),
-)].filter(s => agencyShows(s, 'liveAnalysis')); // CIV-4071, CIV-4187: an agency whose Live analysis isn't shown here is never listed as recording.
+/** CIV-4525: who records, who's analysed and who's served is built from these shards in shared/liveAccess.ts; readers import them from there. */
 
 /**
  * CIV-2073: the agencies the cloud recorder covers now: in a v2 shard that is recording. Live reads these from the
@@ -105,20 +97,6 @@ export const RECORDING_SLUGS: readonly string[] = [...new Set(
  * `shows` setting (CIV-4187), so readers that face the public go by RECORDING_SLUGS or LIVE_ARCHIVE_SLUGS instead.
  */
 export const RECORDER_SLUGS: readonly string[] = LIVE_ARCHIVE_SHARDS.flatMap(s => ('v2Slugs' in s && 'recording' in s && s.recording ? [...s.v2Slugs] : []));
-
-/** #1810: recorded now by either recorder (RECORDING_SLUGS holds both since CIV-2217). */
-export const isRecordingNow = (slug: string): boolean => RECORDING_SLUGS.includes(slug);
-
-/** A feed's recording state, from its shards: recording when any shard carrying it records, else paused with the latest pause. */
-export type LiveFeedStatus = { status: 'recording' } | { status: 'paused'; since: string; reason: string } | { status: 'not archived' };
-export function liveFeedStatus(slug: string): LiveFeedStatus {
-  if (!agencyShows(slug, 'liveAnalysis')) return { status: 'not archived' }; // CIV-4071, CIV-4187
-  const shards = LIVE_ARCHIVE_SHARDS.filter(s => shardSlugs(s).includes(slug));
-  if (shards.length === 0) return { status: 'not archived' };
-  if (RECORDING_SLUGS.includes(slug)) return { status: 'recording' };
-  const pauses = shards.flatMap(s => ('paused' in s ? [s.paused] : [])).sort((a, b) => b.since.localeCompare(a.since));
-  return { status: 'paused', ...pauses[0] };
-}
 
 /** Agencies whose snapshots live in their own bucket instead of atlas-live (none since CIV-1906): shared/rules/live.ts. */
 export { LIVE_ARCHIVE_BUCKET_BY_SLUG } from './rules/live.js';

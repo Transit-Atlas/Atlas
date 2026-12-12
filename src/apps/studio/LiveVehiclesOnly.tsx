@@ -6,7 +6,7 @@ import StudioPanel from '../../components/ui/WidePanel';
 import { PanelSectionsProvider } from '../live/components/panelSections';
 import { CardHelpNotice, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import ViewLoadingPanel from '../../components/ViewLoadingPanel';
+import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { LIVE_NOTHING_ACTIVE, LIVE_NOTHING_ACTIVE_HINT } from '../../../shared/noticeCopy';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
@@ -102,7 +102,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
           </PanelBody>
         </StudioPanel>
       ) : !vehiclesBySlug[slug] && !feedError ? (
-        <ViewLoadingPanel what={agencyName} />
+        <ViewLoadingPill what={agencyName} />
       ) : !vehicles.length ? (
         // A feed that isn't answering, or no vehicle running: the Live map's own lines (LiveVehicles), never an empty panel.
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>

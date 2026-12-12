@@ -1,6 +1,7 @@
 import React from 'react';
 import { FEATURES } from '../../shared/config';
 import { FOLD_OPEN, FOLD_SHUT } from './ModeTransition';
+import { TRANSITION_BASE } from '../styles';
 
 /** A folded tab opening on hover or focus unfolds before it fades in, as `FOLD_OPEN` (written out: Tailwind reads whole class names). */
 const FOLD_PEEK = 'group-hover/tab:[transition:grid-template-columns_200ms_ease-out,opacity_150ms_ease-out_150ms] group-focus-visible/tab:[transition:grid-template-columns_200ms_ease-out,opacity_150ms_ease-out_150ms]';
@@ -17,7 +18,7 @@ export function ModeTabLabel({ collapsed, children }: { collapsed: boolean; chil
   // CIV-1567 (beta): the text fades before it folds (and unfolds before it fades in), so it is never seen cut off.
   const timing = FEATURES.modeTransitions
     ? (collapsed ? `${FOLD_SHUT} ${FOLD_PEEK}` : FOLD_OPEN)
-    : 'transition-[grid-template-columns,opacity] duration-200 ease-out motion-reduce:transition-none';
+    : `transition-[grid-template-columns,opacity] ${TRANSITION_BASE} motion-reduce:transition-none`;
   return (
     <span
       className={`grid ${timing} ${

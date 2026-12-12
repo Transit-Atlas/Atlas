@@ -49,5 +49,5 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
         setVehiclePick(null);
       },
     });
-  }, [active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, setOverlay]);
+  }, [active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, setOverlay, cardRef, openVehicleCard, setVehiclePick]);
 }

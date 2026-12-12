@@ -2,7 +2,7 @@
   "slug": "carta",
   "officialName": "Charleston Area Regional Transportation Authority",
   "commonName": "CARTA",
-  "websiteUrl": "https://www.ridecarta.com/",
+  "websiteUrl": "https://ridecarta.com/",
   "center": [
     32.78,
     -79.93
@@ -23,7 +23,7 @@
     "Charleston, South Carolina",
     "Mount Pleasant, South Carolina"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270527",
@@ -48,7 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedStart": "20261105",
   "feedRefreshStatus": "current",

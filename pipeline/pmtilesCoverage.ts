@@ -21,6 +21,17 @@ export function lonLatToTile(lon: number, lat: number, zoom: number): { x: numbe
   };
 }
 
+/** CIV-5044: the tile range an [s, w, n, e] box spans at a zoom (shared with build-pmtiles-incremental). */
+export function tileRangeForBbox([s, w, n, e]: readonly [number, number, number, number], zoom: number): { xMin: number; xMax: number; yMin: number; yMax: number; width: number; height: number } {
+  const topLeft = lonLatToTile(w, n, zoom);
+  const bottomRight = lonLatToTile(e, s, zoom);
+  const xMin = Math.min(topLeft.x, bottomRight.x);
+  const xMax = Math.max(topLeft.x, bottomRight.x);
+  const yMin = Math.min(topLeft.y, bottomRight.y);
+  const yMax = Math.max(topLeft.y, bottomRight.y);
+  return { xMin, xMax, yMin, yMax, width: xMax - xMin + 1, height: yMax - yMin + 1 };
+}
+
 /**
  * Every tile spanned by an agency's bbox at the sampling zoom, up to the cap.
  * The center tile is always included so small agencies cannot disappear from
@@ -28,20 +39,12 @@ export function lonLatToTile(lon: number, lat: number, zoom: number): { x: numbe
  */
 export function tilesForAgency(agency: CoverageAgency, zoom: number, maxTiles = MAX_TILES_PER_AGENCY): Array<{ x: number; y: number }> {
   const [centerLat, centerLon] = agency.center;
-  const [s, w, n, e] = agency.bbox ?? [
+  const { xMin, xMax, yMin, yMax, width, height } = tileRangeForBbox(agency.bbox ?? [
     centerLat - FALLBACK_PAD.lat,
     centerLon - FALLBACK_PAD.lon,
     centerLat + FALLBACK_PAD.lat,
     centerLon + FALLBACK_PAD.lon,
-  ];
-  const topLeft = lonLatToTile(w, n, zoom);
-  const bottomRight = lonLatToTile(e, s, zoom);
-  const xMin = Math.min(topLeft.x, bottomRight.x);
-  const xMax = Math.max(topLeft.x, bottomRight.x);
-  const yMin = Math.min(topLeft.y, bottomRight.y);
-  const yMax = Math.max(topLeft.y, bottomRight.y);
-  const width = xMax - xMin + 1;
-  const height = yMax - yMin + 1;
+  ], zoom);
   const centerTile = lonLatToTile(centerLon, centerLat, zoom);
   const tiles: Array<{ x: number; y: number }> = [];
   const addTile = (tile: { x: number; y: number }) => {

@@ -241,14 +241,19 @@ describe('good days: one count, one yardstick (CIV-318 follow-up)', () => {
     expect(dayHealth(ok).find(h => h.date === 'd')!.healthy).toBe(true);
     expect(dayHealth(under).find(h => h.date === 'd')!.healthy).toBe(false);
   });
-  it('falls back to every other day when fewer than two others share its type, and a lone day is its own yardstick', () => {
-    expect(MIN_SAME_TYPE_DAYS).toBe(2);
+  it('holds a weekend day to the one other of its type in the window, and falls back to every other day only with none (CIV-5083)', () => {
+    expect(MIN_SAME_TYPE_DAYS).toBe(1);
     const type = (d: string) => (d.startsWith('sun') ? 'sunday' : 'weekday');
-    const counts = new Map([['mon', 1400], ['tue', 1400], ['wed', 1400], ['sun1', 600], ['sun2', 1300]]);
-    const h = Object.fromEntries(dayHealth(counts, type).map(x => [x.date, x.healthy]));
-    // sun1 has ONE other Sunday: all other days (1400, 1400, 1400, 1300) are its yardstick, so 600 fails.
+    // TTC 504, Nov 25 to Dec 10: two Sundays a little under 84% of a weekday's minutes, as its Sunday service starts later.
+    const pair = Object.fromEntries(dayHealth(new Map([['mon', 1410], ['tue', 1410], ['wed', 1410], ['sun1', 1177], ['sun2', 1174]]), type).map(x => [x.date, x.healthy]));
+    expect(pair).toMatchObject({ sun1: true, sun2: true });
+    // A real outage still fails against the other Sunday.
+    const h = Object.fromEntries(dayHealth(new Map([['mon', 1400], ['tue', 1400], ['wed', 1400], ['sun1', 600], ['sun2', 1300]]), type).map(x => [x.date, x.healthy]));
     expect(h.sun1).toBe(false);
-    expect(h.sun2).toBe(true); // 1300 against the other four days (median 1400): 1300 >= 1260
+    expect(h.sun2).toBe(true);
+    // A Sunday with no other Sunday is held to every other day.
+    const lone = Object.fromEntries(dayHealth(new Map([['mon', 1400], ['tue', 1400], ['sun1', 1100]]), type).map(x => [x.date, x.healthy]));
+    expect(lone.sun1).toBe(false);
   });
   it('a single day is healthy when it has any snapshots, and an empty list gives nothing', () => {
     expect(dayHealth(new Map([['a', 5]]))[0].healthy).toBe(true);

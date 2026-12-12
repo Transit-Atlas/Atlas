@@ -31,7 +31,7 @@ export interface ResultAssemblyContext extends Omit<StretchShadowContext, 'headl
   onStatus: ((msg: string) => void) | undefined;
   routeById: Parameters<typeof computeRunningTimes>[1];
   shapeFilterForPhase1: Week['shapes']['shapeFilterForPhase1'];
-  week: Pick<Week, 'feedCalendar' | 'feedCalendarDates' | 'riderWeek' | 'resumingRoutes' | 'endedRoutes' | 'refDate' | 'activeServiceIdsByCalendarDay' | 'noTripPeriodsByRoute' | 'shapes'>;
+  week: Pick<Week, 'feedCalendar' | 'feedCalendarDates' | 'riderWeek' | 'resumingRoutes' | 'endedRoutes' | 'routeLastDates' | 'refDate' | 'activeServiceIdsByCalendarDay' | 'noTripPeriodsByRoute' | 'shapes'>;
   validation: ValidationReport;
   directionSplit: ReturnType<typeof mergeDirectionSplitRoutes>;
   stopFeatures: ReturnType<typeof buildStopFeatures>;
@@ -45,7 +45,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stopsById, featureShapeId, shapeFilterForPhase1,
     validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts,
   } = ctx;
-  const { feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute } = ctx.week;
+  const { feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute } = ctx.week;
   const shapes = ctx.week.shapes;
   // A day where one origin of a slot is drawn alone gets its plain row back (CIV-221).
   closeOriginRows(features as Array<{ properties: Record<string, unknown> }>, options?.convergingOriginRows, options?.originOwnTripRows);
@@ -120,7 +120,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
   const tripsLookup = buildTripsLookup(gtfs, stopTimesByTripId);
 
   return {
-    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}) }),
+    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}) }),
     corridorsGeojson: JSON.stringify({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: JSON.stringify(stopsIndex),
     tripsJson: JSON.stringify(tripsLookup),

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Card, { CARD_TITLE, cardTint } from './ui/Card';
 import Tag from './ui/Tag';
 import { BETA_TAG } from '../../shared/siteMode';
+import type { FeatureCardCopy } from '../../shared/noticeCopy';
 
 /** @public The card tint, under its older name (CIV-1789: it lives in the base Card). Kept while open branches
  * (civ-1709, civ-1721, civ-1768) still import it from here; remove once they merge. */
@@ -80,4 +81,11 @@ export function featureCardColours(tiers: ReadonlyArray<{ color: string }>, beta
   const tints = tiers.length - 1;
   let built = 0;
   return beta.map(isBeta => (isBeta ? grey : tiers[built++ % tints].color));
+}
+
+/** A card's text with its `emphasis` word in italics (CIV-4287: Ryan's own card text italicises "existing"). */
+export function FeatureCardText({ text, emphasis }: FeatureCardCopy) {
+  const at = emphasis ? text.indexOf(emphasis) : -1;
+  if (!emphasis || at < 0) return <p>{text}</p>;
+  return <p>{text.slice(0, at)}<em>{emphasis}</em>{text.slice(at + emphasis.length)}</p>;
 }

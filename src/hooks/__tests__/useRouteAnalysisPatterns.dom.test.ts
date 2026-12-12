@@ -8,7 +8,7 @@ vi.mock('../../lib/liveDashboardFetch', () => ({
 }));
 
 import { useRouteAnalysis, useRouteAnalysisPatterns } from '../useRouteAnalysisPatterns';
-import { cardTripEnd } from '../../apps/live/components/vehicleCardModel';
+import { cardTripEnd } from '../../../shared/vehicleCardModel';
 
 const file = (stop: string) => ({ status: 'ready', v3: { runningTime: { patterns: { 0: [{ kind: 'main', fromName: 'High Park Loop', toName: 'Main St at Danforth Ave' }] } }, stops: [{ name: stop }] } });
 

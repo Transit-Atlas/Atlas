@@ -28,7 +28,6 @@
     "sourceUrl": "https://www.chandleraz.gov/residents/transportation/transit/chandler-flex",
     "sourceLabel": "City of Chandler Chandler Flex page and service-area shapefile (agency-supplied)",
     "sourceRetrievedAt": "2026-11-16",
-    "eligibility": "Riders 13 and older; younger children ride with a parent or guardian.",
     "pickup": {
       "method": "virtual-stops"
     },

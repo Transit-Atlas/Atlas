@@ -3,7 +3,7 @@ import LinkCard from './ui/LinkCard';
 import AgencyName from './ui/AgencyName';
 import ArrowLink from './ui/ArrowLink';
 import { OutboundLink } from './OutboundLink';
-import { agencyCredits } from '../utils/agencyCredits';
+import { agencyCredits } from '../../shared/agencyCredits';
 import { agencyNames, type AgencyNameInput } from '../../shared/agencyName';
 import { sourceCreditId } from '../utils/sourcesFocus';
 import { MASSDOT_CREDIT_SHORT, MASSDOT_CREDIT_URL, MBTA_VEHICLES_CREDIT } from '../../shared/noticeCopy';

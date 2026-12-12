@@ -58,7 +58,9 @@ describe('paired-trip period floor (#761)', () => {
   });
 
   it('combined trunk value is not pulled down by a paired-trip branch', () => {
-    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBe(58);
+    // CIV-4165: the trunk value no longer reads the branches' own waits (was 58, the floored one); a pattern with no main
+    // stretch has none, so the paired-trip median can never pull it down.
+    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBeNull();
   });
 
   it('leaves a sustained period alone', () => {
@@ -137,7 +139,8 @@ describe('paired-trip floor on hourly, trunk, stop and ranking surfaces (#761)',
 
   it('terminal median and combined trunk agree on the floored value', () => {
     expect(medianTerminalHeadway([niagara105Dir0], 'midday')).toBe(58);
-    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBe(58);
+    // CIV-4165: no main stretch, no trunk value (was 58, the branch's own floored wait).
+    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBeNull();
   });
 
   it('ranking by displayed value keeps a sustained every-30 variant ahead of a floored one', () => {

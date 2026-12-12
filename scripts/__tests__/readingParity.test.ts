@@ -10,8 +10,9 @@ import { expectOnlyShrinks } from '../../shared/__tests__/onlyShrinks';
 // direction (CIV-3515, CIV-1447). It can't pass today, so it is a baseline that can only shrink: each known
 // disagreement is listed with the hours that differ, and a fix lowers its count. Before CIV-3515 (Pick A) the chart
 // disagreed with the card in 186 direction-periods (CIV-3497); on the same release with today's code, 35.
-// Fixture: every weekday feature of each disagreeing route in release-mx2dgdqx (TTC, OC Transpo, TransLink, MBTA,
-// WMATA, SFMTA), from `tsx scripts/audit/reading-parity.mts --fixture`. The whole-release check runs the same script.
+// Fixture (CIV-3534 Phase 4): every feature, every day, of each multi-branch route the audit compares in release-mx9g1u6i
+// (TTC, OC Transpo, TransLink, MBTA, WMATA, SFMTA), from `tsx scripts/audit/reading-parity.mts --fixture`; on that release
+// none disagree, so any new disagreement is a key the baseline lacks. The whole-release check runs the same script.
 const fixture = JSON.parse(gunzipSync(readFileSync(join(__dirname, 'fixtures/reading-parity.json.gz'))).toString()) as Record<string, ShapeProperties[]>;
 
 describe('route card and hour chart agree (CIV-3616)', () => {
@@ -21,6 +22,6 @@ describe('route card and hour chart agree (CIV-3616)', () => {
       for (const d of cardChartDisagreements(slug, rows)) found[d.key] = Object.keys(d.hours).length;
     }
     expect(Object.keys(fixture).length).toBeGreaterThanOrEqual(5);
-    expectOnlyShrinks('cardChartParity', found, { about: 'CIV-3616: weekday direction-periods (release-mx2dgdqx) where the hour chart reads a different figure from the route card for a multi-branch direction; the count is the hours that differ. 186 before CIV-3515 (CIV-3497), 35 after. Causes and fixes: CIV-3534 Phase 2 (one reader, routeReading.ts) and Phase 4.' });
+    expectOnlyShrinks('cardChartParity', found, { about: 'CIV-3616: direction-periods on every day (release-mx9g1u6i, CIV-3534 Phase 4) where the hour chart reads a different figure from the route card for a multi-branch direction; the count is the hours that differ. 186 before CIV-3515 (CIV-3497), 35 after, 0 on release-mx9g1u6i. Causes and fixes: CIV-3534 Phase 2 (one reader, routeReading.ts) and Phase 4.' });
   }, 60_000);
 });

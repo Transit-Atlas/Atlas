@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -44,10 +47,19 @@ jobs:
       - name: Check for unused files and exports
         run: npm run check:unused
 
+      # CIV-5082: research drafts live only in Atlas-Editorial; no draft story, page address or story data lands here.
+      - name: Check no research draft is in Atlas
+        run: npm run check:no-drafts
+
       # 2026-11-17 (Ryan, on copied components): no new block of code copied between files in src/ or shared/.
       # scripts/duplicates-baseline.json lists today's copies and may only shrink. Under a second, no dependency.
       - name: Check for copied code
         run: npm run check:duplicates
+
+      # CIV-4750: React hook lint (eslint.config.js). rules-of-hooks stays clean; scripts/lint-baseline.json lists today's
+      # exhaustive-deps findings and may only shrink.
+      - name: Check React hook lint
+        run: npm run check:lint
 
       # CIV-4115: no source file grows past its line count today (new files stop at 800). scripts/line-counts-baseline.json
       # may only shrink; `npm run check:line-counts -- --update` lowers it. No dependency.
@@ -63,12 +75,20 @@ jobs:
       - name: Check the agency exceptions list is current and every new fix has a reason, link and date (CIV-4176)
         run: npm run check:agency-exceptions
 
+      - name: Check every generated file matches its script (CIV-4915)
+        run: npm run check:generated
+
       # A warning, not a failure: the summaries only catch up after a data publish (#1156).
       - name: Check agency page summaries match the public data release
         run: npm run check:agency-pages
 
       - name: Test
         run: npm run test
+
+      # CIV-3199: the MCP's pinned answers, the same check that gates the daily MCP deploy, so a change that moves one shows
+      # here on its push instead of stopping the next morning's deploy.
+      - name: MCP answer gate
+        run: npm run -s check:mcp-gate
 
       - name: Build
         run: npm run build

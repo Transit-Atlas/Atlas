@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { LIVE_MAP_URL, currentSearch, linkUpdate, readLink } from '../utils/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { LIVE_MAP_URL, currentSearch, linkUpdate, readLink } from '../../shared/urlSchema';
 import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
 
 /**
@@ -48,8 +48,11 @@ export function useLiveRouteRequest({ active, routeRequest, visibleSlugs, pendin
   open: (key: string) => void;
   flyTo: (slug: string) => void;
 }) {
+  // CIV-4911: each request is handled once; Live opening again later with the same request never flies the map back to it.
+  const handledRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!active || !routeRequest) return;
+    if (!active || !routeRequest || handledRef.current === routeRequest.ts) return;
+    handledRef.current = routeRequest.ts;
     const key = buildRouteKey(routeRequest.slug, routeRequest.routeShortName);
     if (visibleSlugs.includes(routeRequest.slug)) {
       pendingRouteRef.current = null;

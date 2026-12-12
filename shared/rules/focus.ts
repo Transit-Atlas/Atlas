@@ -5,7 +5,7 @@
  * not in a copy elsewhere; which agencies are recorded comes from the shards (CIV-1899).
  */
 
-import { RECORDING_SLUGS } from '../liveArchiveFeeds.js';
+import { RECORDING_SLUGS } from '../liveAccess.js';
 
 export interface FocusArea {
   slug: string;

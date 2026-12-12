@@ -1,4 +1,6 @@
 import type { GtfsData } from '../types/gtfs';
+import type { CorrectionNotice } from '../shared/correctionNotices.js';
+import { isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';
 
 /**
  * A config's `agencyId`: which agency_ids it takes out of a multi-agency feed. One id or a list keeps those agencies;
@@ -134,12 +136,18 @@ export function filterGtfsByExcludedShortNames(gtfs: GtfsData, excludeShortNames
   };
 }
 
-/** Remove trips whose headsign explicitly says they are not passenger service. */
-export function filterGtfsByExcludedTripHeadsigns(gtfs: GtfsData, excludedHeadsigns: string[]): GtfsData {
-  const excluded = new Set(excludedHeadsigns.map(headsign => headsign.trim().toLowerCase()));
+/** How excludeTripHeadsigns compares a headsign: the whole text, trimmed, any case. */
+const headsignKey = (headsign: string | undefined | null) => (headsign ?? '').trim().toLowerCase();
+
+/**
+ * Remove trips that are not passenger service: every agency's trips whose headsign says "not in service" or "out of service"
+ * (CIV-4946), plus any headsign the agency's excludeTripHeadsigns lists (whole text, any case).
+ */
+export function filterGtfsByExcludedTripHeadsigns(gtfs: GtfsData, excludedHeadsigns: readonly string[] = []): GtfsData {
+  const excluded = new Set(excludedHeadsigns.map(headsignKey));
   const excludedTripIds = new Set(
     (gtfs.trips ?? [])
-      .filter(trip => excluded.has((trip.trip_headsign ?? '').trim().toLowerCase()))
+      .filter(trip => isNonPassengerHeadsign(trip.trip_headsign) || excluded.has(headsignKey(trip.trip_headsign)))
       .map(trip => trip.trip_id),
   );
   if (excludedTripIds.size === 0) return gtfs;
@@ -181,3 +189,23 @@ export function filterGtfsByRouteTypes(gtfs: GtfsData, routeTypes: number[]): Gt
     frequencies: (gtfs.frequencies ?? []).filter(f => tripIds.has(f.trip_id)),
   };
 }
+
+/**
+ * CIV-4766 (Atlas-Internal#1477): the routes an "excludedNonRevenueTrips" correction notice names that lose no trip to
+ * excludeTripHeadsigns in this feed, by the short name or route_id the notice lists. Their card says "We removed trips
+ * marked Not in Service" when nothing was removed (NORTA 12 after a feed change). For a warning only; nothing changes.
+ */
+export function staleNonRevenueNoticeRoutes(gtfs: GtfsData, excludedHeadsigns: readonly string[] = [], notices: readonly CorrectionNotice[] = []): string[] {
+  const named = notices.filter(n => n.type === 'excludedNonRevenueTrips');
+  if (!named.length) return [];
+  const excluded = new Set(excludedHeadsigns.map(headsignKey));
+  const routesWithExcluded = new Set((gtfs.trips ?? []).filter(trip => isNonPassengerHeadsign(trip.trip_headsign) || excluded.has(headsignKey(trip.trip_headsign))).map(trip => trip.route_id));
+  const corrected = (gtfs.routes ?? []).filter(route => routesWithExcluded.has(route.route_id));
+  const stale = new Set<string>();
+  for (const notice of named) {
+    for (const name of notice.routeShortNames ?? []) if (!corrected.some(r => r.route_short_name === name)) stale.add(name);
+    for (const id of notice.routeIds ?? []) if (!corrected.some(r => r.route_id === id)) stale.add(id);
+  }
+  return [...stale];
+}
+

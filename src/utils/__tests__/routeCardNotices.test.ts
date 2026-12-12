@@ -44,10 +44,10 @@ describe('routeCardNotices (CIV-1200)', () => {
     expect(elsewhere.footer).toEqual([]);
   });
 
-  it('puts variants under the title, booking below the rows, and nothing else on a plain card', () => {
+  it('puts variants under the title, shows no booking notice, and nothing else on a plain card', () => {
     const n = routeCardNotices({ ...base, variantShortNames: ['51A', '51B'], directions: [{ bookingRequired: true } as any] });
     expect(n.variants).toMatchObject({ code: 'N15', place: 1, text: 'Includes variants 51A, 51B' });
-    expect(n.booking).toMatchObject({ code: 'N16', place: 3 });
+    expect('booking' in n).toBe(false);
     expect([n.filter, n.period, n.footer.length]).toEqual([null, null, 0]);
   });
 
@@ -128,6 +128,21 @@ describe('routeCardNotices (CIV-1200)', () => {
     const morning = { headsign: 'A', departuresByHour: { 7: 2 }, headwayByHour: { 7: 30 } } as any;
     const none = { ...m, hasPartialPeriodService: false, activeRangeDirections: [morning] } as unknown as RouteCardNoticeInput['model'];
     expect(routeCardNotices({ ...base, directions: [morning], model: none, period: 'pmPeak', maxHeadway: Infinity, selectedRouteOutOfFilter: true }).filter?.code).toBe('N11');
+  });
+
+  it('#1552: never "no trips" when the card\'s own directions run in the period (MTD 130 Silver weekday Late)', () => {
+    // The card reads both route ids of the line: SILVER EVENING to 11:42 PM, SILVER LATE NIGHT 12:06-2:46 AM toward
+    // Lincoln Square. The map marks the clicked SILVER EVENING id out of the filter, so the card read
+    // "This route has no trips from 11 PM–2 AM" under its own "every 20 min" rows.
+    const lincoln = { headsign: 'Lincoln Square', departuresByHour: { 19: 2, 20: 3, 21: 3, 22: 3, 23: 3, 24: 3, 25: 3, 26: 3 }, headwayByHour: { 23: 20, 24: 20, 25: 20 } } as any;
+    const m = { ...model, hasPeriodService: true, activeRangeDirections: [lincoln] } as unknown as RouteCardNoticeInput['model'];
+    const n = routeCardNotices({ ...base, directions: [lincoln], model: m, period: 'late', maxHeadway: Infinity, selectedRouteOutOfFilter: true });
+    expect(n.filter?.code).not.toBe('N11');
+    expect(n.dropped).toContainEqual({ code: 'N11', why: "the card's directions have trips in the period" });
+    // A line with no trips in Late keeps it.
+    const evening = { ...lincoln, departuresByHour: { 19: 2, 20: 3, 21: 3, 22: 3 }, headwayByHour: { 20: 20, 21: 20, 22: 20 } };
+    const none = { ...m, hasPeriodService: false, activeRangeDirections: [evening] } as unknown as RouteCardNoticeInput['model'];
+    expect(routeCardNotices({ ...base, directions: [evening], model: none, period: 'late', maxHeadway: Infinity, selectedRouteOutOfFilter: true }).filter?.code).toBe('N11');
   });
 });
 

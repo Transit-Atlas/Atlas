@@ -22,22 +22,60 @@ function byHourAtMapStop(feature: ShapeProperties): Record<number, number> | und
   return ownStretch ? atMap.departuresByHour : feature.departuresByHour;
 }
 
-export function tripsAtMapStop(feature: ShapeProperties, period: TimePeriod): number | null {
-  if (period === 'all') return null;
-  const byHour = byHourAtMapStop(feature);
-  if (!byHour) return null;
-  return totalDepartures(Object.entries(byHour).map(([hour, trips]) => (isHourInPeriod(Number(hour), period) ? Number(trips) || 0 : 0)));
+/**
+ * CIV-4537: the hours' trip counts with the stop's lone trips (RouteProperties.stopLoneDepartures, minutes of day) added: a trip
+ * that runs alone on its pattern never counts in a row's own figures, but it is a trip at the stops it serves.
+ */
+export function withLoneTrips(byHour: Record<number, number> | undefined, loneMinutes: readonly number[] | undefined): Record<number, number> | undefined {
+  if (!loneMinutes?.length) return byHour;
+  const out: Record<number, number> = { ...byHour };
+  for (const mins of loneMinutes) {
+    const hour = Math.floor(mins / 60);
+    out[hour] = (out[hour] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** The trips by hour in the stop card's words ("2 trips from 7–9 PM"), or the no-number word where there are none in the period. */
+export function tripsByHourWords(byHour: Record<number, number> | undefined, period: TimePeriod, noNumberWord: string): string {
+  const bounds = TIME_PERIODS.find(p => p.key === period);
+  if (!byHour || period === 'all' || !bounds) return noNumberWord;
+  const trips = totalDepartures(Object.entries(byHour).map(([hour, n]) => (isHourInPeriod(Number(hour), period) ? Number(n) || 0 : 0)));
+  if (!trips) return noNumberWord;
+  const ranges = periodTripRanges([{ departuresByHour: byHour }], bounds.startHour, bounds.endHour);
+  const hours = joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end)));
+  return hours ? stopRunsOnlyText(hours, trips) : noNumberWord;
+}
+
+/**
+/**
+ * CIV-4437 (#2272): a stop's own trips in a period (stopPeriodEdges: first, last, count) as one run of hours, from its first
+ * trip's hour to its last's, for the hour words; the count is the stop's.
+ */
+function stopHours([first, last]: readonly [number, number, number]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (let hour = Math.floor(first / 60); hour <= Math.floor(last / 60); hour++) out[hour] = 1;
+  return out;
 }
 
 /**
  * What a kept row reads: its trips and the hours they run in, in the stop card's words (CIV-3421, Ryan 2026-11-30: "2 trips
- * from 7-9 but bolded same style as every 29 until 804 etc"), or the card's no-number word where there are none.
+ * from 7-9 but bolded same style as every 29 until 804 etc"), or the card's no-number word where there are none. `atStop`: the
+ * row's own trips at the stop card's stop where they differ from the map stop's (CIV-4437). CIV-4537: at a stop, the lone
+ * trips there count too.
  */
-export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNumberWord: string): string {
-  const trips = tripsAtMapStop(feature, period);
+export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[]): string {
+  if (!atStop) return tripsByHourWords(withLoneTrips(byHourAtMapStop(feature), loneMinutes), period, noNumberWord);
   const bounds = TIME_PERIODS.find(p => p.key === period);
-  if (!trips || !bounds) return noNumberWord;
-  const ranges = periodTripRanges([{ departuresByHour: byHourAtMapStop(feature) }], bounds.startHour, bounds.endHour);
+  if (period === 'all' || !bounds) return noNumberWord;
+  const trips = atStop[2] + (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
+  if (!trips) return noNumberWord;
+  const ranges = periodTripRanges([{ departuresByHour: withLoneTrips(stopHours(atStop), loneMinutes) ?? {} }], bounds.startHour, bounds.endHour);
   const hours = joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end)));
   return hours ? stopRunsOnlyText(hours, trips) : noNumberWord;
+}
+
+/** CIV-4537: a stop whose only service for the route's direction is lone trips: their count and hours, from the stop's minutes. */
+export function loneTripWords(loneMinutes: readonly number[], period: TimePeriod, noNumberWord: string): string {
+  return tripsByHourWords(withLoneTrips({}, loneMinutes), period, noNumberWord);
 }

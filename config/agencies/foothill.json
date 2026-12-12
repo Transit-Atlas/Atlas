@@ -9,9 +9,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-101/latest.zip",
   "lastFeedExpiry": "20270710",
-  "lastFeedVersion": "20261117",
+  "lastFeedVersion": "20261130",
   "region": "California",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "West Covina, California",
     "Pomona, California",
@@ -24,7 +24,7 @@
     "Los Angeles, California",
     "Upland, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270710",
@@ -50,18 +50,80 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270710",
-  "lastServiceWeek": "49705e5e18db66c0",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261117",
-  "lastRawArchiveKey": "20270710-87a2cb0ee2ea01a5",
-  "lastFeedContentKey": "c9076178be33a234",
-  "lastTimetableKey": "1703fe5d2eb48f15",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "f283365410d2f977",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261130",
+  "lastRawArchiveKey": "20270710-ac0d17f675abb857",
+  "lastFeedContentKey": "a3fc3160ecfb3267",
+  "lastTimetableKey": "c49b7e35a009ad00",
+  "timetableChangedAt": "20261208",
+  "headsignRenames": [
+    {
+      "routeId": "20707",
+      "from": "West: Silver Streak DTLA via Cal Poly P",
+      "to": "West: Silver Streak DTLA via Cal Poly Pomona"
+    },
+    {
+      "routeId": "20493",
+      "from": "East: Rowland Heights via PuenteHillsMal",
+      "to": "East: Rowland Heights via Puente Hills Mall"
+    },
+    {
+      "routeId": "10482",
+      "from": "East: Pomona via Golden Springs EB: Pomona via Gol",
+      "to": "East: Pomona via Golden Springs"
+    },
+    {
+      "routeId": "10289",
+      "from": "East: Pomona MtSac/CalPoly Pomona",
+      "to": "East: Pomona MtSac/Cal Poly Pomona"
+    },
+    {
+      "routeId": "10486",
+      "from": "East: Pomona MtSac/ CalPoly Pomona",
+      "to": "East: Pomona MtSac/ Cal Poly Pomona"
+    },
+    {
+      "routeId": "20295",
+      "from": "North: San Dimas via CalPoly",
+      "to": "North: San Dimas via Cal Poly"
+    },
+    {
+      "routeId": "20295",
+      "from": "South: Mt. Sac Transit via CalPoly",
+      "to": "South: Mt. Sac Transit via Cal Poly"
+    },
+    {
+      "routeId": "20707",
+      "from": "East:Silver Streak Montclair via CalPoly",
+      "to": "East:Silver Streak Montclair via Cal Poly"
+    }
+  ],
+  "stopRenames": [
+    {
+      "stopId": "2035-a2",
+      "from": "Montebello Blvd and The Shops at Montebe",
+      "to": "Montebello Blvd and The Shops at Montebello"
+    }
+  ],
+  "exceptionNotes": {
+    "headsignRenames": {
+      "reason": "The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of its own headsign. CIV-4436 (2026-12-07): five headsigns on 289, 486, 295 and 707 write \"CalPoly\"; they take Foothill's own \"Cal Poly\" spelling (its other headsigns and stops), within this one agency.",
+      "issue": "CIV-4351",
+      "date": "2026-12-07"
+    },
+    "stopRenames": {
+      "reason": "The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked).",
+      "issue": "CIV-4351",
+      "date": "2026-12-07"
+    }
+  }
 }

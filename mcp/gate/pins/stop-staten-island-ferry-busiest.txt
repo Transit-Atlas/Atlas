@@ -1,0 +1,90 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "day": "Weekday",
+ "matched": "St. George Ferry Terminal",
+ "stopsRead": 1,
+ "reads": "Departures at St. George Ferry Terminal, toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to St. George Ferry Terminal itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "SIF",
+   "name": "SIF — Staten Island Ferry",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 18 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min",
+      "Overnight (2–6 AM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Whitehall Ferry Terminal",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min",
+      "Overnight (2–6 AM)": "every 30 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Whitehall Ferry Terminal"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 11,
+      "departures": 11,
+      "every": "every 16 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 12,
+      "departures": 12,
+      "every": "every 30 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 13,
+      "departures": 13,
+      "every": "every 20 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 8,
+      "departures": 8,
+      "every": "every 30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 6,
+      "departures": 6,
+      "every": "every 30 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 8,
+      "departures": 8,
+      "every": "every 30 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=staten-island-ferry&day=Weekday",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

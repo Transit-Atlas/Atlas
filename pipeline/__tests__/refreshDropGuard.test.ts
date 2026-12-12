@@ -50,7 +50,7 @@ describe('refresh drop guard', () => {
     const guard = refreshSource.indexOf('evaluateRun(');
     expect(guard).toBeGreaterThan(0);
     for (const write of [
-      'r2Put(`atlas/${agency.slug}.json`',
+      'agencyUploadList(agency.slug,', // CIV-5043: the artifact uploads
       'r2PutArchiveJson(stopSnapshotKey',
       'r2PutArchive(`gtfs/archive/${agency.slug}/',
       'stampFeedMeta(agency,',

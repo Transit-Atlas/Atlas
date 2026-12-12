@@ -1,6 +1,7 @@
 import AppLink from './AppLink';
 import Tag from './Tag';
 import { MISSING_VALUE } from '../../../shared/missingValue';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** A tag that opens its page (pointer and hover as the shared pills), or a plain tag where there is no page to open. */
 /** `title`: a reason shown on hover (CIV-2121: why WMATA's MCP tag reads "Removed"). */
@@ -16,7 +17,7 @@ export default function TagList({ tags }: { tags: readonly TagListItem[] }) {
     ? <>{MISSING_VALUE}</>
     : <span className="inline-flex flex-wrap justify-end gap-1 whitespace-nowrap">
         {tags.map(p => p.to
-          ? <AppLink key={p.label} to={p.to}><Tag size="inline" title={p.title} className="hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] transition-colors">{p.label}</Tag></AppLink>
+          ? <AppLink key={p.label} to={p.to}><Tag size="inline" title={p.title} className={`hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] ${HOVER_TRANSITION}`}>{p.label}</Tag></AppLink>
           : <Tag key={p.label} size="inline" title={p.title}>{p.label}</Tag>)}
       </span>;
 }

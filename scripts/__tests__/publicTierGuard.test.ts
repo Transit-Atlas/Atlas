@@ -9,7 +9,7 @@ import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 // TIER_MAXES in shared/rules/frequency.ts. This fails if a source file works a tier position out by hand again.
 const root = join(__dirname, '../..');
 const MODULE = 'shared/publicTierIndex.ts';
-const DIRS = ['src', 'shared', 'scripts', 'api', 'local-api', 'workers', 'pipeline'];
+const DIRS = ['src', 'shared', 'mcp', 'scripts', 'api', 'local-api', 'workers', 'pipeline'];
 
 function sources(dir: string): string[] {
   const out: string[] = [];

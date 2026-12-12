@@ -151,15 +151,20 @@ export function stopOffByKm(stops: ReadonlyArray<{ stop_id: string; stop_lat: st
   return metresBetween({ lat: Number(s.stop_lat), lon: Number(s.stop_lon) }, { lat: near[0], lon: near[1] }) / 1000;
 }
 
+/** An agency's static feed zip from its config URL, or null when there's no URL or it can't be downloaded (CIV-5216). */
+async function feedZip(slug: string): Promise<Buffer | null> {
+  const url = feedUrlOf(slug);
+  return url ? (await download(url)).buf : null;
+}
+
 export async function runCheck(p: Problem, today: string): Promise<Result> {
   const c = p.check;
   if (c.type === 'manual') return { id: p.id, status: 'manual', detail: c.note };
   try {
     if (c.type === 'stop-location') {
-      const url = feedUrlOf(c.slug);
-      const d = url ? await download(url) : null;
-      if (!d?.buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
-      const km = stopOffByKm(await stopsFromZip(d.buf), c.stopId, c.near);
+      const buf = await feedZip(c.slug);
+      if (!buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
+      const km = stopOffByKm(await stopsFromZip(buf), c.stopId, c.near);
       if (km == null) return { id: p.id, status: 'error', detail: `stop ${c.stopId} is no longer in the feed` };
       return km <= c.withinKm
         ? { id: p.id, status: 'fixed', detail: `stop ${c.stopId} is now within ${c.withinKm} km of where it should be` }
@@ -187,28 +192,25 @@ export async function runCheck(p: Problem, today: string): Promise<Result> {
         : { id: p.id, status: 'broken', detail: 'the URL answers but not with a GTFS zip' };
     }
     if (c.type === 'early-trips') {
-      const url = feedUrlOf(c.slug);
-      const d = url ? await download(url) : null;
-      if (!d?.buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
-      const early = await earlyTrips(d.buf, c.route, c.before);
+      const buf = await feedZip(c.slug);
+      if (!buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
+      const early = await earlyTrips(buf, c.route, c.before);
       return early.length === 0
         ? { id: p.id, status: 'fixed', detail: `no route ${c.route} trip starts before ${c.before.slice(0, 5)}` }
         : { id: p.id, status: 'broken', detail: `route ${c.route} still has ${early.join(', ')}` };
     }
     if (c.type === 'trip-flags') {
-      const url = feedUrlOf(c.slug);
-      const d = url ? await download(url) : null;
-      if (!d?.buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
-      const found = tripProblems(await flagInputFromZip(d.buf), c.rule, c.routes, c.maxKmh);
+      const buf = await feedZip(c.slug);
+      if (!buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
+      const found = tripProblems(await flagInputFromZip(buf), c.rule, c.routes, c.maxKmh);
       const where = c.routes?.length ? `route${c.routes.length > 1 ? 's' : ''} ${c.routes.join(', ')}` : 'the feed';
       return found.length === 0
         ? { id: p.id, status: 'fixed', detail: `no ${c.rule} on ${where}` }
         : { id: p.id, status: 'broken', detail: `${found.length} on ${where}, e.g. ${found[0]}`.slice(0, 300) };
     }
-    const url = feedUrlOf(c.slug);
-    const d = url ? await download(url) : null;
-    if (!d?.buf) return { id: p.id, status: 'error', detail: 'static feed unreachable' };
-    const staticTrips = await staticTripsFromZip(d.buf);
+    const buf = await feedZip(c.slug);
+    if (!buf) return { id: p.id, status: 'error', detail: 'static feed unreachable' };
+    const staticTrips = await staticTripsFromZip(buf);
     const feeds = [
       ...LIVE_ARCHIVE_POSITION_FEEDS.filter(f => f.slug === c.slug && !f.apiKeyHeader).map(f => ({ url: f.url, kind: 'positions' as const })),
       ...LIVE_ARCHIVE_TRIP_FEEDS.filter(f => f.slug === c.slug && !f.apiKeyHeader).map(f => ({ url: f.url, kind: 'trips' as const })),

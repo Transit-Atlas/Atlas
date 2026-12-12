@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAnalysisCriteria as applyAnalysisCriteriaToDays } from '../transit-phase2';
-import { determineTier } from '../tierDeterminer';
+import { determineTier } from '../../shared/tierDeterminer';
 import { peakBlockHoldsTier } from '../scheduleShapeRules';
 import { DEFAULT_CRITERIA } from '../defaults';
 import { WEEKDAYS, type RawRouteDepartures } from '../../types/gtfs';

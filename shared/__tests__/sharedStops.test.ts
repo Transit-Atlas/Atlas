@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSharedStopIndex, getPooledStop, hasPooledStop, oppositeSharedStops, pairOppositeStop } from '../sharedStops';
+import { buildSharedStopIndex, getPooledStop, oppositeSharedStops, pairOppositeStop } from '../sharedStops';
 
 // CIV-82 read helpers. Pooled values live once per route/direction/day on a carrier feature;
 // a feature reads them only on its own shared stretches and only where they beat its own.
@@ -59,8 +59,6 @@ describe('getPooledStop', () => {
     const ownSustained = { ...carrier, headwayByPeriodSustained: { midday: true } };
     expect(getPooledStop(index, ownSustained, 'b', 'sustained:midday')).toBeUndefined();
     expect(getPooledStop(index, ownSustained, 'a', 'sustained:midday')).toBe(true);
-    expect(hasPooledStop(index, carrier, 'c')).toBe(true);
-    expect(hasPooledStop(index, carrier, 'tail')).toBe(false);
   });
 });
 

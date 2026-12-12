@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agencyNow, isNow, serviceDayOf } from '../mcp/nowClock';
+import { agencyNow, isNow, serviceDayOf } from '../../mcp/nowClock';
 
 const ttc = { slug: 'ttc', name: 'TTC' };
 // Unix ms for a Toronto wall-clock time in November (UTC-5).
@@ -38,7 +38,7 @@ describe('"now" for the schedule tools (#1627)', () => {
     expect(serviceDayOf(1, 5)).toEqual({ day: 'Sunday', afterMidnight: true });
     expect(agencyNow(ttc, 'America/Toronto', toronto('2026-11-22T00:37:00')).day).toBe('Saturday');
     // route_now reads its day through serviceDayOf, not the calendar day.
-    const src = readFileSync(new URL('../mcp/liveNowTools.ts', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../../mcp/liveNowTools.ts', import.meta.url), 'utf8');
     expect(src).toContain('serviceDayOf(clock.dow, clock.hour)');
     expect(src).not.toContain('dayTypeOfDow');
   });

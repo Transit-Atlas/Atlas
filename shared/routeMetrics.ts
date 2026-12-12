@@ -118,7 +118,7 @@ export const MIN_SAME_TYPE_DAYS = LIVE_MIN_SAME_TYPE_DAYS;
  *   caller drops empty lines: a day written with empty lines and one written without must give the same count).
  * - `typeOf` names a day's type: the timetable it ran under (weekday, Saturday, Sunday; a statutory holiday that runs
  *   Sunday service is a Sunday). The typical day for a date is the median of the OTHER days of its type, so a Sunday
- *   is held to Sundays, not weekdays. With fewer than MIN_SAME_TYPE_DAYS other days of its type, the median of all
+ *   is held to Sundays, not weekdays. With fewer than MIN_SAME_TYPE_DAYS other days of its type (none), the median of all
  *   other days is used. A lone day is its own typical day. Without `typeOf` every day has one type.
  */
 export function dayHealth(snapshotsByDate: ReadonlyMap<string, number>, typeOf: (date: string) => string = () => 'all'): DayHealth[] {
@@ -132,12 +132,33 @@ export function dayHealth(snapshotsByDate: ReadonlyMap<string, number>, typeOf: 
   });
 }
 
-/** The last two weeks of dates (this week = the newest 7, last week = the 7 before), with their healthy days. */
-export function weekSplit(dates: readonly string[], health: readonly DayHealth[]): { thisWeek: string[]; lastWeek: string[]; thisHealthy: string[]; lastHealthy: string[] } {
-  const sorted = [...dates].sort();
-  // The rolling window ("Rolling 7 days only") and the one before it, so the week comparison and every figure use one length.
-  const thisWeek = sorted.slice(-LIVE_WINDOW_DAYS);
-  const lastWeek = sorted.slice(-2 * LIVE_WINDOW_DAYS, -LIVE_WINDOW_DAYS);
+/**
+ * The service dates a route's figures can use: dates with a schedule, up to the archive's last service date (#1858: a day
+ * the archive has not reached yet, with only its first early cars out, is not a day yet). The window and the weeks both
+ * read from this, so every route's weeks end on the same day and the network's weeks stay 7 days (CIV-5181).
+ */
+export function serviceDatesReached(runDates: Iterable<string>, lastServiceDate: string, hasSchedule: (date: string) => unknown): string[] {
+  return [...new Set(runDates)].filter(d => hasSchedule(d) && d <= lastServiceDate).sort();
+}
+
+/** The LIVE_WINDOW_DAYS calendar days ending on `lastDay` (YYYY-MM-DD), oldest first (CIV-5181). */
+export function weekEndingOn(lastDay: string): string[] {
+  return Array.from({ length: LIVE_WINDOW_DAYS }, (_, i) => daysAfter(lastDay, i - (LIVE_WINDOW_DAYS - 1)));
+}
+
+/** The date `n` days after `day` (negative: before), both YYYY-MM-DD. */
+export const daysAfter = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The last two weeks of dates with their healthy days: this week = the 7 calendar days ending on `lastDay` (the last service
+ * day the recordings reached, the same for every route), last week = the 7 before. A day a route has no runs is simply
+ * missing from its week, never replaced by an older one (CIV-5181), so every route's weeks are the same calendar days.
+ */
+export function weekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): { thisWeek: string[]; lastWeek: string[]; thisHealthy: string[]; lastHealthy: string[] } {
+  const has = new Set(dates);
+  const thisDays = lastDay ? weekEndingOn(lastDay) : [];
+  const thisWeek = thisDays.filter(d => has.has(d));
+  const lastWeek = lastDay ? weekEndingOn(daysAfter(lastDay, -LIVE_WINDOW_DAYS)).filter(d => has.has(d)) : [];
   const ok = new Set(health.filter(h => h.healthy).map(h => h.date));
   return { thisWeek, lastWeek, thisHealthy: thisWeek.filter(d => ok.has(d)), lastHealthy: lastWeek.filter(d => ok.has(d)) };
 }

@@ -6,6 +6,7 @@ import { headwayAbout, headwayAmount } from './headwayText';
 import { countOf } from './overflowText';
 import { feedPlaceName, nameCase } from './nameCase';
 import { stopMatchText } from './stopNameText';
+import { LOOPS_BACK_HERE_ROW_LABEL } from './noticeCopy/routeLabels';
 import { ROUTE_TYPE, VIRTUAL_LRT_MODE } from './rules/modes';
 export { cleanHeadsign, getRouteLabel };
 // Name casing lives in nameCase.ts (CIV-1001); these keep the older import path working.
@@ -234,11 +235,16 @@ export function resolveBranchLabel(opts: {
   multipleDirections?: boolean;
   /** When the card already shows NORTHBOUND/SOUTHBOUND etc., omit row labels that repeat it. */
   sectionBoundLabel?: string;
+  /** CIV-4392 (#2233): the stop being read. A headsign naming this stop is a loop back here, not a destination. */
+  stopName?: string;
 }): string {
   const hasSection = !!opts.sectionBoundLabel;
   const fallback = opts.multipleDirections && opts.directionId != null && !hasSection
     ? directionBranchFallback(opts.directionId, opts.boundLabel)
     : '';
+  if (opts.stopName && branchNamesStop(opts.headsign, opts.shortName, opts.longName, opts.stopName)) {
+    return withToPrefix(fallback) || LOOPS_BACK_HERE_ROW_LABEL;
+  }
   let label = formatBranchLabel(opts.headsign, opts.shortName, opts.longName, fallback);
   if (hasSection && label) {
     const dest = label.replace(/^to\s+/i, '').trim().toLowerCase();

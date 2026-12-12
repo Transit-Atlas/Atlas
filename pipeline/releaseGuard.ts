@@ -6,12 +6,10 @@
  * expects. Everything here is pure so it can be tested without R2.
  */
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION, type AcceptedReleaseVersions } from '../shared/artifactSchema.js';
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
+import { releasePrefixOf } from '../shared/rules/paths.js';
 
 export interface ReleaseManifest {
   releaseId: string;
@@ -26,31 +24,14 @@ export interface ReleaseManifest {
   sourcePrefix?: string;
 }
 
-/** Files whose output is baked into tile properties at build time. */
-export const TILE_RULES_SOURCE_FILES = [
-  // Overview property list and zoom thresholds are baked here.
-  'pipeline/build-pmtiles.ts',
-  'pipeline/prepareAgencyRoutesForTiles.ts',
-  'shared/routeHeadwayFilter.ts',
-  'shared/worstDirection.ts',
-  'shared/pmtilesProps.ts',
-] as const;
-
-export function tileRulesFingerprint(root = process.cwd()): string {
-  const hash = createHash('sha256');
-  for (const file of TILE_RULES_SOURCE_FILES) {
-    hash.update(`${file}\n`);
-    hash.update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
-  }
-  return hash.digest('hex');
-}
+// CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not
+// their text: pipeline/__tests__/tileRulesBehaviour.ts, pinned in releaseGuard.test.ts.
 
 /** Field written into each release route snapshot and into PMTiles metadata (`name`). */
 export const RELEASE_STAMP_FIELD = 'atlasReleaseId';
 
-export function releasePrefixOf(manifest: Pick<ReleaseManifest, 'releaseId'>): string {
-  return `atlas/releases/${manifest.releaseId}`;
-}
+/** CIV-5026: the builder lives in shared/rules/paths.ts; pipeline code keeps importing it from here. */
+export { releasePrefixOf };
 
 export function manifestShapeError(value: Partial<ReleaseManifest> | null | undefined): string | null {
   if (!value) return 'Release manifest is missing.';
@@ -121,11 +102,17 @@ export function releasePublishError(evidence: PublishEvidence): string | null {
  * `mcpManifest` is the release's `mcp/manifest.json` as read back, null when missing. Fails closed: an unreadable
  * answer, or an MCP too old to say what it reads, holds the release until the daily deploy brings code that reads it.
  */
-export function liveCodePublishError(manifest: ReleaseManifest, health: unknown, mcpManifest: unknown): string | null {
+export function liveCodePublishError(manifest: ReleaseManifest, health: unknown, mcpManifest: unknown, unreachable: readonly string[] = []): string | null {
   const mcpReleaseId = (mcpManifest as { releaseId?: unknown } | null)?.releaseId;
   if (mcpReleaseId !== manifest.releaseId) {
     return `The Atlas Studio MCP files for ${manifest.releaseId} are not up (mcp/manifest.json ${mcpManifest ? `names ${String(mcpReleaseId)}` : 'is missing'}); `
-      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (scripts/mcp/releaseMcpFiles.ts), then publish.';
+      + 'the hosted MCP would have nothing to answer from. Rerun the MCP files step (mcp/releaseMcpFiles.ts), then publish.';
+  }
+  // CIV-4641: no answer at all is not an old build. GitHub's runners got HTTP 403 from mcp.transitatlas.fyi (a Cloudflare
+  // block), and the old wording sent two refreshes to a daily deploy that could not help.
+  if (health == null && unreachable.length) {
+    return `The hosted MCP's /health was unreachable (${unreachable.join('; ')}), so publish can't check the live code reads ${manifest.releaseId}. `
+      + 'Fix the address or the block, then publish.';
   }
   const accepts = (health as { accepts?: Partial<AcceptedReleaseVersions> } | null)?.accepts;
   const build = String((health as { build?: unknown } | null)?.build ?? 'an unknown build');
@@ -137,6 +124,52 @@ export function liveCodePublishError(manifest: ReleaseManifest, health: unknown,
     return `The live code (${build}) reads route schema ${accepts.routeArtifactSchemaVersion} and tile rules ${accepts.tileRulesVersions.join(', ')}, `
       + `but ${manifest.releaseId} is route schema ${manifest.routeArtifactSchemaVersion}, tile rules ${manifest.tileRulesVersion}: the map and the MCP would refuse it. `
       + 'Run the daily deploy (vercel-daily-deploy.yml) so code that reads it is live, then publish.';
+  }
+  return null;
+}
+
+/** How many times the publish step asks the hosted MCP's /health before refusing, and how long it waits between asks. */
+export const MCP_HEALTH_TRIES = 3;
+export const MCP_HEALTH_RETRY_MS = 30_000;
+
+/**
+ * The hosted MCP's /health answer, asked up to `tries` times `waitMs` apart while it gives none (null: no answer,
+ * an error status or unreadable JSON). One blip at the end of a 2.5-hour refresh held a whole release (run 47890821056).
+ * Any answer is returned as is, so an older MCP that answers without `accepts` still refuses at once; if every ask
+ * fails it returns null and liveCodePublishError still refuses.
+ */
+export async function readMcpHealth(
+  ask: () => Promise<unknown>,
+  tries = MCP_HEALTH_TRIES,
+  waitMs = MCP_HEALTH_RETRY_MS,
+  wait: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms)),
+): Promise<unknown> {
+  for (let attempt = 1; ; attempt++) {
+    const health = await ask();
+    if (health != null || attempt >= tries) return health ?? null;
+    await wait(waitMs);
+  }
+}
+
+/**
+ * CIV-4641: one ask of the hosted MCP's /health, from the first of `origins` that answers (the custom domain, then the
+ * Worker's own workers.dev address: the same Worker and build). Cloudflare answers GitHub's runners 403 on the custom
+ * domain. `unreachable` collects "<host>: HTTP <status>" (or the error) for each address that gave no answer.
+ */
+export async function askMcpHealth(
+  origins: readonly string[],
+  unreachable: string[],
+  get: (url: string) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }> = url => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) }),
+): Promise<unknown> {
+  for (const origin of origins) {
+    const host = new URL(origin).host;
+    try {
+      const response = await get(`${origin}/health?${Date.now()}`);
+      if (response.ok) return await response.json();
+      unreachable.push(`${host}: HTTP ${response.status}`);
+    } catch (e) {
+      unreachable.push(`${host}: ${(e as Error).message}`);
+    }
   }
   return null;
 }

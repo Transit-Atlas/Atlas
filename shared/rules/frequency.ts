@@ -25,6 +25,20 @@ export const PUBLIC_TIER_MAXES: number[] = [10, 15, 20, 30, 60];
 const FINER_TIER_MAXES = [5, 8];
 /** INTERNAL: the one grading scale, every mode: the release gate, TIER_RANK, the near-miss shares, audits. */
 export const TIER_MAXES: number[] = [...FINER_TIER_MAXES, ...PUBLIC_TIER_MAXES];
+/** SHOWN: "frequent" is every 15 minutes or better: the frequent-service mode's default grade and the top of the near-miss frequent share (CIV-4531). */
+export const FREQUENT_MINUTES = 15;
+
+/**
+ * Tier order for comparisons, best first: every numeric tier of the one grading scale
+ * (TIER_MAXES: the public tiers of HEADWAY_TIERS plus the internal 5 and 8) by value,
+ * then infrequent, then span. Built from the numbers, not HEADWAY_TIERS' positions: a streetcar
+ * graded 8 ranked as unknown (worst), so TTC 504 read tier 8 beside 16 stops graded 15 (CIV-152).
+ */
+export const TIER_RANK: Record<string, number> = Object.fromEntries([
+  ...TIER_MAXES.map((max, i) => [String(max), i]),
+  ['infrequent', TIER_MAXES.length],
+  ['span', TIER_MAXES.length + 1],
+]);
 
 /** A headway's grade on a scale: the first grade at or above it, or null past the last (Infrequent). */
 export function headwayGradeOn(headway: number, tiers: readonly number[]): number | null {
@@ -47,10 +61,12 @@ export const nearMissGrace = (tier: number): number => Math.max(GRACE_MINUTES, M
 /** The share of a sample's gaps that may be near misses: 10% on the 5–15 min tiers, 5% on the 20–60 min tiers. */
 export const VIOLATION_PERCENT = 0.05;
 /** INTERNAL: the tiers at or under this many minutes take the frequent share (10%); the rest take VIOLATION_PERCENT. */
-const FREQUENT_SHARE_TIER_MAX = 15;
+const FREQUENT_SHARE_TIER_MAX = FREQUENT_MINUTES;
 const FREQUENT_VIOLATION_PERCENT = 0.10;
+/** The near-miss share for any frequency, by the same split as the tiers' (CIV-4813: route_standards' stated "every 12"). */
+export const violationShareFor = (minutes: number): number => (minutes <= FREQUENT_SHARE_TIER_MAX ? FREQUENT_VIOLATION_PERCENT : VIOLATION_PERCENT);
 export const VIOLATION_PERCENT_BY_TIER: Readonly<Record<number, number>> = Object.fromEntries(
-  TIER_MAXES.map(t => [t, t <= FREQUENT_SHARE_TIER_MAX ? FREQUENT_VIOLATION_PERCENT : VIOLATION_PERCENT]),
+  TIER_MAXES.map(t => [t, violationShareFor(t)]),
 );
 /** Never more near misses than this, whatever the share allows. */
 export const MAX_NEAR_MISSES = 3;
@@ -77,7 +93,7 @@ export const GRACE_FLOOR_MIN_GAPS = 8;
 export const EDGE_GAP_ALLOWANCE_MINUTES = 10;
 
 
-/** CIV-238: the bit a public grade has in a route's edge-wait mask (pipeline/edgeWaits.ts), or null for any other number. */
+/** CIV-238: the bit a public grade has in a route's edge-wait mask (shared/edgeWaits.ts), or null for any other number. */
 export function edgeWaitBit(grade: number): number | null {
   const i = PUBLIC_TIER_MAXES.indexOf(grade);
   return i < 0 ? null : 2 ** i;
@@ -104,12 +120,11 @@ export const POOLED_MAX_GAP_RATIO = 1.75;
  */
 export const POOLED_MAX_GAP_GRACE_MINUTES = 5;
 /**
- * CIV-3512 (Ryan, 2026-11-30, "1"): where a window's trips, spread over the whole window, already come this often or more
- * (window minutes ÷ distinct departure minutes ≤ this), every departure in a different minute is a new chance to board, so
- * the one-minute merge (BUNCHED_DEPARTURE_MINUTES) is skipped. Yonge, Finch → Steeles, 7–9 AM: 69 distinct minutes in 120,
- * every 3 → every 2. Pairs on a sparser street (King St 504) keep the merge.
+ * CIV-1721 (#1548): a period whose only gap lies between two departures both inside it, at most this many minutes apart,
+ * has no longest gap: LA Metro 217's doubled school trip (15:32 and 15:33) read a PM peak longest gap of 1. Kept when
+ * CIV-5146 made both trips of a pair count: it is about the longest gap, not how many chances to board there are.
  */
-export const STEADY_STREAM_MAX_MINUTES = 2;
+export const LONE_PAIR_MAX_MINUTES = 1;
 /**
  * CIV-2976 F6: the period range (computePeriodHeadwayRanges) leaves out one exceptional hole: its largest gap, when that is at
  * least RANGE_HOLE_MIN_EXTRA_MINUTES longer than the next largest and at least RANGE_HOLE_MIN_RATIO times it. Named here from
@@ -127,14 +142,20 @@ export const MIN_CARD_ROW_DEPARTURES = 4;
 
 /**
  * CIV-4280 (Ryan, 2026-12-07, "1": "Show the row's own wait only where the row has its own number and runs at most half of its
- * stretch's trips in that period."): a route card destination row shows its own buses'
- * wait in place of its stretch's only where its own trips are at most this share of the stretch's trips in the period.
+ * stretch's trips in that period."), superseded by CIV-4425 (2026-12-10): kept only for data without the per-stop own counts.
  */
 export const ROW_OWN_WAIT_MAX_TRIP_SHARE = 0.5;
 /** CIV-1411: a slow start's steady run must cover at least this many departures (#571: 4 after an allowance). */
 export const SLOW_START_MIN_DEPARTURES = 4;
 /** CIV-1411: no gap in a steady run is over this many times its typical gap. */
 export const SLOW_START_STEADY_RATIO = 1.5;
+/**
+ * CIV-4372 (Ryan, 2026-12-11, picked 1): where no start passes the steady test, a run that begins steady (its first gap under
+ * this many times its typical gap) and holds no gap over it still reads "every N from [time]".
+ */
+export const SLOW_START_RAGGED_RATIO = 2;
+/** CIV-4372: the strictly steady pass of that fallback covers at least this share of the period. */
+export const SLOW_START_RAGGED_MIN_SHARE = 1 / 3;
 /**
  * CIV-3649: five numbers the route card and hour chart had typed by hand, each named where it was used (CIV-3635 found no
  * existing constant with the same meaning). Named from the values the code already used; none is a rule Ryan has set.
@@ -162,9 +183,23 @@ export const THIN_HOUR_MAX_DEPARTURES = 3;
 export const ROW_GAP_WORDS_RATIO = 1.5;
 
 /**
+ * CIV-4837 (Ryan, 2026-12-09, picked 1): "name one long wait when it's at least 1.5x the usual and at least 10 min longer".
+ * The 1.5x is ROW_GAP_WORDS_RATIO; this is the minutes bar beside it (shared/oneLongWait.ts is the one test).
+ */
+export const LONG_WAIT_MIN_EXTRA_MINUTES = 10;
+
+/**
  * The widest range a route card row or list shows by itself: its slow end at most this many times its fast end (CIV-1143
  * rule B, Ryan 2026-10-30; TTC 102 PM: 7 against 30 reads "every 30 min"). CIV-2909 (Ryan, 2026-11-26, "No cap"): a list
  * shows a wider range when its slow line gets its own number (3 or more evenly spaced trips, rule D); a slow end that is
  * the shared stretch keeps this cap.
  */
 export const RANGE_MAX_RATIO = 4;
+
+/**
+ * The trips in a day a pattern needs to hold its own row. CIV-4853 (Ryan, 2026-12-10, OK'd word for word): "A "from" row
+ * shows only on a day where its start runs at least 8 trips in the day's hours; otherwise its trips join the nearest
+ * start's row. Rows Ryan set by name are kept." (pipeline/convergingOrigins.ts, MIN_TRIPS). CIV-4511 (2026-12-09) set the
+ * same 8 for a start's own "from" row.
+ */
+export const OWN_ROW_MIN_DAY_TRIPS = 8;

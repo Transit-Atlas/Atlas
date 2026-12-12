@@ -1,9 +1,8 @@
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../pipeline/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, RawRouteDepartures } from '../../types/gtfs';
-import { gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
 import { TIME_PERIODS } from '../../shared/config';
 import {
   CURRENT_INTERNAL_POLICY,
@@ -15,7 +14,7 @@ import {
   HardGapPolicy,
   determineCandidateTier,
 } from './frequency-candidate-rules';
-import { TIER_MAXES } from '../../shared/rules/frequency';
+import { nearMissGrace, TIER_MAXES } from '../../shared/rules/frequency';
 
 type CandidateGroup = 'edge' | 'internal' | 'hardGap' | 'minimumEvidence' | 'q2Internal';
 type Candidate = CandidateRuleOptions & { name: string; group: CandidateGroup; targetTier?: number };
@@ -259,17 +258,7 @@ for (let index = 0; index < allArchives.length; index++) {
     const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
     if (!dayConfig) continue;
     const tiers = dayConfig.tiers;
-    const gaps = times.slice(1).map((time, gapIndex) => time - times[gapIndex]);
-    const currentTier = determineTier(
-      gaps,
-      times.length,
-      times[times.length - 1] - times[0],
-      tiers,
-      DEFAULT_CRITERIA.graceMinutes,
-      DEFAULT_CRITERIA.maxGraceViolations,
-      DEFAULT_CRITERIA.gracePercent,
-      DEFAULT_CRITERIA.violationPercent,
-    );
+    const currentTier = defaultCriteriaTier(times, tiers);
     const baseline = determineCandidateTier(times, tiers, {
       edgeMode: 'none',
       edgeLimit: 'grace',
@@ -362,7 +351,7 @@ for (const period of periods) {
       const sameStratumCount = reviewExamples.filter(example => example.sampleKey === sampleKey).length;
       if (reviewExamples.length < 10 && sameStratumCount < 4) {
         const tier = Number(result.tier);
-        const grace = Math.max(5, Math.round(tier * 0.15));
+        const grace = nearMissGrace(tier);
         const nearMisses = period.times.slice(1)
           .map((time, index) => time - period.times[index])
           .filter(gap => gap > tier && gap <= tier + grace);

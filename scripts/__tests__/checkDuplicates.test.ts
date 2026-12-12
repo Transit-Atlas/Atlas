@@ -59,16 +59,19 @@ describe('check-duplicates (CIV-4276)', () => {
     expect(run().code).toBe(0);
   });
 
-  it('a listed pair passes; once it is gone the baseline must drop it', () => {
+  it('a listed pair passes; once it is gone it still passes and --shrink drops it (one-way, CIV-5077)', () => {
     repo({ 'pipeline/a.ts': source('readA'), 'scripts/audit/b.ts': source('readB') });
     run('--seed-pipeline-scripts');
     expect(run().code).toBe(0);
     rmSync(join(root, 'scripts/audit/b.ts'));
     const r = run();
-    expect(r.code).toBe(1);
+    expect(r.code).toBe(0);
     expect(r.out).toContain('shrank or are gone');
     run('--shrink');
-    expect(run().code).toBe(0);
+    expect(run().out).not.toContain('shrank or are gone');
+    // The room it left is not refilled: the same copy planted again is new and fails.
+    writeFileSync(join(root, 'scripts/audit/b.ts'), source('readB'));
+    expect(run().code).toBe(1);
   });
 
   it('the seed never lists a src/ or shared/ copy', () => {

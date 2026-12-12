@@ -1,5 +1,5 @@
 {
-  // The hosted MCP Worker and the MCP code it shares with the local server (scripts/mcp, shared/mcp*). The shared code
+  // The hosted MCP Worker and the MCP code it shares with the local server (mcp, shared/mcp*). The shared code
   // pulls in the app's own types (DOM, Vite), so this has its own config instead of tsconfig.workers.json. The app files it reaches by import are checked here too, with
   // Cloudflare's types (where res.json() is unknown), so `npm run typecheck:mcp-worker` must report no errors at all (CIV-1892).
   "extends": "../../tsconfig.json",
@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client", "@cloudflare/workers-types"]
   },
-  "include": ["src", "worker-configuration.d.ts", "../../scripts/mcp/*.ts", "../../shared", "../../src/vite-env.d.ts"]
+  "include": ["src", "worker-configuration.d.ts", "../../mcp/*.ts", "../../shared", "../../src/vite-env.d.ts"]
 }

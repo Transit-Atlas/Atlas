@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stopCount } from '../mcp/atlasData';
+import { stopCount } from '../../mcp/atlasData';
 
 // #1778: OC Transpo Line 1's stop list holds each station twice, its platform (NA999) and the parent station Atlas copies the
 // platform's departures up to (3011_stn), so route_frequency said 26 stops for a 13-station line.

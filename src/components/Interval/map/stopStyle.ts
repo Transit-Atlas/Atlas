@@ -1,12 +1,12 @@
-import { MAP_HALO } from '../../../../shared/rules/colours';
+import { ACCENT_COLOUR, BORDER_PRIMARY, MAP_HALO } from '../../../../shared/rules/colours';
 /**
  * How the map draws a stop: the regular map's stop dot (its `stops-layer`). Shared so every map that shows stops draws
  * them the same (CIV-1405); change it here and every map follows.
  */
 export function stopDotPaint(lightMode: boolean) {
-  const accent = lightMode ? '#3f3f46' : '#e4e4e7';
+  const accent = lightMode ? ACCENT_COLOUR.light : ACCENT_COLOUR.dark;
   const textDim = lightMode ? '#9ca3af' : 'rgba(255, 255, 255, 0.3)';
-  const borderPrimary = lightMode ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)';
+  const borderPrimary = lightMode ? BORDER_PRIMARY.light : BORDER_PRIMARY.dark;
   return {
     'circle-radius': [
       'interpolate', ['linear'], ['zoom'],

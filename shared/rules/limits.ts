@@ -1,8 +1,12 @@
+import { PUBLIC_TIER_MAXES } from './frequency.ts';
 /**
  * Every limit and fixed size Atlas uses, in one place (rules audit 4.1, move 7): the public API rate limit, search-result
  * text lengths, the default map view and its padding, the zoom steps, the zoom where detailed data starts, and the
  * earth's radius. Imports nothing, so any bundle, the pipeline and the scripts can read it.
  */
+
+/** The groups a route is placed in at a connection hub (Ryan, 2026-11-04: "within 15 mins, 30 mins, 60 mins"); CIV-4875 moved it here from shared/connections.ts. */
+export const CONNECTION_WINDOWS = [15, 30, 60] as const;
 
 /** Default public API budget: requests per window, per IP. In-memory only, so it resets per Vercel isolate. */
 export const DEFAULT_RATE_LIMIT = 60;
@@ -42,20 +46,37 @@ export const AGENCY_CHIP_PAD = 0.5;
 export const NO_HEADWAY_LIMIT = 9999;
 /** A route-list headway at or above this is a no-service marker, not a spacing (the route list, its filter and the MCP). */
 export const HEADWAY_NO_SERVICE_FROM = 999;
-/** Runtime map zoom gate: [zoom threshold, max headway] steps after the sub-zoom-7 default (10 min). */
+/**
+ * CIV-4833 (Ryan picked 1, 2026-12-09; he had asked for "a more granular setu pfor this", CIV-4783): the runtime map zoom gate
+ * steps through the public frequency grades one at a time. Zoomed out only the best grade draws; from
+ * MAP_ZOOM_FIRST_GRADE_STEP each MAP_ZOOM_PER_GRADE zooms in lets the next grade draw, and one step after the last grade
+ * every route draws. [zoom threshold, max headway] steps after the zoomed-out default.
+ */
+export const MAP_ZOOM_FIRST_GRADE_STEP = 5;
+export const MAP_ZOOM_PER_GRADE = 1;
+export const MAP_ZOOM_DEFAULT_MAX_HEADWAY = PUBLIC_TIER_MAXES[0];
 export const MAP_ZOOM_HEADWAY_STEPS: ReadonlyArray<readonly [zoom: number, maxHeadway: number]> = [
-  [7, 20],
-  [9, NO_HEADWAY_LIMIT],
-];
-export const MAP_ZOOM_DEFAULT_MAX_HEADWAY = 10;
+  ...PUBLIC_TIER_MAXES.slice(1), NO_HEADWAY_LIMIT,
+].map((maxHeadway, i) => [MAP_ZOOM_FIRST_GRADE_STEP + i * MAP_ZOOM_PER_GRADE, maxHeadway] as const);
 
-/** Atlas Studio's routes_near and on_demand_zones default distance, in metres. The map's Near you panel uses the stop card's
- * NEARBY_ROUTES_METERS (shared/connections, CIV-4007). */
-export const NEARBY_ROUTES_RADIUS_M = 500;
+/** The search distance around a place, in metres: Atlas Studio's routes_near and on_demand_zones default, and the stops
+ * Near you gathers before its list rule. Not the "Nearby routes" list's own distance, which is NEARBY_ROUTES_METERS
+ * (shared/connections, CIV-4007): Near you and the stop card list only routes within that. */
+export const NEARBY_SEARCH_METERS = 500;
 /** A feed whose schedule ends within this many days counts as expiring: the expiring-feeds check peeks at it, and the MCP warns beside its figures (CIV-2081). */
 export const FEED_EXPIRING_DAYS = 7;
+/** A schedule that has been over this many days ended shows no figures anywhere (map, cards, agency page, MCP); the agency stays listed (Ryan picked 1, "u wanna show incorrect info for what reason i really dont understand", CIV-4443, 2026-12-07). Exactly this many days after the end date still shows them. */
+export const ENDED_SCHEDULE_HIDE_DAYS = 90;
 /** The most agencies one rank_agencies answer lists: each reads a file, and the hosted MCP's plan allows 50 reads a call, shared with the parent agencies' route-name files (30 went over on the live pilot, 2026-11-22; 20 fits). */
 export const RANK_AGENCIES_MAX = 20;
+/** The most routes meeting the bar each rank_agencies row names (Atlas-Internal#1555: full lists ran a PM-peak every-30 ranking to 102,000 characters, which Claude Code refused); the counts stay whole and routes_at_frequency gives one agency's full list. */
+export const RANK_ROUTES_SHOWN = 10;
+/** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
+export const FIND_ROUTE_SHOWN = 3;
+/** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
+export const FIND_ROUTE_FAMILY_MAX = 12;
+/** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
+export const STATION_STOPS_MAX_APART_M = 400;
 /** How often the MCP servers re-read a published release's pointer (the data release, the on-demand zones). */
 export const MCP_POINTER_RECHECK_MS = 60_000;
 /** How long the hosted MCP keeps its call log before deleting it (Ryan picked a fixed 12 months, 2026-11-22, #1691). The privacy page states it. */
@@ -73,3 +94,18 @@ export const SPEED_LIST_DEFAULT = 10;
 export const SPEED_LIST_MAX = 50;
 /** on_demand_zones (#2247, CIV-4385): the most zone entries one answer lists, zones with the same hours and rules counted as one entry; the rest are asked for by place. */
 export const ON_DEMAND_ZONES_MAX = 20;
+/**
+ * Stop direction tags (CIV-4357, Ryan 2026-12-07, picked "Check each stop's label against where its buses actually head, and keep
+ * it only if at least half go that way"): the share of a stop's departures that must head the tagged way for the tag to stay.
+ */
+export const STOP_DIRECTION_BEARING_SHARE = 0.5;
+
+/**
+ * Within one route direction, a shape shorter than this share of the longest is a short turn: the map's analysis shapes
+ * (pipeline/shape-selection.ts) leave it out, and History never takes it as the representative (pipeline/historyShapes.ts).
+ * One number for both (it was typed twice).
+ */
+export const SHORT_TURN_LEN_RATIO = 0.75;
+
+/** #1518: how close another agency's stop must be to one of a route's stops for the MCP to name that agency beside the route. */
+export const ALONG_ROUTE_METRES = 400;

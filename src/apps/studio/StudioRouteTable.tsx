@@ -3,7 +3,7 @@ import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods';
 import DataTable from '../../components/ui/DataTable';
 import { routeLabels } from '../../../shared/format';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../../shared/config';
-import { headwayAmount, headwayEvery, periodShapeParts, runTimeRange } from '../../../shared/headwayText';
+import { headwayAmount, periodShapeParts, runTimeRange } from '../../../shared/headwayText';
 import { clockTime } from '../../../shared/timeText';
 import { countText } from '../../../shared/numberText';
 import { MISSING_VALUE } from '../../../shared/missingValue';
@@ -13,6 +13,7 @@ import { periodEdgeText } from '../../../shared/effectiveHeadway';
 import { tidyStopName } from '../../utils/segmentDelayView';
 import type { StudioRouteChange, StudioRouteDay } from '../../../shared/studioBeforeAfter';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, routeEndsText } from '../../../shared/studioWording';
+import { pairFigures, periodFigureText } from '../../../shared/studioFigureText';
 
 const ROUTE_LABEL = STUDIO_MAP_TEXT.route;
 
@@ -31,25 +32,7 @@ const MAIN_PERIODS: PeriodKey[] = [...DAYTIME_PERIOD_KEYS];
 
 /** The trip time row: the shortest to the longest run, in run-time words (a run time is not a frequency, so no range rule; CIV-3751). */
 const runText = (d: StudioRouteDay | null) => (d?.runMinutes.length ? runTimeRange(d.runMinutes[0], d.runMinutes[d.runMinutes.length - 1]) : MISSING_VALUE);
-/**
- * A time of day's figure: the route card's own words where the period starts late or ends early ("every 15 min from 10:12
- * AM", periodEdgeText; CIV-1806), else the map's frequency.
- */
-export function periodFigureText(d: StudioRouteDay | null, k: PeriodKey): string {
-  if (!d) return MISSING_VALUE;
-  const edge = d.edge?.[k];
-  return edge ? periodEdgeText(edge) : headwayAmount(d.headway[k]);
-}
-/**
- * A time of day's figure on both sides in one format (CIV-1922: "every 10 min until 7:32 PM" beside "15 min"): where either
- * side starts late or ends early, both read in the route card's words ("every 15 min"); otherwise both are the map's
- * frequency.
- */
-export function pairFigures(b: StudioRouteDay | null, a: StudioRouteDay | null, k: PeriodKey): { before: string; after: string } {
-  if (!b?.edge?.[k] && !a?.edge?.[k]) return { before: periodFigureText(b, k), after: periodFigureText(a, k) };
-  const side = (d: StudioRouteDay | null) => (!d ? MISSING_VALUE : d.edge?.[k] ? periodFigureText(d, k) : d.headway[k] != null ? headwayEvery(d.headway[k]) : MISSING_VALUE);
-  return { before: side(b), after: side(a) };
-}
+export { periodFigureText, pairFigures };
 /**
  * A time of day's figure for a list cell (CIV-1922, Ryan: "This also looks bad"): the frequency in one short format on
  * every row ("15 min"), and where the period starts late or ends early, that time on its own line ("from 2:28 PM"), so a

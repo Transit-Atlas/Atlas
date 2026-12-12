@@ -2,14 +2,14 @@ import { forwardRef } from 'react';
 import type { Agency } from '../../../App';
 import type { OpenInfoFn } from '../../InfoPanel';
 import type { DayType, TimePeriod } from '../../../hooks/useIntervalStats';
-import { CARD_NOTICE_FOOTER, sidebarFrameStyle } from '../../../styles';
-import Panel, { PanelBody } from '../../ui/Panel';
+import { CARD_NOTICE_FOOTER, HOVER_TRANSITION } from '../../../styles';
+import { SidebarReportPanel, PanelBody } from '../../ui/Panel';
 import RouteRowName from '../../RouteRowName';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue';
 import { isoDate } from '../../../../shared/dateText';
 import { BACK_TO_MAP_LABEL, explainerFor, notOnMapYetNotice, officialDataOnlyNotice, onDemandPickupSentence, ON_DEMAND_SERVICE_LABEL } from '../../../../shared/noticeCopy';
 import { namedOnDemandService, onDemandCardName, resolveOnDemandLinkTarget } from '../../../utils/onDemandSelection';
-import { ON_DEMAND_OFFICIAL_DATA_ONLY, type onDemandCoverageNote } from '../../../data/onDemandCoverage';
+import { ON_DEMAND_OFFICIAL_DATA_ONLY, type onDemandCoverageNote } from '../../../../shared/onDemandCoverage';
 import { onDemandRunningNote, resolveOnDemandZone } from '../../../../shared/onDemandAvailability';
 import { AgencyCardTop, AgencyDataSourceLink, SidebarCardHeader, CARD_HEADER_BLOCK, CARD_BODY_TEXT, CARD_SUMMARY, CardBodyText, CardHelpNotice, CardSectionLabel, CardReportButton, REPORT_REASON } from '../cardUi';
 import { OnDemandHoursRows, onDemandZoneHoursRows } from './onDemandHours';
@@ -87,13 +87,7 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
     />
   );
   return (
-    <Panel
-      ref={ref}
-      data-report-anchor="true"
-      sidebar
-      enter
-      style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
-    >
+    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
       <div className={CARD_HEADER_BLOCK}>
         {backToAgency ? (
           // A zone (or a fixed-route agency's service) reads like a route card: "← Agency" back to the agency
@@ -157,7 +151,7 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
                     key={row.zoneId}
                     type="button"
                     onClick={() => onSelectOnDemandZone(row.zoneId)}
-                    className="block w-full rounded-md px-2 py-1 text-left transition-colors hover:bg-[var(--bg-btn-hover)]"
+                    className={`block w-full rounded-md px-2 py-1 text-left ${HOVER_TRANSITION} hover:bg-[var(--bg-btn-hover)]`}
                   >
                     {body}
                   </button>
@@ -191,6 +185,6 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
           </div>
         )}
       </PanelBody>
-    </Panel>
+    </SidebarReportPanel>
   );
 });

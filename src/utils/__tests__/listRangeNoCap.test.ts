@@ -22,9 +22,11 @@ describe('list range with no cap where the slow line has its own number (CIV-290
     expect(headwayRangeShown(10, 41)).toBe(false);
     expect(headwayRangeShown(10, 41, Infinity)).toBe(true);
   });
-  it('reads RTD 31 weekday PM peak as "every 10–60 min", the grade unchanged', () => {
+  // CIV-4956 (Ryan, 2026-12-10, picked 1): toward Evans, the starts from Front Range Community College now have their own row
+  // (every 81) beside "to Evans", so the slow end of the range is theirs (it was the other direction's "to Front Range CC", every 60).
+  it('reads RTD 31 weekday PM peak as "every 10–81 min", the grade unchanged', () => {
     const display = routeListDisplay(rtd31, 'pmPeak');
-    expect(routeListCellText(display)).toBe(headwayEveryRange(10, 60));
+    expect(routeListCellText(display)).toBe(headwayEveryRange(10, 81));
     expect(display.wideRange).toBe(true);
     expect(routeListCellText(display)).not.toBe(headwayEvery(10));
     expect(routeFilterReading(rtd31, 'pmPeak', undefined, false).wait).toBeGreaterThan(60);

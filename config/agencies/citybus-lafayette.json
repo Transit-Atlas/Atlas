@@ -3,9 +3,10 @@
   "officialName": "CityBus of Greater Lafayette",
   "websiteUrl": "https://gocitybus.com/",
   "dataLicense": {
-    "url": "https://gocitybus.com/terms-for-use",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www.in.gov/citybuslafayette/about/privacy-policy-and-terms-of-use",
+    "attribution": "none",
+    "name": "CityBus Privacy Policy and Terms of Use (site terms)",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     40.42,
@@ -26,7 +27,7 @@
   "cities": [
     "Lafayette, Indiana"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -47,7 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",

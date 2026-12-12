@@ -20,6 +20,8 @@ export interface MapCanvasProps {
   mapFilteredLayers?: Record<string, GeoJSON.FeatureCollection>;
   maxHeadway: number;
   period: TimePeriod;
+  /** CIV-4798: Time is on Now, so the date is known; on a Friday, on-demand zones read their own Friday hours. */
+  periodFollowsNow?: boolean;
   q: string;
   selectedRoute: string | null;
   /** The route Live's card has open, in the map's key form: the map's selection while Interval has none of its own. */

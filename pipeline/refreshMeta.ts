@@ -17,6 +17,7 @@ export interface FeedMetaFields {
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
   lastFeedStart?: string | null;
   lastFeedVersion?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** #1423: the processed zip's content key (zipContentKey); decides "unchanged" before the byte hash. */
   lastFeedContentKey?: string | null;
@@ -201,13 +202,31 @@ export function isPlaceholderFeedEnd(feedExpiry: string | null, peekedExpiry: st
   return isYmd(peekedExpiry) && peekedExpiry > cap && recordedFeedExpiry(feedExpiry, peekedExpiry, todayYmd, calendarOnlyEnd) === cap;
 }
 
-/** Record or clear the CIV-3115 no-end-date flag. Returns whether it changed. */
-export function stampNoFeedEnd(agency: Pick<FeedMetaFields, 'noFeedEnd' | 'noFeedEndFor' | 'lastFeedExpiry'>, placeholder: boolean, expiry: string | null | undefined = agency.lastFeedExpiry): boolean {
+/**
+ * CIV-4715: the reason, link and date the agency exceptions check asks of every exception, written with the flag. Before,
+ * the refresh set noFeedEnd alone and every refresh pull request adding one failed check:agency-exceptions until someone
+ * wrote the note by hand. Only this note is removed with the flag; a note written by hand stays.
+ */
+export const NO_FEED_END_NOTE_REASON = 'Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.';
+type ExceptionNotes = Record<string, { reason?: string; issue?: string; date?: string } | undefined>;
+
+/** Record or clear the CIV-3115 no-end-date flag, with its exception note (CIV-4715). Returns whether it changed. */
+export function stampNoFeedEnd(agency: Pick<FeedMetaFields, 'noFeedEnd' | 'noFeedEndFor' | 'lastFeedExpiry'> & { exceptionNotes?: ExceptionNotes }, placeholder: boolean, expiry: string | null | undefined = agency.lastFeedExpiry, todayIso: string = new Date().toISOString().slice(0, 10)): boolean {
   if (isYmd(agency.noFeedEndFor) && agency.noFeedEndFor === expiry) placeholder = true;
-  if ((agency.noFeedEnd === true) === placeholder) return false;
-  if (placeholder) agency.noFeedEnd = true;
-  else delete agency.noFeedEnd;
-  return true;
+  const changed = (agency.noFeedEnd === true) !== placeholder;
+  const notes = agency.exceptionNotes;
+  if (placeholder) {
+    agency.noFeedEnd = true;
+    // Also fills in the note for a flag set before CIV-4715 without one.
+    if (!notes?.noFeedEnd) agency.exceptionNotes = { ...notes, noFeedEnd: { reason: NO_FEED_END_NOTE_REASON, issue: 'CIV-3115', date: todayIso } };
+  } else {
+    delete agency.noFeedEnd;
+    if (notes?.noFeedEnd?.reason === NO_FEED_END_NOTE_REASON) {
+      const { noFeedEnd: _gone, ...rest } = notes;
+      if (Object.keys(rest).length) agency.exceptionNotes = rest; else delete agency.exceptionNotes;
+    }
+  }
+  return changed;
 }
 
 /**
@@ -452,6 +471,7 @@ export function feedContentsChanged(opts: {
   contentKey?: string | null;
   lastFeedContentKey?: string | null;
   zipDigest?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
 }): { changed: boolean; by: 'contents' | 'zip'; key: string } | null {
   if (opts.contentKey && opts.lastFeedContentKey) {
@@ -507,6 +527,7 @@ export function decideRefreshSkipUnchanged(opts: {
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** Without a recorded key: the stem of the newest zip in the agency's archive (newestArchivedZipStem). */
   archivedRawKey?: string | null;

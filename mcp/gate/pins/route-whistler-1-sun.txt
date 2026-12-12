@@ -1,0 +1,145 @@
+ok: true
+{
+ "agency": "BC Transit (Whistler)",
+ "route": "4",
+ "name": "4 — Marketplace Shuttle Free Service",
+ "mode": "Bus",
+ "day": "Sunday",
+ "figure": "waitMinutes is the typical wait",
+ "periodsRead": "The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don't call this the slower direction. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "periods": [
+  {
+   "period": "AM peak",
+   "hours": "6–9 AM",
+   "waitMinutes": 8,
+   "shown": "every 8 min from 6:31 AM",
+   "filter": {
+    "wait": 8,
+    "keptAt": 30
+   },
+   "cardLines": [
+    {
+     "direction": null,
+     "lines": [
+      {
+       "label": "to Marketplace - Free Shuttle",
+       "value": "every 8 min from 6:31 AM"
+      }
+     ],
+     "readAt": "Main St - Marketplace"
+    }
+   ]
+  },
+  {
+   "period": "Midday",
+   "hours": "9 AM–3 PM",
+   "waitMinutes": 12,
+   "shown": "every 12 min",
+   "filter": {
+    "wait": 12,
+    "keptAt": 15
+   },
+   "cardLines": [
+    {
+     "direction": null,
+     "lines": [
+      {
+       "label": "to Marketplace - Free Shuttle",
+       "value": "every 12 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "PM peak",
+   "hours": "3–7 PM",
+   "waitMinutes": 10,
+   "shown": "every 10 min",
+   "filter": {
+    "wait": 10,
+    "keptAt": 10
+   },
+   "cardLines": [
+    {
+     "direction": null,
+     "lines": [
+      {
+       "label": "to Marketplace - Free Shuttle",
+       "value": "every 10 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Evening",
+   "hours": "7–11 PM",
+   "waitMinutes": 111,
+   "shown": "Irregular",
+   "meaning": "Atlas grades this part of the day as every 111 min, not by the trips that run: service starts or stops partway through it (the card: every 15 min until 9:09 PM), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
+   "filter": {
+    "wait": 111,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": null,
+     "lines": [
+      {
+       "label": "to Marketplace - Free Shuttle",
+       "value": "every 15 min until 9:09 PM"
+      }
+     ],
+     "readAt": "Main St - Marketplace"
+    }
+   ]
+  },
+  {
+   "period": "Late",
+   "hours": "11 PM–2 AM",
+   "waitMinutes": null,
+   "shown": "no service",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  },
+  {
+   "period": "Overnight",
+   "hours": "2–6 AM",
+   "waitMinutes": null,
+   "shown": "no service",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  }
+ ],
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "runsAllNight": false,
+ "service": {
+  "first": "6:28 AM",
+  "last": "9:06 PM",
+  "breaks": []
+ },
+ "branches": [
+  {
+   "direction": "1",
+   "towards": "Marketplace - Free Shuttle",
+   "from": "Gondola Transit Exch Bay 4",
+   "to": "Blackcomb Way at Olympic Plaza",
+   "stops": 6,
+   "trips": 78
+  }
+ ],
+ "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
+ "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?route=whistler%3A%3A4-WHI&day=Sunday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

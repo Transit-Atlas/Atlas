@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 import sharedLinks from './fixtures/shared-links.json';
 import {
   APP_URL, FREQUENT_URL, HISTORY_VIEW_URL, LIVE_AGENCY_URL, LIVE_BAND_IDS, LIVE_MAP_URL, LIVE_MEASURE_IDS, LIVE_ROUTE_URL,
-  MAP_URL, NIGHT_URL, linkUpdate, readLink, type UrlParam,
-} from '../urlSchema';
+  MAP_URL, NIGHT_URL, linkUpdate, readLink, urlParamUpdate, type UrlParam,
+} from '../../../shared/urlSchema';
 import {
   encodeCompareSideParams, encodeHistoryUrlState, encodeModesParam, parseAgencyCardParam, parseAgencyUrlRule, parseCompareSideParams,
   parseHistoryUrlState, parseModesParam, AGENCIES_PARAM,
-} from '../shareUrlState';
-import { mergeUrlSearchParams } from '../syncUrlParams';
+} from '../../../shared/shareUrlState';
+import { mergeUrlSearchParams } from '../../../shared/syncUrlParams';
 import { parseHistoryView, encodeHistoryView } from '../historyViewUrl';
 import { DAY_TYPES } from '../../../shared/dayTypes';
 import { PERIOD_KEYS } from '../../../shared/config';
@@ -147,7 +147,7 @@ describe('the schema matches the controls', () => {
 describe('every link read and write goes through the schema (CIV-1139)', () => {
   const root = join(__dirname, '../../..');
   // App-wide switches and tracking tags, not view state.
-  const ALLOWED = new Set(['src/lib/analytics.ts', 'src/lib/internalTest.ts', 'src/lib/devHints.ts', 'src/lib/liveReportData.ts', 'src/utils/urlSchema.ts']);
+  const ALLOWED = new Set(['src/lib/analytics.ts', 'src/lib/internalTest.ts', 'src/lib/devHints.ts', 'src/lib/liveReportData.ts', 'shared/urlSchema.ts']);
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
@@ -168,5 +168,22 @@ describe('every link read and write goes through the schema (CIV-1139)', () => {
       });
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('old parameter names are dropped when the new one is written (CIV-4683)', () => {
+  it('a map link opened as zoom=12 keeps only z', () => {
+    const qs = mergeUrlSearchParams('?zoom=12&lat=43.7&lon=-79.4', linkUpdate({ zoom: MAP_URL.zoom }, { zoom: 11 }));
+    expect(new URLSearchParams(qs).get('z')).toBe('11.00');
+    expect(new URLSearchParams(qs).has('zoom')).toBe(false);
+  });
+
+  it('an old zoom= link still opens at its zoom', () => {
+    expect(readLink(new URLSearchParams('zoom=12'), MAP_URL).zoom).toBe(12);
+  });
+
+  it('only a parameter marked dropAliases clears its old names', () => {
+    expect(urlParamUpdate(MAP_URL.zoom, 11)).toEqual({ zoom: null, z: '11.00' });
+    expect(urlParamUpdate(MAP_URL.headway, 20)).toEqual({ h: '20' });
   });
 });

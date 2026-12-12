@@ -17,16 +17,26 @@ export const TOP_BAR_OUTLINE = 'border-[var(--top-bar-outline)]';
 /** The glass surface with the top bar's outline instead of the panel border. */
 export const TOP_BAR_SURFACE = `bg-[var(--bg-panel)] backdrop-blur-md border ${TOP_BAR_OUTLINE}`;
 
-const iconButton = (surface: string) => `w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center ${surface} rounded-full text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors`;
+/** Shared transition timing tokens */
+export const TRANSITION_FAST = 'duration-150 ease-out';
+export const TRANSITION_BASE = 'duration-200 ease-out';
+export const TRANSITION_SLOW = 'duration-300 ease-out';
+/** CIV-4966: the quickest, for a highlight that follows the pointer (the route chart's bars). */
+export const TRANSITION_INSTANT = 'duration-75 ease-out';
+/** CIV-4966: TRANSITION_SLOW on a ::before layer (Tailwind needs the prefixed classes written out whole). */
+export const TRANSITION_SLOW_BEFORE = 'before:duration-300 before:ease-out';
+/**
+ * CIV-4920: the one hover transition for buttons, rows and pills: colours, background and border eased on the fast
+ * timing. Hover changes only colours, never a border width or padding, so nothing moves.
+ */
+export const HOVER_TRANSITION = `transition-colors ${TRANSITION_FAST}`;
+
+const iconButton = (surface: string) => `w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center ${surface} rounded-full text-[var(--text-primary)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`;
 /** Circular icon button (w-8 h-8; 32px on phones) */
 export const ICON_BTN = iconButton(SURFACE);
 /** The same button in the map top bar. */
 export const TOP_BAR_ICON_BTN = iconButton(TOP_BAR_SURFACE);
 
-/** Shared transition timing tokens */
-export const TRANSITION_FAST = 'duration-150 ease-out';
-export const TRANSITION_BASE = 'duration-200 ease-out';
-export const TRANSITION_SLOW = 'duration-300 ease-out';
 
 /** Shared panel entrance animations */
 export const PANEL_ENTER = `animate-in fade-in slide-in-from-bottom-2 ${TRANSITION_SLOW}`;
@@ -84,8 +94,10 @@ export const GLASS_PILL = 'backdrop-blur-md rounded-full';
 export const CONTROL_ACTIVE_GLASS = 'bg-[var(--bg-panel)] [background-image:linear-gradient(var(--control-active-bg),var(--control-active-bg))] border-[var(--control-active-border)] text-[var(--control-active-fg)]';
 export const CONTROL_ACTIVE = 'bg-[var(--control-active-bg)] border-[var(--control-active-border)] text-[var(--control-active-fg)]';
 export const CONTROL_INACTIVE = 'bg-[var(--control-inactive-bg)] border-[var(--control-inactive-border)] text-[var(--control-inactive-fg)] hover:bg-[var(--control-hover-bg)]';
+/** CIV-4725: an unselected option in a pill group: outlined, no fill, so only the selected option reads as filled. */
+export const CONTROL_INACTIVE_OUTLINED = 'bg-transparent border-[var(--control-inactive-border)] text-[var(--control-inactive-fg)] hover:bg-[var(--control-hover-bg)]';
 /** Compact filter option button used across agency, hidden-route, and feed lists. */
-export const FILTER_OPTION = 'px-2.5 py-0.5 rounded-full text-xs font-bold border transition-colors whitespace-nowrap';
+export const FILTER_OPTION = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${HOVER_TRANSITION} whitespace-nowrap`;
 /** App switchers use the same glass pill surface as the filter chips. */
 /** Active app tab: the selected tint plus a firmer ring, so it stands out in both themes without a dark fill. */
 export const APP_TAB_ACTIVE = `${GLASS_PILL} ${CONTROL_ACTIVE_GLASS} ring-1 ring-[var(--control-active-border)]`;
@@ -104,6 +116,8 @@ export const STICK_BELOW_HEADER = 'lg:top-[calc(var(--page-header-h,3.25rem)+1.2
 /** Pinned right under PageShell's header at every width, for a row that sticks while the page scrolls under it (CIV-2156's topic pills). */
 export const STICK_UNDER_HEADER = 'top-[var(--page-header-h,3.25rem)]';
 export const SCROLL_BELOW_HEADER = 'scroll-mt-[calc(var(--page-header-h,3.25rem)+1.25rem)]';
+/** The bottom map pills' height (About Atlas, What's New, Feedback, the OpenStreetMap credit, counts); the map key's colour bar uses it too (CIV-4910). 28px at the 14px root; 32px on phones, as tall as the round map buttons. */
+export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
 export const MAP_BADGE = 'flex items-center gap-1.5 bg-[var(--bg-panel)] backdrop-blur-md border border-[var(--border-primary)] rounded-full px-3';
 export const MAP_BADGE_COUNT = 'text-xs font-black text-[var(--text-primary)]';
 /**
@@ -115,13 +129,13 @@ export const PHONE_TAP_AREA = "relative max-sm:after:absolute max-sm:after:inset
 export const MAP_BADGE_LABEL = 'text-xs font-semibold leading-none text-[var(--text-muted)]';
 
 /** Full-width border-b list row — suggestion lists, route lists, any clickable row inside a panel */
-export const LIST_ROW = 'flex items-center justify-between w-full px-4 py-2.5 border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--bg-btn-hover)] transition-colors text-left group';
+export const LIST_ROW = `flex items-center justify-between w-full px-4 py-2.5 border-b border-[var(--border-primary)] last:border-0 hover:bg-[var(--bg-btn-hover)] ${HOVER_TRANSITION} text-left group`;
 
 /** Card-style list row: uses whitespace instead of a browser-like divider. */
-export const LIST_ROW_SPACED = 'flex items-center justify-between w-full px-4 py-2.5 mb-0.5 hover:bg-[var(--bg-btn-hover)] transition-colors text-left group';
+export const LIST_ROW_SPACED = `flex items-center justify-between w-full px-4 py-2.5 mb-0.5 hover:bg-[var(--bg-btn-hover)] ${HOVER_TRANSITION} text-left group`;
 
 /** Primary text inside a LIST_ROW */
-export const LIST_ROW_PRIMARY = 'text-xs font-black text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors leading-tight';
+export const LIST_ROW_PRIMARY = `text-xs font-black text-[var(--text-primary)] group-hover:text-[var(--accent)] ${HOVER_TRANSITION} leading-tight`;
 
 /** Dim sub-label inside a LIST_ROW */
 export const LIST_ROW_DIM = 'text-xs text-[var(--text-muted)] font-bold';
@@ -174,6 +188,13 @@ export const PILL_COUNT = 'font-normal text-[var(--text-dim)]';
 /** A short grey note inside a card (the route card's pattern label and "No midday service."; the chart's period
  *  name and legend). Bold, to read beside the card's bold rows. */
 export const CARD_NOTE = 'text-xs font-bold text-[var(--text-dim)]';
+/**
+ * A text or number box in a form (the MCP page's link card and its Generate page): one look, sized by the place it sits.
+ * Its width is the caller's (FORM_FIELD_WIDE for a name, FORM_FIELD_NARROW for a number). Guard: mcpFormFields.test.ts.
+ */
+export const FORM_FIELD = 'rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-3 py-1.5 text-sm text-[var(--text-primary)]';
+export const FORM_FIELD_WIDE = 'w-full max-w-md';
+export const FORM_FIELD_NARROW = 'w-28';
 /** A small section label ("Westbound", "On-demand service", the filter panel's "Mode"). */
 export const CARD_SECTION = 'text-xs font-black text-[var(--text-dim)]';
 /** A heading inside the chart area (the trip-time strip's "Trip time"). */
@@ -210,7 +231,7 @@ export const Z_PANEL_RAISED = 'z-[1001]'; // One step above the panels: Compare'
  *  The desktop step is its own token for a phone layout that starts somewhere else (Compare's lower map). */
 // Map overlay slots: one layout table for every fixed overlay over the map (CIV-1136), kept in mapOverlayLayout.ts.
 export {
-  MAP_TOP_BAR_SLOT, MAP_FOOTER_ROW_SLOT, MAP_FOOTER_ROW_COMPARE_SLOT, MAP_COUNTS_COMPARE_SLOT, MAP_FOOTER_RIGHT_SLOT, MAP_FOOTER_NOTICE_SLOT, MAP_FOOTER_PILLS_PHONE_SLOT, MAP_FOOTER_PILLS_PHONE_SLOT_CLEAR_CONTROLS, MAP_COUNTS_PHONE_SLOT, MAP_LEGEND_SLOT, MAP_CONTROLS_SLOT, MAP_APP_SIDEBAR_SLOT,
+  MAP_TOP_BAR_SLOT, MAP_FOOTER_ROW_SLOT, MAP_FOOTER_ROW_COMPARE_SLOT, MAP_COUNTS_COMPARE_SLOT, MAP_FOOTER_RIGHT_SLOT, MAP_FOOTER_NOTICE_SLOT, MAP_FOOTER_PILLS_PHONE_SLOT, MAP_COUNTS_PHONE_SLOT, MAP_LEGEND_SLOT, MAP_CONTROLS_SLOT, MAP_APP_SIDEBAR_SLOT,
   MAP_NOTICE_SLOT, MAP_NOTICE_SLOT_RAISED, MAP_FOOTER_HEIGHT_FALLBACK, mapFooterStyle, MAP_PROMPT_SLOT, MAP_STATUS_SLOT,
 } from './mapOverlayLayout';
 import { SIDEBAR_CARD_BOTTOM_LIMIT, SIDEBAR_CARD_TOP_BELOW_CONSENT, SIDEBAR_CARD_MAX_H_BELOW_CONSENT } from './mapOverlayLayout';
@@ -222,7 +243,9 @@ export const SIDEBAR_CARD_SLOT = `absolute ${SIDEBAR_CARD_TOP} ${SIDEBAR_CARD_TO
 export const SIDEBAR_CARD = `${SIDEBAR_CARD_SLOT} ${Z_PANEL}`;
 /** A full-page tool inside the map app (Studio Schedules, CIV-2182): covers the map under the app's own top bar and scrolls
  *  itself. Not PageShell, which brings the site header of a separate content page. Its column: MAP_APP_PAGE_COLUMN. */
-export const MAP_APP_PAGE = `fixed inset-0 ${Z_PANEL} overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]`;
+// CIV-4612: one step above the map's overlays, so the map's footer ("0 routes, 0 agencies" for the hidden map) no longer shows
+// over the page; the top bar (Z_HEADER) stays above it.
+export const MAP_APP_PAGE = `fixed inset-0 ${Z_PANEL_RAISED} overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]`;
 /** The centred column of a MAP_APP_PAGE, starting below the app's top bar. */
 export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 pb-10 sm:px-6';
 /** Every sidebar card's tallest size: it stops above the bottom pills, on sm and up however far the footer row wraps,

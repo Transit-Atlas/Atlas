@@ -99,7 +99,7 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
     : parts.hasCoreSummary && parts.coreHeadway != null
       ? { headway: parts.coreHeadway, ...(parts.sharedEdge ? { edge: copyPeriodEdge(parts.sharedEdge) } : {}) }
       : null;
-  // CIV-3777 (Brampton only, feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
+  // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
   // read each branch's own line; the headline above never does.
   const rowBranch = branch?.pieces || !branch || !(group.directionFeatures ?? group.realTier).some(f => f.branchLinesUnderNoNumberTrunk === true)
     ? branch

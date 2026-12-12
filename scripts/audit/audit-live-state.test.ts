@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { accountFrom, compareCrons, expectedPrefixes, formatAge, parseWranglerToml, workersToCheck } from './audit-live-state';
-import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
+import { accountFrom, compareCrons, expectedPrefixes, formatAge, parseWranglerToml, pausedPrefixes, workersToCheck } from './audit-live-state';
+import { RECORDER_SLUGS } from '../../shared/liveAccess';
 
 describe('parseWranglerToml', () => {
   it('reads name, bucket and crons, ignoring comments', () => {
@@ -85,5 +85,20 @@ describe('expectedPrefixes and formatAge', () => {
     expect(formatAge(90_000)).toBe('2 min');
     expect(formatAge(5 * 3600_000)).toBe('5 h');
     expect(formatAge(10 * 86400_000)).toBe('10 days');
+  });
+});
+
+describe('paused v1 prefixes (CIV-4844)', () => {
+  it('marks the v1 folders the cloud recorder replaced as paused, not as the recorder\'s data', () => {
+    const p = pausedPrefixes();
+    for (const slug of ['ttc', 'hamilton', 'kingston', 'mbta']) expect(p[`positions/${slug}/`]).toMatch(/^paused since 2026-11-26: .*CIV-2217/);
+  });
+
+  it('never marks the recorder\'s own live/ or packs/ folders as paused', () => {
+    const p = pausedPrefixes();
+    for (const slug of RECORDER_SLUGS) {
+      expect(p[`live/${slug}/`]).toBeUndefined();
+      expect(p[`packs/${slug}/`]).toBeUndefined();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MCP_DOCS } from '../../shared/mcpDocsCopy';
-import { TOOLS } from '../mcp/toolDefs';
+import { TOOLS } from '../../mcp/toolDefs';
 
 // Ryan, 2026-11-22: "isn't this false now". The docs page must not deny current figures while route_now gives them.
 describe('MCP docs page copy', () => {

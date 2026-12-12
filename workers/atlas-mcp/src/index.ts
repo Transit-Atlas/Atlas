@@ -1,23 +1,19 @@
 /**
  * Atlas Studio MCP, hosted pilot (CIV-1840). A stateless Streamable HTTP MCP endpoint at /t/<token>/mcp serving the
- * published-data tools in scripts/mcp/tools.ts, read-only from the live release, with one private link per tester, a
+ * published-data tools in mcp/tools.ts, read-only from the live release, with one private link per tester, a
  * fair-use limit and a log of every call (arguments, the question and its ID, the answer) that the tester can have deleted.
  *
  * It reads the same split files the local check reads (shared/mcpSplitStore.ts) from `<DATA_ORIGIN>/atlas/releases/<id>/mcp/`,
  * found through the release pointer the map reads, so it is never staler than the map.
  */
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
-import * as data from '../../../scripts/mcp/atlasData';
-import { TOOLS, handlers as scheduleHandlers, INSTRUCTIONS, SERVER_VERSION, LIVE_TOOLS } from '../../../scripts/mcp/tools';
-import { liveNowHandlers } from '../../../scripts/mcp/liveNowTools';
-import { withScheduleWarning, withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../scripts/mcp/toolHelpers';
-import { onDemandHandlers } from '../../../scripts/mcp/onDemandTools';
-import { nightHandlers } from '../../../scripts/mcp/nightTools';
-import { coverageHandlers } from '../../../scripts/mcp/coverageTools';
+import * as data from '../../../mcp/atlasData';
+import { INSTRUCTIONS, stampedVersion, LIVE_TOOLS } from '../../../mcp/tools';
+import { withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../mcp/toolHelpers';
+import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverTools';
 
-/** Every tool the hosted server answers: the shared ones plus route_now (CIV-1870), which the local server also adds. */
-const handlers = withScheduleWarning({ ...scheduleHandlers, ...liveNowHandlers, ...onDemandHandlers, ...nightHandlers, ...coverageHandlers });
 import { linkToken } from './linkToken';
+import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
 import { usageByDay } from './usage';
 import { CALL_GROUPS_SQL, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
@@ -27,19 +23,20 @@ import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
-import { isMcpLinkKind, mcpDataKindsOf, MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
 import { MCP_POINTER_RECHECK_MS } from '../../../shared/rules/limits';
-import { initializeResult, runTool, toolCallResult } from '../../../scripts/mcp/rpc';
-import { splitLiveReader, useLiveReader } from '../../../scripts/mcp/liveData';
-import { bucketNowSource, useNowSource } from '../../../scripts/mcp/liveNowData';
-import { useLiveStopFetch } from '../../../scripts/mcp/liveStopData';
+import { initializeResult, runTool, toolCallResult } from '../../../mcp/rpc';
+import { splitLiveReader, useLiveReader } from '../../../mcp/liveData';
+import { bucketNowSource, useNowSource } from '../../../mcp/liveNowData';
+import { useLiveStopFetch } from '../../../mcp/liveStopData';
+import { WORKER_HEALTH_PATH, MCP_ADMIN_PATH, MCP_MORE_PATH_PATTERN, hideMcpTesterToken } from '../../../shared/rules/paths';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_LOGGED_RESULT = 1_500_000; // D1 rows top out at 2 MB
-/** The pointer recheck the local MCP server uses too (scripts/mcp/currentRelease.ts). */
+/** The pointer recheck the local MCP server uses too (mcp/currentRelease.ts). */
 const POINTER_TTL_SECONDS = MCP_POINTER_RECHECK_MS / 1000;
 
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) => Response.json(body, { status, headers });
@@ -56,13 +53,14 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 }
 
 // The release the tools read now. One per isolate: a new release id swaps the store (and clears its caches).
-let activeRelease: { id: string; checkedAt: number } | null = null;
+// CIV-4852: `stamp` is the MCP manifest's build time; the daily deploy rebuilds a live release's files in place, so a new stamp swaps the store (its memo would otherwise hold the old files until the isolate is recycled).
+let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
 type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher };
 
 /**
- * The Live tools read the private bucket (CIV-1860; scripts/mcp/releaseLivePrivate.ts writes it daily), with a short
+ * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
  * per-isolate cache so a conversation's calls don't re-read the same few-KB files. Without the binding they read Live's
  * public TTC files instead.
  */
@@ -125,7 +123,7 @@ async function useCurrentRelease(env: TestEnv): Promise<string> {
   // shared/mcpRelease.ts: the pointer, then the release's manifest (the same check the local server makes).
   const get = env.ATLAS_DATA ? bucketGet(env.ATLAS_DATA) : fetch;
   const check = await checkMcpRelease(env.DATA_ORIGIN, { cf: { cacheTtl: POINTER_TTL_SECONDS, cacheEverything: true } }, get);
-  if (activeRelease?.id !== check.releaseId) {
+  if (activeRelease?.id !== check.releaseId || (check.kind === 'ready' && check.builtAt !== activeRelease.stamp)) {
     // A new release counts only once its MCP files are up (the pointer can move before they are uploaded): until then the
     // release already loaded keeps answering. With none loaded yet there is nothing to answer from. A release this code
     // can't read (CIV-3019) is never loaded, as the map never loads it.
@@ -136,12 +134,12 @@ async function useCurrentRelease(env: TestEnv): Promise<string> {
     // Files of one release never change, so they cache for a long time at the edge.
     data.useStore(splitStore(urlReader(check.base, { cf: { cacheTtl: 86_400, cacheEverything: true } }, get)));
   }
-  activeRelease = { id: check.releaseId, checkedAt: now };
+  activeRelease = { id: check.releaseId, checkedAt: now, stamp: check.kind === 'ready' ? check.builtAt : undefined };
   return check.releaseId;
 }
 
 /** A tester behind a link, with their calls in the last 24 hours. */
-type Tester = { name: string; used: number; dailyCap: number | null; /** CIV-4347: Internal links skip the daily cap. */ kind: string | null; /** CIV-4354: the link's reference for the request-more form. */ ref: string };
+type Tester = { name: string; used: number; dailyCap: number | null; /** CIV-4347: Internal links skip the daily cap. */ kind: string | null; /** CIV-4992: when the link stops working, or null. */ expiresAt: string | null; /** CIV-4354: the link's reference for the request-more form. */ ref: string };
 
 type JsonRpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: { name?: string; arguments?: Record<string, unknown>; protocolVersion?: string; clientInfo?: { name?: string } } };
 
@@ -177,13 +175,13 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
   if (id === undefined) return new Response(null, { status: 202 }); // notifications need no answer
   switch (method) {
     case 'initialize': {
-      const res = rpcResult(id, initializeResult(params?.protocolVersion, SERVER_VERSION, INSTRUCTIONS));
+      const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA), INSTRUCTIONS));
       res.headers.set(SESSION_HEADER, sessionIdFor(mcpClientFrom(params?.clientInfo?.name), clientInfoFrom(params?.clientInfo)));
       return res;
     }
     case 'ping': return rpcResult(id, {});
     // CIV-4354: the hosted server adds the request tool (the Mac's own server has no limit to ask past).
-    case 'tools/list': return rpcResult(id, { tools: [...TOOLS.filter(t => t.name in handlers && served(t.name, env)), REQUEST_MORE_TOOL] });
+    case 'tools/list': return rpcResult(id, { tools: [...SERVER_TOOLS.filter(t => served(t.name, env)), REQUEST_MORE_TOOL] });
     case 'tools/call': {
       useLiveBucket(env);
       const session = request.headers.get(SESSION_HEADER);
@@ -222,8 +220,8 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const { ok, text } = outcome;
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
-  ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, logged, ms, releaseId, info.name, info.version, SERVER_VERSION).run());
+  ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -242,7 +240,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, SERVER_VERSION).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
@@ -258,8 +256,8 @@ async function testerFor(token: string, env: Env): Promise<Tester | null> {
   // One round trip: who the link belongs to, and how many calls they made in the last 24 hours (the daily cap reads it).
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const hash = await sha256(token);
-  const row = await env.DB.prepare('SELECT t.name, t.kind, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL').bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null }>();
-  return row ? { name: row.name, used: row.used, dailyCap: row.daily_cap, kind: row.kind, ref: refOf(hash) } : null;
+  const row = await env.DB.prepare('SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL').bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null }>();
+  return row ? { name: row.name, used: row.used, dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
 }
 
 /**
@@ -310,14 +308,17 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     // A question is an ID on one day (#1709): assistants' made-up IDs can repeat across chats, and the question text can't
     // break the tie because it changes between the calls for one question. A blank ID is no question (#1706).
     // CIV-4237: each link's kind and rows; an Internal link's full link, which only this admin route returns.
-    const rows = await env.DB.prepare('SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS questions_7d FROM testers t ORDER BY t.created_at').bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
+    const rows = await env.DB.prepare('SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS questions_7d FROM testers t ORDER BY t.created_at').bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
     const linkRows = await env.DB.prepare('SELECT id, tester, city, kinds FROM link_rows ORDER BY id').all<{ id: number; tester: string; city: string; kinds: string }>();
-    return json({ testers: rows.results.map(t => ({ ...t, rows: rowsOf(linkRows.results, String(t.name)) })) });
+    // A helper printed three Internal links reading this list (2026-12-10); they were rotated. Full links now come back only
+    // when asked for (?links=1, which Studio's MCP page sends), so a plain read of the list never shows a token.
+    const withLinks = url.searchParams.get('links') === '1';
+    return json({ testers: rows.results.map(t => ({ ...listRow(t, withLinks), rows: rowsOf(linkRows.results, String(t.name)) })) });
   }
   if (!name && request.method === 'POST') {
-    const body = await request.json<{ name?: string; kind?: string; dailyCap?: number | null }>().catch(() => ({} as { name?: string; kind?: string; dailyCap?: number | null }));
+    const body = await request.json<{ name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }>().catch(() => ({} as { name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }));
     const who = String(body.name ?? '').trim();
-    if (!MCP_LINK_NAME.test(who)) return json({ error: 'Give a name of up to 60 letters, numbers, spaces, dots, dashes or underscores.' }, 400);
+    if (!MCP_LINK_NAME.test(who)) return json({ error: MCP_LINK_NAME_ERROR }, 400);
     const kind = body.kind === undefined ? MCP_LINK_KIND_DEFAULT : body.kind;
     if (!isMcpLinkKind(kind)) return json({ error: 'Unknown link kind.' }, 400);
     const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -326,7 +327,10 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     const link = mcpTesterLink(token, linkOrigin);
     try {
       // CIV-4237: the kind sets how long the link's calls are kept; only an Internal link's full link is stored.
-      await env.DB.prepare('INSERT INTO testers (name, token_hash, created_at, kind, full_link, daily_cap) VALUES (?, ?, ?, ?, ?, ?)').bind(who, await sha256(token), new Date().toISOString(), kind, kind === MCP_LINK_KIND_KEPT ? link : null, capOf(body.dailyCap)).run();
+      // CIV-4992: its expiry, from the days the page sent, else the kind's default (30 days for External and Agency, none for Internal).
+      const made = new Date();
+      const days = body.expiresDays === undefined ? MCP_LINK_EXPIRY_DAYS_DEFAULT[kind] : body.expiresDays;
+      await env.DB.prepare('INSERT INTO testers (name, token_hash, created_at, kind, full_link, daily_cap, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(who, await sha256(token), made.toISOString(), kind, kind === MCP_LINK_KIND_KEPT ? link : null, capOf(body.dailyCap), mcpLinkExpiresAt(made, typeof days === 'number' ? days : null)).run();
     } catch { return json({ error: `A link named "${who}" already exists.` }, 409); }
     // An Agency or Tester link is shown once: only its hash is kept.
     return json({ name: who, link: mcpTesterLink(token, linkOrigin), note: 'Shown once unless the link is Internal. Revoke with POST /admin/testers/<name>/revoke.' }, 201);
@@ -360,7 +364,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   if (name && what === 'rename' && request.method === 'POST') {
     const body = await request.json<{ to?: string }>().catch(() => ({} as { to?: string }));
     const to = String(body.to ?? '').trim();
-    if (!MCP_LINK_NAME.test(to)) return json({ error: 'Give a name of up to 60 letters, numbers, spaces, dots, dashes or underscores.' }, 400);
+    if (!MCP_LINK_NAME.test(to)) return json({ error: MCP_LINK_NAME_ERROR }, 400);
     if (to === name) return json({ renamed: false });
     if (await env.DB.prepare('SELECT 1 FROM testers WHERE name = ?').bind(to).first()) return json({ error: `A link named "${to}" already exists.` }, 409);
     const [tester, calls] = await env.DB.batch([
@@ -409,7 +413,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/health') {
+      if (url.pathname === WORKER_HEALTH_PATH) {
         // CIV-3988: which releases this code reads, without loading one, so publish-data-release can hold a release the
         // live code would refuse (#2163).
         if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, accepts: ACCEPTED_RELEASE_VERSIONS });
@@ -418,19 +422,21 @@ export default {
         const release = await useCurrentRelease(env);
         return json({ ok: true, build: env.BUILD_SHA ?? null, release, agencies: (await data.availableAgencies()).length });
       }
-      if (url.pathname.startsWith('/admin/')) return await handleAdmin(request, env, url);
-      const more = /^\/more\/([^/]+)\/?$/.exec(url.pathname);
+      if (url.pathname.startsWith(`${MCP_ADMIN_PATH}/`)) return await handleAdmin(request, env, url);
+      const more = MCP_MORE_PATH_PATTERN.exec(url.pathname);
       if (more) return await handleRequestMore(request, env, more[1]);
       const token = linkToken(request, url);
       if (token !== undefined) {
         const tester = token ? await testerFor(token, env) : null;
         if (!tester) return json({ error: 'This link is not valid.' }, 401);
+        // CIV-4992: an expired link is refused, in plain words.
+        if (mcpLinkExpired(tester.expiresAt, new Date())) return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401);
         return await handleMcp(request, env, ctx, tester);
       }
       return json({ error: 'Not found' }, 404);
     } catch (e) {
       // A tester's link holds their token (in the path or the query), so neither is logged.
-      console.error(JSON.stringify({ error: e instanceof Error ? e.message : String(e), path: url.pathname.replace(/^\/t\/[^/]+/, '/t/…') }));
+      console.error(JSON.stringify({ error: e instanceof Error ? e.message : String(e), path: hideMcpTesterToken(url.pathname) }));
       return json({ error: 'Something went wrong on our side.' }, 500);
     }
   },

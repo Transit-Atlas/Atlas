@@ -1,7 +1,7 @@
 {
   "slug": "albany-ga",
   "officialName": "Albany Transit System",
-  "websiteUrl": "http://www.albanyga.gov/about-us/city-departments/albany-transit-system",
+  "websiteUrl": "https://www.albanyga.gov/City-Departments/Albany-Transit",
   "center": [
     31.5827,
     -84.1616
@@ -23,7 +23,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261231-0d50a45ac0003f8d",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -50,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20261231",
   "lastServiceWeek": "0c2f9c8ce408eac4",

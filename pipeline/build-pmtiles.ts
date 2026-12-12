@@ -13,23 +13,16 @@ import { simplifyLine } from './geometry.js';
 import { isBuiltIntoTiles } from './pmtilesCoverage.js';
 import { assertRouteArtifactSchema, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../shared/artifactSchema.js';
 import { emptyAgencySections } from '../shared/agencySections.js';
+import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
+import { DAY_TYPES } from '../shared/rules/days.js';
+import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
 import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
+import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
-
-interface Feature {
-  type: string;
-  properties: any;
-  geometry: any;
-}
-
-interface FeatureCollection {
-  type: string;
-  features: Feature[];
-}
 
 async function writeGeoJsonFeatureCollection(filePath: string, features: Feature[]): Promise<void> {
   const stream = fs.createWriteStream(filePath, { encoding: 'utf8' });
@@ -82,7 +75,7 @@ export function buildOverviewRoutes(routes: Feature[]): Feature[] {
           'edgeGapAllowance',
           'routeHasIrregularDirection', 'worstDirectionMiddayCap', 'routeAllDayHeadway', 'routeMiddayCap', 'headway', 'minStopHeadway', 'worstDirectionHeadway',
         ].includes(key)
-        || /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr)_/.test(key)
+        || /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|srv)_/.test(key)
       )),
     ),
     geometry: feature.geometry?.type === 'LineString'
@@ -188,6 +181,7 @@ async function main() {
     const stopsUrl = isStaged ? stagedUrl('-stops') : agency.stopsUrl || arts.stopsUrl;
     const corridorsUrl = isStaged ? stagedUrl('-corridors') : agency.corridorsUrl || arts.corridorsUrl;
     const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
+    const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
     const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
     console.log(`Processing agency: ${slug}...`);
 
@@ -201,6 +195,10 @@ async function main() {
         assertRouteArtifactSchema(data, `${slug}.json`);
         (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
         fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
+        // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
+        const split = splitAgencyDays(data as unknown as Parameters<typeof splitAgencyDays>[0]);
+        fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, 'shared')), JSON.stringify(split.shared));
+        for (const day of DAY_TYPES) fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, day)), JSON.stringify(split.days[day]));
         allRoutes.push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
       } else if (!data) {
         if (isStaged) {
@@ -276,6 +274,25 @@ async function main() {
         // No sections file published yet: the release still carries an empty one (#1192).
         if (!isStaged) {
           fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify({ ...emptyAgencySections(), [RELEASE_STAMP_FIELD]: releaseId }));
+        }
+      }
+    }
+
+    // 5. Stop edges (CIV-4437): each row's per-stop first / last / count, fetched when a stop card opens. Stamped like the
+    // sections file; an agency not processed since then gets an empty one, so the app and the MCP never request a file the
+    // release lacks (the readers use the rows' own times).
+    {
+      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-stop-edges.json`) : null;
+      const data = localPath && fs.existsSync(localPath)
+        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+        : await fetchJson(stopEdgesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+      if (data && data.edges) {
+        data[RELEASE_STAMP_FIELD] = releaseId;
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify(data));
+      } else if (!data) {
+        missingStaged(stopEdgesUrl);
+        if (!isStaged) {
+          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify({ ...emptyAgencyStopEdges(), [RELEASE_STAMP_FIELD]: releaseId }));
         }
       }
     }
@@ -383,6 +400,7 @@ async function main() {
         pmtilesKey: 'atlas.pmtiles',
         overviewPmtilesKey: 'atlas-overview.pmtiles',
         agencyPrefix: 'atlas/preview-agencies',
+        agencyDayFiles: AGENCY_DAY_FILES_VERSION,
         generatedAt: new Date().toISOString(),
       }, null, 2),
     );
@@ -400,6 +418,8 @@ async function main() {
     pmtilesKey: `${releasePrefix}/atlas.pmtiles`,
     overviewPmtilesKey: `${releasePrefix}/atlas-overview.pmtiles`,
     agencyPrefix,
+    // CIV-5061: every agency's route file is also split by day (agencyDayFiles.ts); the app reads the day files only then.
+    agencyDayFiles: AGENCY_DAY_FILES_VERSION,
     // CIV-2995: the staged run it was built from, so prune-runs keeps that run while this release is kept.
     ...(sourcePrefix ? { sourcePrefix } : {}),
   };

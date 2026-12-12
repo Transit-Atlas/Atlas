@@ -1,0 +1,77 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 2,
+ "pass": 0,
+ "fail": 2,
+ "routesOnDay": 3,
+ "notRunningInSpan": 1,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 0,
+   "routes": []
+  },
+  "Evening": {
+   "count": 2,
+   "routes": [
+    "Hollis",
+    "Shell/Pow"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 2 fail, 2 routes running in these periods; 1 of the 3 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "compactNote": "Totals first. Failing routes (2) are listed with their figures a page at a time (1–2 of 2); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "Hollis",
+   "name": "Hollis",
+   "why": [
+    "Evening: every 87 min (Irregular), not every 15 min or better"
+   ],
+   "first": "5:30 AM",
+   "last": "9:20 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Shell/Pow",
+   "name": "Shell/Pow — Shellmound/Powell WD",
+   "why": [
+    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15 min until 10:15 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
+   ],
+   "first": "6 AM",
+   "last": "10 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–2 of 2",
+ "passing": [],
+ "failing": [
+  "Hollis",
+  "Shell/Pow"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "Hollis",
+  "Shell/Pow"
+ ],
+ "notRunningRoutes": [
+  "Hollis/Holi"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=emerygoround&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

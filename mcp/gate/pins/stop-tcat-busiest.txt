@@ -1,0 +1,208 @@
+ok: true
+{
+ "agency": "Tompkins Consolidated Area Transit",
+ "day": "Weekday",
+ "matched": "Ithaca Commons - Seneca St",
+ "stopsRead": 1,
+ "reads": "Departures at Ithaca Commons - Seneca St, toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "11",
+   "name": "11",
+   "destinations": [
+    {
+     "towards": "Downtown",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 45 min",
+      "Late (11 PM–2 AM)": "every 45 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "13",
+   "name": "13",
+   "destinations": [
+    {
+     "towards": "Guthrie City Harbor",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 45 min",
+      "PM peak (3–7 PM)": "every 45 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "14",
+   "name": "14",
+   "destinations": [
+    {
+     "towards": "Hospital via WV",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "Hospital via All Apts",
+     "direction": 1,
+     "periods": {
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "15",
+   "name": "15",
+   "destinations": [
+    {
+     "towards": "SW Shopping",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "17",
+   "name": "17",
+   "destinations": [
+    {
+     "towards": "TCAT Garage",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 24 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "30",
+   "name": "30",
+   "destinations": [
+    {
+     "towards": "Downtown via Central",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 13 min",
+      "PM peak (3–7 PM)": "every 10 min",
+      "Evening (7–11 PM)": "every 24 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "51",
+   "name": "51",
+   "destinations": [
+    {
+     "towards": "Downtown via EHP",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 70 min"
+     }
+    },
+    {
+     "towards": "Downtown via None",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "every 86 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "every 66 min"
+   }
+  },
+  {
+   "route": "90",
+   "name": "90",
+   "destinations": [
+    {
+     "towards": "Downtown",
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 15 min"
+     }
+    }
+   ]
+  }
+ ],
+ "servedWithoutDepartures": [
+  "10",
+  "31",
+  "115"
+ ],
+ "servedWithoutDeparturesNote": "Routes 10, 31, 115 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "noCardRow": [
+  "20",
+  "21",
+  "32",
+  "36",
+  "37",
+  "40",
+  "43",
+  "52",
+  "65",
+  "67"
+ ],
+ "noCardRowNote": "The map's stop card has no row for routes 20, 21, 32, 36, 37, 40, 43, 52, 65, 67 at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Downtown via Central",
+     "Downtown",
+     "Guthrie City Harbor",
+     "TCAT Garage"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 35,
+      "departures": 33,
+      "every": "uneven: waits up to 28 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 75,
+      "departures": 70,
+      "every": "every 5–15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 55,
+      "departures": 55,
+      "every": "uneven: waits up to 12 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 41,
+      "departures": 40,
+      "every": "every 11–18 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 16,
+      "departures": 16,
+      "every": "every 11–28 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 2,
+      "departures": 2,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=tcat&day=Weekday",
+ "scheduleValidThrough": "2026-12-19",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

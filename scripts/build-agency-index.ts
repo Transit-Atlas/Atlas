@@ -12,7 +12,8 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { generateAgencyIndex, generateAgencyShortNames, generateAgencyShows, generateModeOverrides } from './agencyIndexGeneration.js';
+import { generateAgencyIndex, generateAgencyShortNames, generateAgencyShows, generateAgencyTimezones, generateModeOverrides } from './agencyIndexGeneration.js';
+import { LIVE_ZONE_SLUGS } from '../shared/livePollingConfig.js';
 
 const root = resolve(import.meta.dirname, '..');
 const { values } = parseArgs({ options: { source: { type: 'string' }, out: { type: 'string' } }, strict: true });
@@ -45,3 +46,8 @@ const shows = generateAgencyShows(agencies);
 const showsPath = resolve(root, 'shared/data/agency-shows.json');
 writeFileSync(showsPath, shows.contents);
 console.log(`Generated ${showsPath} (${shows.count} agencies with a shows setting)`);
+
+const timezones = generateAgencyTimezones(agencies, LIVE_ZONE_SLUGS);
+const timezonesPath = resolve(root, 'shared/data/agency-timezones.json');
+writeFileSync(timezonesPath, timezones.contents);
+console.log(`Generated ${timezonesPath} (${timezones.count} Live agency time zones)`);

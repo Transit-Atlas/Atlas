@@ -1,0 +1,233 @@
+/**
+ * CIV-4221 (Ryan, 2026-12-05: "In the MCP http://localhost:5182/internal/mcp page we could list how many questoins we
+ * have tested w each and the pass/fail rate if we rlly wanted", picked 1): counts the questions each AI app has been
+ * asked in the saved test rounds (_reports/mcp-tests, git-excluded, in the main checkout), and passes and fails only
+ * where a round recorded them. A result is never worked out from an answer.
+ *
+ * Where a pass or fail is read from:
+ * - `<round>.scores.json` beside a round's chat (`{ "1": "pass", "2": "fail", "3": null }`, null = not scored yet),
+ *   written by the runners and filled in with `score-round.ts`;
+ * - before scores files existed, a dated TEST-LOG.md section's "N of M passed" line (only the 2026-11-28 round has one).
+ *   A "figure check" line is the figure script's own check, not an app's answers, so it is not read.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { MCP_APP_NAMING_BAR, type McpTestTally, type TallyApp, type TallyDay, type TallyRow } from '../shared/mcpTestTally';
+
+/** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
+export const SCORES_FILES_FROM = '2026-12-06';
+
+type Verdict = 'pass' | 'fail' | null;
+/**
+ * CIV-3199: a round drawn from the bank keeps its question IDs in order in `<round>.ids.json` (["F7", "C14", ...]), so
+ * scores "1", "2", ... are bank questions; the Atlas Studio version comes from the round's meta file (serverVersion).
+ */
+interface Chat { date: string; /** The round it belongs to (roundOf). */ round: string; app: TallyApp; questions: number; verdicts: Verdict[]; graded: { id: string; version: string; verdict: 'pass' | 'fail' }[]; /** Bank IDs asked, graded or not. */ asked: string[]; version: string | null }
+
+const readJson = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'));
+const jsonLines = (p: string): Record<string, unknown>[] => readFileSync(p, 'utf8').split('\n').flatMap(l => {
+  if (!l.trim()) return [];
+  try { const v = JSON.parse(l); return v && typeof v === 'object' && !Array.isArray(v) ? [v as Record<string, unknown>] : []; } catch { return []; }
+});
+
+/** The app a chat was asked in: the meta file's client, else the runner's own words in the file name, else its log format. */
+function appOf(name: string, meta: { client?: string } | null, lines: Record<string, unknown>[]): TallyApp | null {
+  const client = meta?.client ?? '';
+  // CIV-5106: a round asked in the Claude app (claude.ai on the web or desktop) counts as Claude, not Claude Code.
+  if (client.startsWith('claude.ai')) return 'Claude';
+  if (client.startsWith('claude-code')) return 'Claude Code';
+  if (client.startsWith('agy') || /gemini/i.test(name)) return 'Gemini';
+  if (client.startsWith('codex') || /codex/i.test(name)) return 'Codex';
+  if (/claude/i.test(name)) return 'Claude Code';
+  // Claude Code's own logs: its stream-json (a "result" per question) or a saved chat (sessionId on every line).
+  if (lines.some(l => l.type === 'result' || typeof l.sessionId === 'string')) return 'Claude Code';
+  return null;
+}
+
+/** Questions asked in one chat log, or null when the log asks none (tool calls made by hand, server traces). */
+function questionsIn(lines: Record<string, unknown>[], summaryLength: number | null): number | null {
+  if (summaryLength !== null) return summaryLength;
+  const results = lines.filter(l => l.type === 'result').length;
+  if (results) return results;
+  // run-round.py (and the older run-agy.py and run-codex.py): one line per question, numbered in q.
+  const asked = lines.filter(l => typeof l.question === 'string' && typeof l.q === 'number').length;
+  if (asked) return asked;
+  const typed = lines.filter(l => {
+    if (l.type !== 'user' || l.isMeta) return false;
+    const content = (l.message as { content?: unknown } | undefined)?.content;
+    return typeof content === 'string' || (Array.isArray(content) && content.some(c => (c as { type?: string }).type === 'text'));
+  }).length;
+  return typed || null;
+}
+
+function scoresOf(path: string): Verdict[] {
+  if (!existsSync(path)) return [];
+  const s = readJson(path) as Record<string, unknown>;
+  return Object.values(s).map(v => (v === 'pass' || v === 'fail' ? v : null));
+}
+
+const versionOf = (meta: { serverVersion?: unknown } | null) => (typeof meta?.serverVersion === 'string' && meta.serverVersion ? meta.serverVersion : null);
+
+/**
+ * CIV-3199: the bank IDs a round asked, in order, from `<round>.ids.json` (none for rounds from before the bank). A
+ * question not in the bank is null there, so the rest keep their places beside the scores.
+ */
+function idsOf(prefix: string): (string | null)[] {
+  if (!existsSync(`${prefix}.ids.json`)) return [];
+  const ids = readJson(`${prefix}.ids.json`);
+  return Array.isArray(ids) ? ids.map(id => (typeof id === 'string' ? id : null)) : [];
+}
+export const askedOf = (prefix: string): string[] => idsOf(prefix).filter((id): id is string => id !== null);
+
+/** CIV-3199: each graded answer of a bank round, as (bank ID, Atlas Studio version, pass or fail). */
+export function gradedOf(prefix: string, verdicts: Verdict[], meta: { serverVersion?: unknown } | null): Chat['graded'] {
+  const version = versionOf(meta);
+  if (!version) return [];
+  return idsOf(prefix).flatMap((id, i) => {
+    const verdict = verdicts[i];
+    return id && verdict ? [{ id, version, verdict }] : [];
+  });
+}
+
+const DATE = /^(\d{4}-\d{2}-\d{2})/;
+
+export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTally['notCounted'] } {
+  const chats: Chat[] = [];
+  const notCounted: McpTestTally['notCounted'] = [];
+  for (const name of readdirSync(dir).sort()) {
+    const date = name.match(DATE)?.[1];
+    if (!date) continue;
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      // A round kept as one chat per question (2026-11-28): every <id>.jsonl is one chat. A void run is left out.
+      if (/-void$/.test(name)) { notCounted.push({ file: name, why: 'void run' }); continue; }
+      const files = readdirSync(path).filter(f => f.endsWith('.jsonl'));
+      const meta = existsSync(`${path}.meta.json`) ? readJson(`${path}.meta.json`) as { client?: string; serverVersion?: unknown } : null;
+      const lines = files.flatMap(f => jsonLines(join(path, f)));
+      const app = appOf(name, meta, lines);
+      const questions = files.map(f => questionsIn(jsonLines(join(path, f)), null) ?? 0).reduce((a, b) => a + b, 0);
+      if (!app || !questions) { notCounted.push({ file: name, why: app ? 'no questions' : 'app not recorded' }); continue; }
+      const verdicts = scoresOf(`${path}.scores.json`);
+      chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(path, verdicts, meta), asked: askedOf(path), version: versionOf(meta) });
+      continue;
+    }
+    if (!name.endsWith('.jsonl')) continue;
+    const prefix = path.slice(0, -'.jsonl'.length);
+    const lines = jsonLines(path);
+    const meta = existsSync(`${prefix}.meta.json`) ? readJson(`${prefix}.meta.json`) as { client?: string; serverVersion?: unknown } : null;
+    const summary = existsSync(`${prefix}-summary.json`) ? readJson(`${prefix}-summary.json`) : null;
+    const questions = questionsIn(lines, Array.isArray(summary) ? summary.length : null);
+    if (!questions) { notCounted.push({ file: name, why: 'no questions (tool calls only)' }); continue; }
+    const app = appOf(name, meta, lines);
+    if (!app) { notCounted.push({ file: name, why: 'app not recorded' }); continue; }
+    const verdicts = scoresOf(`${prefix}.scores.json`);
+    chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(prefix, verdicts, meta), asked: askedOf(prefix), version: versionOf(meta) });
+  }
+  return { chats, notCounted };
+}
+
+// CIV-4922: "Claude on the web" is the Claude app (web or desktop); any other "Claude" in a heading is Claude Code.
+const LOG_APPS: [RegExp, TallyApp][] = [[/\bGemini\b/, 'Gemini'], [/\bCodex\b/, 'Codex'], [/\bClaude on the web\b/, 'Claude'], [/\bClaude\b(?! on the web)/, 'Claude Code']];
+const logAppOf = (heading: string): TallyApp | null => {
+  const hits = LOG_APPS.filter(([re]) => re.test(heading));
+  return hits.length === 1 ? hits[0][1] : null;
+};
+
+/**
+ * CIV-4922: a round a person ran by hand in an app with no saved chats (Ryan's own test in Claude on the web, 2026-12-09),
+ * recorded in TEST-LOG.md as "N questions asked, not graded" under a heading that names the app. It counts as a round and
+ * its questions, never toward the naming bar (no graded pairs).
+ */
+export function readLogUngraded(log: string): { date: string; app: TallyApp; round: string; questions: number }[] {
+  const out: { date: string; app: TallyApp; round: string; questions: number }[] = [];
+  let date: string | null = null;
+  let app: TallyApp | null = null;
+  let round = '';
+  for (const line of log.split('\n')) {
+    const h = line.match(/^## (\d{4}-\d{2}-\d{2}):(.*)$/);
+    if (h) { date = h[1]; app = logAppOf(h[2]); round = line; continue; }
+    const m = line.match(/^(\d+) questions? asked, not graded\b/i);
+    if (date && app && m) out.push({ date, app, round, questions: Number(m[1]) });
+  }
+  return out;
+}
+
+/** "N of M passed" lines in TEST-LOG sections dated before SCORES_FILES_FROM, with the app the heading names. */
+export function readLogTallies(log: string): { date: string; app: TallyApp; passed: number; failed: number }[] {
+  const out: { date: string; app: TallyApp; passed: number; failed: number }[] = [];
+  let date: string | null = null;
+  let app: TallyApp | null = null;
+  for (const line of log.split('\n')) {
+    const h = line.match(/^## (\d{4}-\d{2}-\d{2}):(.*)$/);
+    if (h) { date = h[1]; app = logAppOf(h[2]); continue; }
+    if (!date || !app || date >= SCORES_FILES_FROM || /figure check/i.test(line)) continue;
+    const m = line.match(/(\d+) of (\d+) passed/i);
+    if (m) out.push({ date, app, passed: Number(m[1]), failed: Number(m[2]) - Number(m[1]) });
+  }
+  return out;
+}
+
+/** CIV-3199: distinct (bank question, version) pairs graded and right, and whether the app has met the naming bar. */
+export function barOf(m: Map<string, 'pass' | 'fail'> | undefined): Pick<TallyRow, 'bankGraded' | 'bankRight' | 'meetsBar'> {
+  const bankGraded = m?.size ?? 0;
+  const bankRight = m ? [...m.values()].filter(v => v === 'pass').length : 0;
+  const meetsBar = bankGraded >= MCP_APP_NAMING_BAR.questions && bankRight >= bankGraded * MCP_APP_NAMING_BAR.rightShare;
+  return { bankGraded, bankRight, meetsBar };
+}
+
+/**
+ * CIV-4494 (Ryan: "should we list the numbr of rounds we have done for each too"; the manager: "Ryan reads the number as
+ * the truth"): the round a saved chat belongs to. A round's chats share its dated name and differ only by a chat number,
+ * (chain-M3), the locked or normal run, a core or extra half, a rerun of its fails, a repeat run (branch-T6-run2), and the app: 2026-11-21-breaker-r4-locked-12 and 2026-11-21-breaker-r4-normal are both
+ * round 2026-11-21-breaker-r4. Counted from the saved chats, which name the app for every round; TEST-LOG.md doesn't
+ * (15 of its 32 dated sections name none), so the first count from it read short.
+ */
+export function roundOf(name: string): string {
+  return name.replace(/\.jsonl$/, '').replace(/-run\d+$/, '').replace(/-M?\d+$/, '').replace(/-rerun$/, '')
+    .replace(/-(locked|normal|core|extra)$/, '').replace(/-(branch|hosted)-T\d+$/, '').replace(/-(claude|gemini|codex|agy)$/, '');
+}
+
+export function buildTally(dir: string, log: string): McpTestTally {
+  const { chats, notCounted } = readChats(dir);
+  const days = new Map<string, TallyDay>();
+  const day = (date: string, app: TallyApp) => {
+    const key = `${date}|${app}`;
+    if (!days.has(key)) days.set(key, { date, app, questions: 0, scored: 0, passed: 0, failed: 0 });
+    return days.get(key)!;
+  };
+  for (const c of chats) {
+    const d = day(c.date, c.app);
+    d.questions += c.questions;
+    d.passed += c.verdicts.filter(v => v === 'pass').length;
+    d.failed += c.verdicts.filter(v => v === 'fail').length;
+  }
+  const ungraded = readLogUngraded(log);
+  for (const u of ungraded) day(u.date, u.app).questions += u.questions;
+  for (const t of readLogTallies(log)) {
+    const d = days.get(`${t.date}|${t.app}`);
+    if (!d) continue; // a tally with no saved chats behind it is not counted
+    d.passed += t.passed;
+    d.failed += t.failed;
+  }
+  for (const d of days.values()) d.scored = d.passed + d.failed;
+  const dayList = [...days.values()].sort((a, b) => b.date.localeCompare(a.date) || a.app.localeCompare(b.app));
+  // CIV-3199: each bank question counts once per Atlas Studio version; a later grade of the same pair replaces the earlier.
+  const pairs = new Map<TallyApp, Map<string, 'pass' | 'fail'>>();
+  for (const c of chats) {
+    const m = pairs.get(c.app) ?? new Map<string, 'pass' | 'fail'>();
+    for (const g of c.graded) m.set(`${g.id}@${g.version}`, g.verdict);
+    pairs.set(c.app, m);
+  }
+  const apps = new Map<TallyApp, TallyRow>();
+  const rounds = new Map<TallyApp, number>();
+  for (const app of new Set([...chats.map(c => c.app), ...ungraded.map(u => u.app)])) {
+    rounds.set(app, new Set(chats.filter(c => c.app === app).map(c => c.round)).size + new Set(ungraded.filter(u => u.app === app).map(u => u.round)).size);
+  }
+  for (const d of dayList) {
+    const a = apps.get(d.app) ?? { app: d.app, rounds: rounds.get(d.app) ?? 0, questions: 0, scored: 0, passed: 0, failed: 0, lastRound: d.date, ...barOf(pairs.get(d.app)) };
+    a.questions += d.questions; a.scored += d.scored; a.passed += d.passed; a.failed += d.failed;
+    if (d.date > a.lastRound) a.lastRound = d.date;
+    apps.set(d.app, a);
+  }
+  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted };
+}

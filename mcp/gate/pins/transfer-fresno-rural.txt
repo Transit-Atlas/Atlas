@@ -1,0 +1,29 @@
+ok: true
+{
+ "agency": "Fresno County Rural Transit Agency (FCRTA)",
+ "from": "Coalinga Transit",
+ "to": "Southeast Transit",
+ "stop": "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)",
+ "day": "Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 1,
+   "shortestWait": 196,
+   "typicalWait": 196,
+   "longestWait": 196
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 1,
+   "shortestWait": 103,
+   "typicalWait": 103,
+   "longestWait": 103
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Coalinga Transit trip arriving here, the minutes until the next Southeast Transit trip leaves, grouped by the part of the day the Coalinga Transit trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Southeast Transit trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

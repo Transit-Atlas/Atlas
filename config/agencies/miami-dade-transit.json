@@ -44,7 +44,7 @@
     "Flagami, Florida",
     "Coral Gables, Florida"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -68,7 +68,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-331/latest.zip",
@@ -115,5 +116,10 @@
   "lastRawArchiveKey": "20270425-06a1afea11ee0e5d",
   "lastFeedContentKey": "3f2b8bf970e6e24b",
   "lastTimetableKey": "ec0a7b7a5614605f",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "dataLicense": {
+    "url": "https://web.archive.org/web/20251112233946/https://www.miamidade.gov/global/transportation/open-data-feeds.page",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

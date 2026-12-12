@@ -9,7 +9,7 @@ describe('withoutUtm', () => {
     expect(withoutUtm('?utm_source=mcp&utm_medium=chatgpt')).toBe('');
     expect(withoutUtm('?day=Saturday')).toBe('?day=Saturday');
   });
-  it('runs on every page load', () => {
-    expect(readFileSync('src/main.tsx', 'utf8')).toMatch(/\nstripUtmAfterLoad\(\);/);
+  it('runs on every page load, after the page view has gone out with the tags (CIV-4934)', () => {
+    expect(readFileSync('src/main.tsx', 'utf8')).toMatch(/\nrunAfterLoad\(\(\) => \{ void startAnalytics\(\)\.then\(\(\) => stripUtmAfterLoad\(\)\); \}\);/);
   });
 });

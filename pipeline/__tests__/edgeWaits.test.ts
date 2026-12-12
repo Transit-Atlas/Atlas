@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeWaitFailMask } from '../edgeWaits';
+import { edgeWaitFailMask } from '../../shared/edgeWaits';
 import { PUBLIC_TIER_MAXES, edgeWaitBit } from '../../shared/rules/frequency';
 
 // CIV-238 (Ryan, 2026-11-19: "1"): a period's first and last waits count like any gap between buses, under the

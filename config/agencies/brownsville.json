@@ -1,6 +1,7 @@
 {
   "slug": "brownsville",
   "officialName": "Brownsville Metro",
+  "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1386",
   "websiteUrl": "BrownsvilleMetro.transloc.com",
   "region": "Texas",
   "center": [
@@ -29,7 +30,7 @@
   "cities": [
     "Brownsville, Texas"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -79,7 +80,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",
@@ -93,5 +95,12 @@
   "lastFeedContentKey": "73dd128ebc597468",
   "noFeedEnd": true,
   "lastTimetableKey": "4840001d4219a289",
-  "timetableChangedAt": "20261101"
+  "timetableChangedAt": "20261101",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

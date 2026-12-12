@@ -1,5 +1,6 @@
 /**
- * CIV-4024: bug triage. Runs on GitHub Actions when an issue opens on Civic-Minds/Atlas.
+ * CIV-4024: bug triage. Runs on GitHub Actions when an issue opens on Transit-Atlas/Atlas (visitors
+ * still report there; Atlas's own issues live in the private ISSUES_REPO since CIV-4572).
  *
  * Claude reads the new issue, checks the route it names with the hosted Atlas Studio MCP, and
  * searches Linear and GitHub for earlier reports of the same thing (by title and by number).
@@ -14,14 +15,14 @@
  *
  * Usage: tsx scripts/agents/bug-triage.ts --issue <number> [--dry-run]
  * Env: ANTHROPIC_API_KEY_BUG_TRIAGE, LINEAR_API_KEY_BUG_TRIAGE, ATLAS_MCP_URL_BUG_TRIAGE,
- *      GITHUB_TOKEN (issues: write).
+ *      GITHUB_TOKEN (issues: write, the public repo), ISSUES_TOKEN (reads ISSUES_REPO for earlier reports).
  *
  * Public repo: logs and the job summary show only counts, IDs, the decision and cost. Never
  * issue text, Linear text or the MCP link.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { hasLeakedMarkup, runAgent, type AgentTool, type RunAgentResult } from './lib/claude';
-import { getGithubIssue, githubIssueRefs, type GithubIssue } from './lib/github';
+import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, type GithubIssue } from './lib/github';
 import { LinearClient } from './lib/linear';
 import { runSummaryLines, writeSummary } from './lib/summary';
 
@@ -39,7 +40,8 @@ export const MAX_BODY_CHARS = 8_000;
 export const SYNC_TRIES = 6;
 export const SYNC_WAIT_MS = 10_000;
 
-export const REPO = 'Civic-Minds/Atlas';
+/** Where visitors report: the public repo. Earlier reports are searched in ISSUES_REPO. */
+export const REPO = CODE_REPO;
 export const LINEAR_TEAM = 'CIV';
 export const LINEAR_PROJECT = 'Atlas';
 /** Every new item: Lead Claude, and Bug (its GitHub issue is linked in the description). */
@@ -151,7 +153,7 @@ export function newItemDescription(d: Decision, issue: { number: number; url: st
 }
 
 export function matchComment(d: Decision, issue: { number: number; url: string }): string {
-  const more = d.match_github.length ? ` Earlier GitHub reports: ${d.match_github.map((n) => `#${n}`).join(', ')}.` : '';
+  const more = d.match_github.length ? ` Earlier GitHub reports: ${d.match_github.map((n) => `${ISSUES_REPO}#${n}`).join(', ')}.` : '';
   return `GitHub #${issue.number} reports the same problem: ${issue.url}\n\n${d.summary.trim()}${more}\n\nLinked by the bug-triage agent (CIV-4024, ${marker(issue.number)}).`;
 }
 
@@ -213,7 +215,7 @@ function env(name: string): string {
 }
 
 async function githubSearch(query: string, token: string): Promise<{ number: number; title: string; state: string }[]> {
-  const q = encodeURIComponent(`repo:${REPO} is:issue ${query}`);
+  const q = encodeURIComponent(`repo:${ISSUES_REPO} is:issue ${query}`);
   const res = await fetch(`https://api.github.com/search/issues?q=${q}&per_page=${MAX_SEARCH_RESULTS}`, {
     headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
   });
@@ -241,7 +243,7 @@ async function main(): Promise<void> {
   const client = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY_BUG_TRIAGE') });
   const mcpUrl = env('ATLAS_MCP_URL_BUG_TRIAGE');
 
-  const issue: GithubIssue = await getGithubIssue(number, { token: ghToken });
+  const issue: GithubIssue = await getGithubIssue(number, { repo: REPO, token: ghToken });
 
   // A rerun on the same issue: the item this agent filed already exists.
   const already = await linear.findOpenIssueByText(marker(number));
@@ -282,12 +284,12 @@ async function main(): Promise<void> {
     {
       definition: {
         name: 'search_github_issues',
-        description: `Search issues on ${REPO} (open and closed). Returns number, state, title.`,
+        description: `Search issues on ${ISSUES_REPO} (open and closed). Returns number, state, title.`,
         input_schema: { type: 'object', additionalProperties: false, required: ['query'], properties: { query: { type: 'string' } } },
       },
       run: async (input) => {
         const query = String((input as { query?: unknown }).query ?? '').slice(0, 200);
-        const hits = (await githubSearch(query, ghToken)).filter((h) => h.number !== number);
+        const hits = await githubSearch(query, issuesToken() ?? ghToken);
         hits.forEach((h) => seen.github.add(h.number));
         return hits.length ? hits.map((h) => `#${h.number} [${h.state}] ${h.title}`).join('\n') : 'No results.';
       },

@@ -2,7 +2,7 @@
   "slug": "fred-transit",
   "officialName": "FXBGO!",
   "nameQualifier": "Fredericksburg",
-  "issueUrl": "https://github.com/Civic-Minds/Atlas/issues/684",
+  "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/370",
   "websiteUrl": "http://ridefxbgo.com/",
   "center": [
     38.3134,
@@ -43,7 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20261231",
   "lastFeedStart": "20260115",

@@ -1,0 +1,67 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 31,
+ "routesRunningInPeriod": 29,
+ "meeting": [
+  {
+   "route": "02",
+   "name": "2 — Barton",
+   "mode": "Bus",
+   "shown": "every 6 min",
+   "waitMinutes": 6
+  },
+  {
+   "route": "51",
+   "name": "51 — University",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "01",
+   "name": "1 — King",
+   "mode": "Bus",
+   "shown": "every 6–12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "10",
+   "name": "10 — B-Line Express",
+   "mode": "Bus",
+   "shown": "every 12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "21",
+   "name": "21 — Upper Kenilworth",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "25",
+   "name": "25 — Upper Wentworth",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  },
+  {
+   "route": "26",
+   "name": "26 — Upper Wellington",
+   "mode": "Bus",
+   "shown": "every 15 min",
+   "waitMinutes": 15
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=hamilton&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

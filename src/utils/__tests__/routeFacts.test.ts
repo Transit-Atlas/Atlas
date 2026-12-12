@@ -87,7 +87,7 @@ describe('routeFacts', () => {
       byPeriod: {},
       byHour: { 10: 12 },
       provenance: 'period-summary',
-    }, 'midday')).toBe(12);
+    }, 'midday')).toBe(20); // CIV-4880: no hour stands in for a missing period
     expect(metricValueForPeriod({
       value: 20,
       byPeriod: {},
@@ -118,13 +118,13 @@ describe('routeFacts', () => {
       provenance: 'period-summary',
     }, 'overnight')).toBeNull();
 
-    // Still fall back to hourly/all-day when the period key is absent entirely.
+    // CIV-4880: a period key absent entirely reads the all-day value, never an hour (the 2-min spike).
     expect(metricValueForPeriod({
       value: 10,
       byPeriod: { midday: 10 },
       byHour: { 26: 2 },
       provenance: 'period-summary',
-    }, 'overnight')).toBe(2);
+    }, 'overnight')).toBe(10);
   });
 
   it('maps legacy lateNight summaries to late without hourly-min fallthrough', () => {

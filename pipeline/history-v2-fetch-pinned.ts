@@ -19,6 +19,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
+import { supplementalArchiveStem } from './agencyFeeds.js';
+import { feedSetSha256 } from './feedPeek.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -47,6 +49,43 @@ export function latestMainSidecar<T extends LatestOnlyRead>(reads: readonly T[])
 export function latestOnlyBackfillArgs(supplementalFeedUrls: readonly string[], kept: LatestOnlyRead): string[] | null {
   if (supplementalFeedUrls.length === 0) return [];
   return Object.values(kept.supplementalRoutes ?? {}).flat().length === 0 ? ['--bus-only'] : null;
+}
+
+/**
+ * CIV-5040: how a published period of an agency with supplemental feeds (SEPTA's rail) is rebuilt. 'bus-only': the
+ * sidecar holds no supplemental routes, so it was built with --bus-only and is rebuilt that way; 'merged': it holds
+ * both, so the rebuild needs the same supplemental zip; 'rail-only': only supplemental routes (CIV-437, its own
+ * --rail-only run), not rebuilt here. 'main-only': the agency has no supplemental feeds.
+ */
+export type SupplementalPlan = 'main-only' | 'bus-only' | 'merged' | 'rail-only';
+export function supplementalPlanFor(supplementalFeedUrls: readonly string[], sidecar: LatestOnlyRead): SupplementalPlan {
+  if (supplementalFeedUrls.length === 0) return 'main-only';
+  if (Object.values(sidecar.supplementalRoutes ?? {}).flat().length === 0) return 'bus-only';
+  return isSupplementalOnly(sidecar) ? 'rail-only' : 'merged';
+}
+
+/**
+ * CIV-5040: a supplemental feed's archived zips are named by that feed's own end date (rawFeedArchiveKey), not by the
+ * main feed's period, so the period's one is found by content: the zip whose set hash with the period's main zip
+ * (feedSetSha256, main then supplemental) is the sidecar's feedSha256. Candidates are tried nearest first: ending on
+ * or after the period's refDate, earliest first, then the rest, latest first. Null when none matches.
+ */
+export function supplementalCandidateOrder(keys: readonly string[], refDate: string): string[] {
+  const end = (k: string) => (k.slice(k.lastIndexOf('/') + 1).match(/^(\d{8})/) ?? [])[1] ?? '';
+  const zips = keys.filter(k => k.endsWith('.zip'));
+  const after = zips.filter(k => end(k) >= refDate).sort((a, b) => end(a).localeCompare(end(b)) || a.localeCompare(b));
+  const before = zips.filter(k => end(k) < refDate).sort((a, b) => end(b).localeCompare(end(a)) || a.localeCompare(b));
+  return [...after, ...before];
+}
+
+export async function matchSupplementalZip(
+  mainZip: Buffer, feedSha256: string, candidates: readonly string[], read: (key: string) => Promise<Buffer | null>,
+): Promise<{ key: string; buf: Buffer } | null> {
+  for (const key of candidates) {
+    const buf = await read(key);
+    if (buf && feedSetSha256([mainZip, buf]) === feedSha256) return { key, buf };
+  }
+  return null;
 }
 
 export function pickLatestPeriodZip(
@@ -168,7 +207,7 @@ async function fetchMdbDatasets(feedId: string, refreshToken: string): Promise<M
 
 async function main(): Promise<void> {
   await import('./loadEnv.js');
-  const { values, bools } = parseFlags(process.argv.slice(2), ['--slug', '--out'], ['--latest-only']);
+  const { values, bools } = parseFlags(process.argv.slice(2), ['--slug', '--out'], ['--latest-only', '--plan-only']);
   const slug = values['--slug'];
   const out = values['--out'];
   if (!slug || !out || !/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error('Usage: history-v2-fetch-pinned.ts --slug <slug> --out <dir>');
@@ -177,6 +216,17 @@ async function main(): Promise<void> {
   const zipDir = resolve(out, 'zips');
   mkdirSync(pubDir, { recursive: true });
   mkdirSync(zipDir, { recursive: true });
+  // CIV-5040: an agency with supplemental feeds (SEPTA's rail) splits its periods by how each was built (supplementalPlanFor).
+  const indexAgency = (JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; supplementalFeedUrls?: string[] }> }).agencies.find(a => a.slug === slug);
+  const supplementalUrls = indexAgency?.supplementalFeedUrls ?? [];
+  const busOnlyDir = resolve(out, 'zips-bus-only');
+  const supplementalDir = resolve(out, 'supplemental-1');
+  let supplementalKeys: string[] | null = null;
+  const supplementalCache = new Map<string, Buffer | null>();
+  const readSupplemental = async (key: string) => {
+    if (!supplementalCache.has(key)) supplementalCache.set(key, await r2.r2GetArchiveBuffer(key));
+    return supplementalCache.get(key)!;
+  };
 
   let sidecarKeys = (await r2.r2ListArchive(`history-v2/${slug}/`)).filter(k => k.endsWith('.json')).sort();
   // CIV-3209: --latest-only keeps just the period History shows (the latest refDate), for a superseding rebuild.
@@ -228,7 +278,19 @@ async function main(): Promise<void> {
     const body = await r2.r2GetArchive(key);
     if (body == null) { sources.push({ periodKey, error: 'listed but missing' }); continue; }
     writeFileSync(resolve(pubDir, `${periodKey}.json`), body);
-    const sc = JSON.parse(body) as { refDate: string; feedSha256?: string; refDateQuality?: unknown };
+    const sc = JSON.parse(body) as { refDate: string; feedSha256?: string; refDateQuality?: unknown; routes?: Record<string, unknown>; supplementalRoutes?: Record<string, string[]> };
+    const plan = supplementalPlanFor(supplementalUrls, { key, ...sc });
+    if (plan === 'rail-only') {
+      sources.push({ periodKey, refDate: sc.refDate, zip: null, plan, reason: 'rail-only period (CIV-437): rebuilt by its own --rail-only run, not here' });
+      console.log(`${periodKey}: RAIL-ONLY (CIV-437), not rebuilt here`);
+      continue;
+    }
+    if (plan === 'merged' && (supplementalUrls.length !== 1 || !sc.feedSha256)) {
+      const reason = supplementalUrls.length !== 1 ? `${supplementalUrls.length} supplemental feeds: matching more than one isn't supported` : 'no feedSha256 on the sidecar, so its supplemental zip cannot be told apart';
+      sources.push({ periodKey, refDate: sc.refDate, zip: null, plan, reason });
+      console.log(`${periodKey}: NO SUPPLEMENTAL ZIP (${reason})`);
+      continue;
+    }
     let pick = pickZipSource(periodKey, sc.refDate, sc.feedSha256, archiveKeys, index);
     if (bools.has('--latest-only') && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
       const indexJson = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null }> };
@@ -247,6 +309,12 @@ async function main(): Promise<void> {
     } else if (!pick.source && mdbNote) pick = { ...pick, reason: `${pick.reason}; ${mdbNote}` };
     const row: Record<string, unknown> = { periodKey, refDate: sc.refDate, refDateQuality: sc.refDateQuality ?? null, candidates: pick.candidates };
     if (!pick.source) { sources.push({ ...row, zip: null, reason: pick.reason }); console.log(`${periodKey}: NO ZIP (${pick.reason})`); continue; }
+    // CIV-5107: --plan-only records where the zip would come from, without downloading it.
+    if (bools.has('--plan-only')) {
+      sources.push({ ...row, plan, zip: pick.source, planOnly: true });
+      console.log(`${periodKey}: would use ${pick.source.kind === 'r2' ? pick.source.key : pick.source.url} (${pick.source.why})`);
+      continue;
+    }
     try {
       let buf: Buffer | null;
       if (pick.source.kind === 'r2') buf = await r2.r2GetArchiveBuffer(pick.source.key);
@@ -255,8 +323,22 @@ async function main(): Promise<void> {
         buf = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
       }
       if (!buf) throw new Error('download returned nothing');
-      writeFileSync(resolve(zipDir, `${periodKey}.zip`), buf);
-      sources.push({ ...row, zip: pick.source, bytes: buf.length });
+      if (plan === 'merged') {
+        supplementalKeys ??= await r2.r2ListArchive(`gtfs/archive/${supplementalArchiveStem(slug, 0)}/`);
+        const hit = await matchSupplementalZip(buf, sc.feedSha256!, supplementalCandidateOrder(supplementalKeys, sc.refDate), readSupplemental);
+        if (!hit) {
+          sources.push({ ...row, zip: pick.source, plan, supplemental: null, reason: `no archived ${supplementalUrls[0]} zip makes the sidecar's feedSha256 with this period's main zip (${supplementalKeys.length} tried)` });
+          console.log(`${periodKey}: NO SUPPLEMENTAL ZIP (none of ${supplementalKeys.length} archived matches the sidecar's feed hash)`);
+          continue;
+        }
+        mkdirSync(supplementalDir, { recursive: true });
+        writeFileSync(resolve(supplementalDir, `${periodKey}.zip`), hit.buf);
+        row.supplemental = { url: supplementalUrls[0], key: hit.key, why: 'feed set hash matches the sidecar feedSha256' };
+        console.log(`${periodKey}: supplemental ${hit.key} (feed set hash matches the sidecar)`);
+      }
+      if (plan === 'bus-only') mkdirSync(busOnlyDir, { recursive: true });
+      writeFileSync(resolve(plan === 'bus-only' ? busOnlyDir : zipDir, `${periodKey}.zip`), buf);
+      sources.push({ ...row, plan, zip: pick.source, bytes: buf.length });
       console.log(`${periodKey}: ${pick.source.kind === 'r2' ? pick.source.key : pick.source.url} (${pick.source.why}, ${buf.length} bytes)`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -264,6 +346,8 @@ async function main(): Promise<void> {
       console.log(`${periodKey}: download failed: ${message}`);
     }
   }
+  // CIV-5040: the backfill flags for the merged periods in zips/ (the bus-only ones in zips-bus-only/ take --bus-only).
+  if (supplementalUrls.length === 1) writeFileSync(resolve(out, 'supplemental-args.txt'), `--supplemental-zip-dir\n${supplementalUrls[0]}=${supplementalDir}\n`);
   writeFileSync(resolve(out, 'sources.json'), JSON.stringify({ slug, sidecars: sidecarKeys.length, archiveKeys: archiveKeys.filter(k => k.endsWith('.zip')).sort(), periods: sources }, null, 2));
 }
 

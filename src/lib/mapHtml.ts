@@ -1,6 +1,6 @@
 import { STATUS_COLORS, getVehicleColors, type ColorVisionMode } from '../../shared/colors';
 import { routeShortLabel } from '../../shared/format';
-import { delayLabel } from '../apps/live/components/vehicleCardModel';
+import { delayLabel } from '../../shared/vehicleCardModel';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { escapeHtml } from './escapeHtml';
 import { speedText } from '../../shared/unitText';

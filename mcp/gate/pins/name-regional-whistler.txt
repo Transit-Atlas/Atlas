@@ -1,0 +1,32 @@
+ok: true
+{
+ "agency": "BC Transit (Whistler)",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 13,
+ "routesRunningInPeriod": 10,
+ "meeting": [
+  {
+   "route": "4",
+   "name": "4 — Marketplace Shuttle Free Service",
+   "mode": "Bus",
+   "shown": "every 12 min",
+   "waitMinutes": 12
+  },
+  {
+   "route": "5",
+   "name": "5 — Upper Village/Benchlands Shuttle Free Service",
+   "mode": "Bus",
+   "shown": "every 9 min until 10:03 AM, then every 15 min",
+   "waitMinutes": 15
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=whistler&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

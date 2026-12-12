@@ -1,0 +1,50 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "from": "3",
+ "to": "5",
+ "stop": "Decoto Rd & Union Square",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 6,
+   "shortestWait": 1,
+   "typicalWait": 7,
+   "longestWait": 18
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 12,
+   "shortestWait": 0,
+   "typicalWait": 32,
+   "longestWait": 77
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 8,
+   "shortestWait": 2,
+   "typicalWait": 9,
+   "longestWait": 15
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 1,
+   "shortestWait": 30,
+   "typicalWait": 30,
+   "longestWait": 30
+  },
+  {
+   "period": "Overnight (2–6 AM)",
+   "arrivals": 1,
+   "shortestWait": 42,
+   "typicalWait": 42,
+   "longestWait": 42
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each 3 trip arriving here, the minutes until the next 5 trip leaves, grouped by the part of the day the 3 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 5 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

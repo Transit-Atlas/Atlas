@@ -1,0 +1,145 @@
+ok: true
+{
+ "agency": "Steamboat Springs Transit (SST)",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 6,
+ "pass": 0,
+ "fail": 6,
+ "routesOnDay": 11,
+ "notRunningInSpan": 5,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 2,
+   "routes": [
+    "Night Line to Condominiums",
+    "Purple Line"
+   ]
+  },
+  "Evening": {
+   "count": 6,
+   "routes": [
+    "Blue Line",
+    "Green Line",
+    "Night Line to Condominiums",
+    "Orange Line",
+    "Purple Line",
+    "Red Line"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 6 fail, 6 routes running in these periods; 5 of the 11 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "someTripsOnlyNote": "3 of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.",
+ "compactNote": "Totals first. Failing routes (6) are listed with their figures a page at a time (1–6 of 6); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "why": [
+    "Evening: no regular frequency (some trips (9), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "7:38 AM",
+   "last": "8:33 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Green Line",
+   "name": "Green Line",
+   "why": [
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "7:50 AM",
+   "last": "8:05 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Night Line to Condominiums",
+   "name": "Night Line to Condominiums",
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 89 min (Irregular), not every 15 min or better"
+   ],
+   "first": "8:20 PM",
+   "last": "11:50 PM",
+   "startsAfterSpanOpens": true
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "why": [
+    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "7:58 AM",
+   "last": "8:19 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Purple Line",
+   "name": "Purple Line",
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "7:22 AM",
+   "last": "6:40 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "why": [
+    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "7:30 AM",
+   "last": "8:28 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–6 of 6",
+ "passing": [],
+ "failing": [
+  "Blue Line",
+  "Green Line",
+  "Night Line to Condominiums",
+  "Orange Line",
+  "Purple Line",
+  "Red Line"
+ ],
+ "startsAfterSpanOpens": [
+  "Night Line to Condominiums"
+ ],
+ "endsBeforeSpanCloses": [
+  "Blue Line",
+  "Green Line",
+  "Orange Line",
+  "Purple Line",
+  "Red Line"
+ ],
+ "notRunningRoutes": [
+  "Main Line",
+  "Main Line to Condominiums",
+  "Night Line",
+  "Regional",
+  "Yellow Zone"
+ ],
+ "someTripsOnlyRoutes": [
+  "Night Line",
+  "Regional",
+  "Yellow Zone"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

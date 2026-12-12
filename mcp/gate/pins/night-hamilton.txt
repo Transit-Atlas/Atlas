@@ -1,0 +1,19 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 31,
+ "routes": [],
+ "note": "No Hamilton Street Railway route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

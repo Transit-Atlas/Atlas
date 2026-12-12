@@ -5,7 +5,8 @@
  *      workers/gtfs-rt-archiver/wrangler*.toml (matched by the toml's `name`), with mismatches flagged.
  *   2. For each live bucket (atlas-live only since CIV-1906), the newest object under every
  *      prefix (`positions/<slug>/` and `<slug>/`; the cloud recorder's `live/<slug>/` and `packs/<slug>/`, #2064) and its age. Date folders are read newest-first,
- *      so only the newest day is listed. Slugs the archive config expects but the bucket lacks show "none".
+ *      so only the newest day is listed. Slugs the archive config expects but the bucket lacks show "none". A paused shard's
+ *      v1 prefixes say so, with since when and why (CIV-4844): their age is not the recorder's.
  *   3. Each bucket's lifecycle rules.
  *
  * Read-only: GET requests only. Auth: CLOUDFLARE_API_TOKEN if set, otherwise wrangler's OAuth token
@@ -119,6 +120,25 @@ export function expectedPrefixes(): Record<string, string[]> {
     }
   }
   return Object.fromEntries(Object.entries(out).map(([b, s]) => [b, [...s].sort()]));
+}
+
+/**
+ * CIV-4844: the v1 prefixes of paused shards (shared/liveArchiveFeeds.ts `paused`), with why and since when, so an old
+ * newest object there reads as paused, not as stale Live data (ttc, hamilton, kingston and mbta stopped on 2026-11-26 when
+ * the cloud recorder took over, CIV-2217). A prefix an active shard also writes is not listed.
+ */
+export function pausedPrefixes(): Record<string, string> {
+  const paused = new Map<string, string>();
+  const active = new Set<string>();
+  for (const shard of LIVE_ARCHIVE_SHARDS) {
+    const prefixes = [...shard.positionSlugs.map(slug => `positions/${slug}/`), ...shard.tripSlugs.map(slug => `${slug}/`)];
+    const p = 'paused' in shard ? shard.paused : undefined;
+    for (const prefix of prefixes) {
+      if (p) paused.set(prefix, `paused since ${p.since}: ${p.reason}`);
+      else active.add(prefix);
+    }
+  }
+  return Object.fromEntries([...paused].filter(([prefix]) => !active.has(prefix)));
 }
 
 export function formatAge(ms: number): string {
@@ -249,6 +269,7 @@ async function main() {
   }
 
   const expected = expectedPrefixes();
+  const paused = pausedPrefixes();
   const now = Date.now();
   for (const bucket of Object.keys(expected).sort()) {
     console.log(`\nBucket ${bucket}: newest object per prefix`);
@@ -259,7 +280,7 @@ async function main() {
     ];
     for (const prefix of [...new Set([...found, ...expected[bucket]])].sort()) {
       const obj = found.includes(prefix) ? await newestObject(get, acct, bucket, prefix) : null;
-      const note = expected[bucket].includes(prefix) ? '' : '  (not in the archive config)';
+      const note = paused[prefix] ? `  (${paused[prefix]})` : expected[bucket].includes(prefix) ? '' : '  (not in the archive config)';
       console.log(obj
         ? `  ${prefix.padEnd(24)} ${obj.key.slice(prefix.length).padEnd(28)} ${formatAge(now - Date.parse(obj.last_modified))} old${note}`
         : `  ${prefix.padEnd(24)} none${note}`);

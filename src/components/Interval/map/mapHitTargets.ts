@@ -16,7 +16,7 @@ export const MAP_HIT_PRIORITY = [
     kind: 'route',
     layers: [
       'overview-routes-hit-layer', 'routes-hit-layer', 'local-routes-hit-layer', 'night-service-routes-hit-layer',
-      'frequent-service-routes-hit-layer', 'frequency-qualifying-segments-hit-layer',
+      'frequent-service-routes-hit-layer', 'frequency-qualifying-segments-hit-layer', 'route-segments-hit-layer',
       // #1878: Live draws its routes that have vehicles as thin context lines (CIV-326); they open the route like any line.
       ...LIVE_CONTEXT_LAYER_IDS,
     ],

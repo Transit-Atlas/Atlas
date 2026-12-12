@@ -1,7 +1,7 @@
 import { BACK_PLACES } from '../backLinks';
 import { FREQUENT_SERVICE_TITLE } from '../frequentService';
 import { LIVE_MAP_TITLE } from '../liveWording';
-import { OVERNIGHT_STORY } from '../researchStories';
+import { OVERNIGHT_TITLE } from '../nightService';
 import { PAGE_NAMES } from '../pageNames';
 
 // ---- Map keys (CIV-957) ----
@@ -9,12 +9,21 @@ import { PAGE_NAMES } from '../pageNames';
 export const MAP_KEY_FREQUENCY = 'Frequency';
 /**
  * CIV-4077 (Ryan, 2026-12-05: "maybe frequency in minutes actually but the words in minutes not bolded with no comma"): the unit
- * after the heading, in plain weight, so the steps under the bar are bare numbers.
+ * after the heading, in plain weight, so the steps under the bar are bare numbers. CIV-4686 (Ryan, 2026-12-08: "could it say
+ * Frequency in mins w the colours beside it instead to make it a little shorter"; Editorial: Atlas writes "min", never "mins",
+ * and "Frequency in min" doesn't read well, so the unit goes in brackets): "Frequency (min)", beside the colour bar.
  */
-export const MAP_KEY_FREQUENCY_UNIT = 'in minutes';
+export const MAP_KEY_FREQUENCY_UNIT = '(min)';
+
+/**
+ * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the map key entry beside the
+ * faded line drawn where a route card row reads a number with start/stop words but the map has no colour for it.
+ * Placeholder wording, for Editorial (CIV-4304).
+ */
+export const MAP_KEY_PART_PERIOD = 'Runs part of this period';
 
 // K4 night-key (also the exported image's key)
-export const MAP_KEY_NIGHT = OVERNIGHT_STORY.cardTitle;
+export const MAP_KEY_NIGHT = OVERNIGHT_TITLE;
 
 /** A Night service row whose overnight trips cover only part of the route (the list and the route card, CIV-1599). */
 export const OVERNIGHT_PART_OF_ROUTE = 'Overnight service on part of the route';

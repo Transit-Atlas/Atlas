@@ -1,0 +1,174 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 26,
+ "routesRunningInPeriod": 24,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "1",
+   "name": "1 — Montreal St - St Lawrence College",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "2",
+   "name": "2 — Division St - Train Station",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "4",
+   "name": "4 — Downtown - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "6",
+   "name": "6 — Cataraqui Centre - St Lawrence College",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "7",
+   "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "10",
+   "name": "10 — Amherstview - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "12",
+   "name": "12 — St. Lawrence College - CFB Kingston",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "14",
+   "name": "14 — Cataraqui North - INVISTA Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "15",
+   "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "16",
+   "name": "16 — First Canada - St Lawrence College",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "19",
+   "name": "19 — Woodhaven - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "22",
+   "name": "22 — First Canada - Innovation/15",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "31",
+   "name": "31 — Providence Care Hospital - St Lawrence College",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "32",
+   "name": "32 — St. Lawrence College - Providence Care Hospital",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "501",
+   "name": "501 — Express - Cataraqui Centre - Downtown",
+   "mode": "Bus",
+   "shown": "every 15–30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "502",
+   "name": "502 — Express - Cataraqui Centre - Downtown",
+   "mode": "Bus",
+   "shown": "every 15–30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "601",
+   "name": "601 — Express - Queen's / KGH - Innovation / 15",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "602",
+   "name": "602 — Express - Innovation / 15 - Queen's / KGH",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "701",
+   "name": "701 — Express - King's Crossing - Cataraqui Centre",
+   "mode": "Bus",
+   "shown": "every 15–30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "702",
+   "name": "702 — Express - Cataraqui Centre - King's Crossing",
+   "mode": "Bus",
+   "shown": "every 15–30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "801",
+   "name": "801 — Express - Montreal St Park & Ride - Downtown",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "802",
+   "name": "802 — Express - Downtown - Montreal St Park & Ride",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=kingston&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

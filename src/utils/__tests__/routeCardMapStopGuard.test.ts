@@ -61,13 +61,21 @@ describe('the route card reads the map\'s stop (CIV-3676)', () => {
     expect(readCardAtMapStop(variant)).toBe(variant);
   });
 
-  it('is applied by the route card\'s route only, from rowStretch, never by reading stretchMeta itself', () => {
-    expect(readFileSync(`${__dirname}/../../../shared/routeCardRoute.ts`, 'utf8')).toMatch(/readCardAtMapStop/);
+  // CIV-4165 (Ryan, 2026-12-07, picked 1): the lists read the card's range at the map's stop too (routeListRange.ts); the map's
+  // filter and colour, a stop's destination rows (CIV-3852, CIV-4280) and History's stored weeks keep the published rows (History itself reads the main stretch, CIV-4374).
+  it('is applied by the route card\'s route and the lists\' card range, from rowStretch, never by reading stretchMeta itself', () => {
+    for (const reader of ['routeCardRoute.ts', 'routeListRange.ts']) {
+      expect(readFileSync(`${__dirname}/../../../shared/${reader}`, 'utf8')).toMatch(/readCardAtMapStop/);
+    }
     const src = readFileSync(`${__dirname}/../../../shared/routeCardMapStop.ts`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     expect(src).toMatch(/rowStretch\(/);
     expect(src).not.toMatch(/stretchMeta/);
-    for (const other of ['effectiveHeadway.ts', 'routeListRange.ts', 'stopRoutes.ts']) {
+    for (const other of ['effectiveHeadway.ts', 'stopRoutes.ts', 'routeHeadwayFilter.ts', 'tileFilterExprs.ts', 'worstDirection.ts', '../pipeline/historyV2.ts']) {
       expect(readFileSync(`${__dirname}/../../../shared/${other}`, 'utf8')).not.toMatch(/readCardAtMapStop/);
     }
+    // CIV-4374: History's stored weeks are rebuilt under the main-stretch rule, so its low end no longer asks for the published rows.
+    const historySrc = readFileSync(`${__dirname}/../../../pipeline/historyV2.ts`, 'utf8');
+    expect(historySrc).toMatch(/routeListLowEnd\(/);
+    expect(historySrc).not.toMatch(/routeListLowEnd\(.*'published'\)/);
   });
 });

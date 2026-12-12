@@ -77,9 +77,9 @@ on:
         required: false
         type: string
       timetables:
-        description: 'Publish only (CIV-3205, CIV-3213). Also upload each agency''s timetable file (about 0.9 GB in all), for the hosted MCP''s trip tools. Off until Ryan''s go.'
+        description: 'Publish only (CIV-3205, CIV-5095). Upload each agency''s timetable file (about 0.9 GB in all), for the hosted MCP''s trip tools. On by default (Ryan, 2026-12-11); off skips it for this run.'
         required: false
-        default: false
+        default: true
         type: boolean
       resume_run_id:
         description: 'Publish only. The run id of the earlier run to resume (its saved stamps and release manifest are downloaded, and its staged agency files under atlas/runs/<id>/ are used). Required for every start_at after reprocess.'
@@ -119,6 +119,11 @@ on:
         type: string
       artifact_suffix:
         description: 'Appended to the dry run''s artifact names, so two calls in one run (change, base) keep both.'
+        required: false
+        default: ''
+        type: string
+      archive_listing:
+        description: 'CIV-5172: the name of an artifact in this run holding one archive listing (dryrun-tag.yml''s plan), so both sides pick from it. Empty: the live archive.'
         required: false
         default: ''
         type: string
@@ -238,6 +243,20 @@ jobs:
 
       - run: npm ci
 
+      # CIV-5172 (Atlas-Internal#1604): a dryrun-tag call reads the plan's one archive listing, so its change and base pick
+      # from the same zips. Every later step gets ATLAS_ARCHIVE_LISTING; a listing that can't be read stops the run.
+      - name: Use the pinned archive listing
+        if: inputs.archive_listing
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.archive_listing }}
+          path: tmp/archive-listing
+      - name: Point the rebuild at the pinned archive listing
+        if: inputs.archive_listing
+        run: |
+          test -s tmp/archive-listing/archive-listing.json || { echo "::error::The pinned archive listing is missing."; exit 1; }
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
+
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       - name: Check the timezone
@@ -252,7 +271,12 @@ jobs:
         run: npx tsc --noEmit && npx tsc --noEmit -p tsconfig.api.json
 
       - name: Install tippecanoe
-        run: sudo apt-get install -y tippecanoe
+        # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       # CIV-3952: a feed switch gets a real test. The archive holds the old URL's zips, so each agency whose feedUrl
       # differs from feed_base's (main by default; the tag pipeline passes the change's base) is downloaded from its
@@ -443,8 +467,10 @@ jobs:
         if: always() && steps.summary.outputs.report == 'true'
         # The run prefix has nothing staged in a dry run (read-only keys): this checks the listing and
         # that every agency falls back to its published files (CIV-522).
-        run: npm run build-pmtiles -- --dry-run --source-prefix "atlas/runs/${{ github.run_id }}"
+        # CIV-5150: 8 GB heap and peak memory in the summary, as in refresh-feeds.yml.
+        run: scripts/ci/peak-memory.sh "PMTiles build (dry run)" npm run build-pmtiles -- --dry-run --source-prefix "atlas/runs/${{ github.run_id }}"
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -486,7 +512,7 @@ jobs:
       - name: Build the Atlas Studio MCP files (dry run)
         if: always() && steps.summary.outputs.report == 'true'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --dry-run --data-dir tmp/derived-reprocess || { echo "::warning::The Atlas Studio MCP files failed to build; see the log."; exit 1; }
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --dry-run --data-dir tmp/derived-reprocess || { echo "::warning::The Atlas Studio MCP files failed to build; see the log."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -543,6 +569,20 @@ jobs:
             echo 'PATHS_EOF'
           } >> "$GITHUB_OUTPUT"
 
+      # CIV-5061: each agency's day files as the release would publish them, and the dry run's manifest with its flag, so a
+      # dry run can show the new files and their sizes.
+      - name: Upload the day files and the dry run's manifest
+        if: always() && steps.summary.outputs.report == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rebuild-day-files-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
+          path: |
+            tmp/geojson-build/release-agencies/*-day-*.json
+            tmp/atlas-preview-manifest.json
+          if-no-files-found: ignore
+          retention-days: 2
+          compression-level: 9
+
       - name: Upload the requested agencies' JSON
         if: always() && inputs.agencies != '' && steps.agency-files.outputs.paths != ''
         uses: actions/upload-artifact@v7
@@ -552,21 +592,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # Every reprocessed agency's route-feature file (<slug>.json only, not the stops, trips or
-      # timetable files), kept 2 days, so a release-wide check can read card data from a dry run.
+      # Every reprocessed agency's route-feature file (<slug>.json, plus <slug>-stops-meta.json since CIV-4357 and <slug>-stop-edges.json since CIV-4437; not the
+      # stops, trips or timetable files), kept 2 days, so a release-wide check can read card data from a dry run.
       - name: Collect every agency's route JSON
         if: always()
         run: |
-          mkdir -p tmp/agency-json
+          mkdir -p tmp/agency-json/stops-meta tmp/agency-json/stop-edges
           for dir in tmp/derived-reprocess/*/; do
             slug="$(basename "$dir")"
             [ -f "$dir$slug.json" ] && cp "$dir$slug.json" "tmp/agency-json/$slug.json"
+            # CIV-4357: each stop's direction tag, so the dry-run compare can count tags added, dropped or flipped.
+            [ -f "$dir$slug-stops-meta.json" ] && cp "$dir$slug-stops-meta.json" "tmp/agency-json/stops-meta/$slug-stops-meta.json"
+            # CIV-4437: each row's per-stop first / last / count, so the compare reads its content and size.
+            [ -f "$dir$slug-stop-edges.json" ] && cp "$dir$slug-stop-edges.json" "tmp/agency-json/stop-edges/$slug-stop-edges.json"
           done
           # CIV-4317: a feed switch the full reprocess skips (hidden, or new in the change) comes from its own step's output.
           for dir in tmp/feed-switch/out/derived/*/; do
             [ -d "$dir" ] || continue
             slug="$(basename "$dir")"
             [ -f "$dir$slug.json" ] && [ ! -f "tmp/agency-json/$slug.json" ] && cp "$dir$slug.json" "tmp/agency-json/$slug.json"
+            [ -f "$dir$slug-stops-meta.json" ] && [ ! -f "tmp/agency-json/stops-meta/$slug-stops-meta.json" ] && cp "$dir$slug-stops-meta.json" "tmp/agency-json/stops-meta/$slug-stops-meta.json"
+            [ -f "$dir$slug-stop-edges.json" ] && [ ! -f "tmp/agency-json/stop-edges/$slug-stop-edges.json" ] && cp "$dir$slug-stop-edges.json" "tmp/agency-json/stop-edges/$slug-stop-edges.json"
           done
           # CIV-4240: stamp the copies as the app loads them, with this side's own code, so the dry-run compare sees a
           # change to load-time stamps (a base built before this script existed is stamped by the compare instead).
@@ -580,7 +626,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
-          path: tmp/agency-json/*.json
+          path: |
+            tmp/agency-json/*.json
+            tmp/agency-json/stops-meta/*.json
+            tmp/agency-json/stop-edges/*.json
           if-no-files-found: warn
           retention-days: 2
           compression-level: 9
@@ -629,8 +678,8 @@ jobs:
       # The release is built from there, and the top-level files change only in the promote step,
       # after the release is public. A resumed run keeps the run id that reprocessed.
       RUN_PREFIX: atlas/runs/${{ inputs.resume_run_id || github.run_id }}
-      # CIV-3205: the timetable files go up only when the run asks (pipeline/runArtifacts.ts timetableUploadOn).
-      ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables && '1' || '' }}
+      # CIV-3205, CIV-5095: the timetable files go up unless the run sets timetables off (pipeline/runArtifacts.ts timetableUploadOn).
+      ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables == false && '0' || '1' }}
     steps:
       - name: Check the inputs
         env:
@@ -661,6 +710,9 @@ jobs:
           ref: ${{ inputs.ref || 'main' }}
 
       # Publishing rebuilds the live map, so it only ever builds the code that is on main.
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
       - name: Build main only
         run: |
           git fetch --no-tags --depth=1 origin main
@@ -698,7 +750,12 @@ jobs:
         run: npm run test
 
       - name: Install tippecanoe
-        run: sudo apt-get install -y tippecanoe
+        # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       # ---- Resume: bring back what the earlier run left on its own runner ----------------
 
@@ -827,6 +884,13 @@ jobs:
             echo "::error::index/catalog rebuild failed; the stamp PR may fail check:agency-index"
             echo "index_failed=true" >> "$GITHUB_OUTPUT"
           fi
+          # The stamps can end a no-feed-end exception, so the committed exceptions list and its baseline are rebuilt too,
+          # or the stamp PR fails CI's exceptions check and sits blocked (#2353, 2026-12-11). Like the index above, a failure
+          # keeps the stamps and ends the run red at its last step (CIV-4355), never a warning on a green run.
+          if ! npm run build:agency-exceptions; then
+            echo "::error::agency exceptions rebuild failed; the stamp PR will fail check:agency-exceptions"
+            echo "index_failed=true" >> "$GITHUB_OUTPUT"
+          fi
           git add -A
           git diff --cached --binary > tmp/rebuild-state/stamps.patch
           git reset --quiet
@@ -839,6 +903,14 @@ jobs:
           name: rebuild-stamps-${{ github.run_id }}
           path: tmp/rebuild-state
           retention-days: 14
+
+      - name: Clear a stale automation/reprocess-metadata branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: always() && steps.stamps.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/reprocess-metadata
 
       # main is protected, so the stamps go in as a small pull request.
       - name: Open or update the reprocess metadata pull request
@@ -910,8 +982,10 @@ jobs:
       # --allow-stale-data (docs/operations/DATA_REPROCESSING.md).
       - name: Build and upload the PMTiles release (not public yet)
         if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
-        run: npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX"
+        # CIV-5150: 8 GB heap and peak memory in the summary, as in refresh-feeds.yml.
+        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX"
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1002,7 +1076,7 @@ jobs:
         if: inputs.start_at != 'promote'
         continue-on-error: true
         # CIV-3205: --timetable-prefix reads the timetables this run staged, not yet promoted to top-level.
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts --timetable-prefix "$RUN_PREFIX" || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --timetable-prefix "$RUN_PREFIX" || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1058,6 +1132,14 @@ jobs:
         id: agency-pages-release
         if: inputs.start_at != 'promote'
         run: echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
+
+      - name: Clear a stale automation/agency-pages branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-pages
 
       - name: Open agency pages pull request
         id: agency-pages-pr

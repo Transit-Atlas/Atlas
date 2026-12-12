@@ -6,7 +6,8 @@ import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGroups';
 import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
-import { liveAgencyDayHour, liveScheduledHeadway } from '../../../utils/liveScheduledHeadway';
+import { scheduleEndedLong } from '../../../../shared/feedAvailability';
+import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
 import { capitalizeFirst, headwayAbout, headwayEvery } from '../../../utils/headwayText';
 import type { useLiveFeeds } from '../../../hooks/useLiveFeeds';
 import type { RouteGroup, RouteLayerFn } from './types';
@@ -25,7 +26,9 @@ export function useSelectedRouteHeadwayLine(selectedGroup: RouteGroup | null, he
     const fc = routeLayer(selectedGroup.agencySlug);
     const now = liveAgencyDayHour(selectedGroup.agencySlug);
     const routeKey = fc ? routeKeyForShortName(selectedGroup.agencySlug, fc.features, selectedGroup.routeShortName, now.day) : null;
-    const scheduled = fc && routeKey
+    // CIV-4443: a long-ended schedule gives no scheduled figure; the observed gap stays.
+    const ended = agencies.find(a => a.slug === selectedGroup.agencySlug);
+    const scheduled = fc && routeKey && !(ended && scheduleEndedLong(ended))
       ? liveScheduledHeadway(
         fc, routeKey, now.day, periodKeyForHour(now.hour) ?? 'all', null,
         routeDirectionOverrides(agencies, selectedGroup.agencySlug, selectedGroup.routeShortName), null,

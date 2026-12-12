@@ -3,7 +3,7 @@ import { RouteTitleName } from '../RouteRowName';
 import { headwayToTierColor } from '../../../shared/colors';
 import { useColorMode } from '../../hooks/useColorMode';
 export { headwayToTierColor };
-import { CARD_NOTE, CHART_HEADING, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP } from '../../styles';
+import { CARD_NOTE, CHART_HEADING, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP, TRANSITION_INSTANT } from '../../styles';
 import { SPARKLINE_HOURS, SPARKLINE_HOUR_LABELS } from '../../../shared/config';
 import { clockTime } from '../../../shared/timeText';
 import type { PeriodKey } from '../../hooks/useIntervalStats';
@@ -15,15 +15,16 @@ import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
 import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
 import { type TripTimeSeries } from '../../utils/tripTime';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { encodeFullDayUrlState, parseFullDayUrlState } from '../../utils/shareUrlState';
+import { encodeFullDayUrlState, parseFullDayUrlState } from '../../../shared/shareUrlState';
 import { HOUR_TO_PERIOD, PERIOD_BANDS } from '../../../shared/sparklinePeriods';
 import { FullDayPeriodBands, HoveredPeriodName } from './FullDayPeriodBands';
 import { combinedPerMinute } from '../../../shared/combinedService';
 import { slowerDirectionKey } from '../../utils/slowerDirection';
 export { slowerDirectionKey };
-import { tripsPerHourAxisTicks, type AxisTick, hourBarColorHeadway, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight } from '../../../shared/hourChartModel';
+import { tripsPerHourAxisTicks, type AxisTick, hourBarColorHeadway, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
+import { countOf } from '../../../shared/overflowText';
 import { CLOSE_PLACES, closeLabel, FREQUENCY_LABEL, TRIPS_PER_HOUR_LABEL, EXPAND_SCHEDULE_LABEL, SCHEDULE_DIRECTION_LABEL, SCHEDULE_OVERVIEW_TITLE, ALL_PERIODS_SHOWN_NOTE } from '../../../shared/noticeCopy';
 export { tripsPerHourAxisTicks, sparklineBarHeight };
 
@@ -157,9 +158,14 @@ interface HourlySparklineProps {
   colorByHour?: Record<number, string>;
   /** Name only a hovered period above the bars: the section's heading names the picked one (Studio's Live panel, CIV-3159). */
   periodOnHoverOnly?: boolean;
+  /**
+   * CIV-4882 (Strategy, 2026-12-09): each hour's trips at the stop the chart reads. An hour with trips but no gap figure draws the
+   * smallest bar in the no-tier grey, titled "1 trip" / "2 trips", never blank and never a tier colour; only a 0-trip hour is blank.
+   */
+  tripsByHour?: Record<number, number>;
 }
 
-export function HeadwaySparkline({ byHour, maxGapByHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
+export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
   const colorMode = useColorMode();
   const [hoveredPeriod, setHoveredPeriod] = useState<string | null>(null);
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
@@ -318,19 +324,29 @@ export function HeadwaySparkline({ byHour, maxGapByHour, stackedByHour, directio
             // stacked), faded outside the selected period. Hours with no trips draw no bar.
             const barColor = hasValue ? colorByHour?.[h] ?? headwayToTierColor(hourBarColorHeadway(hw, maxGap), colorMode) : undefined;
             const opacity = !hasValue ? undefined : BAR_OPACITY[hourBarEmphasis(h, activePeriodKey, litPeriod)];
+            // CIV-4882: trips but no gap figure: the smallest bar, no-tier grey, its trip count as the title.
+            const tripsOnly = !hasValue && (tripsByHour?.[h] ?? 0) > 0 ? tripsByHour![h] : 0;
             return (
               <div
                 key={h}
                 className="flex-1 min-w-0 flex flex-col items-center"
-                title={hasValue && !expanded && hourTitle ? hourTitle(h) : undefined}
+                title={hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined}
               >
                 <div style={{ height: H }} className="relative flex items-end justify-center w-full">
                   {isTooltipHover && hasValue && (
                     <div data-testid="sparkline-hover-column" className="absolute inset-0 rounded-sm bg-[var(--bg-btn-hover)] pointer-events-none" />
                   )}
+                  {tripsOnly > 0 && (
+                    <div
+                      data-testid="sparkline-trips-only"
+                      aria-label={countOf(tripsOnly, 'trip')}
+                      style={{ height: sparklineFloorHeight(H), background: headwayToTierColor(null, colorMode) }}
+                      className={`${barShape} ${BAR_OPACITY[hourBarEmphasis(h, activePeriodKey, litPeriod)]}`}
+                    />
+                  )}
                   {hasValue && (
                     segments.length > 0 && segmentTotalFreq > 0 ? (
-                      <div className={`${barShape} flex flex-col-reverse overflow-hidden transition-opacity duration-75 ${isTooltipHover ? 'opacity-100' : opacity}`}>
+                      <div className={`${barShape} flex flex-col-reverse overflow-hidden transition-opacity ${TRANSITION_INSTANT} ${isTooltipHover ? 'opacity-100' : opacity}`}>
                         {/* Keyed by position too: two branches can share a name (TTC 51's "Donlands via Laird"). */}
                         {segments.map((segment, i) => (
                           <div
@@ -343,7 +359,7 @@ export function HeadwaySparkline({ byHour, maxGapByHour, stackedByHour, directio
                     ) : (
                       <div
                         style={{ height: barH, background: barColor }}
-                        className={`${barShape} transition-[background,opacity] duration-75 ${isTooltipHover ? 'opacity-100' : opacity}`}
+                        className={`${barShape} transition-[background,opacity] ${TRANSITION_INSTANT} ${isTooltipHover ? 'opacity-100' : opacity}`}
                       />
                     )
                   )}

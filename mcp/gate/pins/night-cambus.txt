@@ -1,0 +1,17 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 7,
+ "routes": [],
+ "note": "No CAMBUS (University of Iowa) route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -2,6 +2,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { addDaysYmd } from '../../shared/ymdDates';
+import { ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
 import {
   applyOverrides,
   blockReason,
@@ -467,6 +469,19 @@ describe('release diff gate: day type lost or shrunk (#741)', () => {
     expect(applyOverrides(flags, { allowDrop: false, allow: [] }).blocked).toEqual(['clallamtransit']);
     const both = evaluateAgency({ slug: 'raba', live, next: summarizeArtifact(network({ Weekday: 20 }), null), allowMissingLive: true }, [], TODAY);
     expect(both.map(f => f.message)).toEqual(['no route lines on Saturday, Sunday now (Saturday 12 -> 0, Sunday 4 -> 0)']);
+  });
+
+  // CIV-4924 (Ryan picked 1): METS's new feed dropped Sundays against a live timetable that ended 2025-01-15. A live
+  // timetable past the map's own ended-schedule limit (endedScheduleHidden) is no baseline for a lost day; on the limit's
+  // last day it still is, and day-shrunk is unchanged.
+  it('skips day-lost when the live timetable ended past the ended-schedule limit, and only then', () => {
+    const next = summarizeArtifact(network({ Weekday: 20, Saturday: 12 }), null);
+    const withExpiry = (liveFeedExpiry: string) => evaluateAgency({ slug: 'evansville', live, next, allowMissingLive: true, service: { liveFeedExpiry } }, [], TODAY);
+    expect(names(withExpiry('20250115'))).not.toContain('evansville:day-lost:red');
+    const lastShownDay = addDaysYmd(TODAY, -ENDED_SCHEDULE_HIDE_DAYS);
+    expect(names(withExpiry(lastShownDay))).toContain('evansville:day-lost:red');
+    expect(names(withExpiry(addDaysYmd(lastShownDay, -1)))).not.toContain('evansville:day-lost:red');
+    expect(names(evaluateAgency({ slug: 'evansville', live, next, allowMissingLive: true }, [], TODAY))).toContain('evansville:day-lost:red');
   });
 
   it('passes with --allow <slug>:day-lost, which forwards like the other flags', () => {

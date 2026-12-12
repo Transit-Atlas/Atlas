@@ -29,7 +29,7 @@ export function useAgencyGeoFetch(
         .then((data: GeoJSON.FeatureCollection) => setLocalLayers(prev => ({ ...prev, [slug]: data })))
         .catch(() => {});
     }
-  }, [selectedRoute, vehiclesBySlug, routeLayer, agencies]);
+  }, [selectedRoute, vehiclesBySlug, routeLayer, agencies, setLocalLayers]);
 }
 
 /** CIV-2024: the card's Updated row counts up each second while a vehicle card is open. */

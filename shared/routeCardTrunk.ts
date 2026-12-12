@@ -1,5 +1,5 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
-import { periodKeyForHour, type PeriodKey } from './config';
+import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
 import { hasDirectionPeriodService } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
@@ -8,19 +8,13 @@ import { rowTrips } from './rowTrips';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
-import { combinedWait, totalDepartures } from './combinedService';
+import { medianHeadway } from './segmentStats';
+import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
 import { mainStretchTripsInHour } from './routeReading';
 import { minutesPerTrip } from './hourWait';
-
-/** Headsign-scoped trunk minimum for route-card range display (not route-wide combined deps). */
-export function headsignTrunkHeadway(d: ShapeProperties, period: string): number | null {
-  const shared = buildRouteServiceSummary(d).shared;
-  if (period === 'all') return shared.value;
-  return shared.byHeadsignPeriod?.[period] ?? null;
-}
 
 export function dirIdNum(dirId: number | string | undefined | null): number {
   const n = Number(dirId);
@@ -83,13 +77,17 @@ function isLimitedBranch(d: ShapeProperties, period?: TimePeriod): boolean {
     || /drop[- ]?offs?\s+only/i.test(d.headsign ?? '');
 }
 
+/**
+ * CIV-4164: the shared part's wait for a period, read from the pipeline's main stretch (the Shared stretch row's own source),
+ * never the branches' waits added up. Null where no counted branch carries a main stretch with a regular value in the period.
+ */
 export function groupTrunkHeadway(branches: ShapeProperties[], period: string): number | null {
-  const values = branches
-    .filter(d => !isLimitedBranch(d, period as TimePeriod))
-    .map(d => branchDisplayPeriodHeadway(d, period as TimePeriod))
-    .filter((v): v is number => v != null && v > 0);
-  if (values.length === 0) return null;
-  return combinedWait(values);
+  const counted = branches.filter(d => !isLimitedBranch(d, period as TimePeriod));
+  for (const d of counted) {
+    const main = stretchRowsFromMeta(d, period as TimePeriod).find(r => r.role === 'main');
+    if (main) return main.value != null && main.value > 0 ? main.value : null;
+  }
+  return null;
 }
 
 /** Shared on-shape stops in the order used by the first branch, restricted to real, non-limited
@@ -98,12 +96,8 @@ export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] 
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
 }
 
-/** The middle value, rounded to a whole minute when it falls between two. */
-export function medianHeadway(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
-}
+// CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
+export { medianHeadway } from './segmentStats';
 
 export function medianTerminalHeadway(branches: ShapeProperties[], period: TimePeriod): number | null {
   const vals = branches
@@ -202,10 +196,14 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number } | undefined {
+): { every: number; gap: number; gaps?: readonly number[] } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
-  const gap = stretchMetaFeature(group.directionFeatures)?.stretchPeriodGap?.[period];
-  return gap && gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  const meta = stretchMetaFeature(group.directionFeatures);
+  const gap = meta?.stretchPeriodGap?.[period];
+  if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  const two = meta?.stretchPeriodTwoGaps?.[period];
+  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
 }
 
 /**
@@ -299,7 +297,7 @@ export function trunkSparklineByHour(
  * before it starts has its "before" wait or none.
  */
 export function sharedReadingInHour(shared: SharedStretchReading, h: number): number | null {
-  const hourStart = (h < 6 ? h + 24 : h) * 60;
+  const hourStart = toGtfsHour(h) * 60;
   const edge = shared.edge;
   return edge?.until != null && hourStart >= edge.until ? edge.then ?? null
     : edge?.from != null && hourStart + 60 <= edge.from ? edge.before ?? null

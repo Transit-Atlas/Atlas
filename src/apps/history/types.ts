@@ -12,6 +12,8 @@ export interface RouteSnapshot {
   trunkHeadwayByPeriod?: HeadwayByPeriod;
   geometry?: number[][];
   note?: string;
+  /** CIV-4851: read the older way (build-history); the row carries a note saying so. */
+  olderReading?: true;
   /** CIV-1963: the feed this snapshot was read from, under a parent agency (historyGroups.ts). */
   memberSlug?: string;
 }

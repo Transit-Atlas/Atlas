@@ -8,7 +8,7 @@ const FAKE = 'x'.repeat(32);
 // CIV-4237 (CIV-4228's plan, approved by Ryan): three kinds, Internal kept forever and the only one with a stored link.
 describe('link kinds', () => {
   it('are Internal, Agency and Tester; new links are Testers', () => {
-    expect(MCP_LINK_KINDS).toEqual(['internal', 'agency', 'tester']);
+    expect(MCP_LINK_KINDS).toEqual(['internal', 'tester', 'agency']);
     expect(MCP_LINK_KIND_KEPT).toBe('internal');
     expect(MCP_LINK_KIND_AGENCY).toBe('agency');
     expect(MCP_LINK_KIND_DEFAULT).toBe('tester');

@@ -1,0 +1,116 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 10,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 182,
+ "routesRunningInPeriod": 154,
+ "meeting": [
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "mode": "Subway/Metro",
+   "shown": "every 6 min",
+   "waitMinutes": 6
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "mode": "Subway/Metro",
+   "shown": "every 6 min",
+   "waitMinutes": 6
+  },
+  {
+   "route": "111",
+   "name": "111 — Woodlawn - Haymarket Station",
+   "mode": "Bus",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "B",
+   "name": "Green Line B",
+   "mode": "Light rail",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "C",
+   "name": "Green Line C",
+   "mode": "Light rail",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "D",
+   "name": "Green Line D",
+   "mode": "Light rail",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "E",
+   "name": "Green Line E",
+   "mode": "Light rail",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "SL1",
+   "name": "SL1 — Logan Airport Terminals - South Station",
+   "mode": "Bus",
+   "shown": "every 8 min",
+   "waitMinutes": 8
+  },
+  {
+   "route": "57",
+   "name": "57 — Watertown Yard - Kenmore Station",
+   "mode": "Bus",
+   "shown": "every 9 min",
+   "waitMinutes": 9
+  },
+  {
+   "route": "66",
+   "name": "66 — Harvard Square - Nubian Station",
+   "mode": "Bus",
+   "shown": "every 9 min",
+   "waitMinutes": 9
+  },
+  {
+   "route": "Mattapan Line",
+   "name": "Mattapan Line",
+   "mode": "Light rail",
+   "shown": "every 9 min",
+   "waitMinutes": 9
+  },
+  {
+   "route": "23",
+   "name": "23 — Ashmont Station - Ruggles Station",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "mode": "Subway/Metro",
+   "shown": "every 5–10 min",
+   "waitMinutes": 10
+  },
+  {
+   "route": "SL3",
+   "name": "SL3 — Chelsea Station - South Station",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=10&p=midday&day=Weekday",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's published schedule data for this agency.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

@@ -1,0 +1,132 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "day": "Weekday",
+ "matched": "Safeway Eastside Transit Center (Washington Square)",
+ "stopsRead": 1,
+ "reads": "Departures at Safeway Eastside Transit Center (Washington Square), toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "2",
+   "name": "2 — N. Mcdowell",
+   "destinations": [
+    {
+     "towards": "N McDowell / Old Redwood Hwy",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Eastside Transit Ctr / Safeway",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "3",
+   "name": "3 — Eastside Clockwise",
+   "destinations": [
+    {
+     "towards": "Senior Ctr/SRJC/ Casa Grande HS/Frates Rd",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "11",
+   "name": "11 — Petaluma Crosstown",
+   "destinations": [
+    {
+     "towards": "SMART/Copeland Transit Mall",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Eastside Transit Center/Safeway",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "33",
+   "name": "33 — Eastside Counter-Clock",
+   "destinations": [
+    {
+     "towards": "S McDowell/CGHS/ SRJC/Senior Ctr",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 83 min"
+     }
+    }
+   ]
+  }
+ ],
+ "servedWithoutDepartures": [
+  "302",
+  "303"
+ ],
+ "servedWithoutDeparturesNote": "Routes 302, 303 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "noCardRow": [
+  "301",
+  "311"
+ ],
+ "noCardRowNote": "The map's stop card has no row for routes 301, 311 at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "N McDowell / Old Redwood Hwy",
+     "SMART/Copeland Transit Mall",
+     "Senior Ctr/SRJC/ Casa Grande HS/Frates Rd",
+     "S McDowell/CGHS/ SRJC/Senior Ctr"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 25,
+      "departures": 11,
+      "every": "every 15–30 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 37,
+      "departures": 13,
+      "every": "every 30 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 31,
+      "departures": 15,
+      "every": "every 15 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=petaluma&day=Weekday",
+ "scheduleValidThrough": "2099-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

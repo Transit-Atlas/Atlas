@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIVE_AGENCIES } from '../rules/liveAgencies';
-import { LIVE_ARCHIVE_SHARDS, RECORDER_SLUGS, RECORDING_SLUGS } from '../liveArchiveFeeds';
-import { liveCloudServes } from '../liveCloud';
+import { RECORDER_SLUGS, RECORDING_SLUGS, liveCloudServes } from '../liveAccess';
+import { LIVE_ARCHIVE_SHARDS } from '../liveArchiveFeeds';
 import { agencyShows } from '../agencyShows';
 
 /**

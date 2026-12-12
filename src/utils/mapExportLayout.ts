@@ -196,6 +196,16 @@ export interface MapExportPlan {
   footerHeight: number;
 }
 
+/** CIV-5046: rows stacked down the image: each row's middle, and the next row starts below it. */
+function rowStack(start: number) {
+  let at = start;
+  return {
+    place: (row: number) => { const middle = at + row / 2; at += row; return middle; },
+    skip: (gap: number) => { at += gap; },
+    end: () => at,
+  };
+}
+
 export function planMapExport(text: MapExportText, portrait: boolean, measure: Measure): MapExportPlan {
   const m = portrait ? PORTRAIT : LANDSCAPE;
   const textWidth = m.baseWidth - m.margin * 2;
@@ -213,30 +223,23 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
     route = { label, color: text.route.color, y: 0, beside };
   }
 
-  let y = m.top;
+  const header = rowStack(m.top);
   let eyebrow: MapExportPlan['eyebrow'] = null;
   const eyebrowText = text.eyebrow?.trim();
   if (eyebrowText) {
-    eyebrow = { text: fitText(value => measure(value, EYEBROW_WEIGHT, m.eyebrow.size), eyebrowText, textWidth), y: y + m.eyebrow.row / 2 };
-    y += m.eyebrow.row;
+    eyebrow = { text: fitText(value => measure(value, EYEBROW_WEIGHT, m.eyebrow.size), eyebrowText, textWidth), y: header.place(m.eyebrow.row) };
   }
-  const title = { text: fitText(titleWidth, rawTitle, titleMax), y: y + m.title.row / 2 };
-  y += m.title.row;
+  const title = { text: fitText(titleWidth, rawTitle, titleMax), y: header.place(m.title.row) };
   if (route?.beside) route.y = title.y;
 
   const lines = (text.lines ?? [])
     .flatMap(line => wrapExportLine(value => measure(value, LINE_WEIGHT, m.line.size), line, textWidth))
-    .map(line => {
-      const placed = { text: line, y: y + m.line.row / 2 };
-      y += m.line.row;
-      return placed;
-    });
+    .map(line => ({ text: line, y: header.place(m.line.row) }));
   if (route && !route.beside) {
-    y += m.route.gap;
-    route.y = y + m.route.row / 2;
-    y += m.route.row;
+    header.skip(m.route.gap);
+    route.y = header.place(m.route.row);
   }
-  const headerHeight = y + m.headerPad;
+  const headerHeight = header.end() + m.headerPad;
 
   // Footer, measured from the map's bottom edge.
   const brandText = MAP_EXPORT_BRAND;
@@ -259,33 +262,23 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
     x += cell.width + m.key.columnGap;
   }
 
-  let fy = m.footerGap;
-  const keyRows = rows.map(cellsInRow => {
-    const row = { cells: cellsInRow, y: fy + m.key.row / 2 };
-    fy += m.key.row;
-    return row;
-  });
+  const footer = rowStack(m.footerGap);
+  const keyRows = rows.map(cellsInRow => ({ cells: cellsInRow, y: footer.place(m.key.row) }));
   let brand: MapExportPlan['brand'];
   if (portrait) {
-    brand = { text: brandText, y: fy + m.brand.row / 2 };
-    fy += m.brand.row;
+    brand = { text: brandText, y: footer.place(m.brand.row) };
   } else {
     // Landscape: the brand sits at the right end of the first key row.
-    if (keyRows.length === 0) fy += m.key.row;
+    if (keyRows.length === 0) footer.skip(m.key.row);
     brand = { text: brandText, y: m.footerGap + m.key.row / 2 };
   }
   // Citation sits just above the tile credit, in the same corner.
   const sourceText = text.citation?.trim();
   const source = sourceText
-    ? wrapExportLine(value => measure(value, SOURCE_WEIGHT, m.source.size), sourceText, textWidth).map(line => {
-      const placed = { text: line, y: fy + m.source.row / 2 };
-      fy += m.source.row;
-      return placed;
-    })
+    ? wrapExportLine(value => measure(value, SOURCE_WEIGHT, m.source.size), sourceText, textWidth).map(line => ({ text: line, y: footer.place(m.source.row) }))
     : [];
-  const credit = { text: MAP_EXPORT_CREDIT, y: fy + m.credit.row / 2 };
-  fy += m.credit.row;
-  const footerHeight = fy + m.footerPad;
+  const credit = { text: MAP_EXPORT_CREDIT, y: footer.place(m.credit.row) };
+  const footerHeight = footer.end() + m.footerPad;
 
   return { metrics: m, portrait, eyebrow, title, lines, route, headerHeight, keyRows, brand, source, credit, footerHeight };
 }

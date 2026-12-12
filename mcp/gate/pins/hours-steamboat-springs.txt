@@ -1,0 +1,68 @@
+ok: true
+{
+ "agency": "Steamboat Springs Transit (SST)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 11,
+ "count": 9,
+ "routes": [
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "first": "7:38 AM",
+   "last": "8:33 PM"
+  },
+  {
+   "route": "Green Line",
+   "name": "Green Line",
+   "first": "7:50 AM",
+   "last": "8:05 PM"
+  },
+  {
+   "route": "Main Line",
+   "name": "Main Line",
+   "first": "5:54 AM",
+   "last": "7:47 AM"
+  },
+  {
+   "route": "Main Line to Condominiums",
+   "name": "Main Line to Condominiums",
+   "first": "5:54 AM",
+   "last": "7:20 AM"
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "first": "7:58 AM",
+   "last": "8:19 PM"
+  },
+  {
+   "route": "Purple Line",
+   "name": "Purple Line",
+   "first": "7:22 AM",
+   "last": "6:40 PM"
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "first": "7:30 AM",
+   "last": "8:28 PM"
+  },
+  {
+   "route": "Regional",
+   "name": "Regional",
+   "first": "5:15 AM",
+   "last": "5:25 PM"
+  },
+  {
+   "route": "Yellow Zone",
+   "name": "Yellow Zone",
+   "first": "7 AM",
+   "last": "5 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

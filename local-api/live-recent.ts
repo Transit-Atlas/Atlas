@@ -1,11 +1,11 @@
 /**
  * Local only: the last half hour of a live route's recorded positions, so the Live route card can measure gaps as soon as
  * it opens (CIV-2047, Ryan: the card must show gaps at once) instead of waiting for its own polls to build up. Read
- * through route_now's reader (scripts/mcp/liveNowData.ts nowSource: the read-only token, never the R2 write keys), over
+ * through route_now's reader (mcp/liveNowData.ts nowSource: the read-only token, never the R2 write keys), over
  * the same window (NOW_WINDOW_MIN), so the card and route_now read the same recordings. Without the token it answers
  * `noData` and the card builds its history from the map's polls, as before.
  */
-import { nowSource, nowSec } from '../scripts/mcp/liveNowData.js';
+import { nowSource, nowSec } from '../mcp/liveNowData.js';
 import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
 import { liveFollowsRoute, liveRouteIdNames } from '../shared/livePollingConfig.js';
 import { recentFromSnapshots } from '../shared/liveCore.js';

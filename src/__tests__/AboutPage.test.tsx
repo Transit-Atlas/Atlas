@@ -15,7 +15,7 @@ describe('About page (CIV-1206 D)', () => {
 
   it('shows the headline beside the map picture, in a light and a dark version', () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Find the transit service that actually runs.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Find out how often transit is scheduled to run.' })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
     expect(map.map(img => [img.getAttribute('src'), img.className.split(' ')[0]])).toEqual([
       ['/assets/about/atlas-routes-toronto-light.webp', 'theme-light-only'],
@@ -30,7 +30,13 @@ describe('About page (CIV-1206 D)', () => {
     expect(screen.getByRole('link', { name: 'Explore Research' })).toBeInTheDocument();
   });
 
-  it.runIf(FEATURES.researchApps)('lists the newest research as story tiles in a region named by its heading', () => {
+  // CIV-5082: every story is a draft in Atlas-Editorial for now, so About shows no research row.
+  it.runIf(FEATURES.researchApps && RESEARCH.length === 0)('shows no research row while no story is published (CIV-5082)', () => {
+    render(<AboutPage />);
+    expect(screen.queryByRole('region', { name: 'Explore Our Research' })).toBeNull();
+  });
+
+  it.runIf(FEATURES.researchApps && RESEARCH.length > 0)('lists the newest research as story tiles in a region named by its heading', () => {
     render(<AboutPage />);
     const row = screen.getByRole('region', { name: 'Explore Our Research' });
     const links = within(row).getAllByRole('link');

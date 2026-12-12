@@ -91,6 +91,50 @@ export function endedServiceByRoute(input: {
   return out;
 }
 
+/** CIV-4398: how far back from a service's last listed date to look for a day it actually runs (calendar_dates may remove the tail). */
+const LAST_RUN_LOOKBACK_DAYS = 400;
+
+/**
+ * CIV-4398: every route's last service date in the feed (YYYYMMDD): the latest day any of its services runs, after
+ * calendar_dates removals and additions. The release gate reads the live artifact's dates: a line missing from a new feed
+ * whose own service ended before its live feed did is seasonal, not lost (UTA 667, a summer shuttle).
+ */
+export function lastServiceByRoute(input: {
+  calendar: readonly GtfsCalendar[];
+  calendarDates: readonly GtfsCalendarDate[];
+  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
+}): Record<string, string> {
+  const listedLast = new Map<string, string>();
+  const later = (s: string, d: string | undefined) => { if (d && /^\d{8}$/.test(d) && d > (listedLast.get(s) ?? '')) listedLast.set(s, d); };
+  for (const c of input.calendar) later(c.service_id, c.end_date);
+  for (const cd of input.calendarDates) if (String(cd.exception_type) === '1') later(cd.service_id, cd.date);
+  const calendarBy = new Map<string, GtfsCalendar[]>();
+  for (const c of input.calendar) (calendarBy.get(c.service_id) ?? calendarBy.set(c.service_id, []).get(c.service_id)!).push(c);
+  const datesBy = new Map<string, GtfsCalendarDate[]>();
+  for (const cd of input.calendarDates) (datesBy.get(cd.service_id) ?? datesBy.set(cd.service_id, []).get(cd.service_id)!).push(cd);
+  const lastRun = new Map<string, string | null>();
+  const runsLast = (s: string): string | null => {
+    if (lastRun.has(s)) return lastRun.get(s)!;
+    const listed = listedLast.get(s);
+    let found: string | null = null;
+    if (listed) {
+      const cal = calendarBy.get(s) ?? [], dates = datesBy.get(s) ?? [];
+      for (let i = 0; i <= LAST_RUN_LOOKBACK_DAYS && !found; i++) {
+        const day = addDaysYmd(listed, -i);
+        if (servicesRunningOn(cal, dates, day).has(s)) found = day;
+      }
+    }
+    lastRun.set(s, found);
+    return found;
+  };
+  const out: Record<string, string> = {};
+  for (const t of input.trips) {
+    const d = runsLast(t.service_id);
+    if (d && d > (out[t.route_id] ?? '')) out[t.route_id] = d;
+  }
+  return out;
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH_WORD = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const MONTH_RANGE = new RegExp(`\\b${MONTH_WORD}\\b\\s*(?:-|–|to|thru|through)\\s*\\b${MONTH_WORD}\\b`, 'i');

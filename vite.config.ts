@@ -1,15 +1,17 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { existsSync, statSync, createReadStream } from 'fs';
+import { existsSync, statSync, createReadStream, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from './shared/config.ts';
 import { historyYearCounts } from './shared/historyEligibility.ts';
 import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFiles } from './shared/studioAgencies.ts';
 import { studioFiles } from './local-api/studioFiles.ts';
+import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
-import { reviewIndexAction } from './scripts/reviewIndexPath.ts';
+import { editorialDrafts } from './scripts/editorialDrafts.ts';
+import { REVIEW_CONTENT_TYPES, reviewBlockedPage, reviewFilePath, reviewIndexAction } from './scripts/reviewIndexPath.ts';
 
 /**
  * CIV-2975: public/data/index.json and the catalogs aren't committed. The dev server (every `dev:*` script) writes them
@@ -184,7 +186,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   };
 
   // Dev-only (configureServer never runs in a build): a review folder's link without /index.html opens its page,
-  // not Atlas's 404 page (CIV-3882).
+  // not Atlas's 404 page (CIV-3882). CIV-4723: public/_review is a link to the one shared folder, Atlas-worktrees/_review.
   const REVIEW_DIR = resolve('public/_review');
   const reviewIndex: Plugin = {
     name: 'review-index',
@@ -192,11 +194,27 @@ export default defineConfig(({ mode, command, isPreview }) => {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const action = reviewIndexAction(req.url ?? '', name => existsSync(resolve(REVIEW_DIR, name, 'index.html')));
-        if (!action) return next();
-        if ('rewrite' in action) { req.url = action.rewrite; return next(); }
-        res.statusCode = 301;
-        res.setHeader('Location', action.redirect);
-        res.end();
+        if (action && 'redirect' in action) {
+          res.statusCode = 301;
+          res.setHeader('Location', action.redirect);
+          return res.end();
+        }
+        // CIV-4723: serve the file straight from the shared review folder, so a page added after the server started
+        // shows without a restart (Vite's public-file list doesn't see it through the public/_review link).
+        const file = reviewFilePath(action ? action.rewrite : req.url ?? '', REVIEW_DIR);
+        if (!file || !existsSync(file) || !statSync(file).isFile()) return next();
+        // CIV-5104: a page over the picture cap (reviewPictureCap.ts) is not shown, however its pictures were made: the
+        // server shows the reason instead, so it can't reach Ryan unchecked.
+        const blocked = reviewBlockedPage(file, REVIEW_DIR, () => readFileSync(file, 'utf8'), statSync(file).mtimeMs);
+        if (blocked) {
+          res.statusCode = 409;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          return res.end(blocked);
+        }
+        res.setHeader('Content-Type', REVIEW_CONTENT_TYPES[file.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        createReadStream(file).pipe(res);
       });
     },
   };
@@ -224,6 +242,22 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // and <slug>-before-after.json (Schedules, CIV-1715) at /dev-studio/<name>. CIV-1974: they are built in the cloud
   // rebuild and read from the private Live bucket (local-api/studioFiles.ts), so nothing is built on the Mac; STUDIO_DIR
   // (e.g. tmp/studio after a local build) reads a folder instead.
+  // Dev-only (configureServer never runs in a build): CIV-5123's /internal Research page rows, read from the
+  // Atlas-Internal and Atlas-Editorial indexes on this Mac (local-api/researchIndex.ts, imported only when asked).
+  const researchIndex: Plugin = {
+    name: 'research-index',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== RESEARCH_INDEX_DEV_URL) return next();
+        const { readResearchIndex } = await import('./local-api/researchIndex.ts');
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify(readResearchIndex()));
+      });
+    },
+  };
+
   const studioFixtures: Plugin = {
     name: 'studio-fixtures',
     apply: 'serve',
@@ -323,7 +357,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         const match = /^\/atlas-data\/atlas\/(?:releases\/[\w-]+\/agencies\/)?([\w-]+\.json)$/.exec(pathname);
         if (!match) return next();
         const filename = match[1];
-        const slug = filename.replace(/-(stops-meta|stops|corridors|trips|sections)\.json$/, '').replace(/\.json$/, '');
+        const slug = filename.replace(/-(stops-meta|stops|corridors|trips|sections|stop-edges)\.json$/, '').replace(/\.json$/, '');
         const candidate = resolve(PROCESS_PREVIEW_DIR, slug, filename);
         if (!existsSync(candidate)) return next();
         res.setHeader('Content-Type', 'application/json');
@@ -343,6 +377,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     base: process.env.GITHUB_ACTIONS ? '/Atlas/' : '/',
     plugins: [
+      // CIV-5082: research drafts come from the Atlas-Editorial checkout, on the dev server only.
+      editorialDrafts(command),
       react(),
       tailwindcss(),
       earlyDataUrl,
@@ -351,6 +387,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       reviewIndex,
       historyV2Fixtures,
       studioFixtures,
+      researchIndex,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
     ],
@@ -386,8 +423,19 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     // MapLibre 6 loads its worker from a sibling file next to the module;
     // Vite's dep pre-bundling drops that file, so routes never render in dev.
+    // CIV-4907: one React, always. The 5182 page went white with "Invalid hook call" after merges: every worktree links
+    // the main checkout's node_modules, so every worktree's dev server shared (and rewrote) one bundled-dependency
+    // folder, node_modules/.vite, under the running 5182 server. Each checkout now keeps its own, and a server re-bundling
+    // mid-session (a dependency a merge just added) is rarer: every app file is scanned at start, React's entry points
+    // are bundled up front, and React resolves to one copy.
+    cacheDir: resolve('tmp/vite-deps'),
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
     optimizeDeps: {
       exclude: ['maplibre-gl'],
+      entries: ['index.html', 'src/**/*.{ts,tsx}', '!src/**/__tests__/**', '!src/**/*.test.{ts,tsx}', '!src/prerender.tsx'],
+      include: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client', 'react-router'],
     },
     server: {
       port: 5100,

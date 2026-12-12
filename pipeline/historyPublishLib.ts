@@ -225,3 +225,54 @@ export function isEntryPoint(metaUrl: string): boolean {
   const entry = process.argv[1];
   return !!entry && metaUrl === new URL(`file://${resolve(entry)}`).href;
 }
+
+/** CIV-5044: the options history-config-backup and history-config-restore both take. */
+export interface HistoryRunOptions {
+  argv: string[];
+  env: Env;
+  now?: Date;
+  log?: (line: string) => void;
+  /** Injected in tests; the real factory only runs on --write or a credentialed dry run. */
+  makeIO?: () => Promise<BucketIO>;
+  gitCommit?: () => string;
+  agencyList?: BackupDeps['agencyList'];
+}
+
+/**
+ * CIV-5044: the run setup both history-config scripts share: the log and clock, the flags (`--write` plus the given value
+ * flags) and the write gate, which throws before anything else when --write lacks ATLAS_HISTORY_V2=1.
+ */
+export function startHistoryRun(opts: HistoryRunOptions, valueFlags: string[]): {
+  log: (line: string) => void; now: Date; values: Record<string, string>; write: boolean;
+  /** True for a dry run with no injected bucket and no R2 credentials: the run prints its plan from key names only. */
+  remoteUnknown: boolean;
+} {
+  const log = opts.log ?? (l => console.log(l));
+  const now = opts.now ?? new Date();
+  const { values, bools } = parseFlags(opts.argv, valueFlags, ['--write']);
+  const write = bools.has('--write');
+  assertWriteGate(write, opts.env);
+  return { log, now, values, write, remoteUnknown: !write && !opts.makeIO && !hasR2Credentials(opts.env, 'R2_BUCKET_NAME') };
+}
+
+/** CIV-5044: the commit and agency list a backup manifest records, from the options or the checkout. */
+/**
+ * CIV-5209: a dry run with no credentials prints its plan from key names alone; backup and restore both copied the header.
+ */
+export function logPlanWithoutRemote(log: (line: string) => void, plan: readonly string[]): void {
+  log('DRY RUN (remote state unknown: no credentials; dry-run reads skipped)');
+  for (const line of plan) log(line);
+}
+
+/** CIV-5209: the public bucket (or the test's) and a backup's deps for this run, as backup and restore both built them. */
+export async function backupDepsFor(opts: HistoryRunOptions, now: Date, extra: Pick<BackupDeps, 'stamp' | 'kind'>): Promise<BackupDeps> {
+  const io = await (opts.makeIO ?? publicBucketIO)();
+  return { io, now, ...extra, ...backupProvenance(opts) };
+}
+
+export function backupProvenance(opts: HistoryRunOptions): Pick<BackupDeps, 'gitCommit' | 'agencyList'> {
+  return {
+    gitCommit: (opts.gitCommit ?? currentGitCommit)(),
+    agencyList: opts.agencyList !== undefined ? opts.agencyList : readAgencyListSummary(),
+  };
+}

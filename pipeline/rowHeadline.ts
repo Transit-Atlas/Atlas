@@ -3,10 +3,10 @@
  * the stop-grade tier settle with the published stop grades it reads, the no-own-stop-values path and Step 4. Moved
  * out of process-core.ts with no change to any value.
  */
-import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
+import { PERIOD_MINUTES as PERIODS, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
 import type { DayName, DayType } from '../types/gtfs.js';
-import { computeHourDepartureCounts, withNextMorning, countDayDepartures, computeDepartureSpan, HEADLINE_WINDOWS, headwayToTierOn, isThinAllDayTerminalSample, isUnevenTwoGapMiddayTerminalSample, MIN_ALL_DAY_TERMINAL_DEPARTURES, TIER_RANK, keepingStartUpTrips } from './headway-utils.js';
+import { hourReadingWithNextMorning, countDayDepartures, HEADLINE_WINDOWS, headwayToTierOn, isThinAllDayTerminalSample, isUnevenTwoGapMiddayTerminalSample, MIN_ALL_DAY_TERMINAL_DEPARTURES, TIER_RANK, keepingStartUpTrips } from './headway-utils.js';
 import { boardableDrawnStops, type stopReading } from './drawnStops.js';
 import { isNightRouteDirection, nextServiceDay, nightStartsBeforeWindow, overnightPeriodValues, overnightWindowTimes } from './overnightTerminal.js';
 import { decideHeadline, liftTierOnDestinationPool, settleTier, terminalReading } from './routeGrading.js';
@@ -224,10 +224,10 @@ export function applyRowHeadline(ctx: RowHeadlineContext): { onShape: NonNullabl
       const ownAtEnd = shapeMap?.get(terminalId)?.length;
       if (endStopList && endStopList.length > 0 && (ownAtEnd == null || endStopList.length <= ownAtEnd)) {
         // CIV-3934: the bars and the last trip run on into the next morning's night trips; the day total stays the day's own.
-        const withNight = withNextMorning(endStopList, nextMorningAt(shortName, dirId, day, terminalId, endStopList, featureHeadsign));
-        feature.properties.departuresByHour = computeHourDepartureCounts(withNight, SPARKLINE_HOURS);
+        const night = hourReadingWithNextMorning(endStopList, nextMorningAt(shortName, dirId, day, terminalId, endStopList, featureHeadsign));
+        feature.properties.departuresByHour = night.byHour;
         feature.properties.departuresInDay = countDayDepartures(endStopList);
-        feature.properties.departureSpan = computeDepartureSpan(withNight, SPARKLINE_HOURS);
+        feature.properties.departureSpan = night.span;
       }
     }
     return null;

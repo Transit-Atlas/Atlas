@@ -3,7 +3,7 @@
  * nothing is a hand list:
  * - shared/data/area-page-slugs.json: the areas with a page, for the map's agency card link (small enough for the bundle);
  * - vercel.json `redirects`: each paged area with one agency sends /area/<slug> to that agency's page, permanently;
- *   and each agency's `formerSlugs` (config/agencies/<slug>.json) send /agency/<old> to its page, permanently;
+ *   and each agency's `formerSlugs` (config/agencies/<slug>.json) send /agencies/<old> to its page, permanently;
  * - shared/data/former-slugs.json: {oldSlug: {slug, idPrefix?}}, so map links that name an old slug (and its route ids,
  *   now prefixed when that feed became a supplemental with supplementalIdPrefixes) open the agency's same route.
  *
@@ -77,7 +77,7 @@ export function mergeAreaRedirects(current: readonly Redirect[], next: readonly 
 
 /**
  * The redirects build-area-page-list leaves as they are: everything except /area/ ones (mergeAreaRedirects
- * rewrites those) and the /agency/ paths formerSlugs now generates. A hand-added /agency/ redirect stays, and
+ * rewrites those) and the /agencies/ paths formerSlugs now generates. A hand-added agency redirect stays, and
  * so does one from a former slug that was later taken out of a config, so links already out keep working.
  */
 export function otherRedirects(current: readonly Redirect[], formerSlugs: Record<string, FormerSlug>): Redirect[] {
@@ -116,5 +116,5 @@ export function writeAreaPageList(summaries: AgencyPageSummaries, formerSlugs: R
 if (process.argv[1]?.endsWith('build-area-page-list.ts')) {
   const summaries = JSON.parse(readFileSync('shared/data/agency-pages.json', 'utf8')) as AgencyPageSummaries;
   writeAreaPageList(summaries);
-  console.log(`Wrote ${AREA_PAGE_SLUGS}, ${FORMER_SLUGS} and the /area/ and /agency/ redirects in ${VERCEL}`);
+  console.log(`Wrote ${AREA_PAGE_SLUGS}, ${FORMER_SLUGS} and the /area/ and agency redirects in ${VERCEL}`);
 }

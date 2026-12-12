@@ -6,6 +6,7 @@
 import JSZip from 'jszip';
 import { agencySort, type GateFlag, type GateReport } from '../../../pipeline/releaseDiff.js';
 import { parseCsv } from '../../../pipeline/parseGtfs.js';
+import { CALENDAR_DAY_FIELDS } from '../../../shared/rules/days.js';
 
 /** Gate flags that mean routes riders have now would be gone. */
 export const DROP_FLAGS: ReadonlySet<GateFlag['flag']> = new Set(['line-lost', 'drop', 'empty', 'mode-lost']);
@@ -73,7 +74,6 @@ export interface FeedEvidence {
 
 export type Tables = Record<'routes' | 'trips' | 'calendar' | 'calendar_dates' | 'feed_info', Array<Record<string, string>>>;
 
-const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 const DAY_LETTERS = 'MTWTFSS';
 
 /** The evidence for each lost line, from the feed's tables; today is the agency's YYYYMMDD. */
@@ -101,7 +101,7 @@ export function lineEvidence(tables: Tables, lines: readonly string[], today: st
           trips: count,
           start: cal?.start_date || null,
           end: cal?.end_date || null,
-          weekdays: cal ? DAYS.map((d, i) => (cal[d] === '1' ? DAY_LETTERS[i] : '-')).join('') : null,
+          weekdays: cal ? CALENDAR_DAY_FIELDS.map((d, i) => (cal[d] === '1' ? DAY_LETTERS[i] : '-')).join('') : null,
           addedFromToday: dates.filter(d => d >= today).length,
           lastAdded: dates.at(-1) ?? null,
         };

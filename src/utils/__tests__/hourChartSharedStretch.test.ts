@@ -51,9 +51,13 @@ const lateGroup = () => groupsFor('late').find(g => g.dirId === 1)!;
 describe('hour chart vs the card\'s Shared stretch (CIV-3515)', () => {
   it('OC 40 southbound at 7 PM: the chart reads every 30 (2 an hour), not the branches added up (every 15)', () => {
     const group = groupsFor('evening').find(g => g.dirId === 1)!;
-    expect(groupTrunkHeadway(group.realTier, 'evening')).toBe(15);
+    // CIV-4165: the trunk value is the main stretch's own (every 30), no longer the branches added up (was 15).
+    expect(groupTrunkHeadway(group.realTier, 'evening')).toBe(30);
     expect(cardShared('evening')).toBe(30);
-    expect(directionHourSeries(group, 'evening', [19], sharedIn)[19]).toBe(30);
+    // CIV-4165: the main stretch (30) no longer beats the branches (30 each), so the bars start from the branches' own hourly bars
+    // (real data carries them; this fixture gets one) and the card's line sets the hour.
+    const hourly = { ...group, realTier: group.realTier.map(d => ({ ...d, headwayByHour: { 19: 30 } }) as ShapeProperties) };
+    expect(directionHourSeries(hourly, 'evening', [19], sharedIn)[19]).toBe(30);
   });
 
   it('every hour of a multi-branch direction reads the card\'s Shared stretch value for its period, whichever period is selected', () => {
@@ -78,14 +82,21 @@ describe('hour chart vs the card\'s Shared stretch (CIV-3515)', () => {
       ...route, directionGroups: groupsFor('late'), period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     }).groups.find(g => g.dirId === 1)!.shared;
     expect(shown?.edgeText).toBe('every 30 min until 12:11 AM');
-    const series = directionHourSeries(lateGroup(), 'late', [23, 0, 1], sharedIn);
+    // CIV-4165: the main stretch's late value (109) no longer beats the branches, so the bars start from the branches' own hourly
+    // bars and the card's line overrides the hours that have one; the fixture gets the hourly bars real data carries.
+    const hourly = { headwayByHour: { 23: 30, 0: 30, 1: 30 } };
+    const group = { ...lateGroup(), realTier: lateGroup().realTier.map(d => ({ ...d, ...hourly }) as ShapeProperties) };
+    const series = directionHourSeries(group, 'late', [23, 0, 1], sharedIn);
     // 11 PM and the 12 AM hour (it starts before 12:11) read 30; 1 AM starts after the line ends.
     expect(series).toEqual({ 23: 30, 0: 30, 1: null });
   });
 
-  it('without the card\'s value the chart keeps adding the branches up (the fallback)', () => {
-    const group = groupsFor('evening').find(g => g.dirId === 1)!;
-    expect(directionHourSeries(group, 'evening', [19])[19]).toBe(15);
+  // CIV-4164/CIV-4165: the branches' waits are never added up any more (was 15). The main stretch (every 30) doesn't beat the
+  // branches (every 30 each), so without the card's value the chart reads the branches' own hourly bars.
+  it('without the card\'s value the chart reads the branches\' own bars, never their waits added up (the fallback)', () => {
+    const base = groupsFor('evening').find(g => g.dirId === 1)!;
+    const group = { ...base, realTier: base.realTier.map(d => ({ ...d, headwayByHour: { 19: 30 } }) as ShapeProperties) };
+    expect(directionHourSeries(group, 'evening', [19])[19]).toBe(30);
   });
 
   it('#2131: two branches that fail the trunk test still read the card\'s Shared stretch in hours that have a bar (TTC 123 evening: 13, not 25–27)', () => {

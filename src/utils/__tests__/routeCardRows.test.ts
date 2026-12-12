@@ -50,7 +50,9 @@ describe('route card rows, built once (CIV-987)', () => {
   });
 
   it('writes the issue report from the rows the card shows (#1230)', () => {
-    const m = model(directions);
+    // CIV-4165: the Shared stretch value is the main stretch's own (stretchMeta.main), no longer the branches' waits added up.
+    const main = { stops: 20, refStop: 's', trips: 60, period: { midday: 10 } };
+    const m = model(directions.map(d => (d.directionId === 0 ? { ...d, stretchMeta: { main, tails: [] } } as unknown as ShapeProperties : d)));
     // The card's Combined row is in the report too, with the value the card shows.
     expect(m.groups[0].shared).toMatchObject({ label: 'Shared stretch', headway: 10 });
     expect(m.reportServiceLines).toEqual([

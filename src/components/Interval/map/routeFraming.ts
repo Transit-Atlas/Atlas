@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import type { LonLat } from '../../../../shared/routeGeometry';
+import { moveMapView, type MapViewReason } from './mapView';
 
 /** Which side of the map the card sits on, on wide screens. */
 export type CardSide = 'left' | 'right';
@@ -131,6 +132,8 @@ export function selectionFramePadding(
 /** Fit the camera to a route's (or stretch's) coordinates, or fly to it when it's a single point. */
 export function frameRoute(
   map: maplibregl.Map,
+  /** Why the map moves (mapView.ts): a route frame is always something the user picked, or a first visit. */
+  reason: MapViewReason,
   points: ReadonlyArray<LonLat>,
   { side = 'left', maxZoom = 14, minZoom, phoneSheet = false, padding: customPadding, duration }: {
     side?: CardSide; maxZoom?: number; phoneSheet?: boolean;
@@ -150,13 +153,13 @@ export function frameRoute(
     if (!camera) return false;
     const zoom = Math.max(camera.zoom ?? 0, minZoom);
     const [[w, s], [e, n]] = target.bounds as [[number, number], [number, number]];
-    map.flyTo({ center: paddedCenter([(w + e) / 2, (s + n) / 2], zoom, padding), zoom, ...(duration !== undefined && { duration }) });
-  } else if (target.kind === 'bounds') map.fitBounds(target.bounds, { padding, maxZoom, ...(duration !== undefined && { duration }) });
+    moveMapView(map, reason, { fly: { center: paddedCenter([(w + e) / 2, (s + n) / 2], zoom, padding), zoom, ...(duration !== undefined && { duration }) } });
+  } else if (target.kind === 'bounds') moveMapView(map, reason, { fit: target.bounds, options: { padding, maxZoom, ...(duration !== undefined && { duration }) } });
   else {
     // The padding goes into the centre, not the camera: MapLibre keeps a flyTo's padding, and the next route fit
     // would add the card's width a second time (a route picked after a vehicle zoomed out to the region).
     const zoom = Math.max(map.getZoom(), maxZoom);
-    map.flyTo({ center: paddedCenter(target.center, zoom, padding), zoom, duration: duration ?? 900 });
+    moveMapView(map, reason, { fly: { center: paddedCenter(target.center, zoom, padding), zoom, duration: duration ?? 900 } });
   }
   return true;
 }

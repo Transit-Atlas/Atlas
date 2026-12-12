@@ -6,6 +6,7 @@ import Tag from './ui/Tag';
 import ArrowLink from './ui/ArrowLink';
 import { SectionTitle } from './ui/PageTitle';
 import type { ResearchEntry } from '../data/research';
+import { HOVER_TRANSITION } from '../styles';
 
 /**
  * A research tile: its share picture on top, then its kind, title, sentence and link. About's research row shows the
@@ -19,7 +20,7 @@ export default function ResearchTile({ entry, tilt }: { entry: ResearchEntry; ti
       as={AppLink}
       tone="surface"
       to={entry.href}
-      className={`group flex w-full flex-col overflow-hidden${tilted ? ' transition-[rotate] [rotate:var(--tilt)] hover:rotate-0 focus-visible:rotate-0' : ' transition-colors hover:border-[var(--accent-border)]'}`}
+      className={`group flex w-full flex-col overflow-hidden${tilted ? ' transition-[rotate] [rotate:var(--tilt)] hover:rotate-0 focus-visible:rotate-0' : ` ${HOVER_TRANSITION} hover:border-[var(--accent-border)]`}`}
       style={tilted ? ({ '--tilt': `${tilt}deg` } as CSSProperties) : undefined}
     >
       <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className="block aspect-[1200/630] w-full object-cover" />

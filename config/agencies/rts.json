@@ -24,7 +24,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270502-b273632dde42ba6d",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -48,7 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,5 +60,10 @@
   "lastFeedStart": "20260817",
   "lastFeedContentKey": "6ee6530142fb8e21",
   "lastTimetableKey": "c64e3b1bed4a2e49",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "dataLicense": {
+    "url": "https://go-rts.com/rts-data/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

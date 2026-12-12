@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import { apiPath } from '../../shared/rules/paths';
 
 /**
  * The CARTO basemap. CARTO's terms allow its tiles only straight from CARTO to the browser, never proxied or cached on a
@@ -17,7 +18,7 @@ export type CartoStyle = 'light_all' | 'dark_all' | 'light_nolabels' | 'dark_nol
 
 /** A style's tile URL: CARTO directly in builds, the dev server's key route under `npm run dev`. */
 export const cartoTiles = (style: CartoStyle, dev = import.meta.env.DEV): string[] => [dev
-  ? `/api/carto-tiles?style=${style}&z={z}&x={x}&y={y}`
+  ? `${apiPath('carto-tiles')}?style=${style}&z={z}&x={x}&y={y}`
   : `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`];
 
 /**

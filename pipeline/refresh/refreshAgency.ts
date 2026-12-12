@@ -23,16 +23,18 @@ import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
 import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
-import { peekFeedDates, zipFileDate } from '../archiveSelection.js';
+import { outputDropRefusal, peekFeedDates, zipFileDate } from '../archiveSelection.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type SameSeasonSource } from '../releaseDiff.js';
-import { timetableUploadOn } from '../runArtifacts.js';
+import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
+import { sameWeekLiveCounts } from './sameWeekDrop.js';
+import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
 
 export async function refreshAgency(
   agency: AgencyEntry,
@@ -278,7 +280,7 @@ export async function refreshAgency(
   }
   if (primary.supplementalFeatureCounts.length) writeLog('\n    ');
 
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, featureCount } = primary;
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, featureCount } = primary;
   const { feedExpiry, feedVersion, timezone } = primary;
   agency.feedQuality = primary.feedQuality;
   agency.timezone = resolveAgencyTimezone(timezone, agency);
@@ -325,6 +327,14 @@ export async function refreshAgency(
     sameSeason = await sameSeasonCheck(agency, next, writeLog);
     if (sameSeason) agencyFlags = acceptSameSeason(agencyFlags, agency.slug, sameSeason);
   }
+  // CIV-4814: a drop only in a day's departures or stops served may be the live output's week, not the feed: read the
+  // live feed again on this run's week, and refuse only if the drop holds there.
+  let sameWeek: SameWeekLive | null = null;
+  const liveForDrop = agencyFlags.some(f => f.slug === agency.slug && f.flag === 'drop' && f.level === 'red') ? await readRefreshLive(agency.slug) : null;
+  if (liveForDrop && dropIsDayCountsOnly(liveForDrop.counts, next.counts)) {
+    sameWeek = await sameWeekLiveCounts(agency, agencyBeforeRebuild.lastRawArchiveKey, primary.serviceWeekStart, writeLog);
+    if (sameWeek) agencyFlags = acceptSameWeekDrop(agencyFlags, agency.slug, sameWeek, next.counts);
+  }
   gateChecked.push(agency.slug);
   gateFlags.push(...agencyFlags);
   const dropRefusal = blockReason(agency.slug, applyOverrides(agencyFlags, gateOverrides));
@@ -339,6 +349,8 @@ export async function refreshAgency(
   // publish-data-release reads this to let the same release through (it has no archive access).
   if (sameSeason) agency.sameSeasonMatch = { ...sameSeason, refreshedAt: todayUtcIsoDate() };
   else delete agency.sameSeasonMatch;
+  if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
+  else delete agency.sameWeekDrop;
 
   const currentStops = (JSON.parse(stopsMetaJson) as { stops?: AuditedStop[] }).stops ?? [];
   const stopBaselineKey = `stops-meta/${agency.slug}/latest.json`;
@@ -349,19 +361,11 @@ export async function refreshAgency(
   } catch { /* first audit run for this agency */ }
   if (previousStops) writeLog(`  ${formatStopAuditLog(agency.slug, compareStopSnapshots(previousStops, currentStops))}\n`);
 
-  const uploads: Promise<any>[] = [
-    r2Put(`atlas/${agency.slug}.json`, geojson),
-    r2Put(`atlas/${agency.slug}-stops.json`, stopsJson),
-    r2Put(`atlas/${agency.slug}-corridors.json`, corridorsGeojson),
-    r2Put(`atlas/${agency.slug}-trips.json`, tripsJson),
-    r2Put(`atlas/${agency.slug}-stops-meta.json`, stopsMetaJson),
-    r2Put(`atlas/${agency.slug}-sections.json`, sectionsJson),
-  ];
-  // CIV-3205: off until the CIV-3213 rebuild (ATLAS_TIMETABLE_UPLOAD, runArtifacts.ts).
-  if (timetableUploadOn()) uploads.push(r2Put(`atlas/${agency.slug}-timetable.json`, timetableJson));
-  if (primary.livePollingSidecar) {
-    uploads.push(r2Put(`atlas/live-polling/${agency.slug}.json`, JSON.stringify(primary.livePollingSidecar, null, 2)));
-  }
+  // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  const uploads = agencyUploadList(agency.slug, {
+    '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
+    '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
+  }, primary.livePollingSidecar).map(([key, body]) => r2Put(key, body));
   // We no longer store the full artifact URLs in index.json (they are derived from slug + R2_PUBLIC_URL).
   // The uploads still happen so the files exist on R2.
   await Promise.all(uploads);

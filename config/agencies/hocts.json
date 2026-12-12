@@ -3,7 +3,7 @@
   "officialName": "HOCTS",
   "nameQualifier": "Utica-Rome",
   "shows": "mac",
-  "issueUrl": "https://github.com/Civic-Minds/Atlas/issues/759",
+  "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/435",
   "websiteUrl": "https://oneidacountyny.gov/departments/planning/transportation/",
   "center": [
     43.1,
@@ -25,14 +25,14 @@
   "pmtilesPending": true,
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20211231-9dc8f1ca4ed5df71",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 11,
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 14,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20211231",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20211231)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 9,
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 12,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://storage.googleapis.com/storage/v1/b/mdb-latest/o/us-new-york-herkimer-oneida-counties-transportation-study-hocts-gtfs-588.zip?alt=media"
 }

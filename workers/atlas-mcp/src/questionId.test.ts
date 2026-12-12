@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../../../scripts/mcp/toolDefs';
+import { TOOLS } from '../../../mcp/toolDefs';
 
 // Ryan, 2026-11-22 ("1"): the question is required on every tool, with a question ID shared by every call made for one
 // question, and the usage page counts questions as well as calls.

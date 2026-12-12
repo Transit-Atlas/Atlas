@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Widget from './Widget';
 import { STUDIO_LIVE_PENDING as W, serviceDaysText, timeLostLine } from '../../../../../shared/liveWording';
-import { stretchLabel } from '../../../../utils/stopLabel';
+import { stretchLabel } from '../../../../../shared/stopLabel';
 import type { TimeLossListRow } from '../../../../utils/timeLossReport';
 
 /**

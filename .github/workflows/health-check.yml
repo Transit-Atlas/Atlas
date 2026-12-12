@@ -1,0 +1,61 @@
+name: "Ops: daily health check"
+
+# CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): once a day, read-only. Compares the site's
+# server errors over the last 24 hours with the 7 days before, and lists the tokens and keys Atlas relies on with their
+# expiry (read live where an API tells it, else config/credential-expiries.json) and whether each still works. A spike,
+# a refused token or one within 30 days of expiry opens or updates one issue in Transit-Atlas/Atlas-Internal; it
+# closes itself when nothing needs attention. Nothing is created or changed, and no token value is printed.
+# A hand run is a dry run unless dry_run is unticked. GitHub can run schedules hours late (CIV-3277); a daily check
+# doesn't mind.
+
+on:
+  schedule:
+    - cron: '20 11 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the report and what it would post; post nothing.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check errors and tokens
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          ATLAS_INTERNAL_ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_RO_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_LIVE_RO_ACCESS_KEY_ID: ${{ secrets.R2_LIVE_RO_ACCESS_KEY_ID }}
+          MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
+          LINEAR_API_KEY_BUG_TRIAGE: ${{ secrets.LINEAR_API_KEY_BUG_TRIAGE }}
+          LINEAR_API_KEY_DATA_WATCH: ${{ secrets.LINEAR_API_KEY_DATA_WATCH }}
+          LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          ANTHROPIC_API_KEY_BUG_TRIAGE: ${{ secrets.ANTHROPIC_API_KEY_BUG_TRIAGE }}
+          ANTHROPIC_API_KEY_DATA_WATCH: ${{ secrets.ANTHROPIC_API_KEY_DATA_WATCH }}
+          ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
+          ANTHROPIC_API_KEY_LINK_FINDER: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/health-check.ts --dry-run; else npx tsx scripts/ops/health-check.ts; fi

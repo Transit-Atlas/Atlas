@@ -45,9 +45,15 @@ describe('unevenPeriodMaxGap', () => {
     expect(unevenPeriodMaxGap([{ realTier: [day] }], 'midday')).toBe(195);
   });
   it('suppresses a branch warning when combined service is materially more frequent', () => {
+    // CIV-4165: the combined value is the main stretch's (stretchMeta.main), no longer the branches' waits added up.
+    const withMain = (b: ShapeProperties) => ({ ...b, stretchMeta: { main: { stops: 20, refStop: 'b', trips: 60, period: { midday: 15 } }, tails: [] } }) as ShapeProperties;
+    expect(unevenPeriodMaxGap([
+      { realTier: [withMain(branch(30, 32)), withMain(branch(30, 60))] },
+    ], 'midday')).toBe(0);
+    // CIV-4165: with no main stretch there is no combined value, so the branch keeps its warning.
     expect(unevenPeriodMaxGap([
       { realTier: [branch(30, 32), branch(30, 60)] },
-    ], 'midday')).toBe(0);
+    ], 'midday')).toBe(60);
   });
 
   it('keeps the warning for a single branch with a materially real gap', () => {

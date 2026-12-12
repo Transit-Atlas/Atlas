@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import handler from '../live-vehicles.js';
-import { useNowSource } from '../../scripts/mcp/liveNowData.js';
+import { useNowSource } from '../../mcp/liveNowData.js';
 
 describe('local live vehicles API', () => {
   beforeEach(() => {

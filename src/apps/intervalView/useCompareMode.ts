@@ -7,10 +7,11 @@ import type * as maplibregl from 'maplibre-gl';
 import { defaultCompareSide, type CompareSide } from '../../components/Interval/CompareControl';
 import { linkCompareMaps } from '../../utils/compareMapSync';
 import { modeFadeIn, useChangedSince, useMapDrawn, useReadyOrTimeout, useModeEasing, useModeEntering, useModeLeaving, useShownWhenDrawn, useShownWithCount } from '../../components/ModeTransition';
-import { COMPARE_PATH, compareStepForPathChange } from '../../utils/appGate';
+import { COMPARE_PATH, compareStepForPathChange } from '../../../shared/appGate';
 import { DAY_TYPES, type DayType as DayTypeName } from '../../../shared/dayTypes';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../utils/shareUrlState';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { NOW_PERIOD, useNowPeriod } from '../../utils/nowPeriod';
+import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../../shared/shareUrlState';
 import type { IntervalProps } from './intervalProps';
 
 export function useCompareState({ searchParams, pathname, compareAvailable, day, period, maxHeadway }: {
@@ -63,14 +64,20 @@ export function useCompareState({ searchParams, pathname, compareAvailable, day,
   return { compareSide, setCompareSide, compareActive, compareLinked, setCompareLinked };
 }
 
-export function useCompareSides({ day, period, maxHeadway, compareSide }: {
+export function useCompareSides({ day, period, periodFollowsNow = false, maxHeadway, compareSide }: {
   day: DayType;
   period: TimePeriod;
+  /** CIV-4422: map A's Time is on Now. */
+  periodFollowsNow?: boolean;
   maxHeadway: number;
   compareSide: CompareSide | null;
 }) {
-  const compareA: CompareSide = useMemo(() => ({ day, period, maxHeadway }), [day, period, maxHeadway]);
-  const compareB = compareSide ?? compareA;
+  const compareA: CompareSide = useMemo(() => ({ day, period, maxHeadway, followsNow: periodFollowsNow }), [day, period, maxHeadway, periodFollowsNow]);
+  // CIV-4422: side B on Now reads the period it is now, kept current as the clock moves (the map's own helper).
+  const periodB = useNowPeriod(compareSide?.followsNow ? NOW_PERIOD : compareSide?.period ?? period);
+  const compareB = useMemo(() => (
+    compareSide?.followsNow ? { ...compareSide, period: periodB } : compareSide ?? compareA
+  ), [compareSide, periodB, compareA]);
   return { compareA, compareB };
 }
 
@@ -118,13 +125,13 @@ export function useCompareView({ compareActive, compareLinked, setCompareLinked,
     setCompareSide(defaultCompareSide(compareA));
     const to = compareAddress(window.location.pathname, window.location.search, true);
     if (to) navigate(to);
-  }, [compareA, navigate]);
+  }, [compareA, navigate, setCompareLinked, setCompareSide]);
   const exitCompare = useCallback(() => {
     setCompareLinked(true);
     setCompareSide(null);
     const to = compareAddress(window.location.pathname, window.location.search, false);
     if (to) navigate(to);
-  }, [navigate]);
+  }, [navigate, setCompareLinked, setCompareSide]);
   // An old map link carrying side B's settings opens Compare; its address becomes /apps/compare in place.
   useEffect(() => {
     if (!compareActive) return;

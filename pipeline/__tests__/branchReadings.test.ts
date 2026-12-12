@@ -206,4 +206,29 @@ describe('nameUnnamedPiece (#1636): a branch no feature stands for is named by w
     expect(nameUnnamedPiece(['z'], undefined, trunk, features)).toHaveProperty('why');
     expect(nameUnnamedPiece(['e'], 'after', null, features)).toHaveProperty('why');
   });
+  it('CIV-4956: an origin leg no pattern starts on names no row (RTD 31 toward Evans weekday PM: "from Federal Blvd & W 104th Ave" was the Front Range CC buses again)', () => {
+    const name = (id: string) => ({ o1: 'Front Range Community College', f1: 'Federal Blvd & W 104th Ave' })[id];
+    expect(nameUnnamedPiece(['o1', 'o2'], 'before', trunk, features, name, true)).toEqual({ from: 'Front Range Community College' });
+    expect(nameUnnamedPiece(['f1', 'f2'], 'before', trunk, features, name, false)).toHaveProperty('why');
+  });
+  it('CIV-4956: the stretch both origin legs run into (RTD 31 toward Evans: Front Range CC and 106th & Melody buses, then Federal Blvd & W 104th Ave) is marked as no pattern starting on it', () => {
+    const coords = new Map<string, [number, number]>();
+    const stops = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+    const frcc = stops('o', 6), melody = stops('m', 7), federal = stops('f', 17), main = stops('t', 12);
+    [...frcc, ...federal, ...main].forEach((id, i) => coords.set(id, [39.9 - i * 0.01, -105.0]));
+    melody.forEach((id, i) => coords.set(id, [39.9 - 5 * 0.01, -104.93 - i * 0.01]));
+    const trips: DirectionTrip[] = [];
+    const add = (prefix: string, run: string[], starts: number[]) => {
+      for (const m of starts) trips.push({ tripId: `${prefix}${m}`, visits: run.map((stopId, i) => ({ stopId, minutes: m + i })) });
+    };
+    const every = (from: number, to: number, step: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+    add('main', main, every(360, 1320, 10));
+    add('frcc', [...frcc, ...federal, ...main], every(365, 1320, 60));
+    add('melody', [...melody, ...federal, ...main], every(395, 1320, 60));
+    const tails = directionStretches('31::1', trips, id => coords.get(id)).tails;
+    const legOf = (stop: string) => tails.find(t => t.stops.includes(stop));
+    expect(legOf('o2')).toMatchObject({ position: 'before', originStarts: true });
+    expect(legOf('m2')).toMatchObject({ position: 'before', originStarts: true });
+    expect(legOf('f8')).toMatchObject({ position: 'before', originStarts: false });
+  });
 });

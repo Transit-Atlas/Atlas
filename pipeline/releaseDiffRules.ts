@@ -94,6 +94,11 @@ export const DUPLICATE_SIMILARITY = 0.9;
 /** CIV-4307: a renamed line's ends are within this many metres of the old line's (Sonoma County Transit 40 to 40x). */
 export const RENAME_END_METERS = 300;
 /**
+ * CIV-5041: words too common in line names to tie a renamed line to its old name on their own ("Route 2" is not "Route 3").
+ * A line renamed with a changed name passes only on a shared word outside this list, plus a shared end.
+ */
+export const RENAME_GENERIC_WORDS: readonly string[] = ['route', 'line', 'bus', 'loop', 'express', 'local', 'shuttle', 'connector', 'connection', 'circulator', 'limited', 'rapid', 'night', 'owl', 'sunday', 'saturday', 'weekday', 'only', 'the', 'and', 'to', 'via', 'of', 'at', 'st', 'ave', 'rd', 'road', 'street', 'avenue', 'inbound', 'outbound', 'red', 'blue', 'green', 'gold', 'orange', 'purple', 'yellow'];
+/**
  * CIV-4307: a line missing from the new feed passes as ended with the live feed only when the new feed starts at least
  * this many days after the live feed's expiry. A feed that takes over the next day (UTA, 20261205 to 20261206) is a
  * routine handover, where a dropped line may be a partial zip, so it stays held as before; a gap of a week or more

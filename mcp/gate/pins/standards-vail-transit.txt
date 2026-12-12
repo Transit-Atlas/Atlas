@@ -1,0 +1,146 @@
+ok: true
+{
+ "agency": "Vail Transit",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 8,
+ "pass": 1,
+ "fail": 7,
+ "routesOnDay": 8,
+ "notRunningInSpan": 0,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 6,
+   "routes": [
+    "EV",
+    "GC",
+    "LRL",
+    "SS",
+    "WVG",
+    "WVR"
+   ]
+  },
+  "Evening": {
+   "count": 7,
+   "routes": [
+    "EV",
+    "GC",
+    "LRL",
+    "SS",
+    "WVE",
+    "WVG",
+    "WVR"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "1 pass and 7 fail, 8 routes running in these periods; 0 of the 8 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "compactNote": "Totals first. Failing routes (7) are listed with their figures a page at a time (1–7 of 7); passing routes (1) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "EV",
+   "name": "EV — East Vail",
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 60 min (every 20 min until 8:18 PM, then every 60 min), not every 15 min or better"
+   ],
+   "first": "6 AM",
+   "last": "2 AM (after midnight)"
+  },
+  {
+   "route": "GC",
+   "name": "GC — Golf Course",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 120 min (Irregular), not every 15 min or better"
+   ],
+   "first": "7:10 AM",
+   "last": "10:40 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "LRL",
+   "name": "LRL — Lionsridge Loop",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "6:15 AM",
+   "last": "7:45 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "SS",
+   "name": "SS — Sandstone",
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 71 min (Irregular), not every 15 min or better"
+   ],
+   "first": "6:10 AM",
+   "last": "11:40 PM"
+  },
+  {
+   "route": "WVE",
+   "name": "WVE — West Vail Express",
+   "why": [
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "6:05 AM",
+   "last": "8:05 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "WVG",
+   "name": "WVG — West Vail Green",
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 25 min (every 30 min until 9:11 PM, then every 40 min), not every 15 min or better"
+   ],
+   "first": "6:10 AM",
+   "last": "2 AM (after midnight)"
+  },
+  {
+   "route": "WVR",
+   "name": "WVR — West Vail Red",
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 40 min (every 20 min until 8:14 PM, then every 40 min), not every 15 min or better"
+   ],
+   "first": "6 AM",
+   "last": "2 AM (after midnight)"
+  }
+ ],
+ "shown": "1–7 of 7",
+ "passing": [
+  "INT"
+ ],
+ "failing": [
+  "EV",
+  "GC",
+  "LRL",
+  "SS",
+  "WVE",
+  "WVG",
+  "WVR"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "GC",
+  "LRL",
+  "WVE"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=vail-transit&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-04-18",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

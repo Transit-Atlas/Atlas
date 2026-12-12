@@ -1,7 +1,7 @@
 {
   "slug": "simi-valley",
   "officialName": "Simi Valley Transit",
-  "websiteUrl": "http://www.simivalley.org/departments/community-services/simi-valley-transit",
+  "websiteUrl": "https://www.simivalley.org/departments/public-works/simi-valley-transit",
   "region": "California",
   "center": [
     34.273,
@@ -22,7 +22,7 @@
     "Canoga Park, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-40/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",

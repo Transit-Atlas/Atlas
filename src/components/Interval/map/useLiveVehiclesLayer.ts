@@ -12,7 +12,7 @@ import { LIVE_VEHICLE_ARROW_EDGE_PX, LIVE_VEHICLE_ARROW_PX, LIVE_VEHICLE_LAYER_I
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { focusOpacity } from '../../../utils/routeFocus';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
-import { liveAgencyDayHour } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
 import { metresPerPixel } from '../../../../shared/geoDistance';
 import { MAP_HALO } from '../../../../shared/rules/colours';
 
@@ -175,6 +175,8 @@ export function useLiveVehiclesLayer(
     return () => {
       cancelled = true;
     };
+  // ensureDeckOverlay reads only refs, so a new copy each render changes nothing; listing it would redraw every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveOverlay, mapLoaded, mapRef, deckOverlayRef, colorMode]);
 
   // Deck.gl's canvas sits above MapLibre; keep it inert always.
@@ -270,7 +272,7 @@ export function useLiveVehiclesLayer(
     // Only the newest camera request frames the map: when the map finishes loading after a link asked for both the
     // agency's area and then a vehicle, both effects run at once and the area must not win (#1468).
     if (liveOverlay?.focusArea && liveOverlay.focusArea.ts > fly.ts) return;
-    frameRoute(map, [[fly.lon, fly.lat]], { maxZoom: 15, padding: cardFramePadding(map, cardRefRef.current?.current) });
+    frameRoute(map, 'user-pick', [[fly.lon, fly.lat]], { maxZoom: 15, padding: cardFramePadding(map, cardRefRef.current?.current) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveOverlay?.vehicleFly?.ts, mapLoaded, mapRef]);
 
@@ -282,7 +284,7 @@ export function useLiveVehiclesLayer(
     // A vehicle asked for after this area keeps the camera (#1468).
     if (liveOverlay?.vehicleFly && liveOverlay.vehicleFly.ts >= area.ts) return;
     const [w, s, e, n] = area.bounds;
-    frameRoute(map, [[w, s], [e, n]], { minZoom: area.minZoom ?? 0, padding: cardFramePadding(map, cardRefRef.current?.current) });
+    frameRoute(map, 'user-pick', [[w, s], [e, n]], { minZoom: area.minZoom ?? 0, padding: cardFramePadding(map, cardRefRef.current?.current) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveOverlay?.focusArea, mapLoaded, mapRef]);
 

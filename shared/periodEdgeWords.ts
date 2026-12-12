@@ -72,6 +72,33 @@ export function routeCardPeriodShapeText(p: ShapeProperties, period: TimePeriod)
 }
 
 /**
+ * CIV-4318: the edge routeCardPeriodShapeText words, where its words are a late start or early end (not D6's one-gap form);
+ * undefined where it words none or a gap. Same branches as routeCardPeriodShapeText, so the two never disagree.
+ */
+export function routeCardPeriodShapeEdge(p: ShapeProperties, period: TimePeriod): PeriodEdge | undefined {
+  if (period === 'all') return undefined;
+  const own = tailOwnEdge(p, period);
+  if (own) return own;
+  const edge = p.stretchPeriodEdge?.[period];
+  if (!edge || (edge.from == null && edge.until == null)) return undefined;
+  return edge.stretch !== undefined && !rowReadsPeriodEdge(p, period) ? undefined : edge;
+}
+
+/**
+ * CIV-4318 (Ryan, 2026-12-06): an edge row's "longest wait in the period": the wait from the period's start to the first bus
+ * (`from`; a slow start's own longest wait, `before`, where the words name one) or from the last bus to the period's end
+ * (`until`; the slower spacing after it, `then` / `thenGap`, where the words name one), and never less than the spacing itself.
+ * TTC 927D weekday midday, "every 10 min from 2:29 PM": no bus from the period's start until 2:29 PM.
+ */
+export function periodEdgeLongestWait(edge: PeriodEdge, period: PeriodKey): number {
+  const { start, end } = PERIOD_MINUTES[period];
+  const inPeriod = (t: number) => (t < start ? t + MINUTES_PER_DAY : t);
+  const before = edge.from == null ? 0 : edge.before ?? inPeriod(edge.from) - start;
+  const after = edge.until == null ? 0 : edge.then != null ? Math.max(edge.then, edge.thenGap ?? 0) : end - inPeriod(edge.until);
+  return Math.max(edge.every, before, after);
+}
+
+/**
  * #1276: the rows that carry a period edge's words: those whose stops cover the stretch the edge was read on (TTC 110 weekday
  * PM: only the branch via 30th Street, which runs to 5:55 PM). No row covers it where the branch has no row of its own (AC
  * Transit 22 Sunday midday): no row says another branch's end time. Data without the stretch keeps the main stretch's row.

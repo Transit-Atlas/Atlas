@@ -38,11 +38,26 @@ export function bandForHour(hour: number): TimeBand {
   return TIME_PERIODS.find(p => h >= p.startHour && h < p.endHour)?.key ?? 'overnight';
 }
 
+/**
+ * CIV-4860: the one median, of values already sorted ascending (the mean of the middle two for an even count). Empty input
+ * gives undefined (NaN-free callers check length first). median, medianHeadway (shared/routeCardTrunk.ts) and the
+ * pipeline's gap readings (pipeline/headway/gaps.ts) all read it.
+ */
+export function medianOfSorted(sorted: readonly number[]): number {
+  const m = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+}
+
+/** A median of waits in whole minutes: an odd count's middle value as it is, an even count's two middle values averaged and rounded. */
+export function medianHeadway(values: readonly number[]): number {
+  // The mean of the middle two is rounded to a whole minute (an odd count's middle value is kept as it is).
+  const value = medianOfSorted([...values].sort((a, b) => a - b));
+  return values.length % 2 === 1 ? value : Math.round(value);
+}
+
 export function median(xs: readonly number[]): number | null {
   if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return medianOfSorted([...xs].sort((a, b) => a - b));
 }
 
 /** Nearest-rank percentile (p in 0..1). */

@@ -6,6 +6,7 @@ import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWA
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { routeSimilarity, headwayShift, routeShifts, dayChanges, dayCounts, seasonalPause, type LostLine, lostLines, spanShifts } from './releaseDiffChecks.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
+import { endedScheduleHidden } from '../shared/feedAvailability.js';
 
 export interface AgencyGateInput {
   slug: string;
@@ -142,7 +143,11 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     // falling well below live is yellow. An empty output is left to `empty`.
     if (live.dayFeatures && next.dayFeatures && next.counts.routes > 0) {
       const { lost, shrunk } = dayChanges(live, next);
-      if (lost.length) flags.push(flag(slug, 'day-lost', 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})`));
+      // CIV-4924 (Ryan picked 1): a live timetable ended long enough ago that Atlas no longer shows its figures
+      // (endedScheduleHidden, the map's own test) is no baseline for a lost day type: METS's new feed drops Sundays
+      // against a timetable that ended 2025-01-15. The day-shrunk check still runs.
+      const liveLongEnded = endedScheduleHidden(input.service?.liveFeedExpiry ?? null, todayYmd);
+      if (lost.length && !liveLongEnded) flags.push(flag(slug, 'day-lost', 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})`));
       if (shrunk.length) {
         flags.push(flag(slug, 'day-shrunk', 'yellow',
           `route lines on ${shrunk.join(', ')} fall below ${Math.round(DAY_SHRUNK_RATIO * 100)}% of live (${dayCounts(live, next, shrunk)})`));

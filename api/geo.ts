@@ -1,7 +1,7 @@
 import { requestHeader } from '../shared/request.js';
 import { jsonResponse, type ApiResponse } from '../shared/http.js';
 import type { ApiRequest } from '../shared/request.js';
-import { privacyRegionResponse } from '../shared/privacyRegion.js';
+import { privacyRegionResponse } from '../shared/privacyRegionResponse.js';
 
 /**
  * Approximate (city-level) location fallback for when the browser's own

@@ -23,7 +23,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270509-c30f6a52f15c19bc",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270509",
@@ -44,7 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,5 +59,11 @@
   "lastFeedStart": "20260823",
   "lastFeedContentKey": "dbdd7a37945fc2c3",
   "lastTimetableKey": "f674d8f202704cf4",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "dataLicense": {
+    "url": "https://github.com/gocarta/gtfs",
+    "attribution": "none",
+    "name": "Public Domain",
+    "checkedOn": "2026-12-09"
+  }
 }

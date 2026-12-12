@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUCTIONS, SERVICE_DAY_RULE, TOOLS } from '../mcp/toolDefs';
+import { INSTRUCTIONS, SERVICE_DAY_RULE, TOOLS } from '../../mcp/toolDefs';
 import { TIME_PERIODS, formatPeriodHourLong, periodWithHours } from '../../shared/config';
-import { serviceDayOf } from '../mcp/nowClock';
+import { serviceDayOf } from '../../mcp/nowClock';
 
 // #2213: asked about 1:30 AM on a Sunday, a run said Atlas doesn't say which day's schedule applies.
 describe('the service-day rule in the MCP text (#2213)', () => {

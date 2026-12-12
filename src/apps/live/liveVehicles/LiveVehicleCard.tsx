@@ -7,7 +7,7 @@ import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, placedRows, vehicleCardRows, vehicleRowName } from '../components/vehicleCardModel';
+import { cardTripEnd, placedRows, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
 import type { ColorMode, RouteGroup } from './types';
 

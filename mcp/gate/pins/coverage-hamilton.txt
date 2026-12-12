@@ -1,0 +1,103 @@
+ok: true
+{
+ "city": "Hamilton",
+ "metros": [
+  {
+   "metro": "Hamilton",
+   "country": "Canada",
+   "population": 785184,
+   "withinWalkOfEvery15": "48.2%",
+   "withinWalkOfEvery30": "75.8%"
+  }
+ ],
+ "comparison": [
+  {
+   "country": "Canada",
+   "withinWalkOfEvery15": "36.0%",
+   "withinWalkOfEvery30": "66.1%",
+   "metrosCounted": 48,
+   "metrosListed": 10,
+   "metros": [
+    {
+     "metro": "Toronto",
+     "country": "Canada",
+     "population": 6202225,
+     "withinWalkOfEvery15": "59.1%",
+     "withinWalkOfEvery30": "79.0%"
+    },
+    {
+     "metro": "Montréal",
+     "country": "Canada",
+     "population": 4291732,
+     "withinWalkOfEvery15": "34.1%",
+     "withinWalkOfEvery30": "62.7%"
+    },
+    {
+     "metro": "Vancouver",
+     "country": "Canada",
+     "population": 2642825,
+     "withinWalkOfEvery15": "63.7%",
+     "withinWalkOfEvery30": "83.9%"
+    },
+    {
+     "metro": "Ottawa–Gatineau",
+     "country": "Canada",
+     "population": 1488307,
+     "withinWalkOfEvery15": "18.3%",
+     "withinWalkOfEvery30": "54.2%"
+    },
+    {
+     "metro": "Calgary",
+     "country": "Canada",
+     "population": 1481806,
+     "withinWalkOfEvery15": "24.3%",
+     "withinWalkOfEvery30": "76.3%"
+    },
+    {
+     "metro": "Edmonton",
+     "country": "Canada",
+     "population": 1418118,
+     "withinWalkOfEvery15": "25.9%",
+     "withinWalkOfEvery30": "67.0%"
+    },
+    {
+     "metro": "Québec",
+     "country": "Canada",
+     "population": 839311,
+     "withinWalkOfEvery15": "37.0%",
+     "withinWalkOfEvery30": "50.4%"
+    },
+    {
+     "metro": "Winnipeg",
+     "country": "Canada",
+     "population": 834678,
+     "withinWalkOfEvery15": "47.6%",
+     "withinWalkOfEvery30": "76.6%"
+    },
+    {
+     "metro": "Hamilton",
+     "country": "Canada",
+     "population": 785184,
+     "withinWalkOfEvery15": "48.2%",
+     "withinWalkOfEvery30": "75.8%"
+    },
+    {
+     "metro": "Kitchener–Cambridge–Waterloo",
+     "country": "Canada",
+     "population": 575847,
+     "withinWalkOfEvery15": "33.7%",
+     "withinWalkOfEvery30": "81.9%"
+    }
+   ]
+  }
+ ],
+ "note": "Give the date and the rule with the figures: they come from one coverage run, not a live calculation.",
+ "qualityNote": "The share is how many people live near frequent service, not a grade of a city's transit: don't call a metro best or worst from it.",
+ "source": {
+  "figuresAsOf": "2026-11-23",
+  "run": "Coverage cloud run 45115615007 (rule window-frequent, code 63f6c3c0e), 2026-11-23",
+  "weekdayHours": "7 AM–7 PM",
+  "rule": "A route counts at 15 or 30 when the map’s frequency test passes it at that setting across the chosen weekday window, read as one period, reading a branched route by its shared middle (trunk); on a route that passes only on its trunk, only the trunk’s stops count (CIV-1579, CIV-2013); public-map agencies only; a 10-minute walk; the 15-minute share on the 30-minute population base.",
+  "whichMetros": "Per country: the 10 largest metros by population, plus any other metro over 250,000 people where at least 20% of people live within the walk of service every 30 min but nobody lives within the walk of service every 15 min (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed."
+ }
+}

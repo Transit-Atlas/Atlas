@@ -1,5 +1,5 @@
 import type { DashboardBand, LiveV3 } from '../../../../../shared/liveDashboard';
-import { liveStopName as nice } from '../../../../utils/stopLabel';
+import { liveStopName as nice } from '../../../../../shared/stopLabel';
 import { PatternRows, RowLegend, runTimeStretchOf } from '../sections/RunTimeSection';
 import { patternRunTimeRows, runTimeRowScale, runTimeRows } from '../sections/runTimeRows';
 import Widget from './Widget';

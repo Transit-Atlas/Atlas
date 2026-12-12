@@ -1,5 +1,6 @@
 import { DAY_TYPES, type DayType } from './dayTypes';
 import { hourRange } from './timeText';
+import { FREQUENT_MINUTES } from './rules/frequency';
 
 /** The frequent-service mode's name: its map export title, research card and share image (CIV-1613). */
 export const FREQUENT_SERVICE_TITLE = 'Frequent service';
@@ -8,6 +9,8 @@ export type FrequentServiceWindow = 'daytime' | 'extended';
 /** The frequent-service mode's grades: every 15 or 30 minutes or better. */
 export const FREQUENT_GRADES = [15, 30] as const;
 export type FrequentServiceFrequency = (typeof FREQUENT_GRADES)[number];
+/** The grade the frequent-service mode opens at, and the one a link leaves out (15). */
+export const DEFAULT_FREQUENT_GRADE: FrequentServiceFrequency = FREQUENT_MINUTES;
 
 /** Each window's hours (GTFS hours) and its label in the app's one time format (CIV-1095): "7 AM–7 PM". */
 export const FREQUENT_WINDOW_HOURS: Record<FrequentServiceWindow, { start: number; end: number }> = {

@@ -13,6 +13,8 @@ import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './repre
 import { placeOf, serviceDays } from './stopToStop.js';
 import type { WatchedLeg } from './watchedTripFlags.js';
 import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { kmAlongShape, shapeFromLatLon } from './tripKm.js';
+import type { Shape } from '../shared/shapeProjection.js';
 
 /**
  * `week` is the read week processing used (its reference date and each calendar day's active services), so an agency's
@@ -55,6 +57,26 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const legsByTrip = new Map<string, WatchedLeg[]>();
   for (const l of flaggedLegs) (legsByTrip.get(l.tripId) ?? legsByTrip.set(l.tripId, []).get(l.tripId)!).push(l);
   const flagged: NonNullable<Timetable['flagged']> = [];
+  // CIV-4446: each trip's km along its shape (kmAlongShape), worked out once per shape and stop list.
+  const shapePoints = new Map((gtfs.shapes ?? []).map(s => [s.id, s.points]));
+  const shapes = new Map<string, Shape>();
+  const stopAt = new Map((gtfs.stops ?? []).map(s => [s.stop_id, { lat: Number(s.stop_lat), lon: Number(s.stop_lon) }]));
+  const kmMemo = new Map<string, number | null>();
+  const kmOf = (shapeId: string | undefined, stopIds: string[]): number | null => {
+    const pts = shapeId ? shapePoints.get(shapeId) : undefined;
+    if (!shapeId || !pts) return null;
+    const key = `${shapeId}|${stopIds.join(',')}`;
+    if (kmMemo.has(key)) return kmMemo.get(key)!;
+    const shape = shapes.get(shapeId) ?? shapes.set(shapeId, shapeFromLatLon(pts)).get(shapeId)!;
+    const at = stopIds.map(id => stopAt.get(id));
+    const km = at.every(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) ? kmAlongShape(shape, at as { lat: number; lon: number }[]) : null;
+    kmMemo.set(key, km);
+    return km;
+  };
+  // CIV-4513 (#2315): stations whose visits use several child stops; each child's visits are also kept under its own id.
+  const childrenOf = new Map<string, Set<string>>();
+  for (const list of byTrip.values()) for (const v of list) if (v.stop !== v.place) (childrenOf.get(v.place) ?? childrenOf.set(v.place, new Set()).get(v.place)!).add(v.stop);
+  const childStops: Record<string, number[]> = {};
   for (const t of trips) {
     let mask = 0;
     for (const k of ['Weekday', 'Saturday', 'Sunday'] as const) if (days[k] && byDay.get(days[k]!)?.has(t.service_id)) mask |= DAY_BIT[k];
@@ -64,6 +86,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
     const hs = t.trip_headsign?.trim();
     const h = hs ? idx(headsignIdx, hs, () => headsigns.push(hs)) : -1;
     const first = visits[0].dep!;
+    const km = kmOf(t.shape_id, visits.map(v => v.stop));
     const w = windows.get(t.trip_id);
     // A frequency-based trip: one entry per expanded start, its stop times shifted from the template's first departure.
     const starts = w ? expandTripFrequencyWindows(w, visits[visits.length - 1].arr! - first).map(s => Math.round(s)) : [first];
@@ -71,7 +94,8 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       const shift = s - first;
       const flat: number[] = [];
       for (const v of visits) flat.push(idx(placeIdx, v.place, () => places.push(v.place)), v.dep! + shift, v.arr! + shift);
-      out.push([r, h, mask, flat]);
+      out.push(km == null ? [r, h, mask, flat] : [r, h, mask, flat, km]);
+      visits.forEach((v, pos) => { if ((childrenOf.get(v.place)?.size ?? 0) > 1) (childStops[v.stop] ??= []).push(out.length - 1, pos); });
       for (const l of legsByTrip.get(t.trip_id) ?? []) {
         const a = visits.findIndex(v => v.stop === l.fromStopId);
         const b = a < 0 ? -1 : visits.findIndex((v, i) => i > a && v.stop === l.toStopId);
@@ -79,5 +103,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, ...(flagged.length ? { flagged } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}) };
 }

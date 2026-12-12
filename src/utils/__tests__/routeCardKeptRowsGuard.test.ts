@@ -4,7 +4,7 @@ import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, reportRowValueText } from '../../../shared/routeCardRows';
-import { keepRowsThatWouldGo, keptRowWords } from '../routeCardKeptRows';
+import { keepRowsThatWouldGo, keptRowWords } from '../../../shared/routeCardKeptRows';
 import { stopRunsOnlyText } from '../../../shared/noticeCopy';
 
 // CIV-3676 (Ryan, 2026-12-03, picked 1): a row the map-stop reading would drop stays, reading "2 trips from 7–9 PM", his

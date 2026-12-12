@@ -6,6 +6,7 @@ import { r2Get } from './r2.js';
 import { runWithConcurrency } from './utils.js';
 import { representativeRep, historyListLowEnd, historyListLowEndByPeriod } from './historyV2.js';
 import { historyRouteKey } from './historyRouteKey.js';
+import { routeGradeByPeriod } from '../shared/routeGradeByPeriod.js';
 import { historyGeometryForRoute } from './historyGeometry.js';
 import { lineStringCoordinatesOrNull } from '../shared/routeGeometry.js';
 import type { HeadwayByPeriod } from '../shared/config.js';
@@ -61,6 +62,8 @@ async function loadCurrentHeadwaysLegacy(slug: string): Promise<Record<string, {
       if (key && current[key]) (weekdayByRoute[key] ??= []).push(p!);
     }
     for (const [routeShortName, route] of Object.entries(current)) {
+      // GitHub #1515 (CIV-4851): the map grade per part of the day, as in refresh/historySnapshot.ts.
+      route.headwayByPeriod = (routeGradeByPeriod(weekdayByRoute[routeShortName] ?? []) as HeadwayByPeriod | undefined) ?? route.headwayByPeriod;
       const t = historyListLowEnd(weekdayByRoute[routeShortName] ?? []);
       if (t != null && t < route.headway) route.trunkHeadway = t;
       const tp = historyListLowEndByPeriod(weekdayByRoute[routeShortName] ?? [], route.headwayByPeriod);

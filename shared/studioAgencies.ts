@@ -120,14 +120,15 @@ export const STUDIO_LEGACY_PARAMS = ['page', 'agency', 'route', 'panel'] as cons
 
 /**
  * An old query address (`/studio?page=live&agency=ttc&route=504`, `?panel=closed`) as its path, or null when the address
- * has none of those keys. With no page named, the page is left for Studio to pick (studioPageFor), so the agency is kept.
+ * has none of those keys. With no page named, the address's own page is kept (CIV-4612: /studio/schedules?agency=ttc opened
+ * /studio, not TTC's Schedules), else the page is left for Studio to pick (studioPageFor), so the agency is kept.
  */
-export function studioLegacyLocation(search: string): StudioLocation | null {
+export function studioLegacyLocation(search: string, pathPage: StudioPageKey | null = null): StudioLocation | null {
   const q = new URLSearchParams(search);
   // #1957: `route` alone is the map's own route card (Studio with no page opens one), never an old Studio address,
   // which always named a page, an agency or the panel.
   if (!STUDIO_LEGACY_PARAMS.some(k => k !== 'route' && q.has(k))) return null;
   const named = q.get('page');
-  const page = q.get('panel') === 'closed' ? null : named === 'changes' ? 'schedules' : named && (STUDIO_PAGES as readonly string[]).includes(named) ? named as StudioPageKey : null;
+  const page = q.get('panel') === 'closed' ? null : named === 'changes' ? 'schedules' : named && (STUDIO_PAGES as readonly string[]).includes(named) ? named as StudioPageKey : named ? null : pathPage;
   return { page, agency: q.get('agency'), route: page ? q.get('route') : null };
 }

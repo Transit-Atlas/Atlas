@@ -58,7 +58,6 @@ export function getRoutes(
     hideSpan: filters.hideSpan,
     hideLimitedService: filters.hideLimitedService,
     livePollingOnly: false,
-    showCorridors: false,
     showCorridorBand: false,
     selectedRoute: null,
   };

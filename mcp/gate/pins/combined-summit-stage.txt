@@ -1,0 +1,98 @@
+ok: true
+{
+ "agency": "Summit Stage",
+ "from": [
+  "Breckenridge Station"
+ ],
+ "to": [
+  "Frisco Transfer Center"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "routes": [
+  "Frisco - Breckenridge"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 5,
+    "departures": 5,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Frisco - Breckenridge": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 12,
+    "departures": 12,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Frisco - Breckenridge": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 7,
+    "departures": 7,
+    "every": "every 35–60 min"
+   },
+   "eachRoute": {
+    "Frisco - Breckenridge": {
+     "trips": 7,
+     "departures": 7,
+     "every": "every 35–60 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 4,
+    "departures": 4,
+    "every": "every 60 min"
+   },
+   "eachRoute": {
+    "Frisco - Breckenridge": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 60 min"
+    }
+   }
+  },
+  {
+   "window": "Late (11 PM–2 AM)",
+   "combined": {
+    "trips": 2,
+    "departures": 2,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "Frisco - Breckenridge": {
+     "trips": 2,
+     "departures": 2,
+     "every": "too few trips for a regular frequency"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

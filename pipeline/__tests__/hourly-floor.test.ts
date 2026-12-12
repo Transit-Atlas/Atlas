@@ -91,7 +91,7 @@ describe('hourly chart floored like the period values', () => {
   it('a stand-in only fills hours the floor stop really serves', async () => {
     // A (drawn) every 30 at nine stops, B every 30 offset by 15 at all but s4. s4 is the floor
     // stop: every hour reads 30 and its own 30-minute gap, not the pool's 15. A has no
-    // departure between 12:00 and 13:00, so hour 12 keeps the pool's reading (B alone, 17)
+    // departure between 12:00 and 13:00, so hour 12 keeps the pool's reading (B alone, 20 from the one hour reader, CIV-4878)
     // instead of the stand-in 30, and hour 11 carries s4's real 90-minute gap.
     const result = await processGtfsBuffer(await synth(), undefined, { slug: 'synthetic' });
     const line = JSON.parse(result.geojson).features.map((f: any) => f.properties).find((p: any) => p.stopId == null && p.day === 'Weekday');
@@ -99,7 +99,7 @@ describe('hourly chart floored like the period values', () => {
     for (const h of [8, 9, 10, 13, 14, 15]) { expect(line.headwayByHour[h], `hour ${h}`).toBe(30); expect(line.maxGapByHour[h], `gap ${h}`).toBe(30); }
     expect(line.headwayByHour[11]).toBe(30);
     expect(line.maxGapByHour[11]).toBe(90);
-    expect(line.headwayByHour[12]).toBe(17);
+    expect(line.headwayByHour[12]).toBe(20);
   });
 
   it('a withheld sparse overnight value still stands in for the floor stop (#897)', async () => {

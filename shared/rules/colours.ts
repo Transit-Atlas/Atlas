@@ -77,6 +77,12 @@ export const NIGHT_SERVICE_TIER_COLORS = {
 /** Text on a coloured fill: white, or near-black where white reads worse. */
 export const TEXT_ON_DARK = '#ffffff';
 export const TEXT_ON_LIGHT = '#111827';
+/**
+ * CIV-4868: the --accent and --border-primary tokens (src/styles/index.css, light and dark), for map paint, which can't read
+ * CSS variables. cssColourParity.test.ts keeps the stylesheet and these the same.
+ */
+export const ACCENT_COLOUR = { light: '#3f3f46', dark: '#e4e4e7' } as const;
+export const BORDER_PRIMARY = { light: 'rgba(0, 0, 0, 0.1)', dark: 'rgba(255, 255, 255, 0.1)' } as const;
 /** The ring round a map dot, light and dark map. */
 export const MAP_HALO = { light: '#ffffff', dark: '#111827' } as const;
 

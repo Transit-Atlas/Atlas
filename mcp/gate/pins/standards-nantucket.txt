@@ -1,0 +1,109 @@
+ok: true
+{
+ "agency": "Nantucket Regional Transit Authority (The WAVE)",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 4,
+ "pass": 0,
+ "fail": 4,
+ "routesOnDay": 4,
+ "notRunningInSpan": 0,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 4,
+   "routes": [
+    "Airport",
+    "Miacomet Loop",
+    "Mid Island Loop",
+    "Sconset via Old South Road Route"
+   ]
+  },
+  "Evening": {
+   "count": 4,
+   "routes": [
+    "Airport",
+    "Miacomet Loop",
+    "Mid Island Loop",
+    "Sconset via Old South Road Route"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 4 fail, 4 routes running in these periods; 0 of the 4 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "compactNote": "Totals first. Failing routes (4) are listed with their figures a page at a time (1–4 of 4); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "Airport",
+   "name": "Airport",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "first": "7 AM",
+   "last": "8 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Miacomet Loop",
+   "name": "Miacomet Loop",
+   "why": [
+    "Midday: every 45 min (every 45 min), not every 15 min or better",
+    "Evening: every 86 min (Irregular), not every 15 min or better"
+   ],
+   "first": "7 AM",
+   "last": "9:15 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Mid Island Loop",
+   "name": "Mid Island Loop",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 105 min (Irregular), not every 15 min or better"
+   ],
+   "first": "7 AM",
+   "last": "9 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Sconset via Old South Road Route",
+   "name": "Sconset via Old South Road Route — Sconset",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 115 min (Irregular), not every 15 min or better"
+   ],
+   "first": "7:15 AM",
+   "last": "9:15 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–4 of 4",
+ "passing": [],
+ "failing": [
+  "Airport",
+  "Miacomet Loop",
+  "Mid Island Loop",
+  "Sconset via Old South Road Route"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "Airport",
+  "Miacomet Loop",
+  "Mid Island Loop",
+  "Sconset via Old South Road Route"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=nantucket&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

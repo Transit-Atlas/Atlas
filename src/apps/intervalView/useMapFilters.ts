@@ -1,14 +1,14 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, type SetStateAction } from 'react';
 import type { TimePeriod, DayType } from '../../hooks/useIntervalStats';
-import { getNowPeriodForTimezone } from '../../components/Interval/FilterChips';
+import { NOW_PERIOD, useNowPeriod, type PeriodSetting } from '../../utils/nowPeriod';
 import type { Agency } from '../../App';
 import { ON_DEMAND_MODE } from '../../../shared/modes';
 import { type CompareSide } from '../../components/Interval/CompareControl';
-import { MAP_URL, currentSearch, linkUpdate, readUrlParam, urlParamPresent, urlParamUpdate } from '../../utils/urlSchema';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { MAP_URL, currentSearch, linkUpdate, readUrlParam, urlParamPresent, urlParamUpdate } from '../../../shared/urlSchema';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { usePersistedFilterPref } from '../../hooks/usePersistedFilterPref';
 import { DAY_PREF_KEY } from '../../utils/openingDay';
-import { encodeCompareSideParams, encodeSelectionParams, encodeModesParam, isAgencyOff, parseAgencyUrlRule, parseModesParam, MODES_PARAM, settleAgencyUrlRule, shouldPersistAgencySelection, type AgencyUrlRule } from '../../utils/shareUrlState';
+import { encodeCompareSideParams, encodeSelectionParams, encodeModesParam, isAgencyOff, parseAgencyUrlRule, parseModesParam, MODES_PARAM, settleAgencyUrlRule, shouldPersistAgencySelection, type AgencyUrlRule } from '../../../shared/shareUrlState';
 import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
@@ -73,15 +73,21 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, selecte
     if (!onDemandAllowed) modes.delete(ON_DEMAND_MODE);
     return modes;
   });
-  const [period, setPeriod] = useState<TimePeriod>(() => {
-    const fromLink = readUrlParam(searchParams, MAP_URL.period);
-    if (fromLink != null) return fromLink;
-    // A direct link to a specific agency's route/stop should default to that
-    // agency's own current time, not the viewer's browser-local clock (#245).
+  // CIV-4422: the map opens on Now (p=now, or a link with no period), which follows the clock; a link naming a period
+  // opens on it. Picking a period holds it; picking Now follows the clock again.
+  const [periodSetting, setPeriodSetting] = useState<PeriodSetting>(() => readUrlParam(searchParams, MAP_URL.period) ?? NOW_PERIOD);
+  // A direct link to a specific agency's route/stop reads Now at that agency's own clock, not the viewer's (#245).
+  const [nowTimezone] = useState(() => {
     const initialSlug = (selectedRoute ?? selectedStop)?.split('::')[0];
-    const initialAgency = initialSlug ? agencies.find(a => a.slug === initialSlug) : undefined;
-    return getNowPeriodForTimezone(initialAgency?.timezone);
+    return (initialSlug ? agencies.find(a => a.slug === initialSlug) : undefined)?.timezone;
   });
+  const period = useNowPeriod(periodSetting, nowTimezone);
+  const periodRef = useRef(period);
+  periodRef.current = period;
+  const setPeriod = useCallback((next: SetStateAction<TimePeriod>) => {
+    setPeriodSetting(typeof next === 'function' ? next(periodRef.current) : next);
+  }, []);
+  const setPeriodNow = useCallback(() => setPeriodSetting(NOW_PERIOD), []);
   const [hideSpan, setHideSpan] = useState(() => {
     try {
       const fromLink = readUrlParam(currentSearch(), MAP_URL.hideSpan);
@@ -110,7 +116,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, selecte
     selectedAgencies, setSelectedAgencies, setSelectedAgenciesByUser,
     agencyUrlRuleRef, agencySelectionUserChangedRef,
     selectedModes, setSelectedModes,
-    period, setPeriod,
+    period, setPeriod, periodSetting, setPeriodNow,
     hideSpan, setHideSpan,
     hideLimitedService, setHideLimitedService,
     livePollingOnly, setLivePollingOnly,
@@ -155,7 +161,7 @@ export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimited
       const off = agencies.filter(a => !selectedAgencies.has(a.slug)).map(a => a.slug);
       localStorage.setItem(AGENCY_PREF_STORAGE_KEY, JSON.stringify(off));
     } catch {}
-  }, [selectedAgencies, agencies]);
+  }, [selectedAgencies, agencies, agencySelectionUserChangedRef, agencyUrlRuleRef]);
   // Agency selection in the share URL. Wait for the catalog (an include list built from a
   // partial catalog would be wrong); keep an incoming shared link untouched until the viewer
   // changes the selection.
@@ -163,13 +169,13 @@ export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimited
     if (agencies.length === 0) return;
     if (agencyUrlRuleRef.current && !agencySelectionUserChangedRef.current) return;
     syncUrlParams(encodeSelectionParams(selectedAgencies, agencies.map(a => a.slug)));
-  }, [selectedAgencies, agencies]);
+  }, [selectedAgencies, agencies, agencySelectionUserChangedRef, agencyUrlRuleRef]);
   useEffect(() => {
     syncUrlParams({ [MODES_PARAM]: encodeModesParam(selectedModes) });
   }, [selectedModes]);
 }
 
-export function useFilterUrlSync({ maxHeadway, period }: { maxHeadway: number; period: TimePeriod }) {
+export function useFilterUrlSync({ maxHeadway, periodSetting }: { maxHeadway: number; periodSetting: PeriodSetting }) {
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
   // On load: URL wins (see initializers), else LS/default; effects then ensure URL reflects
   // current (like lat/lon/z). Every value is written, h=60 and p=all included, so a copied link reopens this view (#1141).
@@ -178,16 +184,17 @@ export function useFilterUrlSync({ maxHeadway, period }: { maxHeadway: number; p
   }, [maxHeadway]);
 
   useEffect(() => {
-    syncUrlParams(urlParamUpdate(MAP_URL.period, period));
-  }, [period]);
+    // CIV-4422: p=now while the map follows the clock, so a shared link opens on Now too.
+    syncUrlParams(urlParamUpdate(MAP_URL.period, periodSetting));
+  }, [periodSetting]);
 }
 
-export function useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadway, period, hideSpan, hideLimitedService, selectedRoute, selectedStop, selectedOnDemandSelection, agencies, selectedAgencies, selectedModes, compareActive, compareSide }: {
+export function useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadway, periodSetting, hideSpan, hideLimitedService, selectedRoute, selectedStop, selectedOnDemandSelection, agencies, selectedAgencies, selectedModes, compareActive, compareSide }: {
   pathname: string;
   showUi: boolean;
   showSelectionUi: boolean;
   maxHeadway: number;
-  period: TimePeriod;
+  periodSetting: PeriodSetting;
   hideSpan: boolean;
   hideLimitedService: boolean;
   selectedRoute: string | null;
@@ -210,7 +217,7 @@ export function useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadw
     if (showUi || showSelectionUi) syncUrlParams(saved ? linkUpdate(MAP_URL, urlView(saved.lat, saved.lon, saved.zoom)) : {});
     if (!showUi) return;
     syncUrlParams({
-      ...linkUpdate(MAP_URL, { headway: maxHeadway, period, hideSpan, hideLimited: hideLimitedService, route: selectedRoute, stop: selectedStop, onDemand: selectedOnDemandSelection }),
+      ...linkUpdate(MAP_URL, { headway: maxHeadway, period: periodSetting, hideSpan, hideLimited: hideLimitedService, route: selectedRoute, stop: selectedStop, onDemand: selectedOnDemandSelection }),
       ...(agencies.length ? encodeSelectionParams(selectedAgencies, agencies.map(a => a.slug)) : {}),
       [MODES_PARAM]: encodeModesParam(selectedModes),
       ...encodeCompareSideParams(compareActive ? compareSide : null),

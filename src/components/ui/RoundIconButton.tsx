@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { CONTROL_ACTIVE } from '../../styles';
+import { CONTROL_ACTIVE, HOVER_TRANSITION } from '../../styles';
 
-const BASE = 'w-7 h-7 flex items-center justify-center rounded-full border transition-colors shrink-0';
+const BASE = `w-7 h-7 flex items-center justify-center rounded-full border ${HOVER_TRANSITION} shrink-0`;
 const IDLE = 'border-transparent text-[var(--text-dim)] hover:bg-[var(--bg-btn-hover)] hover:text-[var(--text-primary)]';
 
 /**

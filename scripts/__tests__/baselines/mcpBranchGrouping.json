@@ -1,6 +1,4 @@
 {
-  "about": "CIV-3891: MCP code that groups route rows by a direction and an end stop (template keys), per file. branchGroupKey is the one grouping; branchesOf keeps one fallback key for rows whose end stop has no name. A new one fails.",
-  "counts": {
-    "scripts/mcp/atlasData/branches.ts": 2
-  }
+  "about": "CIV-3891: MCP code that groups route rows by a direction and an end stop (template keys), per file. branchGroupKey and branchListKey (branches.ts) are the one grouping and are not counted; any other is a second grouping and fails. CIV-4670 took it to 0.",
+  "counts": {}
 }

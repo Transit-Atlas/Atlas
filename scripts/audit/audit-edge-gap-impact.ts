@@ -1,10 +1,7 @@
 import { basename } from 'path';
-import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../pipeline/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
-import { DAY_TO_TYPE, RawRouteDepartures } from '../../types/gtfs';
-import { EDGE_GAP_AMOUNT_RULES, gtfsZips, readGtfsZip, serviceWindow } from './auditFeeds';
+import { defaultCriteriaTier, EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
 
 const archives = gtfsZips(GTFS_FILES_DIR);
 
@@ -126,12 +123,7 @@ const candidateTierFor = (
   return { tier: 'span', edgeUsed: false };
 };
 
-const readFeed = readGtfsZip;
 
-const getWindow = (raw: RawRouteDepartures) => {
-  const window = serviceWindow(raw);
-  return window && window.times.length >= 4 ? window : null;
-};
 
 const results = new Map<string, EdgeResult>();
 for (const treatment of impactTreatments) {
@@ -142,99 +134,57 @@ for (const treatment of impactTreatments) {
   }
 }
 
-let feedsWithRows = 0;
-let skipped = 0;
-let rawRows = 0;
-let periods = 0;
+const counts: EdgeGapCounts = { feedsWithRows: 0, skipped: 0, rawRows: 0, periods: 0 };
 let baselineMismatches = 0;
 const proposalAffectedArchives = new Set<string>();
 
-for (let index = 0; index < archives.length; index++) {
-  if (index % 25 === 0) console.error(`processed ${index}/${archives.length}`);
-  const data = await readFeed(archives[index]);
-  if (!data) { skipped++; continue; }
-  let rawRowsForFeed: RawRouteDepartures[];
-  try {
-    rawRowsForFeed = computeRawDepartures(data);
-  } catch {
-    skipped++;
-    continue;
-  }
-  if (rawRowsForFeed.length) feedsWithRows++;
-  rawRows += rawRowsForFeed.length;
-  const routeNames = new Map((data.routes ?? []).map((route: any) => [route.route_id, route.route_short_name || route.route_id]));
-  for (const raw of rawRowsForFeed) {
-    const window = getWindow(raw);
-    if (!window) continue;
-    periods++;
-    const dayType = DAY_TO_TYPE[raw.day];
-    const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
-    if (!dayConfig) continue;
-    const tiers = dayConfig.tiers;
-    const gaps = window.times.slice(1).map((time, gapIndex) => time - window.times[gapIndex]);
-    const currentTier = determineTier(
-      gaps,
-      window.times.length,
-      window.times[window.times.length - 1] - window.times[0],
-      tiers,
-      DEFAULT_CRITERIA.graceMinutes,
-      DEFAULT_CRITERIA.maxGraceViolations,
-      DEFAULT_CRITERIA.gracePercent,
-      DEFAULT_CRITERIA.violationPercent,
-    );
-    if (currentTier !== determineTier(
-      gaps,
-      window.times.length,
-      window.times[window.times.length - 1] - window.times[0],
-      tiers,
-      DEFAULT_CRITERIA.graceMinutes,
-      DEFAULT_CRITERIA.maxGraceViolations,
-      DEFAULT_CRITERIA.gracePercent,
-      DEFAULT_CRITERIA.violationPercent,
-    )) baselineMismatches++;
+for await (const { index, routeNames, raw, window, dayConfig } of edgeGapPeriods(archives, counts)) {
+  const tiers = dayConfig.tiers;
+  const gaps = window.times.slice(1).map((time, gapIndex) => time - window.times[gapIndex]);
+  const currentTier = defaultCriteriaTier(window.times, tiers);
+  if (currentTier !== defaultCriteriaTier(window.times, tiers)) baselineMismatches++;
 
-    for (const treatment of impactTreatments) {
-      for (const amount of amountsToRun) {
-        const limitFor = amountRules[amount];
-        for (const mode of ['opening', 'closing', 'both'] as EdgeMode[]) {
-          const result = results.get(`${treatment}: ${mode}: ${amount}`)!;
-          const candidate = candidateTierFor(window.times, tiers, window.actualOpening, window.actualClosing, mode, limitFor, treatment);
-          if (treatment === 'one-total' && mode === 'both' && amount === '+10 minutes' && candidate.tier !== currentTier) {
-            proposalAffectedArchives.add(archives[index]);
-          }
-          if (candidate.edgeUsed) result.candidates++;
-          if (candidate.tier === currentTier) continue;
-          result.changes++;
-          if (rank(candidate.tier) < rank(currentTier)) result.upgrades++;
-          else result.downgrades++;
-          increment(result.tierChanges, `${currentTier}->${candidate.tier}`);
-          if (sampleOnly && candidate.edgeUsed && result.examples.length < 40) {
-            const internalGaps = gaps.slice(1, -1).sort((a, b) => a - b);
-            const tripBucket = window.times.length <= 4 ? '3-4' : window.times.length <= 6 ? '5-6' : window.times.length <= 10 ? '7-10' : '11+';
-            const sampleKey = `${candidate.tier}|${raw.railLike ? 'rail' : 'surface'}|${tripBucket}|${mode}`;
-            if (result.examples.filter(example => example.sampleKey === sampleKey).length >= 2) continue;
-            result.examples.push({
-              sampleKey,
-              feed: basename(archives[index], '.zip'),
-              route: routeNames.get(raw.route) ?? raw.route,
-              day: raw.day,
-              direction: raw.dir,
-              mode: raw.railLike ? 'rail' : 'surface',
-              tripCount: window.times.length,
-              currentTier,
-              candidateTier: candidate.tier,
-              edgeMode: mode,
-              edgeTreatment: treatment,
-              openingGap: gaps[0],
-              closingGap: gaps[gaps.length - 1],
-              internalGapCount: internalGaps.length,
-              internalMin: internalGaps[0] ?? null,
-              internalMax: internalGaps.at(-1) ?? null,
-              internalMedian: internalGaps.length ? internalGaps[Math.floor(internalGaps.length / 2)] : null,
-              actualOpening: window.actualOpening,
-              actualClosing: window.actualClosing,
-            });
-          }
+  for (const treatment of impactTreatments) {
+    for (const amount of amountsToRun) {
+      const limitFor = amountRules[amount];
+      for (const mode of ['opening', 'closing', 'both'] as EdgeMode[]) {
+        const result = results.get(`${treatment}: ${mode}: ${amount}`)!;
+        const candidate = candidateTierFor(window.times, tiers, window.actualOpening, window.actualClosing, mode, limitFor, treatment);
+        if (treatment === 'one-total' && mode === 'both' && amount === '+10 minutes' && candidate.tier !== currentTier) {
+          proposalAffectedArchives.add(archives[index]);
+        }
+        if (candidate.edgeUsed) result.candidates++;
+        if (candidate.tier === currentTier) continue;
+        result.changes++;
+        if (rank(candidate.tier) < rank(currentTier)) result.upgrades++;
+        else result.downgrades++;
+        increment(result.tierChanges, `${currentTier}->${candidate.tier}`);
+        if (sampleOnly && candidate.edgeUsed && result.examples.length < 40) {
+          const internalGaps = gaps.slice(1, -1).sort((a, b) => a - b);
+          const tripBucket = window.times.length <= 4 ? '3-4' : window.times.length <= 6 ? '5-6' : window.times.length <= 10 ? '7-10' : '11+';
+          const sampleKey = `${candidate.tier}|${raw.railLike ? 'rail' : 'surface'}|${tripBucket}|${mode}`;
+          if (result.examples.filter(example => example.sampleKey === sampleKey).length >= 2) continue;
+          result.examples.push({
+            sampleKey,
+            feed: basename(archives[index], '.zip'),
+            route: routeNames.get(raw.route) ?? raw.route,
+            day: raw.day,
+            direction: raw.dir,
+            mode: raw.railLike ? 'rail' : 'surface',
+            tripCount: window.times.length,
+            currentTier,
+            candidateTier: candidate.tier,
+            edgeMode: mode,
+            edgeTreatment: treatment,
+            openingGap: gaps[0],
+            closingGap: gaps[gaps.length - 1],
+            internalGapCount: internalGaps.length,
+            internalMin: internalGaps[0] ?? null,
+            internalMax: internalGaps.at(-1) ?? null,
+            internalMedian: internalGaps.length ? internalGaps[Math.floor(internalGaps.length / 2)] : null,
+            actualOpening: window.actualOpening,
+            actualClosing: window.actualClosing,
+          });
         }
       }
     }
@@ -243,10 +193,10 @@ for (let index = 0; index < archives.length; index++) {
 
 console.log(JSON.stringify({
   archiveCount: archives.length,
-  feedsWithRows,
-  skipped,
-  rawRows,
-  periods,
+  feedsWithRows: counts.feedsWithRows,
+  skipped: counts.skipped,
+  rawRows: counts.rawRows,
+  periods: counts.periods,
   baselineMismatches,
   proposalAffectedArchives: [...proposalAffectedArchives].sort(),
   results: Object.fromEntries(results),

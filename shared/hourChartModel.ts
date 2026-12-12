@@ -40,9 +40,12 @@ export function hourChartMaxFreq(series: readonly HourSeries[], hours: readonly 
  * so a 35-minute hour is ~2/3 the height of a 23-minute hour instead of collapsing to a stub. A small
  * floor keeps any hour with service visible.
  */
+/** The smallest bar an hour chart draws (CIV-4882: also an hour's bar when it has trips but no gap figure). */
+export const sparklineFloorHeight = (chartHeight: number): number => Math.min(3, chartHeight);
+
 export function sparklineBarHeight(headway: number | null | undefined, maxFreq: number, chartHeight: number): number {
   if (headway == null || !(headway > 0) || !(maxFreq > 0)) return 0;
-  const floor = Math.min(3, chartHeight);
+  const floor = sparklineFloorHeight(chartHeight);
   return Math.max(floor, Math.round((1 / headway) / maxFreq * chartHeight));
 }
 

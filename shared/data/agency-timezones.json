@@ -1,0 +1,19 @@
+{
+  "bySlug": {
+    "brampton": "America/Toronto",
+    "burlington": "America/Toronto",
+    "drt": "America/Toronto",
+    "edmonton": "America/Edmonton",
+    "halifax": "America/Halifax",
+    "hamilton": "America/Toronto",
+    "kingston": "America/Toronto",
+    "lacmta": "America/Los_Angeles",
+    "mbta": "America/New_York",
+    "sfmta": "America/Los_Angeles",
+    "spokane": "America/Los_Angeles",
+    "stm": "America/Montreal",
+    "translink": "America/Vancouver",
+    "ttc": "America/Toronto",
+    "yrt": "America/Toronto"
+  }
+}

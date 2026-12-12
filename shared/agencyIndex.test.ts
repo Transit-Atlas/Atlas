@@ -112,7 +112,7 @@ describe('states in the agency list match the state pages (#1306)', () => {
     expect(listed('United States', 'Nebraska').map(a => a.slug).sort()).toEqual(['lincoln', 'omahametro', 'sioux-city']);
     expect(listed('United States', 'Iowa').map(a => a.slug)).toContain('sioux-city');
     const ny = listed('United States', 'Connecticut').find(a => a.slug === 'mta-new-york');
-    expect(ny?.parent?.href).toBe('/agency/mta-new-york');
+    expect(ny?.parent?.href).toBe('/agencies/mta-new-york');
     const slugs = index.groups.flatMap(g => g.regions.flatMap(r => r.agencies.map(a => a.slug)));
     expect(index.agencyCount).toBe(new Set(slugs).size);
     expect(index.agencyCount).toBeLessThan(slugs.length);

@@ -99,6 +99,12 @@ export interface RefDateRepick {
   tripsOnTo: number;
 }
 
+/**
+ * CIV-4374: the marker a sidecar carries when its routes were read under the main-stretch rule (CIV-4247/CIV-4165).
+ * A sidecar without it was read the older way (CIV-4851: History says so).
+ */
+export const HISTORY_V2_READING_MAIN_STRETCH = 'mainStretch' as const;
+
 export interface HistoryV2Sidecar {
   version: 2;
   slug: string;
@@ -118,6 +124,8 @@ export interface HistoryV2Sidecar {
    * a later week; this proves it is the same feed. Absent on older sidecars.
    */
   feedSha256?: string;
+  /** CIV-4374: HISTORY_V2_READING_MAIN_STRETCH when the routes were read under the main-stretch rule. Absent = the older reading. */
+  reading?: typeof HISTORY_V2_READING_MAIN_STRETCH;
 }
 
 export function historyFlagFor(rep: HistoryRep): HistoryFlag | undefined {

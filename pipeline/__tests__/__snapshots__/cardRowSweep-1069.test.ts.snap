@@ -301,6 +301,20 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-78-108-toward: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-92-layover: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-105: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -420,6 +434,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > metrotransit-905-edges: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > miway-45-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -521,6 +542,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 `;
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > rem-a3-weekday-platforms: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > rtd-15-short-turn-stop: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
   "holes": [],

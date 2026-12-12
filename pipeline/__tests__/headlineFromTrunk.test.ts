@@ -62,9 +62,9 @@ describe('headline from the trunk (CIV-1959 B1)', () => {
     expect(rollupDirection(four)!.period[MIDDAY].filterValue).toBe(8);
     expect(rollupDirection(five)!.period[MIDDAY].filterValue).toBe(16); // today: the flip
     expect(rollupDirection(on(four))!.period[MIDDAY].filterValue).toBe(8);
-    // #1665: the headline reads the trunk (8); the filter keeps the branch's 16, so the route does not pass at 10.
+    // CIV-4165: the headline and the filter both read the trunk (8); the branch keeps its own row (16).
     expect(rollupDirection(on(five))!.period[MIDDAY].value).toBe(8);
-    expect(rollupDirection(on(five))!.period[MIDDAY].filterValue).toBe(16);
+    expect(rollupDirection(on(five))!.period[MIDDAY].filterValue).toBe(8);
   });
 
   it('the all-day value, Frequent Service and night still read the branches', () => {
@@ -120,8 +120,9 @@ describe('headline from the trunk (CIV-1959 B1)', () => {
     for (const k of ['midday', 'pmPeak'] as const) {
       const onR = rollupDirection(on(d))!;
       expect(onR.period[k].value).toBe(onR.period[k].mainValue);
-      // #1665: the 30-minute tails still decide the filter, as with the switch off.
-      expect(onR.period[k].filterValue).toBe(rollupDirection(d)!.period[k].filterValue);
+      // CIV-4165: the trunk decides the filter too; the 30-minute tails keep their own rows.
+      expect(onR.period[k].filterValue).toBe(onR.period[k].trunkFilterValue);
+      expect(rollupDirection(d)!.period[k].filterValue).toBe(30);
     }
   });
 
@@ -204,9 +205,9 @@ describe('the switch', () => {
     expect(headlineFromTrunkFromEnv()).toBe(true);
   });
 
-  it('#1665: a shared trunk never makes the whole route pass the filter (TARC 1-like)', () => {
-    // A trunk every 15 fed by three branches every 45 (TARC 1: trunk 15, branches 30-60): the card's headline may read
-    // the trunk, but the filter value is the slowest branch's, so the route fails "every 15 or better".
+  it('CIV-4165 (supersedes #1665): a shared trunk sets the filter, the branches keep their own (TARC 1-like)', () => {
+    // A trunk every 15 fed by branches every 45 (TARC 1: trunk 15, branches 30-60). Ryan, 2026-12-06: "main shared stretch
+    // should be treated as one and then branches as another": the filter reads the trunk (15); with the switch off, the slowest.
     const trunk = stopsOf('t', 18, i => [43.6 + i * 0.01, -79.4]);
     const tail = stopsOf('a', 6, i => [43.78 + (i + 1) * 0.004, -79.4]);
     const tailB = stopsOf('b', 6, i => [43.77, -79.4 + (i + 1) * 0.005]);
@@ -216,7 +217,23 @@ describe('the switch', () => {
       { times: every(390, 1380, 45), stops: trunk },
     ]);
     const onR = rollupDirection(on(d))!, off = rollupDirection(d)!;
-    expect(onR.period[MIDDAY].filterValue).toBe(off.period[MIDDAY].filterValue);
-    expect(onR.period[MIDDAY].filterValue!).toBeGreaterThan(15);
+    expect(onR.period[MIDDAY].filterValue).toBe(15);
+    expect(off.period[MIDDAY].filterValue!).toBeGreaterThan(15);
+  });
+
+  it('CIV-4165: a branch left out of the filter still names when it stops on its own row', () => {
+    // The dry run (47700642922) lost 2,196 card edges like "every 60 until 13:33 (branch 0)": the trunk now sets the
+    // value, and the branch that stops partway must still say so on its row.
+    const trunk = stopsOf('t', 18, i => [43.6 + i * 0.01, -79.4]);
+    const tail = stopsOf('a', 6, i => [43.78 + (i + 1) * 0.004, -79.4]);
+    const d = build('edge4165', [
+      { times: every(360, 1380, 15), stops: trunk },
+      { times: every(367, 813, 60), stops: [...trunk, ...tail] },
+    ]);
+    const off = rollupDirection(d)!, onR = rollupDirection(on(d))!;
+    expect(d.tails.length).toBeGreaterThan(0);
+    expect(onR.period[MIDDAY].filterValue).toBe(15);
+    expect(onR.period[MIDDAY].edge).toEqual({ until: 808, every: 60, stretch: 0 });
+    expect(onR.period[MIDDAY].edge).toEqual(off.period[MIDDAY].edge);
   });
 });

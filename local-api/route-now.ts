@@ -1,19 +1,19 @@
 /**
  * Local only (CIV-1893): Studio's "right now" view of a route, answered by the same code as the MCP's route_now
- * (scripts/mcp/liveNowTools.ts: liveNowHandlers.route_now, over shared/liveNow.ts), so the two never disagree.
+ * (mcp/liveNowTools.ts: liveNowHandlers.route_now, over shared/liveNow.ts), so the two never disagree.
  * It reads the Live recorder's last half hour with the MCP's read-only token, loaded the way the MCP loads it
- * (scripts/mcp/liveNowData.ts readTokenEnv: the environment, else the credentials file; never the write keys, never
+ * (mcp/liveNowData.ts readTokenEnv: the environment, else the credentials file; never the write keys, never
  * logged), so any restart works. Without the token it answers `available: false`.
  */
-import { liveNowHandlers } from '../scripts/mcp/liveNowTools.js';
-import { nowSource } from '../scripts/mcp/liveNowData.js';
-import * as data from '../scripts/mcp/currentRelease.js';
+import { liveNowHandlers } from '../mcp/liveNowTools.js';
+import { nowSource } from '../mcp/liveNowData.js';
+import * as data from '../mcp/currentRelease.js';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
 
-/** The current release (scripts/mcp/currentRelease.ts), the hosted MCP's store: never files on this Mac (CIV-2914). */
+/** The current release (mcp/currentRelease.ts), the hosted MCP's store: never files on this Mac (CIV-2914). */
 async function connect(): Promise<boolean> {
   if (!nowSource()) return false;
   await data.useCurrentRelease();

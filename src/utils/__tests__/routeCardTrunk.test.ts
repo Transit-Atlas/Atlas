@@ -4,13 +4,14 @@ import {
   groupTrunkHeadway,
   shouldShowTrunkSummary,
   trunkSparklineByHour,
-  headsignTrunkHeadway,
   sparklineSourceDirections,
   sharedStopIdsForBranches,
   stretchSharedGap,
   stretchSharedHeadway,
   thinHourHeadway,
 } from '../../../shared/routeCardTrunk';
+import { buildRouteServiceSummary } from '../../../shared/routeFacts';
+import { headwayPeriodShape } from '../../../shared/headwayText';
 import { headwayRangeShown } from '../headwayText';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -41,19 +42,30 @@ const hsrWestBranches: ShapeProperties[] = [
   },
 ];
 
+// CIV-4164/CIV-4165: the trunk value is the main stretch's own (stretchMeta.main), never the branches' waits added up. Fixtures
+// whose tests are about something else get the main stretch value the adding used to give.
+const withMain = <T extends object>(branches: T[], period: Record<string, number>, extra: Record<string, unknown> = {}): ShapeProperties[] =>
+  branches.map(b => ({ ...b, stretchMeta: { main: { stops: 20, refStop: 'm', trips: 60, period, ...extra }, tails: [] } })) as unknown as ShapeProperties[];
+
 describe('routeCardTrunk', () => {
-  it('combines scheduled branch headways instead of using fastest stop gaps', () => {
-    expect(groupTrunkHeadway(hsrWestBranches, 'pmPeak')).toBe(8);
-    expect(groupTrunkHeadway(hsrWestBranches, 'evening')).toBe(10);
+  // CIV-4165: was 8 and 10, the branches' waits added up; now the main stretch's value, and none without one.
+  it('reads the main stretch\'s value instead of using fastest stop gaps or adding the branches up', () => {
+    const rows = withMain(hsrWestBranches, { pmPeak: 9, evening: 12 });
+    expect(groupTrunkHeadway(rows, 'pmPeak')).toBe(9);
+    expect(groupTrunkHeadway(rows, 'evening')).toBe(12);
+    expect(groupTrunkHeadway(hsrWestBranches, 'pmPeak')).toBeNull();
   });
 
   it('shows trunk summary when trunk beats terminal wait', () => {
-    expect(shouldShowTrunkSummary(hsrWestBranches, 'pmPeak')).toBe(true);
-    expect(shouldShowTrunkSummary(hsrWestBranches, 'evening')).toBe(true);
+    const rows = withMain(hsrWestBranches, { pmPeak: 8, evening: 10 });
+    expect(shouldShowTrunkSummary(rows, 'pmPeak')).toBe(true);
+    expect(shouldShowTrunkSummary(rows, 'evening')).toBe(true);
+    // CIV-4165: no main stretch, no trunk summary.
+    expect(shouldShowTrunkSummary(hsrWestBranches, 'pmPeak')).toBe(false);
   });
 
   it('allows an explicitly coded branch family with two shared stops', () => {
-    const branches = hsrWestBranches.slice(0, 2).map((branch, index) => ({
+    const branches = withMain(hsrWestBranches.slice(0, 2), { pmPeak: 8 }).map((branch, index) => ({
       ...branch,
       routeVariant: index === 0 ? '47' : '47A',
       stopOrder: index === 0 ? ['a', 'm', 'b'] : ['x', 'm', 'b', 'y'],
@@ -64,25 +76,28 @@ describe('routeCardTrunk', () => {
   // #773: the period decides, not the all-day grade. A branch the all-day grade calls infrequent joins the core where it runs
   // regularly in the period, and stays out where it is irregular there (fewer than MIN_SCHEDULE_DEPARTURES of its own).
   it('combines an all-day infrequent branch only where it runs regularly in the period', () => {
-    const regular = [
+    const regular = withMain([
       { ...hsrWestBranches[0], headway: 15, headwayByPeriod: { pmPeak: 15 } },
       { ...hsrWestBranches[1], headway: 15, headwayByPeriod: { pmPeak: 15 }, tier: 'infrequent' },
-    ] as ShapeProperties[];
+    ], { pmPeak: 8 });
     expect(groupTrunkHeadway(regular, 'pmPeak')).toBe(8);
     const fewTrips = [
       regular[0],
       { ...regular[1], departuresByHour: { 16: 2 } },
     ] as ShapeProperties[];
-    expect(groupTrunkHeadway(fewTrips, 'pmPeak')).toBe(15);
+    // CIV-4165: the main stretch's value stands whichever branches count (was 15, the regular branch's own wait).
+    expect(groupTrunkHeadway(fewTrips, 'pmPeak')).toBe(8);
     expect(shouldShowTrunkSummary(fewTrips, 'pmPeak')).toBe(false);
   });
 
   it('does not combine drop-off-only branches when tier metadata is numeric', () => {
-    const branches = [
+    const branches = withMain([
       { ...hsrWestBranches[0], headway: 15, headwayByPeriod: { pmPeak: 15 } },
       { ...hsrWestBranches[1], headway: 15, headwayByPeriod: { pmPeak: 15 }, tier: '30', headsign: 'KENNEDY/DROP OFFS ONLY' },
-    ] as ShapeProperties[];
+    ], { pmPeak: 15 });
     expect(groupTrunkHeadway(branches, 'pmPeak')).toBe(15);
+    // CIV-4165: a drop-off-only branch's main stretch is never read on its own.
+    expect(groupTrunkHeadway([branches[1]], 'pmPeak')).toBeNull();
     expect(shouldShowTrunkSummary(branches, 'pmPeak')).toBe(false);
   });
 
@@ -103,14 +118,14 @@ describe('routeCardTrunk', () => {
   });
 
   it('sparkline at 3 PM uses pmPeak trunk not 30-min terminal', () => {
-    const byHour = trunkSparklineByHour(hsrWestBranches, [15]);
+    const byHour = trunkSparklineByHour(withMain(hsrWestBranches, { pmPeak: 8 }), [15]);
     expect(byHour[15]).toBe(8);
   });
 
   // CIV-1106: TTC 504 westbound, weekday. Its branches run at 2 AM, none at 3 AM, then again from 4 AM;
   // the Overnight trunk value used to fill all three hours.
   it('leaves an hour no branch runs in empty, and keeps the period value in hours with service', () => {
-    const branches = hsrWestBranches.map((b, i) => ({
+    const branches = withMain(hsrWestBranches, { pmPeak: 8, overnight: 10 }).map((b, i) => ({
       ...b,
       headwayByHour: { 15: 30, 26: 10, 27: null, 28: i === 0 ? 15 : null },
       departuresByHour: { 15: 2, 26: 5 },
@@ -127,7 +142,7 @@ describe('routeCardTrunk', () => {
   // CIV-1106: TTC 504 eastbound, weekday. At 3 AM the branches have two streetcars between them, not the Overnight
   // trunk's "every 10"; a busy hour and a thin hour close to the period's value keep it.
   it("shows a thin hour's own wait from its departures, never better than they allow", () => {
-    const branches = hsrWestBranches.slice(0, 2).map(b => ({
+    const branches = withMain(hsrWestBranches.slice(0, 2), { late: 10, overnight: 10 }).map(b => ({
       ...b,
       headwayByPeriod: { ...b.headwayByPeriod, late: 20, overnight: 20 },
       headwayByHour: { 25: null, 26: 20, 27: null },
@@ -166,18 +181,19 @@ describe('routeCardTrunk', () => {
     const rows = hsrWestBranches.slice(0, 2).map(b => ({
       ...b,
       headwayByPeriod: { ...b.headwayByPeriod, overnight: 30 },
-      stretchMeta: { main: { stops: 20, refStop: 's', trips: 8, departuresByHour: { 26: 2, 27: 2 } }, tails: [] },
+      stretchMeta: { main: { stops: 20, refStop: 's', trips: 8, period: { overnight: 20 }, departuresByHour: { 26: 2, 27: 2 } }, tails: [] },
     })) as ShapeProperties[];
-    expect(groupTrunkHeadway(rows, 'overnight')).toBe(15);
+    // CIV-4165: the period value is the main stretch's own (was 15, the rows' waits added up).
+    expect(groupTrunkHeadway(rows, 'overnight')).toBe(20);
     const byHour = trunkSparklineByHour(rows, [26, 27, 28]);
     expect(byHour[26]).toBe(30);
     expect(byHour[27]).toBe(30);
-    // An hour the stretch has no count for keeps the branches' added waits.
-    expect(byHour[28]).toBe(15);
+    // An hour the stretch has no count for keeps the main stretch's period value (was 15, the branches' added waits).
+    expect(byHour[28]).toBe(20);
   });
 
   it('keeps the period value in a thin hour on data without departure counts', () => {
-    const branches = hsrWestBranches.slice(0, 2).map(b => ({
+    const branches = withMain(hsrWestBranches.slice(0, 2), { overnight: 10 }).map(b => ({
       ...b,
       headwayByPeriod: { ...b.headwayByPeriod, overnight: 20 },
       headwayByHour: { 27: null },
@@ -191,8 +207,9 @@ describe('routeCardTrunk', () => {
       ...hsrWestBranches[0],
       headsignMinStopHeadwayByPeriod: { pmPeak: 12, evening: 15 },
     };
-    expect(headsignTrunkHeadway(branch, 'pmPeak')).toBe(12);
-    expect(groupTrunkHeadway([branch], 'pmPeak')).toBe(30);
+    expect(buildRouteServiceSummary(branch).shared.byHeadsignPeriod?.pmPeak).toBe(12);
+    // CIV-4165: one branch with no main stretch has no trunk value (was 30, its own wait); never the headsign minimum.
+    expect(groupTrunkHeadway([branch], 'pmPeak')).toBeNull();
   });
 
   describe('headwayRangeShown', () => {
@@ -236,7 +253,8 @@ describe('routeCardTrunk', () => {
     });
 
     it('falls back to the ratio check when real stop order is unavailable for a branch', () => {
-      const noStopData = reversedLoopBranches.map(b => ({ ...b, stopOrder: undefined }));
+      // CIV-4165: the trunk value is the main stretch's (every 10, as the two every-20 branches added up used to give).
+      const noStopData = withMain(reversedLoopBranches, { pmPeak: 10 }).map(b => ({ ...b, stopOrder: undefined }));
       expect(shouldShowTrunkSummary(noStopData as ShapeProperties[], 'pmPeak')).toBe(true);
     });
   });
@@ -359,6 +377,17 @@ describe('stretchSharedHeadway: the Shared stretch line where the chart shows it
     // The line keeps the gap in its words, so it never reads steadier than the stretch runs.
     expect(stretchSharedGap(group, 'pmPeak', 15)).toEqual({ every: 15, gap: 32 });
     expect(stretchSharedGap(group, 'pmPeak', 32)).toBeUndefined();
+  });
+
+  it('names both of a stretch\'s two long waits on the line\'s own number, which stays (CIV-5037)', () => {
+    const meta = { main: { stops: 7, refStop: '347', trips: 63, period: { pmPeak: 40 }, noRegular: [] }, tails: [{ refStop: '6932', period: { pmPeak: 30 }, noRegular: [] }] };
+    const rows = [row('Greenboro', 'tail', 30, meta), row('Elmvale', 'main', 31, meta, { stretchPeriodTwoGaps: { pmPeak: { every: 15, gaps: [32, 40] } } })];
+    const group = { realTier: rows, directionFeatures: rows };
+    const plain = [rows[0], { ...rows[1], stretchPeriodTwoGaps: undefined }];
+    expect(stretchSharedHeadway(group, 'pmPeak')).toBe(stretchSharedHeadway({ realTier: plain, directionFeatures: plain }, 'pmPeak'));
+    const words = stretchSharedGap(group, 'pmPeak', 15);
+    expect(words && headwayPeriodShape(words)).toBe('every 15 min, with gaps of 32 and 40 min');
+    expect(stretchSharedGap(group, 'pmPeak', 40)).toBeUndefined();
   });
 
   it('leaves a row with no number of its own out of the comparison (TTC 927 weekday AM peak)', () => {

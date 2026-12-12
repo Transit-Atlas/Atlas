@@ -9,10 +9,10 @@
 import { resolve } from 'node:path';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../pipeline/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, type RawRouteDepartures } from '../../types/gtfs';
-import { gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { median } from '../../shared/segmentStats';
 
 const DATA_DIR = GTFS_FILES_DIR;
 const limitArg = process.argv.find(arg => arg.startsWith('--limit='));
@@ -42,13 +42,6 @@ type Example = Record<string, unknown>;
 
 const rank = (tier: string): number => tier === 'span' ? Number.POSITIVE_INFINITY : tier === 'infrequent' ? 1e6 : Number(tier);
 
-const median = (values: number[]): number | null => {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
-};
-
 const productionTimes = (raw: RawRouteDepartures): number[] => {
   const dayType = DAY_TO_TYPE[raw.day];
   const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
@@ -62,19 +55,7 @@ const tierFor = (times: number[], raw: RawRouteDepartures): string => {
   const dayType = DAY_TO_TYPE[raw.day];
   const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
   if (!dayConfig || times.length < 2) return 'span';
-  const tiers = dayConfig.tiers;
-  const gaps = times.slice(1).map((time, index) => time - times[index]);
-  return determineTier(
-    gaps,
-    times.length,
-    times[times.length - 1] - times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-    DEFAULT_CRITERIA.violationPercentByTier,
-  );
+  return defaultCriteriaTier(times, dayConfig.tiers, DEFAULT_CRITERIA.violationPercentByTier);
 };
 
 const readFeed = readGtfsZipWithAgency;

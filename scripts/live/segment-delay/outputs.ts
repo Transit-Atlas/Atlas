@@ -1,7 +1,7 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): outputs. Runs when the entry imports it; code moved verbatim.
 import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type SpeedFile } from '../../../shared/liveSpeed.js';
 import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
-import { STUCK_TIME } from '../../../shared/rules/live.js';
+import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
 import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { writeFileSync, existsSync, mkdirSync, rmSync } from 'fs';
 import { dirname, join } from 'path';
@@ -55,10 +55,14 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
       if (j > i) geom.set(k, slice(p.shape, p.stops[i].along, p.stops[j].along));
     }
     const name = (id: string) => stopsById.get(id)?.stop_name ?? id;
+    const weekdayDates = goodWindowDates.filter(isWeekday).sort();
+    // CIV-4488: a Mac-only demo minimum (Spokane, 4) while the route has fewer recorded weekdays than SPEED_MINIMUMS.weekdays.
+    const minWeekdays = speedMinWeekdays(AGENCY, weekdayDates.length);
     const file: SpeedFile = {
       schema: SPEED_FILE_SCHEMA, agency: AGENCY, route: ROUTE, generatedAt: new Date().toISOString(), timeZone: TZ,
-      dates: goodWindowDates.filter(isWeekday).sort(), directionLabels,
-      stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf)
+      dates: weekdayDates, directionLabels,
+      ...(minWeekdays < SPEED_MINIMUMS.weekdays ? { minWeekdays } : {}),
+      stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf, undefined, minWeekdays)
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),
     };
     writeFileSync(SPEED_SUMMARY_OUT, JSON.stringify(file));

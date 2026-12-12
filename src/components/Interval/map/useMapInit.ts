@@ -1,3 +1,4 @@
+import { markMapPainted } from '../../../lib/prerenderedHome';
 import { useEffect, useMemo } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { ViewportBounds } from '../../../hooks/useIntervalStats';
@@ -91,6 +92,8 @@ export function useMapInit(
       onBoundsChangeRef.current(bounds, map.getZoom());
       setBoundsAndZoom(bounds, map.getZoom());
       setMapLoaded(true);
+      // CIV-4933: the home page's prerendered text steps aside once the main map has drawn.
+      if (!secondary) markMapPainted();
       onMapReadyRef.current?.(map);
     });
 
@@ -98,10 +101,14 @@ export function useMapInit(
 
     return () => {
       cancelled = true;
+      // CIV-5032: the latest onMapReady is told the map is gone, on purpose (MapCanvas keeps the ref current).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       onMapReadyRef.current?.(null);
       cleanupMap?.remove();
       if (mapRef.current === cleanupMap) mapRef.current = null;
     };
+    // CIV-5032: the map is created once per mount; a theme, colour mode or start view change must not rebuild it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // MapLibre measures the container only when it initializes. The app shell can
@@ -123,5 +130,5 @@ export function useMapInit(
     observer.observe(container);
     resize();
     return () => observer.disconnect();
-  }, [mapLoaded]);
+  }, [mapLoaded, mapContainerRef, mapRef]);
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { type DashboardBand, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { DIRECTION_LABEL, EXTRA_WAIT_LABEL, fadedNoteText } from '../../../../../shared/liveWording';
-import { isMajorStop, shortStopName } from '../../../../utils/stopLabel';
+import { isMajorStop, shortStopName } from '../../../../../shared/stopLabel';
 import ProfileBars, { sharedScale, type ProfilePoint } from '../../../../components/charts/ProfileBars';
 import SortableDataTable from '../../../../components/ui/SortableDataTable';
 import { PageTable } from '../../../../components/ui/PageSection';

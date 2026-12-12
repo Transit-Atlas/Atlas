@@ -3,14 +3,16 @@
  * CI guard for config/agencies, the one source of the agency registry. public/data/index.json and the catalogs are
  * generated from it and no longer committed (CIV-2975), so there is nothing of theirs to compare. This checks that:
  * - config/agencies generates (valid JSON, a file for every slug in order.json, no duplicate slug);
- * - the two generated files still committed, shared/data/mode-overrides.json and agency-short-names.json, match it;
+ * - the generated files still committed (shared/data/mode-overrides.json, agency-short-names.json, agency-shows.json,
+ *   agency-timezones.json) match it;
  * - every public agency gets a release file.
  *
  *   npm run check:agency-index
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CATALOG_MODES, generateAgencyCatalog, generateAgencyIndex, generateAgencyShortNames, generateAgencyShows, generateModeOverrides } from '../agencyIndexGeneration.js';
+import { CATALOG_MODES, generateAgencyCatalog, generateAgencyIndex, generateAgencyShortNames, generateAgencyShows, generateAgencyTimezones, generateModeOverrides } from '../agencyIndexGeneration.js';
+import { LIVE_ZONE_SLUGS } from '../../shared/livePollingConfig.js';
 import { publicAgenciesExcludedFromRelease } from '../../pipeline/releaseGuard.js';
 
 const root = resolve(import.meta.dirname, '..', '..');
@@ -31,6 +33,11 @@ if (!existsSync(shortNamesPath) || readFileSync(shortNamesPath, 'utf8') !== gene
 const showsPath = resolve(root, 'shared/data/agency-shows.json');
 if (!existsSync(showsPath) || readFileSync(showsPath, 'utf8') !== generateAgencyShows(index.agencies).contents) {
   console.error('shared/data/agency-shows.json is out of date with config/agencies shows — run npm run build:agency-index');
+  process.exit(1);
+}
+const timezonesPath = resolve(root, 'shared/data/agency-timezones.json');
+if (!existsSync(timezonesPath) || readFileSync(timezonesPath, 'utf8') !== generateAgencyTimezones(index.agencies, LIVE_ZONE_SLUGS).contents) {
+  console.error('shared/data/agency-timezones.json is out of date with config/agencies timezone — run npm run build:agency-index');
   process.exit(1);
 }
 // A public agency that build-pmtiles never copies into a release shows

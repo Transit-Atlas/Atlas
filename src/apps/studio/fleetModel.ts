@@ -1,7 +1,7 @@
 import { frequencyChange } from '../../../shared/frequencyChange';
 import { PERIOD_KEYS, type PeriodKey } from '../../../shared/config';
 import { RUN_STEP_MIN, SPAN_STEP_MIN, TRIP_STEP, changeSize, periodChange, routeFrequencyChange, type StudioBeforeAfterFile, type StudioPeriodChange, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
-import { STUDIO_TARGETS, type StudioVehicleGroup, type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import type { MapLine } from '../../context/PageMapOverlay';
 import { STUDIO_CHANGES_TEXT } from '../../../shared/studioWording';
 import { pairFigures, routeFigureRows, routeTitle } from './StudioRouteTable';
@@ -175,20 +175,4 @@ export function modesFor(vehicles: StudioVehiclesFile, route: string | null): nu
 }
 
 
-/**
- * The whole agency's buses at the time of day (CIV-1922): the groups' own figures added up (groups share no routes, so
- * no bus counts twice), as one group the buses table reads. A target where any group has no figure has none. Nothing is
- * calculated again here: each number is the engine's (scripts/studio/vehicles-needed.ts).
- */
-export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey): StudioVehicleGroup | null {
-  const groups = vehicles.periods[period];
-  if (!groups?.length) return null;
-  const atTarget: StudioVehicleGroup['atTarget'] = {};
-  for (const hw of STUDIO_TARGETS) {
-    const figures = groups.map(g => g.atTarget[hw]);
-    if (figures.every((n): n is number => typeof n === 'number')) atTarget[hw] = figures.reduce((x, n) => x + n, 0);
-  }
-  // CIV-2002: every mode the groups run, so the page says trains, streetcars or buses, and vehicles when mixed.
-  const modes = [...new Set(groups.flatMap(g => g.modes ?? []))].sort((x, y) => x - y);
-  return { routes: [], ...(groups.every(g => g.modes) ? { modes } : {}), scheduled: groups.reduce((x, g) => x + g.scheduled, 0), implied: groups.reduce((x, g) => x + g.implied, 0), runningMin: 0, layoverMin: null, atTarget };
-}
+export { agencyFleet } from '../../../shared/studioVehicles';

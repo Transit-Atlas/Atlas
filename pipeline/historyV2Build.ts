@@ -39,6 +39,8 @@ export interface BuiltSnapshot {
   noTripPeriods?: PeriodKey[];
   geometry?: unknown;
   v2?: HistorySnapshotV2;
+  /** CIV-4851: read the older way (a pre-v2 change file, or a sidecar without `reading`); History says so. */
+  olderReading?: true;
   processedAt?: string;
 }
 
@@ -180,7 +182,7 @@ function readDate(processedAt: string | undefined, buildYm: number): { year: num
 export interface Candidate {
   periodKey: string;
   change?: ArchiveChange;
-  v2?: HistoryV2SidecarRoute & { refDate: string };
+  v2?: HistoryV2SidecarRoute & { refDate: string; olderReading?: true };
 }
 
 /** Real-date sort key: refDate when known, else the period key's date. */
@@ -193,7 +195,7 @@ export function effectiveDate(c: { v2?: { refDate: string }; periodKey: string }
  * Join change files and sidecar entries that share a period key into one candidate each
  * (sidecar keyed by period key, not label).
  */
-export function joinCandidates(changes: ArchiveChange[], sidecar: Array<{ periodKey: string; v2: HistoryV2SidecarRoute & { refDate: string } }>): Candidate[] {
+export function joinCandidates(changes: ArchiveChange[], sidecar: Array<{ periodKey: string; v2: HistoryV2SidecarRoute & { refDate: string; olderReading?: true } }>): Candidate[] {
   const byPeriod = new Map<string, Candidate>();
   for (const c of changes) byPeriod.set(c.periodKey, { periodKey: c.periodKey, change: c });
   for (const s of sidecar) {
@@ -270,6 +272,7 @@ export function buildRouteSnapshots(
       ...(() => { const nt = c.change?.noTripPeriods ?? c.v2?.noTripPeriods; return nt ? { noTripPeriods: nt } : {}; })(),
       geometry: c.change?.geometry,
       v2,
+      ...(!v2 || c.v2?.olderReading ? { olderReading: true as const } : {}),
       processedAt: c.change?.processedAt,
     });
   }

@@ -1,0 +1,189 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "route": "1",
+ "name": "1 — Delores",
+ "mode": "Bus",
+ "day": "Sunday",
+ "figure": "waitMinutes is the typical wait",
+ "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "periods": [
+  {
+   "period": "AM peak",
+   "hours": "6–9 AM",
+   "waitMinutes": null,
+   "shown": "Irregular",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to Dyer St & Union City Bl",
+       "value": "Irregular"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Union City BART Stop 1",
+       "value": "Irregular"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Midday",
+   "hours": "9 AM–3 PM",
+   "waitMinutes": 60,
+   "shown": "every 60 min",
+   "filter": {
+    "wait": 60,
+    "keptAt": 60
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to Dyer St & Union City Bl",
+       "value": "every 60 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Union City BART Stop 1",
+       "value": "every 60 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "PM peak",
+   "hours": "3–7 PM",
+   "waitMinutes": 60,
+   "shown": "every 60 min",
+   "filter": {
+    "wait": 60,
+    "keptAt": 60
+   },
+   "cardLines": [
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to Dyer St & Union City Bl",
+       "value": "every 60 min"
+      }
+     ]
+    },
+    {
+     "direction": "Eastbound",
+     "lines": [
+      {
+       "label": "to Union City BART Stop 1",
+       "value": "every 60 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "period": "Evening",
+   "hours": "7–11 PM",
+   "waitMinutes": null,
+   "shown": "some trips (2), but no regular frequency",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  },
+  {
+   "period": "Late",
+   "hours": "11 PM–2 AM",
+   "waitMinutes": null,
+   "shown": "no service",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  },
+  {
+   "period": "Overnight",
+   "hours": "2–6 AM",
+   "waitMinutes": null,
+   "shown": "no service",
+   "filter": {
+    "wait": null,
+    "keptAt": null
+   }
+  }
+ ],
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "directionSpans": [
+  {
+   "direction": "Westbound",
+   "first": "7:02 AM",
+   "last": "7:02 PM",
+   "breaks": [],
+   "from": "Union City BART Stop 1",
+   "lastAtLineStop": {
+    "stop": "Dyer St & Cabello St",
+    "time": "7:18 PM"
+   }
+  },
+  {
+   "direction": "Eastbound",
+   "first": "7:30 AM",
+   "last": "7:30 PM",
+   "breaks": [],
+   "from": "Dyer St & Union City Bl",
+   "lastAtLineStop": {
+    "stop": "Alvarado-Niles & Almaden Bl",
+    "time": "7:41 PM"
+   }
+  }
+ ],
+ "directionSpansNote": "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
+ "runsAllNight": false,
+ "service": {
+  "first": "7:02 AM",
+  "last": "7:30 PM",
+  "breaks": []
+ },
+ "branches": [
+  {
+   "direction": "0",
+   "towards": "Dyer St & Union City Bl",
+   "from": "Union City BART Stop 1",
+   "to": "Dyer St & Union City Bl",
+   "stops": 36,
+   "trips": 13
+  },
+  {
+   "direction": "1",
+   "towards": "Union City BART Stop 1",
+   "from": "Dyer St & Union City Bl",
+   "to": "Union City BART Stop 1",
+   "stops": 23,
+   "trips": 13
+  }
+ ],
+ "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
+ "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "mapLink": "https://www.transitatlas.fyi/?route=unioncity%3A%3A9ad5cf44-8841-4d38-89f3-5a8c8ffbae4b&day=Sunday",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

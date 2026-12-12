@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import { REDISTRIBUTION_REASONS, mayRedistribute, redistributionExcludedSlugs, redistributionExclusion } from '../../shared/rules/redistribution';
 import type { AtlasStore } from '../../shared/mcpStore';
 
@@ -15,16 +15,19 @@ const store = {
 describe('agencies the MCP may not serve', () => {
   it('lists WMATA with its reason', () => {
     // CIV-2124 (Whitehorse from CIV-2125, St. Cloud from CIV-3245, the 511NY six, Broward, Sun Tran and Flint Hills from CIV-3500):
-    // group A (terms bar sharing) and group C (out until written permission), each with its own reason.
-    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['wmata', 'des-moines', 'nyc-ferry', 'beeline', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'mta-flint', 'max-transit', 'citybus-lafayette', 'cherriots', 'embark', 'uta', 'indygo', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']));
+    // group A (terms bar sharing) and group C (out until written permission), each with its own reason. Quinte, RTC Southern
+    // Nevada and Rochester Public Transit from CIV-4687.
+    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['quinte', 'rtcsnv', 'rochester-mn', 'wmata', 'des-moines', 'nyc-ferry', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'max-transit', 'citybus-lafayette', 'embark', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']));
     for (const slug of ['part', 'jfk-airtrain', 'broward-transit', 'sun-tran', 'flint-hills']) expect(redistributionExclusion(slug)?.reason).toMatch(/permission is given\.$|until the agency gives written permission\.$/);
     expect(new Set(Object.values(REDISTRIBUTION_REASONS)).size).toBe(redistributionExcludedSlugs().length);
     // CIV-4187: the reasons are kept beside the setting, never deciding it: exactly the agencies whose MCP setting is "nowhere" have one.
     expect(Object.keys(REDISTRIBUTION_REASONS).sort()).toEqual([...redistributionExcludedSlugs()].sort());
-    for (const slug of ['norta', 'trimet', 'cherriots']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
-    for (const slug of ['des-moines', 'nyc-ferry', 'beeline']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
+    for (const slug of ['norta', 'trimet', 'vre']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
+    for (const slug of ['des-moines', 'nyc-ferry']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
     expect(mayRedistribute('wmata')).toBe(false);
     expect(mayRedistribute('ttc')).toBe(true);
+    // CIV-4845: terms that allow use (Strategy's re-check, 2026-12-09) put these four on the MCP.
+    for (const slug of ['cherriots', 'mta-flint', 'uta', 'beeline', 'indygo']) expect(mayRedistribute(slug)).toBe(true);
     // CIV-3051: C-TRAN's agreement grants redistribution to anyone who uses the data, with its notice shown.
     expect(mayRedistribute('ctran')).toBe(true);
     expect(redistributionExclusion('wmata')?.reason).toMatch(/terms don’t allow an API/);
@@ -77,7 +80,7 @@ describe('the MCP reads the per-city setting', () => {
       'fixture-nowhere': { default: 'public', mcp: 'nowhere' },
     } } }));
     if (where === 'dev') await import('../../shared/agencyShowsMac');
-    const fresh = await import('../mcp/atlasData');
+    const fresh = await import('../../mcp/atlasData');
     const shows = await import('../../shared/agencyShows');
     const red = await import('../../shared/rules/redistribution');
     fresh.useStore({

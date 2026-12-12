@@ -1,6 +1,6 @@
 {
   // First deployed test of the hosted MCP (CIV-1840), with nothing uploaded to R2: the split files for a few agencies
-  // (workers/atlas-mcp/test-data, built by scripts/mcp/splitRelease.ts, git-ignored) ship inside the Worker as static
+  // (workers/atlas-mcp/test-data, built by mcp/splitRelease.ts, git-ignored) ship inside the Worker as static
   // assets, read only through the ASSETS binding (run_worker_first keeps them off the public URL). Not the final setup:
   // the real Worker (wrangler.jsonc) reads the release on R2.
   "$schema": "./node_modules/wrangler/config-schema.json",

@@ -1,7 +1,7 @@
 /**
  * CIV-3206: an agency's whole network in each year of Atlas's History, as History's year view reads it, so
  * network_history counts the routes at a frequency each year in one small file (the hosted server can't read every
- * route's own History file in one call). Built by scripts/mcp/historyNetwork.ts.
+ * route's own History file in one call). Built by mcp/historyNetwork.ts.
  */
 import type { DayType } from './rules/days';
 

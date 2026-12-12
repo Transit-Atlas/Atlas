@@ -2,9 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agencyShows, agencyShowsDefault, agencyShowsValue, showsWhereOfMode } from '../agencyShows';
-import { LIVE_ARCHIVE_SLUGS } from '../liveCoverage';
-import { RECORDING_SLUGS, RECORDER_SLUGS, liveFeedStatus, isRecordingNow } from '../liveArchiveFeeds';
-import { liveCloudServes, liveCloudServesVehicles } from '../liveCloud';
+import { LIVE_ARCHIVE_SLUGS, RECORDING_SLUGS, RECORDER_SLUGS, liveFeedStatus, isRecordingNow, liveCloudServes, liveCloudServesVehicles } from '../liveAccess';
 import { routeIsRecorded } from '../liveCoverage';
 import { LIVE_AGENCY_SLUGS } from '../livePollingConfig';
 import { FOCUS_AGENCY_SLUGS } from '../rules/focus';
@@ -24,14 +22,15 @@ describe('agencyShows: the word and the tiers', () => {
     expect(agencyShowsDefault('ttc')).toBe('public');
     expect(agencyShowsValue('spokane', 'map')).toBe('public');
     expect(agencyShowsValue('spokane', 'liveMap')).toBe('mac');
-    expect(agencyShowsValue('spokane', 'liveAnalysis')).toBe('nowhere');
+    expect(agencyShowsValue('spokane', 'liveAnalysis')).toBe('mac'); // CIV-4067: Mac only, for the demo
     expect(agencyShowsDefault('spokane')).toBe('public');
   });
   it('shows a word in its own tier and every more private one; nowhere never', () => {
     expect(agencyShows('spokane', 'liveMap', 'public')).toBe(false);
     expect(agencyShows('spokane', 'liveMap', 'preview')).toBe(false);
     expect(agencyShows('spokane', 'liveMap', 'mac')).toBe(true);
-    expect(agencyShows('spokane', 'liveAnalysis', 'mac')).toBe(false);
+    expect(agencyShows('spokane', 'liveAnalysis', 'mac')).toBe(true);
+    expect(agencyShows('spokane', 'liveAnalysis', 'preview')).toBe(false);
     for (const where of ['public', 'preview', 'mac'] as const) expect(agencyShows('ttc', 'liveMap', where)).toBe(true);
     expect(agencyShows('drt', 'liveMap', 'mac')).toBe(false);
   });
@@ -41,7 +40,7 @@ describe('agencyShows: the word and the tiers', () => {
 });
 
 // ---- (a) one reader ----
-const ROOTS = ['shared', 'scripts', 'local-api', 'workers', 'src', 'api', 'pipeline'];
+const ROOTS = ['shared', 'mcp', 'scripts', 'local-api', 'workers', 'src', 'api', 'pipeline'];
 const GENERATOR_FILES = new Set(['shared/agencyShows.ts', 'scripts/agencyIndexGeneration.ts', 'scripts/build-agency-index.ts', 'scripts/audit/check-agency-index-drift.ts', 'scripts/audit/agencyExceptions.ts', 'shared/__tests__/agencyShows.test.ts', 'scripts/__tests__/mcpRedistribution.test.ts']); // the last mocks the generated file to give a fixture agency a "mac" MCP word
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -111,19 +110,20 @@ describe('(b) every public Live output equals main\'s', () => {
 // ---- (c) on the Mac ----
 describe('(c) the Mac build', () => {
   afterEach(() => { vi.resetModules(); });
-  it('shows Spokane on Live\'s map and leaves the dev MCP\'s Live lists as they are', async () => {
+  it('shows Spokane on Live\'s map and adds only Spokane to the Mac\'s Live lists (CIV-4067)', async () => {
     vi.resetModules();
     await import('../agencyShowsMac');
     const shows = await import('../agencyShows');
     expect(shows.showsWhere()).toBe('mac');
     expect(shows.agencyShows('spokane', 'liveMap')).toBe(true);
     const cov = await import('../liveCoverage');
-    const feeds = await import('../liveArchiveFeeds');
-    expect([...cov.LIVE_ARCHIVE_SLUGS]).toEqual(main.LIVE_ARCHIVE_SLUGS);
-    expect([...feeds.RECORDING_SLUGS]).toEqual(main.RECORDING_SLUGS);
-    expect(feeds.liveFeedStatus('spokane')).toEqual({ status: 'not archived' });
-    expect(cov.routeIsRecorded('spokane', ['1', '4', '9'])).toBe(false);
+    const feeds = await import('../liveAccess');
+    expect([...feeds.LIVE_ARCHIVE_SLUGS].sort()).toEqual([...main.LIVE_ARCHIVE_SLUGS, 'spokane'].sort());
+    expect([...feeds.RECORDING_SLUGS].sort()).toEqual([...main.RECORDING_SLUGS, 'spokane'].sort());
+    // CIV-4067: Live analysis is "mac", so the Mac build lists Spokane as recorded; the public cloud reader below still refuses it.
+    expect(feeds.liveFeedStatus('spokane')).toEqual({ status: 'recording' });
+    expect(cov.routeIsRecorded('spokane', ['1', '4', '9'])).toBe(true);
     // The public cloud reader asks as "public" whatever runs it.
-    expect((await import('../liveCloud')).liveCloudServes('spokane')).toBe(false);
+    expect((await import('../liveAccess')).liveCloudServes('spokane')).toBe(false);
   });
 });

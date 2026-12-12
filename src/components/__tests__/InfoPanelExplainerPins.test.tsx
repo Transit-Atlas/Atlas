@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import InfoPanel, { type HelpContext } from '../InfoPanel';
 
@@ -54,5 +54,33 @@ describe('explainer text is pinned (CIV-1061)', () => {
       'We check the shared stretch and each branch separately, which means one busier part can’t make the whole route look more frequent than it is.',
       'If something looks wrong, report it with the flag on this card.',
     ]));
+  });
+});
+
+// CIV-4175 (Ryan picked 1): under "report it below", a Technical details link opens the agency's own GitHub issue.
+describe('corrected data: Technical details link (CIV-4175)', () => {
+  const issue = 'https://github.com/Transit-Atlas/Atlas-Internal/issues/2285';
+  it('links the agency issue under Report a problem', async () => {
+    const { TECHNICAL_DETAILS_LABEL, REPORT_A_PROBLEM } = await import('../../../shared/noticeCopy');
+    const { container } = render(<InfoPanel open onClose={() => {}} agencies={[]} helpContext={{ topic: 'corrected-data', agencyName: 'Brampton Transit', overrideNote: 'A note.', issueUrl: issue }} />);
+    const links = [...container.querySelectorAll('a')].filter(a => (a.textContent ?? '').trim());
+    expect(links.map(a => a.textContent!.trim())).toEqual([REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL]);
+    expect(links[1].getAttribute('href')).toBe(issue);
+  });
+  // CIV-4648 (Ryan picked 1): the issue is private, so a visitor's build shows the correction notice without the link.
+  it('a visitor (production build) sees Report a problem but no Technical details link', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      const { TECHNICAL_DETAILS_LABEL, REPORT_A_PROBLEM } = await import('../../../shared/noticeCopy');
+      const { container } = render(<InfoPanel open onClose={() => {}} agencies={[]} helpContext={{ topic: 'corrected-data', agencyName: 'Brampton Transit', overrideNote: 'A note.', issueUrl: issue }} />);
+      const links = [...container.querySelectorAll('a')].map(a => (a.textContent ?? '').trim()).filter(Boolean);
+      expect(links).toEqual([REPORT_A_PROBLEM]);
+      expect(links).not.toContain(TECHNICAL_DETAILS_LABEL);
+    } finally { vi.unstubAllEnvs(); }
+  });
+  it('shows no link where the agency has no issue, and on no other panel', async () => {
+    const { TECHNICAL_DETAILS_LABEL } = await import('../../../shared/noticeCopy');
+    expect(panel({ topic: 'corrected-data', agencyName: 'Fred Transit', overrideNote: 'A note.' }).links).not.toContain(TECHNICAL_DETAILS_LABEL);
+    expect(panel({ topic: 'outdated-schedule', agencyName: 'Fred Transit', expDateStr: 'Apr 26, 2026', websiteUrl: site, issueUrl: issue }).links).not.toContain(TECHNICAL_DETAILS_LABEL);
   });
 });

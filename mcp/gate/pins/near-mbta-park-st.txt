@@ -1,0 +1,379 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "place": "Park Street",
+ "matchedStops": [
+  "Park Street"
+ ],
+ "within": 500,
+ "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.",
+ "routes": [
+  {
+   "route": "4",
+   "name": "North Station - Design Center",
+   "mode": "Bus",
+   "metresAway": 441,
+   "stops": [
+    "Devonshire St @ Water St"
+   ],
+   "weekdayService": {
+    "first": "6:21 AM",
+    "last": "7 PM",
+    "breaks": [
+     "9:46 AM–3:19 PM"
+    ]
+   }
+  },
+  {
+   "route": "7",
+   "name": "City Point - Otis Street & Summer Street",
+   "mode": "Bus",
+   "metresAway": 392,
+   "stops": [
+    "Otis St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "5:15 AM",
+    "last": "10:26 PM",
+    "breaks": []
+   }
+  },
+  {
+   "route": "11",
+   "name": "City Point - Chauncy Street & Summer Street",
+   "mode": "Bus",
+   "metresAway": 324,
+   "stops": [
+    "Chauncy St @ Summer St",
+    "Washington St @ Essex St"
+   ],
+   "weekdayService": {
+    "first": "5:09 AM",
+    "last": "1:15 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "15",
+   "name": "Fields Corner Station - Ruggles Station",
+   "mode": "Bus",
+   "metresAway": 20,
+   "stops": [
+    "Tremont St opp Temple Pl",
+    "Tremont St @ Beacon St",
+    "Tremont St @ Boylston Station",
+    "Chauncy St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "1 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "39",
+   "name": "Forest Hills Station - Back Bay Station",
+   "mode": "Bus",
+   "metresAway": 20,
+   "stops": [
+    "Tremont St opp Temple Pl",
+    "Tremont St @ Beacon St",
+    "Tremont St @ Boylston Station",
+    "Chauncy St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "1:10 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "43",
+   "name": "Ruggles Station - Park Street Station",
+   "mode": "Bus",
+   "metresAway": 20,
+   "stops": [
+    "Tremont St opp Temple Pl",
+    "Beacon St @ Park St",
+    "Beacon St opp Walnut St",
+    "Tremont St @ Boylston Station"
+   ],
+   "weekdayService": {
+    "first": "5 AM",
+    "last": "12:45 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "57",
+   "name": "Watertown Yard - Kenmore Station",
+   "mode": "Bus",
+   "metresAway": 20,
+   "stops": [
+    "Tremont St opp Temple Pl",
+    "Tremont St @ Beacon St",
+    "Tremont St @ Boylston Station",
+    "Chauncy St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "2:09 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "92",
+   "name": "Sullivan Square Station - Downtown via Main Street",
+   "mode": "Bus",
+   "metresAway": 415,
+   "stops": [
+    "Devonshire St @ Milk St",
+    "Devonshire St @ Water St"
+   ],
+   "weekdayService": {
+    "first": "5:15 AM",
+    "last": "10:15 PM",
+    "breaks": []
+   }
+  },
+  {
+   "route": "93",
+   "name": "Sullivan Square Station - Downtown via Bunker Hill Street",
+   "mode": "Bus",
+   "metresAway": 415,
+   "stops": [
+    "Devonshire St @ Milk St",
+    "Devonshire St @ Water St"
+   ],
+   "weekdayService": {
+    "first": "5:30 AM",
+    "last": "1:40 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "116",
+   "name": "Wonderland Station - Maverick Station",
+   "mode": "Bus",
+   "metresAway": 455,
+   "stops": [
+    "Cambridge St @ Government Ctr Sta",
+    "State St @ Washington Mall - State St Sta"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "1:58 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "354",
+   "name": "North Burlington - State Street, Boston",
+   "mode": "Bus",
+   "metresAway": 455,
+   "stops": [
+    "Cambridge St @ Government Ctr Sta",
+    "State St @ Washington Mall - State St Sta"
+   ],
+   "weekdayService": {
+    "first": "5:30 AM",
+    "last": "7:45 PM",
+    "breaks": [
+     "10:32 AM–4:02 PM"
+    ]
+   }
+  },
+  {
+   "route": "501",
+   "name": "Brighton Center - Federal Street & Franklin Street",
+   "mode": "Bus",
+   "metresAway": 392,
+   "stops": [
+    "Otis St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "6:16 AM",
+    "last": "7:37 PM",
+    "breaks": [
+     "10:01 AM–2 PM"
+    ]
+   }
+  },
+  {
+   "route": "504",
+   "name": "Watertown Yard - Federal Street & Franklin Street",
+   "mode": "Bus",
+   "metresAway": 392,
+   "stops": [
+    "Otis St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "6:15 AM",
+    "last": "7:55 PM",
+    "breaks": []
+   }
+  },
+  {
+   "route": "505",
+   "name": "Waltham Center - Federal Street & Franklin Street",
+   "mode": "Bus",
+   "metresAway": 392,
+   "stops": [
+    "Otis St @ Summer St"
+   ],
+   "weekdayService": {
+    "first": "5:50 AM",
+    "last": "7:20 PM",
+    "breaks": [
+     "10:12 AM–3:43 PM"
+    ]
+   }
+  },
+  {
+   "route": "B",
+   "name": "Green Line B",
+   "mode": "Light rail",
+   "metresAway": 0,
+   "stops": [
+    "Park Street",
+    "Boylston",
+    "Government Center"
+   ],
+   "weekdayService": {
+    "first": "5:01 AM",
+    "last": "1:02 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "mode": "Subway/Metro",
+   "metresAway": 454,
+   "stops": [
+    "Government Center",
+    "State"
+   ],
+   "weekdayService": {
+    "first": "5:08 AM",
+    "last": "12:52 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "C",
+   "name": "Green Line C",
+   "mode": "Light rail",
+   "metresAway": 0,
+   "stops": [
+    "Park Street",
+    "Boylston",
+    "Government Center"
+   ],
+   "weekdayService": {
+    "first": "5 AM",
+    "last": "12:53 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "D",
+   "name": "Green Line D",
+   "mode": "Light rail",
+   "metresAway": 0,
+   "stops": [
+    "Park Street",
+    "Boylston",
+    "Government Center"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "12:56 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "E",
+   "name": "Green Line E",
+   "mode": "Light rail",
+   "metresAway": 0,
+   "stops": [
+    "Park Street",
+    "Boylston",
+    "Government Center"
+   ],
+   "weekdayService": {
+    "first": "during the 5 AM hour",
+    "last": "12:58 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "mode": "Subway/Metro",
+   "metresAway": 171,
+   "stops": [
+    "Downtown Crossing",
+    "Chinatown",
+    "State"
+   ],
+   "weekdayService": {
+    "first": "5:15 AM",
+    "last": "12:30 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "mode": "Subway/Metro",
+   "metresAway": 0,
+   "stops": [
+    "Park Street",
+    "Downtown Crossing"
+   ],
+   "weekdayService": {
+    "first": "5:10 AM",
+    "last": "12:30 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "SL4",
+   "name": "Nubian Station - South Station",
+   "mode": "Bus",
+   "metresAway": 386,
+   "stops": [
+    "Washington St @ Essex St"
+   ],
+   "weekdayService": {
+    "first": "5:17 AM",
+    "last": "12:34 AM (after midnight)",
+    "breaks": []
+   }
+  },
+  {
+   "route": "SL5",
+   "name": "Nubian Station - Temple Place",
+   "mode": "Bus",
+   "metresAway": 77,
+   "stops": [
+    "Temple Pl @ Washington St",
+    "Tremont St @ Boylston Station",
+    "Washington St @ Essex St"
+   ],
+   "weekdayService": {
+    "first": "5:15 AM",
+    "last": "1:07 AM (after midnight)",
+    "breaks": []
+   }
+  }
+ ],
+ "ownFiguresNote": "Atlas gives distances in metres, not walking times. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's published schedule data for this agency.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

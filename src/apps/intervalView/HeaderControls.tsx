@@ -12,6 +12,7 @@ import { ModeCollapse } from '../../components/ModeTransition';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import type { IntervalProps } from './intervalProps';
+import type { NowPeriodChoice } from '../../utils/nowPeriod';
 import { useConnectionsBar } from './useRouteHandoffs';
 
 /**
@@ -27,7 +28,7 @@ function SettingsFold({ hidden, children }: { hidden: boolean; children: React.R
   );
 }
 
-export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
   headerPortalContainer: IntervalProps['headerPortalContainer'];
   showUi: boolean;
   hideFilterPanel: boolean;
@@ -48,6 +49,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
   setDay: IntervalProps['setDay'];
   period: TimePeriod;
   setPeriod: React.Dispatch<React.SetStateAction<TimePeriod>>;
+  periodNow?: NowPeriodChoice;
   frequentServiceView: boolean;
   frequentServiceDays: DayType[];
   setFrequentServiceDays: IntervalProps['setFrequentServiceDays'];
@@ -81,7 +83,8 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
                 day={historyView.view.day}
                 setDay={nextDay => historyView.setView({ ...historyView.view, day: nextDay })}
                 period={historyView.view.period}
-                setPeriod={period => historyView.setView({ ...historyView.view, period })}
+                setPeriod={historyView.setPeriod ?? (period => historyView.setView({ ...historyView.view, period }))}
+                periodNow={historyView.periodNow}
                 agencies={allAgencies ?? agencies}
                 selectedAgencies={selectedAgencies}
                 setSelectedAgencies={setSelectedAgenciesByUser}
@@ -99,6 +102,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
               setDay={setDay}
               period={period}
               setPeriod={setPeriod}
+              periodNow={periodNow}
               agencies={allAgencies ?? agencies}
               selectedAgencies={selectedAgencies}
               setSelectedAgencies={setSelectedAgenciesByUser}

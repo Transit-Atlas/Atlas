@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dropNoLocationStopTimes, isNoLocationStop } from '../noLocationStops';
 import type { GtfsData } from '../../types/gtfs';
+import { applyStopTimeFixes } from '../preprocess/run';
 
 // CIV-3558 (#2042, #2043; Ryan 2026-11-30 picked "1"): stop times at a stop placed at 0,0 are left out, for every agency.
 const st = (trip_id: string, t: string, stop_id: string, seq: number) => ({ trip_id, arrival_time: t, departure_time: t, stop_id, stop_sequence: String(seq) });
@@ -81,10 +82,10 @@ describe('stops placed at 0,0 (CIV-3558)', () => {
       frequencies: [{ trip_id: 'TL-5509', start_time: '12:30:00', end_time: '14:00:00', headway_secs: '1349' }],
     } as unknown as Pick<GtfsData, 'stops' | 'stopTimes' | 'frequencies'>;
     const fixes = [{ tripId: 'TL-5509', stopSequence: '35', from: '00:40:00', to: '12:40:00' }, { tripId: 'TL-5509', stopSequence: '80', from: '00:49:00', to: '12:49:00' }];
-    const out = dropNoLocationStopTimes(gtfs, fixes);
+    // CIV-4521: processGtfs applies the fixes once, before this step, and the windows read the fixed times.
+    const out = dropNoLocationStopTimes(applyStopTimeFixes(gtfs as unknown as GtfsData, fixes) as typeof gtfs);
     expect(out.gtfs.frequencies).toEqual([{ trip_id: 'TL-5509', start_time: '12:40:00', end_time: '14:10:00', headway_secs: '1349' }]);
-    // The stop times themselves are left for normalizeGtfs to fix, as before.
-    expect(out.gtfs.stopTimes.map(r => r.departure_time)).toEqual(['00:40:00', '00:49:00']);
+    expect(out.gtfs.stopTimes.map(r => r.departure_time)).toEqual(['12:40:00', '12:49:00']);
   });
 
   it('leaves a window alone when the left-out stop times were not the first', () => {

@@ -10,8 +10,8 @@ const TT = MCP_DOCS.tests;
 /** CIV-3199: the bank counts (not shown in this table) come from the shared tally, never typed here. */
 const bankOf = (app: TallyApp) => { const r = MCP_TEST_TALLY.apps.find(a => a.app === app); return { bankGraded: r?.bankGraded ?? 0, bankRight: r?.bankRight ?? 0, meetsBar: r?.meetsBar ?? false }; };
 const ROWS: TallyRow[] = [
-  { app: 'Claude Code', questions: 50, scored: 10, passed: 7, failed: 3, lastRound: '2026-11-28', ...bankOf('Claude Code') },
-  { app: 'Gemini', questions: 20, scored: 0, passed: 0, failed: 0, lastRound: '2026-11-18', ...bankOf('Gemini') },
+  { app: 'Claude Code', rounds: 4, questions: 50, scored: 10, passed: 7, failed: 3, lastRound: '2026-11-28', ...bankOf('Claude Code') },
+  { app: 'Gemini', rounds: 1, questions: 20, scored: 0, passed: 0, failed: 0, lastRound: '2026-11-18', ...bankOf('Gemini') },
 ];
 
 function table() {
@@ -29,7 +29,11 @@ function table() {
 describe('MCP page Test rounds table (CIV-4221)', () => {
   it('puts Scored between Questions and Passed', () => {
     const { headers } = table();
-    expect(headers).toEqual([TT.app, TT.questions, TT.scored, TT.passed, TT.failed, TT.rate, TT.lastRound]);
+    expect(headers).toEqual([TT.app, TT.rounds, TT.questions, TT.scored, TT.passed, TT.failed, TT.rate, TT.lastRound]);
+  });
+
+  it("counts each app's test rounds (CIV-4494)", () => {
+    expect(table().cells('Claude Code')[TT.rounds]).toBe(countText(4));
   });
 
   it('reads the pass rate against Scored', () => {
@@ -41,6 +45,8 @@ describe('MCP page Test rounds table (CIV-4221)', () => {
   it('keeps the not-scored wording where nothing was scored', () => {
     const c = table().cells('Gemini');
     expect(c[TT.questions]).toBe(countText(20));
+    // CIV-4927 (Ryan: "N/A instead of Nots cored"): one short word, so the cells stay on one line.
+    expect(TT.notScored).toBe('N/A');
     for (const col of [TT.scored, TT.passed, TT.failed, TT.rate]) expect(c[col]).toBe(TT.notScored);
   });
 });

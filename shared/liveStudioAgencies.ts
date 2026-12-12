@@ -5,9 +5,10 @@
  * answers at LIVE_STUDIO_AGENCIES_URL (local-api/live-studio-agencies.ts); this file holds the pure rules.
  */
 import { LIVE_MIN_GOOD_DAYS, LIVE_STUDIO_MIN_RECORDED_DAYS } from './rules/live.js';
+import { apiPath } from './rules/paths.js';
 
 /** Where the dev server lists the agencies Studio's Live page offers: `{ agencies: string[] }`. */
-export const LIVE_STUDIO_AGENCIES_URL = '/api/live-studio-agencies';
+export const LIVE_STUDIO_AGENCIES_URL = apiPath('live-studio-agencies');
 
 /** The agency listed first. */
 const FIRST = 'ttc';

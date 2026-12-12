@@ -16,6 +16,7 @@
 import { readFile, readdir, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { privateBucket } from './privateBucket.js';
+import { agencyShows } from '../shared/agencyShows.js';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../scripts/studioLiveRun.js';
 
 export interface LiveFiles {
@@ -45,6 +46,9 @@ export function pointerFiles(pointer: StudioLivePointer): Map<string, { key: str
   const out = new Map<string, { key: string; run: string }>();
   for (const [slug, a] of Object.entries(pointer.agencies)) {
     if (!/^[a-z0-9-]+$/.test(slug)) continue;
+    // CIV-4212: an agency whose Live analysis this process may not show (Spokane anywhere but the Mac) is left out of the
+    // pointer, so a reader that runs as public never names its files, whatever else gates it.
+    if (!agencyShows(slug, 'liveAnalysis')) continue;
     for (const f of a.files) if (/^[A-Za-z0-9-]+\.json$/.test(f)) out.set(f, { key: `${studioLiveRunPrefix(a.run)}${slug}/${f}`, run: a.run });
   }
   return out;

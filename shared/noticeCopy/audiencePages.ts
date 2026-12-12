@@ -39,11 +39,20 @@ export const NEAR_YOU_TITLE = 'Near you';
 
 /** The report action's name on the map menu, the cards and the info panel (Ryan, CIV-1160 question 6, 2026-11-13). */
 export const REPORT_A_PROBLEM = 'Report a problem';
+/** CIV-4175 (Ryan picked 1: "under the "if you see xyz report" then add a technical details link"): the corrected-data panel's link to the agency's GitHub issue. */
+export const TECHNICAL_DETAILS_LABEL = 'Technical details';
 
 /** The day, time and mode pickers' names, the same on every filter surface (Ryan, CIV-1160 question 6, 2026-11-13). */
 export const DAY_LABEL = 'Day';
 
 export const TIME_LABEL = 'Time';
+
+/** CIV-4422 (Editorial, 2026-12-07): the Time menus' Now choice, which follows the clock. Its menu row, its hint, and the
+ *  chip once picked ("Now · Midday": the period name follows the clock). The hint: CIV-4609 (Editorial, 2026-12-08, from
+ *  Ryan's "Follows the clock and auto-updates the map's time"); Now changes the time of day only, never the day. */
+export const NOW_PERIOD_LABEL = 'Now';
+export const NOW_PERIOD_HINT = 'Follows the clock and updates the map’s time of day on its own.';
+export const nowPeriodChipLabel = (periodName: string) => `${NOW_PERIOD_LABEL} · ${periodName}`;
 
 export const MODE_LABEL = 'Mode';
 
@@ -54,7 +63,7 @@ export const TRIPS_PER_HOUR_LABEL = 'Trips per hour';
 export const DEFAULT_EXPORT_TITLE = 'Transit map';
 
 // The privacy settings title and the About panel link that opens it.
-export const PRIVACY_SETTINGS_TITLE = 'Privacy & analytics';
+export const PRIVACY_SETTINGS_TITLE = 'Privacy and analytics';
 
 // The button that tries a failed load again.
 export const RETRY_LABEL = 'Retry';

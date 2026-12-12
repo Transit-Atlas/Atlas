@@ -1,6 +1,6 @@
 import { withoutMapPosition } from '../lib/analytics';
 import { mailto } from '../../shared/contact';
-const ATLAS_ISSUE_URL = 'https://github.com/Civic-Minds/Atlas/issues/new';
+const ATLAS_ISSUE_URL = 'https://github.com/Transit-Atlas/Atlas/issues/new';
 const MAX_MAILTO_LENGTH = 18_000;
 
 export interface IssueReportContext {

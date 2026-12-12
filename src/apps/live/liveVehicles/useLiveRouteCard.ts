@@ -4,8 +4,9 @@ import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats'
 import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides, buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { buildCurrentRoute, routeCardFeedDates, routeVariantFamily } from '../../../../shared/routeCardRoute';
+import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { routeKeyForShortName } from '../../../../shared/routeKey';
-import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../utils/liveScheduledHeadway';
+import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
 
@@ -42,8 +43,9 @@ export function useLiveRouteCard(selectedGroup: RouteGroup | null, selectedRoute
     };
   }, [selectedGroup, routeLayer, agencies, cardPeriod]);
   // Each direction's own destination rows for "Right now" (CIV-2045), every direction at once.
+  // CIV-4443: no scheduled rows for an agency whose schedule has been over 90 days ended.
   const scheduledRowsFor = useCallback((directionId: number, label: string) => (
-    selectedGroup ? liveScheduledRowsNow(routeLayer(selectedGroup.agencySlug), agencies, selectedGroup.agencySlug, selectedGroup.routeShortName, { directionId, label }) : null
+    selectedGroup && !agencies.some(a => a.slug === selectedGroup.agencySlug && scheduleEndedLong(a)) ? liveScheduledRowsNow(routeLayer(selectedGroup.agencySlug), agencies, selectedGroup.agencySlug, selectedGroup.routeShortName, { directionId, label }) : null
   ), [selectedGroup, routeLayer, agencies]);
   return { cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch, routeCard, scheduledRowsFor };
 }

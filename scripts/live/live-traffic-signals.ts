@@ -8,27 +8,7 @@
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { trafficSignalsPath, type TrafficSignalFile } from './live-agency-config.js';
-
-/** One CSV record per row; fields may be quoted, with "" inside a quoted field. */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some(x => x !== '')) rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows;
-}
+import { csvRows } from './live-agency-summary.js';
 
 const present = (x: string | undefined) => (x && x !== 'None' ? x.trim() : '');
 const title = (x: string) => x.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
@@ -39,7 +19,7 @@ if (!csvPath || !/^\d{4}-\d{2}-\d{2}$/.test(downloaded ?? '')) {
   console.error('usage: npx tsx scripts/live/live-traffic-signals.ts <traffic-signal-4326.csv> <download date YYYY-MM-DD>');
   process.exit(1);
 }
-const [header, ...rows] = parseCsv(readFileSync(csvPath, 'utf8'));
+const [header, ...rows] = csvRows(readFileSync(csvPath, 'utf8'));
 const col = (name: string) => { const i = header.indexOf(name); if (i < 0) throw new Error(`no ${name} column`); return i; };
 const [main, side1, side2, mid, geom] = ['MAIN_STREET', 'SIDE1_STREET', 'SIDE2_STREET', 'MIDBLOCK_ROUTE', 'geometry'].map(col);
 const signals: [number, number, string][] = [];

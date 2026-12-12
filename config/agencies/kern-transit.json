@@ -23,7 +23,7 @@
     "Lancaster, California",
     "Bakersfield, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -50,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -63,5 +64,11 @@
   "lastRawArchiveKey": "20270130-398202c5dcf1d84d",
   "lastFeedContentKey": "5b612c6ec33ad12e",
   "lastTimetableKey": "1af861cc3be5f58b",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "dataLicense": {
+    "url": "https://kerntransit.org/?p=31",
+    "attribution": "none",
+    "name": "Kern Transit developer terms",
+    "checkedOn": "2026-12-10"
+  }
 }

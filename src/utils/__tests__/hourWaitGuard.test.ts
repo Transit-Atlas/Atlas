@@ -8,7 +8,7 @@ import { minutesPerTrip } from '../../../shared/hourWait';
  * (shared/hourWait.ts), never a retyped `60 / trips`.
  */
 const RETYPED = /\b60\s*\/\s*\(?\s*[A-Za-z_.]*(?:trips|departures)\b/i;
-const files = execFileSync('git', ['ls-files', 'shared', 'src', 'scripts', 'pipeline', 'local-api', 'workers'], { encoding: 'utf8' })
+const files = execFileSync('git', ['ls-files', 'shared', 'src', 'mcp', 'scripts', 'pipeline', 'local-api', 'workers'], { encoding: 'utf8' })
   .split('\n').filter(f => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$|__tests__\//.test(f) && f !== 'shared/hourWait.ts');
 
 describe('an hour\'s trips become minutes only through minutesPerTrip (CIV-4259)', () => {

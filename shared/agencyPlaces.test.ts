@@ -18,7 +18,11 @@ const areas = readdirSync('config/areas').filter(f => f.endsWith('.json') && !f.
 const homeArea = new Map(areas.flatMap(a => a.agencies.map(s => [s, { slug: a.slug, name: a.name, bbox: a.bbox }] as const)));
 const agency = (slug: string): AgencyPageSummary => all.find(a => a.slug === slug)!;
 const pageOf = (slug: string) => agencyPageData(agency(slug), all, null, homeArea.get(slug));
-const stateMembers = (name: string) => buildRegionPageData(regionPages(all).find(r => r.name === name)!, all, null).agencies.map(a => a.slug);
+// CIV-4749: regionPages runs agencyPlaces over every agency; it was rebuilt for each state asked (6 times), which timed the
+// file out on a loaded Mac. Built once, on first use.
+let regionsOnce: ReturnType<typeof regionPages> | undefined;
+const regions = () => (regionsOnce ??= regionPages(all));
+const stateMembers = (name: string) => buildRegionPageData(regions().find(r => r.name === name)!, all, null).agencies.map(a => a.slug);
 
 describe('the places an agency serves (#1283)', () => {
   it('names both areas BART stops in, each linked to its own page', () => {
@@ -48,7 +52,7 @@ describe('the places an agency serves (#1283)', () => {
   it('names the New York area for Staten Island buses, whose S89 stops in Bayonne, and lists them in New Jersey with that route only', () => {
     expect(pageOf('nyct-bus-si').place).toBe('the New York metropolitan area');
     // Under their parent, MTA New York, since 2026-11-02 (Ryan).
-    const nj = buildRegionPageData(regionPages(all).find(r => r.name === 'New Jersey')!, all, null).agencies.find(a => a.slug === 'mta-new-york');
+    const nj = buildRegionPageData(regions().find(r => r.name === 'New Jersey')!, all, null).agencies.find(a => a.slug === 'mta-new-york');
     expect(nj?.totalRoutes).toBe(1);
     expect(nj?.slugs).toEqual(['nyct-bus-si']);
     expect(agencyPlaces(agency('nyct-bus-si')).regions.find(r => r.name === 'New Jersey')?.routes.map(r => r.name)).toEqual(['S89']);
@@ -68,12 +72,12 @@ describe('the places an agency serves (#1283)', () => {
 
   it('every linked place names the page it opens, and a city never links', () => {
     let linked = 0;
+    // Unlinked: the city, or an area with too few agencies for a page (the same list for every agency, so built once).
+    const pageless = [...areaPageStatus(all).redirects.keys()].map(slug => areaRegionName({ slug, name: AREA_INDEX[slug].name ?? slug }));
     for (const a of all) {
       const d = agencyPageData(a, all, null, homeArea.get(a.slug));
       for (const p of d.places.named) {
         if (!p.href) {
-          // Unlinked: the city, or an area with too few agencies for a page.
-          const pageless = [...areaPageStatus(all).redirects.keys()].map(slug => areaRegionName({ slug, name: AREA_INDEX[slug].name ?? slug }));
           expect([a.city, ...pageless], a.slug).toContain(p.name);
           continue;
         }
@@ -84,10 +88,11 @@ describe('the places an agency serves (#1283)', () => {
       }
     }
     expect(linked).toBeGreaterThan(50);
-  });
+    // CIV-4749: a sweep building every agency's page data (2.6 s alone), past the 5 s default on a loaded Mac.
+  }, 30_000);
 
   it('names the same areas in the structured data as in the intro', () => {
-    const ld = agencyPageJsonLd(agency('bart'), 'https://x/agency/bart', 'https://x', homeArea.get('bart')) as { '@graph': Array<{ areaServed?: unknown }> };
+    const ld = agencyPageJsonLd(agency('bart'), 'https://x/agencies/bart', 'https://x', homeArea.get('bart')) as { '@graph': Array<{ areaServed?: unknown }> };
     expect(ld['@graph'][0].areaServed).toEqual([{ '@type': 'Place', name: 'Bay Area' }, { '@type': 'Place', name: 'San Jose area' }]);
   });
 });
@@ -115,9 +120,9 @@ describe('areas need two agencies for a page (Ryan, 2026-11-01)', () => {
 
   it('sends the Austin area, with only CapMetro, to CapMetro\'s page, permanently', () => {
     expect(status.pages.has('austin')).toBe(false);
-    expect(status.redirects.get('austin')).toBe('/agency/capmetro');
+    expect(status.redirects.get('austin')).toBe('/agencies/capmetro');
     const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: Array<{ source: string; destination: string; permanent: boolean }> };
-    expect(vercel.redirects).toContainEqual({ source: '/area/austin', destination: '/agency/capmetro', permanent: true });
+    expect(vercel.redirects).toContainEqual({ source: '/area/austin', destination: '/agencies/capmetro', permanent: true });
   });
 
   it('keeps a page for an area with two or more agencies', () => {
@@ -145,31 +150,31 @@ describe('areas need two agencies for a page (Ryan, 2026-11-01)', () => {
 
   it('agencyRedirects sends both forms of a former slug to its agency page', () => {
     expect(agencyRedirects({ 'njt-bus': { slug: 'njt' }, 'njt-rail': { slug: 'njt', idPrefix: 'rail:' } })).toEqual([
-      { source: '/agency/njt-bus', destination: '/agency/njt', permanent: true },
-      { source: '/agency/njt-bus/', destination: '/agency/njt', permanent: true },
-      { source: '/agency/njt-rail', destination: '/agency/njt', permanent: true },
-      { source: '/agency/njt-rail/', destination: '/agency/njt', permanent: true },
+      { source: '/agencies/njt-bus', destination: '/agencies/njt', permanent: true },
+      { source: '/agencies/njt-bus/', destination: '/agencies/njt', permanent: true },
+      { source: '/agencies/njt-rail', destination: '/agencies/njt', permanent: true },
+      { source: '/agencies/njt-rail/', destination: '/agencies/njt', permanent: true },
     ]);
   });
 
-  it('keeps hand-added /agency/ redirects; a former slug replaces one for the same path', () => {
-    const hand = { source: '/agency/old-name', destination: '/agency/new-name', permanent: true };
-    const stale = { source: '/agency/njt-bus', destination: '/agency/somewhere-else', permanent: true };
-    const area = { source: '/area/austin', destination: '/agency/capmetro', permanent: true };
+  it('keeps hand-added /agencies/ redirects; a former slug replaces one for the same path', () => {
+    const hand = { source: '/agencies/old-name', destination: '/agencies/new-name', permanent: true };
+    const stale = { source: '/agencies/njt-bus', destination: '/agencies/somewhere-else', permanent: true };
+    const area = { source: '/area/austin', destination: '/agencies/capmetro', permanent: true };
     const other = { source: '/fares', destination: '/', permanent: true };
     expect(otherRedirects([hand, stale, area, other], { 'njt-bus': { slug: 'njt' } })).toEqual([hand, other]);
   });
 
   it('keeps the redirect of an area that loses its page, so old links still work', () => {
     const morgantown = [
-      { source: '/area/morgantown', destination: '/agency/mountain-line', permanent: true },
-      { source: '/area/morgantown/', destination: '/agency/mountain-line', permanent: true },
+      { source: '/area/morgantown', destination: '/agencies/mountain-line', permanent: true },
+      { source: '/area/morgantown/', destination: '/agencies/mountain-line', permanent: true },
     ];
     // Morgantown lost its page and its redirect when WVU PRT was hidden; the earlier redirect stays.
     expect(mergeAreaRedirects(morgantown, [], new Set())).toEqual(morgantown);
     // An area that gains its own page drops the old redirect, and the rule's current one wins.
     expect(mergeAreaRedirects(morgantown, [], new Set(['morgantown']))).toEqual([]);
-    const now = [{ source: '/area/morgantown', destination: '/agency/other', permanent: true }];
+    const now = [{ source: '/area/morgantown', destination: '/agencies/other', permanent: true }];
     expect(mergeAreaRedirects(morgantown, now, new Set())).toEqual(now);
   });
 

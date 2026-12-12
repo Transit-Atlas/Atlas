@@ -1,7 +1,7 @@
 {
   "slug": "iowa-city",
   "officialName": "Iowa City Transit",
-  "websiteUrl": "https://www.icgov.org/city-government/departments-and-divisions/transit",
+  "websiteUrl": "https://www.icgov.org/government/departments-and-divisions/transportation/transit",
   "center": [
     41.66,
     -91.53
@@ -21,7 +21,7 @@
   "cities": [
     "Iowa City, Iowa"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -42,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",

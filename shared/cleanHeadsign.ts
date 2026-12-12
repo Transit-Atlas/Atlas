@@ -25,6 +25,16 @@ const DIRECTION_AT_START = new RegExp(String.raw`^(?:\(\s*)?(?:${DIRECTION_WORD}
 const DIRECTION_COLON_AT_START = new RegExp(String.raw`^(?:North|South|East|West|${DIRECTION_WORD})\s*:\s*(?=\S)`, 'i');
 
 /**
+ * CIV-4658 (Atlas-Internal#1498): a direction's label from its headsign, "To <headsign>", unless the headsign already reads as
+ * a direction ("Eastbound to SCC", "EB Tarrytown", "East: Puente Hills Mall", "To Downtown"), which would give
+ * "To Eastbound to SCC". The direction words are this file's own.
+ */
+export function towardHeadsignLabel(headsign: string): string {
+  const h = headsign.trim();
+  return DIRECTION_AT_START.test(h) || DIRECTION_COLON_AT_START.test(h) || /^(?:to|towards?)\s/i.test(h) ? h : `To ${h}`;
+}
+
+/**
  * Shared headsign cleaning for pipeline (GeoJSON properties) and frontend (route panel).
  * Keep all stripping rules here so build-time and render-time labels stay in sync.
  *

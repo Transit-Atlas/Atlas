@@ -1,0 +1,25 @@
+ok: true
+{
+ "agency": "Fresno County Rural Transit Agency (FCRTA)",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 7,
+ "routesRunningInPeriod": 3,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "Sanger Express",
+   "name": "Sanger Express",
+   "mode": "Bus",
+   "shown": "Irregular",
+   "waitMinutes": 195
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=fresno-rural&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

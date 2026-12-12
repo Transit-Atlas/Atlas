@@ -1,7 +1,7 @@
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { inferLiveDirection } from './liveDirection';
-import { riderHeadsign } from './liveGrouping';
-import { streetJoin } from './stopLabel';
+import { riderHeadsign } from '../../shared/liveGrouping';
+import { streetJoin } from '../../shared/stopLabel';
 
 /** Direction work per polled vehicle, kept across renders and zoom steps: a vehicle's direction doesn't change until the next poll gives a new object. */
 const resolvedDirections = new WeakMap<LiveVehicle, LiveVehicle>();

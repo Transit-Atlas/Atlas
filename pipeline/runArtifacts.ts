@@ -11,16 +11,35 @@
 
 /** The files each agency publishes, as `${slug}${suffix}.json`. */
 // CIV-3205: '-timetable' is read only by the MCP release build, never by the map.
-export const AGENCY_ARTIFACT_SUFFIXES = ['', '-stops', '-corridors', '-trips', '-stops-meta', '-sections', '-timetable'] as const;
+export const AGENCY_ARTIFACT_SUFFIXES = ['', '-stops', '-corridors', '-trips', '-stops-meta', '-sections', '-stop-edges', '-timetable'] as const;
 
 /**
- * CIV-3205: the timetable files (about 0.9 GB for every agency) go up to R2 only when ATLAS_TIMETABLE_UPLOAD=1, so
- * refreshes and processing write none until Ryan's go for the rebuild that adds them (CIV-3213, the rebuild's
- * `timetables` input). Local files are still written.
+ * CIV-3205: the timetable files (about 0.9 GB for every agency) go up to R2 with each agency's other files. CIV-5095
+ * (Ryan, 2026-12-11, picked "turn the timetable upload on in every scheduled rebuild"): on by default, since a timetable
+ * uploaded once went stale (#1568); ATLAS_TIMETABLE_UPLOAD=0 skips it for one run. Local files are always written.
  */
-export const timetableUploadOn = (env: Record<string, string | undefined> = process.env): boolean => env.ATLAS_TIMETABLE_UPLOAD === '1';
+export const timetableUploadOn = (env: Record<string, string | undefined> = process.env): boolean => env.ATLAS_TIMETABLE_UPLOAD !== '0';
 /** The suffixes a run uploads: every one, the timetable's only when its upload is on. */
 export const uploadedArtifactSuffixes = (env: Record<string, string | undefined> = process.env) => AGENCY_ARTIFACT_SUFFIXES.filter(s => s !== '-timetable' || timetableUploadOn(env));
+
+/** One agency's processed files, by suffix (AGENCY_ARTIFACT_SUFFIXES). */
+export type AgencyArtifactFiles = Record<(typeof AGENCY_ARTIFACT_SUFFIXES)[number], string>;
+
+/**
+ * CIV-5043: the one list of R2 keys and bodies an agency's processing uploads, shared by process-gtfs and refreshAgency:
+ * every file of uploadedArtifactSuffixes as `atlas/${slug}${suffix}.json` in that order (the main GeoJSON first), then the
+ * Live polling sidecar at `atlas/live-polling/${slug}.json` when there is one.
+ */
+export function agencyUploadList(
+  slug: string,
+  files: AgencyArtifactFiles,
+  livePollingSidecar: unknown,
+  env: Record<string, string | undefined> = process.env,
+): Array<[key: string, body: string]> {
+  const list: Array<[string, string]> = uploadedArtifactSuffixes(env).map(suffix => [`atlas/${slug}${suffix}.json`, files[suffix]]);
+  if (livePollingSidecar) list.push([`atlas/live-polling/${slug}.json`, JSON.stringify(livePollingSidecar, null, 2)]);
+  return list;
+}
 
 export const RUN_ARTIFACT_ROOT = 'atlas/runs';
 

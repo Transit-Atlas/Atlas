@@ -25,8 +25,31 @@ describe('weekly refresh workflow contract', () => {
     expect(restore).toBeGreaterThan(persist);
     expect(build).toBeGreaterThan(restore);
     expect(workflow).toMatch(/id: refresh-pr\n\s+uses: peter-evans\/create-pull-request@/);
-    expect(workflow).toContain('${{ steps.refresh-pr.outputs.pull-request-head-sha }}');
-    expect(workflow).toContain('git checkout "$REFRESH_HEAD_SHA" -- .');
+    expect(workflow).toContain('${{ steps.snapshot.outputs.tree }}');
+    expect(workflow).toContain('git checkout "$SNAPSHOT_TREE" -- .');
+  });
+
+  it('publishes even when the refresh pull request fails, then fails the run with the files saved (CIV-4967)', () => {
+    const workflow = readFileSync(resolve('.github/workflows/refresh-feeds.yml'), 'utf8');
+    const steps = workflow.split('\n      - name: ');
+    const step = (name: string) => steps.find(s => s.startsWith(name)) ?? '';
+    const pr = step('Open or update refresh pull request');
+    expect(pr).toContain('continue-on-error: true');
+    const snapshot = workflow.indexOf('      - name: Keep the refreshed files');
+    expect(snapshot).toBeGreaterThan(0);
+    expect(snapshot).toBeLessThan(workflow.indexOf('      - name: Open or update refresh pull request'));
+    // Nothing from the pull request step decides whether the release is built or published.
+    const publishIdx = steps.findIndex(s => s.startsWith('Publish verified data release'));
+    const restoreIdx = steps.findIndex(s => s.startsWith('Restore refreshed files after the pull request step'));
+    for (const s of steps.slice(restoreIdx, publishIdx + 1)) {
+      if (s.startsWith('Run CI on the refresh branch') || s.startsWith('Auto-merge refresh pull request')) continue;
+      expect(s, s.split('\n')[0]).not.toContain('steps.refresh-pr.');
+    }
+    const fail = step('Fail the run when the refresh pull request didn\'t open');
+    expect(fail).toContain("steps.refresh-pr.outcome == 'failure'");
+    expect(fail).toContain('exit 1');
+    expect(workflow.indexOf('Fail the run when the refresh pull request')).toBeGreaterThan(workflow.indexOf('      - name: Publish verified data release'));
+    expect(step('Upload the refreshed files')).toContain("steps.refresh-pr.outcome == 'failure'");
   });
 
   it('regenerates the uncommitted index after restoring files the pull request step reset (#1864)', () => {

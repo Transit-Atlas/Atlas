@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { routeCardRowValue } from '../../../shared/routeCardRowValue';
 import { routeFilterColourHeadway } from '../../../shared/routeHeadwayFilter';
+import { PERIOD_MINUTES } from '../../../shared/rules/periods';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from '../../../shared/periodEligibility';
 import { buildSectionColourFeatures, tierOfHeadway } from '../sectionColours';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -102,10 +104,38 @@ describe('routeCardRowValue (CIV-992)', () => {
     expect(row.headway).toBe(98);
     expect(row.colorHeadway).toBe(98);
   });
-  it('CIV-4318: an until row whose longest wait is an hour or less keeps the line colour', () => {
+  // Ryan's own example (CIV-4318 rule, 2026-12-06): TTC 927D weekday midday, "every 10 min from 2:29 PM". The row's number is
+  // its buses' spacing (10), the line's colour the top one; its longest wait is the period's start to 2:29 PM, so the dot takes
+  // that wait's colour and the words stay.
+  const ttc927d = () => ({
+    ...oc84(false), routeId: '927', routeShortName: '927', headsign: '927D Highway 27 Express', tier: '10', headway: 10,
+    headwayByPeriod: { midday: 10 }, headwayByPeriodSustained: { midday: true }, headsignMinStopHeadwayByPeriod: { midday: 10 },
+    stretchPeriodEdge: { midday: { from: 869, every: 10 } },
+  }) as unknown as ShapeProperties;
+  const midday = { ...pm, period: 'midday' as const };
+
+  it('CIV-4318: TTC 927D midday "every 10 min from 2:29 PM" takes its long wait\'s colour, words unchanged', () => {
+    const row = routeCardRowValue(ttc927d(), midday);
+    expect(row.edgeText).toBe('every 10 min from 2:29 PM');
+    expect(row.headwayLabel).toBe('every 10 min from 2:29 PM');
+    const wait = 869 - PERIOD_MINUTES.midday.start;
+    expect(wait).toBeGreaterThan(PERIOD_COVERAGE_MAX_HEADWAY);
+    expect(row.colorHeadway).toBe(wait);
+    expect(tierOfHeadway(row.colorHeadway!)).toBe(tierOfHeadway(PERIOD_COVERAGE_MAX_HEADWAY + 1));
+  });
+  // OC Transpo 84 weekday PM peak, "every 60 min until 5:05 PM": no bus from 5:05 PM to the period's end, a wait over an hour,
+  // so it takes that wait's colour too (the first build read the row's 60 and missed it).
+  it('CIV-4318: an until row with no bus for over an hour before the period ends takes that wait\'s colour', () => {
     const row = routeCardRowValue(oc84(true), pm);
     expect(row.edgeText).toBe('every 60 min until 5:05 PM');
-    expect(row.colorHeadway).toBe(routeFilterColourHeadway(oc84(true), 'pmPeak'));
+    expect(row.colorHeadway).toBe(PERIOD_MINUTES.pmPeak.end - 1025);
+  });
+  it('CIV-4318: an until row whose longest wait is an hour or less keeps the line colour', () => {
+    const until = PERIOD_MINUTES.pmPeak.end - 50;
+    const near = { ...oc84(false), headway: 20, tier: '20', headwayByPeriod: { pmPeak: 20 }, stretchPeriodEdge: { pmPeak: { until, every: 20 } } } as unknown as ShapeProperties;
+    const row = routeCardRowValue(near, pm);
+    expect(row.edgeText).toMatch(/^every 20 min until /);
+    expect(row.colorHeadway).toBe(routeFilterColourHeadway(near, 'pmPeak'));
   });
 });
 

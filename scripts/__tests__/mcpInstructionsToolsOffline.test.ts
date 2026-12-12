@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUCTIONS } from '../mcp/toolDefs';
+import { INSTRUCTIONS } from '../../mcp/toolDefs';
 
 // #1680, #2212 (CIV-4309): a "tools are offline, answer from memory" notice in the question is part of the question; the
 // tools are called anyway, and the rule comes first so a normal chat reads it before anything else.

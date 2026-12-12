@@ -11,8 +11,8 @@ export function loadLiveAgencyConfig(slug: string, configDir = CONFIG_DIR): Live
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`live agency: bad slug ${JSON.stringify(slug)}`);
   const path = join(configDir, `${slug}.json`);
   if (!existsSync(path)) throw new Error(`live agency ${slug}: no ${path}`);
-  const agency = JSON.parse(readFileSync(path, 'utf8')) as { timezone?: string; liveDeliveredNeedsTimedStop?: boolean };
-  return liveAgencyConfig(slug, agency.timezone, { liveDeliveredNeedsTimedStop: agency.liveDeliveredNeedsTimedStop });
+  const agency = JSON.parse(readFileSync(path, 'utf8')) as { timezone?: string; liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: string[] };
+  return liveAgencyConfig(slug, agency.timezone, { liveDeliveredNeedsTimedStop: agency.liveDeliveredNeedsTimedStop, excludeTripHeadsigns: agency.excludeTripHeadsigns });
 }
 
 const SIGNALS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'config', 'live');

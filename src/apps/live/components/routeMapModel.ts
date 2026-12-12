@@ -7,13 +7,14 @@
  */
 import type { DashboardBand, LiveV3, UncertainStart } from '../../../../shared/liveDashboard';
 import { nameCase } from '../../../../shared/format';
-import { stretchLabel } from '../../../utils/stopLabel';
+import { stretchLabel } from '../../../../shared/stopLabel';
 import { delayHeatPoints } from './delayHeatModel';
 import { BUNCHING_STEP_LIMITS } from './routeStripModel';
 import { BUNCHING_LABEL, EXTRA_WAIT_LABEL, LATE_LABEL, TRIP_TIME_LABEL } from '../../../../shared/liveWording';
 import { DELAY_STARTS_LABEL, STUDIO_LIVE_PENDING } from '../../../../shared/liveWording';
 import { SPEED_MAP_STEPS_KMH_PENDING, STUCK_MAP_STEPS_MIN_PENDING, STUCK_VIEW_SHOWN } from '../../../../shared/rules/live';
 import type { SpeedFile } from '../../../../shared/liveSpeed';
+import { lineEndStops, touchesLineEnd } from '../../../../shared/liveSpeedRank';
 import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/timeLossReport';
 
 /**
@@ -21,7 +22,8 @@ import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/
  * `speed` (CIV-4074, Studio only): each Speed stretch by vehicles' average km/h (the route's Speed file, shared/liveSpeed.ts).
  * `stuck` (CIV-4074, Studio only): each Speed stretch by the minutes per trip vehicles stood still there (STUCK_TIME).
  */
-export type MapMeasure = 'late' | 'runTime' | 'extraWait' | 'bunching' | 'delayStarts' | 'fallsBehind' | 'speed' | 'stuck';
+export type { MapMeasure } from '../../../../shared/liveTypes';
+import type { MapMeasure } from '../../../../shared/liveTypes';
 /** CIV-4074: the measures read from a route's Speed file (its stretches, not stop pairs); no one figure per route. */
 export const SPEED_FILE_MEASURES: ReadonlySet<MapMeasure> = new Set(['speed', 'stuck']);
 /** The measure switch, in order, with the labels the tiles already use. */
@@ -132,10 +134,13 @@ export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBa
  */
 export function speedSegments(file: SpeedFile, directionId: number, band: DashboardBand, measure: 'speed' | 'stuck' = 'speed'): MapSegment[] {
   const out: MapSegment[] = [];
+  // CIV-4234 (Ryan, 2026-12-07: "grey out line-end stretches on Studio's Speed map too"): a stretch at a line end shows
+  // the no-figure colour on the Speed map, by the slowest-stretches list's own line-end rule.
+  const ends = measure === 'speed' ? lineEndStops(file.stretches) : null;
   for (const s of file.stretches) {
     if (s.directionId !== directionId || s.coordinates.length < 2) continue;
     // CIV-4074 Stuck: the minutes per trip stood still there (null where the file has no stuck figure for that part of the day).
-    const value = s.notMeasured || band === 'all' ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band];
+    const value = s.notMeasured || band === 'all' || (ends && touchesLineEnd(s, ends)) ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band];
     out.push({ label: stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop')), fromStopId: s.fromStopId, toStopId: s.toStopId, coordinates: s.coordinates, value, step: mapStep(measure, value) });
   }
   return out;

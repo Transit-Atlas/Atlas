@@ -56,7 +56,7 @@ export function agencyMention(a: Pick<AgencyPageIdentity, 'name'>): string {
 }
 
 /**
- * "TTC Frequency: How Often Routes Run | Transit Atlas", in the one tab format (shared/pageNames.ts tabTitle): the
+ * "TTC Frequency: How Often Routes Run | Atlas", in the one tab format (shared/pageNames.ts tabTitle): the
  * phrase goes first, then the brand, for long names (60 characters at most). Title case (VISUAL.md).
  */
 export function agencyPageTitle(

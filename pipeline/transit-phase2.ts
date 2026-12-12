@@ -16,7 +16,7 @@ import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { computeRawDepartures } from './transit-phase1';
 import { forCrossMidnightWindow } from './headway-utils';
-import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from './tierDeterminer';
+import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from '../shared/tierDeterminer';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
 import { computeHeadwayStats, computeResourceStats } from './headwayStats';
 import { representativeRollupEntry, representativeWeekdayIndex } from './representativeWeekday';
@@ -190,26 +190,8 @@ export function applyAnalysisCriteria(
         // splits a timetable over many shapes (CapMetro, TriMet) keeps its classes.
         const fewTripsADay = (routeDirDayDepartures.get(`${raw.route}::${raw.dir}::${raw.day}`) ?? 0) <= 2;
         const isLimitedService = isSplitPeakService || spanMins <= BURST_MAX_SPAN_MINUTES || (!isOvernightFallback && coverage < ALL_DAY_MIN_COVERAGE);
-        const tierDetail = tierDeterminer === determineTierWithEdgeGapAllowance
-            ? determineTierWithEdgeGapAllowanceDetail(
-                analysisGaps,
-                analysisWindow.length,
-                spanMins,
-                tiers,
-                criteria.graceMinutes,
-                criteria.maxGraceViolations,
-                criteria.gracePercent,
-                criteria.violationPercent,
-                {
-                    rawDepartureTimes: raw.departureTimes,
-                    analysisTimes: analysisWindow,
-                    day: raw.day,
-                    routeType: raw.routeType,
-                },
-                criteria.violationPercentByTier,
-            )
-            : null;
-        const determinedTier = tierDetail?.tier ?? tierDeterminer(
+        // CIV-4871: one argument list for both tier reads (it was written out twice).
+        const tierArgs = [
             analysisGaps,
             analysisWindow.length,
             spanMins,
@@ -225,7 +207,11 @@ export function applyAnalysisCriteria(
                 routeType: raw.routeType,
             },
             criteria.violationPercentByTier,
-        );
+        ] as const;
+        const tierDetail = tierDeterminer === determineTierWithEdgeGapAllowance
+            ? determineTierWithEdgeGapAllowanceDetail(...tierArgs)
+            : null;
+        const determinedTier = tierDetail?.tier ?? tierDeterminer(...tierArgs);
         const edgeGapAllowance = tierDetail?.edgeGapAllowance;
         // `span` used to combine two different ideas: a genuinely irregular burst (school
         // service, one or two trips) and a route with a stable schedule that only operates during
@@ -475,6 +461,10 @@ export function applyAnalysisCriteria(
         const rollupStatsBase = rep.times;
         const stats = computeHeadwayStats(rollupStatsBase);
         const rollupTimes = noTimetable ? [] : rollupStatsBase;
+        // CIV-4820: a partial-weekday row keeps no timetable, but a row whose one trip is its whole service (Codiac 81 weekday
+        // toward 1110 Main, one 9:30 PM trip on two weekdays) counts it, so its trip count and trip words agree with its
+        // first and last trip. Rows with two or more trips keep the no-timetable reading.
+        const ownTripTimes = partialWeekday && !previousNightTailOnly && rollupStatsBase.length === 1 ? rollupStatsBase : undefined;
         const avgTrips = Math.round(totalDepartures(entries.map(e => e.result.tripCount)) / entries.length);
         const allStarts = entries.map(e => e.result.serviceSpan?.start ?? 0);
         const allEnds = entries.map(e => e.result.serviceSpan?.end ?? 0);
@@ -528,6 +518,7 @@ export function applyAnalysisCriteria(
             tripCount: avgTrips,
             gaps: stats.gaps,
             times: rollupTimes,
+            ownTripTimes,
             reliabilityScore: stats.reliabilityScore,
             consistencyScore: stats.consistencyScore || 0,
             bunchingPenalty: stats.bunchingPenalty || 0,

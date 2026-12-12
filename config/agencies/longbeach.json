@@ -23,7 +23,7 @@
     "Downey, California",
     "Santa Monica, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -44,7 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -60,5 +61,10 @@
   "lastRawArchiveKey": "20270206-7d68406f14ea2a3a",
   "lastFeedContentKey": "b8e22926ba1cc560",
   "lastTimetableKey": "1f4bc520be03f2c5",
-  "timetableChangedAt": "20260824"
+  "timetableChangedAt": "20260824",
+  "dataLicense": {
+    "url": "https://www.ridelbt.com/gtfs-feed/",
+    "attribution": "none",
+    "checkedOn": "2026-12-09"
+  }
 }

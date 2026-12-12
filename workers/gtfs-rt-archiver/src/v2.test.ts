@@ -196,7 +196,7 @@ describe('hourly packs (#1815)', () => {
 describe('every agency on the Live map is recorded (CIV-3173)', () => {
   it('records each agency Live polls, with its own feed and pace', async () => {
     const { LIVE_POLLING_ROUTES } = await import('../../../shared/livePollingConfig');
-    const { RECORDER_SLUGS } = await import('../../../shared/liveArchiveFeeds');
+    const { RECORDER_SLUGS } = await import('../../../shared/liveAccess');
     for (const slug of ['burlington', 'edmonton', 'halifax', 'sfmta', 'yrt']) {
       expect(LIVE_POLLING_ROUTES.some(r => r.slug === slug)).toBe(true);
       expect(RECORDER_SLUGS).toContain(slug);
@@ -219,7 +219,8 @@ describe('every agency on the Live map is recorded (CIV-3173)', () => {
 describe('Spokane Transit on the recorder (CIV-4071)', () => {
   it('records every STA route with its trip updates, without putting Spokane on the Live map', async () => {
     const { LIVE_POLLING_ROUTES } = await import('../../../shared/livePollingConfig');
-    const { RECORDER_SLUGS, LIVE_MAP_ARCHIVE_FEEDS } = await import('../../../shared/liveArchiveFeeds');
+    const { RECORDER_SLUGS } = await import('../../../shared/liveAccess');
+    const { LIVE_MAP_ARCHIVE_FEEDS } = await import('../../../shared/liveArchiveFeeds');
     expect(RECORDER_SLUGS).toContain('spokane');
     const f = liveRecorderFeed('spokane')!;
     expect(f.positionsUrl).toBe('https://gtfsbridge.spokanetransit.com/realtime/vehicle/VehiclePositions.pb');

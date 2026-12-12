@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiPath } from '../../shared/rules/paths';
 
 /** At most one /api/version check per tab every 6 hours (CIV-977); load, focus and a tab coming back still check once it has passed. */
 export const UPDATE_CHECK_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ export function useAppUpdate(enabled: boolean): boolean {
     lastCheckAt.current = now;
 
     try {
-      const response = await fetch(`/api/version?t=${Date.now()}`, {
+      const response = await fetch(`${apiPath('version')}?t=${Date.now()}`, {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
       });

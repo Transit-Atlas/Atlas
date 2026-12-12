@@ -9,13 +9,11 @@ import {
 // Agencies still on a frozen source, each with the reason it was left in place.
 // Remove an entry once its feed is moved to a stable URL.
 const KNOWN_FROZEN_SOURCES: Record<string, string> = {
-  'dc-streetcar': 'expired at MDB latest too; needs an official source',
   'fred-transit': 'MDB feed deprecated, successor has no latest.zip',
   glendalebeeline: 'MDB feed deprecated, successor has no latest.zip',
   'xpress-ga': 'expired at MDB latest too; needs an official source',
   grt: 'MDB feed deprecated, successor has no latest.zip',
   hocts: 'MDB feed inactive and expired',
-  glensfallstransit: 'MDB latest.zip returns 403; feed folded into CDTA',
 };
 
 const root = resolve(__dirname, '../..');

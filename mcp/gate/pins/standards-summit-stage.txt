@@ -1,0 +1,192 @@
+ok: true
+{
+ "agency": "Summit Stage",
+ "day": "Weekday",
+ "every": 15,
+ "span": "9 AM to 11 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)",
+  "Evening (7–11 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 10,
+ "pass": 0,
+ "fail": 10,
+ "routesOnDay": 13,
+ "notRunningInSpan": 3,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 9,
+   "routes": [
+    "Boreas Pass Loop",
+    "Copper Mountain",
+    "Frisco - Breckenridge",
+    "Frisco - Silverthorne",
+    "Silverthorne - Dillon - Keystone",
+    "Silverthorne Loop",
+    "Swan Mountain Flyer",
+    "Wildernest Loop",
+    "X Flyer"
+   ]
+  },
+  "Evening": {
+   "count": 10,
+   "routes": [
+    "Boreas Pass Loop",
+    "Copper Mountain",
+    "Frisco - Breckenridge",
+    "Frisco - Silverthorne",
+    "Silverthorne - Dillon - Keystone",
+    "Silverthorne Loop",
+    "Swan Meadow",
+    "Swan Mountain Flyer",
+    "Wildernest Loop",
+    "X Flyer"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 10 fail, 10 routes running in these periods; 3 of the 13 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "someTripsOnlyNote": "3 of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.",
+ "compactNote": "Totals first. Failing routes (10) are listed with their figures a page at a time (1–10 of 10); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "Boreas Pass Loop",
+   "name": "Boreas Pass Loop",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "7:05 AM",
+   "last": "12:17 AM (after midnight)"
+  },
+  {
+   "route": "Copper Mountain",
+   "name": "Copper Mountain",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "6:30 AM",
+   "last": "12:30 AM (after midnight)"
+  },
+  {
+   "route": "Frisco - Breckenridge",
+   "name": "Frisco - Breckenridge",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "6:30 AM",
+   "last": "12:35 AM (after midnight)"
+  },
+  {
+   "route": "Frisco - Silverthorne",
+   "name": "Frisco - Silverthorne",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
+   ],
+   "first": "6:15 AM",
+   "last": "1 AM (after midnight)"
+  },
+  {
+   "route": "Silverthorne - Dillon - Keystone",
+   "name": "Silverthorne - Dillon - Keystone",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "5:32 AM",
+   "last": "12:15 AM (after midnight)"
+  },
+  {
+   "route": "Silverthorne Loop",
+   "name": "Silverthorne Loop",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "5:58 AM",
+   "last": "12:53 AM (after midnight)"
+  },
+  {
+   "route": "Swan Meadow",
+   "name": "Swan Meadow",
+   "why": [
+    "Evening: every 43 min (every 43 min), not every 15 min or better"
+   ],
+   "first": "6:36 AM",
+   "last": "12:36 AM (after midnight)"
+  },
+  {
+   "route": "Swan Mountain Flyer",
+   "name": "Swan Mountain Flyer",
+   "why": [
+    "Midday: every 120 min (every 120 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:39 AM",
+   "last": "5:20 PM",
+   "endsBeforeSpanCloses": true
+  },
+  {
+   "route": "Wildernest Loop",
+   "name": "Wildernest Loop",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "first": "6:15 AM",
+   "last": "12:22 AM (after midnight)"
+  },
+  {
+   "route": "X Flyer",
+   "name": "X Flyer",
+   "why": [
+    "Midday: every 101 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "first": "6:15 AM",
+   "last": "4:50 PM",
+   "endsBeforeSpanCloses": true
+  }
+ ],
+ "shown": "1–10 of 10",
+ "passing": [],
+ "failing": [
+  "Boreas Pass Loop",
+  "Copper Mountain",
+  "Frisco - Breckenridge",
+  "Frisco - Silverthorne",
+  "Silverthorne - Dillon - Keystone",
+  "Silverthorne Loop",
+  "Swan Meadow",
+  "Swan Mountain Flyer",
+  "Wildernest Loop",
+  "X Flyer"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [
+  "Swan Mountain Flyer",
+  "X Flyer"
+ ],
+ "notRunningRoutes": [
+  "Blue River Commuter",
+  "Lake County Commuter",
+  "Park County Commuter"
+ ],
+ "someTripsOnlyRoutes": [
+  "Blue River Commuter",
+  "Lake County Commuter",
+  "Park County Commuter"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=summit-stage&h=15&day=Weekday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

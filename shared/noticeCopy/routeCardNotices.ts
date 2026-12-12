@@ -7,11 +7,15 @@ import { shortDate } from '../dateText';
 // N2 timetable-ended, N3 manual-timetable-ended
 /** Shared user-facing copy for every expired-feed notice. */
 // CIV-2896: the full sentence belongs to E1's page; the card shows it too until Ryan picks its short line (CARD_LINE_DRAFTS).
-export const expiredFeedSentence = (agencyName: string, expDateStr?: string): string => {
+const scheduleEndedSentence = (agencyName: string, expDateStr?: string): string => {
   const { primary } = agencyNames(agencyName).card;
-  const ended = `${agencyPossessiveSentenceStart(primary)} schedule ended${expDateStr ? ` on ${expDateStr}` : ''}.`;
-  return `${ended} Times shown may be out of date.`;
+  return `${agencyPossessiveSentenceStart(primary)} schedule ended${expDateStr ? ` on ${expDateStr}` : ''}.`;
 };
+export const expiredFeedSentence = (agencyName: string, expDateStr?: string): string =>
+  `${scheduleEndedSentence(agencyName, expDateStr)} Times shown may be out of date.`;
+/** CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no times; the card says it ended, with the same sentence as N2. */
+export const scheduleEndedNoFiguresNotice = (agencyName: string, expDateStr?: string): string =>
+  `${scheduleEndedSentence(agencyName, expDateStr)} Times will show again when the agency publishes a new schedule.`;
 
 export function expiredFeedNotice(agencyName: string, expDateStr?: string, manualFeedSource = false): string {
   // N3 (Ryan): the kept-by-hand detail is in its explainer (E1's MANUAL_FEED piece, N76), not the notice.
@@ -82,9 +86,7 @@ export const NO_ROUTE_SHAPE_SENTENCE = "This route’s line can’t be shown on 
 
 export const NO_ROUTE_SHAPE_NOTICE = NO_ROUTE_SHAPE_SENTENCE;
 
-// N16 booked-ahead
-/** CIV-1006: a route riders must book ahead (Ryan's wording). */
-export const BOOKING_REQUIRED_NOTICE = 'Rides on this route must be booked ahead.';
+// N16 retired (CIV-1784: Atlas shows no booking info; CIV-4684). The code is not reused.
 
 // N11 not-in-period, N12 misses-filter
 /** Notices name the chosen time of day, never "the selected period" (Ryan); `periodRange` is "6–9 AM", or null for no chosen time ("across the day"). */

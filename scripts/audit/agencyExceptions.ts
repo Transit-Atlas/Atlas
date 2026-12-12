@@ -23,6 +23,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   sameNameRoutes: 'Same-number routes told apart',
   routeSplits: 'Route split into lines',
   tripSplits: 'Trip split',
+  joinSplitTripRoutes: 'Split trips joined',
   excludeRouteShortNames: 'Routes left out',
   excludeTripHeadsigns: 'Trips left out by headsign',
   onDemandRoutes: 'Routes read as on-demand',
@@ -34,6 +35,8 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   timezoneOverride: 'Time zone corrected',
   referenceDateFromRunDate: 'Reference date from the run date',
   headsignFromLastStop: 'Headsign from the last stop',
+  headsignFromLongName: 'Headsign from the route\'s full name',
+  lastOpenStopNames: 'Destination skips a closed layover stop',
   directionHeadsigns: 'Direction headsign set',
   directionLabels: 'Direction labels set',
   directionRoutePairs: 'Direction route pairs',
@@ -42,9 +45,11 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   endSectionRows: 'End section read apart',
   endTailRows: 'End tail read apart',
   quietTails: 'Side stretch left out of the route figure',
+  firstStopPeriods: 'Part of the day counted by first-stop departure',
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
   unratedTieMoreTrips: 'Unrated tie goes to more trips',
   convergingOriginRows: 'Converging origins read together',
+  fullRouteShapes: 'Full-route version under the short-turn cut-off read',
   originOwnTripRows: 'Origin read from its own trips',
   stopValuesOwnDestination: 'Stop card shows its own destination\'s wait',
   mainStretchByVisits: 'Main stretch by visits',
@@ -59,6 +64,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   mergeEquivalentShapeVariantsRouteTypes: 'Equivalent shape variants merged (route types)',
   poolSingleTripShapes: 'Single-trip shapes pooled',
   keepLongShapeJumps: 'Long shape jumps kept',
+  borrowedShapesArchive: 'Route lines kept from an older feed',
   skipClusteredJumpRepair: 'Clustered jump repair skipped',
   noFeedEnd: 'Feed with no end date accepted',
   noFeedEndFor: 'Feed with no end date accepted (one version)',
@@ -75,7 +81,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
   'feedUrl', 'mdbFeedUrl', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
-  'heldFeedStart', 'refusedFeedSha256',
+  'heldFeedStart', 'refusedFeedSha256', 'sameWeekDrop',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
@@ -163,7 +169,7 @@ export const isComplete = (e: Pick<ConfigException, 'reason' | 'link' | 'date'>)
 
 // ---- Code: agency slugs named in non-test source ----
 
-const CODE_DIRS = ['pipeline', 'shared', 'src', 'scripts', 'api', 'local-api', 'workers'];
+const CODE_DIRS = ['pipeline', 'shared', 'src', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 const SLUG_LITERAL = /['"`]([a-z0-9][a-z0-9-]*)(?:::[^'"`\n]*)?['"`]/g;
 const SKIP_PATH = /(^|\/)(node_modules|__tests__|data)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/;
 

@@ -64,7 +64,7 @@ describe('one frame for every map view (CIV-1828)', () => {
   });
 
   it('places every view\'s sidebar card from the one shared frame, not props (CIV-1925)', () => {
-    const views = ['src/apps/History.tsx', ...sourceFiles('src/apps/history'), 'src/apps/live/LiveVehicles.tsx', 'src/apps/NightService.tsx', 'src/apps/BustangConnections.tsx', 'src/components/ResearchInfo.tsx', ...sourceFiles('src/apps/studio')];
+    const views = ['src/apps/History.tsx', ...sourceFiles('src/apps/history'), 'src/apps/live/LiveVehicles.tsx', 'src/components/ResearchInfo.tsx', ...sourceFiles('src/apps/studio')];
     const offending = views.filter(f => /\bsidebarLeft\b|\bsearchBarWidth\b|sidebarFrameStyle\(/.test(read(f)));
     expect(offending).toEqual([]);
   });
@@ -74,6 +74,8 @@ describe('one frame for every map view (CIV-1828)', () => {
   it('puts Studio\'s key, note and chips in the regular map\'s slots and components (CIV-1821)', () => {
     expect(read('src/apps/studio/Fleet.tsx')).toContain('<MapLegendCard');
     expect(read('src/components/ui/MapLegendCard.tsx')).toContain('MAP_LEGEND_SLOT');
+    // CIV-4685: the key takes its edge from the slot only, never an inline sidebar edge.
+    expect(read('src/components/ui/MapLegendCard.tsx')).not.toMatch(/sidebarFrameStyle|useSidebarFrame|--sidebar-left/);
     expect(read('src/components/ui/MapNote.tsx')).toContain('MAP_NOTICE_SLOT');
     // The top-bar menus are the main map's chip (Ryan: "Are the pills in Studio different design than elsewhere").
     expect(read('src/components/Interval/FilterChips.tsx')).toContain('topBarChipClass');

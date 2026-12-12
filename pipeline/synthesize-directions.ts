@@ -1,5 +1,6 @@
 import type { GtfsData } from '../types/gtfs.js';
 import { isRedundantWithRouteName } from '../shared/headsignDisplay.js';
+import { lastOpenStopByTrip, lastStopsByTrip } from './lastOpenStop.js';
 
 function LevenshteinDistance(a: string, b: string): number {
   const tmp: number[][] = [];
@@ -218,17 +219,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
     tripsByRoute.get(t.route_id)!.push(t);
   }
 
-  const lastStopByTrip = new Map<string, string>();
-  const maxSeqByTrip = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const seq = parseInt(st.stop_sequence);
-    if (Number.isNaN(seq)) continue;
-    const currentMax = maxSeqByTrip.get(st.trip_id) ?? -1;
-    if (seq > currentMax) {
-      maxSeqByTrip.set(st.trip_id, seq);
-      lastStopByTrip.set(st.trip_id, st.stop_id);
-    }
-  }
+  const lastStopByTrip = lastOpenStopByTrip(gtfs.stopTimes ?? [], gtfs.skipClosedLastStops, gtfs.stops);
   const stopNameById = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));
   // Each unlabelled route's trips' stops in visiting order (CIV-1500), only for routes with no direction_id at all.
   const unlabelledRoutes = new Set([...tripsByRoute].filter(([, ts]) => !ts.some(t => t.direction_id != null && String(t.direction_id).trim() !== '')).map(([id]) => id));
@@ -328,17 +319,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
  * both directions, which leaves route cards without a useful destination.
  */
 export function synthesizeTripHeadsigns(gtfs: GtfsData): GtfsData {
-  const lastStopByTrip = new Map<string, string>();
-  const maxSeqByTrip = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const seq = parseInt(st.stop_sequence);
-    if (Number.isNaN(seq)) continue;
-    const currentMax = maxSeqByTrip.get(st.trip_id) ?? -1;
-    if (seq > currentMax) {
-      maxSeqByTrip.set(st.trip_id, seq);
-      lastStopByTrip.set(st.trip_id, st.stop_id);
-    }
-  }
+  const { open: lastStopByTrip, last: lastAnyStopByTrip } = lastStopsByTrip(gtfs.stopTimes ?? [], gtfs.skipClosedLastStops, gtfs.stops);
 
   const stopNameById = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));
   const routeById = new Map((gtfs.routes ?? []).map(r => [r.route_id, r]));
@@ -350,6 +331,8 @@ export function synthesizeTripHeadsigns(gtfs: GtfsData): GtfsData {
     if (!raw || isRedundantWithRouteName(raw, route.route_short_name ?? null, route.route_long_name ?? null)) {
       if (!isRedundantWithRouteName(terminalName, route.route_short_name ?? null, route.route_long_name ?? null)) {
         trip.trip_headsign = terminalName;
+        // CIV-4022: named after its last open stop, past its own closed last stop; phase 1 joins it to that name's pattern.
+        if (stopNameById.get(lastAnyStopByTrip.get(trip.trip_id) ?? '')?.trim() !== terminalName) trip.headsign_past_layover = true;
       }
     }
   }

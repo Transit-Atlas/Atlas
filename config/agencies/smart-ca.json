@@ -5,9 +5,9 @@
   "websiteUrl": "http://www.SonomaMarinTrain.org",
   "dataLicense": {
     "url": "https://511.org/sites/default/files/pdfs/511_Data_Agreement_Final.pdf",
-    "attribution": "unread",
+    "attribution": "none",
     "name": "511 Data Disseminator Agreement",
-    "checkedOn": "2026-11-21"
+    "checkedOn": "2026-12-10"
   },
   "center": [
     38.2384,
@@ -32,7 +32,7 @@
     "San Rafael, California",
     "Novato, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -57,7 +57,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

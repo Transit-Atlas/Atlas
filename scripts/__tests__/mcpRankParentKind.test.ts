@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
 import type { AtlasStore } from '../../shared/mcpStore';
 

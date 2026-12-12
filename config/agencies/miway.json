@@ -4,9 +4,11 @@
   "nameQualifier": "Mississauga",
   "websiteUrl": "http://www.miway.ca",
   "dataLicense": {
-    "url": "https://www.mississauga.ca/miway-transit/developer-download/",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "http://www5.mississauga.ca/research_catalogue/CityofMississauga_TermsofUse.pdf",
+    "attribution": "required",
+    "name": "City of Mississauga Open Data Terms of Use",
+    "credit": "MiWay data from the City of Mississauga, used under the City of Mississauga Open Data Terms of Use.",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [
@@ -31,7 +33,7 @@
     "Oakville, Ontario",
     "Milton, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -57,7 +59,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -7,6 +7,7 @@ import { ABOUT_PATH, DOCS_PATH } from '../../shared/pagePaths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { HEADER_TAG_INTERNAL } from '../../shared/siteMode';
 import { INTERNAL_HEADER_LINKS } from '../../shared/internalPages';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Where the shared header's and footer's logo goes: the About home page (#1509). */
 export const ABOUT_HOME_PATH = ABOUT_PATH;
@@ -40,7 +41,7 @@ export default function SiteHeader({ showWordmark = true }: { showWordmark?: boo
           {FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="hover:text-[var(--text-primary)]">{PAGE_NAMES.research}</AppLink>}
           {/* CIV-1301: phones drop Docs (it is in the footer) so the other links fit on one line. */}
           <AppLink to={DOCS_PATH} className="hidden hover:text-[var(--text-primary)] sm:inline">{DOCS_PAGE_TITLE}</AppLink>
-          <ArrowLink tone="quiet" href="/">{GO_TO_ATLAS_LABEL}</ArrowLink>
+          <ArrowLink tone="quiet" href={HOME_PATH}>{GO_TO_ATLAS_LABEL}</ArrowLink>
         </nav>
       </div>
     </header>

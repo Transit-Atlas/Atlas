@@ -1,0 +1,13 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "from": "Shell/Pow",
+ "to": "Hollis/Holi",
+ "stop": "MacArthur BART Station (Timepoint)",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "scheduleRead": "Monday",
+ "noWaits": "No Hollis/Holi trip leaves MacArthur BART Station (Timepoint) for a later stop on this day.",
+ "note": "Atlas gives no wait when one of the routes has no trip here on this day. Say so; don't estimate one."
+}

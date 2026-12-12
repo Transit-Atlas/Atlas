@@ -17,8 +17,8 @@ import { agencySummary, type AgencyHeldRoute, type AgencyRouteInput } from '../.
 import { getRouteLabel, routeLabelParts } from '../../shared/routeDisplay';
 import { nameCase } from '../../shared/format';
 
-/** Quote-aware CSV (stop and route names hold commas). */
-export function readCsv(text: string): Record<string, string>[] {
+/** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
+export function csvRows(text: string): string[][] {
   const rows: string[][] = [];
   let field = '', row: string[] = [], quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -35,6 +35,12 @@ export function readCsv(text: string): Record<string, string>[] {
     } else field += c;
   }
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+/** Quote-aware CSV (stop and route names hold commas), as records keyed by the header. */
+export function readCsv(text: string): Record<string, string>[] {
+  const rows = csvRows(text);
   const [head = [], ...body] = rows;
   const keys = head.map(k => k.replace(/^﻿/, '').trim());
   return body.map(r => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
@@ -65,7 +71,8 @@ export function writeAgencySummary(agency: string, gtfs: string, out: string): s
     if (!v3 || v3.schema !== 3) { missing.push(route); continue; }
     const r = byShort.get(route) ?? byId.get(route);
     // CIV-2000: the quality check runs on every build; a held route is listed with its name and swap rate (Studio lists it).
-    if (qualityHold(v3, liveRouteKey(agency, route))) { held.push({ route, mode: Number(r?.route_type ?? 3), longName: r?.route_long_name || null, swapRate: v3.swaps.rate }); continue; }
+    const hold = qualityHold(v3, liveRouteKey(agency, route));
+    if (hold) { held.push({ route, mode: Number(r?.route_type ?? 3), longName: r?.route_long_name || null, swapRate: v3.swaps.rate, reason: hold }); continue; }
     // CIV-1896: named by the route's own number (Hamilton's files are keyed by route_id 5687, its riders know it as 01).
     const shortName = r?.route_short_name || route;
     // The route card's title rule (until the one route-label helper, UI step 9, reaches this branch).

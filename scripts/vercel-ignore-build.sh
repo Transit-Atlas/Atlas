@@ -43,7 +43,7 @@ fi
 # passes still needs a site file to have changed.
 DAILY_WINDOW_START_UTC=10
 DAILY_WINDOW_HOURS=2
-DEPLOY_WORKFLOW_RUNS_URL="https://api.github.com/repos/Civic-Minds/Atlas/actions/workflows/vercel-daily-deploy.yml/runs?status=in_progress&per_page=1"
+DEPLOY_WORKFLOW_RUNS_URL="https://api.github.com/repos/Transit-Atlas/Atlas/actions/workflows/vercel-daily-deploy.yml/runs?status=in_progress&per_page=1"
 case "${VERCEL_PROJECT_PRODUCTION_URL:-}" in
   transitatlas.fyi|www.transitatlas.fyi|beta.transitatlas.fyi|preview.transitatlas.fyi) daily_project=1 ;;
   *) daily_project=0 ;;

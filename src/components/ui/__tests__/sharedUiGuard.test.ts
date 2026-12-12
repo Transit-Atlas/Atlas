@@ -63,6 +63,10 @@ const RULES: Array<{ name: string; pattern: RegExp; use: string }> = [
   { name: 'hand-rolled segmented group', pattern: /rounded-full border border-\[var\(--border-primary\)\] p-0\.5/, use: 'PillGroup outlined' },
   // 2026-11-17 (Ryan, on a pill group copied from PillGroup): a row of segment pills mapped from options is PillGroup.
   { name: 'hand-rolled pill group', pattern: /=>\s*<Pill\b[^>]*size="segment"/, use: 'PillGroup' },
+  // CIV-4623 (Ryan, on the MCP link card's pill tabs: "How are these tabs lmfao"): content that switches in place uses Tabs,
+  // never a hand-made tab list or a pill group standing in for tabs (a setter named for a tab).
+  { name: 'hand-rolled tabs', pattern: /role="tab(list)?"/, use: 'Tabs' },
+  { name: 'tabs drawn as pills', pattern: /<PillGroup\b[^>]*onChange=\{set\w*Tab\}/, use: 'Tabs' },
   { name: 'hand-rolled active-filter dot', pattern: /-top-0\.5 -right-0\.5 w-2 h-2 rounded-full bg-\[var\(--accent\)\]/, use: 'ActiveDot' },
   // CIV-1117: the item heading inside a page section, and a static info chip.
   { name: 'hand-rolled item heading', pattern: /<h3 className="text-base font-black/, use: 'SectionTitle' },
@@ -80,29 +84,16 @@ const ALLOWED: Record<string, string[]> = {
   // Maintainer-only diagnostics and the story page's own opening layout.
   'DiagnosticsPerformancePage.tsx': ['hand-rolled page heading'],
   // A filled call-to-action button (not a link) that ends in an arrow.
-  'apps/FrequentServiceStory.tsx': ['hand-rolled arrow link'],
   // The card pieces' own homes (CIV-395): the badges and card text styles, the back link, and the route row's tier dot.
   'components/Interval/cardUi/badges.tsx': ['hand-drawn frequency dot'],
   'components/Interval/cardUi/cardStyles.tsx': ['hand-rolled card title', 'hand-rolled card facts line'],
   'components/CardBack.tsx': ['hand-written back arrow'],
   'components/RouteListRow.tsx': ['hand-drawn frequency dot'],
-  // Live copies listed in CIV-1117, waiting for Ryan's call on the visible change each move makes.
-  'apps/live/components/LiveRoutePerformance.tsx': ['hand-rolled grey note'],
   // Live sidebars never scroll, so LiveVehicles keeps its own height (CIV-1117 LV2, dropped).
   'apps/live/LiveVehicles.tsx': ['hand-rolled sidebar card top or height'],
-  // CIV-4095: the pieces moved out of LiveVehicles.tsx carry its route-label and grey-note exceptions.
+  // CIV-4095: the pieces moved out of LiveVehicles.tsx carry its route-label exception.
   'apps/live/liveVehicles/RouteGroupList.tsx': ['route label written by hand'],
-  'apps/live/liveVehicles/LiveVehicleList.tsx': ['hand-rolled grey note'],
-  // Live's own "← TTC" (CIV-1446: Ryan kept the Live map's look), one component for the Live map and the route pages.
-  'apps/live/components/LiveBackLink.tsx': ['hand-written back arrow'],
-  // SectionTitle always renders an h2; these item headings wait for its level prop (CIV-1117 LV10).
-  'AboutPage.tsx': ['hand-rolled item heading'],
-  'apps/live/LiveDashboardView.tsx': ['hand-rolled item heading'],
-  'apps/live/components/sections/BuildupSection.tsx': ['hand-rolled item heading'],
-  'apps/live/components/sections/BunchingSection.tsx': ['hand-rolled item heading'],
-  'apps/live/components/sections/ExtraWaitSection.tsx': ['hand-rolled item heading'],
-  'apps/live/components/sections/LateByHourSection.tsx': ['hand-rolled item heading'],
-  'apps/live/components/sections/RunTimeSection.tsx': ['hand-rolled item heading'],
+  // CIV-4887: LiveBackLink and the seven item headings no longer hand-roll their pieces, so their rows went.
 };
 
 describe('shared UI components', () => {
@@ -136,17 +127,28 @@ describe('card piece rules catch hand-built copies', () => {
 });
 
 // #1671 (Ryan, 2026-11-22: "On the Diagnostics pages the text looks different/smaller than other pages and the tables look
-// different too"): the internal docs-style pages read alike: their lead line is PAGE_LEAD and every table is the ruled DataTable.
-describe('internal pages share one text and table style (#1671)', () => {
-  const INTERNAL_PAGES = ['DiagnosticsUnevenPage.tsx', 'DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx'];
+// different too"): the internal docs-style pages read alike: their lead line is PAGE_LEAD, not a hand-set size.
+// CIV-4346 (Ryan, 2026-12-06: "I wonder if this can be more condensed bc this doesnt look like the standard chart style we
+// use on those agency pages", then "Look at the other tables on this page too"; Q2 "restyle both" Diagnostics pages, picked
+// 1): every table on these pages is the agency pages' table, the default variant in the page layout, never the ruled one.
+const INTERNAL_PAGES = ['DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx'];
+describe('internal pages share one text and table style (#1671, CIV-4346)', () => {
   for (const name of INTERNAL_PAGES) {
     const text = readFileSync(join(SRC, 'pages', name), 'utf8');
     it(`${name}: no hand-set text size on a paragraph`, () => {
       expect(text.match(/<p className="[^"]*\btext-(xs|sm|base|lg)\b/g) ?? []).toEqual([]);
     });
-    it(`${name}: every DataTable is the ruled variant`, () => {
+    it(`${name}: every DataTable is the agency pages' table (default variant, page layout; the MCP page's words-only Tools table fills)`, () => {
       const tables = text.match(/<DataTable\b[^>]*>/g) ?? [];
-      expect(tables.filter(t => !/variant="ruled"/.test(t))).toEqual([]);
+      expect(tables.length).toBeGreaterThan(0);
+      expect(tables.filter(t => /variant=/.test(t) || !/layout="(page|fill)"/.test(t))).toEqual([]);
     });
   }
+});
+
+describe('the MCP page uses the agency pages\' table style (CIV-4346)', () => {
+  const text = readFileSync(join(SRC, 'pages', 'McpDocsPage.tsx'), 'utf8');
+  it('tool names are plain text, not code', () => {
+    expect(text).not.toMatch(/<code className="text-xs/);
+  });
 });

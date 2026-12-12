@@ -20,7 +20,7 @@
     "Hamden, Connecticut",
     "Hartford, Connecticut"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -47,7 +47,8 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -68,7 +69,7 @@
   "exceptionNotes": {
     "unratedTieMoreTrips": {
       "reason": "CT Transit had the most slots where an unrated thin pattern drew the line over a busier one (10 in the #2195 sample). With the setting, the row showing more trips draws it.",
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/2195",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1354",
       "date": "2026-12-05"
     }
   }

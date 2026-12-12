@@ -6,45 +6,49 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1159 config exceptions across 367 agencies (76 with reason, link and date); 37 in code.
+1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 215 | 215 | 66 | 66 | 60 |
+| Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
-| Stop renamed | `stopRenames` | 4 | 463 | 0 | 0 | 0 |
-| Route renamed | `routeRenames` | 5 | 91 | 0 | 0 | 0 |
-| Headsign renamed | `headsignRenames` | 2 | 7 | 0 | 0 | 0 |
+| Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
+| Route renamed | `routeRenames` | 6 | 95 | 4 | 4 | 4 |
+| Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
 | Same-number routes told apart | `sameNameRoutes` | 11 | 45 | 0 | 0 | 0 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
+| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
-| Trips left out by headsign | `excludeTripHeadsigns` | 10 | 12 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
-| Correction notice on cards | `correctionNotices` | 11 | 11 | 0 | 0 | 0 |
-| Feed preprocessing fix | `preprocess` | 14 | 15 | 0 | 0 | 0 |
+| Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
+| Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
-| Stop position corrected | `stopCoordinateFixes` | 2 | 3 | 0 | 0 | 0 |
+| Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
-| Time zone corrected | `timezoneOverride` | 5 | 5 | 0 | 0 | 0 |
+| Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
-| Headsign from the last stop | `headsignFromLastStop` | 8 | 8 | 1 | 1 | 1 |
+| Headsign from the last stop | `headsignFromLastStop` | 9 | 9 | 2 | 2 | 2 |
+| Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 2 | 3 | 0 | 0 | 0 |
+| Direction labels set | `directionLabels` | 3 | 4 | 1 | 1 | 1 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
 | End section read apart | `endSectionRows` | 2 | 2 | 2 | 2 | 1 |
 | End tail read apart | `endTailRows` | 1 | 1 | 1 | 1 | 0 |
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
-| Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 1 | 5 | 5 | 5 | 5 |
+| Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
+| Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Converging origins read together | `convergingOriginRows` | 1 | 1 | 1 | 1 | 0 |
+| Full-route version under the short-turn cut-off read | `fullRouteShapes` | 1 | 2 | 2 | 2 | 2 |
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 1 | 1 | 1 | 1 | 0 |
-| Seconds-precision routes | `secondsRoutes` | 1 | 2 | 0 | 0 | 0 |
+| Reference stop set | `refStopOverrides` | 2 | 2 | 2 | 2 | 1 |
+| Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
@@ -54,8 +58,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Equivalent shape variants merged (route types) | `mergeEquivalentShapeVariantsRouteTypes` | 2 | 3 | 0 | 0 | 0 |
 | Single-trip shapes pooled | `poolSingleTripShapes` | 2 | 2 | 0 | 0 | 0 |
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
+| Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 57 | 57 | 0 | 0 | 0 |
+| Feed with no end date accepted | `noFeedEnd` | 59 | 59 | 58 | 58 | 58 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -69,12 +74,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mbta | `pipeline/history-v2-fetch-pinned.ts` | reads MBTA's own archived-feeds index for the pinned History fetch | MBTA publishes its feed archive at cdn.mbta.com, used when the archive has no feed | — | — |
 | niagara | `pipeline/process-core.ts` | runs Niagara's analysis results through the NRT evening/night variant normaliser | NRT publishes evening/night variants as separate routes; their short window made phase 2 call them span/limited service | — | — |
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
+| ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
-| communitytransit | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
-| kingcountymetro | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
-| piercetransit | `scripts/mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
-| rtd-denver | `scripts/mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
-| soundtransit | `scripts/mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
+| communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
+| kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
+| piercetransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Pierce Transit's schedule file | #1911 | — |
+| rtd-denver | `mcp/atlasData/routes.ts` | pairs each Limited (0L, 3L, 15L, 169L) with its local route in route_frequency's sameNameRoutes and keeps Boulder SKIP apart from route 0 | the Limiteds have their own long names and SKIP shares route 0's "Broadway" | #2186 | 2026-12-05 |
+| soundtransit | `mcp/atlasData/routes.ts` | tells MCP that Sound Transit's ST Express buses are in other agencies' files | some of an agency's routes are in other agencies' schedule files | #1911 | — |
+| stm | `shared/agencyNameMatch.ts` | reads "Société de transport de Montréal" as STM when an MCP tool is given an agency name | a logged MCP miss typed STM's full French name, which none of its feed or config names hold; no config field carries other names to the MCP | CIV-4445 | 2026-12-07 |
 | ttc | `shared/liveDashboard.ts` | adds a note on route 510 that first-stop delay is less exact | streetcars report location less often in the Union Station tunnel | — | — |
 | ttc | `shared/liveDashboard.ts` | leaves route 510's first 4 stops (direction 1) out of delay ranking | streetcars report location less often in the Union Station tunnel | — | — |
 | ttc | `shared/liveDashboard.ts` | holds route 509 weekly figures during bus replacement of streetcars | diversion Spadina Avenue to Union Station; its dates live once, in LIVE_DIVERSIONS (shared/liveDashboard.ts) | CIV-3478 | 2026-11-23 |
@@ -82,9 +89,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | octranspo | `shared/routeCardModel.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |
 | barrie | `shared/routeVariants.ts` | excludes Barrie 8A and 8B from branch-variant folding | Barrie 8A and 8B are separate routes sharing only two end stops | CIV-115 | — |
-| goraleigh | `shared/routeVariants.ts` | excludes GoRaleigh 11 and 11L from branch-variant folding | GoRaleigh 11 and 11L are separate routes | https://github.com/Civic-Minds/Atlas/issues/303 | — |
+| goraleigh | `shared/routeVariants.ts` | excludes GoRaleigh 11 and 11L from branch-variant folding | GoRaleigh 11 and 11L are separate routes | https://github.com/Transit-Atlas/Atlas/issues/303 | — |
 | goraleigh | `shared/routeVariants.ts` | excludes GoRaleigh 15 and 15L from branch-variant folding | GoRaleigh 15 and 15L are separate routes | CIV-115 | — |
-| halifax | `shared/routeVariants.ts` | excludes 7A and 7B from branch-variant folding | 7A and 7B are opposite loop directions sharing zero real stops, so no combined frequency is valid | https://github.com/Civic-Minds/Atlas/issues/335 | — |
+| halifax | `shared/routeVariants.ts` | excludes 7A and 7B from branch-variant folding | 7A and 7B are opposite loop directions sharing zero real stops, so no combined frequency is valid | https://github.com/Transit-Atlas/Atlas/issues/335 | — |
 | laredo | `shared/routeVariants.ts` | excludes El Metro 8A and 8B from branch-variant folding | El Metro 8A and 8B share only 9 stops then serve different corridors | CIV-115 | — |
 | laredo | `shared/routeVariants.ts` | excludes El Metro 7A and 7B from branch-variant folding | El Metro 7A and 7B share only a 1 km downtown approach | CIV-115 | — |
 | rtd-denver | `shared/routeVariants.ts` | keeps RTD 0L as its own card, not a branch | RTD's Limited routes are their own services (Ryan's CIV-4163 pick 1: Denver only) | CIV-4163 | 2026-12-05 |
@@ -98,7 +105,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sfmta | `shared/routeVariants.ts` | keeps Muni 1X as its own card, not a branch | Muni's lettered Rapid and Express routes are their own services (1X beside 1) | CIV-3994 | — |
 | sfmta | `shared/routeVariants.ts` | keeps Muni 30X as its own card, not a branch | Muni's lettered Rapid and Express routes are their own services (30X beside 30) | CIV-3994 | — |
 | sfmta | `shared/routeVariants.ts` | keeps Muni 38R as its own card, not a branch | Muni's lettered Rapid and Express routes are their own services (38R beside 38) | CIV-3994 | — |
-| thebus | `shared/routeVariants.ts` | excludes TheBus 1 and 1L from branch-variant folding | TheBus 1 and 1L are separate routes | https://github.com/Civic-Minds/Atlas/issues/303 | — |
+| thebus | `shared/routeVariants.ts` | excludes TheBus 1 and 1L from branch-variant folding | TheBus 1 and 1L are separate routes | https://github.com/Transit-Atlas/Atlas/issues/303 | — |
 | thunder-bay | `shared/routeVariants.ts` | excludes 3M from branch-variant folding | 3M shares only 3 terminal stops with 3C/3J, so it is left out of that family | CIV-115 | — |
 | windsor | `shared/routeVariants.ts` | excludes Transway 1A and 1C from branch-variant folding | Transway 1A and 1C are separate routes sharing only a short downtown segment | — | — |
 | bart | `src/components/Interval/sidebar/useSuggestedRoutes.ts` | applies BART's direction-suffix grouping to suggested-route keys and labels | same BART one-route-per-direction naming (see routeSuggestion.ts) | — | — |
@@ -130,7 +137,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | bayonne | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | beaune | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | beauvais | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| beeline | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | belfort | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bergerac | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | besancon | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -160,7 +166,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | chateauroux | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | chemung-county | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | cherbourg | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| cherriots | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | cholet | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | citybus-lafayette | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | clermont | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -172,7 +177,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | cosne | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | coutances | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | creil | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| dc-streetcar | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | des-moines | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | dieppe | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dijon | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -195,7 +199,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | fougeres | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | gap | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | gatra | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3245 (Ryan, 2026-11-30, picked 1): kept hidden. Timetable ended; waiting for a current file. The only feed (Trillium, mdb-418) ended 20250420; no newer sou… | CIV-3245 | 2026-11-30 |
-| glensfallstransit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | gocomo | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | gost | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | Intercity coach, added hidden as the intercity rule says until it is checked. | CIV-3762 | 2026-12-07 |
 | grasse | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -207,7 +210,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | hocts | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | no-service-days | #216 | — |
 | hudsonlink | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | hy-line-cruises | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 11239). Dry run: 1 routes, schedule to 20270401. | CIV-3723 | 2026-12-01 |
-| indygo | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | jaunt | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 30045). Dry run: 8 routes, schedule to 20261231. | CIV-3723 | 2026-12-01 |
 | jfk-airtrain | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | kingston | liveMap mac | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
@@ -218,6 +220,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | laon | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | lathrop-transit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 99479). Dry run: 4 routes, schedule to 20261231. | CIV-3723 | 2026-12-01 |
 | laval | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| lax-flyaway | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | New agency (LAWA airport express buses), added hidden until it is checked, as new agencies are. | CIV-4836 | 2026-12-09 |
 | le-havre | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | le-mans | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | lebanon-transit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 30095). Dry run: 17 routes, schedule to 20281230. | CIV-3723 | 2026-12-01 |
@@ -244,7 +247,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | montbeliard | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | morlaix | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | moulins | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| mta-flint | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | mulhouse | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | nancy | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | nantes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -271,12 +273,15 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | privas | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | quimper | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | quimperle | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| quinte | mcp nowhere | Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | CIV-4687 | 2026-12-10 |
 | redon | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | reims | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | rennes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| rochester-mn | mcp nowhere | Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | CIV-4687 | 2026-12-10 |
 | romans | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | roswell | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | no-route-lines | #216 | — |
 | rouen | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| rtcsnv | mcp nowhere | Its site terms bar distributing its data without its consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | CIV-4687 | 2026-12-10 |
 | rtcwashoe | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | rumilly | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | saint-brieuc | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -293,8 +298,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sete | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | siskiyou | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | somerset-county-nj | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20209). Dry run: 8 routes, schedule to 20281202. | CIV-3723 | 2026-12-01 |
-| southportlandme | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3238: kept hidden. Its feed (GTFS_GPTD.zip) is the whole Greater Portland Metro feed the public 'portlandme' agency already shows, so making it public woul… | CIV-3238 | — |
-| spokane | liveMap mac, liveAnalysis nowhere, mcp nowhere | Its data terms bar sharing with other tools without its consent, so the MCP and Live analysis leave it out; its Live map shows on the Mac only (the reason: sha… | #1693 | 2026-11-22 |
+| spokane | liveMap mac, liveAnalysis mac, mcp mac, studio mac | Its data terms bar sharing with other tools without its consent, so the hosted MCP and Live analysis leave it out; the MCP, Live analysis, Live map and Atlas S… | #2301 | 2026-12-07 |
 | star-transit-tx | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 60114). Dry run: 1 routes, schedule to 20281231. | CIV-3723 | 2026-12-01 |
 | start | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3238: kept hidden. Its feed (mdb-2273) is the same Stanislaus Regional Transit feed the public 'modesto' agency already shows (agency.txt: 'The S'), so mak… | CIV-3238 | — |
 | stcloud | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
@@ -309,7 +313,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | trans-bridge-lines | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20169). Dry run: 76 routes, schedule to 20261231. | CIV-3723 | 2026-12-01 |
 | trimet | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | troyes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| uta | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | valence | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | valenciennes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | vannes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -450,6 +453,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| foothill | stopId 2035-a2, from Montebello Blvd and The Shops at Montebe, to Montebello Blvd and The… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). | CIV-4351 | 2026-12-07 |
 | godurham | stopId 6611, from Ben Franklin Blvd at Medical Park Dr (WB, to Ben Franklin Blvd at Medic… | — | — | — |
 | godurham | stopId 6717, from Ben Franklin Blvd at William Penn Pl (NB, to Ben Franklin Blvd at Willi… | — | — | — |
 | godurham | stopId 6726, from Ben Franklin Blvd at William Penn Pl (SB, to Ben Franklin Blvd at Willi… | — | — | — |
@@ -913,6 +917,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | stopId 7456, from Woodsworth Rd at Northey Dr (East) - Walkway to Oriole GO St, to Woodsw… | — | — | — |
 | ttc | stopId 3221, from Yonge St at Dundas St East - Dundas Station, to Yonge St at Dundas St E… | — | — | — |
 | ttc | stopId 3222, from Yonge St at Dundas St West - Dundas Station, to Yonge St at Dundas St W… | — | — | — |
+| ttc | stopId 15348, from Queen St East at Sudbury St, to Queen St West at Sudbury St | TTC's feed names stop 15348 Queen St East, but it is at Queen St West and Sudbury St (43.6424, -79.4273), in the 501's west end; its own tts_stop_name says the… | CIV-4984 | 2026-12-10 |
 
 ## Route renamed (`routeRenames`)
 
@@ -937,6 +942,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | lakexpress | routeId 1A | — | — | — |
 | lakexpress | routeId 2 | — | — | — |
 | lakexpress | routeId 50W | — | — | — |
+| lax-flyaway | routeId TL-1, directionId 0 | The feed lists each direction as its own route (VN to LAX, LAX to VN, US to LAX, LAX to US); Ryan picked showing 2 lines, Van Nuys and Union Station, each with… | CIV-4838 | 2026-12-09 |
+| lax-flyaway | routeId TL-5, directionId 1 | The feed lists each direction as its own route (VN to LAX, LAX to VN, US to LAX, LAX to US); Ryan picked showing 2 lines, Van Nuys and Union Station, each with… | CIV-4838 | 2026-12-09 |
+| lax-flyaway | routeId TL-2, directionId 0 | The feed lists each direction as its own route (VN to LAX, LAX to VN, US to LAX, LAX to US); Ryan picked showing 2 lines, Van Nuys and Union Station, each with… | CIV-4838 | 2026-12-09 |
+| lax-flyaway | routeId TL-6, directionId 1 | The feed lists each direction as its own route (VN to LAX, LAX to VN, US to LAX, LAX to US); Ryan picked showing 2 lines, Van Nuys and Union Station, each with… | CIV-4838 | 2026-12-09 |
 | lewiston-asotin | routeId 32518 | — | — | — |
 | lewiston-asotin | routeId 32521 | — | — | — |
 | lewiston-asotin | routeId 32516 | — | — | — |
@@ -1014,6 +1023,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| foothill | routeId 20707, from West: Silver Streak DTLA via Cal Poly P, to West: Silver Streak DTLA … | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 20493, from East: Rowland Heights via PuenteHillsMal, to East: Rowland Heights vi… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 10482, from East: Pomona via Golden Springs EB: Pomona via Gol, to East: Pomona v… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 10289, from East: Pomona MtSac/CalPoly Pomona, to East: Pomona MtSac/Cal Poly Pom… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 10486, from East: Pomona MtSac/ CalPoly Pomona, to East: Pomona MtSac/ Cal Poly P… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 20295, from North: San Dimas via CalPoly, to North: San Dimas via Cal Poly | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 20295, from South: Mt. Sac Transit via CalPoly, to South: Mt. Sac Transit via Cal… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
+| foothill | routeId 20707, from East:Silver Streak Montclair via CalPoly, to East:Silver Streak Montc… | The feed cuts names at 40 characters; each entry restores the rest from text the same feed publishes elsewhere (hand-checked). 482 also repeats a cut copy of i… | CIV-4351 | 2026-12-07 |
 | kingcountymetro | routeId 100451, from Issaquah Highlands Park & Ride Issaquah Transit Center, to Issaquah … | — | — | — |
 | sfmta | routeId 8, from Fisherman`s Wharf, to Fisherman's Wharf | — | — | — |
 | sfmta | routeId 28, from Fisherman`s Wharf, to Fisherman's Wharf | — | — | — |
@@ -1084,6 +1101,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | valley-metro-roanoke | tripId B351T4 | — | — | — |
 
+## Split trips joined (`joinSplitTripRoutes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+| ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+| ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+
 ## Routes left out (`excludeRouteShortNames`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1114,23 +1139,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
 
-## Trips left out by headsign (`excludeTripHeadsigns`)
-
-| Agency | Entry | Reason | Link | Date |
-|---|---|---|---|---|
-| brampton | DROP OFF ONLY - NOT IN SERVICE | — | — | — |
-| brampton | SORRY...NOT IN SERVICE | — | — | — |
-| cata-state-college | Out of Service | — | — | — |
-| edmonton | Sorry Not In Service | — | — | — |
-| fairfax | Not In Service | — | — | — |
-| kingston | Not In Service | — | — | — |
-| norta | Not in Service | — | — | — |
-| saskatoon | Not In Service | — | — | — |
-| saskatoon | Out of Service | — | — | — |
-| timmins | Not in Service | — | — | — |
-| vta | NOT IN SERVICE | — | — | — |
-| westcat | Out of Service | — | — | — |
-
 ## Routes read as on-demand (`onDemandRoutes`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1147,10 +1155,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | edmonton | type excludedNonRevenueTrips | — | — | — |
 | fairfax | type excludedNonRevenueTrips | — | — | — |
 | kingston | type excludedNonRevenueTrips | — | — | — |
-| norta | type excludedNonRevenueTrips | — | — | — |
+| norta | type excludedNonRevenueTrips | Routes 47 and 48 run Not in Service trips; Atlas leaves them out and the card says so. | #2291 | 2026-12-07 |
 | saskatoon | type excludedNonRevenueTrips | — | — | — |
 | timmins | type excludedNonRevenueTrips | — | — | — |
-| vta | type excludedNonRevenueTrips | — | — | — |
+| vta | type excludedNonRevenueTrips | Route 914 (Event-Green) runs trips that carry no riders; Atlas leaves them out and the card says so. | #2294 | 2026-12-07 |
 | westcat | type excludedNonRevenueTrips | — | — | — |
 
 ## Feed preprocessing fix (`preprocess`)
@@ -1162,6 +1170,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
+| evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |
 | metrolink | metrolink-shapes | — | — | — |
@@ -1191,8 +1200,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | brownsville | stopId TL-822 | — | — | — |
-| lavta | stopId 882365 | — | — | — |
-| lavta | stopId 881518 | — | — | — |
 
 ## Stop ids from stop codes (`stopIdsFromCodes`)
 
@@ -1204,6 +1211,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| brampton | America/Toronto | Its feed writes America/New_York (the same clock); Atlas uses America/Toronto, the zone Live always used for Brampton, now that Live reads zones from the agenc… | CIV-4526 | 2026-12-08 |
 | gold-coast | America/Los_Angeles | — | — | — |
 | hiawathaland | America/Chicago | — | — | — |
 | jump-around-carson | America/Los_Angeles | — | — | — |
@@ -1225,11 +1233,26 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | citilink-fw | — | — | — | — |
 | codiac | — | — | — | — |
 | crawford | — | — | — | — |
+| flint-hills | — | Every route 4 trip's headsign is "1" (a code), so its destination reads the last stop ("Walmart"). | CIV-4605 | 2026-12-08 |
 | ladot | — | Headsigns are only a direction ("Southbound"), so cards read "to Southbound"; they read the last stop instead (Ryan picked 1, 2026-12-05). | https://linear.app/civic-minds/issue/CIV-4020 | 2026-12-05 |
 | mont-tremblant | — | — | — | — |
 | rtcsnv | — | — | — | — |
 | ulster-county | — | — | — | — |
 | windsor | — | — | — | — |
+
+## Headsign from the route's full name (`headsignFromLongName`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## Destination skips a closed layover stop (`lastOpenStopNames`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| duluth-transit | — | Trips end at a layover or garage stop closed to riders, so cards read "to Division 13 Layover"-style names; they read the last stop riders can use instead (Rya… | https://linear.app/civic-minds/issue/CIV-4022 | 2026-12-06 |
+| lacmta | — | Trips end at a layover or garage stop closed to riders, so cards read "to Division 13 Layover"-style names; they read the last stop riders can use instead (Rya… | https://linear.app/civic-minds/issue/CIV-4022 | 2026-12-06 |
+| sbmtd | — | Trips end at a layover or garage stop closed to riders, so cards read "to Division 13 Layover"-style names; they read the last stop riders can use instead (Rya… | https://linear.app/civic-minds/issue/CIV-4022 | 2026-12-06 |
 
 ## Direction headsign set (`directionHeadsigns`)
 
@@ -1242,6 +1265,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | go | 47 | — | — | — |
+| guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
 | rfta | BG | — | — | — |
 | rfta | HC | — | — | — |
 
@@ -1261,11 +1285,11 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| go | routeShortName KI, directionId 0, day Weekday, period pmPeak | Kitchener line westbound: beyond Bramalea the Kitchener branch runs far less often than the every-30 trunk to Bramalea in the PM peak; its trains skip differen… | https://github.com/Civic-Minds/Atlas/issues/1514 | — |
-| mbta | routeShortName id:CR-Providence, directionId 1, day Weekday, period pmPeak | Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughto… | https://github.com/Civic-Minds/Atlas/issues/1514 | — |
-| mnr | routeShortName id:2, directionId 0, day Saturday, period midday | Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read … | https://github.com/Civic-Minds/Atlas/issues/1514 | — |
-| mnr | routeShortName id:2, directionId 0, day Sunday, period midday | Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read … | https://github.com/Civic-Minds/Atlas/issues/1514 | — |
-| njt | routeShortName MNBN, directionId 0, day Weekday, period pmPeak | Main/Bergen County Line to Hoboken: the Main Line (Paterson 15:29, 16:00, 16:48, 17:37, 18:29) and the Bergen County Line (15:48, 17:05, 17:53) each run about … | https://github.com/Civic-Minds/Atlas/issues/1514 | — |
+| go | routeShortName KI, directionId 0, day Weekday, period pmPeak | Kitchener line westbound: beyond Bramalea the Kitchener branch runs far less often than the every-30 trunk to Bramalea in the PM peak; its trains skip differen… | https://github.com/Transit-Atlas/Atlas-Internal/issues/813 | — |
+| mbta | routeShortName id:CR-Providence, directionId 1, day Weekday, period pmPeak | Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughto… | https://github.com/Transit-Atlas/Atlas-Internal/issues/813 | — |
+| mnr | routeShortName id:2, directionId 0, day Saturday, period midday | Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read … | https://github.com/Transit-Atlas/Atlas-Internal/issues/813 | — |
+| mnr | routeShortName id:2, directionId 0, day Sunday, period midday | Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read … | https://github.com/Transit-Atlas/Atlas-Internal/issues/813 | — |
+| njt | routeShortName MNBN, directionId 0, day Weekday, period pmPeak | Main/Bergen County Line to Hoboken: the Main Line (Paterson 15:29, 16:00, 16:48, 17:37, 18:29) and the Bergen County Line (15:48, 17:05, 17:53) each run about … | https://github.com/Transit-Atlas/Atlas-Internal/issues/813 | — |
 
 ## End section read apart (`endSectionRows`)
 
@@ -1286,6 +1310,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | kingcountymetro | routeShortName 7, stopId 7960 | CIV-4083 (#2040, Ryan 2026-12-05 picked option 1: "Fix it for King County Metro only"): the Prentice St stretch toward Rainier Beach runs every 30 midday while… | CIV-4083 | 2026-12-05 |
 
+## Part of the day counted by first-stop departure (`firstStopPeriods`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| mta-bus-company | routeShortName QM20 | QM20's express buses leave Queens in the AM peak and reach Manhattan after 10, so its midday read every 15 from AM-peak buses; it counts midday buses by when t… | CIV-4465 | 2026-12-08 |
+
 ## Branch lines under a no-number trunk (`branchLinesUnderNoNumberTrunk`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1295,21 +1325,29 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | brampton | 31 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | brampton | 50 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | brampton | 511 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
+| translink | 314 | Route 314 weekday AM: the shared stretch has no number, so the card showed no branch rows; with the setting, the buses starting at River Rd @ Centre St get the… | CIV-4956 | 2026-12-10 |
 
 ## Unrated tie goes to more trips (`unratedTieMoreTrips`)
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| cdta | — | CDTA had a slot where an unrated thin pattern drew the line over a busier one (#2195 sample). With the setting, the row showing more trips draws it. | https://github.com/Civic-Minds/Atlas/issues/2195 | 2026-12-05 |
-| cttransit | — | CT Transit had the most slots where an unrated thin pattern drew the line over a busier one (10 in the #2195 sample). With the setting, the row showing more tr… | https://github.com/Civic-Minds/Atlas/issues/2195 | 2026-12-05 |
-| lacmta | — | LA Metro 66 Saturday to 8th / Western drew a 2-trip shape (660455) and dropped the 5-trip one (660458): neither had a headway, so the first read kept the line.… | https://github.com/Civic-Minds/Atlas/issues/2195 | 2026-12-05 |
-| septa | — | SEPTA 130 Saturday to Frankford-Knights drew a 2-trip shape (315577) and dropped the 6-trip one (315576): neither had a headway, so the first read kept the lin… | https://github.com/Civic-Minds/Atlas/issues/2195 | 2026-12-05 |
+| cdta | — | CDTA had a slot where an unrated thin pattern drew the line over a busier one (#2195 sample). With the setting, the row showing more trips draws it. | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
+| cttransit | — | CT Transit had the most slots where an unrated thin pattern drew the line over a busier one (10 in the #2195 sample). With the setting, the row showing more tr… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
+| lacmta | — | LA Metro 66 Saturday to 8th / Western drew a 2-trip shape (660455) and dropped the 5-trip one (660458): neither had a headway, so the first read kept the line.… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
+| septa | — | SEPTA 130 Saturday to Frankford-Knights drew a 2-trip shape (315577) and dropped the 6-trip one (315576): neither had a headway, so the first read kept the lin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
 
 ## Converging origins read together (`convergingOriginRows`)
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ripta | routeShortName 20, directionId 0 | Job Lot and TF Green Airport trips both run inbound to Kennedy Plaza via Elmwood Ave; the Job Lot line is 27 of the Airport's 50 stops, so only the Airport pat… | CIV-3808 | — |
+
+## Full-route version under the short-turn cut-off read (`fullRouteShapes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| broome | routeShortName 7, directionId 0 | Every weekday outbound shape runs BC Junction (702) to Oakdale Commons (3562.2) under one headsign: 7otb_full (11 trips), 7otb_No_AR (0.707 of the longest, 27 … | CIV-4854 | 2026-12-09 |
+| broome | routeShortName 7, directionId 1 | Every weekday inbound trip runs Oakdale Commons (3562.2) to BC Junction (1) under one headsign, about every 40 minutes, on 7inb_with_AR (4 trips, 7:50 AM and 3… | CIV-4854 | 2026-12-09 |
 
 ## Origin read from its own trips (`originOwnTripRows`)
 
@@ -1327,20 +1365,23 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| njt | routeShortName 126, directionId 1 | 126 toward Hoboken: the Hoboken-Path trips from Port Authority (via Washington St, every 7-10 min in the evening) and the morning local up Willow Ave share onl… | https://github.com/Civic-Minds/Atlas/issues/2112 | — |
+| njt | routeShortName 126, directionId 1 | 126 toward Hoboken: the Hoboken-Path trips from Port Authority (via Washington St, every 7-10 min in the evening) and the morning local up Willow Ave share onl… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1286 | — |
 
 ## Reference stop set (`refStopOverrides`)
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Civic-Minds/Atlas/issues/1292 | — |
+| cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
+| nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 
 ## Seconds-precision routes (`secondsRoutes`)
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| ttc | 1 | — | — | — |
-| ttc | 4 | — | — | — |
+| ttc | 1 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 4 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 29 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
+| ttc | 929 | These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 an… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1569 | 2026-12-11 |
 
 ## Block-trip headways skipped (`skipBlockTripHeadways`)
 
@@ -1407,6 +1448,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | gost | — | The southbound shape's second point is Chatsworth, 12.7 km from the Owen Sound terminal, so the jump guard cut it to one point and southbound drew nothing. Kep… | CIV-3762 | 2026-12-07 |
 | rct | — | — | — | — |
 
+## Route lines kept from an older feed (`borrowedShapesArchive`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| path | gtfs/archive/path/20261114- | PANYNJ's own feed has no shapes.txt; its 5 routes and every stop pattern match the older nationalrtap copy stop for stop (checked 2026-12-08), so it keeps that… | CIV-4194 | 2026-12-08 |
+
 ## Clustered jump repair skipped (`skipClusteredJumpRepair`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1417,63 +1464,65 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| appalcart | — | — | — | — |
-| bata | — | — | — | — |
-| beach-cities-transit | — | — | — | — |
-| bowling-green | — | — | — | — |
-| brownsville | — | — | — | — |
-| burbankbus | — | — | — | — |
-| butler-county-rta | — | — | — | — |
-| cache-valley | — | — | — | — |
-| chapel-hill-transit | — | — | — | — |
-| clemson-cat | — | — | — | — |
-| coast-rta | — | — | — | — |
-| commerce | — | — | — | — |
-| concord-kannapolis | — | — | — | — |
-| connect-transit | — | — | — | — |
-| cue-bus | — | — | — | — |
-| duke | — | — | — | — |
-| dutchess | — | — | — | — |
-| ez-rider | — | — | — | — |
-| fast-nc | — | — | — | — |
-| fond-du-lac | — | — | — | — |
-| fort-bend | — | — | — | — |
-| gaston-county | — | — | — | — |
-| greensboro | — | — | — | — |
-| indian-river | — | — | — | — |
-| jefftran | — | — | — | — |
-| jump-around-carson | — | — | — | — |
-| kaua-i-county | — | — | — | — |
-| kenosha | — | — | — | — |
-| knoxville | — | — | — | — |
-| ladot | — | — | — | — |
-| lafayette-la | — | — | — | — |
-| lcta | — | — | — | — |
-| matbus | — | — | — | — |
-| maui-county | — | — | — | — |
-| merced | — | — | — | — |
-| meva | — | — | — | — |
-| mountainline | — | — | — | — |
-| muscogee-county | — | — | — | — |
-| prince-albert | — | — | — | — |
-| rouyn-noranda | — | — | — | — |
-| santee-wateree | — | — | — | — |
-| sct | — | — | — | — |
-| siskiyou | — | — | — | — |
-| smart-or | — | — | — | — |
-| space-coast | — | — | — | — |
-| streamline | — | — | — | — |
-| sunline | — | — | — | — |
-| sunshine-bus | — | — | — | — |
-| valley-express | — | — | — | — |
-| valley-metro-roanoke | — | — | — | — |
-| vctc | — | — | — | — |
+| appalcart | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| appleton | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
+| bata | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| beach-cities-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| bowling-green | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| brownsville | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| burbankbus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| butler-county-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| cache-valley | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| chapel-hill-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| clemson-cat | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| coast-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| commerce | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| concord-kannapolis | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| connect-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| cue-bus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| duke | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| dutchess | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| ez-rider | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fast-nc | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fond-du-lac | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| fort-bend | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| gaston-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| greensboro | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| indian-river | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| jefftran | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| jump-around-carson | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| kaua-i-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| kenosha | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| knoxville | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| ladot | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| lafayette-la | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| lcta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| matbus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| maui-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| merced | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| meva | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| mountainline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| muscogee-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| prince-albert | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| rouyn-noranda | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| santee-wateree | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sct | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| siskiyou | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| smart-or | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| somerset-county-nj | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
+| space-coast | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| streamline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sunline | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| sunshine-bus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| valley-express | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| valley-metro-roanoke | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| vctc | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | waco | — | — | — | — |
-| whitehorse | — | — | — | — |
-| whitman-county | — | — | — | — |
-| winston-salem | — | — | — | — |
-| winter-park | — | — | — | — |
-| yakima | — | — | — | — |
+| whitehorse | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| whitman-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| winston-salem | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| winter-park | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| yakima | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 
 ## Feed with no end date accepted (one version) (`noFeedEndFor`)
 

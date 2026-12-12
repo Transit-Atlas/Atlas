@@ -12,7 +12,7 @@
  * before the daily job has built any).
  */
 import { resolve } from 'path';
-import { nowSource, nowSec } from '../scripts/mcp/liveNowData.js';
+import { nowSource, nowSec } from '../mcp/liveNowData.js';
 import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
 import { liveFollowsRoute, liveRouteIdNames, LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig.js';
 import { recentFromSnapshots } from '../shared/liveCore.js';

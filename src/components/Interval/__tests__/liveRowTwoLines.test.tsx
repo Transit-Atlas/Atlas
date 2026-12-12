@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import RouteDirectionRow from '../RouteDirectionRow';
 import { liveOrScheduleProps, liveRowValueProps, scheduleLine, scheduleOnlyProps } from '../../../utils/liveRowValue';
-import { DIRECTION_UNCLEAR, rowlessGroupShown } from '../../../utils/liveGrouping';
+import { DIRECTION_UNCLEAR, rowlessGroupShown } from '../../../../shared/liveGrouping';
 import { headwayToTierColor } from '../../../../shared/colors';
 
 const src = (p: string) => readFileSync(resolve(__dirname, '../../../..', p), 'utf8');

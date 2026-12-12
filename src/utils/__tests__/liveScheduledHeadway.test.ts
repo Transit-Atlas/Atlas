@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { liveScheduledHeadway } from '../liveScheduledHeadway';
+import { liveScheduledHeadway } from '../../../shared/liveScheduledHeadway';
 import { branchDisplayPeriodHeadway } from '../../../shared/routeFacts';
 import ttc96json from './fixtures/ttc-96-weekday.json';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 
-const ttc96 = ttc96json as unknown as GeoJSON.FeatureCollection;
+// CIV-4165: the card's Combined row reads the main stretch (stretchMeta.main), no longer the branches' waits added up. This
+// fixture predates stretchMeta, so each direction gets the main stretch value the card showed (every 6 one way, 9 the other).
+const ttc96 = structuredClone(ttc96json) as unknown as GeoJSON.FeatureCollection;
+for (const f of ttc96.features) {
+  const p = f.properties as { directionId?: number; stretchMeta?: unknown };
+  p.stretchMeta = { main: { stops: 40, refStop: 's', trips: 100, period: { midday: p.directionId === 1 ? 6 : 9 } }, tails: [] };
+}
 const ttc29 = ttc29json as unknown as GeoJSON.FeatureCollection;
 
 // #1234: Live's "scheduled every N" is the route card's own number, not one pattern's.

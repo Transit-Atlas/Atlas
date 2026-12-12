@@ -13,6 +13,7 @@
  * Imports only types, so the pipeline, the app, the MCP and tests can all read it.
  */
 import type { HeadwayByHour, RouteProperties } from './routeProperties';
+import type { PeriodKey } from './config';
 
 type Meta = NonNullable<RouteProperties['stretchMeta']>;
 export type MainStretch = NonNullable<Meta['main']>;
@@ -25,6 +26,17 @@ type HasRole = { stretchRole?: RouteProperties['stretchRole']; stretchIndex?: Ro
 /** The direction's main stretch (every feature of a direction carries the same one), or null on data without it. */
 export function directionStretch<M = MainStretch>(p: HasMain<M> | null | undefined): M | null {
   return p?.stretchMeta?.main ?? null;
+}
+
+/**
+ * CIV-4408: the direction's coverage read at its main stretch: the stretch's longest gap in the period, where it runs
+ * steadily through it (a figure, not Irregular, and no late start or early end, whose hole its gaps alone would miss);
+ * else null.
+ */
+export function mainStretchCoverage(p: HasMain<MainStretch> | null | undefined, period: PeriodKey): number | null {
+  const main = directionStretch(p);
+  if (main?.period?.[period] == null || main.noRegular?.includes(period) || main.edge?.[period]) return null;
+  return main.maxGap?.[period] ?? null;
 }
 
 /** The direction's tails, in order (empty on data without them). */

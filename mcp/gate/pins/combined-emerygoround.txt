@@ -1,0 +1,83 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "from": [
+  "MacArthur BART Station (Timepoint)"
+ ],
+ "to": [
+  "40th @ Emery EB"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "routes": [
+  "Shell/Pow — Shellmound/Powell WD"
+ ],
+ "byWindow": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "combined": {
+    "trips": 12,
+    "departures": 12,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "Shell/Pow — Shellmound/Powell WD": {
+     "trips": 12,
+     "departures": 12,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "combined": {
+    "trips": 24,
+    "departures": 24,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "Shell/Pow — Shellmound/Powell WD": {
+     "trips": 24,
+     "departures": 24,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "combined": {
+    "trips": 16,
+    "departures": 16,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "Shell/Pow — Shellmound/Powell WD": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 15 min"
+    }
+   }
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "combined": {
+    "trips": 10,
+    "departures": 10,
+    "every": "every 15 min"
+   },
+   "eachRoute": {
+    "Shell/Pow — Shellmound/Powell WD": {
+     "trips": 10,
+     "departures": 10,
+     "every": "every 15 min"
+    }
+   }
+  }
+ ],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -1,0 +1,44 @@
+ok: true
+{
+ "agency": "Nantucket Regional Transit Authority (The WAVE)",
+ "from": "Miacomet Loop",
+ "to": "Mid Island Loop",
+ "stop": "Francis Street/Union Street (Outbound)",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 3,
+   "shortestWait": 0,
+   "typicalWait": 0,
+   "longestWait": 15
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 8,
+   "shortestWait": 0,
+   "typicalWait": 0,
+   "longestWait": 15
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 5,
+   "shortestWait": 0,
+   "typicalWait": 15,
+   "longestWait": 15
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 4,
+   "shortestWait": 0,
+   "typicalWait": 0,
+   "longestWait": 15,
+   "noLaterDeparture": 1
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Miacomet Loop trip arriving here, the minutes until the next Mid Island Loop trip leaves, grouped by the part of the day the Miacomet Loop trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Mid Island Loop trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

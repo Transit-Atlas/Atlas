@@ -1,5 +1,5 @@
 import React from 'react';
-import { HEADING_GAP, PANEL_SECTION_HEAD, LIST_ROW_PRIMARY, LIST_ROW_DIM, SELECTION_ACTIVE_TEXT } from '../../styles';
+import { HEADING_GAP, HOVER_TRANSITION, LIST_ROW_DIM, LIST_ROW_PRIMARY, PANEL_SECTION_HEAD, SELECTION_ACTIVE_TEXT } from '../../styles';
 import type { AgencySearchGroup } from '../../utils/agencySearch';
 import type { RouteSearchResult, StopSearchResult } from '../../utils/searchResults';
 import RouteListRow from '../RouteListRow';
@@ -269,7 +269,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           // before the click lands; keeping focus in the box leaves them open to show more.
           onMouseDown={e => e.preventDefault()}
           onClick={onShowMoreResults}
-          className="mx-4 mt-2 rounded-lg bg-[var(--bg-btn-hover)] px-3 py-2 text-xs font-black text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+          className={`mx-4 mt-2 rounded-lg bg-[var(--bg-btn-hover)] px-3 py-2 text-xs font-black text-[var(--text-secondary)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
         >
           {SHOW_MORE_RESULTS_LABEL}
         </button>

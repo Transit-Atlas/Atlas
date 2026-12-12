@@ -1,0 +1,260 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "readOn": "Monday",
+ "figures": "Scheduled service on that date: trips (each departure once), trip-hours (each trip from its first departure to its last arrival, a train counting as one vehicle).",
+ "inServiceNote": "Trip-hours count each trip's scheduled time from its first stop to its last. An agency's own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.",
+ "agencyTotal": {
+  "routes": 26,
+  "trips": 1453,
+  "tripHours": 711.9,
+  "span": {
+   "first": "4:28 AM",
+   "last": "2:10 AM (after midnight)"
+  }
+ },
+ "totalNote": "The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.",
+ "routes": [
+  {
+   "route": "1",
+   "name": "1 — Montreal St - St Lawrence College",
+   "mode": "Bus",
+   "trips": 71,
+   "tripHours": 51.4,
+   "first": "5:30 AM",
+   "last": "11 PM"
+  },
+  {
+   "route": "2",
+   "name": "2 — Division St - Train Station",
+   "mode": "Bus",
+   "trips": 35,
+   "tripHours": 31.9,
+   "first": "4:42 AM",
+   "last": "11:54 PM"
+  },
+  {
+   "route": "4",
+   "name": "4 — Downtown - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 65,
+   "tripHours": 34,
+   "first": "6:15 AM",
+   "last": "10:15 PM"
+  },
+  {
+   "route": "6",
+   "name": "6 — Cataraqui Centre - St Lawrence College",
+   "mode": "Bus",
+   "trips": 60,
+   "tripHours": 27.3,
+   "first": "6:10 AM",
+   "last": "11 PM"
+  },
+  {
+   "route": "7",
+   "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 77,
+   "tripHours": 37.7,
+   "first": "5 AM",
+   "last": "11:30 PM"
+  },
+  {
+   "route": "10",
+   "name": "10 — Amherstview - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 66,
+   "tripHours": 34.2,
+   "first": "5:30 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "11",
+   "name": "11 — Cataraqui Centre - Train Station",
+   "mode": "Bus",
+   "trips": 32,
+   "tripHours": 21.3,
+   "first": "6:45 AM",
+   "last": "9:40 PM"
+  },
+  {
+   "route": "12",
+   "name": "12 — St. Lawrence College - CFB Kingston",
+   "mode": "Bus",
+   "trips": 48,
+   "tripHours": 18.7,
+   "first": "6:25 AM",
+   "last": "5:57 PM"
+  },
+  {
+   "route": "13",
+   "name": "13 — Cataraqui North - Waterloo",
+   "mode": "Bus",
+   "trips": 24,
+   "tripHours": 11.3,
+   "first": "6:07 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "14",
+   "name": "14 — Cataraqui North - INVISTA Centre",
+   "mode": "Bus",
+   "trips": 32,
+   "tripHours": 14.6,
+   "first": "5:10 AM",
+   "last": "10:02 PM"
+  },
+  {
+   "route": "15",
+   "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 64,
+   "tripHours": 59.9,
+   "first": "6:25 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "16",
+   "name": "16 — First Canada - St Lawrence College",
+   "mode": "Bus",
+   "trips": 66,
+   "tripHours": 32.7,
+   "first": "5:47 AM",
+   "last": "10:15 PM"
+  },
+  {
+   "route": "19",
+   "name": "19 — Woodhaven - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 22,
+   "tripHours": 8.1,
+   "first": "8:20 AM",
+   "last": "11:20 PM"
+  },
+  {
+   "route": "19A",
+   "name": "19A — Westbrook - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 22,
+   "tripHours": 5.9,
+   "first": "6 AM",
+   "last": "8:08 PM"
+  },
+  {
+   "route": "22",
+   "name": "22 — First Canada - Innovation/15",
+   "mode": "Bus",
+   "trips": 64,
+   "tripHours": 18,
+   "first": "5:52 AM",
+   "last": "11:38 PM"
+  },
+  {
+   "route": "31",
+   "name": "31 — Providence Care Hospital - St Lawrence College",
+   "mode": "Bus",
+   "trips": 37,
+   "tripHours": 23.6,
+   "first": "6:30 AM",
+   "last": "11:25 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — St. Lawrence College - Providence Care Hospital",
+   "mode": "Bus",
+   "trips": 38,
+   "tripHours": 23.4,
+   "first": "4:29 AM",
+   "last": "11:10 PM"
+  },
+  {
+   "route": "501",
+   "name": "501 — Express - Cataraqui Centre - Downtown",
+   "mode": "Bus",
+   "trips": 115,
+   "tripHours": 55.8,
+   "first": "5:30 AM",
+   "last": "11:22 PM"
+  },
+  {
+   "route": "502",
+   "name": "502 — Express - Cataraqui Centre - Downtown",
+   "mode": "Bus",
+   "trips": 114,
+   "tripHours": 57.2,
+   "first": "5:25 AM",
+   "last": "11:30 PM"
+  },
+  {
+   "route": "601",
+   "name": "601 — Express - Queen's / KGH - Innovation / 15",
+   "mode": "Bus",
+   "trips": 52,
+   "tripHours": 20.5,
+   "first": "6:07 AM",
+   "last": "10:40 PM"
+  },
+  {
+   "route": "602",
+   "name": "602 — Express - Innovation / 15 - Queen's / KGH",
+   "mode": "Bus",
+   "trips": 49,
+   "tripHours": 21.3,
+   "first": "6:06 AM",
+   "last": "11:11 PM"
+  },
+  {
+   "route": "701",
+   "name": "701 — Express - King's Crossing - Cataraqui Centre",
+   "mode": "Bus",
+   "trips": 110,
+   "tripHours": 39.9,
+   "first": "5:45 AM",
+   "last": "12:05 AM (after midnight)"
+  },
+  {
+   "route": "702",
+   "name": "702 — Express - Cataraqui Centre - King's Crossing",
+   "mode": "Bus",
+   "trips": 106,
+   "tripHours": 39.3,
+   "first": "6:05 AM",
+   "last": "11:40 PM"
+  },
+  {
+   "route": "801",
+   "name": "801 — Express - Montreal St Park & Ride - Downtown",
+   "mode": "Bus",
+   "trips": 35,
+   "tripHours": 8,
+   "first": "5:50 AM",
+   "last": "8:15 PM"
+  },
+  {
+   "route": "802",
+   "name": "802 — Express - Downtown - Montreal St Park & Ride",
+   "mode": "Bus",
+   "trips": 36,
+   "tripHours": 7.3,
+   "first": "6:05 AM",
+   "last": "9:25 PM"
+  },
+  {
+   "route": "N1",
+   "name": "N1 — Night",
+   "mode": "Bus",
+   "trips": 13,
+   "tripHours": 9.1,
+   "first": "4:28 AM",
+   "last": "2:10 AM (after midnight)"
+  }
+ ],
+ "kmNote": "Atlas has no km figure for Kingston Transit yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

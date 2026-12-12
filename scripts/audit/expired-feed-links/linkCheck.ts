@@ -1,7 +1,7 @@
 import { todayUtcYmd } from '../../../shared/feedAvailability';
 import { LINK_CHECK_TIMEOUT_MS, MAX_REDIRECTS, MAX_ZIP_CHECK_BYTES } from './config';
 import { dashed } from './dates';
-import { publicHttpUrl } from './agencies';
+import { normalizedUrl, publicHttpUrl } from './agencies';
 import { EntryTooLargeError, inspectGtfsZip, readCapped } from './gtfsZip';
 import type { FetchLike, LinkCheck } from './types';
 
@@ -16,6 +16,32 @@ export async function checkLink(
   fetchImpl: FetchLike = fetch,
   today = todayUtcYmd(),
   limits: { maxEntryBytes?: number; signal?: AbortSignal } = {},
+): Promise<LinkCheck> {
+  return (await checkLinkAnswer(url, fetchImpl, today, limits)).check;
+}
+
+/** The same check, with the last answer's HTTP status and where redirects left the link (CIV-4652's monthly website check). */
+export async function checkLinkAnswer(
+  url: string,
+  fetchImpl: FetchLike = fetch,
+  today = todayUtcYmd(),
+  limits: { maxEntryBytes?: number; signal?: AbortSignal } = {},
+): Promise<{ check: LinkCheck; httpStatus?: number; finalUrl?: string }> {
+  const landed: { url: string | null; status?: number } = { url: null };
+  const check = await followAndCheck(url, fetchImpl, today, limits, landed);
+  return {
+    check,
+    ...(landed.status !== undefined ? { httpStatus: landed.status } : {}),
+    ...(landed.url && normalizedUrl(landed.url) !== normalizedUrl(url) ? { finalUrl: landed.url } : {}),
+  };
+}
+
+async function followAndCheck(
+  url: string,
+  fetchImpl: FetchLike,
+  today: string,
+  limits: { maxEntryBytes?: number; signal?: AbortSignal },
+  landed: { url: string | null; status?: number },
 ): Promise<LinkCheck> {
   const signal = AbortSignal.any([AbortSignal.timeout(LINK_CHECK_TIMEOUT_MS), ...(limits.signal ? [limits.signal] : [])]);
   let response: Response;
@@ -41,6 +67,8 @@ export async function checkLink(
       if (!next) return { verified: false, detail: 'the link redirects to an address that is not a public web link' };
       current = next;
     }
+    landed.url = current;
+    landed.status = response.status;
   } catch {
     return { verified: false, detail: 'the link did not respond' };
   }

@@ -34,6 +34,8 @@ export interface WhatsNewLine {
   text: string;
   /** One of the release's 3-4 most important lines on this site: the in-app panel shows only these (CIV-2026). */
   highlight?: boolean;
+  /** Improves a feature this site already had: shows an Updated tag (CIV-4224). */
+  updated?: boolean;
 }
 
 /** One feature, as each site lists it. */
@@ -58,6 +60,8 @@ export interface WhatsNewItem {
   isNew?: boolean;
   /** From the feature's beta line: shows a Beta tag. */
   beta?: boolean;
+  /** The site's line improves a feature already out: shows an Updated tag (CIV-4224). */
+  updated?: boolean;
   link?: WhatsNewFeature['link'];
   /** The site's line is a highlight: shown in the panel (CIV-2026). */
   highlight?: boolean;
@@ -120,6 +124,7 @@ export function visibleWhatsNew(includeBeta: boolean, features: WhatsNewFeature[
         const item: WhatsNewItem = { lead: feature.lead, text: site.line.text };
         if (feature.isNew) item.isNew = true;
         if (site.beta) item.beta = true;
+        if (site.line.updated) item.updated = true;
         if (feature.link) item.link = feature.link;
         if (site.line.highlight) item.highlight = true;
         return [item];

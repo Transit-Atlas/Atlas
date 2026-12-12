@@ -13,6 +13,7 @@
  */
 import { createHash } from 'node:crypto';
 import { PERIOD_KEYS } from '../shared/config.js';
+import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
 
 /**
  * How much of a published sidecar an approval lets a replacement change:
@@ -21,9 +22,12 @@ import { PERIOD_KEYS } from '../shared/config.js';
  *   byte-identical (checkFullReplacement);
  * - 'add-noTripPeriods': only a CIV-471 noTripPeriods list added to routes that had none (checkNoTripAddition);
  * - 'repick': a re-pick with the vote picker (CIV-1313): the routes object, refDate and refDateQuality (with its
- *   pickedBy) may all change; version, slug, periodKey and every other top-level field stay (checkRepickReplacement).
+ *   pickedBy) may all change; version, slug, periodKey and every other top-level field stay (checkRepickReplacement);
+ * - 'reread': a re-read under the main-stretch rule (CIV-4374): the routes object may change entirely and the new body
+ *   must carry `reading` = HISTORY_V2_READING_MAIN_STRETCH where the old one did not; every other top-level field stays
+ *   (checkRereadReplacement).
  */
-export type ReplacementMode = 'weekend' | 'full' | 'add-noTripPeriods' | 'repick';
+export type ReplacementMode = 'weekend' | 'full' | 'add-noTripPeriods' | 'repick' | 'reread';
 
 /**
  * Ticket -> the one agency slug it approves, and how much may change. CIV-1430: Ryan first chose "1" (weekend fields
@@ -56,6 +60,14 @@ export const APPROVED_NOTRIP_ADDITIONS: Readonly<Record<string, readonly string[
   ],
 };
 
+/**
+ * CIV-4374 (Ryan, 2026-12-09, pick 1): one ticket for the main-stretch re-read of every agency with published sidecars
+ * ('all'), superseding "stored weeks keep the figure they were published with". Ryan's go is still needed per run.
+ */
+export const APPROVED_REREADS: Readonly<Record<string, 'all'>> = {
+  'CIV-4374': 'all',
+};
+
 /** Weekend fields a replacement may add. */
 export const ADDABLE_WEEKEND_FIELDS = ['p', 't', 'tp'] as const;
 const WEEKEND_DAYS = ['sat', 'sun'] as const;
@@ -70,8 +82,9 @@ export function assertReplacementApproved(ticket: string, slug: string): Replace
     if (!APPROVED_NOTRIP_ADDITIONS[ticket].includes(slug)) throw new Error(`--replace-approved ${ticket} does not cover ${slug}`);
     return 'add-noTripPeriods';
   }
+  if (Object.prototype.hasOwnProperty.call(APPROVED_REREADS, ticket)) return 'reread';
   const approved = approvedSlugFor(ticket);
-  if (!approved) throw new Error(`--replace-approved ${ticket}: no such approval (known: ${Object.keys(APPROVED_REPLACEMENTS).join(', ')})`);
+  if (!approved) throw new Error(`--replace-approved ${ticket}: no such approval (known: ${[...Object.keys(APPROVED_REPLACEMENTS), ...Object.keys(APPROVED_REREADS)].join(', ')})`);
   if (approved !== slug) throw new Error(`--replace-approved ${ticket} covers only ${approved}, not ${slug}`);
   return APPROVED_REPLACEMENTS[ticket].mode;
 }
@@ -109,10 +122,10 @@ export function diffJson(a: unknown, b: unknown, path = ''): FieldChange[] {
 }
 
 /**
- * Check a replacement: strip from the new body the weekend fields the old body lacks, and require the result to be
- * the old body byte for byte. Works on the raw bodies so key order and number formatting count too.
+ * CIV-5209: both bodies parsed, each a sidecar (an object with a routes object), as every check below needs them; else
+ * the failed check to return (not JSON, or not a sidecar with the differences listed).
  */
-export function checkWeekendOnlyAddition(oldBody: string, newBody: string): ReplacementCheck {
+function readSidecars(oldBody: string, newBody: string): { oldJson: Obj & { routes: Obj }; newJson: Obj & { routes: Obj } } | ReplacementCheck {
   let oldJson: unknown;
   let newJson: unknown;
   try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
@@ -121,6 +134,17 @@ export function checkWeekendOnlyAddition(oldBody: string, newBody: string): Repl
   if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
     return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
   }
+  return { oldJson: oldJson as Obj & { routes: Obj }, newJson: newJson as Obj & { routes: Obj } };
+}
+
+/**
+ * Check a replacement: strip from the new body the weekend fields the old body lacks, and require the result to be
+ * the old body byte for byte. Works on the raw bodies so key order and number formatting count too.
+ */
+export function checkWeekendOnlyAddition(oldBody: string, newBody: string): ReplacementCheck {
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const stripped = JSON.parse(newBody) as Obj;
   const strippedRoutes = stripped.routes as Obj;
   const oldRoutes = oldJson.routes as Obj;
@@ -155,14 +179,9 @@ export function checkWeekendOnlyAddition(oldBody: string, newBody: string): Repl
  * period, its reference date and its quality record never move. `changes` lists every differing route field.
  */
 export function checkFullReplacement(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const changes = diffJson(oldJson, newJson);
   const withoutRoutes = (o: Obj) => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === 'routes' ? null : v])));
   if (withoutRoutes(oldJson) !== withoutRoutes(newJson)) {
@@ -179,14 +198,9 @@ export function checkFullReplacement(oldBody: string, newBody: string): Replacem
  * picked by vote with a week start, so a re-pick can never write a file the old picker made.
  */
 export function checkRepickReplacement(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   const changes = diffJson(oldJson, newJson);
   const MAY_CHANGE = new Set(['routes', 'refDate', 'refDateQuality']);
   const rest = (o: Obj) => JSON.stringify(Object.keys(o).filter(k => !MAY_CHANGE.has(k)).sort().map(k => [k, o[k]]));
@@ -201,8 +215,31 @@ export function checkRepickReplacement(oldBody: string, newBody: string): Replac
   return { ok: true, added: [], changes };
 }
 
+/**
+ * A main-stretch re-read (mode 'reread', CIV-4374): the routes may change entirely. The new body must carry
+ * `reading` = HISTORY_V2_READING_MAIN_STRETCH and the old body must not (a file already re-read is refused, so a run
+ * can be repeated safely). Every other top-level field (refDate, refDateQuality, feedSha256, ...) must be the same, in any order.
+ */
+export function checkRereadReplacement(oldBody: string, newBody: string): ReplacementCheck {
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
+  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the published sidecar is already read under the main-stretch rule' };
+  if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
+  if (newJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the new file is not stamped as read under the main-stretch rule (reading)' };
+  const changes = diffJson(oldJson, newJson);
+  const MAY_CHANGE = new Set(['routes', 'reading']);
+  const rest = (o: Obj) => JSON.stringify(Object.keys(o).filter(k => !MAY_CHANGE.has(k)).sort().map(k => [k, o[k]]));
+  if (rest(oldJson) !== rest(newJson)) {
+    const top = changes.filter(c => !/^(routes|reading)(\.|$)/.test(c.path));
+    return { ok: false, added: [], changes: top, reason: `a top-level field other than routes and reading differs (first: ${top[0]?.path ?? 'unknown'})` };
+  }
+  return { ok: true, added: [], changes: changes.filter(c => c.path !== 'reading') };
+}
+
 /** The check an approval's mode applies. */
 export function checkReplacement(mode: ReplacementMode, oldBody: string, newBody: string): ReplacementCheck {
+  if (mode === 'reread') return checkRereadReplacement(oldBody, newBody);
   if (mode === 'repick') return checkRepickReplacement(oldBody, newBody);
   if (mode === 'add-noTripPeriods') return checkNoTripAddition(oldBody, newBody);
   return mode === 'full' ? checkFullReplacement(oldBody, newBody) : checkWeekendOnlyAddition(oldBody, newBody);
@@ -217,14 +254,9 @@ const blankValue = (v: unknown) => v === null || v === undefined;
  * the added lists must give the old body back byte for byte.
  */
 export function checkNoTripAddition(oldBody: string, newBody: string): ReplacementCheck {
-  let oldJson: unknown;
-  let newJson: unknown;
-  try { oldJson = JSON.parse(oldBody); newJson = JSON.parse(newBody); } catch {
-    return { ok: false, added: [], changes: [], reason: 'not valid JSON' };
-  }
-  if (!isObj(oldJson) || !isObj(newJson) || !isObj(oldJson.routes) || !isObj(newJson.routes)) {
-    return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'not a sidecar (no routes object)' };
-  }
+  const read = readSidecars(oldBody, newBody);
+  if ('ok' in read) return read;
+  const { oldJson, newJson } = read;
   if (JSON.stringify(oldJson) !== oldBody) return { ok: false, added: [], changes: [], reason: 'the published sidecar is not compact JSON' };
   if (Object.values(oldJson.routes).some(r => isObj(r) && r.noTripPeriods !== undefined)) {
     return { ok: false, added: [], changes: [], reason: 'the published sidecar already records noTripPeriods' };

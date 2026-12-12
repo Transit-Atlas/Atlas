@@ -116,10 +116,11 @@ describe('headsignsFromLastStop (CIV-4020, LADOT DASH D)', () => {
   const gtfs = {
     routes: [{ route_id: 'D', route_short_name: 'D', route_long_name: 'DASH D', route_type: '3' }],
     trips: [trip('s1', '1', 'Southbound'), trip('s2', '1', 'Southbound'), trip('n1', '0', 'Union Station')],
+    // Real-ish coordinates (CIV-4357): a stop's direction tag stays only where its buses head that way, so Broadway / 1st sits north of 23rd St.
     stops: [
-      { stop_id: 'bw1', stop_name: 'Broadway / 1st', stop_lat: '0', stop_lon: '0' },
-      { stop_id: 'g23', stop_name: '23rd St & Grand Ave', stop_lat: '0', stop_lon: '0' },
-      { stop_id: 'us', stop_name: 'Union Station', stop_lat: '0', stop_lon: '0' },
+      { stop_id: 'bw1', stop_name: 'Broadway / 1st', stop_lat: '34.052', stop_lon: '-118.243' },
+      { stop_id: 'g23', stop_name: '23rd St & Grand Ave', stop_lat: '34.031', stop_lon: '-118.266' },
+      { stop_id: 'us', stop_name: 'Union Station', stop_lat: '34.056', stop_lon: '-118.236' },
     ],
     stopTimes: [
       stopTime('s1', 'bw1', '1'), stopTime('s1', 'g23', '2'),

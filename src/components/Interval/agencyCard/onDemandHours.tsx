@@ -61,6 +61,15 @@ interface OnDemandHoursProps {
  * day is bold. Falls back to the agency's own wording, unbolded, when no
  * structured hours exist.
  */
+/** CIV-5046: the selected day's line, bold, in both the text and the rows. */
+const SELECTED_DAY = 'font-bold text-[var(--text-primary)]';
+const isSelectedDay = (line: { dayTypes: readonly string[] }, day: OnDemandHoursProps['day']) => !!day && line.dayTypes.includes(day);
+
+/** The agency's own wording, unbolded, when no structured hours exist. */
+function ownWording(serviceHours: OnDemandHoursProps['serviceHours'], className: OnDemandHoursProps['className']) {
+  return serviceHours ? <p className={className}>{serviceHours}</p> : null;
+}
+
 export function OnDemandHoursText({
   availability,
   serviceHours,
@@ -68,15 +77,13 @@ export function OnDemandHoursText({
   className,
 }: OnDemandHoursProps) {
   const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) {
-    return serviceHours ? <p className={className}>{serviceHours}</p> : null;
-  }
+  if (lines.length === 0) return ownWording(serviceHours, className);
   return (
     <>
       {lines.map(line => (
         <p
           key={line.text}
-          className={`${className} ${day && line.dayTypes.includes(day) ? 'font-bold text-[var(--text-primary)]' : ''}`}
+          className={`${className} ${isSelectedDay(line, day) ? SELECTED_DAY : ''}`}
         >
           {line.text}
         </p>
@@ -103,9 +110,7 @@ export function OnDemandHoursRows({
   className,
 }: OnDemandHoursProps) {
   const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) {
-    return serviceHours ? <p className={className}>{serviceHours}</p> : null;
-  }
+  if (lines.length === 0) return ownWording(serviceHours, className);
   const windows = lines.flatMap(line => line.windows);
   const start = Math.min(HOURS_SCALE_START, ...windows.map(w => Math.floor(w.startHour)));
   const end = Math.max(HOURS_SCALE_END, ...windows.map(w => Math.ceil(w.endHour)));
@@ -113,8 +118,7 @@ export function OnDemandHoursRows({
   return (
     <div className="mt-1 grid grid-cols-[3.5rem_1fr] gap-x-2 text-xs leading-snug" data-testid="on-demand-hours-rows">
       {lines.map(line => {
-        const selected = !!day && line.dayTypes.includes(day);
-        const tone = selected ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]';
+        const tone = isSelectedDay(line, day) ? SELECTED_DAY : 'text-[var(--text-muted)]';
         return (
           <React.Fragment key={line.text}>
             {/* The days line up with the bar: a line box the bar's height. */}

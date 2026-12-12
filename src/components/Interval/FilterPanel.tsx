@@ -7,11 +7,12 @@ import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODA
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
-import { AVAILABLE_FILTER_MODES } from '../../utils/shareUrlState';
+import { AVAILABLE_FILTER_MODES } from '../../../shared/shareUrlState';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { DayPicker, FrequencyPicker, PeriodPicker, PickerSection } from './pickers';
-import { FEATURES, R2_PUBLIC_URL } from '../../../shared/config';
+import type { MapFilterControls } from './mapFilterControls';
+import { R2_PUBLIC_URL } from '../../../shared/config';
 import { plural } from '../../../shared/overflowText';
 import type { Agency } from '../../App';
 import { routeLabels } from '../../../shared/format';
@@ -46,7 +47,7 @@ const CONTEXT_OPTIONS = [
 /** A section of the page's own at the end of Settings (CIV-2006, CIV-3179). */
 export interface SettingsSection { title: string; content: React.ReactNode; active?: boolean }
 
-interface FilterPanelProps {
+interface FilterPanelProps extends Partial<MapFilterControls> {
   lightMode: boolean;
   setLightMode: (v: boolean | ((prev: boolean) => boolean)) => void;
   hideSpan?: boolean;
@@ -62,23 +63,11 @@ interface FilterPanelProps {
   /** 'filters' renders the phone-only Filters sheet; 'settings' (default) renders the Settings sheet. */
   mode?: 'settings' | 'filters';
 
-  // New optional props for mobile filters
-  maxHeadway?: number;
-  setMaxHeadway?: (h: number) => void;
-  selectedModes?: Set<number>;
-  setSelectedModes?: (modes: Set<number>) => void;
-  day?: string;
-  setDay?: (d: any) => void;
-  period?: string;
-  setPeriod?: (p: any) => void;
-  agencies?: Agency[];
+  // The phone Filters sheet's Frequency, Mode, Day and Time: MapFilterControls (its selected agencies and bounds go unused here).
   allAgencies?: Agency[];
-  selectedAgencies?: Set<string>;
-  setSelectedAgencies?: (agencies: Set<string>) => void;
   bounds?: any;
   hideLowQuality?: boolean;
   setHideLowQuality?: (v: boolean | ((prev: boolean) => boolean)) => void;
-  feedQualityEnabled?: boolean;
   showMapLegend: boolean;
   setShowMapLegend: (v: boolean | ((prev: boolean) => boolean)) => void;
   dataSaver: boolean;
@@ -154,28 +143,17 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onInfoOpen,
   inFrequency = true,
   mode = 'settings',
-  maxHeadway,
-  setMaxHeadway,
-  selectedModes,
-  setSelectedModes,
-  day,
-  setDay,
-  period,
-  setPeriod,
-  agencies,
   allAgencies,
-  selectedAgencies,
-  setSelectedAgencies,
-  bounds,
   hideLowQuality = false,
   setHideLowQuality,
-  feedQualityEnabled = false,
   showMapLegend,
   setShowMapLegend,
   dataSaver,
   contextMetric = null,
   setContextMetric,
   setDataSaver,
+  // The phone Filters sheet's map controls, read as filters.* (MapFilterControls, one list shared with FilterChips).
+  ...filters
 }) => {
   const { colorVisionFriendly, setColorVisionFriendly } = useColorVision();
   const isFilters = mode === 'filters';
@@ -188,6 +166,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const [hiddenRoutesQuery, setHiddenRoutesQuery] = useState('');
   const [hiddenRegionFilter, setHiddenRegionFilter] = useState<Set<string>>(new Set());
   const [degradedFeedsQuery, setDegradedFeedsQuery] = useState('');
+  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
+  const routesShown = !!setHideSpan;
 
   useEffect(() => {
     if (!open || hiddenRoutesLoaded || isFilters || !routesShown) return;
@@ -211,7 +191,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         if (!cancelled) setHiddenRoutesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [hiddenRoutesLoaded, open]);
+  }, [hiddenRoutesLoaded, open, isFilters, routesShown]);
 
   const close = () => {
     setOpen(false);
@@ -235,8 +215,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   // limited-service routes (computed from the loaded map data, so no separate fetch).
   const limitedView = view === 'limited-routes';
   const regionBySlug = useMemo(
-    () => new Map((allAgencies ?? agencies ?? []).map(agency => [agency.slug, agency.region ?? null] as const)),
-    [allAgencies, agencies],
+    () => new Map((allAgencies ?? filters.agencies ?? []).map(agency => [agency.slug, agency.region ?? null] as const)),
+    [allAgencies, filters.agencies],
   );
   const listRoutes = useMemo<HiddenRoute[]>(
     () => limitedView
@@ -260,7 +240,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const hiddenRoutesByAgency = useMemo(() => groupHiddenRoutesByAgency(filteredHiddenRoutes), [filteredHiddenRoutes]);
 
-  const agencyCatalog = allAgencies ?? agencies ?? [];
+  // One list across renders, so the memos below don't rebuild when neither list is given (CIV-5033).
+  const agencyCatalog = useMemo(() => allAgencies ?? filters.agencies ?? [], [allAgencies, filters.agencies]);
   const hiddenFeedAgencies = useMemo(() => getHiddenFeedAgencies(agencyCatalog), [agencyCatalog]);
 
   const filteredDegradedFeeds = useMemo(
@@ -277,13 +258,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     [agencyCatalog],
   );
 
-  const hasActiveCoreFilter = maxHeadway !== undefined && (maxHeadway !== Infinity || period !== 'all' || (selectedModes && selectedModes.size > 0));
-  const activeFilterCount = filterBadgeCount(maxHeadway, selectedModes, !!compare?.side);
+  const hasActiveCoreFilter = filters.maxHeadway !== undefined && (filters.maxHeadway !== Infinity || filters.period !== 'all' || (filters.selectedModes && filters.selectedModes.size > 0));
+  const activeFilterCount = filterBadgeCount(filters.maxHeadway, filters.selectedModes, !!compare?.side);
   const extraSections: readonly SettingsSection[] = !extraSection ? [] : Array.isArray(extraSection) ? extraSection : [extraSection as SettingsSection];
   const hasActiveFilters = hideSpan || hideLimitedService || livePollingOnly || hasActiveCoreFilter || hideLowQuality || extraSections.some(s => s.active);
-  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
-  const routesShown = !!setHideSpan;
-
   const values: Record<string, boolean> = {
     live: livePollingOnly,
     span: hideSpan,
@@ -306,16 +284,16 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       id: 'limited',
       ...HIDE_PART_TIME_SETTING,
     },
-    ...(feedQualityEnabled ? [{
+    {
       id: 'quality',
       ...HIDE_DEGRADED_FEEDS_SETTING,
-    }] : []),
+    },
   ];
 
   return (
     <>
       {isFilters ? (
-        maxHeadway !== undefined && (
+        filters.maxHeadway !== undefined && (
           <button
             onClick={() => setOpen(v => !v)}
             className={`relative sm:hidden ${TOP_BAR_ICON_BTN}`}
@@ -499,8 +477,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               </div>
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_MAP}</p>
                   </div>
@@ -516,7 +493,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     </div>
                   </div>
                 </>
-              )}
 
               {contextLayerAvailable() && setContextMetric && (
                 <div className="px-5 pb-3">
@@ -538,8 +514,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               )}
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_DATA}</p>
                   </div>
@@ -555,7 +530,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     </div>
                   </div>
                 </>
-              )}
 
               {/* Filters */}
               {routesShown && (<>
@@ -613,11 +587,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               )}
 
               {/* Mobile-only Core Filters */}
-              {isFilters && maxHeadway !== undefined && (
+              {isFilters && filters.maxHeadway !== undefined && (
                 <div className="block sm:hidden pb-4">
-                  <PickerSection title={FREQUENCY_LABEL} className="px-5 pt-4 pb-3"><FrequencyPicker value={maxHeadway} onChange={max => setMaxHeadway?.(max)} /></PickerSection>
-                  <PickerSection title={DAY_LABEL} className="px-5 pt-2 pb-3"><DayPicker fill value={day as DayType} onChange={d => setDay?.(d)} /></PickerSection>
-                  <PickerSection title={TIME_LABEL} className="px-5 pt-2 pb-3"><PeriodPicker withHours value={period as TimePeriod} onChange={p => setPeriod?.(p)} /></PickerSection>
+                  <PickerSection title={FREQUENCY_LABEL} className="px-5 pt-4 pb-3"><FrequencyPicker value={filters.maxHeadway} onChange={max => filters.setMaxHeadway?.(max)} /></PickerSection>
+                  <PickerSection title={DAY_LABEL} className="px-5 pt-2 pb-3"><DayPicker fill value={filters.day as DayType} onChange={d => filters.setDay?.(d)} /></PickerSection>
+                  <PickerSection title={TIME_LABEL} className="px-5 pt-2 pb-3"><PeriodPicker withHours value={filters.period as TimePeriod} onChange={p => filters.setPeriod?.(p)} now={filters.periodNow} /></PickerSection>
 
                   {compare?.side && (
                     <div className="px-5 pt-2 pb-3">
@@ -632,15 +606,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   </div>
                   <div className="px-5 pb-3 flex flex-wrap gap-1.5">
                     {AVAILABLE_FILTER_MODES.map(({ id, label }) => {
-                      const active = selectedModes?.has(id) ?? false;
+                      const active = filters.selectedModes?.has(id) ?? false;
                       return (
                         <Pill
                           key={id}
                           onClick={() => {
-                            if (!selectedModes || !setSelectedModes) return;
-                            const next = new Set(selectedModes);
+                            if (!filters.selectedModes || !filters.setSelectedModes) return;
+                            const next = new Set(filters.selectedModes);
                             if (next.has(id)) next.delete(id); else next.add(id);
-                            setSelectedModes(next);
+                            filters.setSelectedModes(next);
                           }}
                           size="segment"
                           selected={active}

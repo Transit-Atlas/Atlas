@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanHeadsign, isMiwayExpressHeadsign } from '../cleanHeadsign';
+import { cleanHeadsign, isMiwayExpressHeadsign, towardHeadsignLabel } from '../cleanHeadsign';
 import { getRouteLabel } from '../routeDisplay';
 
 describe('cleanHeadsign', () => {
@@ -210,5 +210,25 @@ describe('direction codes and words', () => {
     // Another route's number, or the number with a direction, still says something.
     expect(cleanHeadsign('Route 6', '5')).toBe('Route 6');
     expect(cleanHeadsign('Rt 3 Southbound', '3')).toBe('Rt 3 Southbound');
+  });
+});
+
+// CIV-4658 (Atlas-Internal#1498): Spokane route 1's direction read "To Eastbound to SCC" in route_speed.
+describe('towardHeadsignLabel (CIV-4658)', () => {
+  it('puts "To" before a place', () => {
+    expect(towardHeadsignLabel('Downtown')).toBe('To Downtown');
+    expect(towardHeadsignLabel(' Spokane Falls CC ')).toBe('To Spokane Falls CC');
+  });
+  it('leaves a headsign that already reads as a direction alone', () => {
+    expect(towardHeadsignLabel('Eastbound to SCC')).toBe('Eastbound to SCC');
+    expect(towardHeadsignLabel('EB Tarrytown')).toBe('EB Tarrytown');
+    expect(towardHeadsignLabel('East: Puente Hills Mall')).toBe('East: Puente Hills Mall');
+    expect(towardHeadsignLabel('To Union Station')).toBe('To Union Station');
+    expect(towardHeadsignLabel('Towards Kipling')).toBe('Towards Kipling');
+  });
+  it('still prefixes a place that only starts with a direction-like word', () => {
+    expect(towardHeadsignLabel('Eastgate Mall')).toBe('To Eastgate Mall');
+    expect(towardHeadsignLabel('Westwood')).toBe('To Westwood');
+    expect(towardHeadsignLabel('Downtown SB Station')).toBe('To Downtown SB Station');
   });
 });

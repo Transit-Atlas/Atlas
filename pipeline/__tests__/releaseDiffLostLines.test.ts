@@ -155,3 +155,92 @@ describe('lost lines that pass: renamed, or ended with the live feed (CIV-4307)'
     expect(bareLongName('400 Express', '40')).toBe('400 express');
   });
 });
+
+// CIV-4398 (Ryan's pick 1, 2026-12-07): "Let the gate pass a line that ends on its own date, or a seasonal line, and list each
+// one on the gate's report." A line whose own calendar ends before the feed does passes, listed; a contradiction or a line
+// with no visible reason stays held.
+describe('lost lines that end on their own date (CIV-4398)', () => {
+  const filler = many(30).map(n => `F${n}`);
+
+  it('passes OC Transpo 404/405/406: event shuttles on calendar "12", ended 20261219 by calendar_dates, feed to 20270425', () => {
+    const live = summary([...filler, '404', '405', '406']);
+    const ended: Record<string, EndedRoute> = { r404: { end: '20261219', service: '12' }, r405: { end: '20261219', service: '12' }, r406: { end: '20261219', service: '12' } };
+    const next = summary(filler, { endedRoutes: ended });
+    const flags = evaluateAgency({ slug: 'octranspo', live, next, service: { start: '20261206', end: '20270425', liveFeedExpiry: '20261220' }, allowMissingLive: false }, [], TODAY);
+    const lost = flags.filter(f => f.flag === 'line-lost');
+    expect(lost.map(f => f.level)).toEqual(['yellow']);
+    expect(lost[0].message).toContain('404 calendar "12" ended 20261219, before the feed ends 20270425');
+    expect(lost[0].message).toContain('406 calendar "12" ended 20261219');
+  });
+
+  it('passes SEPTA M1 Bus: shuttle service 940 ends 20261219 while the rail M1 runs the feed to 20270220', () => {
+    const live = summary([...filler, 'M1 Bus']);
+    const next = summary(filler, { endedRoutes: { 'rM1 Bus': { end: '20261219', service: '940' } } });
+    const lost = lostLines(live, next, { start: '20261122', end: '20270220', liveFeedExpiry: '20270101' });
+    expect(lost).toEqual([{ line: 'M1 Bus', text: 'M1 Bus calendar "940" ended 20261219, before the feed ends 20270220', pass: 'own-end' }]);
+  });
+
+  it('reads the latest calendar end where the feed gives one', () => {
+    const next = summary(filler, { endedRoutes: { r404: { end: '20261219', service: '12' } } });
+    expect(lostLines(summary([...filler, '404']), next, { start: '20261206', end: '20261219', calendarEnd: '20270425' })[0].pass).toBe('own-end');
+  });
+
+  it('holds a line whose calendar ends with the feed, or when the feed end is unknown', () => {
+    const next = summary(filler, { endedRoutes: { r404: { end: '20261219', service: '12' } } });
+    expect(lostLines(summary([...filler, '404']), next, { start: '20261206', end: '20261219' })[0].pass).toBeUndefined();
+    expect(lostLines(summary([...filler, '404']), next)[0].pass).toBeUndefined();
+  });
+
+  it('still holds a calendar whose name runs past its end (Advance Transit "Nov - May" ending Dec 1)', () => {
+    const next = summary(filler, { endedRoutes: { r2: { end: '20261201', service: 'Nov - May' } } });
+    const [line] = lostLines(summary([...filler, '2']), next, { start: '20261117', end: '20270530' });
+    expect(line.pass).toBeUndefined();
+    expect(line.contradiction).toContain('though its name runs to May');
+  });
+
+  it('still holds a line lost for no visible reason', () => {
+    expect(lostLines(summary([...filler, '9']), summary(filler), { start: '20261206', end: '20270410', liveFeedExpiry: '20261205' })[0])
+      .toEqual({ line: '9', text: '9 not in the feed' });
+  });
+});
+
+// CIV-5041 (#1549): METS (Evansville) renamed every line in its 2026 feed, and the old feed's long names were garbled
+// ("Road Fulton Road"). The same-name match missed 6 lines that still run, so the refresh was held (run 48656020202).
+// One name's distinctive words within the other's, plus a shared end, now passes them; anything less holds.
+describe('lost lines renamed with a changed name (CIV-5041)', () => {
+  const downtown = '-87.5700,37.9740';
+  const ends: Record<string, string> = {
+    b186ad35: `${downtown}|-87.6200,37.9800`, '3': `${downtown}|-87.6201,37.9801`,
+    '84388c1f': `${downtown}|-87.4900,37.9700`, '15': `${downtown}|-87.4901,37.9701`,
+    f093bd8d: `${downtown}|-87.6700,37.9640`, '19': `${downtown}|-87.6701,37.9641`, '21': `${downtown}|-87.6702,37.9642`,
+    b245f4bb: `${downtown}|-87.5800,38.0000`, '7': `${downtown}|-87.5801,38.0001`,
+    farAway: '-87.0000,38.5000|-87.0100,38.5100', '30': '-87.3000,38.2000|-87.3100,38.2100',
+  };
+  const mets = (lines: string[], names: Record<string, string>) =>
+    summary(lines, { routeSignatures: lines.map(l => `${l}|${ends[l] ?? '0,0|1,1'}`), lineLongNames: names });
+  const filler = many(30).map(n => `F${n}`);
+  const live = mets([...filler, 'b186ad35', '84388c1f', 'f093bd8d', 'b245f4bb', 'farAway'],
+    { b186ad35: 'Road Fulton Road', '84388c1f': 'Connection East Connection', f093bd8d: 'USI', b245f4bb: '1st Ave', farAway: 'Fulton Express' });
+  const next = mets([...filler, '3', '15', '19', '21', '7', '30'],
+    { '3': '3 - Fulton Road', '15': 'East Connection', '19': 'USI BLUE', '21': 'USI Loop RED', '7': 'First', '30': 'Lynch' });
+  const lost = lostLines(live, next, { start: '20261005', end: '20271231' });
+  const byLine = Object.fromEntries(lost.map(l => [l.line, l]));
+
+  it('passes a renamed line whose distinctive words sit within the other name, with a shared end', () => {
+    expect(byLine.b186ad35).toEqual({ line: 'b186ad35', text: 'b186ad35 renamed 3 (similar name, same ends)', pass: 'renamed' });
+    expect(byLine['84388c1f'].text).toBe('84388c1f renamed 15 (similar name, same ends)');
+    expect(byLine.f093bd8d.pass).toBe('renamed');
+  });
+
+  it('holds a line with no distinctive word in common, or no end in common', () => {
+    // "1st Ave" and "First" share no word; "Fulton Express" shares "fulton" with 3, but no end.
+    expect(byLine.b245f4bb).toEqual({ line: 'b245f4bb', text: 'b245f4bb not in the feed' });
+    expect(byLine.farAway).toEqual({ line: 'farAway', text: 'farAway not in the feed' });
+  });
+
+  it('never ties lines on generic words alone', () => {
+    const a = mets([...filler, 'b186ad35'], { b186ad35: 'Route 2 Loop' });
+    const b = mets([...filler, '3'], { '3': 'Route 3 Loop' });
+    expect(lostLines(a, b, { start: '20261005', end: '20271231' })[0]).toEqual({ line: 'b186ad35', text: 'b186ad35 not in the feed' });
+  });
+});

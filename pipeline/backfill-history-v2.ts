@@ -36,6 +36,8 @@
  * zip's own first full week in force, so a holiday is a day that loses the vote (no holiday list,
  * no re-pick). Published sidecars are never rewritten: a sidecar that differs is a conflict.
  *
+ *   --reading-main-stretch   CIV-4374: with --pin-from, mark the rebuilt sidecar `reading: mainStretch` (the re-read's mark;
+ *                       the published top-level fields stay as they are). Without it a pinned rebuild adds nothing.
  *   --pin-from <dir>    CIV-1430: rebuild published periods at their ORIGINAL reference date. <dir> holds the
  *                       published sidecars at <dir>/history-v2/{slug}/{periodKey}.json; each zip must be named
  *                       {periodKey}.zip. The zip is read at that sidecar's refDate (the old picker with that
@@ -54,6 +56,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { processAgencyFeeds } from './agencyFeeds.js';
 import { peekFeedDates } from './archiveSelection.js';
+import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
 import { backfillSupplementalIdPrefixes, backfillSupplementalPolicy, buildSidecar, buildV2Routes, localDirSink, periodKeyForZip, periodWinner, writeSidecar, type BuildV2Report } from './historyV2.js';
 import { readFeedEvidence } from './historyWeekend.js';
 import { buildPeriodShapes, shapeTripStats, extractRouteShapes, periodShapesKey } from './historyShapes.js';
@@ -68,7 +71,7 @@ import { historyRouteKey } from './historyRouteKey.js';
 import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2Pin.js';
 import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
-import { buildMergedV2Routes, historyV2InputFor } from './historyRefreshSidecar.js';
+import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 
 function arg(name: string): string | undefined {
@@ -201,7 +204,7 @@ async function main(): Promise<void> {
         // CIV-1430: the full rebuild (the published top-level fields, today's routes) goes under full-rebuild/; it is
         // what history-rebuild.yml uploads since Ryan chose the full redo (2026-11-14). The weekend-only merge (option
         // 1: the published file plus ONLY the rebuilt weekend p / t / tp) stays in the main out dir for reference.
-        sidecar = { ...published, routes: built.routes };
+        sidecar = { ...published, routes: built.routes, ...(process.argv.includes('--reading-main-stretch') ? { reading: HISTORY_V2_READING_MAIN_STRETCH } : {}) };
         await fullSink!.put(`history-v2/${slug}/${periodKey}.json`, JSON.stringify(sidecar));
         if (noTripOut) {
           // CIV-1862: the no-trips flag goes only on routes this rebuild reproduces exactly (per-route match).
@@ -220,6 +223,11 @@ async function main(): Promise<void> {
         mergeNote = `, merged ${merged.added.length} weekend field(s) into the published file (${merged.skipped.length} day(s) skipped)`;
       } else {
         sidecar.refDateQuality = await readPickedWeekQuality(railBuf ?? buf, evidence.refDate, weekStart);
+        // #2356: a new period records its feed set hash as the refresh does (main zip, then the supplemental zips in the
+        // agency's supplementalFeedUrls order), so a rebuild can match its rail zip. A pinned rebuild (above) keeps the
+        // published top-level fields as they are.
+        const configOrder = agency.supplementalFeedUrls ?? [];
+        sidecar.feedSha256 = historyFeedSha256({ buf, supplemental: [...supplemental].sort((a, b) => configOrder.indexOf(a.url) - configOrder.indexOf(b.url)) });
         // CIV-1929: another zip this run already took this period key; the newest refDate wins, whatever the file names sort to.
         const winner = periodWinner(periodRefDates, periodKey, evidence.refDate);
         if (winner === 'skip') {

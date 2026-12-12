@@ -1,0 +1,36 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives.",
+ "yearsWithHistory": [
+  2023,
+  2026
+ ],
+ "years": [
+  {
+   "year": 2023,
+   "routesMeeting": 0,
+   "routesRunning": 6,
+   "routes": []
+  },
+  {
+   "year": 2026,
+   "routesMeeting": 0,
+   "routesRunning": 6,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  }
+ ],
+ "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesRunning counts the routes with service in this part of the day that year. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesRunning as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with routes that had no service in this part of the day in one of the two years named apart (History may hold no schedule for them that year); take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
+ "scheduleValidThrough": "2099-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "source": "Atlas's History data.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

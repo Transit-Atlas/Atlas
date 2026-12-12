@@ -112,7 +112,7 @@ describe('clearOverrideUserFacingOnFeedChange', () => {
   it('clears issueUrl and overrideNote on new upstream file but keeps exclusions', () => {
     const agency = {
       lastFeedVersion: 'S1000045',
-      issueUrl: 'https://github.com/Civic-Minds/Atlas/issues/144',
+      issueUrl: 'https://github.com/Transit-Atlas/Atlas/issues/144',
       overrideNote: 'Hidden test route.',
       excludeRouteShortNames: ['Test'],
     };
@@ -120,6 +120,25 @@ describe('clearOverrideUserFacingOnFeedChange', () => {
     expect(agency.issueUrl).toBeUndefined();
     expect(agency.overrideNote).toBeUndefined();
     expect(agency.excludeRouteShortNames).toEqual(['Test']);
+  });
+
+  it('keeps the issue link behind correction notices when the feed changes (CIV-4799)', () => {
+    const agency = {
+      lastFeedVersion: 'S1000045',
+      issueUrl: 'https://github.com/Transit-Atlas/Atlas-Internal/issues/1393',
+      correctionNotices: [{ routes: ['30Z'], kind: 'trip-split' }],
+      overrideNote: 'Hidden test route.',
+    };
+    expect(clearOverrideUserFacingOnFeedChange(agency, null, 'S1000099')).toBe(true);
+    expect(agency.issueUrl).toBe('https://github.com/Transit-Atlas/Atlas-Internal/issues/1393');
+    expect(agency.overrideNote).toBeUndefined();
+    const linkOnly = { lastFeedVersion: 'S1', issueUrl: 'https://github.com/Transit-Atlas/Atlas-Internal/issues/1', correctionNotices: [{}] };
+    expect(clearOverrideUserFacingOnFeedChange(linkOnly, null, 'S2')).toBe(false);
+    expect(linkOnly.issueUrl).toBeDefined();
+    // A hand-set link with no override note beside it is not override copy, so a new feed leaves it.
+    const plain = { lastFeedVersion: 'S1', issueUrl: 'https://github.com/Transit-Atlas/Atlas-Internal/issues/1183' };
+    expect(clearOverrideUserFacingOnFeedChange(plain, null, 'S2')).toBe(false);
+    expect(plain.issueUrl).toBeDefined();
   });
 
   it('does not clear when feed version is unchanged', () => {
@@ -142,14 +161,14 @@ describe('formatOverrideIssueUrlClearedLog', () => {
   it('mentions re-file if override still needed', () => {
     expect(formatOverrideIssueUrlClearedLog(
       'rockford',
-      'https://github.com/Civic-Minds/Atlas/issues/144',
+      'https://github.com/Transit-Atlas/Atlas/issues/144',
     )).toContain('excludeRouteShortNames kept');
   });
 });
 
 describe('formatOverrideResolvedLog', () => {
   it('suggests removing override from index.json after upstream fix', () => {
-    const msg = formatOverrideResolvedLog('rockford', ['Test'], 'https://github.com/Civic-Minds/Atlas/issues/144');
+    const msg = formatOverrideResolvedLog('rockford', ['Test'], 'https://github.com/Transit-Atlas/Atlas/issues/144');
     expect(msg).toContain('drop excludeRouteShortNames from index.json');
     expect(msg).not.toContain('Closes');
   });

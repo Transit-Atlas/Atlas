@@ -13,13 +13,12 @@
  * stop time left is later (Brownsville Route 2: 19:00 at the buffer, 19:03 at Washington & 9th), and every generated
  * trip ran that much early ("every 30 min until 8:17 PM" for a bus that reaches TL-501 at 8:20). So the window moves
  * with it: start and end later by the same amount, each stop keeping the time the feed gives it. Both readings use the
- * agency's own hand-checked stop time fixes (CIV-3544, applied later in normalizeGtfs): Brownsville's TL-5509 lists
+ * agency's own hand-checked stop time fixes (CIV-3544, applied first in processGtfs, CIV-4521): Brownsville's TL-5509 lists
  * 00:40 for 12:40, and read unfixed its 12:30 window never looked like one trip, so it ran as four extra buses.
  */
 import { NO_LOCATION_COORD } from '../shared/rules/limits.js';
 import { isSingleTripFrequencyWindow, parseFrequencyWindow, t2m } from './transit-utils.js';
 import type { GtfsData } from '../types/gtfs';
-import { fixStopTimes, type StopTimeFix } from './transforms/stop-time-fixes.js';
 
 /** Whether a stop sits at NO_LOCATION_COORD. A stop with blank coordinates (a station's child read from its parent) is not. */
 export function isNoLocationStop(stop: { stop_lat?: string | number | null; stop_lon?: string | number | null }): boolean {
@@ -33,16 +32,15 @@ type Feed = Pick<GtfsData, 'stops' | 'stopTimes'> & Partial<Pick<GtfsData, 'freq
  * The feed without the stop times at stops placed at 0,0, the stops they were at, and the frequency rows kept at one trip
  * because the left-out times had made them one.
  */
-export function dropNoLocationStopTimes<G extends Feed>(gtfs: G, stopTimeFixes?: readonly StopTimeFix[]): { gtfs: G; stopIds: string[]; dropped: number; oneTripWindows: number; movedWindows: number } {
+export function dropNoLocationStopTimes<G extends Feed>(gtfs: G): { gtfs: G; stopIds: string[]; dropped: number; oneTripWindows: number; movedWindows: number } {
   const ids = new Set((gtfs.stops ?? []).filter(isNoLocationStop).map(s => s.stop_id));
   const none = { gtfs, stopIds: [], dropped: 0, oneTripWindows: 0, movedWindows: 0 };
   if (ids.size === 0) return none;
   const stopTimes = gtfs.stopTimes.filter(st => !ids.has(st.stop_id));
   const dropped = gtfs.stopTimes.length - stopTimes.length;
   if (dropped === 0) return none;
-  // The windows are read on the agency's fixed times; the stop times themselves are fixed later, as before.
-  const read = stopTimeFixes?.length ? fixStopTimes(gtfs as unknown as GtfsData, stopTimeFixes).gtfs.stopTimes : gtfs.stopTimes;
-  const { frequencies, oneTripWindows, movedWindows } = keepOneTripWindows({ ...gtfs, stopTimes: read }, read.filter(st => !ids.has(st.stop_id)), ids);
+  // The windows are read on the agency's fixed times: processGtfs applies its stop time fixes first (CIV-4521).
+  const { frequencies, oneTripWindows, movedWindows } = keepOneTripWindows(gtfs, stopTimes, ids);
   return { gtfs: { ...gtfs, stopTimes, ...(frequencies ? { frequencies } : {}) }, stopIds: [...ids], dropped, oneTripWindows, movedWindows };
 }
 

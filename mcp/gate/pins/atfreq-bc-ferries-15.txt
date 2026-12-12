@@ -1,0 +1,39 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 23,
+ "routesRunningInPeriod": 18,
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "Campbell River - Quadra Island (Quathiaski Cove)",
+   "name": "Campbell River - Quadra Island (Quathiaski Cove)",
+   "mode": "Ferry",
+   "shown": "Irregular",
+   "waitMinutes": 70
+  },
+  {
+   "route": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
+   "name": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
+   "mode": "Ferry",
+   "shown": "every 70 min",
+   "waitMinutes": 70
+  },
+  {
+   "route": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
+   "name": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
+   "mode": "Ferry",
+   "shown": "every 70 min",
+   "waitMinutes": 70
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=bc-ferries&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

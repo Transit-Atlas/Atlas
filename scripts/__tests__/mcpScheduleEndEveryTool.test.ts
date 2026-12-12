@@ -6,12 +6,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../mcp/toolDefs';
-import * as data from '../mcp/atlasData';
+import { TOOLS } from '../../mcp/toolDefs';
+import * as data from '../../mcp/atlasData';
 import { memoryStore } from '../../shared/mcpMemoryStore';
-import { withScheduleWarning } from '../mcp/toolHelpers';
+import { withScheduleWarning } from '../../mcp/toolHelpers';
 
-const DIR = join(import.meta.dirname, '../mcp');
+const DIR = join(import.meta.dirname, '../../mcp');
 const SOURCES = readdirSync(DIR).filter(f => f === 'tools.ts' || /^[a-zA-Z]+Tools\.ts$/.test(f)).map(f => readFileSync(join(DIR, f), 'utf8'));
 
 /** Tools whose answers carry no one agency's schedule end date, and why. */

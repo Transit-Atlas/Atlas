@@ -1,8 +1,5 @@
 import React from 'react';
-import {
-  PANEL_SECTION_HEAD,
-  LIST_ROW_DIM,
-} from '../../styles';
+import { HOVER_TRANSITION, LIST_ROW_DIM, PANEL_SECTION_HEAD } from '../../styles';
 import Panel, { PanelBody } from '../ui/Panel';
 import { routeLabels } from '../../../shared/format';
 import { agencyNames } from '../../../shared/agencyName';
@@ -141,7 +138,7 @@ export const SearchSuggestionsPanel: React.FC<SearchSuggestionsPanelProps> = ({
             <span>Recent searches</span>
             <button
               onClick={clearRecentSearches}
-              className="text-xs font-bold text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+              className={`text-xs font-bold text-[var(--text-muted)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
             >
               {CLEAR_LABEL}
             </button>
@@ -153,7 +150,7 @@ export const SearchSuggestionsPanel: React.FC<SearchSuggestionsPanelProps> = ({
                 onClick={() => setQuery(s)}
                 className="border-b-0"
               >
-                <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors leading-tight">{s}</span>
+                <span className={`text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] ${HOVER_TRANSITION} leading-tight`}>{s}</span>
                 <span className="text-xs text-[var(--text-dim)] font-mono">↵</span>
               </ListRow>
             ))}

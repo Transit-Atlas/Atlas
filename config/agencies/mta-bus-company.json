@@ -4,9 +4,10 @@
   "displayArea": "New York City",
   "websiteUrl": "https://new.mta.info",
   "dataLicense": {
-    "url": "http://web.mta.info/developers/developer-data-terms.html",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://www.mta.info/developers/terms-and-conditions",
+    "attribution": "none",
+    "name": "MTA Data Feeds Terms and Conditions",
+    "checkedOn": "2026-12-10"
   },
   "center": [
     40.7377,
@@ -32,7 +33,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_busco.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -55,7 +56,8 @@
       "mismatchRoutes": 6,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261012",
@@ -68,5 +70,16 @@
   "lastServiceWeek": "94e0c23a74e52925",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "ff27b076975a95e1",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "firstStopPeriods": [
+    {
+      "routeShortName": "QM20",
+      "periods": [
+        "midday"
+      ],
+      "reason": "QM20's express buses leave Queens in the AM peak and reach Manhattan after 10, so its midday read every 15 from AM-peak buses; it counts midday buses by when they leave their first stop (every 60).",
+      "issue": "CIV-4465",
+      "date": "2026-12-08"
+    }
+  ]
 }

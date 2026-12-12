@@ -1,13 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  LIVE_ARCHIVE_SHARDS,
-  LIVE_ARCHIVE_POSITION_FEEDS,
-  LIVE_ARCHIVE_TRIP_FEEDS,
-  LIVE_ARCHIVE_BUCKET_BY_SLUG,
-  RECORDING_SLUGS,
-} from '../liveArchiveFeeds';
+import { RECORDING_SLUGS } from '../liveAccess';
+import { LIVE_ARCHIVE_SHARDS, LIVE_ARCHIVE_POSITION_FEEDS, LIVE_ARCHIVE_TRIP_FEEDS, LIVE_ARCHIVE_BUCKET_BY_SLUG } from '../liveArchiveFeeds';
 import {
   LIVE_TRIP_UPDATES_FEEDS,
   LIVE_VEHICLE_POSITIONS_FEEDS,
@@ -91,13 +86,13 @@ describe('recording shards match the archiver Workers', () => {
     }
   });
   it('records only through the cloud recorder (CIV-2217)', async () => {
-    const { RECORDER_SLUGS } = await import('../liveArchiveFeeds');
+    const { RECORDER_SLUGS } = await import('../liveAccess');
     // CIV-4071: every recorder agency is listed as recording except the privately recorded ones.
     expect([...RECORDING_SLUGS].sort()).toEqual([...RECORDER_SLUGS].filter(s => s !== 'spokane').sort());
     expect(LIVE_ARCHIVE_SHARDS.filter(s => 'recording' in s && s.recording).map(s => s.id)).toEqual(['live-v2']);
   });
   it('builds only agencies recorded now: Montréal is paused, the cloud recorder\'s agencies count (#1810)', async () => {
-    const { isRecordingNow, RECORDER_SLUGS } = await import('../liveArchiveFeeds');
+    const { isRecordingNow, RECORDER_SLUGS } = await import('../liveAccess');
     // CIV-3173: Halifax records again, on the cloud recorder (its v1 shard stays paused).
     expect(isRecordingNow('halifax')).toBe(true);
     expect(isRecordingNow('stm')).toBe(false);

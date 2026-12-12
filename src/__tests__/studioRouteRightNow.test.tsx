@@ -11,7 +11,7 @@ vi.mock('../lib/agencyGeo', () => ({ getCachedAgencyGeo: () => undefined, fetchA
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import RouteRightNow, { unclaimedGroups } from '../apps/studio/RouteRightNow';
-import { DIRECTION_UNCLEAR } from '../utils/liveGrouping';
+import { DIRECTION_UNCLEAR } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 
 describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)", () => {

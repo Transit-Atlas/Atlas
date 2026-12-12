@@ -4,8 +4,9 @@
   "websiteUrl": "https://LethbridgeTransit.ca",
   "dataLicense": {
     "url": "https://opendata.lethbridge.ca/pages/open-data-license",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "none",
+    "name": "City of Lethbridge Open Data License v2.0",
+    "checkedOn": "2026-12-10"
   },
   "region": "Alberta",
   "center": [
@@ -20,7 +21,7 @@
   "cities": [
     "Lethbridge, Alberta"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -42,7 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

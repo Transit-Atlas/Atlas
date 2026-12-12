@@ -1,0 +1,39 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { load } from 'js-yaml';
+import { describe, expect, it } from 'vitest';
+
+// CIV-5047 (#1550): run 48670028766's tag named base=8c36b75de, but the plan fell back silently to the merge-base with
+// GitHub's main (60c5d43a7), so the stop-card compare counted another change's effect. The base line resolves (short
+// shas too), any lookup or resolve failure stops the run, and the compare refuses a base that isn't the tag's.
+type Step = { id?: string; name?: string; run?: string; env?: Record<string, string> };
+const wf = load(readFileSync('.github/workflows/dryrun-tag.yml', 'utf8')) as { jobs: Record<string, { outputs?: Record<string, string>; steps: Step[] }> };
+const plan = wf.jobs.plan.steps.find(s => s.id === 'refs')!.run!;
+const compare = Object.values(wf.jobs).flatMap(j => j.steps ?? []).find(s => s.name === 'Compare the change with its base')!;
+const resolveFn = plan.slice(plan.indexOf('resolve() {'), plan.indexOf('\n  }', plan.indexOf('resolve() {')) + 4);
+const resolve = (message: string) => {
+  try { return { ok: true, out: execFileSync('bash', ['-c', `${resolveFn}\nresolve base`], { env: { ...process.env, message }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() }; }
+  catch { return { ok: false, out: '' }; }
+};
+
+describe('dry-run tag base (CIV-5047)', () => {
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  it('resolves a short or full base sha to the full commit', () => {
+    expect(resolve(`base=${head.slice(0, 9)}`)).toEqual({ ok: true, out: head });
+    expect(resolve(`note\nbase=${head}\nfeed_base=${head.slice(0, 7)}`)).toEqual({ ok: true, out: head });
+  });
+  it('reads no base when the message has no base line, and fails on one that names no commit', () => {
+    expect(resolve('just a note')).toEqual({ ok: true, out: '' });
+    expect(resolve('base=deadbeef1').ok).toBe(false);
+  });
+  it('never swallows a failed tag lookup', () => {
+    expect(plan).not.toMatch(/gh api[^\n]*2>\/dev\/null/);
+    expect(plan).toContain('exit 1');
+  });
+  it('the compare stops when the plan built a base other than the tag\'s', () => {
+    expect(wf.jobs.plan.outputs?.tag_base).toBeTruthy();
+    expect(compare.env?.TAG_BASE).toContain('tag_base');
+    expect(compare.run).toMatch(/"\$TAG_BASE" != "\$BASE"/);
+    expect(compare.run).toMatch(/rev-parse HEAD\)" = "\$BASE"/);
+  });
+});

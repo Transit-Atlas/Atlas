@@ -1,6 +1,7 @@
 import { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../shared/unevenGap.js';
 import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../../shared/config.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../../shared/rules/frequency.js';
+import { FREQUENT_GRADES } from '../../shared/frequentService.js';
 import {
   FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN,
   RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, RESEARCH_FREQUENT_SERVICE_START_MIN,
@@ -16,7 +17,7 @@ export { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../sha
  * single worst gap blow past it by enough that a rider would actually notice? "Is the specific
  * number we're about to report actually representative of this window's real gaps."
  *
- * Previously used the same grace/violation-count tolerance determineTier (tierDeterminer.ts)
+ * Previously used the same grace/violation-count tolerance determineTier (shared/tierDeterminer.ts)
  * uses for full-day tier classification. That tolerance counts *how many* gaps land somewhat
  * above the median, which made it fail on routes whose frequency legitimately tapers across a
  * multi-hour period (a subway running 2-3 min early evening, 4-5 min late evening: no single gap
@@ -35,7 +36,7 @@ export { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../sha
  * Issue #281 (TTC route 10, Weekday, Van Horne -> Victoria Park): midday gaps [315, 30], median
  * 173. Excess is 315-173=142 and ratio is 315/173=1.82 -- clears both bars, still correctly
  * flags "173" as not a fair description of that period. Deliberately does NOT touch
- * tierDeterminer.ts's determineTier itself, which drives live tier/color for every route on the
+ * shared/tierDeterminer.ts's determineTier itself, which drives live tier/color for every route on the
  * map and is unrelated to this rider-facing signal.
  */
 export function isSustainedHeadway(
@@ -118,7 +119,7 @@ export function nightServiceDepartureTimes(
 // pmPeak (7am cuts into amPeak's 6am start; 7pm lands exactly on pmPeak's own end).
 // The windows themselves are in shared/rules/periods.ts (rules audit, move 4).
 export { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN };
-export const FREQUENT_SERVICE_MAX_GAP_MINUTES = 15;
+export const FREQUENT_SERVICE_MAX_GAP_MINUTES: number = FREQUENT_GRADES[0];
 
 export { RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, RESEARCH_FREQUENT_SERVICE_START_MIN };
 
@@ -131,10 +132,10 @@ export type ResearchFrequentServiceFlags = {
 
 export function computeResearchFrequentService(departureTimes: number[]): ResearchFrequentServiceFlags {
   return {
-    daytime15: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, 15),
-    daytime30: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, 30),
-    extended15: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, 15),
-    extended30: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, 30),
+    daytime15: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, FREQUENT_GRADES[0]),
+    daytime30: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, FREQUENT_GRADES[1]),
+    extended15: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, FREQUENT_GRADES[0]),
+    extended30: hasSustainedServiceInWindow(departureTimes, RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, FREQUENT_GRADES[1]),
   };
 }
 

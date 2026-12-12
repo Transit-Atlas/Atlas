@@ -6,8 +6,9 @@
   "websiteUrl": "https://www.mbta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "required",
+    "name": "MassDOT Developers License Agreement",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [
@@ -59,10 +60,10 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
     "status": "review",
     "score": 86,
@@ -84,7 +85,8 @@
       "mismatchRoutes": 6,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -135,7 +137,7 @@
       "directionId": 1,
       "day": "Weekday",
       "period": "pmPeak",
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/1514",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/813",
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
@@ -152,5 +154,6 @@
       "issue": "CIV-4187",
       "date": "2026-12-05"
     }
-  }
+  },
+  "refusedFeedSha256": "514381bc2be0bf47ddc9fcf6151a588029285ce84883447dae23dc383f2527bc"
 }

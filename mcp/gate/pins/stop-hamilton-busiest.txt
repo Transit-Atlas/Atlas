@@ -1,0 +1,332 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "day": "Weekday",
+ "matched": "JAMES at JACKSON",
+ "stopsRead": 2,
+ "reads": "Departures at JAMES at JACKSON, toward each destination, as the map's stop card shows them.",
+ "eachStop": [
+  {
+   "stopId": "1771",
+   "routes": [
+    "01",
+    "02",
+    "03",
+    "06",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "33",
+    "35",
+    "51"
+   ]
+  },
+  {
+   "stopId": "356225",
+   "routes": [
+    "20"
+   ]
+  }
+ ],
+ "eachStopNote": "2 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "01",
+   "name": "1 — King",
+   "destinations": [
+    {
+     "towards": "Hamilton GO Centre",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 12 min",
+      "PM peak (3–7 PM)": "every 12 min",
+      "Evening (7–11 PM)": "every 15 min",
+      "Late (11 PM–2 AM)": "every 20 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "02",
+   "name": "2 — Barton",
+   "destinations": [
+    {
+     "towards": "Hamilton GO Centre",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 9 min",
+      "Midday (9 AM–3 PM)": "every 6 min",
+      "PM peak (3–7 PM)": "every 6 min",
+      "Evening (7–11 PM)": "every 15 min",
+      "Late (11 PM–2 AM)": "every 20 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "03",
+   "name": "3 — Cannon",
+   "destinations": [
+    {
+     "towards": "Hamilton GO Centre",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "06",
+   "name": "6 — Aberdeen",
+   "destinations": [
+    {
+     "towards": "Princess Point Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 60 min",
+      "Late (11 PM–2 AM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "20",
+   "name": "20 — A-Line Express",
+   "destinations": [
+    {
+     "towards": "Hamilton Airport via Mohawk College",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 10 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 20 min"
+     }
+    },
+    {
+     "towards": "Waterfront at Pier 8 via Mohawk College",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 10 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 20 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 10 min"
+   }
+  },
+  {
+   "route": "21",
+   "name": "21 — Upper Kenilworth",
+   "destinations": [
+    {
+     "towards": "Heritage Greene Terminal",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "22",
+   "name": "22 — Upper Ottawa",
+   "destinations": [
+    {
+     "towards": "Upper Ottawa at Rymal",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "23",
+   "name": "23 — Upper Gage",
+   "destinations": [
+    {
+     "towards": "Upper Gage at Rymal",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "24",
+   "name": "24 — Upper Sherman",
+   "destinations": [
+    {
+     "towards": "Upper Gage at Rymal",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "25",
+   "name": "25 — Upper Wentworth",
+   "destinations": [
+    {
+     "towards": "Lime Ridge Mall",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 12 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 12 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "26",
+   "name": "26 — Upper Wellington",
+   "destinations": [
+    {
+     "towards": "Lime Ridge Mall",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 12 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 12 min",
+      "Evening (7–11 PM)": "every 20 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "27",
+   "name": "27 — Upper James",
+   "destinations": [
+    {
+     "towards": "Mountain Transit Centre via Amazon",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "33",
+   "name": "33 — Sanatorium",
+   "destinations": [
+    {
+     "towards": "Scenic and Lavender Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min",
+      "Late (11 PM–2 AM)": "every 40 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "35",
+   "name": "35 — College",
+   "destinations": [
+    {
+     "towards": "St. Elizabeth Village via Upper James",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 40 min"
+     }
+    },
+    {
+     "towards": "St. Elizabeth Village via Garth",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 40 min",
+      "Late (11 PM–2 AM)": "every 70 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 15 min",
+    "Midday (9 AM–3 PM)": "every 20 min",
+    "PM peak (3–7 PM)": "every 16 min",
+    "Evening (7–11 PM)": "every 23 min",
+    "Late (11 PM–2 AM)": "every 35 min"
+   }
+  },
+  {
+   "route": "51",
+   "name": "51 — University",
+   "destinations": [
+    {
+     "towards": "Hamilton GO Centre",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 19 min",
+      "Midday (9 AM–3 PM)": "every 10 min",
+      "PM peak (3–7 PM)": "every 8 min",
+      "Evening (7–11 PM)": "every 15 min",
+      "Late (11 PM–2 AM)": "every 30 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=hamilton&day=Weekday",
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

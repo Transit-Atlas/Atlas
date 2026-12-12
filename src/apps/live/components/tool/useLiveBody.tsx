@@ -11,7 +11,7 @@ import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
-import { stretchLabel } from '../../../../utils/stopLabel';
+import { stretchLabel } from '../../../../../shared/stopLabel';
 import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT } from '../../../../../shared/liveWording';
 import { PERIOD_LABELS } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
@@ -320,7 +320,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // time of day (all day: each stretch's slowest part of the day), from the MCP's ranking; a row opens its stretch on the map.
   const routeSpeed = speedOn && route ? speedData.get(route) : undefined;
   const slowest = routeSpeed ? rankRouteStretches(routeSpeed.stretches, band === 'all' ? null : band).slowest.slice(0, SLOWEST_STRETCH_ROWS_PENDING) : [];
-  const slowestWidget: PanelWidget | null = slowest.length ? { key: 'slowest', size: 'medium', node: <SlowestStretchesWidget rows={slowest} onPick={x => { setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.fromStopId, toStopId: x.toStopId }); }} /> } : null;
+  const slowestWidget: PanelWidget | null = slowest.length ? { key: 'slowest', size: 'medium', node: <SlowestStretchesWidget rows={slowest} demoMinWeekdays={routeSpeed?.minWeekdays} onPick={x => { setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.fromStopId, toStopId: x.toStopId }); }} /> } : null;
   const backToNetwork = () => { setRoute(null); setDir(null); setPick(null); };
   // One panel, on the left: the network's overview with no route picked; the route's own figures once one is picked, with a way back.
   // CIV-1821: the main map's way back from a route (CardBackLink: small and muted, not a big link over the map).

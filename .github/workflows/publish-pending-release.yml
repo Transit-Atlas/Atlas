@@ -1,0 +1,190 @@
+name: "Data: publish a pending release after the daily deploy"
+
+# CIV-4641 (Atlas-Internal#1320): when a weekly refresh's publish is refused because the live code can't read its release
+# yet ("Run the daily deploy"), the refresh saves what the publish needs as a pending-release artifact instead of
+# deploying outside the daily window. Right after the daily deploy finishes green, this publishes it, from the commit
+# that built it (the release's code version must match). A release older than the live one is dropped, not published.
+# Still refused (the deploy didn't fix it): this run fails and the artifact stays for the next day, up to 7 days.
+
+on:
+  workflow_run:
+    workflows: ["Site: daily deploy"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+# The same group as the refresh and the rebuild's publish: one release moves the pointer at a time.
+concurrency:
+  group: atlas-data-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Find the pending release
+        id: find
+        run: |
+          # read exits 1 on empty input (no pending release), which the step's errexit would turn into a failure (run 48279967809).
+          artifact_id=''; run_id=''
+          read -r artifact_id run_id < <(gh api "repos/${{ github.repository }}/actions/artifacts?name=pending-release&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | select(.) | "\(.id) \(.workflow_run.id)"' || true) || true
+          if [ -z "${artifact_id:-}" ]; then echo "No pending release."; exit 0; fi
+          # Code scanning #67 (actions/untrusted-checkout): only a weekly refresh's own run on main counts, and its commit
+          # must be on main (checked after checkout); anything else is refused, never checked out.
+          read -r sha path branch < <(gh api "repos/${{ github.repository }}/actions/runs/$run_id" --jq '"\(.head_sha) \(.path) \(.head_branch)"')
+          if [ "$path" != ".github/workflows/refresh-feeds.yml" ] || [ "$branch" != "main" ] || [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The pending-release artifact is not from a weekly refresh run on main (run $run_id: $path on $branch); refusing it."
+            exit 1
+          fi
+          { echo "artifact_id=$artifact_id"; echo "run_id=$run_id"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+          echo "Pending release from refresh run $run_id (commit $sha)."
+
+      # main, then the building commit only once it is shown to be on main (code scanning #67).
+      - uses: actions/checkout@v4
+        if: steps.find.outputs.artifact_id != ''
+        with:
+          fetch-depth: 0
+
+      - name: Check out the building commit, which must be on main
+        if: steps.find.outputs.artifact_id != ''
+        env:
+          BUILT_SHA: ${{ steps.find.outputs.sha }}
+        run: |
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$BUILT_SHA" origin/main || { echo "::error::Commit $BUILT_SHA is not on main; refusing to publish from it."; exit 1; }
+          git checkout --quiet "$BUILT_SHA"
+
+      - uses: actions/setup-node@v7
+        if: steps.find.outputs.artifact_id != ''
+        with:
+          node-version: '24'
+          cache: npm
+
+      - if: steps.find.outputs.artifact_id != ''
+        run: npm ci
+
+      - name: Download the pending release
+        if: steps.find.outputs.artifact_id != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: pending-release
+          path: tmp/pending-release
+          run-id: ${{ steps.find.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Put the refresh's files back
+        id: restore
+        if: steps.find.outputs.artifact_id != ''
+        run: |
+          [ "$(cat tmp/pending-release/sha.txt)" = "${{ steps.find.outputs.sha }}" ] || { echo "::error::The pending release was built from another commit."; exit 1; }
+          cp tmp/pending-release/atlas-release-manifest.json tmp/atlas-release-manifest.json
+          cp tmp/pending-release/index.json public/data/index.json
+          # Only the agency configs come out of the artifact, never code.
+          tar -xzf tmp/pending-release/config-agencies.tgz --wildcards 'config/agencies/*.json'
+          # CIV-4641: the publish reads /health through the fixed reader (GitHub's runners get 403 on the custom domain).
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGuard.ts
+          pending=$(node -p "require('./tmp/atlas-release-manifest.json').generatedAt")
+          live=$(curl -sf "${R2_PUBLIC_URL:-https://data.transitatlas.fyi}/atlas/release.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).generatedAt||'')}catch{console.log('')}})")
+          if [ -n "$live" ] && [[ ! "$live" < "$pending" ]]; then
+            echo "The live release ($live) is as new as the pending one ($pending) or newer: dropping it."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          FIX_SHA: ${{ github.sha }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+
+      - name: Publish the pending release
+        if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'
+        run: |
+          allow_args=()
+          for pair in $(cat tmp/pending-release/allow.txt); do
+            [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
+            allow_args+=(--allow "$pair")
+          done
+          # The release's code version is the commit that built it; currentCodeVersion reads GITHUB_SHA first.
+          export GITHUB_SHA="$BUILT_SHA"
+          npm run publish-data-release -- "${allow_args[@]}"
+        env:
+          BUILT_SHA: ${{ steps.find.outputs.sha }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      - name: Clear the pending release
+        if: steps.find.outputs.artifact_id != ''
+        run: gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${{ steps.find.outputs.artifact_id }}"
+
+      # As in the refresh: the publish regenerated the agency page files, which land on main as a small PR. They were
+      # written on the refresh's commit, so they go onto current main as a patch (3-way) rather than as whole files.
+      - name: Move the agency page files onto main
+        id: pages
+        if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'
+        run: |
+          paths="shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json"
+          git diff --binary HEAD -- $paths > "$RUNNER_TEMP/pages.patch"
+          echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
+          git reset --quiet --hard && git clean -fdq tmp public/data config || true
+          # create-pull-request reads the current branch as its working base and looks for origin/<it>: a branch only
+          # made here (built-release-pages) failed with git exit 128 (run 48219153150), so the files go onto main.
+          git checkout --quiet -B main origin/main
+          if [ -s "$RUNNER_TEMP/pages.patch" ]; then git apply --3way "$RUNNER_TEMP/pages.patch"; fi
+
+      - name: Clear a stale automation/agency-pages branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: steps.pages.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-pages
+
+      - name: Open agency pages pull request
+        id: agency-pages-pr
+        if: steps.pages.outcome == 'success'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          add-paths: |
+            shared/data/agency-pages.json
+            shared/data/agency-page-slugs.json
+            shared/data/atlas-coverage.json
+            shared/data/area-page-slugs.json
+            shared/data/former-slugs.json
+            vercel.json
+          commit-message: "Regenerate agency pages for release-${{ steps.pages.outputs.id }}"
+          title: "Regenerate agency pages for release-${{ steps.pages.outputs.id }}"
+          body: |
+            Automated: agency page data regenerated from the pending release published after the daily deploy, so agency pages match the live map.
+          branch: automation/agency-pages
+          delete-branch: true
+          labels: data-quality,pipeline
+
+      # CIV-4914 (#2336): rewrite the files that follow from agency-pages.json with current main's code, on the branch,
+      # before CI runs on it, so a run built on an older commit can't merge counts by older rules.
+      - name: Rederive the agency page files on current main
+        if: steps.agency-pages-pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/rederive-agency-files.sh automation/agency-pages
+
+      - name: Run CI on the agency pages branch
+        if: steps.agency-pages-pr.outputs.pull-request-number != ''
+        run: |
+          gh workflow run ci.yml --ref automation/agency-pages
+          bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
+
+      - name: Auto-merge agency pages pull request once checks pass
+        if: steps.agency-pages-pr.outputs.pull-request-number != ''
+        continue-on-error: true
+        run: gh pr merge "${{ steps.agency-pages-pr.outputs.pull-request-number }}" --auto --squash

@@ -2,7 +2,7 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import History, { type AgencyHistory } from '../History';
 import { HistoryMapOverlayProvider } from '../../context/HistoryMapOverlay';
-import { HISTORY_VIEW_ALL, type HistoryView } from '../../utils/historyYearMap';
+import { HISTORY_VIEW_ALL, type HistoryView } from '../../../shared/historyYearMap';
 
 // Brampton 81 (CIV-471): Oct 2019 recorded no midday trip at all; Oct 2021's midday is blank with no record (unknown);
 // route 199 is a streetcar; route 200 has no current route type (no mode, so no word). The history config is fetched once

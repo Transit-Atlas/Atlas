@@ -123,6 +123,9 @@ export async function agencyFeedsForWindow(
   return { feeds, read, uncovered };
 }
 
+/** The longest window this script reads, in days (a command-line limit, not a sample minimum). */
+const MAX_WINDOW_DAYS = 30;
+
 async function main() {
   await import('../../pipeline/loadEnv.js');
   const argv = process.argv.slice(2);
@@ -130,7 +133,7 @@ async function main() {
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[++i] ?? '';
   const days = Number(args.days ?? 15);
   const minShare = Number(args['min-share'] ?? 0.9);
-  if (!Number.isInteger(days) || days < 1 || days > 30) { console.error('live-gtfs-window: --days must be a whole number from 1 to 30'); process.exit(2); }
+  if (!Number.isInteger(days) || days < 1 || days > MAX_WINDOW_DAYS) { console.error(`live-gtfs-window: --days must be a whole number from 1 to ${MAX_WINDOW_DAYS}`); process.exit(2); }
   const agency = args.agency ?? 'ttc';
   if (agency !== 'ttc') return otherAgency(agency, days, minShare, args);
   if (!args['feeds-dir'] || !args.surface) { console.error('live-gtfs-window: give --feeds-dir <dir> and --surface <dir>'); process.exit(2); }

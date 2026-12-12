@@ -53,6 +53,24 @@ export function groupAtTarget(g: StudioVehicleGroup, split: StudioBranchSplit): 
   return split === 'even' && g.atTargetEven ? g.atTargetEven : g.atTarget;
 }
 
+/**
+ * The whole agency's buses at the time of day (CIV-1922): the groups' own figures added up (groups share no routes, so
+ * no bus counts twice), as one group the buses table reads. A target where any group has no figure has none. Nothing is
+ * calculated again here: each number is the engine's (scripts/studio/vehicles-needed.ts).
+ */
+export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey): StudioVehicleGroup | null {
+  const groups = vehicles.periods[period];
+  if (!groups?.length) return null;
+  const atTarget: StudioVehicleGroup['atTarget'] = {};
+  for (const hw of STUDIO_TARGETS) {
+    const figures = groups.map(g => g.atTarget[hw]);
+    if (figures.every((n): n is number => typeof n === 'number')) atTarget[hw] = figures.reduce((x, n) => x + n, 0);
+  }
+  // CIV-2002: every mode the groups run, so the page says trains, streetcars or buses, and vehicles when mixed.
+  const modes = [...new Set(groups.flatMap(g => g.modes ?? []))].sort((x, y) => x - y);
+  return { routes: [], ...(groups.every(g => g.modes) ? { modes } : {}), scheduled: groups.reduce((x, g) => x + g.scheduled, 0), implied: groups.reduce((x, g) => x + g.implied, 0), runningMin: 0, layoverMin: null, atTarget };
+}
+
 export interface StudioVehiclesFile {
   slug: string;
   /** The feed zip's file name. */

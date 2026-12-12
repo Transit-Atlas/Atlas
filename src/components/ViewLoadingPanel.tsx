@@ -30,10 +30,7 @@ export default function ViewLoadingPanel({ what }: { what: string }) {
  * wouldn't we use that"): no card; the map shows the words in its own loading pill until the page arrives.
  */
 export function ViewLoadingPill({ what }: { what: string }) {
-  const { setPageLoading } = usePageMapOverlay();
-  useEffect(() => {
-    setPageLoading(loadingText(what));
-    return () => setPageLoading(null);
-  }, [what, setPageLoading]);
+  const { showPageLoading } = usePageMapOverlay();
+  useEffect(() => showPageLoading(loadingText(what)), [what, showPageLoading]);
   return null;
 }

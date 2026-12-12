@@ -16,7 +16,7 @@
     "Rochester, New York",
     "Irondequoit, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -38,7 +38,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://scheduledata.rgrta.com/google_transit.zip",
@@ -51,5 +52,11 @@
   "feedObtainedAt": "20260827",
   "lastFeedStart": "20260629",
   "lastTimetableKey": "b4298f8f2b3a46a1",
-  "timetableChangedAt": "20260827"
+  "timetableChangedAt": "20260827",
+  "dataLicense": {
+    "url": "https://myrts.com/RGRTA-API/Terms-of-Use",
+    "attribution": "none",
+    "name": "Terms of Use for the RGRTA REST API Services",
+    "checkedOn": "2026-12-09"
+  }
 }

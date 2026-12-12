@@ -7,12 +7,12 @@ import RouteCardTitle from '../../components/RouteCardTitle';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { bottomSheetFrameClass, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet } from '../../components/ui/BottomSheet';
-import { historyDayPeriodValue } from '../../utils/historyYearMap';
+import { historyDayPeriodValue } from '../../../shared/historyYearMap';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import ExpandDialog, { ExpandButton } from '../../components/ui/ExpandDialog';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
-import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HISTORY_NO_TRIPS_LABEL, noTripsInPeriodText, HISTORY_TRIP_TIME_NOTE } from '../../../shared/noticeCopy';
+import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HISTORY_NO_TRIPS_LABEL, noTripsInPeriodText, HISTORY_TRIP_TIME_NOTE, HISTORY_OLDER_READING_NOTE } from '../../../shared/noticeCopy';
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { RouteHistoryChart } from './RouteHistoryChart';
 import type { RouteHistoryEntry, RouteSnapshot } from './types';
@@ -183,6 +183,8 @@ export function RouteHistoryCard({
               onHoverEnd={charted ? () => setHoveredSnap(null) : undefined}
               branchHovered={charted && snap === hoveredSnap}
             />
+            {/* CIV-4851: a figure read the older way says so (wording from Editorial; nothing shows off the dev server until then). */}
+            {snap.olderReading && HISTORY_OLDER_READING_NOTE && <div className="text-xs text-[var(--text-dim)]" data-testid="history-older-reading">{HISTORY_OLDER_READING_NOTE}</div>}
             </div>
           );
         })}

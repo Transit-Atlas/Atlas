@@ -69,19 +69,10 @@ import {
 } from './incrementalPmtilesSafety.js';
 import type { AgencyCountrySource } from './countryLaunchGate.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { tileRangeForBbox } from './pmtilesCoverage.js';
+import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
-
-interface Feature {
-  type: string;
-  properties: any;
-  geometry: any;
-}
-
-interface FeatureCollection {
-  type: string;
-  features: Feature[];
-}
 
 async function fetchJson(url: string, retries = 5): Promise<FeatureCollection | null> {
   for (let i = 0; i < retries; i++) {
@@ -117,26 +108,8 @@ async function downloadToFile(url: string, destPath: string): Promise<void> {
 const PRESENCE_SCAN_ZOOM = 12;
 const MAX_PRESENCE_SCAN_TILES = 100;
 
-function lonLatToTile(lon: number, lat: number, zoom: number): { x: number; y: number } {
-  const n = 2 ** zoom;
-  const latRad = (lat * Math.PI) / 180;
-  const x = Math.floor(((lon + 180) / 360) * n);
-  const y = Math.floor(
-    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n,
-  );
-  return { x: Math.min(Math.max(x, 0), n - 1), y: Math.min(Math.max(y, 0), n - 1) };
-}
-
 function tilesForBbox(bbox: Bbox, zoom: number, maxTiles: number): Array<{ x: number; y: number }> {
-  const [s, w, n, e] = bbox;
-  const topLeft = lonLatToTile(w, n, zoom);
-  const bottomRight = lonLatToTile(e, s, zoom);
-  const xMin = Math.min(topLeft.x, bottomRight.x);
-  const xMax = Math.max(topLeft.x, bottomRight.x);
-  const yMin = Math.min(topLeft.y, bottomRight.y);
-  const yMax = Math.max(topLeft.y, bottomRight.y);
-  const width = xMax - xMin + 1;
-  const height = yMax - yMin + 1;
+  const { xMin, xMax, yMin, yMax, width, height } = tileRangeForBbox(bbox, zoom);
 
   if (width * height <= maxTiles) {
     const tiles: Array<{ x: number; y: number }> = [];

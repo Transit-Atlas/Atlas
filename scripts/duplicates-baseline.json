@@ -1,26 +1,8 @@
 {
   "note": "Copied code that exists today (2026-11-17), plus same-body functions and Live gap-rule copies (2026-11-30, CIV-3616). May only shrink: see scripts/audit/check-duplicates.mjs.",
   "pairs": {
-    "pipeline/backfill-cdta-history.ts <> pipeline/backfill-gcrta-history.ts": 40,
-    "pipeline/process-core.ts <> pipeline/rowPeriodValues.ts": 32,
-    "scripts/poc/burlington-rt.ts <> scripts/poc/hamilton-rt.ts": 32,
-    "pipeline/backfill-mbta-history.ts <> pipeline/backfill-norta-history.ts": 30,
-    "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 21,
-    "pipeline/reprocess-derived-artifacts.ts <> pipeline/restore-active-feeds.ts": 17,
-    "pipeline/geometry.ts <> pipeline/geometry.ts": 16,
-    "pipeline/refresh/types.ts <> pipeline/reprocess-derived-artifacts.ts": 11,
-    "pipeline/refresh/types.ts <> pipeline/restore-active-feeds.ts": 11,
-    "scripts/audit/audit-edge-gap-amounts.ts <> scripts/audit/audit-edge-gap-impact.ts": 15,
-    "pipeline/transit-phase2.ts <> pipeline/transit-phase2.ts": 13,
-    "scripts/live/live-agency-summary.ts <> scripts/live/live-traffic-signals.ts": 13,
-    "pipeline/agencyFeeds.ts <> pipeline/preprocess/run.ts": 10,
-    "pipeline/shape-selection.ts <> pipeline/synthesize-directions.ts": 10,
-    "pipeline/synthesize-directions.ts <> pipeline/synthesize-directions.ts": 10
+    "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 21
   },
-  "functions": {
-    "pipeline/backfill-bart-trip-duration.ts#sanitizeLabel = scripts/feeds/backfill-timezone-from-archive.ts#sanitizeLabel": 2,
-    "scripts/audit/audit-edge-gap-amounts.ts#median = scripts/audit/audit-frequency-bias.ts#median": 2,
-    "scripts/poc/burlington-rt.ts#main = scripts/poc/hamilton-rt.ts#main": 2
-  },
+  "functions": {},
   "gapRule": {}
 }

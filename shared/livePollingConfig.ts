@@ -1,5 +1,7 @@
-import { LIVE_ARCHIVE_TRIP_FEEDS, LIVE_MAP_ARCHIVE_FEEDS } from './liveArchiveFeeds.js';
+import { LIVE_ARCHIVE_TRIP_FEEDS, LIVE_MAP_ARCHIVE_FEEDS, LIVE_RECORDER_ONLY_FEEDS, RECORDER_SLUGS } from './liveArchiveFeeds.js';
+import { agencyShows } from './agencyShows.js';
 import scheduledHeadways from './data/live-scheduled-headways.json' with { type: 'json' };
+import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
 import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
 
 /**
@@ -86,24 +88,14 @@ export const LIVE_AGENCY_PLACES: Record<string, string> = {
   mbta: 'Boston',
 };
 
-/** IANA timezone per live-polling agency (History hourly bucketing). */
-export const LIVE_AGENCY_TIMEZONES: Record<string, string> = {
-  burlington: 'America/Toronto',
-  ttc: 'America/Toronto',
-  hamilton: 'America/Toronto',
-  kingston: 'America/Toronto',
-  yrt: 'America/Toronto',
-  // #1801: on the cloud recorder only; the zones their agency configs carry.
-  drt: 'America/Toronto',
-  brampton: 'America/Toronto',
-  translink: 'America/Vancouver',
-  stm: 'America/Montreal',
-  sfmta: 'America/Los_Angeles',
-  lacmta: 'America/Los_Angeles',
-  edmonton: 'America/Edmonton',
-  halifax: 'America/Halifax',
-  mbta: 'America/New_York',
-};
+/** Every agency Live knows: the Live map's places and the cloud recorder's (CIV-4526). */
+export const LIVE_ZONE_SLUGS: readonly string[] = [...new Set([...Object.keys(LIVE_AGENCY_PLACES), ...RECORDER_SLUGS])];
+
+/**
+ * IANA timezone per Live agency (History hourly bucketing), from the agency index (CIV-4526): its config's
+ * timezoneOverride, else its timezone, generated into shared/data/agency-timezones.json by npm run build:agency-index.
+ */
+export const LIVE_AGENCY_TIMEZONES: Record<string, string> = agencyTimezones.bySlug;
 
 export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   {
@@ -493,7 +485,9 @@ export function liveFollowsRoute(slug: string, routeShortName: string): boolean 
   const polled = getPolledRoute(slug, routeShortName);
   if (polled) return isLiveEligibleRoute(polled);
   if (liveShowsAnalysedRoute(slug, routeShortName)) return true;
-  return liveMapArchiveFeed(slug)?.positions.routeFilterSource === '.+';
+  if (liveMapArchiveFeed(slug)?.positions.routeFilterSource === '.+') return true;
+  // CIV-4212: a recorder-only agency that keeps its whole feed (Spokane), where its Live analysis shows (the Mac only today).
+  return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis');
 }
 
 /** Every city on the Live map, the one list Studio's Live reads too (CIV-2046): polled routes plus the archiver's map feeds. */

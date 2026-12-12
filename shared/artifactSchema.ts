@@ -40,7 +40,7 @@ export function assertRouteArtifactSchema(
  * fingerprint test in pipeline/__tests__/releaseGuard.test.ts forces the
  * decision whenever the underlying files change.
  */
-export const TILE_RULES_VERSION = 6;
+export const TILE_RULES_VERSION = 7;
 
 /** Releases published before the stamp existed count as the baseline rules. */
 export function releaseTileRulesVersion(release: { tileRulesVersion?: unknown }): number | null {
@@ -59,7 +59,9 @@ export function releaseTileRulesVersion(release: { tileRulesVersion?: unknown })
  */
 // CIV-3892: version 6 (a route direction with under 3 own trips in a period keeps no tier) is live (release-mx9g1u6i,
 // 2026-12-04), so 5 is dropped.
-export const ACCEPTED_TILE_RULES_VERSIONS: readonly number[] = [6];
+// CIV-4408: version 7 (a direction's period coverage is read at its main stretch where that stretch runs steadily through
+// the period). 6 stays accepted until the first version-7 release is published, then drop it.
+export const ACCEPTED_TILE_RULES_VERSIONS: readonly number[] = [7, 6];
 
 export function isAcceptedTileRulesVersion(release: { tileRulesVersion?: unknown }): boolean {
   const version = releaseTileRulesVersion(release);

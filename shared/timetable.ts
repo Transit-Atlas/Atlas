@@ -28,13 +28,22 @@ export interface Timetable {
   /** Which feed each route came from (0 the main feed, 1… its supplemental feeds), when the agency has more than one. */
   routeFeeds?: number[];
   headsigns: string[];
-  trips: Array<[route: number, headsign: number, dayMask: number, visits: number[]]>;
+  /** CIV-4446: km is the trip's distance along its shape, first stop to last (one decimal), missing where it has no shape. */
+  trips: Array<[route: number, headsign: number, dayMask: number, visits: number[], km?: number]>;
+  /** Transit-Atlas/Atlas-Internal#1568: set by builds that measure km; a timetable without it (built before CIV-4446) has no km at all. */
+  kmMeasured?: true;
   /**
    * CIV-3557: legs whose scheduled time a reported feed problem names as wrong (an impossible speed, on the weekly feed
    * watch): [trip, from position, to position] in the trip's visits, then the whole minutes the timetable allows for the
    * leg and its km (one decimal), for trip_time's warning. Gone on the rebuild after the agency fixes it.
    */
   flagged?: FlaggedLeg[];
+  /**
+   * CIV-4513 (#2315): where a parent station has several child stops (TTC Ossington's bus bays, one per direction), each
+   * child stop's own visits as [trip, position in the trip] pairs, keyed by its stop id, so a stop answer reads that one
+   * bay or platform rather than the whole station. Missing on timetables built before it, and for stations with one stop.
+   */
+  childStops?: Record<string, number[]>;
 }
 
 /** One place's visits in a shard: [trip, position in the trip, departure, arrival] repeated. */
@@ -49,9 +58,12 @@ export interface TimetableIndex {
   routes: Array<[routeId: string, name: string]>;
   routeFeeds?: number[];
   headsigns: string[];
-  /** Per trip: [routeIdx, headsignIdx, dayMask, visit count, first departure]. The first departure (minutes after midnight
-   *  of the service day, CIV-3571) is missing from indexes released before it was added. */
-  trips: Array<[number, number, number, number, number?]>;
+  /** Per trip: [routeIdx, headsignIdx, dayMask, visit count, first departure, last arrival, km]. The first departure (minutes
+   *  after midnight of the service day, CIV-3571) is missing from indexes released before it was added; the last arrival and
+   *  km (CIV-4446, km null where the trip has no shape) from those released before service amounts. */
+  trips: Array<[number, number, number, number, number?, number?, (number | null)?]>;
+  /** #1568: the timetable measured km (Timetable.kmMeasured); without it every km is missing, not "no shape". */
+  kmMeasured?: true;
   /** Each place's shard, where places were grouped by where they are (shardFor); a place not listed is found by shardOf. */
   placeShards?: Record<string, number>;
   /** CIV-3557: the timetable's flagged legs (Timetable.flagged). */
@@ -90,6 +102,9 @@ export function placeCoords(stops: ReadonlyArray<{ id: string; parent?: string; 
 const VISITS_PER_SHARD = 40_000;
 const MAX_SHARDS = 256;
 
+/** CIV-4513: a trip's visits list holds this many numbers per visit: its place index, departure and arrival (pipeline/timetable.ts). */
+const VISIT_FIELDS = 3;
+
 /**
  * The release's index and shards for one timetable. With `coordOf` (a place's position), places are grouped by where
  * they are, so a station and the stops a short walk away share a shard or two and one answer reads few files; each
@@ -121,15 +136,25 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
       list.push(trip, k / 3, v[k + 1], v[k + 2]);
     }
   });
+  // CIV-4513: a child stop's visits sit in its station's shard, under its own stop id.
+  for (const [stop, pairs] of Object.entries(t.childStops ?? {})) {
+    for (let k = 0; k < pairs.length; k += 2) {
+      const [trip, pos] = [pairs[k], pairs[k + 1]];
+      const v = t.trips[trip]?.[3];
+      if (!v || pos * VISIT_FIELDS >= v.length) continue;
+      const list = (out[shardFor(where, t.places[v[pos * VISIT_FIELDS]])].places[stop] ??= []);
+      list.push(trip, pos, v[pos * VISIT_FIELDS + 1], v[pos * VISIT_FIELDS + 2]);
+    }
+  }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.flagged?.length ? { flagged: t.flagged } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}) },
     shards: out,
   };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */
 export function timetableTripStarts(t: Pick<Timetable, 'trips'>): TimetableIndex['trips'] {
-  return t.trips.map(([r, h, m, v]) => [r, h, m, v.length / 3, v[1]]);
+  return t.trips.map(([r, h, m, v, km]) => [r, h, m, v.length / 3, v[1], v[v.length - 1], km ?? null]);
 }
 
 /**
@@ -145,7 +170,7 @@ export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, ro
 }
 
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
-function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
+export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
   const want = new Set(routeIds);
   const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
   const starts: number[] = [];
@@ -157,13 +182,34 @@ function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iter
 }
 
 /**
+ * CIV-5103 (Atlas-Internal#1576): dayStartsOf split by the trip's headsign, so a direction's first trip can be read from the
+ * timetable as the whole line's is (OC Transpo 7 weekday: the 4:30 AM "Rideau" trip is the westbound's first, though the
+ * route figures start at 5 AM). Trips with no headsign are left out.
+ */
+export function dayStartsByHeadsignOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'headsigns'>, routeIds: Iterable<string>, day: DayType): Map<string, number[]> {
+  const want = new Set(routeIds);
+  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
+  const out = new Map<string, number[]>();
+  for (const [route, h, mask, , start] of t.trips) {
+    if (start == null || h < 0 || !routes.has(route) || !(mask & DAY_BIT[day])) continue;
+    const name = t.headsigns[h];
+    (out.get(name) ?? out.set(name, []).get(name)!).push(start);
+  }
+  return out;
+}
+
+/**
  * CIV-3629: whether the routes' first start that day (firstDepartureOf) may be the night before's after-midnight tail
  * written as 0:xx rather than the day's start: before the AM peak, and within PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN of the
  * day's last start a day later (#718's rule; the same day type stands in for the night before). Mason Transit 21's lone
  * 3:25 AM trip, 11 h 25 min after its 4 PM start, is not one; a 0:20 trip after a 23:50 one is.
  */
 export function firstStartMayBeNightTail(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): boolean {
-  const starts = dayStartsOf(t, routeIds, day);
+  return startsMayBeNightTail(dayStartsOf(t, routeIds, day));
+}
+
+/** firstStartMayBeNightTail's rule on a list of starts (one direction's, CIV-5103). */
+export function startsMayBeNightTail(starts: readonly number[]): boolean {
   if (!starts.length) return false;
   const first = Math.min(...starts), last = Math.max(...starts);
   const gap = first + MINUTES_PER_DAY - last;
@@ -177,9 +223,13 @@ export function firstStartMayBeNightTail(t: Pick<TimetableIndex, 'routes' | 'tri
  * never break that long (the tail and the day can't be told apart).
  */
 export function dayFirstStartOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number | null {
-  const ids = [...routeIds];
-  if (!firstStartMayBeNightTail(t, ids, day)) return null;
-  const starts = dayStartsOf(t, ids, day).sort((a, b) => a - b);
+  return dayFirstAfterNightTail(dayStartsOf(t, routeIds, day));
+}
+
+/** dayFirstStartOf's rule on a list of starts (one direction's, CIV-5103). */
+export function dayFirstAfterNightTail(list: readonly number[]): number | null {
+  if (!startsMayBeNightTail(list)) return null;
+  const starts = [...list].sort((a, b) => a - b);
   for (let i = 1; i < starts.length; i++) if (starts[i] - starts[i - 1] > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) return starts[i];
   return null;
 }
@@ -250,6 +300,22 @@ export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) 
 }
 
 /**
+ * CIV-4433: every arrival at the places on the day type, departuresFrom's twin for transfer_waits: each trip's first visit
+ * there that has an earlier stop to come from (a trip starting here brings no one). With `routeIds`, only those routes.
+ */
+export function arrivalsAt(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ arrive: number; headsign: string | null }> {
+  const bit = DAY_BIT[day];
+  const first = new Map<number, Visit>();
+  for (const p of places) for (const v of visitsOf(visitsAt(p))) {
+    const t = index.trips[v.trip];
+    if (!t || (t[2] & bit) === 0 || v.pos < 1) continue;
+    if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
+    if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
+  }
+  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { arrive: v.arr, headsign: h >= 0 ? index.headsigns[h] : null }; }).sort((a, b) => a.arrive - b.arrive);
+}
+
+/**
  * One agency's timetable from its main feed and its supplemental feeds (agencyFeeds.ts), as their trips are merged:
  * places, routes and headsigns renumbered, each trip's day mask kept. The day names are the main feed's.
  */
@@ -258,6 +324,8 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   const routeFeeds = main.routeFeeds ? [...main.routeFeeds] : main.routes.map(() => 0);
   const feed = Math.max(0, ...routeFeeds) + 1;
   const out: Timetable = { ...main, places: [...main.places], routes: [...main.routes], routeFeeds, headsigns: [...main.headsigns], trips: [...main.trips] };
+  // #1568: km is measured for the whole agency only when every feed's timetable measured it.
+  if (!extra.kmMeasured) delete out.kmMeasured;
   const index = <T>(list: T[], key: (x: T) => string) => new Map(list.map((x, i) => [key(x), i]));
   const places = index(out.places, x => x), routes = index(out.routes, x => x[0]), headsigns = index(out.headsigns, x => x);
   const add = <T>(list: T[], map: Map<string, number>, k: string, v: T) => { let i = map.get(k); if (i == null) { i = list.length; list.push(v); map.set(k, i); } return i; };
@@ -265,14 +333,55 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   const r = extra.routes.map(x => { const n = out.routes.length; const i = add(out.routes, routes, x[0], x); if (i === n) routeFeeds.push(feed); return i; });
   const h = extra.headsigns.map(x => add(out.headsigns, headsigns, x, x));
   const tripBase = out.trips.length;
-  for (const [route, head, mask, v] of extra.trips) {
+  for (const [route, head, mask, v, km] of extra.trips) {
     const visits = v.slice();
     for (let k = 0; k < visits.length; k += 3) visits[k] = p[visits[k]];
-    out.trips.push([r[route], head >= 0 ? h[head] : -1, mask, visits]);
+    out.trips.push(km == null ? [r[route], head >= 0 ? h[head] : -1, mask, visits] : [r[route], head >= 0 ? h[head] : -1, mask, visits, km]);
   }
   // CIV-3557: the supplemental feed's flagged legs, on its trips' new numbers.
   const flagged: FlaggedLeg[] = [...(main.flagged ?? []), ...(extra.flagged ?? []).map(([t, ...rest]) => [t + tripBase, ...rest] as FlaggedLeg)];
   if (flagged.length) out.flagged = flagged;
+  // CIV-4513: the supplemental feed's child stops, on its trips' new numbers.
+  if (main.childStops || extra.childStops) {
+    const childStops: Record<string, number[]> = {};
+    for (const [stop, pairs] of Object.entries(main.childStops ?? {})) childStops[stop] = pairs.slice();
+    for (const [stop, pairs] of Object.entries(extra.childStops ?? {})) {
+      const list = (childStops[stop] ??= []);
+      for (let k = 0; k < pairs.length; k += 2) list.push(pairs[k] + tripBase, pairs[k + 1]);
+    }
+    out.childStops = childStops;
+  }
   for (const d of Object.keys(out.days) as DayType[]) out.days[d] ??= extra.days[d];
+  return out;
+}
+
+/** CIV-4446: one route's scheduled service on a day type, from the timetable index. */
+export interface RouteServiceAmount {
+  /** Trips that day, each departure once (a frequency-based trip is one per expanded start). */
+  trips: number;
+  /** Each trip's first departure to its last arrival, summed (in service only: no layover or trips to the garage). */
+  tripMinutes: number;
+  /** Each trip's km along its shape, summed, over the trips that have one. */
+  km: number;
+  /** Trips with no shape to measure, left out of km. */
+  tripsWithoutKm: number;
+}
+
+/**
+ * CIV-4446: each route's service amounts on a day type, keyed by route id. Null for an index released before service
+ * amounts (its trips carry no last arrival).
+ */
+export function serviceAmountsOf(index: Pick<TimetableIndex, 'routes' | 'trips'>, day: DayType): Map<string, RouteServiceAmount> | null {
+  if (!index.trips.some(t => t[5] != null)) return null;
+  const bit = DAY_BIT[day];
+  const out = new Map<string, RouteServiceAmount>();
+  for (const [r, , mask, , first, last, km] of index.trips) {
+    if (!(mask & bit) || first == null || last == null) continue;
+    const id = index.routes[r][0];
+    const a = out.get(id) ?? out.set(id, { trips: 0, tripMinutes: 0, km: 0, tripsWithoutKm: 0 }).get(id)!;
+    a.trips++;
+    a.tripMinutes += last - first;
+    if (km == null) a.tripsWithoutKm++; else a.km += km;
+  }
   return out;
 }

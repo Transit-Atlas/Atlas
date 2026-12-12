@@ -4,10 +4,10 @@
   "commonName": "YARTS",
   "websiteUrl": "http://www.yarts.com/",
   "dataLicense": {
-    "url": "http://www.yarts.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://yarts.com/yarts-gtfs-data",
+    "attribution": "none",
+    "name": "YARTS GTFS data terms",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [
@@ -24,7 +24,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2394/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270528",
@@ -47,7 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20260521-6a924dbaefba91ba",
   "lastFeedContentKey": "b531090b5b08e04a",

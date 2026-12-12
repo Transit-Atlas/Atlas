@@ -17,7 +17,7 @@
 import { branchReadingsEnabled, headlineFromTrunkEnabled, pieceReadingEnabled } from '../shared/rules/flags.js';
 import type { PieceReadingEntry, PieceReadings, PieceTreatment } from '../shared/pieceReadings.js';
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
-import { headwayGradeOn, PUBLIC_TIER_MAXES } from '../shared/rules/frequency.js';
+import { headwayGradeOn, MIN_CARD_ROW_DEPARTURES, PUBLIC_TIER_MAXES } from '../shared/rules/frequency.js';
 import { copyPeriodEdge } from '../shared/periodEdge.js';
 import { publicTierIndex } from '../shared/publicTierIndex.js';
 import { departuresInWindow, HEADLINE_MIN_DEPARTURES, isSteadyPeriodGaps, medianHeadwayInWindow } from './headway-utils.js';
@@ -143,7 +143,7 @@ const runsThroughWindow = (list: readonly number[], start: number, end: number):
 /** A member pattern's own reading of a window: its list, 3+ departures (HEADLINE_MIN_DEPARTURES), steady by the settled 15 min / 1.7x test. */
 function memberReading(list: readonly number[] | undefined, start: number, end: number) {
   if (!list) return null;
-  const w = collapseBunched(departuresInWindow(list, start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow(list, start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES) return null;
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return null;
@@ -182,7 +182,7 @@ export interface PieceRead {
  */
 export function readPieceAt(ctx: PieceReadContext, stops: readonly string[], refIdx: number, start: number, end: number): PieceRead {
   const ref = stops[refIdx];
-  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES || !runsThroughWindow(w, start, end)) return { step: 0, value: null, list: w };
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return { step: 0, value: null, list: w };
@@ -337,10 +337,10 @@ export function classifyPiecePeriod(times: readonly number[], start: number, end
   const gaps = gapsOf(t);
   const mean = (t[t.length - 1] - t[0]) / (t.length - 1);
   const inner = Math.max(...gaps);
-  // Evenly spaced: the existing 1.75 x mean with the 5-minute grace (the pooled test's first clause; its 1.6 x value clause is a
-  // second test on a reading and does not apply to a piece with no value yet).
-  if (!gapFitsMean(inner, mean)) return { t: 'limited' };
   const every = Math.max(typical, Math.round(mean));
+  // Evenly spaced: the full pooled evenness test (CIV-4884, Ryan 2026-12-11, "1": one evenness test everywhere), the mean
+  // clause and the 1.6x-value clause against the piece's own spacing, as a row is tested against its own headway.
+  if (!pooledListIsEven(inner, mean, every)) return { t: 'limited' };
   // A whole-minute `every`, so this is the mean clause's own allowance (gapFitsMean), read on the lead and trail gaps.
   const lead = t[0] - start;
   const trail = end - t[t.length - 1];
@@ -401,8 +401,26 @@ export function directionPieceReadings(
 ): PieceReadings | null {
   const entry = (kind: 'trunk' | 'branch', index: number, s: Stretch): PieceReadingEntry =>
     ({ kind, index, stopCount: s.stops.length, refStop: s.refStop, periods: piecePeriodTreatments(s, stretchValue) });
+  // CIV-4405 / CIV-4744: the trunk's line is its stretch's own reading ("Shared stretch every 5 min", CIV-1959), the figure the
+  // route reads from the main stretch, so the trunk piece shows that figure rather than reading limited by the piece test,
+  // which is rule D for branches (fewer than 3 trips, or uneven). WMATA F81 weekday AM: the route read every 11 from its
+  // busier part while that piece read limited.
+  const trunk = (main: Stretch): PieceReadingEntry => {
+    const e = entry('trunk', 0, main);
+    const periods = { ...e.periods };
+    for (const key of Object.keys(periods) as PeriodKey[]) {
+      // Only where the busier part has the trips a card row needs for a number (MIN_CARD_ROW_DEPARTURES, CIV-2232): with
+      // fewer, the row reads "Irregular" whatever figure the stretch carries.
+      const { start, end } = PERIOD_MINUTES[key];
+      const value = stretchValue(main, key);
+      if (periods[key]?.t === 'limited' && value != null && departuresInWindow(main.times, start, end, false).length >= MIN_CARD_ROW_DEPARTURES) {
+        periods[key] = { t: 'reading', v: value };
+      }
+    }
+    return { ...e, periods };
+  };
   const pieces = [
-    ...(d.main ? [entry('trunk', 0, d.main)] : []),
+    ...(d.main ? [trunk(d.main)] : []),
     ...d.tails.map((t, i) => entry('branch', i, t)),
   ];
   return pieces.some(p => Object.keys(p.periods).length > 0) ? { pieces } : null;
@@ -429,6 +447,7 @@ export interface PieceNamingFeature { headsign: string; stopOrder: readonly stri
  *   Saturday eastbound: "Tower Rd"), else the name of its last stop;
  * - a piece that comes before the trunk (`before`: an origin leg, as RTD 15 westbound and DRT 900 have) is not a destination, so it is named by where
  *   it starts ("from <first stop name>"), the card's existing "from A to B" form;
+ *   (only where a pattern starts on it, CIV-4956: else its trips are another origin leg's, RTD 31 toward Evans from Federal Blvd & W 104th Ave);
  * - a piece between trunk stops, or one with no name to give, has no line.
  * Returns why when it gets none.
  */
@@ -438,11 +457,14 @@ export function nameUnnamedPiece(
   mainStops: readonly string[] | null,
   features: readonly PieceNamingFeature[],
   stopNameOf?: (stopId: string) => string | undefined,
+  originStarts?: boolean,
 ): { to: string } | { from: string } | { why: string } {
   if (!mainStops || mainStops.length === 0) return { why: 'no trunk to place the piece against' };
   if (tailStops.length === 0) return { why: 'piece has no stops' };
   const nameOf = (stopId: string) => stopNameOf?.(stopId)?.trim() || undefined;
   if (position === 'before') {
+    // CIV-4956: a "from" row stands for buses that start on the leg; where none does, its trips are another origin leg's passing through.
+    if (originStarts === false) return { why: 'origin leg where no pattern starts: its trips come in from another leg' };
     const name = nameOf(tailStops[0]);
     return name ? { from: name } : { why: 'origin leg with no stop name to say where it starts' };
   }

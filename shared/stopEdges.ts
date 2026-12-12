@@ -1,0 +1,70 @@
+/**
+ * CIV-4437 (#2272): a stop's own first and last departure and trip count per period, for the stop card's and the MCP's from /
+ * until words and trip counts at stops other than a row's measuring stop. Not on the route features (it would grow the map
+ * download by 8-31% gzip on big agencies): a per-agency file, `atlas/{slug}-stop-edges.json`, fetched when a stop card opens.
+ * Keyed by stop, then by the row's key (sectionKeys: route, direction, day, headsign, branch, variant, numbered where those
+ * repeat, so a route's rows read alone get the same keys as the whole file). Sparse: only the stops and periods where the
+ * stop's own words differ from the row's measuring stop's (pipeline/stopDeparturesToward.ts); readers fall back to the row's
+ * own figures wherever there is no entry, or no file.
+ */
+import type { PeriodKey } from './config.js';
+import { sectionKeys } from './agencySections.js';
+
+/** [first, last, count]: first and last departure in minutes since midnight (GTFS, past 1440 after midnight), and the trips. */
+export type StopPeriodEdge = [number, number, number];
+export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>>;
+
+export interface AgencyStopEdges {
+  /** Bumped when the entry shape changes. */
+  version: 1;
+  /** stop id -> row key -> period -> edge. */
+  edges: Record<string, Record<string, StopEdgesByPeriod>>;
+}
+
+type Props = Record<string, unknown>;
+type Feature = { geometry?: { type?: string } | null; properties?: Props | null };
+
+/** The file a release carries for an agency that has none yet, so the app never requests a file the release lacks. */
+export function emptyAgencyStopEdges(): AgencyStopEdges {
+  return { version: 1, edges: {} };
+}
+
+/** Moves each route row's stopPeriodEdges off the features (in place) into the file. */
+export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEdges {
+  const keys = sectionKeys(features);
+  const edges: AgencyStopEdges['edges'] = {};
+  features.forEach((f, i) => {
+    const p = f.properties;
+    if (!p || p.stopPeriodEdges === undefined) return;
+    const key = keys[i];
+    if (key) {
+      for (const [stopId, byPeriod] of Object.entries(p.stopPeriodEdges as Record<string, StopEdgesByPeriod>)) {
+        (edges[stopId] ??= {})[key] = byPeriod;
+      }
+    }
+    delete p.stopPeriodEdges;
+  });
+  return { version: 1, edges };
+}
+
+/**
+ * The rows with the file's edges put back on the ones that have an entry at one of `stopIds` (stopPeriodEdges, as the
+ * readers take it). Rows without an entry, and every row where the file is missing, are returned as they are: the readers
+ * then use the row's own times. Nothing is changed in place.
+ */
+export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>): F[] {
+  if (!file || file.version !== 1) return [...features];
+  const ids = [...stopIds].filter(id => file.edges[id]);
+  if (ids.length === 0) return [...features];
+  const keys = sectionKeys(features);
+  return features.map((f, i) => {
+    const key = keys[i];
+    if (!key || !f.properties) return f;
+    let own: Record<string, StopEdgesByPeriod> | undefined;
+    for (const id of ids) {
+      const entry = file.edges[id]?.[key];
+      if (entry) (own ??= {})[id] = entry;
+    }
+    return own ? { ...f, properties: { ...f.properties, stopPeriodEdges: own } } : f;
+  });
+}

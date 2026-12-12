@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PageContents, { activeSectionIndex } from '../PageContents';
+import { backLinkLabel } from '../../../shared/backLinks';
+import { PAGE_NAMES } from '../../../shared/pageNames';
+import PageContents, { activeSectionIndex, headingScrolledPast, listScrolls, LIST_SCROLL_SLACK_PX } from '../PageContents';
 
 const ITEMS = [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }, { id: 'three', label: 'Three' }];
 const VIEWPORT = 800;
@@ -103,5 +105,116 @@ describe('PageContents scroll-spy', () => {
     expect(current()).toEqual(['Two']);
     scrollTo({ one: 300, two: 1300, three: 2300 }, 0);
     expect(current()).toEqual([]);
+  });
+});
+
+// CIV-4893 (Ryan: "i scan scroll down/up inside the on this page table of contents right now which is odd"; 7 earlier
+// reports): a list that fits never scrolls or fades inside its box; only one really taller than its room does.
+describe('the list scrolls inside its box only when it is too tall (CIV-4893)', () => {
+  const sizes = (scrollHeight: number, clientHeight: number) => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => clientHeight });
+  };
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+  });
+  const list = () => screen.getByRole('link', { name: 'One' }).parentElement!;
+
+  it('a list a pixel or two over its box does not scroll', () => {
+    expect(listScrolls(120, 120)).toBe(false);
+    expect(listScrolls(120 + LIST_SCROLL_SLACK_PX, 120)).toBe(false);
+    expect(listScrolls(121 + LIST_SCROLL_SLACK_PX, 120)).toBe(true);
+  });
+  it('renders a short list with no inner scroll and no fade', () => {
+    sizes(122, 120);
+    renderWithSections();
+    expect(list().className).not.toMatch(/overflow-y-auto/);
+    expect(list().className).toMatch(/lg:overflow-visible/);
+    expect(list().style.maskImage ?? '').toBe('');
+  });
+  it('renders a list taller than its room as scrolling, with the fade at the edge that has more', () => {
+    sizes(900, 400);
+    renderWithSections();
+    expect(list().className).toMatch(/lg:overflow-y-auto/);
+    expect(list().getAttribute('data-scrolls')).toBe('true');
+  });
+});
+
+// CIV-4893 (Ryan: "if i scroll slowly it doesnt appear only if i scroll fast does the page name appear"): the page title
+// shows above the list once the heading scrolls up under the header, at any speed.
+describe('the page title moves above the list at any scroll speed (CIV-4893)', () => {
+  const HEADER = 72;
+  const HEIGHT = 40;
+  let fire: ((entries: unknown[]) => void) | null = null;
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(cb: (entries: unknown[]) => void) { fire = cb; }
+      observe() {}
+      disconnect() {}
+    });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); fire = null; });
+
+  /** Moves the heading from `from` to `to` (its top, px from the window top) in `step` px steps; like a browser, the observer fires only when the heading crosses the header line. */
+  const scrollHeading = (from: number, to: number, step: number) => {
+    let was = from + HEIGHT > HEADER;
+    for (let top = from; step > 0 ? top <= to : top >= to; top += step) {
+      const is = top + HEIGHT > HEADER;
+      if (is !== was) act(() => fire!([{ isIntersecting: is, boundingClientRect: { top }, rootBounds: { top: HEADER } }]));
+      was = is;
+    }
+  };
+  const renderPage = () => render(<main><h1>Analytics</h1><PageContents title="Analytics" items={ITEMS} /></main>);
+
+  it('shows the title after a slow scroll, 2 px at a time', () => {
+    renderPage();
+    const shown = screen.getAllByText('Analytics').find(el => el.tagName === 'P')!;
+    expect(shown.className).toMatch(/opacity-0/);
+    scrollHeading(300, -200, -2);
+    expect(shown.className).toMatch(/opacity-100/);
+    scrollHeading(-200, 300, 2);
+    expect(shown.className).toMatch(/opacity-0/);
+  });
+  it('shows it after a fast scroll too, and never for a heading below the window', () => {
+    expect(headingScrolledPast({ isIntersecting: false, boundingClientRect: { top: -500 }, rootBounds: { top: HEADER } })).toBe(true);
+    expect(headingScrolledPast({ isIntersecting: false, boundingClientRect: { top: HEADER - HEIGHT + 1 }, rootBounds: { top: HEADER } })).toBe(true);
+    expect(headingScrolledPast({ isIntersecting: false, boundingClientRect: { top: 2000 }, rootBounds: { top: HEADER } })).toBe(false);
+    expect(headingScrolledPast({ isIntersecting: true, boundingClientRect: { top: 100 }, rootBounds: { top: HEADER } })).toBe(false);
+  });
+});
+
+// CIV-4925 (Ryan: "these back links could be in the table of contents like the tools is on the main one with the arrow
+// pointing back instead"): a subpage's way back is an entry in the "On this page" list, the arrow pointing back.
+describe('the back entry in the "On this page" list (CIV-4925)', () => {
+  it('lists "← <parent page>" with the page links, saying "Back to <parent>" to screen readers', () => {
+    render(<PageContents items={[{ id: 'a', label: 'A' }]} back={{ href: '/internal/mcp', label: PAGE_NAMES.mcpDocs }} />);
+    const back = screen.getByRole('link', { name: backLinkLabel(PAGE_NAMES.mcpDocs) });
+    expect(back.getAttribute('href')).toBe('/internal/mcp');
+    expect(back.textContent).toBe(PAGE_NAMES.mcpDocs);
+    expect(back.closest('[data-contents-links]')).not.toBeNull();
+    expect(back.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+  });
+  it('no page that uses the docs layout shows a standalone back link; it goes in the list', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { execSync } = await import('node:child_process');
+    const files = execSync('git grep -l "DocsPageLayout" -- "src/**/*.tsx"', { encoding: 'utf8' }).split('\n').filter(f => f && !f.includes('__tests__') && !f.endsWith('DocsPageLayout.tsx'));
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) expect([f, /backLinkLabel\(|BACK_ARROW|\.back\}/.test(readFileSync(f, 'utf8'))]).toEqual([f, false]);
+  });
+});
+
+// Ryan, on the Generate page's menu: "No need for the on this page on this page bc there is only 1 thing".
+describe('a page with one heading (CIV-4996)', () => {
+  it('shows only the links to the other pages, without "On this page" and its one entry', () => {
+    const { container } = render(<PageContents items={[{ id: "generate", label: "Generate" }]} links={[{ href: "/internal/mcp", label: "MCP" }, { href: "/internal/mcp/tools", label: "Tools" }]} />);
+    expect(container.textContent).not.toContain('On this page');
+    expect(container.querySelector('a[href="#generate"]')).toBeNull();
+    expect(container.querySelectorAll('[data-contents-links] a')).toHaveLength(2);
   });
 });

@@ -1,0 +1,312 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "every": 12,
+ "span": "9 AM to 3 PM",
+ "periodsTested": [
+  "Midday (9 AM–3 PM)"
+ ],
+ "figure": "waitMinutes is the typical wait",
+ "tested": 24,
+ "pass": 0,
+ "fail": 24,
+ "routesOnDay": 26,
+ "notRunningInSpan": 2,
+ "missesByPartOfDay": {
+  "Midday": {
+   "count": 24,
+   "routes": [
+    "1",
+    "2",
+    "4",
+    "6",
+    "7",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "19",
+    "22",
+    "31",
+    "32",
+    "501",
+    "502",
+    "601",
+    "602",
+    "701",
+    "702",
+    "801",
+    "802"
+   ]
+  }
+ },
+ "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
+ "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
+ "totalsNote": "0 pass and 24 fail, 24 routes running in these periods; 2 of the 26 routes on this day have no service in them and are not counted. Pass plus fail is the routes running.",
+ "periodsNote": "Tested against every 12 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. On top of that, each route's first and last waits count here (for a frequency the map doesn't grade, or at the span's own edges), so a route listed as \"Last wait\" or \"First wait\" fails here though routes_at_frequency lists it as meeting. The routes running are counted the same way in both.",
+ "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
+ "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
+ "compactNote": "Totals first. Failing routes (24) are listed with their figures a page at a time (1–24 of 24); passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "failingRoutes": [
+  {
+   "route": "1",
+   "name": "1 — Montreal St - St Lawrence College",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:30 AM",
+   "last": "11 PM"
+  },
+  {
+   "route": "2",
+   "name": "2 — Division St - Train Station",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "4:42 AM",
+   "last": "11:54 PM"
+  },
+  {
+   "route": "4",
+   "name": "4 — Downtown - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:15 AM",
+   "last": "10:15 PM"
+  },
+  {
+   "route": "6",
+   "name": "6 — Cataraqui Centre - St Lawrence College",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:10 AM",
+   "last": "11 PM"
+  },
+  {
+   "route": "7",
+   "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5 AM",
+   "last": "11:30 PM"
+  },
+  {
+   "route": "10",
+   "name": "10 — Amherstview - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:30 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "11",
+   "name": "11 — Cataraqui Centre - Train Station",
+   "why": [
+    "Midday: every 61 min (every 61 min), not every 12 min or better"
+   ],
+   "first": "6:45 AM",
+   "last": "9:40 PM"
+  },
+  {
+   "route": "12",
+   "name": "12 — St. Lawrence College - CFB Kingston",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:25 AM",
+   "last": "5:57 PM"
+  },
+  {
+   "route": "13",
+   "name": "13 — Cataraqui North - Waterloo",
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 12 min or better"
+   ],
+   "first": "6:07 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "14",
+   "name": "14 — Cataraqui North - INVISTA Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:10 AM",
+   "last": "10:02 PM"
+  },
+  {
+   "route": "15",
+   "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:25 AM",
+   "last": "10:30 PM"
+  },
+  {
+   "route": "16",
+   "name": "16 — First Canada - St Lawrence College",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:47 AM",
+   "last": "10:15 PM"
+  },
+  {
+   "route": "19",
+   "name": "19 — Woodhaven - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "8:20 AM",
+   "last": "11:20 PM"
+  },
+  {
+   "route": "22",
+   "name": "22 — First Canada - Innovation/15",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:52 AM",
+   "last": "11:38 PM"
+  },
+  {
+   "route": "31",
+   "name": "31 — Providence Care Hospital - St Lawrence College",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:30 AM",
+   "last": "11:25 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — St. Lawrence College - Providence Care Hospital",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "4:29 AM",
+   "last": "11:10 PM"
+  },
+  {
+   "route": "501",
+   "name": "501 — Express - Cataraqui Centre - Downtown",
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "first": "5:30 AM",
+   "last": "11:22 PM"
+  },
+  {
+   "route": "502",
+   "name": "502 — Express - Cataraqui Centre - Downtown",
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "first": "5:25 AM",
+   "last": "11:30 PM"
+  },
+  {
+   "route": "601",
+   "name": "601 — Express - Queen's / KGH - Innovation / 15",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:07 AM",
+   "last": "10:40 PM"
+  },
+  {
+   "route": "602",
+   "name": "602 — Express - Innovation / 15 - Queen's / KGH",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:06 AM",
+   "last": "11:11 PM"
+  },
+  {
+   "route": "701",
+   "name": "701 — Express - King's Crossing - Cataraqui Centre",
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "first": "5:45 AM",
+   "last": "12:05 AM (after midnight)"
+  },
+  {
+   "route": "702",
+   "name": "702 — Express - Cataraqui Centre - King's Crossing",
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "first": "6:05 AM",
+   "last": "11:40 PM"
+  },
+  {
+   "route": "801",
+   "name": "801 — Express - Montreal St Park & Ride - Downtown",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "5:50 AM",
+   "last": "8:15 PM"
+  },
+  {
+   "route": "802",
+   "name": "802 — Express - Downtown - Montreal St Park & Ride",
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "first": "6:05 AM",
+   "last": "9:25 PM"
+  }
+ ],
+ "shown": "1–24 of 24",
+ "passing": [],
+ "failing": [
+  "1",
+  "2",
+  "4",
+  "6",
+  "7",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "19",
+  "22",
+  "31",
+  "32",
+  "501",
+  "502",
+  "601",
+  "602",
+  "701",
+  "702",
+  "801",
+  "802"
+ ],
+ "startsAfterSpanOpens": [],
+ "endsBeforeSpanCloses": [],
+ "notRunningRoutes": [
+  "19A",
+  "N1"
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=kingston&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

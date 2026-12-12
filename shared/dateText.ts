@@ -39,6 +39,16 @@ export function longDate(value: string | null | undefined): string | null {
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;
 }
 
+/**
+ * "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one.
+ * @public Read by the Atlas-Editorial research drafts (CIV-5082).
+ */
+export function monthYearText(value: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})/.exec(value ?? '');
+  const month = m ? Number(m[2]) : 0;
+  return m && month >= 1 && month <= 12 ? `${LONG_MONTHS[month - 1]} ${m[1]}` : null;
+}
+
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Thu, Dec 4"; null when the value isn't a date. */
@@ -63,10 +73,30 @@ export function dateRange(first: string, last: string): string {
   return a.month === b.month ? `${start}–${b.day}` : `${start}–${SHORT_MONTHS[b.month - 1]} ${b.day}`;
 }
 
-/** "Nov 22, 2026, 1:20 AM": a timestamp in this computer's time zone, from shortDate and clockTime; null when it isn't one. */
-export function dateTimeText(value: string | null | undefined): string | null {
+/** "Nov 22, 2026": a timestamp's day in this computer's time zone; null when it isn't one (CIV-4346: a date-only column). */
+export function localDayText(value: string | null | undefined): string | null {
   const d = value ? new Date(value) : null;
   if (!d || Number.isNaN(d.getTime())) return null;
-  const day = shortDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-  return day ? `${day}, ${clockTime(d.getHours() * 60 + d.getMinutes())}` : null;
+  return shortDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+}
+
+/** "Nov 22, 2026, 1:20 AM": a timestamp in this computer's time zone, from localDayText and clockTime; null when it isn't one. */
+export function dateTimeText(value: string | null | undefined): string | null {
+  const day = localDayText(value);
+  if (!day) return null;
+  const d = new Date(value!);
+  return `${day}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
+}
+
+/**
+ * "Dec 7, 6:03 AM": a timestamp in this computer's time zone, with no year when it falls in this year's; an earlier year
+ * reads as dateTimeText does. A compact column (CIV-4616).
+ */
+export function recentDateTimeText(value: string | null | undefined, now: Date = new Date()): string | null {
+  const day = localDayText(value);
+  if (!day) return null;
+  const d = new Date(value!);
+  if (d.getFullYear() !== now.getFullYear()) return dateTimeText(value);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${dateRange(iso, iso)}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
 }

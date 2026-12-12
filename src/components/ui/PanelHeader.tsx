@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import RoundIconButton from './RoundIconButton';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** The header bar's frame: fixed 48px height, side padding and the rule under it. */
 export const PANEL_HEADER_BAR = 'shrink-0 flex items-center justify-between px-5 border-b border-[var(--border-primary)] h-12';
@@ -15,7 +16,7 @@ export function PanelBackButton({ onClick, label }: { onClick: () => void; label
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="w-7 h-7 -ml-1.5 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] transition-colors shrink-0"
+      className={`w-7 h-7 -ml-1.5 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] ${HOVER_TRANSITION} shrink-0`}
     >
       <ArrowLeft className="w-3.5 h-3.5" />
     </button>

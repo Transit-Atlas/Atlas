@@ -6,7 +6,7 @@ import PillGroup from '../ui/PillGroup';
 import type { Agency } from '../../App';
 import { PERIOD_KEYS } from '../../hooks/useIntervalStats';
 import type { TimePeriod, ViewportBounds } from '../../hooks/useIntervalStats';
-import { FEATURES, periodKeyForHour } from '../../../shared/config';
+import { FEATURES } from '../../../shared/config';
 import { COMPACT_TOP_BAR_QUERY } from '../ModeTabLabel';
 import { FOLD_OUTLINE_OPEN, FOLD_OUTLINE_SHUT, ModeCollapse } from '../ModeTransition';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -18,11 +18,13 @@ import { modesForView } from '../../../shared/viewLayers';
 import { DAY_TYPES, type DayType } from '../../../shared/dayTypes';
 import { CONNECTION_WINDOWS } from '../../../shared/connections';
 import { FREQUENT_GRADES, FREQUENT_WINDOW_LABELS, type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
-import { NIGHT_GRADES, type NightServiceFrequency } from '../../../shared/nightService';
+import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '../../../shared/nightService';
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, PeriodChoice, PeriodPicker, PickerSection, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipLabel, useFrequencyOptions } from './pickers';
+import { NOW_PERIOD } from '../../utils/nowPeriod';
+import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
 import PanelEmpty from '../ui/PanelEmpty';
 import AgencyName from '../ui/AgencyName';
@@ -34,19 +36,7 @@ import { topBarChipClass } from '../ui/topBarChip';
 import { CHIP_PANEL, ChipDot, ChipMenu, ChipOptions, chipRowClass, useChipRow } from './ChipMenu';
 
 
-interface FilterChipsProps {
-  maxHeadway: number;
-  setMaxHeadway: (h: number) => void;
-  selectedModes: Set<number>;
-  setSelectedModes: React.Dispatch<React.SetStateAction<Set<number>>>;
-  day: DayType;
-  setDay: (d: DayType) => void;
-  period: TimePeriod;
-  setPeriod: (p: TimePeriod) => void;
-  agencies: Agency[];
-  selectedAgencies: Set<string>;
-  setSelectedAgencies: React.Dispatch<React.SetStateAction<Set<string>>>;
-  bounds: ViewportBounds | null;
+interface FilterChipsProps extends MapFilterControls {
   researchMode?: boolean;
   researchDays?: DayType[];
   setResearchDays?: (days: DayType[]) => void;
@@ -97,28 +87,6 @@ const Dot = ChipDot;
 
 const MODES = filterModeOptions(FEATURES.onDemand);
 
-
-/**
- * Same as getNowPeriod, but for the current hour where a specific agency
- * actually operates rather than the viewer's own browser-local clock — see
- * #245 (a viewer in Toronto opening a UK/Mexico agency at 11pm local landed on
- * "late/overnight" even when it was mid-afternoon where that agency runs).
- * Falls back to local time when no IANA timezone is known for the agency
- * (most agencies processed before this field existed, or no agency in view
- * yet) — same neutral behavior as getNowPeriod.
- */
-export function getNowPeriodForTimezone(timezone?: string | null, now: Date = new Date()): TimePeriod {
-  if (!timezone) return periodKeyForHour(now.getHours()) ?? 'all';
-  try {
-    const hourStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: timezone }).format(now);
-    // "24" at midnight in some locales/environments -- normalize to 0.
-    const hour = parseInt(hourStr, 10) % 24;
-    return periodKeyForHour(hour) ?? 'all';
-  } catch {
-    // Invalid/unrecognized IANA name (bad upstream agency_timezone value) -- don't crash the app over it.
-    return periodKeyForHour(now.getHours()) ?? 'all';
-  }
-}
 
 type ChipId = 'frequency' | 'day' | 'period' | 'mode' | 'agencies' | 'compact' | 'trip';
 
@@ -257,6 +225,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   setDay,
   period,
   setPeriod,
+  periodNow,
   agencies,
   selectedAgencies,
   setSelectedAgencies,
@@ -269,7 +238,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   researchWindow = 'daytime',
   setResearchWindow,
   nightServiceMode = false,
-  nightServiceFrequency = 60,
+  nightServiceFrequency = DEFAULT_NIGHT_GRADE,
   setNightServiceFrequency,
   variant = 'full',
   historyDayPicker: historyDayPickerOn = FEATURES.historyDayPicker,
@@ -379,6 +348,22 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     );
   }
 
+  // CIV-5046: the "More filters" chip and the "Both maps" label, each shared by the full row and its other layouts.
+  const moreFiltersChip = (className: string) => (
+    <div className={className}>
+      <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
+        {MORE_FILTERS_LABEL}
+        <Dot show={hasActiveCoreFilter} />
+      </button>
+      {openChip === 'compact' && compactFiltersPanel}
+    </div>
+  );
+  const bothMapsLabel = (padRight: string) => (
+    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none`}>
+      <SideBadge side="A+B" />
+      {!compactTopBar && 'Both maps'}
+    </span>
+  );
   const frequencyChip = (className: string) => (
     <ChipMenu className={className} label={FREQUENCY_LABEL} active={maxHeadway !== Infinity} open={openChip === 'frequency'} onToggle={() => toggle('frequency')} panelClassName="w-36">
           <ChipOptions value={String(maxHeadway)} onPick={k => { setMaxHeadway(Number(k)); setOpenChip(null); }}
@@ -393,8 +378,11 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   );
 
   const periodChip = (className: string) => (
-    <ChipMenu className={className} label={TIME_LABEL} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
-          <ChipOptions value={period} onPick={p => { setPeriod(p as TimePeriod); setOpenChip(null); }} options={PERIOD_KEYS.map(p => ({ key: p, label: <PeriodChoice period={p} /> }))} />
+    // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
+    // under it, only while Now is hovered or picked.
+    <ChipMenu className={className} label={timeChipLabel(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+          <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
+            options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> } : {}) }))} />
     </ChipMenu>
   );
 
@@ -448,7 +436,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
       {/* Day */}
       <PickerSection title={DAY_LABEL}><DayPicker value={day} onChange={setDay} /></PickerSection>
       {/* Time */}
-      <PickerSection title={TIME_LABEL}><PeriodPicker value={period} onChange={setPeriod} /></PickerSection>
+      <PickerSection title={TIME_LABEL}><PeriodPicker value={period} onChange={setPeriod} now={periodNow} /></PickerSection>
       {/* Mode */}
       <div>
         <p className={`${CARD_SECTION} mb-1.5`}>{MODE_LABEL}</p>
@@ -466,35 +454,19 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
 
+  /** The chip row's own frame, the same for every compact variant. */
+  const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
+
   if (variant === 'history' && !FEATURES.modeTransitions) {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {historyDayPickerOn && dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{historyDayPickerOn && dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'side') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'studio') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-        {modeChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}{modeChip('')}</>);
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group and History's row are one row, so switching between them
@@ -509,14 +481,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     return (
       <div ref={rowRef} className="flex items-center">
         <ModeCollapse open={full}>
-          <div className="relative lg:hidden pr-2">
-            {/* Compact "More filters" panel — only below lg */}
-            <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
-              {MORE_FILTERS_LABEL}
-              <Dot show={hasActiveCoreFilter} />
-            </button>
-            {openChip === 'compact' && compactFiltersPanel}
-          </div>
+          {/* Compact "More filters" panel — only below lg */}
+          {moreFiltersChip('relative lg:hidden pr-2')}
         </ModeCollapse>
         <ModeCollapse open={!shared}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
         <ModeCollapse open={full || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
@@ -528,10 +494,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           aria-label={shared ? FILTERS_BOTH_MAPS_LABEL : undefined}
         >
           <ModeCollapse open={shared}>
-            <span title={compactTopBar ? 'Both maps' : undefined} className="flex items-center gap-1.5 pl-1.5 pr-2.5 text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none">
-              <SideBadge side="A+B" />
-              {!compactTopBar && 'Both maps'}
-            </span>
+            {bothMapsLabel('pr-2.5')}
           </ModeCollapse>
           <ModeCollapse open={!history}><div className="pr-2">{modeChip(shared ? '' : 'hidden lg:block')}</div></ModeCollapse>
           <ModeCollapse open={!history}>{agenciesChip}</ModeCollapse>
@@ -543,10 +506,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   if (variant === 'shared') {
     return (
       <div ref={rowRef} className={COMPARE_GROUP} role="group" aria-label={FILTERS_BOTH_MAPS_LABEL}>
-        <span title={compactTopBar ? 'Both maps' : undefined} className="flex items-center gap-1.5 pl-1.5 pr-0.5 text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none">
-          <SideBadge side="A+B" />
-          {!compactTopBar && 'Both maps'}
-        </span>
+        {bothMapsLabel('pr-0.5')}
         {modeChip('')}
         {agenciesChip}
       </div>
@@ -557,13 +517,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     <div ref={rowRef} className="flex items-center gap-2">
 
       {/* Compact "More filters" panel — only below lg */}
-      <div className="relative lg:hidden">
-        <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
-          {MORE_FILTERS_LABEL}
-          <Dot show={hasActiveCoreFilter} />
-        </button>
-        {openChip === 'compact' && compactFiltersPanel}
-      </div>
+      {moreFiltersChip('relative lg:hidden')}
 
       {/* Frequency, day and time */}
       {frequencyChip('hidden lg:block')}

@@ -8,6 +8,7 @@
  */
 import { gtfsTimeToMinutes } from '../shared/connections';
 import { metresBetween } from '../shared/geoDistance';
+import { median } from '../shared/segmentStats';
 import { ROUTE_TYPE } from '../shared/rules/modes';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { TRIP_FLAG_RULES, type TripFlagRules } from '../shared/rules/tripFlags';
@@ -78,7 +79,7 @@ export function flagSpeedOnRoutes(gtfs: SpeedFlagInput, routes?: readonly string
     .filter(f => f.rule === 'speed-too-fast');
 }
 
-export type TripFlagInput = Pick<GtfsData, 'trips' | 'stopTimes'> & Partial<Pick<GtfsData, 'frequencies'>>;
+export type TripFlagInput = Pick<GtfsData, 'trips' | 'stopTimes'> & Partial<Pick<GtfsData, 'frequencies' | 'calendar' | 'calendarDates'>>;
 
 /**
  * Trips run by frequencies.txt. Their stop times are a template: only the times relative to the first stop mean
@@ -133,9 +134,10 @@ export function tripSpans(gtfs: TripFlagInput): TripSpan[] {
 export function flagTripTimeOfDay(gtfs: TripFlagInput, rules: TripFlagRules['timeOfDay'] = TRIP_FLAG_RULES.timeOfDay): TripFlag[] {
   const groups = new Map<string, TripSpan[]>();
   const templated = frequencyTripIds(gtfs);
+  const days = serviceWeekdays(gtfs);
   for (const s of tripSpans(gtfs)) {
     if (templated.has(s.tripId)) continue;
-    const key = `${s.routeId}\u0000${s.serviceId}`;
+    const key = `${s.routeId}\u0000${days.get(s.serviceId) ?? s.serviceId}`;
     let list = groups.get(key);
     if (!list) groups.set(key, (list = []));
     list.push(s);
@@ -153,7 +155,7 @@ export function flagTripTimeOfDay(gtfs: TripFlagInput, rules: TripFlagRules['tim
       const gapBefore = after[(i - 1 + n) % n], gapAfter = after[i];
       // The route's usual spacing, from its other trips: the gaps either side of this one are left out and the gap
       // that spans it is put back.
-      const spacing = median([...after.filter((_, j) => j !== i && j !== (i - 1 + n) % n), gapBefore + gapAfter]);
+      const spacing = median([...after.filter((_, j) => j !== i && j !== (i - 1 + n) % n), gapBefore + gapAfter]) ?? 0;
       const need = Math.max(rules.isolationGapMinutes, rules.spacingMultiple * spacing);
       if (gapBefore < need || gapAfter < need) continue;
       const prev = sorted[(i - 1 + n) % n], next = sorted[(i + 1) % n];
@@ -166,9 +168,28 @@ export function flagTripTimeOfDay(gtfs: TripFlagInput, rules: TripFlagRules['tim
   return flags;
 }
 
-function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
+/**
+ * CIV-4606: the weekdays each service_id runs on (calendar.txt's day flags plus the weekdays of dates calendar_dates.txt
+ * adds), as a key like "1111100". Trips are compared within a route and a set of weekdays, not a service_id: feeds that
+ * give each train its own service_id (Metro-North) or split a day type over several ids otherwise leave every trip
+ * with too few others to compare and flag ordinary trips. A service with no calendar rows keeps its own id.
+ */
+export function serviceWeekdays(gtfs: Partial<Pick<GtfsData, 'calendar' | 'calendarDates'>>): Map<string, string> {
+  const bits = new Map<string, boolean[]>();
+  const of = (id: string) => { let b = bits.get(id); if (!b) bits.set(id, (b = Array(7).fill(false))); return b; };
+  for (const c of gtfs.calendar ?? []) {
+    const b = of(c.service_id);
+    DAY_FIELDS.forEach((d, i) => { if (String((c as unknown as Record<string, unknown>)[d]) === '1') b[i] = true; });
+  }
+  for (const d of gtfs.calendarDates ?? []) {
+    if (String(d.exception_type) !== '1' || !/^\d{8}$/.test(String(d.date))) continue;
+    const ymd = String(d.date);
+    const day = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay();
+    of(d.service_id)[(day + 6) % 7] = true;
+  }
+  const out = new Map<string, string>();
+  for (const [id, b] of bits) if (b.some(Boolean)) out.set(id, `days:${b.map(x => (x ? '1' : '0')).join('')}`);
+  return out;
 }
 
 export type SpeedFlagInput = Pick<GtfsData, 'trips' | 'stopTimes' | 'stops'> & Partial<Pick<GtfsData, 'routes' | 'frequencies'>>;
@@ -275,7 +296,7 @@ export function flagFarStops(gtfs: SpeedFlagInput, rules: TripFlagRules['farStop
     .map(s => ({ id: s.stop_id, name: s.stop_name ?? s.stop_id, lat: Number(s.stop_lat), lon: Number(s.stop_lon) }))
     .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon));
   if (used.length < rules.minStops) return [];
-  const centre = { lat: median(used.map(s => s.lat)), lon: median(used.map(s => s.lon)) };
+  const centre = { lat: median(used.map(s => s.lat)) ?? 0, lon: median(used.map(s => s.lon)) ?? 0 };
   const km = used.map(s => metresBetween(centre, s) / 1000);
   const sorted = [...km].sort((a, b) => a - b);
   const reach = sorted[Math.min(sorted.length - 1, Math.floor(rules.spreadShare * (sorted.length - 1)))];

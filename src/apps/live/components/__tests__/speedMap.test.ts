@@ -12,10 +12,25 @@ const stretch = (from: string, directionId: number, kmh: number | null, extra: P
 const file = (stretches: SpeedFile['stretches']): SpeedFile =>
   ({ schema: 1, agency: 'sta', route: '4', generatedAt: 'x', timeZone: 'America/Los_Angeles', dates: [], directionLabels: { 0: 'North', 1: 'South' }, stretches });
 
+// CIV-4234: a stretch at a line end draws grey, so these fixtures put each stretch between undrawn ones (no coordinates).
+const betweenEnds = (list: SpeedFile['stretches']): SpeedFile['stretches'] => [...list, ...list.flatMap(x => [
+  stretch(`in-${x.fromStopId}`, x.directionId, 1, { toStopId: x.fromStopId, coordinates: [] }),
+  stretch(x.toStopId, x.directionId, 1, { toStopId: `out-${x.toStopId}`, coordinates: [] }),
+])];
+
 describe("Studio's Speed map (CIV-4074)", () => {
   it('is a Studio measure whose steps come from the one pending set of km/h limits', () => {
     expect(STUDIO_MAP_MEASURES.map(([k]) => k)).toContain('speed');
     expect(MAP_STEP_LIMITS.speed).toEqual([SPEED_MAP_STEPS_KMH_PENDING.red, SPEED_MAP_STEPS_KMH_PENDING.amber]);
+  });
+
+  it('greys out a stretch at a line end on the Speed map, by the slowest list\'s rule (CIV-4234)', () => {
+    // One direction A>B>C>D: A and D are the line ends, so A>B and C>D show the no-figure colour at any speed.
+    const s3 = [stretch('A', 0, 3, { toStopId: 'B' }), stretch('B', 0, 3, { toStopId: 'C' }), stretch('C', 0, 3, { toStopId: 'D' })];
+    const segs = speedSegments(file(s3), 0, 'midday');
+    expect(segs.map(x => [x.fromStopId, x.value, x.step])).toEqual([['A', null, null], ['B', 3, mapStep('speed', 3)], ['C', null, null]]);
+    // Stuck keeps its figures: Ryan's pick covered the Speed map.
+    expect(speedSegments(file(s3), 0, 'midday', 'stuck').map(x => x.fromStopId)).toEqual(['A', 'B', 'C']);
   });
 
   it('colours slower stretches worse', () => {
@@ -29,7 +44,7 @@ describe("Studio's Speed map (CIV-4074)", () => {
   });
 
   it("draws one direction's stretches with their own lines; one with no figure has no step (dashed)", () => {
-    const f = file([stretch('a', 0, 8), stretch('b', 0, null, { notMeasured: 'trips' }), stretch('c', 1, 30), stretch('d', 0, 12, { coordinates: [] })]);
+    const f = file(betweenEnds([stretch('a', 0, 8), stretch('b', 0, null, { notMeasured: 'trips' }), stretch('c', 1, 30), stretch('d', 0, 12, { coordinates: [] })]));
     const segs = speedSegments(f, 0, 'midday');
     expect(segs.map(s => [s.fromStopId, s.value, s.step])).toEqual([['a', 8, 2], ['b', null, null]]);
     expect(segs[0].coordinates).toEqual([[0, 0], [0.01, 0.01]]);
@@ -38,7 +53,7 @@ describe("Studio's Speed map (CIV-4074)", () => {
 
   it('a slot with too few trips has no figure in that part of the day only', () => {
     const s = stretch('a', 0, 20);
-    const f = file([{ ...s, kmh: { ...s.kmh, evening: null } }]);
+    const f = file(betweenEnds([{ ...s, kmh: { ...s.kmh, evening: null } }]));
     expect(speedSegments(f, 0, 'evening')[0].step).toBeNull();
     expect(speedSegments(f, 0, 'midday')[0].value).toBe(20);
   });

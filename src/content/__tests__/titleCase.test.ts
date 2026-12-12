@@ -52,7 +52,7 @@ describe('titles are title case', () => {
       expect(route.title.endsWith(` | ${SITE_NAME}`), route.title).toBe(true);
       expect(isTitleCase(route.title), route.title).toBe(true);
     }
-    expect(tabTitle('Docs', 'Data, Frequency and Methods')).toBe('Docs: Data, Frequency and Methods | Transit Atlas');
+    expect(tabTitle('Docs', 'Data, Frequency and Methods')).toBe('Docs: Data, Frequency and Methods | Atlas');
     expect(tabTitle('A'.repeat(55))).toBe('A'.repeat(55));
   });
 
@@ -90,7 +90,7 @@ describe('everything else stays sentence case', () => {
     expect(LEAK.test('Read the Privacy Policy')).toBe(false);
     const bad: string[] = [];
     // src/data and shared/onDemand (its on-demand tables, CIV-3189) hold agencies' own service names ("Calgary Transit On Demand").
-    for (const path of [...files(join(ROOT, 'src')), ...files(join(ROOT, 'shared'))].filter(p => !/[\\/](src[\\/]data|shared[\\/]onDemand)[\\/]/.test(p))) {
+    for (const path of [...files(join(ROOT, 'src')), ...files(join(ROOT, 'shared'))].filter(p => !/[\\/](src[\\/]data[\\/]|shared[\\/]onDemand[\\/]|shared[\\/]onDemandCoverage\.ts$)/.test(p))) {
       readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
         if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
         for (const [, s] of line.matchAll(/'([^'\n]{3,})'|"([^"\n]{3,})"|`([^`\n]{3,})`/g)) {

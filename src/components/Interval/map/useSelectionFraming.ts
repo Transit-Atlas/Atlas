@@ -8,6 +8,7 @@ import { fitTargetForPoints, routeFitTarget } from '../../../utils/routeFitTarge
 import { lineCoordinates } from '../../../../shared/routeGeometry';
 import { ROUTE_CARD_FRAME_ATTR, cardBesideMap, paddedCenter, routeFitStep, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
+import { moveMapView } from './mapView';
 
 export interface SelectionFramingInput {
   agencies: Agency[];
@@ -48,21 +49,25 @@ export function useSelectionFraming(
   const cardWaitsRef = useRef(0);
   const cardWaitKeyRef = useRef<string | null>(null);
 
-  // Fly to selected agency when chosen from lists/panels (e.g. Data list in InfoPanel)
+  // Fly to selected agency when chosen from lists/panels (e.g. Data list in InfoPanel). CIV-4911: once per pick; a later
+  // change of the agency list or the map (a mode opening, a pan loading more agencies) never flies there again.
+  const flownAgencyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedAgencySlug) return;
+    if (!selectedAgencySlug) { flownAgencyRef.current = null; return; }
+    if (!map || flownAgencyRef.current === selectedAgencySlug) return;
     const agency = agencies.find(a => a.slug === selectedAgencySlug);
     if (agency?.center) {
+      flownAgencyRef.current = selectedAgencySlug;
       const [lat, lon] = agency.center;
-      map.flyTo({
+      moveMapView(map, 'user-pick', { fly: {
         center: [lon, lat],
         zoom: 12,
         duration: 900,
         essential: true,
-      });
+      } });
     }
-  }, [selectedAgencySlug, agencies, mapLoaded]);
+  }, [selectedAgencySlug, agencies, mapLoaded, mapRef]);
 
   // A shared `?ondemand=<slug>` link without lat/lon opens on that service's zones and stops,
   // not wherever the viewer's saved view last was.
@@ -82,15 +87,15 @@ export function useSelectionFraming(
     if (points.length === 0) return;
     const lons = points.map(point => point[0]);
     const lats = points.map(point => point[1]);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 64, maxZoom: 13, duration: 0 });
-  }, [initialOnDemandSlug, initialMapCenter, agencies, mapLoaded]);
+    moveMapView(map, 'user-pick', { fit: [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], options: { padding: 64, maxZoom: 13, duration: 0 } });
+  }, [initialOnDemandSlug, initialMapCenter, agencies, mapLoaded, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !areaFocus) return;
     const [s, w, n, e] = areaFocus.bbox;
-    map.fitBounds([[w, s], [e, n]], { padding: 48, maxZoom: 12, duration: 900 });
-  }, [areaFocus, mapLoaded]);
+    moveMapView(map, 'user-pick', { fit: [[w, s], [e, n]], options: { padding: 48, maxZoom: 12, duration: 900 } });
+  }, [areaFocus, mapLoaded, mapRef]);
 
   // Handle Reset View: only a press of the reset control refits (CIV-213), never the initial load.
   const appliedResetViewKey = useRef<number | undefined>(undefined);
@@ -100,11 +105,11 @@ export function useSelectionFraming(
     appliedResetViewKey.current = resetViewKey;
     const bounds = getAgencyBounds(agencies);
     if (bounds) {
-      map.fitBounds([[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]], { padding: 64, maxZoom: 10 });
+      moveMapView(map, 'user-reset', { fit: [[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]], options: { padding: 64, maxZoom: 10 } });
     } else {
-      map.flyTo({ center: [regionalView.center[1], regionalView.center[0]], zoom: regionalView.zoom });
+      moveMapView(map, 'user-reset', { fly: { center: [regionalView.center[1], regionalView.center[0]], zoom: regionalView.zoom } });
     }
-  }, [resetViewKey, mapLoaded, agencies, regionalView]);
+  }, [resetViewKey, mapLoaded, agencies, regionalView, mapRef]);
 
   // Handle route zooming
   useEffect(() => {
@@ -168,23 +173,25 @@ export function useSelectionFraming(
     cardWaitsRef.current = 0;
     padding ??= selectionFramePadding(map, true);
     if (target?.kind === 'bounds') {
-      map.fitBounds(target.bounds, { padding, maxZoom: 14 });
+      moveMapView(map, 'user-pick', { fit: target.bounds, options: { padding, maxZoom: 14 } });
       fittedRouteRef.current = fitKey;
     } else if (target?.kind === 'point') {
       const zoom = Math.max(map.getZoom(), 14);
       // Live's card (framePadding): the padding goes into the centre so the camera doesn't keep it for later fits
       // (routeFraming). The main map keeps its own fly until that change is reviewed for it.
-      map.flyTo(framePadding
+      moveMapView(map, 'user-pick', { fly: framePadding
         ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: 900, essential: true }
-        : { center: target.center, zoom, padding, duration: 900, essential: true });
+        : { center: target.center, zoom, padding, duration: 900, essential: true } });
       fittedRouteRef.current = fitKey;
     }
-  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait]);
+  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef]);
 
-  // Fly to selected stop when chosen
+  // Fly to selected stop when chosen. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
+  const flownStopRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || !selectedStop) return;
+    if (!selectedStop) { flownStopRef.current = null; return; }
+    if (!map || !mapLoaded || flownStopRef.current === selectedStop) return;
 
     const [stopSlug, stopId] = selectedStop.split('::');
     const fc = layers?.[stopSlug];
@@ -194,13 +201,14 @@ export function useSelectionFraming(
       );
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
-        map.flyTo({
+        flownStopRef.current = selectedStop;
+        moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],
           zoom: 16,
           duration: 900,
           essential: true,
-        });
+        } });
       }
     }
-  }, [selectedStop, mapLoaded, layers]);
+  }, [selectedStop, mapLoaded, layers, mapRef]);
 }

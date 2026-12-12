@@ -10,11 +10,13 @@
  */
 import { metresBetween } from './geoDistance.js';
 import { compareRouteNumber } from './sortCompare';
+import { CONNECTION_WINDOWS } from './rules/limits';
 
 /** "Nearby" (Ryan, 2026-11-03): within 400 m in a straight line by default. Labelled by distance, never "connects". */
 export const NEARBY_METERS = 400;
 /** The stop card's "Nearby routes" distance (CIV-3338, Ryan 2026-11-30: "from Union Station I wouldn't say the 504 or 501 are
- * nearby", then "1"): 200 m. The connections tools keep NEARBY_METERS. */
+ * nearby", then "1"): 200 m, also Near you's list (CIV-3356). The connections tools keep NEARBY_METERS; Studio's search
+ * default is NEARBY_SEARCH_METERS (shared/rules/limits). */
 export const NEARBY_ROUTES_METERS = 200;
 /** The most routes the stop card's "Nearby routes" list shows, most frequent first (CIV-3338, Ryan 2026-12-01: "Feel like 10 is
  * too many", then "5 I think"). */
@@ -22,7 +24,7 @@ export const NEARBY_ROUTES_MAX = 5;
 /** Every distance the build precomputes, smallest first. The data file lists its own (nearbyChoices), so a file built
  * before a distance was added simply lacks it. */
 export const NEARBY_CHOICES = [200, 400, 600, 800] as const;
-/** The route list's distance choice (Ryan, 2026-11-03: 200, 400 and 800 m, starting at 400). */
+/** The route list's distance choice (Ryan, 2026-11-03: 200, 400 and 800 m, starting at 400). @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const LIST_DISTANCE_CHOICES = [200, 400, 800] as const;
 /** The connections top bar's distance choice (CIV-1353, Ryan 2026-11-06: "200m 400m 600m"). */
 export const BAR_DISTANCE_CHOICES = [200, 400, 600] as const;
@@ -119,8 +121,8 @@ function firstAtOrAfter(sorted: readonly number[], time: number): number {
   return lo;
 }
 
-/** The groups a route is placed in (Ryan, 2026-11-04: "within 15 mins, 30 mins, 60 mins"). */
-export const CONNECTION_WINDOWS = [15, 30, 60] as const;
+/** The groups a route is placed in (shared/rules/limits.ts). */
+export { CONNECTION_WINDOWS };
 export type ConnectionWindow = (typeof CONNECTION_WINDOWS)[number];
 /** The widest window: a route past it is "not within" any. */
 export const MAX_CONNECTION_WINDOW: ConnectionWindow = CONNECTION_WINDOWS[CONNECTION_WINDOWS.length - 1];
@@ -171,7 +173,7 @@ function byRoute(local: readonly LocalDeparture[]): LocalDeparture[][] {
   return [...groups.values()];
 }
 
-const LONGEST_WINDOW = 60;
+const LONGEST_WINDOW = MAX_CONNECTION_WINDOW;
 
 /**
  * The hub's own routes count as connections too (CIV-1353, Ryan 2026-11-13: same-agency routes count), but a hub bus

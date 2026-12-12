@@ -3,10 +3,9 @@
   "officialName": "Sault Ste. Marie Transit",
   "websiteUrl": "https://saultstemarie.ca/City-Hall/City-Departments/Community-Development-Enterprise-Services/Community-Services/Transit.aspx",
   "dataLicense": {
-    "url": "https://saultstemarie.ca/City-Hall/City-Departments/Community-Development-Enterprise-Services/Community-Services/Transit.aspx",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [
@@ -18,7 +17,7 @@
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-saultstemarie.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280331",
@@ -41,21 +40,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20280331-177c495f35f55872",
-  "lastFeedContentKey": "02af01839c5bf00b",
+  "lastRawArchiveKey": "20280331-83ba0d8245f96904",
+  "lastFeedContentKey": "017f9ee5973f1173",
   "lastFeedExpiry": "20280331",
   "lastPeekedExpiry": "20280331",
-  "lastFeedStart": "20261124",
-  "lastFeedVersion": "1/20261124 15:50:51/20261125 00:00:00",
-  "lastRefreshedAt": "2026-11-26",
+  "lastFeedStart": "20261208",
+  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "1a8d95b4b057646b",
-  "feedObtainedAt": "20261125",
-  "lastTimetableKey": "3d2ba1dda990f097",
-  "timetableChangedAt": "20261125"
+  "lastServiceWeek": "a610b2b4d9ff95e2",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "b2b446d13b8f5532",
+  "timetableChangedAt": "20261211"
 }
