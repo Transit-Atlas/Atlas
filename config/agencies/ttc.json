@@ -244,6 +244,7 @@
   "lastFeedExpiry": "20261221",
   "lastFeedVersion": "S1000544",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2253/latest.zip",
+  "historyMdbFeedIds": ["mdb-732", "mdb-2253"],
   "lastRefreshedAt": "2026-11-13",
   "cities": [
     "Toronto, Ontario",
