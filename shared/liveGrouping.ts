@@ -329,3 +329,21 @@ export function mergeIntoCardRows(groups: ReadonlyMap<string, LiveVehicle[]>, ro
   }
   return out;
 }
+
+/**
+ * #1619 (Ryan, 2026-12-12: "There are still 2 lists for each direction here"): the direction groups split between the
+ * direction blocks the Live route card shows (`shown`, the directions with a figures block) and the list after them. A
+ * group goes under direction d when every one of its vehicles runs in d; everything else stays in `rest`. Each group
+ * lands in exactly one place, so no direction is listed twice.
+ */
+export function splitGroupsByDirection<V extends Pick<LiveVehicle, 'directionId'>>(groups: ReadonlyArray<readonly [string, V[]]>, shown: ReadonlySet<number>): { byDirection: Map<number, [string, V[]][]>; rest: [string, V[]][] } {
+  const byDirection = new Map<number, [string, V[]][]>();
+  const rest: [string, V[]][] = [];
+  for (const [key, vehicles] of groups) {
+    const dir = vehicles[0]?.directionId;
+    if (key !== DIRECTION_UNCLEAR && dir != null && shown.has(dir) && vehicles.every(v => v.directionId === dir)) {
+      (byDirection.get(dir) ?? byDirection.set(dir, []).get(dir)!).push([key, vehicles]);
+    } else rest.push([key, vehicles]);
+  }
+  return { byDirection, rest };
+}
