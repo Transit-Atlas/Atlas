@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Live vehicles point the way they're going on every feed**: vehicles from feeds that send no heading (YRT on Yonge) were plain circles beside other routes' arrows; they now point along their route, or the way they last moved
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
 - **Seasonal timetables reach the map when they start**: a big frequency change from an agency's new schedule that has started now goes through, listed in the publish report, instead of waiting for approval; changes within the same schedule still wait.
