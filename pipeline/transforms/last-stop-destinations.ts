@@ -47,15 +47,20 @@ export function lastStopDestination(stopName: string): string {
 
 const EVERY_DAY = (1 << CALENDAR_DAY_FIELDS_SUNDAY_FIRST.length) - 1;
 
-/** CIV-5142: each service's days of the week as bits (Sunday = 1), from calendar.txt and added calendar_dates; every day when unknown. */
+/**
+ * CIV-5142: each service's days of the week as bits (Sunday = 1), from its calendar.txt days; added calendar_dates count only
+ * for a service with no calendar.txt days (a holiday swap that runs Saturday's service on a Wednesday doesn't make it a
+ * weekday service: Ulster's 964); every day when unknown.
+ */
 function serviceDayMasks(gtfs: GtfsData): (serviceId: string) => number {
   const masks = new Map<string, number>();
   for (const c of gtfs.calendar ?? []) {
     const mask = CALENDAR_DAY_FIELDS_SUNDAY_FIRST.reduce((m, day, i) => (c[day] === '1' ? m | (1 << i) : m), 0);
     masks.set(c.service_id, (masks.get(c.service_id) ?? 0) | mask);
   }
+  const fromCalendar = new Set([...masks].filter(([, m]) => m !== 0).map(([id]) => id));
   for (const d of gtfs.calendarDates ?? []) {
-    if (d.exception_type !== '1' || !/^\d{8}$/.test(d.date)) continue;
+    if (d.exception_type !== '1' || !/^\d{8}$/.test(d.date) || fromCalendar.has(d.service_id)) continue;
     const day = new Date(Date.UTC(+d.date.slice(0, 4), +d.date.slice(4, 6) - 1, +d.date.slice(6, 8))).getUTCDay();
     masks.set(d.service_id, (masks.get(d.service_id) ?? 0) | (1 << day));
   }

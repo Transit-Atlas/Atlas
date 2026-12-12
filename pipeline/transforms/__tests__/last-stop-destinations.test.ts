@@ -166,11 +166,12 @@ describe('headsignsFromLastStop: the no-join guard compares only headsigns shari
     ],
     stopTimes: ['w1', 'w2', 's1'].flatMap(t => [st(t, 'sau', '1'), st(t, 'kp', '2')]),
     calendar: [cal('wk', '1111100'), cal('sat', '0000010')],
-    calendarDates: [{ service_id: 'extra', date: '20261212', exception_type: '1' }], // a Saturday
+    // 'extra' runs only by date (a Saturday); 'sat' also runs on one Wednesday, a holiday swap (Ulster's 964).
+    calendarDates: [{ service_id: 'extra', date: '20261212', exception_type: '1' }, { service_id: 'sat', date: '20261223', exception_type: '1' }],
   } as unknown as GtfsData);
   const names = (g: GtfsData) => Object.fromEntries((headsignsFromLastStop(g).gtfs.trips ?? []).map(t => [t.trip_id, t.trip_headsign]));
 
-  it('renames a weekday code headsign to a name only a Saturday headsign has: the two never share a day', () => {
+  it('renames a weekday code headsign to a name only a Saturday headsign has, a holiday-swap date aside: the two never share a day', () => {
     expect(names(make('wk'))).toEqual({ w1: 'Kingston Plaza', w2: 'Kingston Plaza', s1: 'Kingston Plaza' });
   });
 
