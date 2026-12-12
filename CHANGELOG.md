@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Studio's Live route card is the Live app's card**: a route's panel in Studio now shows the same card as the Live map, hour chart and all, so the two can't drift apart
 - **Back from a Live bus goes back to its route**: opening a bus from a route card and pressing back landed on a Live list with only that route; it now returns to the route card as it was, and the back link names the route
 - **Live route cards list each direction once**: a route without timetable rows showed each direction's figures and then a second list of the same directions; each direction's buses now sit under its own figures, and labels like "East to Appleby GO" no longer read "To East to"
 - **The internal MCP page's error rates count real failures only**: answers to a name Atlas couldn't match (no such agency, route or stop) are counted apart as "No match", so tools that get many typos no longer look broken.
