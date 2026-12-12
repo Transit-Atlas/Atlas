@@ -273,7 +273,7 @@ export const MCP_ANSWER_NOTES = {
   transferReading: (from: string, to: string) => `Scheduled waits at this stop: for each ${from} trip arriving here, the minutes until the next ${to} trip leaves, grouped by the part of the day the ${from} trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no ${to} trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.`,
   transferStopChoices: 'No stop has exactly this name. These are the closest: ask which one is meant, or call again with one of them.',
   transferStopIdNotFound: 'No stop has this ID. Call again with the stop name.',
-  transferRouteNotFound: 'Atlas has no route of this name at this agency. Call find_route with the name as asked.',
+  transferRouteNotFound: "Atlas has no route of this name at this agency. Call find_route with the name as asked. Where it is another agency's route (a change from the TTC subway to MiWay at Kipling), Atlas has no transfer wait between agencies: call stop_frequency for that agency at the stop and give how often each of its routes leaves there in each part of the day, without being asked again (CIV-4902, round 5 P7).",
   transferSameRoute: 'Both names are the same route. Ask for two different routes.',
   transferRouteNotHere: 'The routes in routeNotHere don\'t stop at this stop; routesHere are the ones that do. Atlas gives no wait for a route that doesn\'t stop here.',
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
