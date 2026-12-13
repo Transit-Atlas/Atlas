@@ -28,6 +28,7 @@ import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
+import { partialPeriodReadings } from './partialReadings';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote, endedRecentlyIso } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
@@ -746,7 +747,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const split = w ? data.periodsForSpan(w) : null;
     const periods = split ? split.tested : PERIOD_KEYS.filter(k => asked.includes(k));
     if (!periods.length) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
-    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType));
+    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType),
+      // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
+      { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) });
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;

@@ -7,6 +7,7 @@ import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWi
 import { edgeWaitBit } from '../../shared/rules/frequency';
 import { isHourInPeriod } from '../../shared/rules/periods';
 import { standardEdgeMisses } from './standardEdges';
+import { partialPeriodMisses, type DirectionTimes } from './partialPeriods';
 import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
@@ -480,7 +481,7 @@ export async function routesMeeting(agency: CatalogAgency, day: DayType, period:
 
 /**
  * CIV-4787: which Atlas periods stand for a clock span. A period lying wholly inside the span is tested; one the span only
- * partly overlaps is an edge period, not tested (the route's first and last trips are given beside it). A span with no
+ * partly overlaps is an edge period: its covered hours are graded apart (CIV-5419, partialPeriods.ts) and its first and last waits checked. A span with no
  * period wholly inside it tests the periods it overlaps, whole.
  */
 export function periodsForSpan(span: { start: number; end: number }): { tested: PeriodKey[]; edge: PeriodKey[]; wholeOverlap: boolean } {
@@ -511,7 +512,9 @@ export const hasTripIn = (starts: readonly number[] | null, periods: readonly Pe
  */
 export async function routeStandards(agency: CatalogAgency, day: DayType, periods: readonly PeriodKey[], every: number, span: { start: number; end: number } | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span,
   /** CIV-4813: a route's trip starts on the day, for its first and last waits (null where the agency has no timetable). */
-  startsOf: (r: RouteSummary) => Promise<readonly number[] | null> = async () => null) {
+  startsOf: (r: RouteSummary) => Promise<readonly number[] | null> = async () => null,
+  /** CIV-5419: the periods the span only partly covers, and a route's departures per direction (null where none can be read). */
+  partial: { periods: readonly PeriodKey[]; readingsOf: (r: RouteSummary) => Promise<readonly DirectionTimes[] | null> } = { periods: [], readingsOf: async () => null }) {
   const open = span?.start ?? Math.min(...periods.map(k => PERIOD_MINUTES[k].start));
   const close = span?.end ?? Math.max(...periods.map(k => PERIOD_MINUTES[k].end));
   const list = await routeList(agency, day);
@@ -548,6 +551,11 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
       const starts = await startsOf(r);
       if (!starts?.length) edgesUnread++;
       else for (const m of standardEdgeMisses(starts, periods, every, span)) why.push(N.routeStandardsEdgeMiss(m, every, periodOfWindow(m.window, span)));
+    }
+    // CIV-5419: the covered hours of a partly covered period, each direction against the same standard.
+    if (span && partial.periods.length) {
+      const readings = await partial.readingsOf(r);
+      if (readings) for (const m of partialPeriodMisses(readings, partial.periods, span, every, day, r.mode)) why.push(N.routeStandardsPartMiss(m, every, periodWithHours(m.period)));
     }
     rows.push({
       route: r.name, name: mapRouteName(agency, r.name, r.longName), mode: r.mode, result: why.length ? 'fail' as const : 'pass' as const,
