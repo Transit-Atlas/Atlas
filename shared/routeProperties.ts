@@ -214,6 +214,8 @@ export interface RouteProperties {
   stretchPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge & { stretch?: 'main' | number }>>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own late start or early end, read from its own departures like stretchPeriodEdge (CIV-1241, CIV-1411, #934). Card wording only, behind the branch-readings switch. */
   rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
+  /** CIV-5194 (#1605): the stop rowPeriodEdge is read at (the row's last stop), so an answer can name where a time is read. */
+  rowPeriodEdgeStop?: string;
   /** CIV-3745 (#2078): a main or tail row's own late start or early end at its measuring stop (shared/measuringStop.ts), as rowPeriodEdge reads it at the last stop; empty where read and none. */
   rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
   /**

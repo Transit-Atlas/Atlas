@@ -60,6 +60,7 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchCovers',
   'pieceReadings',
   'rowPeriodEdge',
+  'rowPeriodEdgeStop',
   'rowPeriodGap',
   'periodGapSpread',
   'periodTopGaps',
