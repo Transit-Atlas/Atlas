@@ -265,6 +265,8 @@ export const MCP_ANSWER_NOTES = {
   reliabilityOnePart: (part: string) => `This answer reads ${part} only, as asked: its late stops are ${part}'s. Atlas records late stops for every part of the day; called without a period, route_reliability lists them all. Don't say a stop is late only in ${part}.`,
   // CIV-4902 (round 5 L9): a midday late share was given as "weekday midday"; the figures count every recorded day.
   reliabilityDays: 'Every figure here counts every day of the recorded weeks (the dates listed), weekends included: Atlas has no weekday-only figure. Say so when you give a part of the day.',
+  // CIV-5492: a file with weekday blocks (CIV-5237) has weekday-only figures beside the every-day ones.
+  reliabilityDaysWithWeekdays: "Each part of the day's main figures count every day of the recorded weeks (the dates listed), weekends included; its weekdays block gives the same weeks over Monday to Friday only. Say which you give.",
   // CIV-5166 (Atlas-Internal#1597): TTC 501 evening's late stops counted 684 departures beside the route's 574 this week.
   // CIV-5280 (Atlas-Internal#1639): NFTA ended 2026-12-05 and read as current.
   scheduleEndedRecently: (n: number) => `${n === 1 ? 'its schedule has' : 'their schedules have'} ended. Atlas still shows ${n === 1 ? 'its' : 'their'} figures for ${ENDED_SCHEDULE_HIDE_DAYS} days after the end, as the ended schedule's: say ${n === 1 ? 'it has' : 'they have'} ended before giving any figure.`,
