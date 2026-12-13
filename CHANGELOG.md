@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
+-- **Stop cards count a row's trips at that stop**: RIPTA 54 toward Hospital District via Greystone read "1 trip from 2–3 PM" at Canal after Smith at midday while 2 pass; a trip that starts after the period but passes the stop within it now counts.
+ **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
 - **Atlas Studio's AI tools give the trips a removed or added route ran, and explain a removed route with no history**: TTC's schedule change removed 124, 202 and 508 with no trip counts, and route history said it had no 508 without saying why.
