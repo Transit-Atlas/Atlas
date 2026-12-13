@@ -13,7 +13,7 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { withRouteWord } from '../../shared/format';
 import { agencyNames } from '../../shared/agencyName';
 import { agencyInSentence } from '../../shared/agencyArticle';
-import { agencyCredits } from './agencyCredits';
+import { agencyCredits } from '../../shared/agencyCredits';
 import { getHeadwayTiers, getNightServiceTierColor, getTierColor, headwayThresholdForZoom, type ColorVisionMode } from '../../shared/colors';
 import { headwayBandLabel, headwayFilterCaption, headwayFilterLabel, headwayOrBetter, headwayTierLabel } from './headwayText';
 import { NO_HEADWAY_LIMIT } from '../../shared/rules/limits';
