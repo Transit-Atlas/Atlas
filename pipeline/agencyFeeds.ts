@@ -77,6 +77,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   borrowedShapesArchive?: string;
   /** CIV-1485: History only. A route with no long name keeps the feed's route_desc for the reused-number test. */
   historyNameFromDesc?: boolean;
+  /** CIV-5450: keep only these routes (set by historyOnlyExcludedConfig for History's own pass; never in a config file). */
+  onlyRouteShortNames?: string[];
   /** Ignore block trips (only first and last stop timed) when counting departures (Clemson, #1040). */
   skipBlockTripHeadways?: boolean;
   fare?: number;
@@ -153,6 +155,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     routeTypes: agency.routeTypes,
     preprocess: agency.preprocess,
     excludeRouteShortNames: agency.excludeRouteShortNames,
+    ...(agency.onlyRouteShortNames?.length ? { onlyRouteShortNames: agency.onlyRouteShortNames } : {}),
     routeNumberFromLongName: agency.routeNumberFromLongName,
     headsignFromLastStop: agency.headsignFromLastStop,
     headsignFromLongName: agency.headsignFromLongName,

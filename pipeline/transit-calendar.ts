@@ -1,7 +1,7 @@
 import './pipelineTimeZone.js';
 import { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs';
 import { runNow } from '../shared/runClock';
-import { addDaysYmd } from '../shared/ymdDates';
+import { addDaysYmd, dateToYmd } from '../shared/ymdDates';
 import { ALL_DAYS, CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../shared/rules/days';
 import { totalDepartures } from '../shared/combinedService.js';
 import { CALENDAR_PROXIMITY_DAYS, getActiveServiceIds, serviceRemovalsByDate } from './activeServiceIds';
@@ -45,10 +45,10 @@ export function detectReferenceDate(
             const added = addedDatesSpan(calendarDates);
             if (added) {
                 const mid = new Date((added.first.getTime() + added.last.getTime()) / 2);
-                return `${mid.getFullYear()}${String(mid.getMonth() + 1).padStart(2, '0')}${String(mid.getDate()).padStart(2, '0')}`;
+                return dateToYmd(mid);
             }
         }
-        return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        return dateToYmd(now);
     }
 
     // Pick the most recently started period that has multiple service entries.
@@ -116,7 +116,7 @@ export function detectReferenceDate(
     // and one that starts the next day is already in force (#743).
     const todayStr = (() => {
         const d = now; // #1523
-        const runDate = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const runDate = dateToYmd(d);
         const nextDay = addDaysYmd(runDate, 1);
         let today = nextDay;
         for (let k = 0; k < 7 && oneDayPeriodStarts.has(today); k++) today = addDaysYmd(today, 1);
@@ -273,7 +273,7 @@ export function detectReferenceDate(
         const ed = parseInt(bestEndDate.substring(6, 8));
 
         const midpoint = new Date((new Date(sy, sm, sd).getTime() + new Date(ey, em, ed).getTime()) / 2);
-        const midpointRef = `${midpoint.getFullYear()}${String(midpoint.getMonth() + 1).padStart(2, '0')}${String(midpoint.getDate()).padStart(2, '0')}`;
+        const midpointRef = dateToYmd(midpoint);
         // A typical week around a date (3 days each side, the window getActiveServiceIds reads):
         // no one-day service in it, and no day where calendar_dates removes most of the running
         // multi-day service.
@@ -357,7 +357,7 @@ export function detectReferenceDate(
                 const datesMidMs = datesMid.getTime();
                 const diffDays = Math.abs(calendarRefMs - datesMidMs) / 86400000;
                 if (diffDays > CALENDAR_PROXIMITY_DAYS && datesMidMs < calendarRefMs && addedSpanDays < 365) {
-                    const datesRef = `${datesMid.getFullYear()}${String(datesMid.getMonth() + 1).padStart(2, '0')}${String(datesMid.getDate()).padStart(2, '0')}`;
+                    const datesRef = dateToYmd(datesMid);
                     // Never land before the period this reference date stands for. SCT's
                     // calendar runs to the open-ended 20991231, so the calendar midpoint is
                     // decades out and holiday exceptions (May-Dec) win, but their midpoint

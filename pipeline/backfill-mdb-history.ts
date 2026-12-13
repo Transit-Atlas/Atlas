@@ -23,20 +23,10 @@ import { backfillRouteKey } from './historyRouteKey.js';
 import { r2PutArchive } from './r2.js';
 import { writeHistoryCoverage } from './historyCoverage.js';
 import { assertKnownFlags } from './cliFlags.js';
-
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
+import { exchangeMdbToken, fetchMdbDatasets, mdbRefreshTokenFromEnv } from './mdbApi.js';
 
 async function getAccessToken(): Promise<string> {
-  const refreshToken = process.env.MDB_REFRESH_TOKEN;
-  if (!refreshToken) throw new Error('Missing MDB_REFRESH_TOKEN in .env.local');
-  const res = await fetch(`${MDB_API}/tokens`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
-  if (!res.ok) throw new Error(`MDB token exchange failed: ${res.status} ${await res.text()}`);
-  const { access_token } = await res.json() as { access_token: string };
-  return access_token;
+  return exchangeMdbToken(mdbRefreshTokenFromEnv(), async res => `MDB token exchange failed: ${res.status} ${await res.text()}`);
 }
 
 interface MdbDataset {
@@ -48,21 +38,7 @@ interface MdbDataset {
 }
 
 async function fetchAllDatasets(feedId: string, token: string): Promise<MdbDataset[]> {
-  const all: MdbDataset[] = [];
-  let offset = 0;
-  const limit = 100;
-  while (true) {
-    const res = await fetch(`${MDB_API}/gtfs_feeds/${feedId}/datasets?limit=${limit}&offset=${offset}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error(`MDB datasets fetch failed: ${res.status} ${await res.text()}`);
-    const page = await res.json() as MdbDataset[];
-    if (!Array.isArray(page) || page.length === 0) break;
-    all.push(...page);
-    if (page.length < limit) break;
-    offset += limit;
-  }
-  return all;
+  return fetchMdbDatasets<MdbDataset>(feedId, token, async res => `MDB datasets fetch failed: ${res.status} ${await res.text()}`);
 }
 
 // Pick the dataset closest to Sep 1 for each year
