@@ -33,6 +33,8 @@ export const MCP_ANSWER_NOTES = {
   noRegion: (reg: string) => `Atlas has no agency in a state or province named "${reg}". Give its full name or its short form, such as "Ontario" or "ON".`,
   filterAgencies: 'Filter by name or city, region or country to list them.',
   noAgencyOfMode: (query: unknown, nearest: string, kind: string | null | undefined) => `No agency matches "${query}". The closest is ${nearest}${kind ? ` (a ${kind} agency in Atlas)` : ''}, and Atlas has none of the mode asked for there.`,
+  // #1686 (CIV-5404): the merged trips read more unevenly than one route alone; the combined figure is that route's own.
+  combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
   alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
   agencyInRouteNames: (query: unknown, agencies: readonly string[]) => `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,

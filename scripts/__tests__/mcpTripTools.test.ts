@@ -142,7 +142,8 @@ describe('stop_frequency\'s every-route reading from the timetable (CIV-3264, #1
     const res = await trips.departuresAtStop('fx', 'Alpha Station', 'Weekday');
     // From A: 9 at 10:00 and 10:10, 10 at 10:10; the 10 that ends at A (C to A) doesn't leave from it.
     // #2184: the feed's "To C" reads "C", through the cards' cleanup with the departure's own route.
-    expect(res).toEqual([{ towards: ['C'], starts: [600, 610, 610] }]);
+    // #1686 (CIV-5404): with each route's own starts, so the every-route reading can be held to the best route's.
+    expect(res).toEqual([{ towards: ['C'], starts: [600, 610, 610], byRoute: new Map([['9', [600, 610]], ['10', [610]]]) }]);
     const sat = await trips.departuresAtStop('fx', 'Alpha Station', 'Saturday');
     expect(sat?.[0].starts).toEqual([610]);
   });
