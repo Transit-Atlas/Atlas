@@ -2,29 +2,21 @@ import type { AgencyLayers } from '../../../hooks/useAgencyData';
 import type { TimePeriod, ShapeProperties } from '../../../hooks/useIntervalStats';
 import { passesRouteFilter } from '../../../hooks/useIntervalStats';
 import { routeReading } from '../../../../shared/routeReading';
+import type { RouteListDisplay } from '../../../../shared/effectiveHeadway';
 import { countOf } from '../../../../shared/overflowText';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
 import { buildRouteModeFilters, routeMatchesModeFilter, type RouteModeFilter, type RouteModeFilterKey, type RouteModeFilterRoute } from '../../../utils/routeModeFilters';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
 
-export interface RouteRow {
+/** CIV-5212: the list reading's fields (headway, limited, noRegular, the shared-stretch range, the dot's colour number and
+ * the edge words) come from RouteListDisplay, which routeReading's `list` fills for each row. */
+export interface RouteRow extends Pick<RouteListDisplay, 'headway' | 'limited' | 'noRegular' | 'sharedHeadway' | 'wideRange' | 'colorHeadway' | 'edgeText'> {
   routeId: string;
   agencySlug: string;
   shortName: string;
   /** What the row shows (route facts' label, CIV-984): never built from shortName, which is the route's identity. */
   label: RouteLabel;
   longName: string | null;
-  headway: number | null;
-  limited: boolean;
-  noRegular?: boolean;
-  /** Lower end of a shared-stretch range (display only). */
-  sharedHeadway?: number;
-  /** CIV-2909 / CIV-2967: a wide range (routeListDisplay's flag). */
-  wideRange?: true;
-  /** CIV-1447: the number the dot is coloured by, where slower than `headway`. */
-  colorHeadway?: number;
-  /** #1292: the card's late-start or early-end words when they explain the value. */
-  edgeText?: string;
   tier: string | null;
   routeType: number;
   bookingRequired?: boolean;
@@ -65,19 +57,8 @@ export function getRoutes(
   // Group all direction/branch features by short name first, then take the same
   // list display metric used by Recent/Suggested (#181/#198) so the agency list
   // never picks a lone feature's filter-oriented field (#180).
-  type Acc = {
-    props: ShapeProperties[];
-    routeId: string;
-    agencySlug: string;
-    shortName: string;
-    label: RouteLabel;
-    longName: string | null;
-    tier: string | null;
-    routeType: number;
-    bookingRequired: boolean;
-    busSubType: string | undefined;
-    matchesFilter: boolean;
-  };
+  // CIV-5212: a row's own fields (RouteRow without the list reading, which is read per row below), with its patterns.
+  type Acc = Omit<RouteRow, keyof RouteListDisplay | 'bookingRequired'> & { props: ShapeProperties[]; bookingRequired: boolean };
   const byShort = new Map<string, Acc>();
 
   for (const f of fc.features) {

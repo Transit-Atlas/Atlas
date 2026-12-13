@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import SourceCredits, { SourceCreditPage, useSourceCredits } from '../SourceCredits';
+import { PANEL_PARAGRAPH_GAP } from '../ui/PanelHeader';
 import { MASSDOT_CREDITED_SLUGS } from '../../../shared/liveArchiveFeeds';
 import { MBTA_VEHICLES_CREDIT } from '../../../shared/noticeCopy';
 
@@ -29,6 +30,16 @@ describe('Schedule sources credits (CIV-461, CIV-3119)', () => {
     render(<SourceCreditPage credit={result.current.find(c => c.slug === 'sto')!} />);
     expect(screen.getByRole('link', { name: /STO terms/ })).toHaveAttribute('href', 'https://example.org/STO terms');
     expect(screen.getByText('Le présent service intègre les données.')).toBeTruthy();
+  });
+
+  it('puts the licence, the feed and the required words each in its own paragraph, a panel paragraph apart (CIV-5309)', () => {
+    const { result } = renderHook(() => useSourceCredits(agencies, false));
+    const { container } = render(<SourceCreditPage credit={result.current.find(c => c.slug === 'sto')!} />);
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className).toBe(PANEL_PARAGRAPH_GAP);
+    // Every piece is a block of its own: an inline link straight in the stack takes no gap and runs into the next line.
+    expect([...page.children].map(c => c.tagName)).toEqual(['P', 'P']);
+    expect(within(page.children[0] as HTMLElement).getByRole('link', { name: /STO terms/ })).toBeTruthy();
   });
 
   it('shows a licence sentence in bold with the words it requires linked (CIV-3898, CATA clause 6)', () => {

@@ -13,6 +13,15 @@ export function rowsShareOrigin(rows: RowLike[]): boolean {
 }
 
 /**
+ * CIV-5285 (Atlas-Internal#1644): every first stop a direction's rows start at, once each, in row order. One stop is the
+ * direction's own start; more than one means its trips start at different stops (GO Barrie southbound: Allandale
+ * Waterfront, Aurora and Bradford), read by the same rule rowsShareOrigin gives the card's "from A" labels.
+ */
+export function directionOrigins(rows: RowLike[]): string[] {
+  return [...new Set(rows.map(row => row.stopOrder?.[0]).filter((s): s is string => !!s))];
+}
+
+/**
  * A direction row's label with its origin, by Ryan's rule (2026-10-20): within one
  * direction, rows that all begin at the same stop read "to B via C" with no "from";
  * rows that begin at different stops read "from A to B via C", in plain words with

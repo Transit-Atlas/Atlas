@@ -12,7 +12,7 @@
  */
 import type { PeriodPatterns, Pattern } from './vehiclePatterns.js';
 import { cycleMin, needVehicles, targetVehicles } from './vehicleTargets.js';
-import { STUDIO_TARGETS, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles.js';
+import { STUDIO_MINUTES, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles.js';
 
 const SCHEDULE = { kind: 'schedule' } as const;
 const up = (v: number) => Math.ceil(v - 1e-9);
@@ -48,10 +48,10 @@ export function vehicleGroupRows(
       implied: group ? group.impliedVehicles : up(regular.reduce((s, p) => s + needVehicles(p, SCHEDULE), 0)),
       runningMin: Math.round(cycle.reduce((s, p) => s + p.runningMin, 0)),
       layoverMin: layovers.length ? Math.round(layovers.reduce((s, v) => s + v, 0)) : null,
-      atTarget: Object.fromEntries(STUDIO_TARGETS.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'current')])),
+      atTarget: Object.fromEntries(STUDIO_MINUTES.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'current')])),
       // CIV-1712: the even split too, for the planner's choice, where the group has branches sharing a middle.
       ...(a.trunks.some(t => memberIds.includes(t.routeId))
-        ? { atTargetEven: Object.fromEntries(STUDIO_TARGETS.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'even')])) }
+        ? { atTargetEven: Object.fromEntries(STUDIO_MINUTES.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'even')])) }
         : {}),
     });
   }

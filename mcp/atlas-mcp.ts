@@ -108,7 +108,8 @@ for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params } = msg;
   if (id === undefined) continue; // notifications (initialized, cancelled) need no answer
   // CIV-3192: the assistant that connected, for the map links' utm_medium.
-  if (method === 'initialize') { client = mcpClientFrom(params?.clientInfo?.name); clientInfo = clientInfoFrom(params?.clientInfo); reply(id, initializeResult(params?.protocolVersion, macVersion, INSTRUCTIONS)); }
+  // #1584: ATLAS_MCP_DROP_INSTRUCTIONS sends no instructions, to test what an app that drops them (the API connector) sees.
+  if (method === 'initialize') { client = mcpClientFrom(params?.clientInfo?.name); clientInfo = clientInfoFrom(params?.clientInfo); reply(id, initializeResult(params?.protocolVersion, macVersion, process.env.ATLAS_MCP_DROP_INSTRUCTIONS ? "" : INSTRUCTIONS)); }
   else if (method === 'ping') reply(id, {});
   else if (method === 'tools/list') reply(id, { tools: TOOLS });
   else if (method === 'tools/call') {

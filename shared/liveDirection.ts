@@ -15,12 +15,16 @@ export interface LiveDirectionVehicle { lat: number; lon: number; bearing?: numb
 export interface LiveDirectionMatch {
   directionId: number | null;
   headsign: string | null;
+  /** CIV-5304: the matched directional shape's own heading where the vehicle sits (clockwise from north); null when no
+   *  shape matched or two directions tie. */
+  shapeBearing?: number | null;
 }
 
 interface Candidate {
   directionId: number | null;
   headsign: string | null;
   score: number;
+  bearing: number;
 }
 
 function distanceToSegmentM(
@@ -64,7 +68,7 @@ function candidateForFeature(
   const headingPenalty = vehicle.bearing == null
     ? 0
     : bearingDifference(vehicle.bearing, best.bearing) / 180 * BEARING_WEIGHT_M;
-  return { directionId, headsign, score: best.distanceM + headingPenalty };
+  return { directionId, headsign, score: best.distanceM + headingPenalty, bearing: best.bearing };
 }
 
 /** Infer missing live direction metadata from the static directional route shapes. */
@@ -94,10 +98,11 @@ export function inferLiveDirection(
   // Same direction, different destination (a full route and its short turn share track): the direction is
   // certain, the destination is not, so keep the direction and leave the destination for the route's main one.
   if (tied.length > 0) {
-    return { directionId: vehicle.directionId ?? best.directionId, headsign: vehicle.headsign };
+    return { directionId: vehicle.directionId ?? best.directionId, headsign: vehicle.headsign, shapeBearing: best.bearing };
   }
   return {
     directionId: vehicle.directionId ?? best.directionId,
     headsign: vehicle.headsign ?? best.headsign,
+    shapeBearing: best.bearing,
   };
 }
