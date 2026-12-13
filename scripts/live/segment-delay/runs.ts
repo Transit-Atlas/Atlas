@@ -122,6 +122,20 @@ const notDiversion = (lat: number, lon: number) => NOT_DIVERSIONS.some(([a, b]) 
 // loop; what each one added, so a date judged to have run another day's timetable can take it back out.
 const otherDayRuns = new Map<string, { log: { outcome: SwapOutcome }; added: Set<object>; undo: (() => void)[] }[]>();
 const delayRunsByDate = new Map<string, number>();
+// CIV-5435 (accuracy first): which vehicles reported each trip on each service date, so a run far off its own trip is
+// reassigned only to a trip no other vehicle ran that day. TTC 47: 600 of 601 "swaps" fit a trip 15-60 min later in
+// another block that its own bus ran; those were late buses on their own trips, not swapped trip numbers.
+const vehiclesOnTrip = new Map<string, Set<string>>();
+for (const [key, samples] of runs) {
+  const [vehicle, raw] = key.split('|');
+  if (!samples.length) continue;
+  const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
+  const clock = serviceDateOf(first.t);
+  const id = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw);
+  const k = `${runServiceDate(first.t, id)}|${id}`;
+  (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
+}
+const ranByAnother = (date: string, tripId: string, vehicle: string) => [...(vehiclesOnTrip.get(`${date}|${tripId}`) ?? [])].some(v => v !== vehicle);
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
   samples.sort((a, b) => a.t - b.t);
@@ -217,6 +231,8 @@ for (const [key, samples] of runs) {
         // is matched against every trip in its direction, not only those on its own shape.
         for (const c of trips) {
           if (c.trip_id === tripId || !services.includes(c.service_id)) continue;
+          // CIV-5435: a trip its own vehicle ran that day is not the one this bus is on; this bus is late on its own.
+          if (ranByAnother(svcDate, c.trip_id, vehicleId)) continue;
           if (startedPartway ? c.direction_id !== trip.direction_id : c.shape_id !== trip.shape_id) continue;
           const cr = delaysFor(c.trip_id);
           if (cr.length < 5) continue;
