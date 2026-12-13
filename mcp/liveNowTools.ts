@@ -138,7 +138,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const m = await data.matchStopPlace(a, String(stop ?? ''));
     if (m.matched === null) return m.choices.length
       ? { agency: a.name, stop, matched: null, choices: m.choices, ...(m.more ? { more: m.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
-      : { agency: a.name, stop, matched: null, note: MCP_ANSWER_NOTES.noStopMatch };
+      : await data.noStopAnswer(a, String(stop ?? ''));
     // #2326 (CIV-4549): other stops whose names hold every word asked for are named, as stop_frequency names them, so one
     // terminal's arrivals (SEPTA 69th St Transit Center) never read as the whole station's.
     const others = m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {};
@@ -152,7 +152,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const names = await data.routeIdNames(a);
     const list = await data.routeList(a, day);
     const wanted = route != null ? data.findRoute(list, String(route)) : null;
-    if (route != null && !wanted) throw inputError(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
+    if (route != null && !wanted) throw inputError(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route), day))}`);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
@@ -280,7 +280,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
-    if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.`);
+    if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
     const rows = (await data.routeWithRows(a, day, s)).rows;
     const stops = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
     // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
