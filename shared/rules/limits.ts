@@ -67,6 +67,8 @@ export const NEARBY_SEARCH_METERS = 500;
 export const FEED_EXPIRING_DAYS = 7;
 /** A schedule that has been over this many days ended shows no figures anywhere (map, cards, agency page, MCP); the agency stays listed (Ryan picked 1, "u wanna show incorrect info for what reason i really dont understand", CIV-4443, 2026-12-07). Exactly this many days after the end date still shows them. */
 export const ENDED_SCHEDULE_HIDE_DAYS = 90;
+/** Placeholder calendar ends (e.g. 20500101) are capped this far out (CIV-3115); an end past it is no real end date (CIV-5281). */
+export const PLACEHOLDER_EXPIRY_YEARS = 2;
 /** The most agencies one rank_agencies answer lists: each reads a file, and the hosted MCP's plan allows 50 reads a call, shared with the parent agencies' route-name files (30 went over on the live pilot, 2026-11-22; 20 fits). */
 export const RANK_AGENCIES_MAX = 20;
 /** The most routes meeting the bar each rank_agencies row names (Atlas-Internal#1555: full lists ran a PM-peak every-30 ranking to 102,000 characters, which Claude Code refused); the counts stay whole and routes_at_frequency gives one agency's full list. */
