@@ -13,6 +13,7 @@
  * Usage:
  *   node scripts/audit/check-duplicates.mjs            check against the baseline (CI, npm run check:duplicates)
  *   node scripts/audit/check-duplicates.mjs --top 10   also list the largest copied pairs
+ *   node scripts/audit/check-duplicates.mjs --seed-window  one-time (CIV-5217): list today's pairs at the new window
  *   node scripts/audit/check-duplicates.mjs --shrink   rewrite the baseline without pairs that are gone or smaller
  *                                                 (never adds or raises a pair)
  */
@@ -27,8 +28,8 @@ const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
  * fixtures and test folders are not product code. */
 const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__', 'scripts/research/coverage-grid/test']);
 const BASELINE = join(ROOT, 'scripts', 'duplicates-baseline.json');
-/** Code lines in a row that make a copy. */
-const WINDOW = 10;
+/** Code lines in a row that make a copy. CIV-5217: 6 (was 10), so a short helper copied whole is caught too. */
+const WINDOW = 6;
 
 const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
   const rel = join(dir, name);
@@ -152,6 +153,14 @@ if (args.includes('--seed-pipeline-scripts')) {
   const next = { ...baseline, pairs: add(listed, found), functions: add(listedFunctions, sameFunctions), gapRule: add(listedGapRule, gapRule) };
   writeFileSync(BASELINE, JSON.stringify(next, null, 2) + '\n');
   console.log(`Seeded ${Object.keys(next.pairs).length} pairs, ${Object.keys(next.functions).length} functions, ${Object.keys(next.gapRule).length} gap-rule files.`);
+  process.exit(0);
+}
+
+if (args.includes('--seed-window')) {
+  // One-time (CIV-5217): the window went from 10 to 6 lines, so today's pairs are measured again at 6. Lists every pair
+  // found now; functions and gap-rule copies (not window-based) are kept as they are.
+  writeFileSync(BASELINE, JSON.stringify({ ...baseline, note: `${baseline.note} Pairs measured again at a 6-line window (2026-12-13, CIV-5217).`, pairs: found }, null, 2) + '\n');
+  console.log(`Seeded ${Object.keys(found).length} pairs at the ${WINDOW}-line window.`);
   process.exit(0);
 }
 
