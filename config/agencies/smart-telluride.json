@@ -1,6 +1,7 @@
 {
   "slug": "smart-telluride",
   "officialName": "San Miguel Authority for Regional Transportation",
+  "displayArea": "San Miguel County",
   "commonName": "SMART",
   "center": [
     37.9375,

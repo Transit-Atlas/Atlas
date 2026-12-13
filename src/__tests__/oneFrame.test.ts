@@ -64,7 +64,7 @@ describe('one frame for every map view (CIV-1828)', () => {
   });
 
   it('places every view\'s sidebar card from the one shared frame, not props (CIV-1925)', () => {
-    const views = ['src/apps/History.tsx', ...sourceFiles('src/apps/history'), 'src/apps/live/LiveVehicles.tsx', 'src/apps/NightService.tsx', 'src/apps/BustangConnections.tsx', 'src/components/ResearchInfo.tsx', ...sourceFiles('src/apps/studio')];
+    const views = ['src/apps/History.tsx', ...sourceFiles('src/apps/history'), 'src/apps/live/LiveVehicles.tsx', 'src/components/ResearchInfo.tsx', ...sourceFiles('src/apps/studio')];
     const offending = views.filter(f => /\bsidebarLeft\b|\bsearchBarWidth\b|sidebarFrameStyle\(/.test(read(f)));
     expect(offending).toEqual([]);
   });

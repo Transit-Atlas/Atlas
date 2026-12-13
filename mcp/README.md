@@ -66,12 +66,12 @@ The ask: "scheduled vehicle-hours, km, trips and span by day type, per route and
 
 ## Answer gate (CIV-3199)
 
-Before the daily deploy ships MCP code, `npm run check:mcp-gate` runs every call in `mcp/gate/calls.json` (about 300, every tool) and compares each answer with its pin in `pins.json`. Any change stops the run before the database migrations and the Worker deploy, files one Atlas-Internal issue, and skips the `mcp-files` rebuild. The same check runs in CI on every push. No AI and no secrets are involved.
+Before the daily deploy ships MCP code, `npm run check:mcp-gate` runs every call in `mcp/gate/calls.json` (about 300, every tool) and compares each answer with its pin in `gate/pins/` (one file per call: an `ok:` line, then the answer). Any change stops the run before the database migrations and the Worker deploy, files one Atlas-Internal issue, and skips the `mcp-files` rebuild. The same check runs in CI on every push. No AI and no secrets are involved.
 
 - **Frozen data.** The answers come from `gate/data/`, a snapshot of about 20 open agencies' published files (`snapshot.json` lists them with why each is there). The MCP's split files are built from it with the checkout's own code. Only a code change can move a pin; a new data release can't.
 - **Open agencies only.** Atlas is a public repo, so the snapshot holds only agencies the MCP may serve to other tools (`shared/rules/redistribution.ts`). It stays under 5 MB, which leaves out big networks' timetables. A closed agency appears only as a catalog row, so its refusal is pinned. `scripts/__tests__/mcpGate.test.ts` guards all of this.
 - **Live tools** read no recordings here, so their pins are the no-recordings notes. Network reads outside the split files (on-demand zones) are recorded at the roll and served from `data/fetch.json.gz`.
-- **A meant change:** run `npm run mcp-gate:update`. It rewrites `pins.json` and writes `pins-diff.md`, which the reviewer reads before merging. The commit needs an `MCP-pins: <why>` line (`.githooks/commit-msg`). Never edit pins by hand.
+- **A meant change:** run `npm run mcp-gate:update`. It rewrites the changed pin files (and writes `tmp/mcp-gate/pins-diff.md` locally); the reviewer reads `git diff main -- mcp/gate/pins` before merging. Branches that move different answers merge on their own (CIV-5200); if two touch the same lines of one answer, take either side, rerun the update, and commit. The commit needs an `MCP-pins: <why>` line (`.githooks/commit-msg`). Never edit pins by hand.
 - **New data:** `npm run mcp-gate:roll` takes a new snapshot of the same agencies from the live release, then updates the pins. Roll when a tool needs data the snapshot lacks, or about monthly.
 
 ## Weekly question bank (CIV-3199)

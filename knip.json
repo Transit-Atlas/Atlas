@@ -7,7 +7,9 @@
     "workers/**/*.ts",
     "mcp/**/*.{ts,mts,mjs,js,cjs}",
     "scripts/**/*.{ts,mts,mjs,js,cjs}",
-    "pipeline/**/*.ts"
+    "pipeline/**/*.ts",
+    "src/content/devPlaceholder.tsx",
+    "src/components/research/ResearchHeader.tsx"
   ],
   "project": [
     "src/**/*.{ts,tsx}",

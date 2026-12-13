@@ -1,0 +1,56 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 7,
+ "count": 7,
+ "routes": [
+  {
+   "route": "31",
+   "name": "31 — Red Route",
+   "first": "6:25 AM",
+   "last": "8:40 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — Blue Route",
+   "first": "6:02 AM",
+   "last": "8:40 PM"
+  },
+  {
+   "route": "34",
+   "name": "34 — Research Park",
+   "first": "6 AM",
+   "last": "7:22 PM"
+  },
+  {
+   "route": "41",
+   "name": "41 — Hawk Lot-Hospital",
+   "first": "4:40 AM",
+   "last": "8:20 PM"
+  },
+  {
+   "route": "42",
+   "name": "42 — Hawkeye-Pentacrest",
+   "first": "6:06 AM",
+   "last": "9:06 PM"
+  },
+  {
+   "route": "51",
+   "name": "51 — Hospital-Finkbine/Arena",
+   "first": "4:30 AM",
+   "last": "8:43 PM"
+  },
+  {
+   "route": "52",
+   "name": "52 — Finkbine-Pentacrest",
+   "first": "5:21 AM",
+   "last": "9:03 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

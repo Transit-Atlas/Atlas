@@ -27,6 +27,9 @@ export type SplitStop = [string, string, number, number, string[], string?];
 export interface SplitRows { rows: Array<Record<string, unknown>>; names: Record<string, string>; parents?: Record<string, string> }
 
 /** Where each file sits under the release's mcp folder. One place, used by the build and the store. */
+/** The files the MCP release build stages beside each agency's route file (<slug>-<name>.json), for the disk store to read:
+ * the timetable (CIV-3205) and the stop edges (CIV-4437; staged since CIV-5390, when stop_frequency was found without them). */
+export const MCP_ROUTE_SIDECARS = ['timetable', 'stop-edges'] as const;
 export const splitPaths = {
   manifest: 'manifest.json',
   catalog: 'catalog.json',
@@ -40,6 +43,7 @@ export const splitPaths = {
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
+  historyYears: 'history/years.json',
   summary: (slug: string, day: DayType) => `agencies/${slug}/summary-${day}.json`,
   stops: (slug: string) => `agencies/${slug}/stops.json`,
   routeNames: (slug: string) => `agencies/${slug}/routes.json`,
@@ -119,6 +123,7 @@ export function splitStore(read: SplitRead): AtlasStore {
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
     async historyRoute(slug, i) { return get<McpHistoryRoute>(splitPaths.historyRoute(slug, i)); },
     async historyNetwork(slug) { return get<HistoryNetwork>(splitPaths.historyNetwork(slug)); },
+    async historyYears() { return get<Record<string, number[]>>(splitPaths.historyYears); },
     async comparison(slug) { return get<StudioBeforeAfterFile>(splitPaths.comparison(slug)); },
     async vehicles(slug) { return get<StudioVehiclesFile>(splitPaths.vehicles(slug)); },
     async stopEdges(slug) { return get<AgencyStopEdges>(splitPaths.stopEdges(slug)); },

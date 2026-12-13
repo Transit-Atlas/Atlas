@@ -1,0 +1,52 @@
+ok: true
+{
+ "agency": "BC Transit (Whistler)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 13,
+ "count": 6,
+ "routes": [
+  {
+   "route": "4",
+   "name": "4 — Marketplace Shuttle Free Service",
+   "first": "6:28 AM",
+   "last": "9:06 PM"
+  },
+  {
+   "route": "20X",
+   "name": "20X — Cheakamus Express",
+   "first": "7:32 AM",
+   "last": "6:04 PM"
+  },
+  {
+   "route": "25",
+   "name": "25 — Whistler Creek",
+   "first": "6:31 AM",
+   "last": "7:13 AM"
+  },
+  {
+   "route": "31",
+   "name": "31 — Alpine",
+   "first": "6:24 AM",
+   "last": "7:56 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — Emerald",
+   "first": "6:28 AM",
+   "last": "5:40 PM"
+  },
+  {
+   "route": "33",
+   "name": "33 — Alpine/Village",
+   "first": "10:42 AM",
+   "last": "7:46 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

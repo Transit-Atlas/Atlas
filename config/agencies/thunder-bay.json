@@ -1,6 +1,7 @@
 {
   "slug": "thunder-bay",
   "officialName": "Thunder Bay Transit",
+  "displayArea": "Thunder Bay",
   "center": [
     48.41,
     -89.25

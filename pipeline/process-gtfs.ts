@@ -25,7 +25,7 @@ import { resolve } from 'path';
 import { DRY_RUN_ENV_LABEL, LOADED_ENV_FILE, isProductionPublicR2Bucket } from './loadEnv.js';
 import { loadSupplementalFeeds, processAgencyFeeds, type AgencyFeedConfig } from './agencyFeeds.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
-import { r2Put, r2Get, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { r2Put, r2PutArchive, rawFeedArchiveKey } from './r2.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import {
@@ -49,13 +49,13 @@ import {
   resolveAgencyCountry,
   type AgencyCountrySource,
 } from './countryLaunchGate.js';
-import { buildHiddenRoutesForAgency, mergeHiddenRoutes, type HiddenRoutesFile } from './hiddenRoutes.js';
+import { buildHiddenRoutesForAgency } from './hiddenRoutes.js';
+import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { clearDataRefreshHandoff, writeDataRefreshMarker } from './dataRefreshMarker.js';
 import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
 import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
-import { agencyShowsPublicly } from '../shared/agencyShows.js';
 
 console.log(LOADED_ENV_FILE === DRY_RUN_ENV_LABEL
   ? `  env: ${DRY_RUN_ENV_LABEL}`
@@ -311,20 +311,10 @@ async function main() {
   if (savedAgency) writeAgencySource(savedAgency);
   console.log(`  index.json updated\n`);
 
-  try {
-    let existing: HiddenRoutesFile | null = null;
-    const raw = await r2Get('atlas/hidden-routes.json');
-    if (raw) existing = JSON.parse(raw) as HiddenRoutesFile;
-    const hiddenRoutes = mergeHiddenRoutes(
-      existing,
-      [{ agencySlug: slug, routes: buildHiddenRoutesForAgency({ slug, name: agencyName, region: savedAgency?.region ?? null }, geojson) }],
-      new Set(index.agencies.filter(a => agencyShowsPublicly(a)).map(a => a.slug)),
-    );
-    await r2Put('atlas/hidden-routes.json', JSON.stringify(hiddenRoutes));
-    console.log(`  hidden-routes.json → R2 (${hiddenRoutes.routeCount} routes)`);
-  } catch (e) {
-    console.warn(`  [warn] hidden-routes.json write failed — ${e instanceof Error ? e.message : e}`);
-  }
+  await writeHiddenRoutes(
+    [{ agencySlug: slug, routes: buildHiddenRoutesForAgency({ slug, name: agencyName, region: savedAgency?.region ?? null }, geojson) }],
+    index.agencies,
+  );
   writeDataRefreshMarker('process', [slug]);
 }
 

@@ -6,7 +6,7 @@ import { clockTime } from '../../../shared/timeText';
 import { shortDate } from '../../../shared/dateText';
 import { bestWindow, CONNECTION_WINDOWS, MAX_CONNECTION_WINDOW, windowOf, type NearbyChoice, type RouteConnection } from '../../../shared/connections';
 import type { DayType } from '../../../shared/dayTypes';
-import { EXPLAINERS, NO_BUSTANG_TRIPS, noLocalRouteWithinText, notWithinLead } from '../../../shared/noticeCopy';
+import { BUSTANG_PICK_DEPARTURE_HINT, bustangNoStopSideText, EXPLAINERS, NO_BUSTANG_TRIPS, noLocalRouteWithinText, noLocalStopWithinText, notWithinLead } from '../../../shared/noticeCopy';
 import { headwayAmount } from '../../../shared/headwayText';
 import { compareRouteNumber } from '../../utils/sortCompare';
 import { metresText } from '../../../shared/unitText';
@@ -124,7 +124,7 @@ export function BustangRouteDepartures({ data, day, within, routeId }: { data: B
                         {ts.after && ts.before && ts.departure !== ts.arrival ? `, leaves ${clockTime(ts.departure)}` : ''}
                       </p>
                       {!hasLocal
-                        ? <p className={CARD_SUMMARY}>No local stop within {metresText(within)}.</p>
+                        ? <p className={CARD_SUMMARY}>{noLocalStopWithinText(within)}</p>
                         : <>
                           {ts.after && <TripSide data={data} rows={ts.after} within={within} side="after" nameAgency={nameAgency} />}
                           {ts.before && <TripSide data={data} rows={ts.before} within={within} side="before" nameAgency={nameAgency} />}
@@ -137,7 +137,7 @@ export function BustangRouteDepartures({ data, day, within, routeId }: { data: B
           )}
         </div>
       ))}
-      {trips.length > 0 && !trip && <p className={CARD_SUMMARY}>Pick a departure to see the local routes at each stop.</p>}
+      {trips.length > 0 && !trip && <p className={CARD_SUMMARY}>{BUSTANG_PICK_DEPARTURE_HINT}</p>}
     </SidebarCardSection>
   );
 }
@@ -152,7 +152,7 @@ function StopSide({ data, routes, trips, side, nameAgency }: { data: BustangData
     <div className="mt-2">
       <p className="text-xs font-bold text-[var(--text-primary)]">{SIDE_LABEL[side]}</p>
       {trips === 0
-        ? <p className={CARD_SUMMARY}>{side === 'after' ? 'Bustang drops nobody off here this day.' : 'Bustang picks nobody up here this day.'}</p>
+        ? <p className={CARD_SUMMARY}>{bustangNoStopSideText(side)}</p>
         : <>
           {placed.every(p => p.best === null) && <p className={CARD_SUMMARY}>{noLocalRouteWithinText(headwayAmount(MAX_CONNECTION_WINDOW))}</p>}
           {CONNECTION_WINDOWS.filter(w => placed.some(p => p.best?.window === w)).map((w, i) => {
@@ -195,7 +195,7 @@ export function BustangStopConnections({ data, day, within, stop }: { data: Bust
     <SidebarCardSection label={`Bustang connections (${day})`}>
       <div>
         {slugs.length === 0
-          ? <p className={CARD_SUMMARY}>No local stop within {metresText(within)}.</p>
+          ? <p className={CARD_SUMMARY}>{noLocalStopWithinText(within)}</p>
           : <>
             <OutdatedLines data={data} slugs={slugs} />
             <StopSide data={data} routes={routes.after} trips={stopDay.arrivals} side="after" nameAgency={nameAgency} />

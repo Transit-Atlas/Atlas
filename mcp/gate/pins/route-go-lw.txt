@@ -1,0 +1,22 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "route": "Lakeshore West",
+ "matches": [
+  {
+   "route": "18",
+   "name": "18 — Lakeshore West",
+   "mode": "Bus"
+  },
+  {
+   "route": "LW",
+   "name": "LW — Lakeshore West",
+   "mode": "Commuter rail"
+  }
+ ],
+ "note": "\"Lakeshore West\" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

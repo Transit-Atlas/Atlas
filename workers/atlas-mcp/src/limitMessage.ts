@@ -9,6 +9,7 @@
 import { countText } from '../../../shared/numberText';
 import { MCP_ORIGIN, mcpMorePath } from '../../../shared/rules/paths';
 
+import { MCP_SERVER_TITLE } from '../../../shared/pageNames';
 export const DAY_MS = 86_400_000;
 
 /** The request-more form's address for a link: its reference, never its token (the answer can end up in a shared chat). */
@@ -43,7 +44,7 @@ export function waitText(ms: number): string {
  */
 export function limitText(freeAt: Date | null, formUrl: string, now: Date = new Date()): string {
   const when = freeAt ? waitText(freeAt.getTime() - now.getTime()) : 'within a day';
-  return `You've hit your limit for Atlas Studio. You can ask it questions again ${when}. Need more? Ask me to request more for you, or use this page: ${formUrl}`;
+  return `You've hit your limit for ${MCP_SERVER_TITLE}. You can ask it questions again ${when}. Need more? Ask me to request more for you, or use this page: ${formUrl}`;
 }
 
 /** Retry-After in whole seconds (at least 60), or an hour when the time is unknown. */

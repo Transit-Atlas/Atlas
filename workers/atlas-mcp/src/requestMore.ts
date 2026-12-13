@@ -14,12 +14,13 @@ import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { countText } from '../../../shared/numberText';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../../../shared/rules/colours';
 
+import { MCP_SERVER_TITLE } from '../../../shared/pageNames';
 export const REQUEST_MORE_TOOL_NAME = 'request_more_use';
 
 export const REQUEST_MORE_COPY = {
-  title: 'Ask for more Atlas Studio use',
-  intro: 'Tell us what you use Atlas Studio for, and we’ll look at giving you more.',
-  reason: 'What are you using Atlas Studio for?',
+  title: `Ask for more ${MCP_SERVER_TITLE} use`,
+  intro: `Tell us what you use ${MCP_SERVER_TITLE} for, and we’ll look at giving you more.`,
+  reason: `What are you using ${MCP_SERVER_TITLE} for?`,
   contact: 'Email, if you would like a reply (optional)',
   // Ryan's words, approved word for word (2026-12-06). Kept true by deleteAnsweredEmails: the email sits only in its own
   // comment on the request's Linear item, deleted once the item is Done or Canceled; the call log stores "(given)".
@@ -28,7 +29,7 @@ export const REQUEST_MORE_COPY = {
   sent: 'Thanks. We’ve got your request and will look at it soon. Your limit stays the same until then.',
   already: 'We already have a request from you. We’ll look at it soon.',
   failed: 'Your request couldn’t be sent. Please try again later.',
-  invalid: 'Give a few words on what you use Atlas Studio for.',
+  invalid: `Give a few words on what you use ${MCP_SERVER_TITLE} for.`,
   unknown: 'This page is not valid.',
 } as const;
 const C = REQUEST_MORE_COPY;
@@ -37,7 +38,7 @@ export const REQUEST_LIMITS = { reason: 1000, contact: 200 } as const;
 
 /** Where requests are filed: Ryan decides them (Waiting on Ryan), Claude raises the cap. */
 export const REQUEST_ISSUE = { teamKey: 'CIV', project: 'Atlas', state: 'Waiting on Ryan', labels: ['Claude'] } as const;
-export const requestIssueTitle = (link: string) => `More Atlas Studio use for ${link}`;
+export const requestIssueTitle = (link: string) => `More ${MCP_SERVER_TITLE} use for ${link}`;
 
 export interface RequestLink { name: string; cap: number; used: number }
 export interface MoreRequest { reason: string; contact: string; via: 'tool' | 'form' }
@@ -51,7 +52,7 @@ export function parseRequest(get: (key: string) => unknown, via: MoreRequest['vi
 
 export function requestDescription(link: RequestLink, r: MoreRequest): string {
   return [
-    `A tester asked for more Atlas Studio use ${r.via === 'tool' ? 'from inside their AI app (the request_more_use tool)' : 'through the form'} (CIV-4354).`,
+    `A tester asked for more ${MCP_SERVER_TITLE} use ${r.via === 'tool' ? 'from inside their AI app (the request_more_use tool)' : 'through the form'} (CIV-4354).`,
     '',
     `- Link: ${link.name}`,
     `- Limit now: ${countText(link.cap)} tool calls in any 24 hours (${countText(link.used)} used in the last 24 hours)`,
@@ -132,12 +133,12 @@ export async function submitRequest(apiKey: string | undefined, link: RequestLin
 /** The tool, shown in tools/list on the hosted server only (the Mac's own server has no limit). */
 export const REQUEST_MORE_TOOL = {
   name: REQUEST_MORE_TOOL_NAME,
-  title: 'Ask for more Atlas Studio use',
-  description: 'Send the Atlas team a request for more Atlas Studio use when the person asks for it (for example after Atlas said they hit their limit). Ask the person first what they use Atlas Studio for, and for an email only if they want a reply; never fill these in yourself. It sends a request for a person to review; it does not raise the limit, and it works even when the limit is reached.',
+  title: `Ask for more ${MCP_SERVER_TITLE} use`,
+  description: `Send the Atlas team a request for more ${MCP_SERVER_TITLE} use when the person asks for it (for example after Atlas said they hit their limit). Ask the person first what they use ${MCP_SERVER_TITLE} for, and for an email only if they want a reply; never fill these in yourself. It sends a request for a person to review; it does not raise the limit, and it works even when the limit is reached.`,
   inputSchema: {
     type: 'object',
     properties: {
-      reason: { type: 'string', maxLength: REQUEST_LIMITS.reason, description: 'What the person uses Atlas Studio for, in their own words.' },
+      reason: { type: 'string', maxLength: REQUEST_LIMITS.reason, description: `What the person uses ${MCP_SERVER_TITLE} for, in their own words.` },
       contact: { type: 'string', maxLength: REQUEST_LIMITS.contact, description: `An email for a reply, only if the person gives one. Tell them: "${REQUEST_MORE_COPY.emailNote}"` },
     },
     required: ['reason'],
@@ -150,7 +151,7 @@ export function requestToolText(outcome: SubmitOutcome | 'invalid' | 'busy', for
   switch (outcome) {
     case 'filed': return "The request is sent. The Atlas team looks at each one; the person's limit stays the same until then.";
     case 'already': return 'Atlas already has an open request from this person, so this one was not sent again. The Atlas team will look at it soon.';
-    case 'invalid': return 'Ask the person what they use Atlas Studio for, then call this again with their answer.';
+    case 'invalid': return `Ask the person what they use ${MCP_SERVER_TITLE} for, then call this again with their answer.`;
     case 'busy': return `Too many requests in a short time. The person can try again in a minute, or use this page instead: ${formUrl}`;
     case 'failed': return `The request couldn't be sent. The person can use this page instead: ${formUrl}`;
   }

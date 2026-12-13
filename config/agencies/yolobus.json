@@ -1,6 +1,7 @@
 {
   "slug": "yolobus",
   "officialName": "Yolo County Transportation District",
+  "displayArea": "Yolo County",
   "commonName": "Yolobus",
   "websiteUrl": "http://avl.yctd.org/",
   "center": [

@@ -23,4 +23,9 @@ case "$email" in
     ;;
 esac
 
+# CIV-5082: research drafts live only in Atlas-Editorial; block a commit that brings one into Atlas.
+if command -v node >/dev/null 2>&1 && [ -f scripts/audit/check-no-drafts.mjs ]; then
+  node scripts/audit/check-no-drafts.mjs --staged || exit 1
+fi
+
 exit 0

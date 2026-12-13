@@ -1,0 +1,12 @@
+ok: true
+{
+ "near": "Boston, Massachusetts",
+ "centredOn": "the city of Boston, Massachusetts",
+ "km": 60,
+ "agencies": [
+  "Massachusetts Bay Transportation Authority | Massachusetts | 0 km"
+ ],
+ "columns": "name | region | distance from the city of Boston, Massachusetts to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

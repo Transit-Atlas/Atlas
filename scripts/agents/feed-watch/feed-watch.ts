@@ -22,7 +22,7 @@ import { isEntryPoint } from '../../../pipeline/historyPublishLib.js';
 import { downloadFeedBuffer } from '../../../pipeline/downloadFeed.js';
 import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
 import { hasLeakedMarkup, runAgent, type RunAgentResult } from '../lib/claude.js';
-import { LinearClient } from '../lib/linear.js';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';
 
@@ -222,8 +222,8 @@ async function main(): Promise<void> {
     }
     // --test: a hand-made report's item stays out of Ryan's and Instinct's queues (Todo, Lead Claude, titled as a test).
     const created = await linear!.createIssue(test
-      ? { teamKey: 'CIV', project: 'Atlas', title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
-      : { teamKey: 'CIV', project: 'Atlas', title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
+      ? { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
+      : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
     outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
   }
   writeSummary([...summary, ...outcome, '', `Run cost: $${spent.toFixed(4)}`, '', ...runs]);

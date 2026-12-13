@@ -1,6 +1,7 @@
 {
   "slug": "madison-metro",
   "officialName": "Madison Metro Transit",
+  "displayArea": "Madison",
   "websiteUrl": "http://mymetrobus.com/",
   "center": [
     43.07,

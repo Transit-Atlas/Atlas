@@ -1,6 +1,7 @@
 {
   "slug": "el-dorado",
   "officialName": "El Dorado Transit",
+  "displayArea": "El Dorado County",
   "websiteUrl": "http://www.eldoradotransit.com/",
   "dataLicense": {
     "url": "http://www.eldoradotransit.com/",

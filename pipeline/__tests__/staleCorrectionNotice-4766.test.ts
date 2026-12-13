@@ -27,7 +27,7 @@ describe('stale "Not in Service" correction notices (CIV-4766)', () => {
     expect(staleNonRevenueNoticeRoutes(gtfs, ['Not in Service'])).toEqual([]);
   });
 
-  it('flags every named route when the agency excludes no headsigns', () => {
-    expect(staleNonRevenueNoticeRoutes(gtfs, [], [{ type: 'excludedNonRevenueTrips', routeShortNames: ['47'] }])).toEqual(['47']);
+  it('with no agency list, the every-agency rule still counts: 47 loses its trip, 12 has none (CIV-4946)', () => {
+    expect(staleNonRevenueNoticeRoutes(gtfs, [], [{ type: 'excludedNonRevenueTrips', routeShortNames: ['47', '12'] }])).toEqual(['12']);
   });
 });

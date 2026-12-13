@@ -1,6 +1,7 @@
 {
   "slug": "guelph",
   "officialName": "Guelph Transit",
+  "displayArea": "Guelph",
   "region": "Ontario",
   "center": [
     43.5316,

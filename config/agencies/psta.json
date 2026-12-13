@@ -1,6 +1,7 @@
 {
   "slug": "psta",
   "officialName": "Pinellas Suncoast Transit Authority",
+  "displayArea": "Pinellas County",
   "commonName": "PSTA",
   "center": [
     27.8704,

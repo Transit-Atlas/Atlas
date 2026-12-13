@@ -8,9 +8,10 @@
  * Run: npx tsx pipeline/backfill-mbta-history.ts [start-year] [end-year]
  */
 import { parseYearArgs, runYearlyDryRun, writeDryRunReport } from './historyBackfillDryRun.js';
+import { HISTORY_EVERY_SCHEDULE_CHANGE } from '../shared/historyScheduleChanges.js';
 
 /** The date (MMDD, September 0) a year's pick sits closest to: MBTA's fall schedule (CIV-3743: a date, not a frequency). */
-const FALL_SCHEDULE_MMDD = 900;
+const FALL_SCHEDULE_MMDD = HISTORY_EVERY_SCHEDULE_CHANGE.mbta.anchorMmdd;
 
 const ARCHIVE_INDEX = 'https://cdn.mbta.com/archive/archived_feeds.txt';
 const SLUG = 'mbta';

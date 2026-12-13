@@ -1,6 +1,7 @@
 {
   "slug": "cata-state-college",
   "officialName": "CATA",
+  "displayArea": "Centre County",
   "nameQualifier": "State College",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1387",
   "websiteUrl": "http://www.catabus.com",
@@ -9,9 +10,6 @@
     -77.86
   ],
   "feedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
-  "excludeTripHeadsigns": [
-    "Out of Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

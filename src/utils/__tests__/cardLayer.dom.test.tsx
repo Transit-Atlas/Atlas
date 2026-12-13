@@ -31,7 +31,7 @@ describe('a card\'s Report a problem form (CIV-3807)', () => {
     fireEvent.pointerDown(option);
     fireEvent.click(option);
     expect(screen.getByTestId('card')).toBeInTheDocument();
-    expect(screen.getByText('What is wrong with this route?')).toBeInTheDocument();
+    expect(screen.getByText('What’s wrong with this route?')).toBeInTheDocument();
   });
 
   it('a click on the page outside both still closes the card', () => {

@@ -1,0 +1,170 @@
+ok: true
+{
+ "agency": "SST",
+ "from": [
+  "Gondola Transit Center"
+ ],
+ "to": [
+  "Burgess Creek Road"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "routes": [
+  {
+   "route": "Main Line",
+   "trips": 4,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "6–7 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "Purple Line",
+   "trips": 34,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "8–9 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 1
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "Night Line",
+   "trips": 8,
+   "typicalMinutes": 1,
+   "shortest": 1,
+   "longest": 1,
+   "byHour": [
+    {
+     "leaving": "9–10 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 1
+    },
+    {
+     "leaving": "11 PM–12 AM",
+     "minutes": 1
+    }
+   ]
+  },
+  {
+   "route": "Blue Line",
+   "trips": 50,
+   "typicalMinutes": 2,
+   "shortest": 2,
+   "longest": 2,
+   "byHour": [
+    {
+     "leaving": "8–9 AM",
+     "minutes": 2
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 2
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 2
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 2
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 2
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

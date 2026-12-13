@@ -256,6 +256,20 @@ export function startHistoryRun(opts: HistoryRunOptions, valueFlags: string[]): 
 }
 
 /** CIV-5044: the commit and agency list a backup manifest records, from the options or the checkout. */
+/**
+ * CIV-5209: a dry run with no credentials prints its plan from key names alone; backup and restore both copied the header.
+ */
+export function logPlanWithoutRemote(log: (line: string) => void, plan: readonly string[]): void {
+  log('DRY RUN (remote state unknown: no credentials; dry-run reads skipped)');
+  for (const line of plan) log(line);
+}
+
+/** CIV-5209: the public bucket (or the test's) and a backup's deps for this run, as backup and restore both built them. */
+export async function backupDepsFor(opts: HistoryRunOptions, now: Date, extra: Pick<BackupDeps, 'stamp' | 'kind'>): Promise<BackupDeps> {
+  const io = await (opts.makeIO ?? publicBucketIO)();
+  return { io, now, ...extra, ...backupProvenance(opts) };
+}
+
 export function backupProvenance(opts: HistoryRunOptions): Pick<BackupDeps, 'gitCommit' | 'agencyList'> {
   return {
     gitCommit: (opts.gitCommit ?? currentGitCommit)(),

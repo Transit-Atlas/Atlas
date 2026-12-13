@@ -1,6 +1,7 @@
 {
   "slug": "jo-ks",
   "officialName": "Johnson County Transit",
+  "displayArea": "Johnson County",
   "commonName": "RideKC Johnson County",
   "websiteUrl": "https://ridekc.org/region/johnson-county-transit",
   "dataLicense": {

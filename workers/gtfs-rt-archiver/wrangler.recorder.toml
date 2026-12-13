@@ -13,6 +13,11 @@ ARCHIVE_SHARD = "live-v2"
 binding = "BUCKET"
 bucket_name = "atlas-live"
 
+# CIV-4421: read only, each agency's Studio vehicles file (route modes) for the per-mode vehicle count (src/routeModes.ts).
+[[r2_buckets]]
+binding = "STUDIO_BUCKET"
+bucket_name = "atlas-mcp-live"
+
 # CIV-2073, step A (2026-11-23, Ryan: "Yes"): the Hamilton canary. Runs only the live-v2 shard; every v1 shard stays on
 # its own Worker.
 # Step B (Ryan approved 2026-11-24): the live-v2 shard adds TTC (with trip updates), Kingston, MBTA, YRT Viva, DRT 9XX and

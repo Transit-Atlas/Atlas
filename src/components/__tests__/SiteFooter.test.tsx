@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import SiteFooter, { footerGroups, legalCells } from '../SiteFooter';
 import { FEATURE_ROUTES, FEATURES } from '../../../shared/config';
-import { FOOTER_HEADINGS, PAGE_NAMES } from '../../../shared/pageNames';
+import { FOOTER_HEADINGS, PAGE_NAMES, PRODUCT_NAMES } from '../../../shared/pageNames';
 import { ABOUT_PATH, AGENCY_INDEX_PATH, CHANGELOG_PATH, DOCS_PATH } from '../../../shared/pagePaths';
 import { LIVE_PRODUCT_PATH, MCP_PRODUCT_PATH, STUDIO_PRODUCT_PATH } from '../../../shared/rules/paths';
 import { LIVE_MAP_TITLE } from '../../../shared/liveWording';
@@ -13,6 +13,13 @@ vi.mock('../../../shared/config', async importOriginal => {
   return { ...actual, FEATURES: { ...actual.FEATURES } };
 });
 
+// CIV-5333: the Research link follows showResearchLinks (the flag and a story to list); here a story is listed whenever
+// the flag is on, so these cases read the columns as before. The no-story case is in src/data/__tests__/researchLinks-5333.
+vi.mock('../../data/research', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../data/research')>();
+  const config = await import('../../../shared/config');
+  return { ...actual, showResearchLinks: () => config.FEATURES.researchApps };
+});
 const flags = FEATURES as { studio: boolean; live: boolean; researchApps: boolean; aiAssistant: boolean };
 const original = { studio: flags.studio, live: flags.live, researchApps: flags.researchApps, aiAssistant: flags.aiAssistant };
 afterEach(() => { flags.studio = original.studio; flags.live = original.live; flags.researchApps = original.researchApps; flags.aiAssistant = original.aiAssistant; });
@@ -58,14 +65,14 @@ describe('SiteFooter', () => {
   });
 
   // CIV-4898 (Ryan picked it): the MCP's product page sits under Product after Live, only where its page shows.
-  it('lists Atlas MCP under Product when the MCP is on, and hides it when it is off (CIV-4898)', () => {
+  it('lists MCP under Product when the MCP is on, and hides it when it is off (CIV-4898)', () => {
     flags.studio = true;
     flags.live = true;
     flags.aiAssistant = true;
     const product = () => footerGroups().find(g => g.title === FOOTER_HEADINGS.product)?.links ?? [];
-    expect(product().at(-1)).toEqual({ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.aiAssistant });
+    expect(product().at(-1)).toEqual({ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.mcp });
     render(<SiteFooter />);
-    expect(screen.getByRole('link', { name: PAGE_NAMES.aiAssistant })).toHaveAttribute('href', MCP_PRODUCT_PATH);
+    expect(screen.getByRole('link', { name: PAGE_NAMES.mcp })).toHaveAttribute('href', MCP_PRODUCT_PATH);
     flags.aiAssistant = false;
     expect(product().map(l => l.href)).not.toContain(MCP_PRODUCT_PATH);
   });
@@ -75,7 +82,7 @@ describe('SiteFooter', () => {
     flags.live = false;
     flags.aiAssistant = false;
     render(<SiteFooter />);
-    expect(screen.queryByRole('link', { name: PAGE_NAMES.aiAssistant })).toBeNull();
+    expect(screen.queryByRole('link', { name: PAGE_NAMES.mcp })).toBeNull();
   });
 
   it('keeps For Planners and For Researchers out of Product: they are not products (CIV-4300)', () => {
@@ -108,3 +115,17 @@ describe('SiteFooter', () => {
   });
 });
 
+// CIV-5373 guard (Ryan: "in the footer should it just be called MCP and not Atlas MCP"; settled by the CIV-4977 decision):
+// footer links keep short names, so no footer link reads a product page's title ("Atlas MCP", "Atlas Live", "Atlas Studio").
+describe('footer short names (CIV-5373)', () => {
+  it('no footer link uses a product page title', () => {
+    flags.studio = true;
+    flags.live = true;
+    flags.aiAssistant = true;
+    flags.researchApps = true;
+    const titles = new Set<string>([...Object.values(PRODUCT_NAMES), PAGE_NAMES.aiAssistant, PAGE_NAMES.liveProduct, PAGE_NAMES.studioProduct]);
+    const labels = [...footerGroups().flatMap(g => g.links), ...legalCells(4).flat()].map(l => l.label);
+    expect(labels.filter(l => titles.has(l))).toEqual([]);
+    expect(labels).toEqual(expect.arrayContaining([PAGE_NAMES.studio, LIVE_MAP_TITLE, PAGE_NAMES.mcp]));
+  });
+});

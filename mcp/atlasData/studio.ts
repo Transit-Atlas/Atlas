@@ -1,11 +1,10 @@
-import { PERIOD_KEYS, PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
+import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, type PeriodKey } from '../../shared/config';
 import { frequencyChange } from '../../shared/frequencyChange';
 import { pairFigures } from '../../shared/studioFigureText';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 import { pairChanges } from '../../shared/scheduleChangePairing';
-import { TIME_PERIODS } from '../../shared/rules/periods';
-import type { StudioVehicleGroup } from '../../shared/studioVehicles';
-import { findRoute } from './routes';
+import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
+import { findRoute, otherExactMatches } from './routes';
 import { store } from './state';
 
 /** Studio's schedule comparison for an agency, if one was built (tmp/studio/<slug>-before-after.json). */
@@ -26,8 +25,8 @@ export function pairedChanges(file: StudioBeforeAfterFile): StudioBeforeAfterFil
  * with no service.
  */
 function runsInPeriod(day: { first: number | null; last: number | null } | null, period: PeriodKey): boolean {
-  const p = TIME_PERIODS.find(t => t.key === period);
-  return !!day && !!p && day.first != null && day.last != null && day.first < p.endHour * 60 && day.last >= p.startHour * 60;
+  const p = PERIOD_MINUTES[period];
+  return !!day && !!p && day.first != null && day.last != null && day.first < p.end && day.last >= p.start;
 }
 
 /** Frequency changes in a comparison, by the shared rule (a grade move on the one scale), biggest first. */
@@ -43,11 +42,27 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
   return out.sort((a, b) => b.steps - a.steps || Number(b.publicChange) - Number(a.publicChange));
 }
 
+/**
+ * CIV-5243: one route's place in a comparison, for a planner checking whether their route changed ("confirming the TTC 29
+ * and 929 didn't change took paging through 92 rows"). Matched by findRoute and otherExactMatches, as route_frequency
+ * matches, over every route the comparison names (changed, added, removed and unchanged); each exact match is its own entry.
+ */
+export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' }> {
+  const paired = pairedChanges(file);
+  const entries = [
+    ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (!c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'added' | 'removed' | 'changed' })),
+    ...(Array.isArray(file.unchanged) ? file.unchanged : []).filter(r => !paired.some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
+  ];
+  const picked = findRoute(entries, query);
+  if (!picked) return [];
+  return [picked, ...otherExactMatches(entries, query, picked)].map(e => ({ route: e.route, name: e.longName, kind: e.kind }));
+}
+
 // ---- Buses needed (CIV-1693; read through the store since CIV-1977, so the hosted server has it too) ----
 
 export type BusesNeeded =
   | { cached: false }
-  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[] };
+  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true };
 
 /** A route number without leading zeros: Studio's file names Hamilton's routes "01", "02" (#1617). */
 const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
@@ -57,21 +72,25 @@ const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
  * It never runs the calculation itself: on a large agency that takes minutes (manager, 2026-11-17: "buses_needed must
  * not spawn an 8-minute calculation per question"). Where no file exists it says so, with no build command (#1613).
  */
-export async function busesNeeded(slug: string, route: string, period: PeriodKey): Promise<BusesNeeded> {
+export async function busesNeeded(slug: string, route: string, period: PeriodKey, day: StudioDay = 'Weekday'): Promise<BusesNeeded> {
   const v = await store.vehicles(slug);
   if (!v) return { cached: false };
   const newest = store.newestFeedName ? await store.newestFeedName(slug) : null;
   // CIV-3172: the route is found with the same matcher every other tool uses (findRoute), over the file's route names.
-  const names = [...new Set(Object.values(v.periods).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
+  // CIV-5234: a Saturday or Sunday the file was built without (before this) has no figure: said so, never read from the weekday.
+  if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
+  const dayRows = day === 'Weekday' ? v.periods : v.days![day]!;
+  const names = [...new Set(Object.values(dayRows).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
   const picked = findRoute(names.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
-  const groups = picked ? (v.periods[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
+  const groups = picked ? (dayRows[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
   return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups };
 }
 
 /** CIV-4790: every group in Studio's file for a period, for the agency total (the groups share no routes: shared/studioVehicles.ts agencyFleet adds them up). */
-export async function agencyBusesNeeded(slug: string, period: PeriodKey): Promise<BusesNeeded> {
+export async function agencyBusesNeeded(slug: string, period: PeriodKey, day: StudioDay = 'Weekday'): Promise<BusesNeeded> {
   const v = await store.vehicles(slug);
   if (!v) return { cached: false };
   const newest = store.newestFeedName ? await store.newestFeedName(slug) : null;
-  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: v.periods[period] ?? [] };
+  if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
+  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: studioGroups(v, day, period) ?? [] };
 }

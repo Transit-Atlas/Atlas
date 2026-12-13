@@ -1,6 +1,7 @@
 {
   "slug": "broward-transit",
   "officialName": "Broward County Transit",
+  "displayArea": "Broward County",
   "websiteUrl": "http://www.broward.org/bct/Pages/default.aspx",
   "center": [
     26.1224,

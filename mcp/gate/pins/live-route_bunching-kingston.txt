@@ -1,0 +1,10 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "live": null,
+ "note": "Atlas Live records Kingston Transit but has no figures for it yet. It has the published schedule (route_frequency).",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

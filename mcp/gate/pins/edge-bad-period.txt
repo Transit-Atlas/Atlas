@@ -1,0 +1,2 @@
+ok: false
+Unknown period "Teatime". Use one of: AM peak, Midday, PM peak, Evening, Late, Overnight, or "now" for the agency's current part of the day.

@@ -299,7 +299,11 @@ jobs:
       - name: Install tippecanoe
         if: env.MODE == 'write'
         # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
-        run: sudo apt-get update -qq && sudo apt-get install -y tippecanoe
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       - name: Rebuild PMTiles vector tiles
         if: env.MODE == 'write'
@@ -406,6 +410,15 @@ jobs:
         id: agency-pages-release
         if: env.MODE == 'write'
         run: echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
+
+      # CIV-5372 (#1681): the refresh pull request may have merged by now with the same config files this checkout still
+      # holds, so the agency pages step's stash would conflict on main. Keep only that step's own files.
+      - name: Keep only the agency pages files
+        if: env.MODE == 'write'
+        run: >-
+          bash .github/scripts/keep-only-paths.sh
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
 
       - name: Clear a stale automation/agency-pages branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.

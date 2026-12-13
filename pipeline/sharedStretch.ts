@@ -41,6 +41,15 @@ function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: num
  * way over a few stops are not treated as one stretch.
  */
 export function alignedSharedRuns(a: readonly string[], b: readonly string[]): Array<[number, number]> {
+  return sharedRuns(a, b, (bi, prevB) => bi > prevB);
+}
+
+/**
+ * Runs of `a` whose stops are in `b`, where each next stop's place in `b` passes `next` (later, or the very next one).
+ * A feature's stopOrder can list a platform and its parent station next to each other; as station keys they repeat,
+ * which continues the run rather than breaking it.
+ */
+function sharedRuns(a: readonly string[], b: readonly string[], next: (bi: number, prevB: number) => boolean): Array<[number, number]> {
   const bIndex = new Map<string, number>();
   b.forEach((stopId, index) => { if (!bIndex.has(stopId)) bIndex.set(stopId, index); });
   const runs: Array<[number, number]> = [];
@@ -48,9 +57,7 @@ export function alignedSharedRuns(a: readonly string[], b: readonly string[]): A
   let prevB = -1;
   for (let i = 0; i <= a.length; i++) {
     const bi = i < a.length ? bIndex.get(a[i]) : undefined;
-    // A feature's stopOrder can list a platform and its parent station next to each other;
-    // as station keys they repeat, which continues the run rather than breaking it.
-    const continues = bi !== undefined && start >= 0 && (bi > prevB || (bi === prevB && a[i] === a[i - 1]));
+    const continues = bi !== undefined && start >= 0 && (next(bi, prevB) || (bi === prevB && a[i] === a[i - 1]));
     if (continues) { prevB = bi!; continue; }
     if (start >= 0 && i - 1 > start) runs.push([start, i - 1]);
     start = bi !== undefined ? i : -1;
@@ -69,6 +76,19 @@ function runLengthKm(stopOrder: readonly string[], from: number, to: number, sto
   return km;
 }
 
+/** The runs with at least `minimum`'s stops and length. */
+function withMinimum(
+  runs: Array<[number, number]>,
+  a: readonly string[],
+  aStops: readonly string[],
+  stopsById: ReadonlyMap<string, { lat: number; lon: number }>,
+  minimum: PieceMinimum,
+): Array<[number, number]> {
+  return runs.filter(([from, to]) =>
+    new Set(a.slice(from, to + 1)).size >= minimum.minStops
+    && runLengthKm(aStops, from, to, stopsById) >= minimum.minKm);
+}
+
 /** Qualifying shared runs of `a` against `b`, after the minimum-length guard. `aStops` are the real stop ids of `a` (for distance) when `a` holds station keys. */
 export function qualifyingSharedRuns(
   a: readonly string[],
@@ -78,9 +98,7 @@ export function qualifyingSharedRuns(
   /** The size minimum for pooling: 5 stops / 1 km. ATLAS_PIECES_BY_TRIPS does not move it (it decides piece boundaries, not whose departures a stop merges). */
   minimum: PieceMinimum = LEGACY_PIECE_MINIMUM,
 ): Array<[number, number]> {
-  return alignedSharedRuns(a, b).filter(([from, to]) =>
-    new Set(a.slice(from, to + 1)).size >= minimum.minStops
-    && runLengthKm(aStops, from, to, stopsById) >= minimum.minKm);
+  return withMinimum(alignedSharedRuns(a, b), a, aStops, stopsById, minimum);
 }
 
 /**
@@ -98,22 +116,7 @@ export function contiguousSharedRuns(
   /** CIV-850's express guard keeps 5 stops / 1 km under B4: it is a guard, not a piece boundary. */
   minimum: PieceMinimum = LEGACY_PIECE_MINIMUM,
 ): Array<[number, number]> {
-  const bIndex = new Map<string, number>();
-  b.forEach((stopId, index) => { if (!bIndex.has(stopId)) bIndex.set(stopId, index); });
-  const runs: Array<[number, number]> = [];
-  let start = -1;
-  let prevB = -1;
-  for (let i = 0; i <= a.length; i++) {
-    const bi = i < a.length ? bIndex.get(a[i]) : undefined;
-    const continues = bi !== undefined && start >= 0 && (bi === prevB + 1 || (bi === prevB && a[i] === a[i - 1]));
-    if (continues) { prevB = bi!; continue; }
-    if (start >= 0 && i - 1 > start) runs.push([start, i - 1]);
-    start = bi !== undefined ? i : -1;
-    prevB = bi ?? -1;
-  }
-  return runs.filter(([from, to]) =>
-    new Set(a.slice(from, to + 1)).size >= minimum.minStops
-    && runLengthKm(aStops, from, to, stopsById) >= minimum.minKm);
+  return withMinimum(sharedRuns(a, b, (bi, prevB) => bi === prevB + 1), a, aStops, stopsById, minimum);
 }
 
 /** One pattern of a route direction: its own departure list and its stop sequence. */

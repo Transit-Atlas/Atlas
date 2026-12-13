@@ -1,0 +1,115 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "day": "Weekday",
+ "matched": "Dental College",
+ "stopsRead": 1,
+ "reads": "Departures at Dental College, toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "31",
+   "name": "31 — Red Route",
+   "destinations": [
+    {
+     "towards": "Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "34",
+   "name": "34 — Research Park",
+   "destinations": [
+    {
+     "towards": "Health Science East",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 25 min",
+      "Midday (9 AM–3 PM)": "every 50 min",
+      "PM peak (3–7 PM)": "every 32 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "42",
+   "name": "42 — Hawkeye-Pentacrest",
+   "destinations": [
+    {
+     "towards": "Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 40 min until 8:39 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "52",
+   "name": "52 — Finkbine-Pentacrest",
+   "destinations": [
+    {
+     "towards": "Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Loop",
+     "Health Science East"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 37,
+      "departures": 37,
+      "every": "every 5–15 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 41,
+      "departures": 41,
+      "every": "every 14–28 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 42,
+      "departures": 41,
+      "every": "every 10–17 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 12,
+      "departures": 12,
+      "every": "every 17–25 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=cambus&day=Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

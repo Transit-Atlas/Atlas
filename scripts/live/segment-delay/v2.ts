@@ -3,6 +3,7 @@ import { haversineM, projectOntoShape } from '../../../shared/shapeProjection.js
 import { SEGMENT_DEFAULTS, bandForHour, classifyTripStops, isTurnBack, median, segmentKey, type TripStopStatus, type TimeBand } from '../../../shared/segmentDelay.js';
 import { routeEmptyMinutes, MIN_SCHEDULED_TRIPS } from '../../../shared/feedOutages.js';
 import { stationOrLoop } from '../../../shared/mainStretch.js';
+import { LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC } from '../../../shared/rules/live.js';
 import { LIVE, hourOf, serviceDayStart } from './setup.js';
 import { tripOutcomeOf } from '../../../shared/routeMetrics.js';
 import { activeServices, patternFor, patterns, stopsById, timesByTrip, tripById, trips, tripsPerShape } from './gtfs.js';
@@ -75,8 +76,8 @@ for (const { svcDate, trip, base } of tripInstanceList) {
   const scheduledT = times.map(x => base + x.dep);
   const start = scheduledT[0], end = scheduledT[scheduledT.length - 1];
   if (end + 3600 > lastSnap) continue; // not finished yet
-  // Short pieces (10 stops or fewer, or under 12 min) are left out: too short to judge.
-  if (stopIds.length <= 10 || end - start < 720) { tripsShortExcluded++; continue; }
+  // Short pieces (LIVE_SHORT_TRIP_MAX_STOPS stops or fewer, or under LIVE_SHORT_TRIP_MIN_SEC) are left out: too short to judge.
+  if (stopIds.length <= LIVE_SHORT_TRIP_MAX_STOPS || end - start < LIVE_SHORT_TRIP_MIN_SEC) { tripsShortExcluded++; continue; }
   tripInstances++;
   const lo = start - 1800, hi = end + 3600;
   const pings = (tripPings.get(trip.trip_id) ?? []).filter(p => p.t >= lo && p.t <= hi);

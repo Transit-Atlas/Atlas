@@ -11,7 +11,7 @@
  * stopBack.ts) and goes through the same functions.
  */
 import { PAGE_NAMES } from './pageNames';
-import { OVERNIGHT_STORY } from './researchStories';
+import { OVERNIGHT_TITLE } from './nightService';
 
 export const BACK_ARROW = '←';
 
@@ -32,7 +32,7 @@ export const BACK_PLACES = {
 } as const;
 
 /** The Night service list, from a route opened on it: noticeCopy's MAP_KEY_NIGHT (a test keeps them equal; no import, as noticeCopy imports this file). */
-export const NIGHT_LIST_PLACE = OVERNIGHT_STORY.cardTitle;
+export const NIGHT_LIST_PLACE = OVERNIGHT_TITLE;
 
 /** Common places: lower case after "Back to". Everything else is a name and keeps its case. */
 const COMMON = new Set<string>([BACK_PLACES.map, BACK_PLACES.frequencyMap, BACK_PLACES.agencies, BACK_PLACES.settings, NIGHT_LIST_PLACE]);

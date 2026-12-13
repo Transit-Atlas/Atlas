@@ -1,6 +1,7 @@
 {
   "slug": "brockton",
   "officialName": "Brockton Area Transit Authority",
+  "displayArea": "Greater Brockton",
   "commonName": "BAT",
   "websiteUrl": "http://www.ridebat.com/",
   "dataLicense": {

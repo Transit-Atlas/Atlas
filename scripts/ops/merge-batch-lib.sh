@@ -19,6 +19,38 @@
 # returns 0, or 2 / 4 when the run must stop (could not detach, merge conflict or refused merge commit; back on main).
 # SHA[i] is each passing merge's short SHA; WHY[i] names the check a left-out branch failed.
 
+# cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
+# merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
+# merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
+# and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
+# MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC sets the poll (30). The tag deletes itself on GitHub.
+cloud_run_tag() {
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir
+  CLOUD_URL="" CLOUD_RESULT=""
+  git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
+  if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
+  echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
+  limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
+  while [ "$waited" -lt "$limit" ]; do
+    sleep "${MERGE_CLOUD_POLL_SEC:-30}"; waited=$((waited + ${MERGE_CLOUD_POLL_SEC:-30} + 1))
+    line="$(gh run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
+      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' 2>/dev/null | head -1)"
+    [ -n "$line" ] || continue
+    read -r run_id status CLOUD_URL <<<"$line"
+    [ "$status" = completed ] && break
+  done
+  if [ "$status" != completed ]; then
+    echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
+    git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
+    return 5
+  fi
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
+  if ! gh run download "$run_id" -n merge-check-result -D "$dir" >/dev/null 2>&1 || [ ! -s "$dir/result.txt" ]; then
+    echo "The cloud run ended without a result ($CLOUD_URL)." >&2; rm -rf "$dir"; return 5
+  fi
+  CLOUD_RESULT="$dir/result.txt"
+}
+
 # build <index>...: merge those branches, in order, onto a detached HEAD at main's starting point. On a conflict, names
 # the clash (another branch in this build that touches the same files, or main itself), goes back to main, and returns 4;
 # a refused merge commit (the pipeline gate) returns 4 too.

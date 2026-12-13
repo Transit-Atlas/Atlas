@@ -2,40 +2,46 @@
  * The history backfill scripts' shared snapshot steps (CIV-3683, refactor P6-g): writeBackfillSnapshot, which the CDTA and GCRTA
  * backfills used to copy (it writes each changed route's snapshot and the agency's latest.json to atlas-archive), and
  * snapshotRoutes, which the MBTA and NORTA dry-run backfills used to copy (each route's Weekday headline and the
- * snapshots that differ from the previous feed's).
+ * snapshots that differ from the previous feed's). writeChangedSnapshots is the write itself, shared with the MDB backfill (CIV-5209).
  */
 import { backfillRouteKey } from './historyRouteKey.js';
-import { historyHeadlineWins } from './historyHeadlinePick.js';
+import { historyHeadlineWins, weekdayHeadlines } from './historyHeadlinePick.js';
 import { historyNoTripPeriods, type NoTripPeriodsByRoute } from './noTripPeriods.js';
 import { r2GetArchive, r2PutArchiveJson } from './r2.js';
 import type { HeadwayByPeriod } from '../shared/config.js';
 
 export async function writeBackfillSnapshot(slug: string, geojson: string, periodKey: string) {
   const fc = JSON.parse(geojson) as { features: Array<{ properties: Record<string, unknown> }> };
-  const current: Record<string, { headway: number; tier: string | null; routeLongName?: string }> = {};
-  for (const f of fc.features) {
-    const p = f.properties;
-    if (p.day !== 'Weekday' || p.directionId !== 0) continue;
-    const sn = backfillRouteKey(p);
-    if (!sn) continue;
-    const h = p.headway != null ? Number(p.headway) : null;
-    if (h == null) continue;
-    const t = p.tier != null ? String(p.tier) : null;
-    const ln = p.routeLongName ? String(p.routeLongName) : undefined;
-    if (!current[sn] || h < current[sn].headway) {
-      current[sn] = { headway: h, tier: t, routeLongName: ln ?? current[sn]?.routeLongName };
-    }
-  }
+  const current = weekdayHeadlines(fc.features, backfillRouteKey, 'smallest');
+  const { changed } = await writeChangedSnapshots(slug, periodKey, current, (route, prevHeadway, processedAt) =>
+    ({ headway: route.headway, prevHeadway, tier: route.tier, routeLongName: route.routeLongName ?? null, processedAt }));
+  return { changed, total: Object.keys(current).length };
+}
 
+/**
+ * CIV-5209: the backfills' shared write (writeBackfillSnapshot here and backfill-mdb-history.ts both copied it): each
+ * route whose headline differs from the agency's latest.json gets a snapshot at `periodKey` with the body `bodyOf`
+ * gives, written 20 at a time, then latest.json. A dry run reads and writes nothing and diffs against `previous`.
+ */
+export async function writeChangedSnapshots<R extends { headway: number }>(
+  slug: string,
+  periodKey: string,
+  current: Record<string, R>,
+  bodyOf: (route: R, prevHeadway: number | null, processedAt: string, routeShortName: string) => Record<string, unknown>,
+  options: { dryRun?: boolean; previous?: Record<string, { headway: number }> } = {},
+) {
   const latestKey = `history/${slug}/latest.json`;
-  let prev: Record<string, { headway: number }> = {};
-  try {
-    const raw = await r2GetArchive(latestKey);
-    if (raw) prev = JSON.parse(raw).routes ?? {};
-  } catch { /* first run */ }
+  let prev: Record<string, { headway: number }> = options.previous ?? {};
+  if (!options.dryRun) {
+    try {
+      const raw = await r2GetArchive(latestKey);
+      if (raw) prev = JSON.parse(raw).routes ?? {};
+    } catch { /* first run */ }
+  }
 
   const processedAt = new Date().toISOString();
   const writes: Array<() => Promise<void>> = [];
+  const snapshots: Array<{ key: string; body: string }> = [];
   const changed: string[] = [];
 
   for (const [routeShortName, route] of Object.entries(current)) {
@@ -43,21 +49,20 @@ export async function writeBackfillSnapshot(slug: string, geojson: string, perio
     if (prevHeadway !== null && prevHeadway === route.headway) continue;
     changed.push(routeShortName);
     const key = `history/${slug}/${routeShortName}/${periodKey}.json`;
-    const body = JSON.stringify({ headway: route.headway, prevHeadway, tier: route.tier, routeLongName: route.routeLongName ?? null, processedAt });
+    const body = JSON.stringify(bodyOf(route, prevHeadway, processedAt, routeShortName));
+    snapshots.push({ key, body });
     writes.push(() => r2PutArchiveJson(key, body));
   }
 
-  const CHUNK = 20;
-  for (let i = 0; i < writes.length; i += CHUNK) {
-    await Promise.all(writes.slice(i, i + CHUNK).map(fn => fn()));
+  const latest = Object.fromEntries(Object.entries(current).map(([sn, r]) => [sn, { headway: r.headway }]));
+  if (!options.dryRun) {
+    const CHUNK = 20;
+    for (let i = 0; i < writes.length; i += CHUNK) {
+      await Promise.all(writes.slice(i, i + CHUNK).map(fn => fn()));
+    }
+    await r2PutArchiveJson(latestKey, JSON.stringify({ processedAt, routes: latest }));
   }
-
-  await r2PutArchiveJson(latestKey, JSON.stringify({
-    processedAt,
-    routes: Object.fromEntries(Object.entries(current).map(([sn, r]) => [sn, { headway: r.headway }])),
-  }));
-
-  return { changed, total: Object.keys(current).length };
+  return { changed, latest, snapshots };
 }
 
 export function snapshotRoutes(slug: string, geojson: string, previous: Record<string, { headway: number }>, periodKey: string, noTripPeriodsByRoute?: NoTripPeriodsByRoute) {

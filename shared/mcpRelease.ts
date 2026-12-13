@@ -7,6 +7,7 @@ import { isCompatibleReleasePointer, type ReleasePointerFields } from './artifac
 import { parseReleaseHistory, RELEASE_HISTORY_KEY } from './releaseHistory';
 import { releaseMcpPrefix, releasePrefixOf } from './rules/paths';
 
+import { MCP_SERVER_TITLE } from './pageNames';
 /** Where a release's MCP files sit under the data origin. */
 export const mcpReleaseBase = (origin: string, releaseId: string): string => `${origin.replace(/\/$/, '')}/${releaseMcpPrefix(releaseId)}`;
 
@@ -66,6 +67,6 @@ async function earlierReadyRelease(origin: string, current: string, init: Reques
  */
 export function noReleaseMessage(check: Exclude<McpReleaseCheck, { kind: 'ready' }>): string {
   return check.kind === 'incompatible'
-    ? 'Atlas Studio can’t read the current release yet: it was published for newer code than this server runs. Try again later.'
-    : 'Atlas Studio has no schedule files for the current release yet. Try again later.';
+    ? `${MCP_SERVER_TITLE} can’t read the current release yet: it was published for newer code than this server runs. Try again later.`
+    : `${MCP_SERVER_TITLE} has no schedule files for the current release yet. Try again later.`;
 }

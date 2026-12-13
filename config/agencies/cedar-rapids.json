@@ -1,6 +1,7 @@
 {
   "slug": "cedar-rapids",
   "officialName": "Cedar Rapids Transit",
+  "displayArea": "Cedar Rapids",
   "websiteUrl": "http://www.cedar-rapids.org/residents/city_buses/index.php",
   "center": [
     42.007,

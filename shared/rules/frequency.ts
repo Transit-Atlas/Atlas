@@ -120,12 +120,11 @@ export const POOLED_MAX_GAP_RATIO = 1.75;
  */
 export const POOLED_MAX_GAP_GRACE_MINUTES = 5;
 /**
- * CIV-3512 (Ryan, 2026-11-30, "1"): where a window's trips, spread over the whole window, already come this often or more
- * (window minutes ÷ distinct departure minutes ≤ this), every departure in a different minute is a new chance to board, so
- * the one-minute merge (BUNCHED_DEPARTURE_MINUTES) is skipped. Yonge, Finch → Steeles, 7–9 AM: 69 distinct minutes in 120,
- * every 3 → every 2. Pairs on a sparser street (King St 504) keep the merge.
+ * CIV-1721 (#1548): a period whose only gap lies between two departures both inside it, at most this many minutes apart,
+ * has no longest gap: LA Metro 217's doubled school trip (15:32 and 15:33) read a PM peak longest gap of 1. Kept when
+ * CIV-5146 made both trips of a pair count: it is about the longest gap, not how many chances to board there are.
  */
-export const STEADY_STREAM_MAX_MINUTES = 2;
+export const LONE_PAIR_MAX_MINUTES = 1;
 /**
  * CIV-2976 F6: the period range (computePeriodHeadwayRanges) leaves out one exceptional hole: its largest gap, when that is at
  * least RANGE_HOLE_MIN_EXTRA_MINUTES longer than the next largest and at least RANGE_HOLE_MIN_RATIO times it. Named here from
@@ -169,8 +168,6 @@ export const EVERY_HOUR_STEADY_RATIO = 1.5;
 export const NEAR_PRIMARY_BRANCH_RATIO = 1.5;
 /** An infrequent row shows no stretch number (rowTrips rowStretchValue) when its longest gap is over this times the cadence. */
 export const INFREQUENT_STRETCH_GAP_RATIO = 1.5;
-/** The hour chart draws an hour under this share of its period's value at the period's value (sparklineHeadwayByHour, #91). */
-export const SPARKLINE_HOUR_FLOOR_SHARE = 0.75;
 /**
  * An hour is thin (routeCardTrunk thinHourHeadway, CIV-1106) when every branch has at most this many departures in it.
  * Three departures are enough for a schedule (MIN_SCHEDULE_DEPARTURES), but an hour of three still reads its own wait here.
@@ -200,7 +197,19 @@ export const RANGE_MAX_RATIO = 4;
 /**
  * The trips in a day a pattern needs to hold its own row. CIV-4853 (Ryan, 2026-12-10, OK'd word for word): "A "from" row
  * shows only on a day where its start runs at least 8 trips in the day's hours; otherwise its trips join the nearest
- * start's row. Rows Ryan set by name are kept." (pipeline/convergingOrigins.ts, MIN_TRIPS). CIV-4511 (2026-12-09) set the
- * same 8 for a start's own "from" row.
+ * start's row. Rows Ryan set by name are kept." (pipeline/convergingOrigins.ts, MIN_TRIPS). CIV-4916 (Ryan, 2026-12-10,
+ * picked "1" and OK'd word for word): "When a route has a short-turn version and a full version to the same place, the
+ * full version gets the row and the drawn line if it runs at least 8 trips that day at a regular frequency."
+ * (pipeline/featureDedupe.ts, step 4b). CIV-4511 (2026-12-09) set the same 8 for a start's own "from" row.
  */
 export const OWN_ROW_MIN_DAY_TRIPS = 8;
+
+// ---- Combined shared stretches (CIV-1092) ----
+
+/**
+ * CIV-1092 (Ryan, 2026-10-28/29, "1"; DECISIONS 2026-12-12): a shared stretch, coloured by the service of all its routes
+ * together where the "Combine shared stretches" switch is on, is where at least this many route numbers run together...
+ */
+export const COMBINED_STRETCH_MIN_ROUTES = 2;
+/** ...for at least this many stops in a row, in the same direction (two routes that only cross share one or two). */
+export const COMBINED_STRETCH_MIN_STOPS = 3;

@@ -8,7 +8,7 @@ import { rowStretchReading, SHARED_STRETCH_RATIO, type StretchRowReading } from 
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { periodKeyForHour } from './config';
 import { isHourInPeriod } from './rules/periods';
-import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
+import { copyPeriodEdge, type PeriodEdge, edgeHasTimes } from './periodEdge';
 
 type PeriodKey = Exclude<TimePeriod, 'all'>;
 
@@ -197,7 +197,7 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   // hides the edge. The value stays what it was, so the colour and the filter are unchanged (CIV-1411: card wording only).
   if (opts.branchReadings && !opts.ownTrips && !partPeriod && !filterReading && value != null) {
     const own = d.rowPeriodEdge?.[key];
-    if (own && (own.from != null || own.until != null)) { partPeriod = periodEdgeText(own); partPeriodEvery = own.every; partPeriodThen = own.then ?? undefined; partPeriodGap = undefined; edgeSource = own; }
+    if (edgeHasTimes(own)) { partPeriod = periodEdgeText(own); partPeriodEvery = own.every; partPeriodThen = own.then ?? undefined; partPeriodGap = undefined; edgeSource = own; }
     // D6 (settled): the row's own steady service with one gap in it keeps the card's usual words, "every 28 min, with one 55 min gap".
     // CIV-5029: a reading with two long waits (gaps) takes no part here, so every number rule below reads the row as before;
     // its words are added at the end (twoGapWords).
@@ -257,7 +257,7 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   if (longWait && !filterReading && !opts.ownTrips && (value != null || partPeriod != null)) {
     const own = ownDeparturesIn(d, key);
     // The words' own edge counts too (a tail whose stretch ends in the period, #1277): the time, wherever the card reads it.
-    const edge = rowStartsOrEndsIn(d, key) ?? (edgeSource != null && (edgeSource.from != null || edgeSource.until != null) ? edgeSource : null);
+    const edge = rowStartsOrEndsIn(d, key) ?? (edgeHasTimes(edgeSource) ? edgeSource : null);
     if (own > 0 && own < MIN_CARD_ROW_DEPARTURES && !edge) { value = null; waitNotCadence = true; partPeriod = undefined; partPeriodEvery = undefined; partPeriodThen = undefined; range = undefined; irregularPastHour = true; }
     else if (own > 0 && own < MIN_CARD_ROW_DEPARTURES && edge && partPeriod == null && value != null) {
       partPeriod = periodEdgeText(edge); partPeriodEvery = edge.every; partPeriodThen = edge.then ?? undefined; edgeSource = edge; range = undefined;
@@ -363,7 +363,7 @@ export function rowOwnPeriodNumber(d: ShapeProperties, period: TimePeriod): numb
 export function rowStartsOrEndsIn(d: ShapeProperties, period: TimePeriod): PeriodEdge | null {
   if (period === 'all') return null;
   const edge = d.rowPeriodEdge?.[period];
-  return edge != null && (edge.from != null || edge.until != null) ? edge : null;
+  return edgeHasTimes(edge) ? edge : null;
 }
 
 /**

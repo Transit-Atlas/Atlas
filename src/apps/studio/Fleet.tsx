@@ -48,6 +48,8 @@ import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
 import { agencyNow } from '../../../mcp/nowClock';
 import { useNetworkInService, type NetworkCount } from './useNetworkInService';
+import FleetModePanel from './FleetModeTable';
+import { fleetByMode, fleetModes } from './fleetModes';
 
 /**
  * Fleet (CIV-1828, a placeholder name) and Schedules, two pages of Atlas Studio on the main map (CIV-1922: Fleet
@@ -323,6 +325,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
   // "Scheduled now" is left out rather than shown as today's.
   const nowFleet = useMemo(() => (now?.day === 'Weekday' && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [now, vehicles, nowPeriod]);
+  // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
+  const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Fleet's agency panel shows.
   const runningNow = useNetworkInService(slug, view === 'fleet');
   // CIV-3763: the counts through the agency's last complete service day of today's day type, for the chart's row hover.
@@ -405,7 +409,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
                       in place of the route-count caption (CIV-2182, no date), "Vehicles needed" and the chart's heading. */}
                   <PanelSectionsProvider atTop>
                     <Widget title={fleetHeading(headingName, agencyModes, agencyRouteCount(vehicles, period))}>
-                      <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />
+                      {splitModes.length ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduledNow={nowFleet ? fleetByMode(vehicles, nowPeriod) : null} />
+                        : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />}
                     </Widget>
                   </PanelSectionsProvider>
                 </>

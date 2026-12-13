@@ -20,6 +20,8 @@ scripts/*
 !scripts/vercel-ignore-build.sh
 # vite.config.ts imports it to write /flags.json (CIV-1402).
 !scripts/featureFlags.ts
+# CIV-5082: vite.config.ts loads the research-draft plugin (it serves no draft on a build).
+!scripts/editorialDrafts.ts
 # vite.config.ts imports it for the dev server's review-folder links (CIV-3882).
 !scripts/reviewIndexPath.ts
 # reviewIndexPath.ts imports it to refuse review pages over the picture cap (CIV-5104).
@@ -37,5 +39,3 @@ scripts/lib/*
 # Imported by src/data/__tests__/frequentCoverageMetros.test.ts, which the build's `tsc` type-checks (CIV-1577).
 !scripts/build-frequent-coverage-metros.ts
 types/
-# Research data (~100 MB) isn't needed at build time, except one file
-# imported by src/data/frequentServiceStory.ts.

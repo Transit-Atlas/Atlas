@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), creditsFor: async (names: string[]) => names.map(n => ({ label: `Schedules provided by ${n}.`, href: 'https://example.org/licence' })) }));
+vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), catalogNamesIn: async (names: string[]) => names, creditsFor: async (names: string[]) => names.map(n => ({ agencies: [n], label: `Schedules provided by ${n}.`, href: 'https://example.org/licence' })) }));
 const { withScheduleWarning, withoutCredit } = await import('./toolHelpers');
 
 // #1591: find_route's closest guesses for a name that matches no agency carried a feed credit (NCSU Wolfline's, for

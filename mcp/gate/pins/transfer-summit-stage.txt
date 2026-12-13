@@ -1,0 +1,48 @@
+ok: true
+{
+ "agency": "Summit Stage",
+ "from": "Blue River Commuter",
+ "to": "Park County Commuter",
+ "stop": "Breckenridge Station",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-04-17",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 3,
+   "shortestWait": 205,
+   "typicalWait": 265,
+   "longestWait": 275
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 1,
+   "shortestWait": 25,
+   "typicalWait": 25,
+   "longestWait": 25
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 3,
+   "shortestWait": 20,
+   "typicalWait": 115,
+   "longestWait": 115
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 2,
+   "shortestWait": 25,
+   "typicalWait": 25,
+   "longestWait": 55
+  },
+  {
+   "period": "Late (11 PM–2 AM)",
+   "arrivals": 1,
+   "noLaterDeparture": 1
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Blue River Commuter trip arriving here, the minutes until the next Park County Commuter trip leaves, grouped by the part of the day the Blue River Commuter trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Park County Commuter trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

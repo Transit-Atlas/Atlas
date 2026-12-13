@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeHourHeadways, computePeriodInnerMaxGaps, innerMaxGapInWindow } from '../headway-utils';
+import { computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow } from '../headway-utils';
 import { type Stretch } from '../tripSets';
 import { featureStretchMeta, runsThroughPeriod, stretchPeriods, stretchRowPeriods, stretchRowValues } from '../stretchPeriods';
 
@@ -73,7 +73,7 @@ describe('stretch row values (CIV-995 a)', () => {
     expect(innerMaxGapInWindow(times, m(15, 0), m(19, 0))).toBe(70);
     // runsThroughPeriod's hole check reads the same gap: 70 against a median of 45 is under the boundary ratio.
     expect(runsThroughPeriod(times, m(15, 0), m(19, 0), false)).toBe(true);
-    expect(computeHourHeadways(every(6 * 60, 9 * 60, 10), [7])[7]).toBe(10);
+    expect(computeHourFigures(every(6 * 60, 9 * 60, 10), [7])[7]).toBe(10);
   });
   it('publishes no cadence for a period that is not steady (#962 keeps the row\'s own reading)', () => {
     // Midday: 9:00, 9:10, 9:20, then 14:00, 14:10, 14:20: a 280-minute hole.

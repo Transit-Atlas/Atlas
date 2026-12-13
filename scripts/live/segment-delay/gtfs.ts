@@ -7,7 +7,12 @@ import { fillMissingDirections } from '../live-trip-directions.js';
 import { canonicalShapeIds, feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js';
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
-import { EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
+import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
+import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
+import { renamedStopName, renamesById } from '../../../shared/stopRenames.js';
+import { loadStopRenames } from '../live-agency-config.js';
+import { mapStopIdOf } from '../../../shared/liveStopIds.js';
+import { splitTripChains } from '../../../shared/splitTripChains.js';
 
 export const MULTI = FEEDS.length > 1;
 const stopTimesFileOf = (dir: string) => (existsSync(join(dir, `${ROUTE}-stop_times.txt`)) ? join(dir, `${ROUTE}-stop_times.txt`) : join(dir, 'stop_times.txt'));
@@ -23,12 +28,13 @@ for (const feed of FEEDS) {
     feedTrips = fill.trips;
     console.log(`directions: no direction_id in ${feed.dir}; ${fill.inferred ? 'read from stop order' : fill.synthesized ? 'guessed from shapes and headsigns' : 'left as given'} (pipeline synthesizeMissingDirections)`);
   }
-  // #2279, #2280: the agency's excluded headsigns (Kingston's "Not In Service" deadheads) leave Live's timetable as they leave
+  // #2279, #2280: the agency's excluded headsigns (beyond the every-agency "not in service" / "out of service" rule, CIV-4946) leave Live's timetable as they leave
   // the map's, so they neither set a stop's scheduled gap nor name a direction.
-  for (const t of feedTrips) if (LIVE.excludedHeadsigns.has((t.trip_headsign ?? '').trim().toLowerCase())) excludedTripIds.add(pre(t.trip_id));
+  for (const t of feedTrips) if (isNonPassengerHeadsign(t.trip_headsign) || LIVE.excludedHeadsigns.has((t.trip_headsign ?? '').trim().toLowerCase())) excludedTripIds.add(pre(t.trip_id));
   for (const t of feedTrips) if (EXCLUDE_HEADSIGN != null && (t.trip_headsign ?? '').toLowerCase().includes(EXCLUDE_HEADSIGN)) excludedTripIds.add(pre(t.trip_id));
-  if (SEPARATE_SERVICE != null) {
-    const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(SEPARATE_SERVICE));
+  const separate = SEPARATE_SERVICE;
+  if (separate != null) {
+    const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(separate));
     const namedIds = new Set(named.map(t => t.trip_id));
     const routeTripIds = new Set(feedTrips.map(t => t.trip_id));
     const ends = readCsvFile(stopTimesFileOf(feed.dir), r => routeTripIds.has(r.trip_id));
@@ -48,18 +54,52 @@ export const rawTripIdOf = (t: Record<string, string>) => t._raw ?? t.trip_id;
 export const rawTripId_ = (prefixed: string) => { const t = tripById.get(prefixed); return t ? rawTripIdOf(t) : prefixed; };
 export const timesByTrip = new Map<string, { stopId: string; seq: number; arr: number; dep: number; tp: boolean }[]>();
 export const stopsById = new Map<string, Record<string, string>>();
+const STOP_RENAMES = renamesById(loadStopRenames(AGENCY));
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
+  // CIV-5258 (Atlas-Internal#1615): every stop by the map's stop ID (shared/liveStopIds.ts), so a stop in any Live file is
+  // the schedule tools' stop; the renames match the feed's own stop_id or its stop_code, as before.
+  const feedStops = readCsvFile(join(feed.dir, 'stops.txt'));
+  const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
   for (const st of readCsvFile(stopTimesFileOf(feed.dir), r => tripById.has(pre(r.trip_id)))) {
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
-    list.push({ stopId: st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
+    list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
   }
-  for (const s of readCsvFile(join(feed.dir, 'stops.txt'))) stopsById.set(s.stop_id, s); // newest feed last, so it wins
+  // CIV-5276 (Atlas-Internal#1635): the agency's hand-checked renames, as the map's stops take them (TTC 15348 is Queen St
+  // West at Sudbury St, which TTC's feed calls Queen St East): Speed, bunching and every Live stop name read the same name.
+  for (const s of feedStops) stopsById.set(mapId.get(s.stop_id)!, { ...s, stop_id: mapId.get(s.stop_id)!, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) }); // newest feed last, so it wins
 }
 for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 
-const shapeIds = new Set(trips.map(t => t.shape_id));
+// CIV-5412: a run the feed publishes as pieces (TTC 47 split at Lansdowne Station; 98% of its runs are pieces) is one
+// trip here, by the rule the map's pipeline joins them with (shared/splitTripChains.ts, CIV-4682/CIV-5111): its stop
+// times end to end under the first piece's id, the shared stop one stop time (the first piece's arrival, the next one's
+// departure), and its line the pieces' lines end to end. A vehicle's reports on any piece are one run on that trip.
+/** A later piece's id as the live feed knows it -> its run's first piece's (runs.ts keys runs by it). */
+export const pieceHeadRaw = new Map<string, string>();
+const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
+{
+  const chains = splitTripChains(trips.map(t => ({ trip_id: t.trip_id, route_id: t.route_id, service_id: t.service_id, block_id: t.block_id, direction_id: t.direction_id })), id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
+  const absorbed = new Set<string>();
+  for (const [head, ids] of chains) {
+    let rows = timesByTrip.get(head)!;
+    for (const id of ids.slice(1)) {
+      const own = timesByTrip.get(id)!;
+      const end = rows[rows.length - 1], start = own[0];
+      rows = [...rows.slice(0, -1), { ...end, dep: start.dep, tp: end.tp || start.tp }, ...own.slice(1).map((x, i) => ({ ...x, seq: end.seq + i + 1 }))];
+      absorbed.add(id);
+      pieceHeadRaw.set(rawTripIdOf(tripById.get(id)!), rawTripIdOf(tripById.get(head)!));
+    }
+    timesByTrip.set(head, rows);
+    pieceShapes.set(head, ids.map(id => tripById.get(id)!.shape_id));
+  }
+  for (const id of absorbed) { timesByTrip.delete(id); tripById.delete(id); }
+  for (let i = trips.length - 1; i >= 0; i--) if (absorbed.has(trips[i].trip_id)) trips.splice(i, 1);
+  if (chains.size) console.log(`pieces: ${absorbed.size} later pieces joined to ${chains.size} runs (CIV-5412)`);
+}
+
+const shapeIds = new Set([...trips.map(t => t.shape_id), ...[...pieceShapes.values()].flat()]);
 const shapePts = new Map<string, { seq: number; lon: number; lat: number }[]>();
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
@@ -68,6 +108,16 @@ for (const feed of FEEDS) {
     l.push({ seq: Number(r.shape_pt_sequence), lon: Number(r.shape_pt_lon), lat: Number(r.shape_pt_lat) });
     shapePts.set(pre(r.shape_id), l);
   }
+}
+// CIV-5412: a joined run's line, its pieces' lines end to end (the pieces' own lines stay for unjoined trips).
+for (const [head, parts] of pieceShapes) {
+  if (!parts.every(p => shapePts.has(p))) continue;
+  const id = parts.join('+');
+  if (!shapePts.has(id)) {
+    const pts = parts.flatMap((p, i) => { const l = [...shapePts.get(p)!].sort((a, b) => a.seq - b.seq); return i === 0 ? l : l.slice(1); });
+    shapePts.set(id, pts.map((p, i) => ({ ...p, seq: i })));
+  }
+  tripById.get(head)!.shape_id = id;
 }
 // Several feeds give the same physical pattern a different shape id in each: a pattern in several feeds counts as one (see canonicalShapeIds).
 /** A shape's id as the timetable names it (feed prefixes are internal). */

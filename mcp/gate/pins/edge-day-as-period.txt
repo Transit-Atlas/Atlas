@@ -1,0 +1,2 @@
+ok: false
+"Weekday" is a day type, not a part of the day: pass it as day, and period as one of: AM peak, Midday, PM peak, Evening, Late, Overnight.

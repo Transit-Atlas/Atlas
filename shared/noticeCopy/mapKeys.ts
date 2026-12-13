@@ -1,7 +1,7 @@
 import { BACK_PLACES } from '../backLinks';
 import { FREQUENT_SERVICE_TITLE } from '../frequentService';
 import { LIVE_MAP_TITLE } from '../liveWording';
-import { OVERNIGHT_STORY } from '../researchStories';
+import { OVERNIGHT_TITLE } from '../nightService';
 import { PAGE_NAMES } from '../pageNames';
 
 // ---- Map keys (CIV-957) ----
@@ -23,7 +23,7 @@ export const MAP_KEY_FREQUENCY_UNIT = '(min)';
 export const MAP_KEY_PART_PERIOD = 'Runs part of this period';
 
 // K4 night-key (also the exported image's key)
-export const MAP_KEY_NIGHT = OVERNIGHT_STORY.cardTitle;
+export const MAP_KEY_NIGHT = OVERNIGHT_TITLE;
 
 /** A Night service row whose overnight trips cover only part of the route (the list and the route card, CIV-1599). */
 export const OVERNIGHT_PART_OF_ROUTE = 'Overnight service on part of the route';

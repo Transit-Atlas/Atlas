@@ -114,11 +114,11 @@ describe('pooledHeadwayInWindow evenness guard', () => {
 
 describe('bunched departures', () => {
   const every = (from: number, to: number, step: number) => { const out: number[] = []; for (let t = from; t <= to; t += step) out.push(t); return out; };
-  it('two every-10 patterns one minute apart read every 10, not 9 or 5', () => {
-    expect(collapseBunched([600, 601, 610, 611, 620])).toEqual([600, 610, 620]);
+  // CIV-5146 (Ryan, 2026-12-11): both trips of a pair a minute apart count; only same-minute trips are one.
+  it('two every-10 patterns one minute apart count both trips', () => {
+    expect(collapseBunched([600, 600, 601, 610, 611, 620])).toEqual([600, 601, 610, 611, 620]);
     const merged = [...every(540, 900, 10), ...every(541, 901, 10)].sort((a, b) => a - b);
-    expect(pooledHeadwayInWindow(merged, 540, 900)).toBe(10);
-    // Two minutes apart is kept: a subway trunk really runs every 2.
+    expect(pooledHeadwayInWindow(merged, 540, 900)).toBe(9);
     expect(collapseBunched([600, 602, 604])).toEqual([600, 602, 604]);
   });
 });

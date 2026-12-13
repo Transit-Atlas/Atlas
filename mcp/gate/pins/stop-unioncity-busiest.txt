@@ -1,0 +1,138 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "day": "Weekday",
+ "matched": "Decoto Rd & Union Square",
+ "stopsRead": 1,
+ "reads": "Departures at Decoto Rd & Union Square, toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "1",
+   "name": "1 — Delores",
+   "destinations": [
+    {
+     "towards": "Union City BART Stop 1",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 40 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "2",
+   "name": "2 — Whipple",
+   "destinations": [
+    {
+     "towards": "Union City Bl & Whipple Rd",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min"
+     }
+    },
+    {
+     "towards": "Calaveras Landing Shopping Center",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 40 min",
+      "Evening (7–11 PM)": "every 40 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "3",
+   "name": "3 — Almaden",
+   "destinations": [
+    {
+     "towards": "Union Landing Transit Center",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 61 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "Union City BART Stop 4",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 61 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 60 min"
+   }
+  },
+  {
+   "route": "5",
+   "name": "5 — Dyer",
+   "destinations": [
+    {
+     "towards": "Union City BART Stop 5",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 20 min",
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 40 min"
+     }
+    }
+   ]
+  }
+ ],
+ "noCardRow": [
+  "8"
+ ],
+ "noCardRowNote": "The map's stop card has no row for route 8 at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Union City BART Stop 1",
+     "Union City BART Stop 5",
+     "Union City Bl & Whipple Rd",
+     "Union Landing Transit Center"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 29,
+      "departures": 28,
+      "every": "every 10–20 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 40,
+      "departures": 36,
+      "every": "every 10–24 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 42,
+      "departures": 34,
+      "every": "every 7–14 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 21,
+      "departures": 18,
+      "every": "every 14 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 3,
+      "departures": 3,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=unioncity&day=Weekday",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

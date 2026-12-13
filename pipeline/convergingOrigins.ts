@@ -188,7 +188,7 @@ export type OriginOwnTripRow = ConvergingOriginRow;
 
 /** The period-keyed row fields a period value is published in, cleared together (clearOriginRowBorrowedPeriods). */
 const ORIGIN_ROW_PERIOD_NULLS = ['headwayByPeriod', 'periodCoverageHeadway', 'maxGapByPeriod', 'headwayRangeByPeriod'] as const;
-const ORIGIN_ROW_PERIOD_DELETES = ['headwayByPeriodSustained', 'headwayByPeriodSustainedMid', 'minStopHeadwayByPeriod', 'headsignMinStopHeadwayByPeriod', 'rowPeriodEdge', 'rowPeriodGap', 'periodGapSpread', 'periodTopGaps'] as const;
+const ORIGIN_ROW_PERIOD_DELETES = ['headwayByPeriodSustained', 'headwayByPeriodSustainedMid', 'minStopHeadwayByPeriod', 'headsignMinStopHeadwayByPeriod', 'rowPeriodEdge', 'rowPeriodEdgeStop', 'rowPeriodGap', 'periodGapSpread', 'periodTopGaps'] as const;
 const NIGHT_FLAGS = ['nightService', 'nightService30', 'nightService60', 'nightService90'] as const;
 
 /**
@@ -500,9 +500,14 @@ export function labelConvergingOrigins(gtfs: GtfsData, activeByDay: Map<DayName,
       for (const o of converging) {
         // CIV-3808 (named directions): an origin's count includes the patterns pooled into it (the Airport's 7 weekday trips
         // plus the 17 New England Tech trips that run through it), as its row will read them.
+        // CIV-5423 (Atlas-Internal#1622): a start-side short turn on this origin's own line, starting at a stop no other
+        // origin's line runs through (TransLink Expo westbound: Braid's 76 weekday trips on the Production Way line), counts with
+        // the origin whose row it joins, as it starts there for every rider of that branch. Production Way's 79 alone (20% of
+        // 391) fell under MIN_TRIP_SHARE, so weekdays drew no origin rows and the branch read under a 5-trip short turn's row.
+        const ownLineStarts = (p: Pattern) => p !== o && !converging.has(p) && o.stops.has(p.first) && ![...converging].some(q => q !== o && q.stops.has(p.first));
         const n = waived
           ? [...slot.values()].filter(p => homeOf(p) === o).reduce((sum, p) => sum + (tripsByDay(p).get(day)?.length ?? 0), 0)
-          : tripsByDay(o).get(day)?.length ?? 0;
+          : (tripsByDay(o).get(day)?.length ?? 0) + [...slot.values()].filter(ownLineStarts).reduce((sum, p) => sum + (tripsByDay(p).get(day)?.length ?? 0), 0);
         const mainDay = !strict && mainSet.has(o) && n >= MIN_TRIPS && n >= totalAll * MIN_TRIP_SHARE;
         if (n >= MIN_TRIPS && (n >= total * MIN_TRIP_SHARE || ownStart(o)) && (mainDay || runsInWindow(o, day))) ok.add(o);
       }

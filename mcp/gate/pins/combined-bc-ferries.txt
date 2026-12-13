@@ -1,0 +1,21 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "from": [
+  "Horseshoe Bay (Vancouver)"
+ ],
+ "to": [
+  "Horseshoe Bay (Vancouver) Ferry Terminal"
+ ],
+ "day": "Weekday",
+ "scheduleRead": null,
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+ "answer": "No scheduled trip goes from the first stop to the second without a transfer on these agencies. Atlas Studio counts direct trips only.",
+ "routes": [],
+ "byWindow": [],
+ "leaveTogether": [],
+ "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
+ "note": "Departures from the first stop on trips that go on to the second.",
+ "source": "Atlas's published schedule data for this agency."
+}

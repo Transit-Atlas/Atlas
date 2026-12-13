@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIVE_ANALYSED_ROUTES_BY_SLUG, LIVE_POLLING_ROUTES, isLiveEligibleRoute, liveFollowsRoute } from '../../../shared/livePollingConfig';
+import { LIVE_FOLLOWED_ROUTES_BY_SLUG, LIVE_POLLING_ROUTES, isLiveEligibleRoute, liveFollowsRoute } from '../../../shared/livePollingConfig';
 import { liveCloudUrl } from '../../../shared/liveCloud';
 import { useSegmentDelayStatus } from '../useSegmentDelay';
 
@@ -10,7 +10,7 @@ import { useSegmentDelayStatus } from '../useSegmentDelay';
 // TTC route, but the reading was asked only for the polled ones.
 const shown: [string, string][] = [
   ...LIVE_POLLING_ROUTES.filter(isLiveEligibleRoute).map(r => [r.slug, r.displayRouteShortName] as [string, string]),
-  ...Object.entries(LIVE_ANALYSED_ROUTES_BY_SLUG).flatMap(([slug, routes]) => routes.map(r => [slug, r] as [string, string])),
+  ...Object.entries(LIVE_FOLLOWED_ROUTES_BY_SLUG).flatMap(([slug, routes]) => routes.map(r => [slug, r] as [string, string])),
 ];
 
 describe('every route Live shows vehicles for asks for its live reading (CIV-3815)', () => {

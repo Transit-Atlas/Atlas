@@ -43,10 +43,11 @@ function texts(path: string): string[] {
 }
 
 describe('the MCP product name (CIV-5127)', () => {
-  it('is Atlas MCP on its product page and footer link; the internal page stays MCP', () => {
+  it('is Atlas MCP on its product page; the footer link and the internal page say MCP', () => {
     expect(MCP_PRODUCT_NAME).toBe('Atlas MCP');
     expect(PAGE_NAMES.aiAssistant).toBe(MCP_PRODUCT_NAME);
     expect(PAGE_NAMES.mcpDocs).toBe('MCP');
+    expect(PAGE_NAMES.mcp).toBe('MCP');
   });
 
   it('no "Atlas Studio MCP" in any shown text', () => {

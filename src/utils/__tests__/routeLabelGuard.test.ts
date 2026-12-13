@@ -24,7 +24,6 @@ const ALLOWED_LABEL_CALLS: Record<string, { count: number; why: string }> = {
   'src/components/Interval/map/useMapExport.ts': { count: 1, why: 'raw tile names, no ID fallback' },
   'src/hooks/useNearbyRoutes.ts': { count: 1, why: 'raw feed names (Near You), no ID fallback' },
   'src/utils/stopBack.ts': { count: 1, why: 'raw feed names for the stop card back link' },
-  'src/apps/NightService.tsx': { count: 1, why: 'raw feed names from the night data' },
   'src/apps/history/HistoryAgencyPanel.tsx': { count: 1, why: 'History route names' },
   'src/apps/history/RouteHistoryCard.tsx': { count: 1, why: 'the chart window title (CIV-1128)' },
   'src/pages/pageParts.tsx': { count: 3, why: 'agency pages (RouteNameCell), from the page data; one more for summaries that store the feed short name (CIV-984 3B)' },

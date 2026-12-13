@@ -73,8 +73,6 @@ export const UTA_ON_DEMAND_SERVICE_AREA = {
   sourceLabel: UTA_ON_DEMAND_SOURCE_LABEL,
   sourceRetrievedAt: '2026-10-10',
   serviceName: 'UTA On Demand',
-  // Service-wide rule from UTA's On Demand page (checked 2026-10-11).
-  eligibility: 'Riders 13 and older; under 13 with a parent or guardian',
   zoneMetadata: {
     "Salt Lake City Westside": { serviceName: 'UTA On Demand', serviceHours: "Monday\u2013Saturday 4 AM\u201312:15 AM; Sunday 6 AM\u20139 PM.", availability: { Weekday: [{ startHour: 4, endHour: 24.25 }], Saturday: [{ startHour: 4, endHour: 24.25 }], Sunday: [{ startHour: 6, endHour: 21 }] } satisfies OnDemandAvailability },
     "South Davis": { serviceName: 'UTA On Demand', serviceHours: "Monday\u2013Friday 6 AM\u20139 PM.", availability: { Weekday: [{ startHour: 6, endHour: 21 }], Saturday: [], Sunday: [] } satisfies OnDemandAvailability },

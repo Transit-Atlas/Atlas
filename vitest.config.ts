@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { searchForWorkspaceRoot } from 'vite';
+import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts';
+
+// CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
+const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
 
 // Only tests that use a page need a DOM. Running everything else under plain Node instead of
 // jsdom cuts its run time by about three quarters (CIV-1017).
@@ -14,7 +18,7 @@ import { searchForWorkspaceRoot } from 'vite';
 // A Node test that touches the page fails loudly (document or window is not defined): rename it
 // to *.dom.test.ts.
 export default defineConfig({
-    plugins: [react()],
+    plugins: [editorialDrafts('serve'), react()],
     // CIV-4558: a worktree's node_modules is a link to another checkout's, so its real path sits outside this root and
     // Vite refused the MapLibre worker ("Denied ID ...maplibre-gl-worker.mjs?worker&url"). Allow node_modules where it really is.
     server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), realpathSync(resolve(import.meta.dirname, 'node_modules'))] } },
@@ -64,6 +68,16 @@ export default defineConfig({
                     hookTimeout: 60_000,
                 },
             },
+            ...(draftStories ? [{
+                extends: true,
+                test: {
+                    name: 'drafts',
+                    environment: 'jsdom',
+                    dir: resolve(editorialDir(), 'site'),
+                    include: ['**/*.test.{ts,tsx}'],
+                    setupFiles: [resolve(import.meta.dirname, 'src/test/clearRunClock.ts'), resolve(import.meta.dirname, 'src/test/setup.ts')],
+                },
+            }] : []),
         ],
     },
 });

@@ -1,6 +1,7 @@
 {
   "slug": "virginia-regional",
   "officialName": "Virginia Regional Transit",
+  "displayArea": "Northern Virginia",
   "websiteUrl": "https://vatransit.org/",
   "dataLicense": {
     "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",

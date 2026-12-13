@@ -50,11 +50,13 @@ const TOP_GAP = DOCS_TOP_GAP;
  * docs page whose figures run wider than reading text (research data pages and stories), and the measure of an intro or
  * hero line (the reading pages' 42rem text column). Pages import these; a guard fails on a page typing its own.
  */
+/** @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const DOCS_PAGE_COLUMN = 'mx-auto max-w-4xl';
 export const DOCS_PROSE_WIDTH = 'max-w-2xl';
 /**
  * CIV-5005 (critic: tables narrowed on the shared column, "Every 20 min15 min weekday"): a wide table's panel runs past the
  * page column, centred, up to the 64rem the widest data pages had, and never past the screen's edge less a 1rem gutter.
+ * @public Read by the Atlas-Editorial research drafts (CIV-5082).
  */
 export const DOCS_WIDE_TABLE = 'relative left-1/2 w-[calc(100vw-2rem)] max-w-5xl -translate-x-1/2';
 

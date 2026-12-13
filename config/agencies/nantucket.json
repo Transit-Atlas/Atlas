@@ -1,6 +1,7 @@
 {
   "slug": "nantucket",
   "officialName": "Nantucket Regional Transit Authority",
+  "displayArea": "Nantucket",
   "commonName": "The WAVE",
   "websiteUrl": "http://nrtawave.com/",
   "dataLicense": {

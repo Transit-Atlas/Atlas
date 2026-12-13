@@ -9,7 +9,7 @@ import { FEATURES } from '../../../../shared/config';
 import { PHONE_MEDIA_QUERY } from '../../../hooks/useMediaQuery';
 import Pill from '../../ui/Pill';
 import { PanelCloseButton } from '../../ui/PanelHeader';
-import { CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, reportFormHint, REPORT_NEEDS_FREQUENCY_DETAIL, REPORT_NEEDS_REASON, CHANGE_LABEL, REPORT_MAP_SPOT_QUESTION } from '../../../../shared/noticeCopy';
+import { CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, reportFormHint, REPORT_NEEDS_FREQUENCY_DETAIL, REPORT_NEEDS_REASON, CHANGE_LABEL, REPORT_MAP_SPOT_QUESTION, REPORT_CATEGORY_QUESTION, REPORT_DETAILS_REQUIRED, REPORT_DETAILS_PLACEHOLDER } from '../../../../shared/noticeCopy';
 import { CARD_CALLOUT, CARD_CALLOUT_SURFACE, CARD_HEADER_BLOCK, CARD_LIST_ROUTE, CARD_TITLE } from './cardStyles';
 
 /**
@@ -265,13 +265,9 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
   ) ?? [];
   const selectedCategoryQuestion = selectedCategory === 'spot'
     ? REPORT_MAP_SPOT_QUESTION
-    : selectedCategory === 'route'
-    ? 'What is wrong with this route?'
-    : selectedCategory === 'stop'
-      ? 'What is wrong with this stop?'
-      : selectedCategory === 'filter'
-        ? 'What is wrong with the map, filter or search?'
-        : 'What is wrong with the live vehicle information?';
+    : selectedCategory === 'route' || selectedCategory === 'stop' || selectedCategory === 'filter'
+      ? REPORT_CATEGORY_QUESTION[selectedCategory]
+      : REPORT_CATEGORY_QUESTION.live;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -400,12 +396,12 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
               )}
 
               {selectedCategory && <label className="block">
-                <span className="text-xs font-black text-[var(--text-muted)]">Additional details {selectedReasons.length === 0 && <span className="text-[var(--accent)]">(required if no reason is selected)</span>}</span>
+                <span className="text-xs font-black text-[var(--text-muted)]">Additional details {selectedReasons.length === 0 && <span className="text-[var(--accent)]">{REPORT_DETAILS_REQUIRED}</span>}</span>
                 <textarea
                   value={description}
                   onChange={event => { setDescription(event.target.value); setValidationError(''); }}
                   rows={4}
-                  placeholder="Describe what you saw and what you expected."
+                  placeholder={REPORT_DETAILS_PLACEHOLDER}
                   className={`mt-1.5 w-full resize-y rounded-xl bg-[var(--bg-app)] border border-[var(--border-primary)] px-3 py-2 ${CARD_LIST_ROUTE} placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)]`}
                 />
               </label>}

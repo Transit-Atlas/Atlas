@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RESEARCH_STORIES, RESEARCH_STORY_DRAFTS, type ResearchStoryText } from '../../../shared/researchStories';
+import { RESEARCH_STORIES, type ResearchStoryText } from '../../../shared/researchStories';
 import { SEO_ROUTES } from '../../../shared/seo';
 import { RESEARCH } from '../../data/research';
-import { NIGHT_INFO_HEADING, NIGHT_LIST_TITLE } from '../../../shared/researchRules';
 
 // CIV-1629 (Ryan, option 1): each research story's words live in one entry in shared/researchStories.ts. The cards, the
-// pages, the SEO table and the drafts read it; none of the texts may be typed anywhere else.
+// pages and the SEO table read it; none of the texts may be typed anywhere else. CIV-5082: a draft's words live with it in
+// Atlas-Editorial, so this covers the published stories.
 const ROOT = resolve(__dirname, '../../..');
 const REGISTRY = 'shared/researchStories.ts';
 
@@ -20,15 +20,13 @@ function files(dir: string): string[] {
 }
 
 /**
- * The same words in another role, each read from its own constant: the map's key and the Overnight list's back link say
- * "Overnight service" (noticeCopy's MAP_KEY_NIGHT, backLinks' NIGHT_LIST_PLACE, kept equal by backLinks.test.ts), and the
+ * The same words in another role, each read from its own constant: the Overnight map view's name (OVERNIGHT_TITLE, which
+ * the map key and back links read), and the
  * Frequent service map and its key name the view "Frequent service" (shared/frequentService.ts, which the registry reads).
  */
 const SAME_WORDS_ELSEWHERE: Record<string, string[]> = {
-  'Overnight service': ['shared/noticeCopy/mapKeys.ts', 'shared/backLinks.ts'],
+  'Overnight service': ['shared/nightService.ts'],
   'Frequent service': ['shared/frequentService.ts'],
-  // The draft map's console warning, for developers.
-  'Airport story': ['src/components/AirportStoryMap.tsx'],
 };
 
 /** Every text an entry holds; an intro's fixed parts are its words between the counts. */
@@ -45,7 +43,7 @@ describe('research stories: one entry holds every text (CIV-1629)', () => {
       .map(path => ({ path: relative(ROOT, path), text: readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1') }))
       .filter(f => f.path !== REGISTRY);
     const typed: string[] = [];
-    for (const story of [...RESEARCH_STORIES, ...RESEARCH_STORY_DRAFTS]) {
+    for (const story of RESEARCH_STORIES) {
       for (const t of texts(story)) {
         for (const f of sources) {
           if (!f.text.includes(t) || SAME_WORDS_ELSEWHERE[t]?.includes(f.path)) continue;
@@ -56,7 +54,7 @@ describe('research stories: one entry holds every text (CIV-1629)', () => {
     expect(typed).toEqual([]);
   });
 
-  it('the cards, the SEO table and the Overnight panel read the entries', () => {
+  it('the cards and the SEO table read the entries', () => {
     for (const story of RESEARCH_STORIES) {
       const entry = RESEARCH.find(r => r.href === story.path);
       expect(entry, story.path).toMatchObject({ title: story.cardTitle, body: story.cardBody, linkText: story.cardLink });
@@ -64,8 +62,5 @@ describe('research stories: one entry holds every text (CIV-1629)', () => {
       expect(seo, story.path).toMatchObject({ title: story.tabTitle, description: story.description });
       if (story.shareImageAlt) expect(seo.shareImage?.alt).toBe(story.shareImageAlt);
     }
-    const overnight = RESEARCH_STORIES.find(s => s.path === '/research/night')!;
-    expect(NIGHT_INFO_HEADING).toBe(overnight.heading);
-    expect(NIGHT_LIST_TITLE).toBe(overnight.cardTitle);
   });
 });

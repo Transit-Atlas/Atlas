@@ -1,0 +1,37 @@
+{
+  "about": "CIV-5222: release gate holds Ryan has approved, so the next scheduled refresh or publish lets them through without anyone passing --allow. One entry per agency and gate flag, with his exact words, the Linear item and an expiry (30 days unless he says otherwise). The gate logs each approval it uses; an expired entry is ignored by the gate and fails gateApprovals-5222.test.ts, so remove it once its data is live.",
+  "approvals": [
+    {
+      "slug": "ncsu-wolfline",
+      "flag": "headway-shift",
+      "quote": "1 and next?",
+      "linear": "CIV-5198",
+      "approved": "2026-12-12",
+      "expires": "2027-01-18"
+    },
+    {
+      "slug": "snowmass-village",
+      "flag": "line-lost",
+      "quote": "1 and next?",
+      "linear": "CIV-5198",
+      "approved": "2026-12-12",
+      "expires": "2027-01-11"
+    },
+    {
+      "slug": "tarc",
+      "flag": "headway-shift",
+      "quote": "1",
+      "linear": "CIV-5198",
+      "approved": "2026-12-12",
+      "expires": "2027-01-11"
+    },
+    {
+      "slug": "vail-transit",
+      "flag": "headway-shift",
+      "quote": "1 but is there a smarter approach",
+      "linear": "CIV-5198",
+      "approved": "2026-12-12",
+      "expires": "2027-01-11"
+    }
+  ]
+}

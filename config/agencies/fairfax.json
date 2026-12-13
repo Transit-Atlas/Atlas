@@ -23,9 +23,6 @@
     -77.02
   ],
   "feedUrl": "https://www.fairfaxcounty.gov/connector/sites/connector/files/assets/connector_gtfs.zip",
-  "excludeTripHeadsigns": [
-    "Not In Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

@@ -94,9 +94,31 @@ export interface SameSeasonSource {
  * same season last year (sameSeasonMatch), naming the feed it matched. Other flags are unchanged.
  */
 export function acceptSameSeason(flags: GateFlag[], slug: string, source: SameSeasonSource): GateFlag[] {
+  return headwayShiftToYellow(flags, slug, `matches the same season last year (${source.feed}, read at ${source.readAt}), let through as seasonal`);
+}
+
+/** An agency's red headway-shift as a yellow one with a note on why it went through; other flags unchanged. */
+function headwayShiftToYellow(flags: GateFlag[], slug: string, note: string): GateFlag[] {
   return flags.map(f => (f.slug === slug && f.flag === 'headway-shift' && f.level === 'red'
-    ? (({ sort: _sort, cause: _cause, ...rest }) => ({ ...rest, level: 'yellow' as const, message: `${f.message}; matches the same season last year (${source.feed}, read at ${source.readAt}), let through as seasonal` }))(f)
+    ? (({ sort: _sort, cause: _cause, ...rest }) => ({ ...rest, level: 'yellow' as const, message: `${f.message}; ${note}` }))(f)
     : f));
+}
+
+/** A pass a refresh recorded on the agency, kept while that refresh's artifact is the agency's current one. */
+function acceptRecorded<M extends { refreshedAt?: string }>(
+  flags: GateFlag[],
+  agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown; newPeriodMatch?: unknown }>,
+  field: 'sameSeasonMatch' | 'newPeriodMatch',
+  complete: (match: M) => boolean,
+  accept: (flags: GateFlag[], slug: string, match: M) => GateFlag[],
+): GateFlag[] {
+  let out = flags;
+  for (const agency of agencies) {
+    const match = agency[field] as M | null | undefined;
+    if (!match || !complete(match) || !match.refreshedAt || match.refreshedAt !== agency.lastRefreshedAt) continue;
+    if (hasRedHeadwayShift(out, agency.slug)) out = accept(out, agency.slug, match);
+  }
+  return out;
 }
 
 /**
@@ -107,13 +129,30 @@ export function acceptRecordedSameSeason(
   flags: GateFlag[],
   agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>,
 ): GateFlag[] {
-  let out = flags;
-  for (const agency of agencies) {
-    const match = agency.sameSeasonMatch as (SameSeasonSource & { refreshedAt?: string }) | null | undefined;
-    if (!match?.feed || !match.readAt || !match.refreshedAt || match.refreshedAt !== agency.lastRefreshedAt) continue;
-    if (hasRedHeadwayShift(out, agency.slug)) out = acceptSameSeason(out, agency.slug, match);
-  }
-  return out;
+  return acceptRecorded<SameSeasonSource & { refreshedAt?: string }>(flags, agencies, 'sameSeasonMatch', m => Boolean(m.feed && m.readAt), acceptSameSeason);
+}
+
+/** CIV-5219: the live and new schedule periods behind a new-schedule pass (YYYYMMDD-YYYYMMDD each). */
+export interface NewPeriodSource {
+  live: string;
+  next: string;
+}
+
+/**
+ * CIV-5219 (Ryan, 2026-12-12: "But 1"): turn an agency's red headway-shift into a yellow one, listed
+ * in the report, when the agency's new schedule has a different date range from the live one and
+ * has started (schedulePeriod.isNewStartedPeriod). Same-schedule changes stay red. Other flags are unchanged.
+ */
+export function acceptNewPeriod(flags: GateFlag[], slug: string, source: NewPeriodSource): GateFlag[] {
+  return headwayShiftToYellow(flags, slug, `the agency's new schedule (${source.next}, live ${source.live}) has started, let through as a new schedule`);
+}
+
+/** publish-data-release has no archive access: it lets through the new-schedule pass refresh recorded while that refresh's artifact is current. */
+export function acceptRecordedNewPeriod(
+  flags: GateFlag[],
+  agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>,
+): GateFlag[] {
+  return acceptRecorded<NewPeriodSource & { refreshedAt?: string }>(flags, agencies, 'newPeriodMatch', m => Boolean(m.live && m.next), acceptNewPeriod);
 }
 
 /** True when the agency has a red headway-shift flag, the one the same-season check can answer. */

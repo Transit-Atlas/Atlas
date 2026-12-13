@@ -1,18 +1,15 @@
 import { dayPlural, type DayType } from './dayTypes';
 import { FREQUENT_WINDOW_LABELS, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
-import type { NightServiceFrequency } from './nightService';
+import { OVERNIGHT_TITLE, type NightServiceFrequency } from './nightService';
 import { joinList } from './overflowText';
 import { headwayOrBetter } from './headwayText';
-import { OVERNIGHT_STORY } from './researchStories';
 import { PERIOD_LABELS } from './rules/periods';
 import { NIGHT_HOURS_LABEL } from './nightService';
 
 /** The rule shown in each research mode's info panel, always using the numbers currently selected. */
 
-/** The Overnight mode's info panel heading: the story's heading (shared/researchStories.ts, CIV-1629). */
-export const NIGHT_INFO_HEADING = OVERNIGHT_STORY.heading;
 /** The Night Service route list's title, also the back link of a route opened from it (#1326). */
-export const NIGHT_LIST_TITLE = OVERNIGHT_STORY.cardTitle;
+export const NIGHT_LIST_TITLE = OVERNIGHT_TITLE;
 
 /**
  * The title of a problem report sent from the Night list: the period's name and the frequency filter set, never a "view"

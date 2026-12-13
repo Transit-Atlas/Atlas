@@ -9,9 +9,10 @@ import { onDemandHandlers } from './onDemandTools';
 import { nightHandlers } from './nightTools';
 import { coverageHandlers } from './coverageTools';
 import { withScheduleWarning } from './toolHelpers';
+import { withArgumentChecks } from './argumentCheck';
 
 /** Every tool both servers answer, by name. */
-export const serverHandlers = withScheduleWarning({ ...scheduleHandlers, ...liveNowHandlers, ...onDemandHandlers, ...nightHandlers, ...coverageHandlers });
+export const serverHandlers = withArgumentChecks(withScheduleWarning({ ...scheduleHandlers, ...liveNowHandlers, ...onDemandHandlers, ...nightHandlers, ...coverageHandlers }), TOOLS);
 
 /** The tools both servers list, in tools.ts's order. */
 export const SERVER_TOOLS = TOOLS.filter(t => t.name in serverHandlers);

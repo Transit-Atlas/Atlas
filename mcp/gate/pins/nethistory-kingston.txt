@@ -1,0 +1,163 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives.",
+ "yearsWithHistory": [
+  2016,
+  2017,
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "years": [
+  {
+   "year": 2016,
+   "routesMeeting": 3,
+   "routesRunning": 20,
+   "routes": [
+    "20",
+    "601",
+    "602"
+   ]
+  },
+  {
+   "year": 2017,
+   "routesMeeting": 3,
+   "routesRunning": 20,
+   "routes": [
+    "20",
+    "601",
+    "602"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2018,
+   "routesMeeting": 2,
+   "routesRunning": 20,
+   "routes": [
+    "601",
+    "602"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [],
+    "metYearBeforeButNoServiceThisYear": [
+     "20"
+    ]
+   }
+  },
+  {
+   "year": 2019,
+   "routesMeeting": 2,
+   "routesRunning": 20,
+   "routes": [
+    "601",
+    "602"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2020,
+   "routesMeeting": 0,
+   "routesRunning": 19,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "601",
+     "602"
+    ]
+   }
+  },
+  {
+   "year": 2021,
+   "routesMeeting": 0,
+   "routesRunning": 19,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2022,
+   "routesMeeting": 0,
+   "routesRunning": 18,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2023,
+   "routesMeeting": 0,
+   "routesRunning": 21,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2024,
+   "routesMeeting": 0,
+   "routesRunning": 24,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2025,
+   "routesMeeting": 0,
+   "routesRunning": 25,
+   "routes": [],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2026,
+   "routesMeeting": 3,
+   "routesRunning": 10,
+   "routes": [
+    "501",
+    "502",
+    "701"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "501",
+     "502",
+     "701"
+    ],
+    "noLongerMeeting": []
+   }
+  }
+ ],
+ "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesRunning counts the routes with service in this part of the day that year. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesRunning as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with routes that had no service in this part of the day in one of the two years named apart (History may hold no schedule for them that year); take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's History data.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

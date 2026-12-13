@@ -15,28 +15,18 @@ import { dirname, resolve } from 'path';
 import { config } from 'dotenv';
 config({ path: resolve('.env.local') });
 import JSZip from 'jszip';
-import { historyHeadlineWins } from './historyHeadlinePick.js';
+import { weekdayHeadlines } from './historyHeadlinePick.js';
+import { writeChangedSnapshots } from './historyBackfillSnapshot.js';
 import { historyNoTripPeriods, type NoTripPeriodsByRoute } from './noTripPeriods.js';
 import { processGtfsBuffer } from './process-core.js';
 import { backfillRouteKey } from './historyRouteKey.js';
-import { r2PutArchive, r2PutArchiveJson, r2GetArchive } from './r2.js';
+import { r2PutArchive } from './r2.js';
 import { writeHistoryCoverage } from './historyCoverage.js';
-import type { HeadwayByPeriod } from '../shared/config.js';
 import { assertKnownFlags } from './cliFlags.js';
-
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
+import { exchangeMdbToken, fetchMdbDatasets, mdbRefreshTokenFromEnv } from './mdbApi.js';
 
 async function getAccessToken(): Promise<string> {
-  const refreshToken = process.env.MDB_REFRESH_TOKEN;
-  if (!refreshToken) throw new Error('Missing MDB_REFRESH_TOKEN in .env.local');
-  const res = await fetch(`${MDB_API}/tokens`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
-  if (!res.ok) throw new Error(`MDB token exchange failed: ${res.status} ${await res.text()}`);
-  const { access_token } = await res.json() as { access_token: string };
-  return access_token;
+  return exchangeMdbToken(mdbRefreshTokenFromEnv(), async res => `MDB token exchange failed: ${res.status} ${await res.text()}`);
 }
 
 interface MdbDataset {
@@ -48,21 +38,7 @@ interface MdbDataset {
 }
 
 async function fetchAllDatasets(feedId: string, token: string): Promise<MdbDataset[]> {
-  const all: MdbDataset[] = [];
-  let offset = 0;
-  const limit = 100;
-  while (true) {
-    const res = await fetch(`${MDB_API}/gtfs_feeds/${feedId}/datasets?limit=${limit}&offset=${offset}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error(`MDB datasets fetch failed: ${res.status} ${await res.text()}`);
-    const page = await res.json() as MdbDataset[];
-    if (!Array.isArray(page) || page.length === 0) break;
-    all.push(...page);
-    if (page.length < limit) break;
-    offset += limit;
-  }
-  return all;
+  return fetchMdbDatasets<MdbDataset>(feedId, token, async res => `MDB datasets fetch failed: ${res.status} ${await res.text()}`);
 }
 
 // Pick the dataset closest to Sep 1 for each year
@@ -113,72 +89,15 @@ interface SnapshotWriteOptions {
 async function writeSnapshot(slug: string, geojson: string, periodKey: string, options: SnapshotWriteOptions = {}) {
   const fc = JSON.parse(geojson) as { features: Array<{ properties: Record<string, unknown> }> };
   const noTrips = historyNoTripPeriods(fc.features, backfillRouteKey, options.noTripPeriodsByRoute);
-  const current: Record<string, { headway: number; tier: string | null; routeLongName?: string; headwayByPeriod?: HeadwayByPeriod }> = {};
-
-  for (const f of fc.features) {
-    const p = f.properties;
-    if (p.day !== 'Weekday' || p.directionId !== 0) continue;
-    const sn = backfillRouteKey(p);
-    if (!sn) continue;
-    const h = p.headway != null ? Number(p.headway) : null;
-    if (h == null) continue;
-    const t = p.tier != null ? String(p.tier) : null;
-    const ln = p.routeLongName ? String(p.routeLongName) : undefined;
-    const byp = p.headwayByPeriod as HeadwayByPeriod | undefined;
-    // CIV-1081: a feature with period values beats one with none (historyHeadlinePick.ts).
-    if (historyHeadlineWins({ headway: h, headwayByPeriod: byp }, current[sn])) {
-      current[sn] = { headway: h, tier: t, routeLongName: ln ?? current[sn]?.routeLongName, headwayByPeriod: byp };
-    }
-  }
-
-  const latestKey = `history/${slug}/latest.json`;
-  let prev: Record<string, { headway: number }> = options.previous ?? {};
-  if (!options.dryRun) {
-    try {
-      const raw = await r2GetArchive(latestKey);
-      if (raw) prev = JSON.parse(raw).routes ?? {};
-    } catch { /* first run */ }
-  }
-
-  const processedAt = new Date().toISOString();
-  const writes: Array<() => Promise<void>> = [];
-  const snapshots: Array<{ key: string; body: string }> = [];
-  const changed: string[] = [];
-
-  for (const [routeShortName, route] of Object.entries(current)) {
-    const prevHeadway = prev[routeShortName]?.headway ?? null;
-    if (prevHeadway !== null && prevHeadway === route.headway) continue;
-    changed.push(routeShortName);
-    const key = `history/${slug}/${routeShortName}/${periodKey}.json`;
-    const body = JSON.stringify({
-      headway: route.headway, prevHeadway, tier: route.tier,
-      routeLongName: route.routeLongName ?? null,
-      headwayByPeriod: route.headwayByPeriod ?? null,
-      noTripPeriods: noTrips[routeShortName] ?? null,
-      processedAt,
-    });
-    snapshots.push({ key, body });
-    writes.push(() => r2PutArchiveJson(key, body));
-  }
-
-  if (!options.dryRun) {
-    const CHUNK = 20;
-    for (let i = 0; i < writes.length; i += CHUNK) {
-      await Promise.all(writes.slice(i, i + CHUNK).map(fn => fn()));
-    }
-
-    await r2PutArchiveJson(latestKey, JSON.stringify({
-      processedAt,
-      routes: Object.fromEntries(Object.entries(current).map(([sn, r]) => [sn, { headway: r.headway }])),
-    }));
-  }
-
-  return {
-    changed,
-    total: Object.keys(current).length,
-    latest: Object.fromEntries(Object.entries(current).map(([sn, r]) => [sn, { headway: r.headway }])),
-    snapshots,
-  };
+  const current = weekdayHeadlines(fc.features, p => backfillRouteKey(p));
+  const { changed, latest, snapshots } = await writeChangedSnapshots(slug, periodKey, current, (route, prevHeadway, processedAt, routeShortName) => ({
+    headway: route.headway, prevHeadway, tier: route.tier,
+    routeLongName: route.routeLongName ?? null,
+    headwayByPeriod: route.headwayByPeriod ?? null,
+    noTripPeriods: noTrips[routeShortName] ?? null,
+    processedAt,
+  }), { dryRun: options.dryRun, previous: options.previous });
+  return { changed, total: Object.keys(current).length, latest, snapshots };
 }
 
 async function main() {

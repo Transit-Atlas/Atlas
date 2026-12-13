@@ -17,8 +17,9 @@ import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
 import { liveFollowsRoute, liveRouteIdNames, LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig.js';
 import { recentFromSnapshots } from '../shared/liveCore.js';
 import { delayStatus } from '../shared/liveDelayStatus.js';
-import { onTimeWindow } from '../shared/rules/live.js';
+import { LIVE_TRIP_STOPS_MAX_MIN, LIVE_TRIP_START_SLACK_SEC, onTimeWindow } from '../shared/rules/live.js';
 import { measureLateness, routeTripTimesFile, type RouteTripTimes } from '../shared/tripTimes.js';
+import { serviceDayStartEpoch } from '../shared/liveVehicleDelay.js';
 import type { PositionSample } from '../shared/segmentDelay.js';
 import { folderLiveFiles, liveFiles } from './liveFiles.js';
 import { routeNames } from './routeNames.js';
@@ -72,14 +73,36 @@ async function handler(req: Request): Promise<Response> {
       m.set(t, { t, lat, lon });
       byTrip.set(trip, m);
     }
+    // CIV-5300: the trip's earlier stops too. When the trip began before the half hour above, its older positions are read
+    // back to its first timetabled departure (at most LIVE_TRIP_STOPS_MAX_MIN), so every stop it left gets a status.
+    const trip = tripId ? file.trips[tripId] : undefined;
+    const firstDep = trip?.t[0]?.[1];
+    if (trip && firstDep != null) {
+      const dayStart = serviceDayStartEpoch(now, timeZone);
+      const starts = [dayStart + firstDep, serviceDayStartEpoch(dayStart - 3600, timeZone) + firstDep].filter(t => t <= now);
+      const began = starts.length ? Math.max(...starts) : now;
+      const from = Math.max(began - LIVE_TRIP_START_SLACK_SEC, now - LIVE_TRIP_STOPS_MAX_MIN * 60);
+      const windowStart = now - NOW_WINDOW_MIN * 60;
+      if (from < windowStart) {
+        const older = recentFromSnapshots(await source.snapshots(slug, from, windowStart), r => !!r && ids.has(r));
+        for (const snap of older) for (const [id, t2, lat, lon, t] of snap.v) {
+          if (id !== vehicle || t2 !== tripId) continue;
+          byTrip.get(tripId)!.set(t, { t, lat, lon });
+        }
+      }
+    }
     const samples = [...(byTrip.get(tripId)?.values() ?? [])];
     const measured = tripId ? measureLateness(file, tripId, samples, timeZone) : null;
     if (!measured) return json({ measured: null });
     // The stop's name as the card's Next stop row names stops (the map's published stops file), else the timetable's.
     // The stop's name exactly as the card's Next stop gets it (stopPlaces, local-api/live-vehicles.ts), so the two rows
     // always read alike; a stop the stops file doesn't name gives no Left row, as Next stop does (CIV-2033).
-    const stopName = (await stopPlaces(slug).catch(() => null))?.get(measured.stopId)?.name ?? null;
-    return json({ now, measured: { ...measured, stopName, status: delayStatus(measured.delaySec / 60, onTimeWindow(slug)) } });
+    const places = await stopPlaces(slug).catch(() => null);
+    const stopName = places?.get(measured.stopId)?.name ?? null;
+    const window = onTimeWindow(slug);
+    // CIV-5300: each stop it left, named as Next stop names stops (else the timetable's name), with its status by the same rule.
+    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: places?.get(st.stopId)?.name ?? file.stops[st.stopId] ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
+    return json({ now, measured: { ...measured, stopName, status: delayStatus(measured.delaySec / 60, window), stops } });
   } catch {
     return json({ error: 'archive unavailable' }, 503);
   }

@@ -4,7 +4,7 @@ import '../loadEnv.js';
 import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
-import { loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
+import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
 import { serviceWeekKey } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
@@ -18,6 +18,7 @@ import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowe
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
+import { historyOnlyExcludedConfig, withHistoryOnlyFeatures } from '../historyFeedConfig.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
 import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
@@ -27,11 +28,13 @@ import { outputDropRefusal, peekFeedDates, zipFileDate } from '../archiveSelecti
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
+import { newPeriodCheck } from './newPeriod.js';
+import { heldFeedArchiveKey } from '../heldFeedArchive.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
 import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
@@ -181,6 +184,8 @@ export async function refreshAgency(
   const baseWeek = await serviceWeekKey(buf);
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
+  // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
+  const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
     forceRefresh,
     hasSupplementals,
@@ -198,6 +203,8 @@ export async function refreshAgency(
     archivedRawKey: rawArchiveKeyDigest(agency.lastRawArchiveKey) ? null : await newestArchivedRawKey(agency, expiryToday),
     contentKey: feedContentKey,
     lastFeedContentKey: agency.lastFeedContentKey,
+    configKey,
+    lastConfigKey: agency.lastProcessConfigKey,
   });
   if (skipDecision.skip) {
     // A current feed can still have a legacy processed artifact. Do not let
@@ -327,6 +334,13 @@ export async function refreshAgency(
     sameSeason = await sameSeasonCheck(agency, next, writeLog);
     if (sameSeason) agencyFlags = acceptSameSeason(agencyFlags, agency.slug, sameSeason);
   }
+  // CIV-5219 (Ryan, 2026-12-12: "But 1"): a red headway-shift whose new schedule has a different date range from the
+  // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
+  let newPeriod: NewPeriodSource | null = null;
+  if (hasRedHeadwayShift(agencyFlags, agency.slug)) {
+    newPeriod = await newPeriodCheck(agencyBeforeRebuild, buf, expiryToday, writeLog);
+    if (newPeriod) agencyFlags = acceptNewPeriod(agencyFlags, agency.slug, newPeriod);
+  }
   // CIV-4814: a drop only in a day's departures or stops served may be the live output's week, not the feed: read the
   // live feed again on this run's week, and refuse only if the drop holds there.
   let sameWeek: SameWeekLive | null = null;
@@ -343,12 +357,21 @@ export async function refreshAgency(
     Object.assign(agency, agencyBeforeRebuild);
     agency.refusedFeedSha256 = feedSetSha256([buf, ...supplementalFeeds.map(feed => feed.buf)]);
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
+    // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
+    const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));
+    try {
+      await r2PutArchive(heldKey, buf, 'application/zip');
+    } catch (err) {
+      writeLog(`  [warn] held zip not archived (${heldKey}): ${err instanceof Error ? err.message : err}\n`);
+    }
     return { summary: `refused (${dropRefusal})`, refused: true };
   }
   gateRunPeers.push({ slug: agency.slug, summary: next });
   // publish-data-release reads this to let the same release through (it has no archive access).
   if (sameSeason) agency.sameSeasonMatch = { ...sameSeason, refreshedAt: todayUtcIsoDate() };
   else delete agency.sameSeasonMatch;
+  if (newPeriod) agency.newPeriodMatch = { ...newPeriod, refreshedAt: todayUtcIsoDate() };
+  else delete agency.newPeriodMatch;
   if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
   else delete agency.sameWeekDrop;
 
@@ -398,6 +421,7 @@ export async function refreshAgency(
       calendarExpiry: keptCalendarExpiry,
       calendarOnlyEnd,
       listingEnd: primary.listingEnd,
+      resumeDate: primary.resumeDate,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
@@ -405,12 +429,24 @@ export async function refreshAgency(
       runDate,
       rawArchiveKey: archiveKey,
       contentKey: feedContentKey,
+      configKey,
     });
     stampSupplementalFeedMeta(agency, supplementalMeta);
   }
 
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).
-  const histResult = await writeHistorySnapshot(agency.slug, geojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(primary, buf, supplementalFeeds, agency) : undefined, primary.noTripPeriodsByRoute);
+  // CIV-5450: routes the map leaves out only so they aren't drawn twice (KCM's streetcars) get their own pass, at the map's
+  // reference date, and join History's features only; the map's files above are already built without them.
+  const historyOnly = historyOnlyExcludedConfig(agency);
+  const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
+  const historyFeatures = extra
+    ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
+    : null;
+  if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
+  const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
+  const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
+  const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
+  const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
   writeLog(`  history: ${histResult}\n`);
 
   if (nightServiceCollector) {

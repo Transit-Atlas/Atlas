@@ -5,7 +5,6 @@
     "sourceUrl": "https://www.rtcquebec.ca/flexibus",
     "sourceLabel": "RTC Flexibus page and RTC_Zone_Flexibus layer",
     "sourceRetrievedAt": "2026-10-11",
-    "eligibility": "Riders must be 12 or older.",
     "tripRules": "Trips can start and end anywhere in your zone.",
     "pickup": {
       "method": "virtual-stops"

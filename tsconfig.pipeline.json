@@ -14,7 +14,8 @@
     "scripts/audit/audit-card-text.ts",
     "scripts/audit/cardTextCheck.ts",
     "scripts/audit/data-check-report.ts",
-    "scripts/agents"
+    "scripts/agents",
+    "scripts/live"
   ],
   "exclude": [
     "pipeline/__tests__"

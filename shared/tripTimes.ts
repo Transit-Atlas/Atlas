@@ -9,7 +9,7 @@
  * from the shape's first trip, each placed along the shape, in order.
  */
 import { buildShape, projectOntoShape } from './shapeProjection.js';
-import { lastStopDelay, type ScheduledStopTime } from './stopDelay.js';
+import { tripStopDelays, type ScheduledStopTime } from './stopDelay.js';
 import { serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
 import type { Pattern, PositionSample } from './segmentDelay.js';
 
@@ -103,6 +103,8 @@ export interface MeasuredLateness {
   delaySec: number;
   /** Epoch seconds it left the stop. */
   leftAt: number;
+  /** CIV-5300: every timetabled stop of this trip it left within the positions, in order, timed on the same service day. */
+  stops: Array<{ stopId: string; delaySec: number; leftAt: number }>;
 }
 
 /**
@@ -119,9 +121,13 @@ export function measureLateness(file: RouteTripTimes, tripId: string, samples: r
   const latest = Math.max(...samples.map(s => s.t));
   const today = serviceDayStartEpoch(latest, timeZone);
   const best = [today, serviceDayStartEpoch(today - 3600, timeZone)]
-    .map(start => lastStopDelay(samples, pattern, times, start))
-    .filter((x): x is NonNullable<typeof x> => x != null)
-    .sort((a, b) => Math.abs(a.delaySec) - Math.abs(b.delaySec))[0];
+    .map(start => tripStopDelays(samples, pattern, times, start))
+    .filter(rows => rows.length > 0)
+    .sort((a, b) => Math.abs(a[a.length - 1].delaySec) - Math.abs(b[b.length - 1].delaySec))[0];
   if (!best) return null;
-  return { stopId: best.stopId, stopName: file.stops[best.stopId] ?? best.stopId, delaySec: Math.round(best.delaySec), leftAt: Math.round(best.t) };
+  const last = best[best.length - 1];
+  return {
+    stopId: last.stopId, stopName: file.stops[last.stopId] ?? last.stopId, delaySec: Math.round(last.delaySec), leftAt: Math.round(last.t),
+    stops: best.map(r => ({ stopId: r.stopId, delaySec: Math.round(r.delaySec), leftAt: Math.round(r.t) })),
+  };
 }

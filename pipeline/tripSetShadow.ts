@@ -60,6 +60,7 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchCovers',
   'pieceReadings',
   'rowPeriodEdge',
+  'rowPeriodEdgeStop',
   'rowPeriodGap',
   'periodGapSpread',
   'periodTopGaps',
@@ -423,12 +424,17 @@ export function stampStretchShadow(
     if (routeKey && !complete.get(routeKey)) feature.properties.routeNoFigureReason = anyStretch.has(routeKey) ? 'directionWithoutStretch' : 'noStretch';
     else delete feature.properties.routeNoFigureReason;
     if (routeKey && complete.get(routeKey)) continue;
-    delete feature.properties.routeFilterHeadwayByPeriod;
-    delete feature.properties.routeRunsByPeriod;
-    delete feature.properties.directionFilterHeadwayByPeriod;
-    delete feature.properties.routeAllDayHeadway;
-    delete feature.properties.routeMiddayCap;
-    delete feature.properties.routeTrunkHeadwayByPeriod;
-    delete feature.properties.trunkStopMask;
+    clearRouteStretchFigures(feature.properties);
   }
+}
+
+/** The route-level stretch figures a route-day without a stretch reading drops (also stretchShadowPass.ts's partial weekdays). */
+export function clearRouteStretchFigures(properties: Record<string, unknown>): void {
+  delete properties.routeFilterHeadwayByPeriod;
+  delete properties.routeRunsByPeriod;
+  delete properties.directionFilterHeadwayByPeriod;
+  delete properties.routeAllDayHeadway;
+  delete properties.routeMiddayCap;
+  delete properties.routeTrunkHeadwayByPeriod;
+  delete properties.trunkStopMask;
 }

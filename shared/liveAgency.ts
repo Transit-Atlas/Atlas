@@ -15,7 +15,8 @@ export const AGENCY_MIN_N = LIVE_MIN_SAMPLE;
 /** Worst stops: no more than this many from one route direction. */
 export const STOPS_PER_DIRECTION = 3;
 
-export interface AgencyRouteInput {
+/** A route's names, as both the analysis input and the agency table row carry them (CIV-5213). */
+interface AgencyRouteNames {
   route: string;
   /** The route's number as riders know it (GTFS route_short_name), where the analysis files are keyed by another id (Hamilton's feed uses route_id 5687 for route 01). */
   shortName?: string;
@@ -26,6 +27,9 @@ export interface AgencyRouteInput {
   /** GTFS route_type and route_long_name, for the routes table (grouped by mode, the agency pages' name cell). */
   mode?: number;
   longName?: string | null;
+}
+
+export interface AgencyRouteInput extends AgencyRouteNames {
   v3: LiveV3;
   uncertainStart?: readonly UncertainStart[];
 }
@@ -41,14 +45,8 @@ export function findLiveRouteRow<T extends { route: string; shortName?: string }
   return rows.find(r => r.route === route) ?? rows.find(r => liveRouteNumber(r) === route) ?? null;
 }
 
-export interface AgencyRouteRow {
-  route: string;
-  /** As AgencyRouteInput.shortName; absent when it is the same as route. */
-  shortName?: string;
-  label: string;
-  titleLabel?: string;
-  mode?: number;
-  longName?: string | null;
+/** shortName is absent when it is the same as route. */
+export interface AgencyRouteRow extends AgencyRouteNames {
   lateShare: number | null;
   lateN: number;
   lateLastWeek: number | null;

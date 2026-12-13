@@ -27,7 +27,6 @@ vi.mock('../apps/Interval', () => ({
 }));
 vi.mock('../apps/live/LiveVehicles', () => ({ default: () => null }));
 vi.mock('../apps/History', () => ({ default: () => null }));
-vi.mock('../apps/NightService', () => ({ default: () => null }));
 vi.mock('../components/InfoPanel', () => ({ default: () => null }));
 vi.mock('../../shared/data/history-agencies.json', () => ({ default: { minYears: 10, slugs: ['ttc'] } }));
 vi.mock('../../shared/config', async importOriginal => {

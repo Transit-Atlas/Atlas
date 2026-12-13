@@ -1,0 +1,28 @@
+ok: true
+{
+ "agency": "Hamilton Street Railway",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 31,
+ "count": 2,
+ "routes": [
+  {
+   "route": "12",
+   "name": "12 — Wentworth",
+   "first": "6:44 AM",
+   "last": "7:22 PM"
+  },
+  {
+   "route": "X IND",
+   "name": "X Ind — Industrial Extra",
+   "first": "6:20 AM",
+   "last": "3:51 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2026-12-26",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

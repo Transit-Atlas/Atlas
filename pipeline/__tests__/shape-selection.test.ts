@@ -61,12 +61,26 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
     expect(ctx.shapeFilterForPhase1.get('r30::0')).toEqual(new Set(['half', 'loop']));
   });
 
-  it('leaves a day split between two legs as before (Barrie 8A Sunday)', () => {
+  it("gives a day the chosen shapes never run its own pick even when the day is split (CIV-5407)", () => {
+    // Before CIV-5407 a day split 13-13 between two patterns that don't join as legs kept no row at all.
     const ctx = build(
       [...trips(20, 'wd', 'main'), ...trips(13, 'sun', 'leg-a'), ...trips(13, 'sun', 'leg-b')],
       [line('main', 30), line('leg-a', 10), line('leg-b', 20)],
     );
-    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-b']));
+    expect(ctx.dayPickShapes.get('r30::0::Loop')).toEqual(new Set(['leg-b']));
+  });
+
+  it("keeps a direction on a day its trips split between origins the all-days pick never runs (CIV-5407, GO Lakeshore West)", () => {
+    // Toward Union: weekdays and Sundays run Aldershot trips (the all-days pick); Saturday runs none, only 12 from West
+    // Harbour, 5 from Confederation and 4 from Niagara Falls, so no single origin carries 80% of the day.
+    const ctx = build(
+      [...trips(19, 'wd', 'al'), ...trips(16, 'sun', 'al'), ...trips(12, 'sat', 'wr'), ...trips(5, 'sat', 'cf'), ...trips(4, 'sat', 'ni'),
+        ...trips(13, 'wd', 'wr'), ...trips(4, 'wd', 'cf')],
+      [line('al', 50), line('wr', 63), line('cf', 70), line('ni', 125)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')?.has('wr')).toBe(true);
+    expect(ctx.dayPickShapes.get('r30::0::Loop')?.has('wr')).toBe(true);
   });
 
   it('lists the shapes a headsign gets only from a day pick (CIV-1720)', () => {
@@ -94,8 +108,65 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
       new Map([['r30', route]]), new Set(['wd', 'sat', 'sun']), byDay,
     );
     expect(ctxOf(['leg-a', 'leg-b']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-a', 'leg-b']));
-    // A short turn is not a leg: it shares the main pattern's stops.
-    expect(ctxOf(['leg-a', 'short']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
+    // A short turn is not a leg: it shares the main pattern's stops, so the day reads its own pick alone (CIV-5407).
+    expect(ctxOf(['leg-a', 'short']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-a']));
+  });
+
+  it("adds a day's own main pattern when the all-days pick covers only a little of that day (#1607, Ulster UPL-EB)", () => {
+    // Saturday's long trips share the weekday headsign. The all-days pick (long and mid) runs 2 of the 8 weekday trips;
+    // the weekday's own pick is the 6 on 'short', which is that day's main service, not a missing direction's fill.
+    const ctx = build([...trips(5, 'sat', 'long'), ...trips(2, 'wd', 'mid'), ...trips(6, 'wd', 'short')], [line('long', 50), line('mid', 40), line('short', 22)]);
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long', 'mid', 'short']));
+    expect(ctx.dayPickShapes.has('r30::0::Loop')).toBe(false);
+  });
+
+  it("leaves a day alone when every chosen shape runs that day (#1607, Beaver County 3)", () => {
+    // The chosen shape runs 3 of the weekday's 13 trips, but no other day's pattern chose it: the day keeps its pick.
+    const ctx = build([...trips(20, 'sat', 'long'), ...trips(3, 'wd', 'long'), ...trips(10, 'wd', 'part')], [line('long', 10), line('part', 6)]);
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long']));
+  });
+
+  it("adds no day's pick beside a chosen shape the day runs on a schedule of its own (#1607, TransLink 640)", () => {
+    // Saturday's long shape is chosen with the weekday's two main ones (12 and 7 trips). The weekday's own pick would add its
+    // two other patterns beside them, widening the row (18 trips on 23 stops became 40 on 36), so the day keeps the pick.
+    const ctx = build(
+      [...trips(39, 'sat', 'long'), ...trips(12, 'wd', 'a'), ...trips(7, 'wd', 'b'), ...trips(11, 'wd', 'c'), ...trips(10, 'wd', 'd')],
+      [line('long', 50), line('a', 45), line('b', 44), line('c', 35), line('d', 34)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long', 'a', 'b']));
+  });
+
+  it("lets no chosen shape without a schedule on any day set another day's pick (#1607, SEPTA 63 59th-Columbia)", () => {
+    // Each chosen shape runs one trip a day; Sunday runs 3 on a short turn and lacks the longest chosen shape. No day runs
+    // that shape on a schedule, so Sunday's short turn is not added (it got rows on both weekend days).
+    const ctx = build(
+      [...trips(1, 'wd', 'long'), ...trips(1, 'wd', 'mid'), ...trips(1, 'sat', 'long'), ...trips(1, 'sat', 'mid'), ...trips(2, 'sat', 'short'),
+        ...trips(1, 'sun', 'long'), ...trips(3, 'sun', 'short')],
+      [line('mid', 80), line('long', 70), line('short', 56)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['mid', 'long']));
+  });
+
+  it("adds no one-trip patterns of a day the chosen shapes run in part (#1607, Ontario Northland)", () => {
+    // Coach trips, each on its own shape: Saturday's long shape is chosen, the weekday runs one trip on it and one each on
+    // four shorter shapes. None of those has a schedule of its own, so none is added.
+    const ctx = build(
+      [...trips(5, 'sat', 'long'), ...trips(1, 'wd', 'long'), ...trips(1, 'wd', 'a'), ...trips(1, 'wd', 'b'), ...trips(1, 'wd', 'c'), ...trips(1, 'wd', 'd')],
+      [line('long', 50), line('a', 20), line('b', 21), line('c', 22), line('d', 23)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['long']));
+  });
+
+  it("adds no day's pick that would cut a chosen shape the day runs on a schedule of its own (#1607, NJT 400)", () => {
+    // Each day runs the 45 km pattern on its own shape id, so Saturday's chosen shape runs 8 of its 22 trips and the others
+    // never. Saturday's own pick, the 67 km shape (12 trips), would read those 8 as its short turn and drop them from the row
+    // (dry run 48973752612: 22 trips became 14), so the day keeps the all-days pick.
+    const ctx = build(
+      [...trips(10, 'wd', 'short-wd'), ...trips(8, 'wd', 'mid-wd'), ...trips(8, 'sun', 'short-sun'),
+        ...trips(2, 'sat', 'long'), ...trips(12, 'sat', 'mid-sat'), ...trips(8, 'sat', 'short-sat')],
+      [line('short-wd', 45), line('short-sun', 45), line('short-sat', 45), line('mid-wd', 67), line('mid-sat', 67), line('long', 121)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['short-wd', 'short-sun', 'short-sat']));
   });
 
   it('still drops a short turn on a day the main shape serves', () => {

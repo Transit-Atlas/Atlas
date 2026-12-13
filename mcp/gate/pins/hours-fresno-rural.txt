@@ -1,0 +1,56 @@
+ok: true
+{
+ "agency": "Fresno County Rural Transit Agency (FCRTA)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 7,
+ "count": 7,
+ "routes": [
+  {
+   "route": "Coalinga Transit",
+   "name": "Coalinga Transit",
+   "first": "8 AM",
+   "last": "2:50 PM"
+  },
+  {
+   "route": "Huron Transit",
+   "name": "Huron Transit",
+   "first": "9 AM",
+   "last": "4:18 PM"
+  },
+  {
+   "route": "Kingsburg-Reedley",
+   "name": "Kingsburg-Reedley",
+   "first": "7 AM",
+   "last": "3:45 PM"
+  },
+  {
+   "route": "Orange Cove Transit",
+   "name": "Orange Cove Transit",
+   "first": "7 AM",
+   "last": "3:45 PM"
+  },
+  {
+   "route": "Sanger Express",
+   "name": "Sanger Express",
+   "first": "6:45 AM",
+   "last": "4:05 PM"
+  },
+  {
+   "route": "Southeast Transit",
+   "name": "Southeast Transit",
+   "first": "7:05 AM",
+   "last": "4:45 PM"
+  },
+  {
+   "route": "Westside Transit",
+   "name": "Westside Transit",
+   "first": "7 AM",
+   "last": "4:12 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

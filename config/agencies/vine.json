@@ -1,6 +1,7 @@
 {
   "slug": "vine",
   "officialName": "VINE Transit",
+  "displayArea": "Napa County",
   "nameQualifier": "Napa",
   "websiteUrl": "https://vinetransit.com/",
   "dataLicense": {

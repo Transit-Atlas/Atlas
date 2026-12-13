@@ -1,6 +1,7 @@
 {
   "slug": "belleville",
   "officialName": "Belleville Transit",
+  "displayArea": "Belleville",
   "websiteUrl": "https://www.belleville.ca/transit",
   "region": "Ontario",
   "center": [

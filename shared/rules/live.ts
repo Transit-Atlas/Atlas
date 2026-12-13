@@ -46,6 +46,12 @@ export function onTimeWindow(slug: string | null | undefined): OnTimeWindow & { 
 
 /** A stop, stretch, hour or route needs at least this many departures, gaps or trips before Live states a figure for it. */
 export const LIVE_MIN_SAMPLE = 30;
+/**
+ * The TTC report refresh fails, and publishes nothing, when fewer than this share of the timetable's routes were analysed
+ * (ranked or held): on 2026-12-13 every route crashed and the run still built an empty report that a scheduled refresh
+ * would have published over the good one. A normal run analyses about 98% (220 of 225).
+ */
+export const LIVE_MIN_ANALYSED_SHARE = 0.5;
 
 /** A stop drawn on Live's Bunching and Buildup charts needs at least this many trips through it (CIV-4004: was typed by hand). */
 export const LIVE_CHART_MIN_TRIPS = 10;
@@ -86,18 +92,28 @@ export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 /** Live's figures cover the last this many service days, bad-recording days left out and named ("Rolling 7 days only", docs/product/decisions/rules-live.md; Studio's stop pairs too, CIV-1828). */
 export const LIVE_WINDOW_DAYS = 7;
 
+/** CIV-5237: the most weeks a route's published trend keeps, newest first (a year). */
+export const LIVE_TREND_MAX_WEEKS = 52;
+
 /**
- * The TTC routes Live analyses: the streetcars and, since CIV-2174, the Ten-Minute Network routes.
- * The one list: the cloud's Studio build reads it (scripts/studio/studio-live-cloud.ts); live-analyze.sh and
- * live-report-refresh.yml keep shell copies, which liveRules.test.ts checks against it.
+ * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
+ * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the
+ * map follows (liveFollowsRoute), the cloud's Studio build (scripts/studio/studio-live-cloud.ts) and the v1 archive filter.
  */
-export const LIVE_TTC_ANALYSED_ROUTES: readonly string[] = [
+export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
   '501', '503', '504', '505', '506', '507', '509', '510', '511', '512',
   // CIV-2174 (Ryan, 2026-11-23, "Yes TTC approved"): the TTC's Ten-Minute Network routes, by its rule (10 min or better
   // all day on weekdays) applied to Atlas's schedule.
   '7', '16', '22', '25', '27', '36', '41', '44', '45', '47', '60', '63', '72', '87', '89', '95', '100', '116', '165', '900', '927', '929', '960',
 ];
+
+/**
+ * CIV-5248 (Ryan, 2026-12-12: "1", analyse every TTC route): agencies whose weekly Live analysis covers every route in its
+ * timetable that the recorder holds positions for (the recorder keeps them all, LIVE_RECORDER_ALL_ROUTES), not only the
+ * routes the map follows. The route files, ranking and MCP figures follow the analysis.
+ */
+export const LIVE_ANALYSE_ALL_ROUTES: readonly string[] = ['ttc'];
 
 /**
  * Two stop ids are one place when they are under this far apart: the Live analysis ranks a stop listed twice in a row
@@ -232,7 +248,7 @@ export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = MUNI_SETTING.positio
 /**
  * CIV-2073 step B (Ryan, 2026-11-24): the routes the cloud recorder (atlas.live.v2) keeps for an agency, where they differ
  * from its archive feed's route filter (shared/liveArchiveFeeds.ts). TTC: the routes Live analyses (the streetcars, and the
- * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_ANALYSED_ROUTES), not the whole fleet; with trip updates.
+ * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_FOLLOWED_ROUTES), not the whole fleet; with trip updates.
  */
 export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>> = {
   // YRT: every Viva route (CIV-2176), not only the Blue Live shows; route ids from YRT's GTFS routes.txt, 2026-11-24.
@@ -241,7 +257,7 @@ export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>
 /**
  * CIV-2939 option 2 (Ryan, 2026-11-25, "1": keep every TTC route's positions, 60 days like everything else): agencies the
  * cloud recorder keeps whole, every vehicle on a route. Live, the Live report and Studio Live still read only the routes
- * they analyse (LIVE_TTC_ANALYSED_ROUTES), so nothing anyone sees changes.
+ * they analyse (LIVE_TTC_FOLLOWED_ROUTES), so nothing anyone sees changes.
  */
 export const LIVE_RECORDER_ALL_ROUTES: readonly string[] = ['ttc'];
 export const livePaceSec = (slug: string): number => LIVE_FEED_PACE_SEC[slug] ?? LIVE_RECORDER_DEFAULT_PACE_SEC;
@@ -364,3 +380,51 @@ export const STUCK_TIME = {
    */
   redLight: { mode: 'tag', beforeSignalM: 75, stopPastSignalM: 60, signalOnRouteM: 30 },
 } as const;
+
+/** CIV-5304: least distance a Live vehicle must move between two positions for the move to give its marker a heading. */
+export const MOVED_HEADING_MIN_M = 20;
+
+/**
+ * CIV-5300: how far back the Live vehicle card reads a vehicle's positions on its current trip, so its earlier stops get a
+ * status too (the half hour route_now reads covers only the latest stops). A trip that began longer ago shows its stops
+ * from this far back.
+ */
+export const LIVE_TRIP_STOPS_MAX_MIN = 180;
+/** CIV-5300: the card reads positions from this long before the trip's first timetabled departure (a vehicle can leave early). */
+export const LIVE_TRIP_START_SLACK_SEC = 300;
+
+/**
+ * Live's trip measures leave out short pieces as too short to judge: a trip of this many stops or fewer, or scheduled
+ * under LIVE_SHORT_TRIP_MIN_SEC from first to last stop. With every trip that short (YRT Viva Yellow, CIV-5311), a route
+ * has no delivered-trips figure.
+ */
+export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
+export const LIVE_SHORT_TRIP_MIN_SEC = 720;
+
+// ---- Motion (CIV-5331) ----
+
+/**
+ * CIV-5331 (Ryan: smooth movement between reported positions): a Live vehicle glides from where it is drawn to its newest
+ * report over this long, the time until the next poll, and then stops there: it never runs past the newest point.
+ */
+export const LIVE_GLIDE_MS = LIVE_POLL_SEC * 1000;
+/** A jump longer than this between two reports (a vehicle that vanished and came back, a feed error) snaps, never glides. */
+export const LIVE_GLIDE_MAX_JUMP_M = 3000;
+/** Both points must lie this close to the vehicle's route line for the glide to follow the line; else it runs straight. */
+export const LIVE_GLIDE_ON_LINE_M = 60;
+/** The way along the line may run at most this many times the straight distance (a loop or a wrong match runs straight). */
+export const LIVE_GLIDE_DETOUR_MAX = 3;
+
+/**
+ * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
+ * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
+ */
+export const LIVE_CARD_CHANGE_MS = 300;
+/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
+export const LIVE_CARD_STRIP_ROWS = 6;
+
+/**
+ * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend
+ * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
+ */
+export const LIVE_ARCHIVE_KEPT_DAYS = 56;

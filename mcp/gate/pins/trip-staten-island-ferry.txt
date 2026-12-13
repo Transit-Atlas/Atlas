@@ -1,0 +1,105 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "from": [
+  "St. George Ferry Terminal"
+ ],
+ "to": [
+  "Whitehall Ferry Terminal"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "routes": [
+  {
+   "route": "Staten Island Ferry",
+   "trips": 58,
+   "typicalMinutes": 25,
+   "shortest": 25,
+   "longest": 25,
+   "byHour": [
+    {
+     "leaving": "5–6 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "6–7 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 25
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 25
+    },
+    {
+     "leaving": "11 PM–12 AM",
+     "minutes": 25
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

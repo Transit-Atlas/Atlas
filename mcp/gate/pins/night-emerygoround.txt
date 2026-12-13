@@ -1,0 +1,19 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 3,
+ "routes": [],
+ "routesNotMeetingGrade": 1,
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 2 routes have no Overnight service.",
+ "note": "No Emery Go-Round route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

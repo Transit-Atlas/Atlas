@@ -1,6 +1,7 @@
 {
   "slug": "anchorage",
   "officialName": "Anchorage People Mover",
+  "displayArea": "Anchorage",
   "websiteUrl": "http://www.muni.org/Departments/transit/PeopleMover/Pages/default.aspx",
   "center": [
     61.22,

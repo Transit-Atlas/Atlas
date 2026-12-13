@@ -23,9 +23,26 @@ export function historyOverlaySlugs(o: Pick<HistoryMapOverlay, 'slug' | 'slugs'>
   return o.slugs ?? [o.slug];
 }
 
+/** CIV-4921 (dev-only History Compare): each side's year, set by History and shown on each half of the split map. */
+export interface HistoryCompareSides {
+  availableYears: number[];
+  yearA: number;
+  yearB: number;
+  setYearA: (year: number) => void;
+  setYearB: (year: number) => void;
+  /** A side whose year was read the older way while the other's wasn't (CIV-4851): that side is labelled. */
+  olderReadA: boolean;
+  olderReadB: boolean;
+}
+
 interface ContextValue {
   overlay: HistoryMapOverlay | null;
   setOverlay: (overlay: HistoryMapOverlay | null) => void;
+  /** CIV-4921: map B's overlay in History Compare (null otherwise). */
+  overlayB: HistoryMapOverlay | null;
+  setOverlayB: (overlay: HistoryMapOverlay | null) => void;
+  historyCompare: HistoryCompareSides | null;
+  setHistoryCompare: (sides: HistoryCompareSides | null) => void;
 }
 
 const HistoryMapOverlayContext = createContext<ContextValue | null>(null);
@@ -33,7 +50,11 @@ const HistoryMapOverlayContext = createContext<ContextValue | null>(null);
 export function HistoryMapOverlayProvider({ children }: { children: React.ReactNode }) {
   const [overlay, setOverlayState] = useState<HistoryMapOverlay | null>(null);
   const setOverlay = useCallback((o: HistoryMapOverlay | null) => setOverlayState(o), []);
-  const value = useMemo(() => ({ overlay, setOverlay }), [overlay, setOverlay]);
+  const [overlayB, setOverlayBState] = useState<HistoryMapOverlay | null>(null);
+  const setOverlayB = useCallback((o: HistoryMapOverlay | null) => setOverlayBState(o), []);
+  const [historyCompare, setHistoryCompareState] = useState<HistoryCompareSides | null>(null);
+  const setHistoryCompare = useCallback((c: HistoryCompareSides | null) => setHistoryCompareState(c), []);
+  const value = useMemo(() => ({ overlay, setOverlay, overlayB, setOverlayB, historyCompare, setHistoryCompare }), [overlay, setOverlay, overlayB, setOverlayB, historyCompare, setHistoryCompare]);
   return (
     <HistoryMapOverlayContext.Provider value={value}>
       {children}
@@ -45,4 +66,15 @@ export function useHistoryMapOverlay() {
   const ctx = useContext(HistoryMapOverlayContext);
   if (!ctx) throw new Error('useHistoryMapOverlay must be used within HistoryMapOverlayProvider');
   return ctx;
+}
+
+/** The overlay one map draws: map B (secondary) draws History Compare's side B, every other map History's own. */
+export function useSideHistoryOverlay(secondary: boolean): HistoryMapOverlay | null {
+  const { overlay, overlayB } = useHistoryMapOverlay();
+  return secondary ? overlayB : overlay;
+}
+
+/** CIV-4921: History Compare's sides, or null (also outside the provider, so a map rendered alone never needs it). */
+export function useHistoryCompareSides(): HistoryCompareSides | null {
+  return useContext(HistoryMapOverlayContext)?.historyCompare ?? null;
 }

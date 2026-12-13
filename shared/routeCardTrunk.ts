@@ -2,7 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
 import { hasDirectionPeriodService } from './effectiveHeadway';
-import { MIN_SHARED_STOPS_FOR_TRUNK, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
+import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
@@ -16,10 +16,8 @@ import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
 import { mainStretchTripsInHour } from './routeReading';
 import { minutesPerTrip } from './hourWait';
 
-export function dirIdNum(dirId: number | string | undefined | null): number {
-  const n = Number(dirId);
-  return Number.isFinite(n) ? n : 0;
-}
+// dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
+export { dirIdNum };
 
 function hourlyNonNullCount(d: ShapeProperties): number {
   const hh = buildRouteServiceSummary(d).branch.byHour;

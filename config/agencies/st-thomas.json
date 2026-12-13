@@ -1,6 +1,7 @@
 {
   "slug": "st-thomas",
   "officialName": "St. Thomas Transit",
+  "displayArea": "St. Thomas",
   "region": "Ontario",
   "center": [
     42.7777,

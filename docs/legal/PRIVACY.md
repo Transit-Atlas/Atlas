@@ -28,7 +28,7 @@ When Atlas breaks in your browser, Sentry receives an error report: the error, t
 
 Google Analytics 4 may load only when it is configured for the production build and you allow it, or where the current regional consent flow permits it. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
 
-You can allow or decline Google Analytics through *Privacy & analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
+You can allow or decline Google Analytics through *Privacy and analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
 
 ## Storage {#storage}
 
@@ -72,7 +72,7 @@ We keep information only for as long as reasonably necessary for the purpose for
 
 Where applicable, you may ask for access to, correction of, deletion of, restriction of, or objection to the processing of personal information, or request a portable copy of information you provided. To make a request or raise a privacy concern, [contact us](/privacy#contact). We may need enough information to identify the relevant request, and some records may need to be retained for legal, security, or dispute-resolution reasons.
 
-You can withdraw Google Analytics consent through *Privacy & analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
+You can withdraw Google Analytics consent through *Privacy and analytics* in the About panel or through your browser’s privacy controls. This does not disable the map or change provider processing that is necessary to deliver the site.
 
 If you are not satisfied with how we handle a privacy concern, you can complain to the Office of the Privacy Commissioner of Canada or, if you live in the European Union or the United Kingdom, to your local data protection authority.
 

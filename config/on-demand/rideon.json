@@ -5,7 +5,6 @@
     "sourceUrl": "https://www.montgomerycountymd.gov/dot-transit/flex/",
     "sourceLabel": "Ride On Flex page and Montgomery County Flex Zone layer",
     "sourceRetrievedAt": "2026-10-11",
-    "eligibility": "Children under 5 must be accompanied by a parent or guardian.",
     "tripRules": "Trips can start and end anywhere in your zone.",
     "pickup": {
       "method": "fixed-stops"

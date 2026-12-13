@@ -1,6 +1,7 @@
 import ArrowLink from './ui/ArrowLink';
 import AppLink from './ui/AppLink';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
+import { showResearchLinks } from '../data/research';
 import AtlasLogo from './AtlasLogo';
 import { ATLAS_BYLINE, DOCS_PAGE_TITLE, GO_TO_ATLAS_LABEL, INTERNAL_NAV_LABEL, SITE_NAV_LABEL } from '../../shared/noticeCopy';
 import { ABOUT_PATH, DOCS_PATH } from '../../shared/pagePaths';
@@ -38,7 +39,7 @@ export default function SiteHeader({ showWordmark = true }: { showWordmark?: boo
           <AtlasLogo href={ABOUT_HOME_PATH} ariaLabel={ATLAS_BYLINE} showMark={false} size="page" hideByline />
         ) : <span aria-hidden="true" />}
         <nav aria-label={SITE_NAV_LABEL} className="flex items-center gap-3 sm:gap-4 whitespace-nowrap text-sm font-bold text-[var(--text-muted)]">
-          {FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="hover:text-[var(--text-primary)]">{PAGE_NAMES.research}</AppLink>}
+          {showResearchLinks() && <AppLink to={FEATURE_ROUTES.research} className="hover:text-[var(--text-primary)]">{PAGE_NAMES.research}</AppLink>}
           {/* CIV-1301: phones drop Docs (it is in the footer) so the other links fit on one line. */}
           <AppLink to={DOCS_PATH} className="hidden hover:text-[var(--text-primary)] sm:inline">{DOCS_PAGE_TITLE}</AppLink>
           <ArrowLink tone="quiet" href={HOME_PATH}>{GO_TO_ATLAS_LABEL}</ArrowLink>

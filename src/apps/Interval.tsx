@@ -47,6 +47,8 @@ import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
 import { NOW_PERIOD } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
+import { useHistoryCompareSides } from '../context/HistoryMapOverlay';
+import { linkCompareMaps } from '../utils/compareMapSync';
 import { moveMapView } from '../components/Interval/map/mapView';
 
 function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
@@ -58,6 +60,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [contextMetric, setContextMetric] = useState<ContextMetric | null>(null);
   const [contextYear, setContextYear] = useState<number | null>(null);
   const [mapContextOpen, setMapContextOpen] = useState(false);
+  // CIV-1092 corridor mode (the dev server only): a Settings switch, off until switched on (or opened with ?corridors=1
+  // for review), never remembered.
+  const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && searchParams.get('corridors') === '1');
   const [mapContextView, setMapContextView] = useState<'agencies' | 'routes'>('routes');
   const [mapContextAgencyCount, setMapContextAgencyCount] = useState<number | null>(null);
   const [mapContextRouteCount, setMapContextRouteCount] = useState<number | null>(null);
@@ -339,6 +344,13 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [mapA, setMapA] = useState<maplibregl.Map | null>(null);
   const [mapB, setMapB] = useState<maplibregl.Map | null>(null);
   const compareView = useCompareView({ compareActive, compareLinked, setCompareLinked, compareSide, setCompareSide, compareA, compareB, mapA, mapB, onCompareActiveChange, navigate });
+  // CIV-4921 (dev-only History Compare): History sets each half's year; the two maps move together as Compare's do.
+  const historyCompareSides = useHistoryCompareSides();
+  const historyCompare = historyView ? historyCompareSides : null;
+  useEffect(() => {
+    if (!historyCompare || !compareLinked || !mapA || !mapB) return;
+    return linkCompareMaps(mapA, mapB);
+  }, [historyCompare, compareLinked, mapA, mapB]);
   const { startCompare, exitCompare } = compareView;
   const routeCardBack = useMemo(() => {
     const target = resolveRouteCardBack({ selectedRoute, nightServiceView, bustangView, nightListRoute, nearYouRoute, hasUserLocation: !!userLocation });
@@ -414,6 +426,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     setLivePollingOnly, onInfoOpen, maxHeadway, setMaxHeadway, selectedModes, setSelectedModes, day, setDay, period,
     setPeriod, periodNow, agencies, allAgencies, selectedAgencies, bounds, hideLowQuality, setHideLowQuality,
     showMapLegend, setShowMapLegend, dataSaver, setDataSaver,
+    corridorsOn, setCorridorsOn: FEATURES.corridors && !nightServiceView && !frequentServiceView && !compareActive ? setCorridorsOn : undefined,
     limitedServiceRouteCount: isLoading ? null : stats?.limitedService ?? null,
     inFrequency: showUi,
     setSelectedAgencies: setSelectedAgenciesByUser,
@@ -422,6 +435,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // The map's and the comparison map's; each still passes its own layers, day, filters and callbacks.
   const sharedMapProps = {
     periodFollowsNow: periodSetting === NOW_PERIOD,
+    corridorsOn: FEATURES.corridors && corridorsOn && !compareActive,
     contextMetric, agencies, layers: overlayLayers, selectedRoute, highlightRoutes, hoveredSearchRoute, hoveredBranch,
     setSelectedRoute, selectedStop, setSelectedStop, setDisambiguationRoutes, lightMode, resetViewKey, areaFocus,
     onLocate, mapContextOpen, mapContextView, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, focusAgencySlugs: drawnFocusSlugs,
@@ -449,7 +463,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         onBoundsChange={onBoundsChange} onBoundsChangeB={onBoundsChangeB} onUserMoveMap={onUserMoveMap} showMapContext={showMapContext} exportEnabled={exportEnabled} pageView={pageView}
         initialMapCenter={initialMapCenter} onDemandAllowed={onDemandAllowed} searchParams={searchParams}
         setContextYear={setContextYear} setMapContextOpen={setMapContextOpen} setMapContextAgencyCount={setMapContextAgencyCount} setMapContextRouteCount={setMapContextRouteCount}
-        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} setPhoneMapErrors={setPhoneMapErrors}
+        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors}
         setMapA={setMapA} setMapB={setMapB}
       />
 

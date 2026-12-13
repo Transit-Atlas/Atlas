@@ -9,7 +9,8 @@ import { agencyShows } from '../agencyShows';
  * their values are written out on purpose: the values (and order) captured from main before the table existed, so a change
  * to a list, a flag or the row order fails here and has to be made knowingly.
  */
-const RECORDER = ['hamilton', 'ttc', 'kingston', 'mbta', 'yrt', 'drt', 'brampton', 'burlington', 'edmonton', 'halifax', 'sfmta', 'spokane'];
+const RECORDER = ['hamilton', 'ttc', 'kingston', 'mbta', 'yrt', 'drt', 'brampton', 'burlington', 'edmonton', 'halifax', 'sfmta', 'spokane', 'grt', 'miway'];
+// CIV-5313 (Ryan, 2026-12-12: "Yes start recording GRT and miway"): GRT and MiWay record, off the Live map.
 
 describe('the Live agencies table (CIV-4112)', () => {
   it('keeps every derived list exactly as it was', () => {
@@ -18,7 +19,7 @@ describe('the Live agencies table (CIV-4112)', () => {
     expect(RECORDING_SLUGS).toEqual(RECORDER.filter(s => s !== 'spokane'));
     // CIV-4187: what the table's flags said now comes from each agency's `shows` setting, read as the public does.
     expect(RECORDER.filter(s => !agencyShows(s, 'liveAnalysis', 'public'))).toEqual(['spokane']);
-    expect(RECORDER.filter(s => !liveCloudServes(s))).toEqual(['kingston', 'mbta', 'drt', 'brampton', 'spokane']);
+    expect(RECORDER.filter(s => !liveCloudServes(s))).toEqual(['kingston', 'mbta', 'spokane', 'grt', 'miway']);
   });
 
   it('keeps the recorder shard as it was', () => {

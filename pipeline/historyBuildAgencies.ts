@@ -12,6 +12,7 @@ import type { ArchiveChange, TripDurationEntry } from './historyBuildArchive.js'
 import type { SidecarRouteEntry } from './historyBuildV2Reads.js';
 import type { CurrentHistoryRoute } from './historyBuildCurrent.js';
 import { BASE_HISTORY } from './historyBuildSeeds.js';
+import { HISTORY_EVERY_SCHEDULE_CHANGE } from '../shared/historyScheduleChanges.js';
 
 export type HistoryRegistryEntry = { slug: string; name: string; region?: string; center: [number, number]; supplementalFeedUrls?: string[] };
 
@@ -90,6 +91,7 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
     const agencyRoutes: any[] = [];
     const weekendOnlyKeys = weekendOnlyKeysFor(routeAliases[slug]);
     const keptByRoute: Record<string, Array<{ label: string; year: number; weekdayHeadwayMin: number | null }>> = {};
+    const scheduleChanges: Record<string, unknown[]> = {};
 
     const retired = new Set(retiredRoutes[slug] ?? []);
     for (const [routeShortName, changes] of Object.entries(routeMap)) {
@@ -99,7 +101,12 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
         // v2: join change files with sidecar entries by period key, drop invalid snapshots,
         // order by real date and keep one snapshot per year (see historyV2Build.ts).
         const candidates: Candidate[] = joinCandidates(holidayPeriods[slug] ? changes.filter(c => !holidayPeriods[slug].has(c.periodKey)) : changes, sidecarRoutes[slug]?.[routeShortName] ?? []);
-        const built = buildRouteSnapshots(slug, routeShortName, candidates, buildYear, buildReport, { weekendOnlyRoute: weekendOnlyKeys.has(routeShortName), buildYm });
+        const all = buildRouteSnapshots(slug, routeShortName, candidates, buildYear, buildReport, { weekendOnlyRoute: weekendOnlyKeys.has(routeShortName), buildYm, everyScheduleChange: HISTORY_EVERY_SCHEDULE_CHANGE[slug] });
+        // CIV-5110: the year's main readings feed everything as before; the extra schedule-change readings go on the
+        // route as scheduleChanges (route_history reads them; the History page will in CIV-5227).
+        const built = all.filter(b => !b.scheduleChange);
+        const extra = all.filter(b => b.scheduleChange);
+        if (extra.length) scheduleChanges[routeShortName] = extra.map(({ periodKey: _pk, processedAt: _pa, geometry: _g, scheduleChange: _sc, ...snap }) => snap);
         for (const b of built) {
           (shapeRouteYears[slug] ??= []).push({ routeKey: routeShortName, year: b.year, periodKey: b.periodKey, lookupKeys: [routeShortName, ...(splitOrigin[slug]?.[routeShortName] ? [splitOrigin[slug][routeShortName]] : []), ...aliasesFor(routeAliases, slug, routeShortName)] });
         }
@@ -210,6 +217,7 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
         currentRouteType: currentRoute?.routeType,
         currentBusSubType: currentRoute?.busSubType,
         snapshots: deduped,
+        ...(scheduleChanges[routeShortName] ? { scheduleChanges: scheduleChanges[routeShortName] } : {}),
         tripDuration,
       });
     }

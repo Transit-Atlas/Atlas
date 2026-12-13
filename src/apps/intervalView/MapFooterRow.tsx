@@ -73,7 +73,13 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   const liveDownBadge = liveRetrySeconds != null && !liveStatusOn;
   // CIV-461: the agencies in view whose data licence requires credit, for the map's attribution pill.
   const openCreditSource = useCallback((slug: string | null, onMap?: readonly string[]) => { focusSource(slug, onMap ?? null); onInfoOpen?.('sources'); }, [onInfoOpen]);
-  const viewCredits = useMemo(() => agencyCredits(agencies, drawnAgencySlugs).filter(c => c.byLicence !== false), [agencies, drawnAgencySlugs]);
+  // CIV-5308: Live's vehicles on screen are credited too (Brampton Transit's CC BY), not only the schedules drawn.
+  const liveVehicleSlugs = [...new Set(liveOverlay?.vehicles.map(v => v.agencySlug) ?? [])].sort().join(',');
+  const creditSlugs = useMemo(() => {
+    const live = liveVehicleSlugs ? liveVehicleSlugs.split(',') : [];
+    return live.length ? [...new Set([...drawnAgencySlugs, ...live])] : drawnAgencySlugs;
+  }, [drawnAgencySlugs, liveVehicleSlugs]);
+  const viewCredits = useMemo(() => agencyCredits(agencies, creditSlugs).filter(c => c.byLicence !== false), [agencies, creditSlugs]);
   const viewFeeds = useMemo(() => viewFeedCredits(agencies, drawnAgencySlugs), [agencies, drawnAgencySlugs]);
   // A page's pill (Studio's "Data up to") takes the loading pill's spot once nothing is loading.
   const pageMapOverlay = usePageMapOverlay();

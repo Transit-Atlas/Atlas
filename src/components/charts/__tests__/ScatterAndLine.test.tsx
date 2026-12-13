@@ -47,6 +47,16 @@ describe('with a measured width the charts draw their marks', () => {
     expect(ticks).not.toContain('Calls');
   });
 
+  it('scatter: a dot\'s note shows under its line in the popup and is read with it (CIV-5322)', () => {
+    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Average time" formatX={String} formatY={String}
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one', note: 'What A does.' }, { key: 'b', label: 'B', x: 2, y: 20, sentence: 'two' }]} />);
+    fireEvent.focus(screen.getByRole('img', { name: 'A: one What A does.' }));
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent('A one');
+    expect(screen.getByText('What A does.').closest('[data-testid="scatter-popup"]')).not.toBeNull();
+    fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two$/);
+  });
+
   it('scatter: the popup opens on the side away from the dot\'s name', () => {
     render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Average time" formatX={String} formatY={String} labelDots
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 50, y: 15, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);

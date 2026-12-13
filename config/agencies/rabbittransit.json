@@ -1,6 +1,7 @@
 {
   "slug": "rabbittransit",
   "officialName": "York Adams Transportation Authority",
+  "displayArea": "York and Adams Counties",
   "commonName": "rabbittransit",
   "websiteUrl": "https://www.rabbittransit.org/",
   "dataLicense": {

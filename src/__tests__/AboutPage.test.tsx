@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../../shared/config';
+import { aboutProductsHeading } from '../../shared/noticeCopy';
 import AboutPage from '../pages/AboutPage';
 import { newestResearch, RESEARCH } from '../data/research';
 import { atlasBrandText } from '../components/AtlasBrand';
@@ -25,12 +26,20 @@ describe('About page (CIV-1206 D)', () => {
     for (const img of map) expect(img).toHaveAttribute('alt', '');
   });
 
-  it.runIf(FEATURES.researchApps)('links to the research as “Explore Research” (CIV-1780)', () => {
+  // CIV-5333: the button shows only with a story to list (showResearchLinks).
+  it.runIf(FEATURES.researchApps && RESEARCH.length > 0)('links to the research as “Explore Research” (CIV-1780)', () => {
     render(<AboutPage />);
     expect(screen.getByRole('link', { name: 'Explore Research' })).toBeInTheDocument();
   });
 
-  it.runIf(FEATURES.researchApps)('lists the newest research as story tiles in a region named by its heading', () => {
+  // CIV-5082: every story is a draft in Atlas-Editorial for now, so About shows no research row.
+  it.runIf(FEATURES.researchApps && RESEARCH.length === 0)('shows no research row while no story is published (CIV-5082)', () => {
+    render(<AboutPage />);
+    expect(screen.queryByRole('region', { name: 'Explore Our Research' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Explore Research' })).toBeNull(); // CIV-5333
+  });
+
+  it.runIf(FEATURES.researchApps && RESEARCH.length > 0)('lists the newest research as story tiles in a region named by its heading', () => {
     render(<AboutPage />);
     const row = screen.getByRole('region', { name: 'Explore Our Research' });
     const links = within(row).getAllByRole('link');
@@ -47,15 +56,25 @@ describe('About page (CIV-1206 D)', () => {
     expect(screen.getByText('Atlas gathers published agency schedules in one place. Planners, researchers and advocates can compare routes across cities, time periods and modes, and see the patterns in scheduled service.')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/trip plan|live alerts|does not replace/i);
   });
-
-  it('keeps Where, When and How often', () => {
-    render(<AboutPage />);
-    for (const name of ['Where', 'When', 'How often']) expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument();
-  });
 });
 
 describe('research share pictures (CIV-1206)', () => {
   it('gives every research page a picture', () => {
     for (const e of RESEARCH) expect(e.picture).toMatch(/^\/assets\/research\/share\/[a-z-]+$/);
+  });
+});
+
+// CIV-5108, CIV-5224 (Ryan picked 1, Mini): one card per product, four across, in place of Where / When / How often and the
+// AI assistant card.
+describe('About product cards (CIV-5108, CIV-5224)', () => {
+  it('shows a card per product with its link, and no Where / When / How often', () => {
+    const { container } = render(<AboutPage />);
+    const shown = [true, FEATURES.live, FEATURES.studio, FEATURES.aiAssistant].filter(Boolean).length;
+    expect(screen.getByRole('heading', { name: aboutProductsHeading(shown) })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeNull();
+    for (const name of ['Where', 'When', 'How often']) expect(screen.queryByRole('heading', { level: 3, name })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Try Atlas' })).toHaveLength(2);
+    // CIV-5116: the cards' screenshots wait on Ryan's pick; until then no card draws a picture or an empty picture area.
+    expect(container.querySelectorAll('section[aria-labelledby="products-heading"] picture, [data-empty-picture]')).toHaveLength(0);
   });
 });

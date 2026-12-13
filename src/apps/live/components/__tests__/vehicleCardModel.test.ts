@@ -86,7 +86,7 @@ describe('vehicle card: measured Status and Left (CIV-2033)', () => {
     const rows = vehicleCardRows(v, 'Distillery', undefined, 1025, { stopName: 'King St West at Peter St', delaySec: 14 * 60 + 10, status: 'late' });
     expect(rows.slice(-3)).toEqual([
       { label: 'Status', value: '14 min late', status: 'late' },
-      { label: 'Left', value: 'King St West at Peter St' },
+      { label: 'Last stop passed', value: 'King St West at Peter St' },
       { label: 'Updated', value: '25 sec ago' },
     ]);
   });
@@ -98,11 +98,11 @@ describe('vehicle card: measured Status and Left (CIV-2033)', () => {
   it('a stop the stops file has no name for gives Status but no Left row, as Next stop leaves its row out', () => {
     const rows = vehicleCardRows(v, 'Distillery', undefined, 1025, { stopName: null, delaySec: 6 * 60, status: 'late' });
     expect(rows).toContainEqual({ label: 'Status', value: '6 min late', status: 'late' });
-    expect(rows.map(r => r.label)).not.toContain('Left');
+    expect(rows.map(r => r.label)).not.toContain('Last stop passed');
   });
   it('with nothing measured, keeps the feed\'s own Status and adds no Left row', () => {
     const rows = vehicleCardRows(v, 'Distillery', undefined, 1025, null);
     expect(rows).toContainEqual({ label: 'Status', value: '7 min late', status: 'late' });
-    expect(rows.map(r => r.label)).not.toContain('Left');
+    expect(rows.map(r => r.label)).not.toContain('Last stop passed');
   });
 });

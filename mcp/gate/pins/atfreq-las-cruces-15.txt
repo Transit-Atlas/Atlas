@@ -1,0 +1,23 @@
+ok: true
+{
+ "agency": "RoadRUNNER Transit (Las Cruces)",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 10,
+ "routesRunningInPeriod": 10,
+ "meeting": [
+  {
+   "route": "Green Aggie Shuttle",
+   "name": "Green Aggie Shuttle",
+   "mode": "Bus",
+   "shown": "every 10 min",
+   "waitMinutes": 10
+  }
+ ],
+ "mapLink": "https://www.transitatlas.fyi/?agencies=las-cruces&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "2027-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

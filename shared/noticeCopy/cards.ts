@@ -86,13 +86,23 @@ export const reportFormHint = (cardClickToFlag: boolean) => (cardClickToFlag ? '
 
 // N135 report-map-spot-question
 /** The question over the report form's choices when it opens from the map's right-click menu (CIV-4660). */
-export const REPORT_MAP_SPOT_QUESTION = 'What is wrong at this spot?';
+export const REPORT_MAP_SPOT_QUESTION = 'What’s wrong at this spot?';
 
 // N69 report-needs-detail
 export const REPORT_NEEDS_FREQUENCY_DETAIL = 'Select at least one frequency detail.';
 
 // N69 report-needs-reason
-export const REPORT_NEEDS_REASON = 'Select a reason or describe what is wrong.';
+export const REPORT_NEEDS_REASON = 'Select a reason or describe what’s wrong.';
+/** N143 report-form-question (CIV-4697, moved from reportButton; "what’s wrong", as the form's hint says): the question above a category's reasons. */
+export const REPORT_CATEGORY_QUESTION = {
+  route: 'What’s wrong with this route?',
+  stop: 'What’s wrong with this stop?',
+  filter: 'What’s wrong with the map, filter or search?',
+  live: 'What’s wrong with the Live vehicle information?',
+} as const;
+/** N144 report-details: the details box's label note and placeholder. */
+export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----
 // N53 history-trip-time

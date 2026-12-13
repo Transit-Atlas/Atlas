@@ -4,7 +4,7 @@ import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { isHourInPeriod, PERIOD_KEYS, type PeriodKey } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
-import { copyPeriodEdge } from './periodEdge';
+import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
@@ -329,6 +329,9 @@ export function routeListDisplay(features: readonly ShapeProperties[], period: T
       return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
     }
   }
+  // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
+  // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
+  if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
   return display;
 }
 
@@ -374,7 +377,7 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
   for (const p of features) {
     if (p.directionFilterHeadwayByPeriod?.[period] !== value) continue;
     const edge = p.stretchPeriodEdge?.[period];
-    if (!edge || (edge.from == null && edge.until == null) || edge.every >= value) continue;
+    if (!edgeHasTimes(edge) || edge.every >= value) continue;
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
     const partOfRoute = typeof edge.stretch === 'number';
     edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });

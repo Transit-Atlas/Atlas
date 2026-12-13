@@ -1,6 +1,7 @@
 {
   "slug": "winnipeg",
   "officialName": "Winnipeg Transit",
+  "displayArea": "Winnipeg",
   "websiteUrl": "https://winnipegtransit.com",
   "region": "Manitoba",
   "center": [

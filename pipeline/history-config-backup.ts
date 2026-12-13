@@ -15,7 +15,7 @@
  * plan from the key names alone. Nothing on any default path calls this.
  */
 import {
-  HISTORY_CONFIG_KEY, backupKeyFor, describePlan, isEntryPoint, manifestKeyFor, planBackup, publicBucketIO, stampOf, writeBackup, startHistoryRun, backupProvenance, type BackupDeps, type HistoryRunOptions,
+  HISTORY_CONFIG_KEY, backupKeyFor, describePlan, isEntryPoint, manifestKeyFor, planBackup, stampOf, writeBackup, startHistoryRun, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
 } from './historyPublishLib.js';
 
 export type BackupRunOptions = HistoryRunOptions;
@@ -23,23 +23,20 @@ export type BackupRunOptions = HistoryRunOptions;
 /** Returns the process exit code. */
 export async function runBackup(opts: BackupRunOptions): Promise<number> {
   const { log, now, write, remoteUnknown } = startHistoryRun(opts, []);
-  const makeIO = opts.makeIO ?? publicBucketIO;
   const stamp = stampOf(now);
   const backupKey = backupKeyFor('backup', stamp);
 
   if (remoteUnknown) {
-    log('DRY RUN (remote state unknown: no credentials; dry-run reads skipped)');
-    log(`  would read   ${HISTORY_CONFIG_KEY}`);
-    log(`  would write  ${backupKey}  (new if the key is free; refuses if it exists)`);
-    log(`  would write  ${manifestKeyFor(backupKey)}  (after a verified read-back)`);
-    log('Nothing was read or written. Re-run with --write (and ATLAS_HISTORY_V2=1) to publish.');
+    logPlanWithoutRemote(log, [
+      `  would read   ${HISTORY_CONFIG_KEY}`,
+      `  would write  ${backupKey}  (new if the key is free; refuses if it exists)`,
+      `  would write  ${manifestKeyFor(backupKey)}  (after a verified read-back)`,
+      'Nothing was read or written. Re-run with --write (and ATLAS_HISTORY_V2=1) to publish.',
+    ]);
     return 0;
   }
 
-  const io = await makeIO();
-  const deps: BackupDeps = {
-    io, now, stamp, ...backupProvenance(opts),
-  };
+  const deps = await backupDepsFor(opts, now, { stamp });
   const planned = await planBackup(deps);
   if (!planned) {
     log(`${HISTORY_CONFIG_KEY} does not exist in the public bucket: nothing to back up.`);

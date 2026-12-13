@@ -1,0 +1,48 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "waitMinutes is the typical wait",
+ "routesOnDay": 11,
+ "routesRunningInPeriod": 6,
+ "routesWithSomeTripsOnly": 2,
+ "someTripsOnly": [
+  {
+   "route": "302",
+   "name": "302 — KJHS/CGHS McDwoell",
+   "shown": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "311",
+   "name": "311 — Casa Grande High and Kenilworth Junior High",
+   "shown": "Irregular"
+  }
+ ],
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
+ "meeting": [],
+ "mostFrequentRunning": [
+  {
+   "route": "2",
+   "name": "2 — N. Mcdowell",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  },
+  {
+   "route": "11",
+   "name": "11 — Petaluma Crosstown",
+   "mode": "Bus",
+   "shown": "every 30 min",
+   "waitMinutes": 30
+  }
+ ],
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=petaluma&h=15&p=midday&day=Weekday",
+ "scheduleValidThrough": "no end date",
+ "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

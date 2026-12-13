@@ -91,12 +91,13 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
       ) : route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
+            {/* CIV-5297: THE Live route card, as main Live draws it; this panel's header only while it can't be built. */}
             <SidebarCardShell>
-              <SidebarCardHeaderBlock>
-                <SidebarCardHeader back={{ to: agencyName, onClick: () => setRoute(null) }} title={<RouteTitleName label={label} />} />
-              </SidebarCardHeaderBlock>
               <PanelSectionsProvider>
-                <RouteRightNow slug={slug} routeShortName={route} />
+                <RouteRightNow slug={slug} routeShortName={route} card={{
+                  back: { to: agencyName, onClick: () => setRoute(null) },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: () => setRoute(null) }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                }} />
               </PanelSectionsProvider>
             </SidebarCardShell>
           </PanelBody>

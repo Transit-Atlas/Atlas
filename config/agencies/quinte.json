@@ -1,6 +1,7 @@
 {
   "slug": "quinte",
   "officialName": "Quinte Transit",
+  "displayArea": "Quinte West",
   "websiteUrl": "https://quintetransit.ca/",
   "dataLicense": {
     "url": "https://quintetransit.ca/",

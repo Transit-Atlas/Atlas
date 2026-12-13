@@ -46,9 +46,10 @@ describe('Spokane Live on the Mac only (CIV-4212)', () => {
     expect(feeds.MAC_ONLY_ANALYSIS_SLUGS).toEqual(['spokane']);
   });
 
-  it('another recorder-only agency with a route filter is unchanged (DRT)', async () => {
+  it('another recorder-only agency with a route filter follows only its Live routes (DRT, CIV-5308)', async () => {
     const { polling } = await asRunning('mac');
-    expect(polling.liveFollowsRoute('drt', '900')).toBe(false);
+    expect(polling.liveFollowsRoute('drt', '900')).toBe(true);
+    expect(polling.liveFollowsRoute('drt', '920')).toBe(false);
   });
 });
 

@@ -24,7 +24,7 @@ export const NEARBY_ROUTES_MAX = 5;
 /** Every distance the build precomputes, smallest first. The data file lists its own (nearbyChoices), so a file built
  * before a distance was added simply lacks it. */
 export const NEARBY_CHOICES = [200, 400, 600, 800] as const;
-/** The route list's distance choice (Ryan, 2026-11-03: 200, 400 and 800 m, starting at 400). */
+/** The route list's distance choice (Ryan, 2026-11-03: 200, 400 and 800 m, starting at 400). @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const LIST_DISTANCE_CHOICES = [200, 400, 800] as const;
 /** The connections top bar's distance choice (CIV-1353, Ryan 2026-11-06: "200m 400m 600m"). */
 export const BAR_DISTANCE_CHOICES = [200, 400, 600] as const;

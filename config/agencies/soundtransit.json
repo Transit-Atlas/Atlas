@@ -1,6 +1,7 @@
 {
   "slug": "soundtransit",
   "officialName": "Sound Transit",
+  "displayArea": "Central Puget Sound",
   "nameQualifier": "Seattle",
   "websiteUrl": "https://www.soundtransit.org",
   "center": [

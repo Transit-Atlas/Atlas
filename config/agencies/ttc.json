@@ -1,6 +1,7 @@
 {
   "slug": "ttc",
   "officialName": "Toronto Transit Commission",
+  "displayArea": "Toronto",
   "shortName": "TTC",
   "websiteUrl": "https://www.ttc.ca",
   "dataLicense": {
@@ -244,6 +245,8 @@
   "lastFeedExpiry": "20261221",
   "lastFeedVersion": "S1000544",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2253/latest.zip",
+  "historyMdbFeedIds": ["mdb-732", "mdb-2253"],
+  "historyZipUrls": {"20151121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20151003/gtfs.zip", "20161119": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20161003/gtfs.zip", "20171125": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20171005/gtfs.zip", "20181117": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20180928/gtfs.zip", "20191123": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20190928/gtfs.zip", "20201121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20201001/gtfs.zip"},
   "lastRefreshedAt": "2026-11-13",
   "cities": [
     "Toronto, Ontario",
@@ -308,7 +311,9 @@
   ],
   "secondsRoutes": [
     "1",
-    "4"
+    "4",
+    "29",
+    "929"
   ],
   "lastTimetableKey": "38ca28b8861c096a",
   "timetableChangedAt": "20261113",
@@ -321,11 +326,32 @@
     }
   ],
   "liveDeliveredNeedsTimedStop": true,
+  "liveTimetableStopCodes": true,
   "exceptionNotes": {
+    "secondsRoutes": {
+      "reason": "These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 and 929 often leave under a minute apart, so whole minutes put both in one minute and merged them: weekday evening at stop 2013 read 37 departures of 47 (Transit-Atlas/Atlas-Internal#1569).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1569",
+      "date": "2026-12-11"
+    },
+    "liveTimetableStopCodes": {
+      "reason": "Live reads the TTC's surface GTFS (its trip numbers match the vehicle feed), which keys stops by its own stop_id and gives the map's stop_id as stop_code: Live's 9493 is the map's 2174 (Dundas St West at McCaul St), and Live's 7388 is a different stop on the map, so Live's stops could not be looked up in the schedule tools.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1615",
+      "date": "2026-12-13"
+    },
     "liveDeliveredNeedsTimedStop": {
       "reason": "Live's service-delivered figure counts a trip as run only when its vehicle passed at least one timed stop: TTC trip numbers that only sent GPS reports were counted as run (504 read 100%).",
       "issue": "CIV-4235",
       "date": "2026-12-06"
+    },
+    "joinSplitTripRoutes": {
+      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11).",
+      "issue": "CIV-4682",
+      "date": "2026-12-09"
     }
-  }
+  },
+  "joinSplitTripRoutes": [
+    "63",
+    "47",
+    "900"
+  ]
 }

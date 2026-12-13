@@ -1,6 +1,7 @@
 {
   "slug": "emta",
   "officialName": "Erie Metropolitan Transit Authority",
+  "displayArea": "Erie County",
   "region": "Pennsylvania",
   "center": [
     42.082,

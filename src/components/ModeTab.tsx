@@ -1,5 +1,4 @@
 import React from 'react';
-import { FEATURES } from '../../shared/config';
 import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, HOVER_TRANSITION, PILL_COUNT, TOP_BAR_TAB_INACTIVE, TRANSITION_BASE } from '../styles';
 import { ModeTabLabel, modeTabSpacing, modeTabCollapsed, useModeTabsCollapseOthers, NARROW_TOP_BAR_QUERY, COMPACT_TOP_BAR_QUERY } from './ModeTabLabel';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -55,6 +54,8 @@ export default function ModeTab({
   const name = ariaLabel && ariaLabel !== label ? `${shown}, ${ariaLabel}` : shown;
   // CIV-5046: the bar's and the phone menu's tabs warm the mode the same way, and read the same words.
   const warm = { onPointerEnter: onWarm, onFocus: onWarm, onTouchStart: onWarm };
+  // The bar's tab and its phone-menu copy are one pressable mode tab; only their look differs.
+  const tab = { type: 'button' as const, onClick, ...warm, 'aria-pressed': active, 'aria-label': name, 'data-mode-tab': true };
   const words = <><span>{label}</span>{extraEl && ' '}{extraEl}</>;
   if (variant === 'menu-trigger') {
     return (
@@ -74,12 +75,7 @@ export default function ModeTab({
   if (variant === 'menu') {
     return (
       <button
-        type="button"
-        onClick={onClick}
-        {...warm}
-        aria-pressed={active}
-        data-mode-tab
-        aria-label={name}
+        {...tab}
         className={`sm:hidden ${PHONE_PILL} ${FOCUS} ${state}${dim}`}
       >
         {icon}
@@ -89,14 +85,9 @@ export default function ModeTab({
   }
   return (
     <button
-      type="button"
-      onClick={onClick}
-      {...warm}
-      aria-pressed={active}
-      aria-label={name}
-      data-mode-tab
+      {...tab}
       title={collapsed ? label : undefined}
-      className={`group/tab hidden sm:flex h-8 ${modeTabSpacing(collapsed)} items-center rounded-full shrink-0 transition-[color,background-color,border-color,padding,gap] ${TRANSITION_BASE} motion-reduce:transition-none ${FEATURES.modeTransitions && collapsed ? 'delay-100' : ''} text-xs font-bold border ${FOCUS} ${state} ${collapsed ? MODE_TAB_PEEK : ''}${dim}`}
+      className={`group/tab hidden sm:flex h-8 ${modeTabSpacing(collapsed)} items-center rounded-full shrink-0 transition-[color,background-color,border-color,padding,gap] ${TRANSITION_BASE} motion-reduce:transition-none ${collapsed ? 'delay-100' : ''} text-xs font-bold border ${FOCUS} ${state} ${collapsed ? MODE_TAB_PEEK : ''}${dim}`}
     >
       {icon}
       <ModeTabLabel collapsed={collapsed}>{words}</ModeTabLabel>

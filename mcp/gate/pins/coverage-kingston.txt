@@ -1,0 +1,13 @@
+ok: true
+{
+ "city": "Kingston",
+ "metros": [],
+ "note": "Atlas has no coverage figure for Kingston. It has one only for the metros in its coverage table (whichMetros below); say so rather than estimating.",
+ "source": {
+  "figuresAsOf": "2026-11-23",
+  "run": "Coverage cloud run 45115615007 (rule window-frequent, code 63f6c3c0e), 2026-11-23",
+  "weekdayHours": "7 AM–7 PM",
+  "rule": "A route counts at 15 or 30 when the map’s frequency test passes it at that setting across the chosen weekday window, read as one period, reading a branched route by its shared middle (trunk); on a route that passes only on its trunk, only the trunk’s stops count (CIV-1579, CIV-2013); public-map agencies only; a 10-minute walk; the 15-minute share on the 30-minute population base.",
+  "whichMetros": "Per country: the 10 largest metros by population, plus any other metro over 250,000 people where at least 20% of people live within the walk of service every 30 min but nobody lives within the walk of service every 15 min (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed."
+ }
+}

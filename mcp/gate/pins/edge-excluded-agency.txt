@@ -1,0 +1,2 @@
+ok: false
+Atlas can't serve NYC Ferry here: NYC Ferry’s data terms don’t allow sharing its data with other tools. The Atlas map still shows it: tell the person so and point them to the map.

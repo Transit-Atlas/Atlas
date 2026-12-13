@@ -1,0 +1,124 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "day": "Weekday",
+ "matched": "Horseshoe Bay (Vancouver)",
+ "stopsRead": 1,
+ "otherStopsNamedAlike": [
+  "Horseshoe Bay (Vancouver) Ferry Terminal"
+ ],
+ "otherStopsNote": "These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.",
+ "reads": "Departures at Horseshoe Bay (Vancouver), toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Horseshoe Bay (Vancouver) itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "12394",
+   "name": "12394 — West Van - Sunshine Coast (Horseshoe Bay-Langdale)",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 138 min"
+     }
+    },
+    {
+     "towards": "Langdale (Sunshine Coast)",
+     "direction": 1,
+     "periods": {
+      "PM peak (3–7 PM)": "3 trips from 3⁠–⁠4 PM and 5⁠–⁠7 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "12400",
+   "name": "12400 — Bowen Island - Vancouver (Snug Cove-Horseshoe Bay)",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 78 min",
+      "PM peak (3–7 PM)": "every 83 min",
+      "Evening (7–11 PM)": "every 65 min"
+     }
+    },
+    {
+     "towards": "Bowen Island (Snug Cove)",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "3 trips from 6⁠–⁠9 AM",
+      "Midday (9 AM–3 PM)": "every 78 min",
+      "PM peak (3–7 PM)": "every 80 min",
+      "Evening (7–11 PM)": "every 65 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "12444",
+   "name": "12444 — West Vancouver - Nanaimo (Horseshoe Bay-Departure Bay)",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 140 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Bowen Island (Snug Cove)",
+     "Langdale (Sunshine Coast)",
+     "Departure Bay (Nanaimo)"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 5,
+      "departures": 5,
+      "every": "every 35 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 10,
+      "departures": 10,
+      "every": "every 55 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 6,
+      "departures": 6,
+      "every": "every 35 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 6,
+      "departures": 6,
+      "every": "every 39–65 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 2,
+      "departures": 2,
+      "every": "too few trips for a regular frequency"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=bc-ferries&day=Weekday",
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

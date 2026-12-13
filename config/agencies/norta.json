@@ -1,6 +1,7 @@
 {
   "slug": "norta",
   "officialName": "New Orleans Regional Transit Authority",
+  "displayArea": "New Orleans",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1390",
   "commonName": "NORTA",
   "websiteUrl": "http://www.norta.com/",
@@ -11,9 +12,6 @@
   "feedUrl": "https://files.mobilitydatabase.org/ntd-60032/latest.zip",
   "lastFeedExpiry": "20270926",
   "lastFeedVersion": "S1000255",
-  "excludeTripHeadsigns": [
-    "Not in Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

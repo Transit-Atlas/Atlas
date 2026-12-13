@@ -2,7 +2,7 @@
   "slug": "mbta",
   "officialName": "Massachusetts Bay Transportation Authority",
   "shortName": "MBTA",
-  "displayArea": "Boston",
+  "displayArea": "Greater Boston",
   "websiteUrl": "https://www.mbta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
@@ -43,11 +43,11 @@
       "name": "JFK/UMass–Broadway Shuttle"
     }
   ],
-  "lastFeedExpiry": "20261212",
-  "lastFeedVersion": "Fall 2026, 2026-11-27T21:14:36+00:00, version D",
+  "lastFeedExpiry": "20270403",
+  "lastFeedVersion": "Winter 2027, 2026-12-11T22:30:39+00:00, version D",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-437/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-13",
   "cities": [
     "Dorchester, Massachusetts",
     "Brookline, Massachusetts",
@@ -60,33 +60,32 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
     "status": "review",
-    "score": 86,
+    "score": 85,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "6 route shapes needed adjustment before display.",
-      "6 route have stops whose frequency differs from the overall route schedule."
+      "7 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 7,
-      "routeHeadwayMismatches": 12,
-      "featureCount": 1121,
-      "feedExpiry": "20261212",
-      "routeCount": 186,
+      "routeHeadwayMismatches": 11,
+      "featureCount": 1096,
+      "feedExpiry": "20270403",
+      "routeCount": 177,
       "problemShapes": 6,
       "problemShapeRoutes": 1,
-      "mismatchRoutes": 6,
+      "mismatchRoutes": 7,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-13"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -127,10 +126,10 @@
       "reason": "Mattapan Line is light rail (the MBTA groups it with the Green Line), published as route_type 0 (tram)"
     }
   ],
-  "lastPeekedExpiry": "20261212",
-  "lastServiceWeek": "9679d0a1652cd15b",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261120",
+  "lastPeekedExpiry": "20270403",
+  "lastServiceWeek": "f65a6d706408ba0e",
+  "feedObtainedAt": "20261213",
+  "lastFeedStart": "20261204",
   "branchReadCorrections": [
     {
       "routeShortName": "id:CR-Providence",
@@ -141,10 +140,10 @@
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
-  "lastRawArchiveKey": "20261212-10b653ec53ade630",
-  "lastFeedContentKey": "d60a8ffdd49b826a",
-  "lastTimetableKey": "7da84352a0c54351",
-  "timetableChangedAt": "20261130",
+  "lastRawArchiveKey": "20270403-3e8bd50f47177308",
+  "lastFeedContentKey": "65a29f0603736dee",
+  "lastTimetableKey": "5a9da7cebe52c3fd",
+  "timetableChangedAt": "20261213",
   "shows": {
     "liveMap": "mac"
   },
@@ -154,6 +153,5 @@
       "issue": "CIV-4187",
       "date": "2026-12-05"
     }
-  },
-  "refusedFeedSha256": "514381bc2be0bf47ddc9fcf6151a588029285ce84883447dae23dc383f2527bc"
+  }
 }

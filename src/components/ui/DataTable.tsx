@@ -2,6 +2,7 @@ import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type K
 import { useOpenPath } from './AppLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { HOVER_TRANSITION } from '../../styles';
+import { SHORT_MONTHS } from '../../../shared/dateText';
 
 export interface DataTableColumn<T> {
   key: string;
@@ -42,7 +43,7 @@ type SortValue = string | number | null;
 
 /** Times written with their unit ("905 ms", "1.8 s", "12 min") sort by their length, whatever the unit. */
 const TIME_UNIT_MS: Record<string, number> = { ms: 1, s: 1000, sec: 1000, secs: 1000, min: 60_000, mins: 60_000, h: 3_600_000, hr: 3_600_000, hrs: 3_600_000, hour: 3_600_000, hours: 3_600_000 };
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = SHORT_MONTHS.map(m => m.toLowerCase());
 
 /**
  * CIV-4628: a cell's value for sorting, read from its text: a figure (leading number, with or without a unit or %:

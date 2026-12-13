@@ -13,6 +13,7 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { withRouteWord } from '../../shared/format';
 import { agencyNames } from '../../shared/agencyName';
 import { agencyInSentence } from '../../shared/agencyArticle';
+import { agencyCredits } from '../../shared/agencyCredits';
 import { getHeadwayTiers, getNightServiceTierColor, getTierColor, headwayThresholdForZoom, type ColorVisionMode } from '../../shared/colors';
 import { headwayBandLabel, headwayFilterCaption, headwayFilterLabel, headwayOrBetter, headwayTierLabel } from './headwayText';
 import { NO_HEADWAY_LIMIT } from '../../shared/rules/limits';
@@ -41,6 +42,8 @@ export interface MapExportDetails {
   keyTitle?: string;
   /** Citation line, e.g. "Schedules from TTC · updated Oct 9, 2026 · transitatlas.fyi". */
   citation: string;
+  /** CIV-4490: the credits the agencies in view require, as the info panel and map pill show them; null where none does. */
+  credits: string | null;
   /** Lowercase file name without special characters, e.g. "atlas-toronto-20min-saturday-midday.png". */
   filename: string;
 }
@@ -286,6 +289,18 @@ export function buildExportSourceLine(samples: RenderedRouteSample[], agencies: 
   return parts.join(' · ');
 }
 
+/**
+ * CIV-4490 (Ryan: "for image export do the exports need to include credit to the agencies shown in the export that require
+ * it", "Like in the actual exported pic i mean"): each required credit of the agencies drawn in the view, in the words the
+ * info panel and the map's credit pill use (agencyCredits: the licence's own sentence, or the feed publisher's line), each
+ * once, joined so the picture wraps between credits. Atlas's own credit is the citation's site and the brand line.
+ */
+export function buildExportCredits(samples: RenderedRouteSample[], agencies: Agency[]): string | null {
+  const slugs = [...new Set(samples.map(sample => sample.agencySlug).filter((slug): slug is string => !!slug))];
+  const texts = [...new Set(agencyCredits(agencies, slugs).map(credit => credit.text))];
+  return texts.length ? texts.join(' · ') : null;
+}
+
 /** Describe the exported view: place, filter in plain words, colour key and file name. */
 export function describeMapExport(state: MapExportState, samples: RenderedRouteSample[], agencies: Agency[]): MapExportDetails {
   const place = pickExportPlace(samples, agencies);
@@ -313,6 +328,7 @@ export function describeMapExport(state: MapExportState, samples: RenderedRouteS
     route,
     key,
     citation: buildExportSourceLine(samples, agencies, state.releaseGeneratedAt),
+    credits: buildExportCredits(samples, agencies),
     filename: buildExportFilename(state, place),
   };
 }

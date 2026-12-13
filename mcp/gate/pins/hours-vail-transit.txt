@@ -1,0 +1,26 @@
+ok: true
+{
+ "agency": "Vail Transit",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 8,
+ "count": 2,
+ "routes": [
+  {
+   "route": "LRL",
+   "name": "LRL — Lionsridge Loop",
+   "first": "6:15 AM",
+   "last": "7:45 PM"
+  },
+  {
+   "route": "WVE",
+   "name": "WVE — West Vail Express",
+   "first": "6:05 AM",
+   "last": "8:05 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-04-18",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

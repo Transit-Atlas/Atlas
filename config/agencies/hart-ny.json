@@ -1,6 +1,7 @@
 {
   "slug": "hart-ny",
   "officialName": "Huntington Area Rapid Transit",
+  "displayArea": "Huntington",
   "commonName": "HART",
   "websiteUrl": "http://www.huntingtonny.gov/hart-fixed-routes",
   "dataLicense": {

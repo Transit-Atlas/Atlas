@@ -8,6 +8,7 @@ import { titleCase } from '../../../shared/titleCase';
  * anything the page adds after the intro (a figure, a link). ResearchMethod is the same page's bottom.
  * CIV-5005: the header takes the shared docs column. A data page's intro spans it, lining up with the content below; a story's
  * (`storyIntro`) is held to the shared reading measure.
+ * CIV-5082: every research page that uses it is a draft in Atlas-Editorial for now; knip.json keeps it as an entry.
  */
 export default function ResearchHeader({ title, intro, storyIntro = false, children }: {
   title: ReactNode;

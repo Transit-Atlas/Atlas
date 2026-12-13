@@ -1,0 +1,2 @@
+ok: false
+Kingston Transit's current schedule (valid through 2027-05-02) has no route matching "999" on any day. A route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.

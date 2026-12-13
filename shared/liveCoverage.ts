@@ -42,8 +42,10 @@ export function routesRecorded(filterSource: string): 'every route' | string[] {
 }
 
 /** The route filter of an agency's position feed; #1801: an agency only on the cloud recorder (YRT, DRT, Brampton) uses its recorder feed's. */
+// CIV-5248: the cloud recorder's filter first, since it is what Live's analysis reads (it keeps every TTC route, while the v1
+// archive keeps only the routes the map follows); the v1 archive's for an agency not on the recorder.
 function positionFilterSource(slug: string): string | undefined {
-  return LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource ?? (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined);
+  return (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined) ?? LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource;
 }
 
 /**

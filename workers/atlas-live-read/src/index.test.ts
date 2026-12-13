@@ -21,7 +21,7 @@ describe('atlas-live-read serves only agencies Live shows', () => {
   });
   // CIV-4089: the 404 says what is true: a recorder agency Live doesn't show is kept for analysis; any other has no recording.
   it('says an analysis-only agency is recorded for analysis, and any other has no recording', async () => {
-    for (const agency of ['kingston', 'mbta', 'drt', 'brampton']) {
+    for (const agency of ['kingston', 'mbta']) {
       const res = await worker.fetch(new Request(`https://x.test/live/vehicles?agency=${agency}`), env);
       expect([agency, res.status, (await res.json() as { error: string }).error]).toEqual([agency, 404, LIVE_READ_ANALYSIS_ONLY]);
     }
@@ -40,7 +40,16 @@ describe('atlas-live-read serves only agencies Live shows', () => {
       expect(liveCloudServes(slug), slug).toBe(onLive.has(slug) && agencyShows(slug, 'liveMap', 'public'));
       if (!agencyShows(slug, 'liveMap', 'public')) expect(onLive.has(slug), slug).toBe(false);
     }
-    for (const slug of ['kingston', 'mbta', 'drt', 'brampton', 'spokane']) expect(liveCloudServes(slug), slug).toBe(false);
+    for (const slug of ['kingston', 'mbta', 'spokane']) expect(liveCloudServes(slug), slug).toBe(false);
+  });
+});
+
+describe('the per-mode count (CIV-4421)', () => {
+  it('passes the snapshot\'s per-mode split through with the count', async () => {
+    const body = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } } });
+    const env = { LIVE_ARCHIVE: { get: async (key: string) => (key.startsWith('live/ttc/') ? { arrayBuffer: async () => new TextEncoder().encode(body(key)).buffer } : null) }, MCP_LIVE: {} } as never;
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), env);
+    expect(await res.json()).toMatchObject({ vehicles: 1100, byMode: { '0': 150, '3': 900 } });
   });
 });
 

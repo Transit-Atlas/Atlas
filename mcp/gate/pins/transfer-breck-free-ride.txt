@@ -1,0 +1,45 @@
+ok: true
+{
+ "agency": "Breckenridge Free Ride",
+ "from": "Main Street",
+ "to": "Purple A",
+ "stop": "Breckenridge Station",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-04-04",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+ "scheduleRead": "Monday",
+ "stopsRead": 2,
+ "stopsNote": "2 stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 1,
+   "shortestWait": 8,
+   "typicalWait": 8,
+   "longestWait": 8
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 12,
+   "shortestWait": 8,
+   "typicalWait": 8,
+   "longestWait": 8
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 8,
+   "shortestWait": 8,
+   "typicalWait": 8,
+   "longestWait": 8
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 6,
+   "shortestWait": 8,
+   "typicalWait": 8,
+   "longestWait": 8
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Main Street trip arriving here, the minutes until the next Purple A trip leaves, grouped by the part of the day the Main Street trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Purple A trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

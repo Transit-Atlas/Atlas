@@ -9,6 +9,7 @@
  */
 import { BUNCHED_GAP_SEC, CUTOFF_LIMITS, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN } from './rules/live.js';
 import { plural } from './overflowText.js';
+import { round3 } from './liveFormat.js';
 
 export { CUTOFF_LIMITS };
 
@@ -138,7 +139,6 @@ export function gappedShareAt(c: CutoffCounts, factor: number): { share: number;
 export interface CustomFigure { share: number | null; count: number | null; outOf: number | null; definition: string; note?: string }
 
 const NO_COUNTS = 'Atlas has no figure at this cut-off for this route yet; the figures above use the standard cut-offs.';
-const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
  * The figures at a planner's own cut-offs, one per cut-off they set (CIV-1869), keyed late / early / bunched / gapped.
@@ -148,7 +148,7 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
 export function figuresAtCutoffs(c: CutoffCounts | null | undefined, cut: Cutoffs, custom: ReadonlyArray<keyof Cutoffs>): Partial<Record<'late' | 'early' | 'bunched' | 'gapped', CustomFigure>> {
   const out: Partial<Record<'late' | 'early' | 'bunched' | 'gapped', CustomFigure>> = {};
   const fig = (r: { share: number; meeting: number; departures?: number; gaps?: number } | null, definition: string): CustomFigure =>
-    r ? { share: r3(r.share), count: r.meeting, outOf: r.departures ?? r.gaps ?? 0, definition } : c ? { share: null, count: 0, outOf: 0, definition } : { share: null, count: null, outOf: null, definition, note: NO_COUNTS };
+    r ? { share: round3(r.share), count: r.meeting, outOf: r.departures ?? r.gaps ?? 0, definition } : c ? { share: null, count: 0, outOf: 0, definition } : { share: null, count: null, outOf: null, definition, note: NO_COUNTS };
   for (const k of custom) {
     if (k === 'lateAfterMin') out.late = fig(c ? lateShareAt(c, cut.lateAfterMin) : null, lateText(cut.lateAfterMin));
     if (k === 'earlyBeforeMin') out.early = fig(c ? earlyShareAt(c, cut.earlyBeforeMin) : null, earlyText(cut.earlyBeforeMin));

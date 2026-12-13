@@ -61,7 +61,9 @@ describe('route metadata table', () => {
     const appPaths = [...app.matchAll(/'(\/apps\/[a-z]+)':/g)].map(m => m[1]).concat(constantPaths(app, /^\s*\[([A-Z_]+)\]:/gm));
     // CIV-4895: the research pages' routes are FEATURE_ROUTES values built from paths.ts, read as values, not as text.
     const routeValues = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(routeValues) : []);
-    const research = routeValues(FEATURE_ROUTES).filter(p => p.startsWith(`${PAGE_PATHS.RESEARCH_PATH}/`)).concat(PAGE_PATHS.RESEARCH_PATH);
+    // CIV-5082: these are drafts in Atlas-Editorial: the dev server serves them from a checkout, no build does, so no SEO entry.
+    const drafts = new Set([FEATURE_ROUTES.nightService, FEATURE_ROUTES.bustangConnections, FEATURE_ROUTES.freeChildFares, FEATURE_ROUTES.falloffStory, FEATURE_ROUTES.frequentService.story]);
+    const research = routeValues(FEATURE_ROUTES).filter(p => p.startsWith(`${PAGE_PATHS.RESEARCH_PATH}/`) && !drafts.has(p)).concat(PAGE_PATHS.RESEARCH_PATH);
     const known = new Set([...SEO_ROUTES.map(r => r.path), ...UNREACHABLE_APP_PATHS]);
     for (const p of [...routePaths, ...appPaths, ...research, '/']) expect(known.has(p), p).toBe(true);
     const served = new Set([...routePaths, ...appPaths, ...research, '/']);
@@ -89,7 +91,7 @@ describe('resolveSeo', () => {
   });
 
   it('marks beta-only routes noindex in a beta build', () => {
-    for (const path of ['/research/night', '/apps/history', '/research', '/changelog']) {
+    for (const path of ['/research/frequent-service', '/apps/history', '/research', '/changelog']) {
       const seo = resolveSeo(path, BETA);
       expect(seo.noindex).toBe(true);
       expect(seo.matchedPath).toBe(path);
@@ -139,27 +141,7 @@ describe('head tag rewriting', () => {
   });
 
   it('adds noindex for staging builds', () => {
-    expect(applySeoToHtml(html, resolveSeo('/research/night', BETA))).toContain('<meta name="robots" content="noindex" />');
-  });
-
-  it('gives a research page its own share image, in place of the site one (CIV-1167)', () => {
-    const out = applySeoToHtml(html, resolveSeo('/research/night', BETA));
-    expect(out).toContain('<title>[Beta] Overnight Service | Atlas</title>');
-    expect(out).toContain('<meta property="og:title" content="[Beta] Overnight Service | Atlas" />');
-    expect(out).toContain('<meta property="og:description" content="Find routes with consistent scheduled service from 2–5 AM." />');
-    expect(out).toContain(`<meta property="og:image" content="${SITE_URL}/assets/research/share/night.png" />`);
-    expect(out).toContain(`<meta name="twitter:image" content="${SITE_URL}/assets/research/share/night.png" />`);
-    expect(out).toContain('<meta property="og:image:type" content="image/png" />');
-    expect(out).not.toContain('share/toronto.jpg');
-    expect(out.match(/property="og:image"/g)).toHaveLength(1);
-    expect(out.match(/property="og:image:width"/g)).toHaveLength(1);
-    expect(out.match(/name="twitter:image"/g)).toHaveLength(1);
-  });
-
-  it('gives the Frequent service story its own picture (CIV-1167, pick B4)', () => {
-    const out = applySeoToHtml(html, resolveSeo('/research/frequent-service/story', BETA));
-    expect(out).toContain(`<meta property="og:image" content="${SITE_URL}/assets/research/share/frequent-light.png" />`);
-    expect(out).not.toContain('share/toronto.jpg');
+    expect(applySeoToHtml(html, resolveSeo('/research/frequent-service', BETA))).toContain('<meta name="robots" content="noindex" />');
   });
 
   it('keeps the site image on a research page with no pick yet, and on the map a public build shows there', () => {
@@ -175,7 +157,8 @@ describe('head tag rewriting', () => {
     const covered = [...prerenderRoutes(BETA.flags), ...researchPreviewRoutes(BETA.flags)].map(r => r.path);
     for (const path of research) expect(covered, path).toContain(path);
     expect(researchPreviewRoutes(BETA.flags).every(r => !prerenderRoutes(BETA.flags).includes(r))).toBe(true);
-    expect(researchPreviewRoutes(BETA.flags).map(r => r.path)).toEqual(['/research/night', '/research/bustang-connections', '/research/weekday-to-sunday', '/research/frequent-service', '/research/frequent-service/story']);
+    // CIV-5082: the other research pages are drafts in Atlas-Editorial, which no build holds.
+    expect(researchPreviewRoutes(BETA.flags).map(r => r.path)).toEqual(['/research/frequent-service']);
   });
 
   it('#1521: a page that is off in a build gets no file, so its address is a real 404, never the map with a 200', () => {

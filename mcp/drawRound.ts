@@ -5,6 +5,7 @@
  * questions already graded for that app on that version, prefers the ones asked least, and spreads across every group.
  */
 import type { BankQuestion } from './questionBank';
+import { seededRandom, seededShuffle } from '../shared/seededRandom';
 
 export interface DrawOptions {
   n: number;
@@ -16,18 +17,10 @@ export interface DrawOptions {
   seed: number;
 }
 
-/** Small seeded shuffle (mulberry32), so the same seed gives the same round. */
-function shuffled<T>(xs: T[], seed: number): T[] {
-  let s = seed >>> 0;
-  const rand = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const out = [...xs];
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-  return out;
-}
-
 /** Active questions not yet graded on this version, least asked first within each group, taken a group at a time. */
 export function drawRound(active: BankQuestion[], o: DrawOptions): string[] {
-  const open = shuffled(active.filter(q => !q.retired && !o.gradedThisVersion.has(q.id)), o.seed);
+  // Seeded shuffle, so the same seed gives the same round.
+  const open = seededShuffle(active.filter(q => !q.retired && !o.gradedThisVersion.has(q.id)), seededRandom(o.seed));
   const groups = new Map<string, BankQuestion[]>();
   for (const q of open) groups.set(q.group, [...(groups.get(q.group) ?? []), q]);
   for (const qs of groups.values()) qs.sort((a, b) => (o.timesAsked.get(a.id) ?? 0) - (o.timesAsked.get(b.id) ?? 0));

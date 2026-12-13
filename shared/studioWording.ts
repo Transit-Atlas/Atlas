@@ -60,6 +60,8 @@ export const STUDIO_CHANGES_TEXT = {
   firstTrip: 'First trip',
   lastTrip: 'Last trip',
   tripTime: 'Trip time',
+  /** CIV-5240 (Ryan, 2026-12-12, picked 1): the small line under a time of day's figure, "longest 51 min". */
+  longest: (minutes: string) => `longest ${minutes}`,
   noData: noDataText('this agency'),
   /** The page has no data for the agency Studio is on: "No data for TTC yet." */
   noDataFor: noDataText,
@@ -75,6 +77,18 @@ export const STUDIO_CHANGES_TEXT = {
  * 2026-11-29, "right aligned"): two quiet rows, "not on a trip" and "at garages", each figure in the count column beside
  * "In service now"; the second only where some are at a garage.
  */
+/**
+ * CIV-4421: Fleet's per-mode table for an agency running more than one mode (rows are the shared mode labels, modeLabel). Its
+ * in-service cell where the feed sends no positions for the mode (the TTC subway). Settled by Editorial under CIV-4304
+ * (2026-12-12): "No live positions" is a label-like cell, so no full stop, and it stays true whether the feed never sends
+ * the mode or has none on a trip now; the chart line keeps its colon as a label before its value (TEXT.md's exception).
+ */
+export const FLEET_MODE_TEXT = {
+  noPositions: 'No live positions',
+  /** The chart's line names the mode it follows (the first row, or the hovered one): "Subway/Metro: 79 trains at midday". */
+  chartLine: (mode: string, line: string) => `${mode}: ${line}`,
+} as const;
+
 export const notOnTripRows = (noTrip: number, atGarage?: number): { key: string; label: string; n: number }[] =>
   [{ key: 'noTrip', label: 'not on a trip', n: noTrip }, ...(atGarage ? [{ key: 'atGarage', label: 'at garages', n: atGarage }] : [])];
 

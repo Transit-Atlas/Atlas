@@ -23,7 +23,7 @@ import type { Agency } from '../App';
 import { isAgencyFeedExpired } from '../../shared/feedAvailability';
 import { trackEvent } from '../lib/analytics';
 import { OutboundLink } from './OutboundLink';
-import { SEARCH_AGENCIES_PLACEHOLDER, routeRatingLead, DOCS_PAGE_TITLE, CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, EXPLAINERS, type ExplainerLayoutKey, type ExplainerLink, type HelpTopic, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_AGENCIES_MATCH, NO_ROUTE_SHAPE_LEAD, pieceText, PRIVACY_SETTINGS_TITLE, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After, VIEW_ON_MAP, HISTORY_TAG, LIVE_TAG, FEEDBACK_LABEL, clearAgencyFiltersTitle, SOURCES_LEAD, SOURCES_FALLBACK, SOURCES_CREDITS_HEADING, SOURCES_ON_SCREEN_CHIP, STUDIO_ABOUT_LEAD, MEASUREMENTS_TITLE } from '../../shared/noticeCopy';
+import { AGENCY_NO_LIVE_OR_HISTORY, historyCoversText, SEARCH_AGENCIES_PLACEHOLDER, routeRatingLead, DOCS_PAGE_TITLE, CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, EXPLAINERS, type ExplainerLayoutKey, type ExplainerLink, type HelpTopic, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_AGENCIES_MATCH, NO_ROUTE_SHAPE_LEAD, pieceText, PRIVACY_SETTINGS_TITLE, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After, VIEW_ON_MAP, HISTORY_TAG, LIVE_TAG, FEEDBACK_LABEL, clearAgencyFiltersTitle, SOURCES_LEAD, SOURCES_FALLBACK, SOURCES_CREDITS_HEADING, SOURCES_ON_SCREEN_CHIP, STUDIO_ABOUT_LEAD, MEASUREMENTS_TITLE } from '../../shared/noticeCopy';
 import { BUNCHING_LABEL, LATE_LABEL, STUDIO_ROUTE_PANEL_PENDING, lateOwnLimitSentence, onTimeWindowWords } from '../../shared/liveWording';
 import LiveMapKey from '../apps/live/components/LiveMapKey';
 import { getSavedStudioAgency } from '../utils/studioAgency';
@@ -34,7 +34,7 @@ import SourceCredits, { SourceCreditPage, useSourceCredits } from './SourceCredi
 import { sourceCreditId, useSourcesFocus } from '../utils/sourcesFocus';
 import { AgencyList, AgencyListRow, AgencyRegionSection } from './ui/AgencyList';
 import { compareAgencyName, compareRegion } from '../utils/sortCompare';
-import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
+import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PANEL_PARAGRAPH_GAP, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
 import SearchBox from './ui/SearchBox';
 import { agencyMatchesQuery } from '../utils/agencySearch';
 import { DOCS_PATH, PRIVACY_PATH, TERMS_PATH } from '../../shared/pagePaths';
@@ -132,7 +132,7 @@ function ExplainerBody({ layout, lead, p2After = '', p3After = '', helpContext }
     );
   };
   return (
-    <div className="h-full overflow-y-auto px-5 py-4 space-y-4">
+    <div className={`h-full overflow-y-auto px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
       {lead && <p className="text-xs text-[var(--text-primary)] leading-relaxed">{lead}</p>}
       <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[...p2.map(pieceText), p2After].filter(Boolean).join(' ')}</p>
       {showLast && <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[last.text, p3After].filter(Boolean).join(' ')}</p>}
@@ -576,7 +576,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
                 <SearchBox value={sourcesQuery} onChange={setSourcesQuery} placeholder={SEARCH_AGENCIES_PLACEHOLDER}
                   chip={onMapSlugs ? { label: SOURCES_ON_SCREEN_CHIP, onClear: () => setOnMapSlugs(null) } : undefined} />
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+              <div className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
               <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                 {SOURCES_LEAD}
               </p>
@@ -681,13 +681,13 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
                         <Tag className="inline-block">{HISTORY_TAG}</Tag>
                       </div>
                       <p className="text-xs text-[var(--text-dim)]">
-                        Historical frequency data available for {countOf(selectedHistory.routes.length, 'route')} {historyYearsText}.
+                        {historyCoversText(countOf(selectedHistory.routes.length, 'route'), historyYearsText)}
                       </p>
                     </div>
                   )}
 
                   {selectedLiveRoutes.length === 0 && !selectedHistory && (
-                    <p className="text-xs text-[var(--text-dim)]">No live or history data available for this agency yet.</p>
+                    <p className="text-xs text-[var(--text-dim)]">{AGENCY_NO_LIVE_OR_HISTORY}</p>
                   )}
                 </>
               )}

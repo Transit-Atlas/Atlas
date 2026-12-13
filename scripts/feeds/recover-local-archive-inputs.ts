@@ -17,6 +17,8 @@ import type { AgencyIdPick } from '../../pipeline/filterGtfs.js';
 import { processGtfsBuffer, type GtfsPreprocessSetting } from '../../pipeline/process-core.js';
 import { buildFeedCandidates } from '../../pipeline/feedSourceCandidates.js';
 import { resolveFeedUrl } from '../../pipeline/feedUrl.js';
+// CIV-5432: the pipeline's one options builder, not a copy of part of it.
+import { agencyProcessOptions } from '../../pipeline/agencyFeeds.js';
 
 interface Agency {
   slug: string;
@@ -80,28 +82,13 @@ async function download(url: string): Promise<Buffer> {
   }
 }
 
-function processOptions(agency: Agency) {
-  return {
-    slug: agency.slug,
-    agencyId: agency.agencyId,
-    agencyName: agency.agencyName,
-    routeTypes: agency.routeTypes,
-    preprocess: agency.preprocess,
-    excludeRouteShortNames: agency.excludeRouteShortNames,
-    excludeTripHeadsigns: agency.excludeTripHeadsigns,
-    skipLetterSuffixMerge: agency.skipLetterSuffixMerge,
-    mergeEquivalentShapeVariants: agency.mergeEquivalentShapeVariants,
-    manualBaseFare: agency.fare,
-  };
-}
-
 async function recover(agency: Agency, source: { url: string; kind: string }): Promise<RecoveryRow> {
   try {
     const body = await download(source.url);
     if (body.length < 4 || body[0] !== 0x50 || body[1] !== 0x4b) {
       throw new Error('downloaded content is not a ZIP file');
     }
-    const result = await processGtfsBuffer(body, undefined, processOptions(agency));
+    const result = await processGtfsBuffer(body, undefined, agencyProcessOptions(agency));
     if (result.featureCount === 0) throw new Error('processed feed produced 0 route features');
     const localPath = resolve(outputDir, `${agency.slug}.zip`);
     writeFileSync(localPath, body);

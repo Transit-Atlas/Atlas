@@ -1,0 +1,62 @@
+ok: true
+{
+ "agency": "RoadRUNNER Transit (Las Cruces)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 10,
+ "count": 8,
+ "routes": [
+  {
+   "route": "Blue Aggie Shuttle",
+   "name": "Blue Aggie Shuttle",
+   "first": "7:10 AM",
+   "last": "5:50 PM"
+  },
+  {
+   "route": "Green Aggie Shuttle",
+   "name": "Green Aggie Shuttle",
+   "first": "7 AM",
+   "last": "5:50 PM"
+  },
+  {
+   "route": "Route 1",
+   "name": "Route 1",
+   "first": "6:30 AM",
+   "last": "9:30 PM"
+  },
+  {
+   "route": "Route 3",
+   "name": "Route 3",
+   "first": "6:30 AM",
+   "last": "9:45 PM"
+  },
+  {
+   "route": "Route 4",
+   "name": "Route 4",
+   "first": "6:30 AM",
+   "last": "9:30 PM"
+  },
+  {
+   "route": "Route 6",
+   "name": "Route 6",
+   "first": "6:30 AM",
+   "last": "9:30 PM"
+  },
+  {
+   "route": "Route 7",
+   "name": "Route 7",
+   "first": "6:30 AM",
+   "last": "9:30 PM"
+  },
+  {
+   "route": "Route 8",
+   "name": "Route 8",
+   "first": "6:30 AM",
+   "last": "9:30 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

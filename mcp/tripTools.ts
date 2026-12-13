@@ -12,14 +12,51 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
 import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, validThrough, SOURCE, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { cardSharedStretches } from './atlasData/branchShared';
 
-const NO_DIRECT = 'No scheduled trip goes from the first stop to the second without a transfer on these agencies. Atlas Studio counts direct trips only.';
+/** #1679: how many of the routes listed combined_frequency compares with their route card's Shared stretch line. */
+const CARD_COMPARE_MAX_ROUTES = 3;
+
+import { MCP_SERVER_TITLE } from '../shared/pageNames';
+const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
   const list = await withAlso(await needAgency(args.agency), args);
   const labels = distinctAgencyNames(list);
   return list.map(x => ({ slug: x.slug, name: x.name, label: labels.get(x.slug) ?? trips.agencyLabel(x.name), scheduleEnds: validThrough(x) }));
 };
+/**
+ * CIV-153 (Ryan, 2026-12-12: combine routes "when needed": "if they ask how often service runs between Lawrence and Dufferin
+ * and Dufferin station sure but if they ask abt the 29 specifically then no"): combined_frequency names each route's mode
+ * and can keep to one mode, so a street's streetcar is not combined with the subway under it (the 505 and Line 2).
+ */
+async function routeModes(args: Args, routeIdsOf: ReadonlyMap<string, { slug: string; ids: ReadonlySet<string> }>, day: Parameters<typeof data.routeList>[1]): Promise<Map<string, string>> {
+  const cats = await withAlso(await needAgency(args.agency), args);
+  const out = new Map<string, string>();
+  for (const cat of cats) {
+    const mine = [...routeIdsOf].filter(([, v]) => v.slug === cat.slug);
+    if (!mine.length) continue;
+    const list = await data.routeList(cat, day);
+    for (const [label, { ids }] of mine) {
+      const s = list.find(r => r.routeIds.some(id => ids.has(id)));
+      if (s?.mode) out.set(label, s.mode);
+    }
+  }
+  return out;
+}
+/** CIV-153: a mode as asked ("subway", "streetcar") matches the mode's label ("Subway/Metro", "Streetcar"). */
+export const modeMatches = (mode: string, asked: string) => {
+  const q = asked.trim().toLowerCase();
+  return !!q && mode.toLowerCase().split('/').some(part => part.startsWith(q) || q.startsWith(part));
+};
+/** CIV-153: which routes the combined figure pairs, with each one's mode: "29 Dufferin (Bus) and 929 Dufferin Express (Bus)". */
+export function pairsNote(routes: readonly string[], modes: ReadonlyMap<string, string>): string | null {
+  if (routes.length < 2) return null;
+  const named = routes.map(r => (modes.get(r) ? `${r} (${modes.get(r)})` : r));
+  const kinds = new Set(routes.map(r => modes.get(r)).filter(Boolean));
+  const list = `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+  return `The combined figure pairs ${list}.${kinds.size > 1 ? ' They are different modes; to combine only one, ask again with mode.' : ''}`;
+}
 /**
  * CIV-3557 (Ryan, 2026-12-01, picked 4; wording his own, word for word): each leg the agency's feed times wrong (a
  * reported problem on the weekly feed watch, timetable.flagged) that a trip in the answer passes gets one sentence,
@@ -36,10 +73,48 @@ export function flaggedTripsWarning(runs: ReadonlyArray<{ flaggedLegs?: Readonly
 /** CIV-4988 (#1543): the trips leaving before the first period or after the last, as a note (MCP_ANSWER_NOTES.tripsOutsidePeriods). */
 export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { outsidePeriods: string } | Record<string, never> {
   const first = PERIOD_MINUTES[PERIOD_KEYS[0]].start, last = PERIOD_MINUTES[PERIOD_KEYS[PERIOD_KEYS.length - 1]].end;
-  const outside = runs.map(r => r.start).filter(m => m < first || m >= last).sort((x, y) => x - y);
+  // CIV-5197: on the period clock, so a start from 2 to 6 AM is Overnight's, as the stop figures count it, not outside.
+  const outside = runs.map(r => r.start).filter(m => trips.onPeriodClock(m) < first || trips.onPeriodClock(m) >= last).sort((x, y) => x - y);
   return outside.length ? { outsidePeriods: MCP_ANSWER_NOTES.tripsOutsidePeriods([...new Set(outside)].map(clockTime), clockTime(first), clockTime(last % MINUTES_PER_DAY)) } : {};
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
+
+type CardDiffers = { route: string; routeCard: string; here: string; note: string };
+
+/**
+ * #1679 (CIV-5368): where the two stops lie on a route card's Shared stretch and the card's line reads that stretch
+ * differently from this tool's reading of the route alone (TTC 504 Spadina to Sumach: card "every 5 min", here "every
+ * 3 min"), the window says so, with the card's figure and how far apart the trips really come. One agency, parts of the
+ * day only (the card reads parts of the day); at most a few routes, so a hosted call stays within its reads.
+ */
+async function routeCardDiffers(
+  a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
+  windows: Array<{ name: string; start: number; end: number; key: (typeof PERIOD_KEYS)[number] }>,
+  reading: (runs: Array<{ start: number }>, win: { start: number; end: number }) => { departures: number; every: string },
+): Promise<Map<string, CardDiffers[]>> {
+  const out = new Map<string, CardDiffers[]>();
+  const routes = [...c.routeShortNames.entries()].slice(0, CARD_COMPARE_MAX_ROUTES);
+  if (!routes.length) return out;
+  const list = await data.routeList(a, dayType);
+  for (const [label, short] of routes) {
+    const found = data.findRoute(list, short);
+    const runs = c.byRoute.get(label);
+    if (!found || !runs?.length) continue;
+    const r = await data.routeWithRows(a, dayType, found);
+    const context = await data.cardDirectionContext(a, r);
+    for (const win of windows) {
+      const here = reading(runs, win);
+      if (!here.departures) continue;
+      const stretch = cardSharedStretches(r, win.key, context)
+        .find(st => [...c.fromIds].some(id => st.stopIds.has(id)) && [...c.toIds].some(id => st.stopIds.has(id)));
+      if (!stretch || stretch.every === here.every) continue;
+      const spread = trips.gapSpread(runs.map(x => x.start), win.start, win.end);
+      const list = out.get(win.name) ?? out.set(win.name, []).get(win.name)!;
+      list.push({ route: label, routeCard: stretch.every, here: here.every, note: MCP_ANSWER_NOTES.combinedVsCard(label, stretch.every, here.every, spread) });
+    }
+  }
+  return out;
+}
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   trip_time: async (args) => {
@@ -76,7 +151,13 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const { w, now } = await windowOrNow(a, args);
     const dayType = now && args.day == null ? now.day : data.parseDay(args.day);
     const ags = await agenciesOf(args);
-    const c = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
+    const read = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
+    // CIV-153: each route's mode, and with `mode` only that mode's routes are combined (the 505 without the Line 2 subway).
+    const modes = await routeModes(args, read.routeIdsOf, dayType);
+    const asked = String(args.mode ?? '').trim();
+    const kept = asked ? new Map([...read.byRoute].filter(([route]) => modes.has(route) && modeMatches(modes.get(route)!, asked))) : read.byRoute;
+    const c = { ...read, byRoute: kept };
+    const leftOutByMode = asked ? [...read.byRoute.keys()].filter(r => !kept.has(r)) : [];
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
     // A window that starts after midnight (12 AM–3 AM) is also read as the late night of the service day (24:00–27:00).
@@ -84,15 +165,22 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // #2010: a route with no trip in a window isn't listed for it ("York Region Transit 098|099", late night only, read "no trips" at 7–9 AM).
     const reading = (runs: Array<{ start: number }>, win: { start: number; end: number }) => trips.combinedReading(inWin(runs.map(x => x.start), win), win.start, win.end);
     const shown = windows.filter(win => inWin(all, win).length);
+    const listedRoutes = [...c.byRoute.entries()].filter(([, runs]) => !shown.length || shown.some(win => reading(runs, win).departures > 0)).map(([route]) => route);
+    const pairs = pairsNote(listedRoutes, modes);
+    const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading);
     return {
       ...(now ? nowBlock(now, !inWin(all, w!).length) : {}),
       agency: ags.map(x => x.label).join(', '), from: c.from, to: c.to, day: dayType, scheduleRead: c.readOn, scheduleValidThrough: c.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
       ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: NO_DIRECT } : {}),
-      routes: [...c.byRoute.entries()].filter(([, runs]) => !shown.length || shown.some(win => reading(runs, win).departures > 0)).map(([route]) => route),
+      routes: listedRoutes,
+      ...(modes.size ? { modes: Object.fromEntries(listedRoutes.filter(r => modes.has(r)).map(r => [r, modes.get(r)!])) } : {}),
+      ...(pairs ? { pairsNote: pairs } : {}),
+      ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
       byWindow: windows.map(win => ({
         window: win.name,
-        combined: trips.combinedReading(inWin(all, win), win.start, win.end),
+        combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
         eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, reading(runs, win)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+        ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
       })).filter(x => x.combined.departures > 0),
       ...(w ? { windowNote: windowNote(w) } : {}),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),

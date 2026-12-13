@@ -1,6 +1,7 @@
 {
   "slug": "north-bay",
   "officialName": "North Bay Transit",
+  "displayArea": "North Bay",
   "region": "Ontario",
   "center": [
     46.3091,

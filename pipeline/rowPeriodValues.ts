@@ -3,7 +3,7 @@
  * process-core.ts in CIV-4121 with no change to any value.
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES as PERIODS, periodKeyForHour, SPARKLINE_HOURS, type PeriodKey, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
-import { computeHourHeadways, computeHourMaxGaps, hourReadingWithNextMorning, countDayDepartures, type DepartureSpan, hasDepartureInClockHour, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, computeResearchFrequentService, headsignOverlapMinHeadway, periodHeadwayInWindow, sparseOvernightHeadway, resolveTerminalPeriodHeadway } from './headway-utils.js';
+import { computeHourFigures, computeHourMaxGaps, hourReadingWithNextMorning, countDayDepartures, type DepartureSpan, hasDepartureInClockHour, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, computeResearchFrequentService, headsignOverlapMinHeadway, periodHeadwayInWindow, sparseOvernightHeadway, resolveTerminalPeriodHeadway } from './headway-utils.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import { computePeriodCoverageHeadways, departuresInWindow } from './headway-utils.js';
 import { decidePeriod, type PeriodValue } from './routeGrading.js';
@@ -365,7 +365,11 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
       if (allVals.length > 0) periodMins[pk] = Math.min(...allVals);
     }
     feature.properties.headwayByPeriod = periodMedians;
-    if (Object.keys(rowEdges).length > 0) feature.properties.rowPeriodEdge = rowEdges;
+    if (Object.keys(rowEdges).length > 0) {
+      feature.properties.rowPeriodEdge = rowEdges;
+      // CIV-5194 (#1605): the stop the edge is read at, so an answer can name where "from 6:56 AM" is (Kingston 2 AM peak).
+      if (terminalStopId) feature.properties.rowPeriodEdgeStop = terminalStopId;
+    }
     if (Object.keys(rowGaps).length > 0) feature.properties.rowPeriodGap = rowGaps;
     // CIV-4731: the row's gap spread on the list its edges and coverage wait read, for the card's range in place of Irregular.
     const gapSpread = computePeriodGapSpread(rowEdgeTimes);
@@ -444,7 +448,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     // maxGapByHour follows the value; under a stand-in the clock hour alone can read a gap
     // shorter than the period value it stands in for, so the gap is the larger of the two.
     const flooredHourGap: Record<number, number | null> = {};
-    const terminalHours = terminalScopedTimes ? computeHourHeadways(terminalScopedTimes, SPARKLINE_HOURS) : null;
+    const terminalHours = terminalScopedTimes ? computeHourFigures(terminalScopedTimes, SPARKLINE_HOURS) : null;
     const headsignTerminalHourHw = terminalScopedTimes
       ? Object.fromEntries(
           SPARKLINE_HOURS.map(h => {

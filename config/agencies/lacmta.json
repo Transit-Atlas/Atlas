@@ -1,6 +1,7 @@
 {
   "slug": "lacmta",
   "officialName": "Los Angeles County Metropolitan Transportation Authority",
+  "displayArea": "Los Angeles County",
   "commonName": "LA Metro",
   "websiteUrl": "https://www.metro.net",
   "dataLicense": {
@@ -19,7 +20,7 @@
   "lastFeedExpiry": "20270401",
   "lastFeedVersion": "",
   "region": "California",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-13",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
   ],
@@ -38,7 +39,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -61,7 +62,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-13"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -73,9 +74,9 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-29/latest.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20261225",
+      "feedExpiry": "20261226",
       "feedVersion": null,
-      "rawArchiveKey": "20261225-9802d9b9dcc5e13d"
+      "rawArchiveKey": "20261226-ac6c4e2754e98b89"
     }
   ],
   "lastPeekedExpiry": "20270401",

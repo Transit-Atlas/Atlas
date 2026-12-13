@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for BC Ferries.",
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027."
+}

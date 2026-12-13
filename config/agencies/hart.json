@@ -1,6 +1,7 @@
 {
   "slug": "hart",
   "officialName": "Hillsborough Area Regional Transit",
+  "displayArea": "Hillsborough County",
   "commonName": "HART",
   "websiteUrl": "http://www.gohart.org",
   "center": [

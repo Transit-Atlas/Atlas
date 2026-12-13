@@ -1,0 +1,36 @@
+ok: true
+{
+ "agency": "Steamboat Springs Transit (SST)",
+ "from": "Regional",
+ "to": "Green Line",
+ "stop": "Gondola Transit Center",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 2,
+   "shortestWait": 11,
+   "typicalWait": 11,
+   "longestWait": 56
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 1,
+   "shortestWait": 11,
+   "typicalWait": 11,
+   "longestWait": 11
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 1,
+   "shortestWait": 6,
+   "typicalWait": 6,
+   "longestWait": 6
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each Regional trip arriving here, the minutes until the next Green Line trip leaves, grouped by the part of the day the Regional trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Green Line trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

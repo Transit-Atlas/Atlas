@@ -4,23 +4,20 @@
  * wording change is a visible change, decided by Editorial (docs/style/TEXT.md, Who decides wording; CIV-4304). The guard in mcp/answerNotesGuard.test.ts keeps new
  * notes from being typed inline in mcp.
  */
-import { headwayEvery, headwayEveryList, headwayOrBetter } from '../shared/headwayText';
+import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
-import { STUDIO_TARGETS } from '../shared/studioVehicles';
-import { LIVE_STALE_SEC } from '../shared/rules/live';
+import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
+import { BASELINE_STOPS, LIVE_MIN_SAMPLE, LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
 import { joinList } from '../shared/overflowText';
-import { BUNCHED_DEPARTURE_MINUTES } from '../shared/combinedService';
+import { CLOSE_PAIR_MAX_MINUTES } from '../shared/combinedService';
 import { NIGHT_HOURS_LABEL } from '../shared/nightService';
-import { ALONG_ROUTE_METRES } from '../shared/rules/limits';
-import { PAGE_NAMES } from '../shared/pageNames';
+import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
 
-interface NamedRoute { name: string; mode: string }
-
-const routeAndMode = (r: NamedRoute) => `${r.name} (${r.mode.toLowerCase()})`;
 
 export const MCP_ANSWER_NOTES = {
   // CIV-5153 (#1584): the API connector drops the server instructions, so the end-date rule rides beside the date in every
@@ -33,13 +30,28 @@ export const MCP_ANSWER_NOTES = {
   noRegion: (reg: string) => `Atlas has no agency in a state or province named "${reg}". Give its full name or its short form, such as "Ontario" or "ON".`,
   filterAgencies: 'Filter by name or city, region or country to list them.',
   noAgencyOfMode: (query: unknown, nearest: string, kind: string | null | undefined) => `No agency matches "${query}". The closest is ${nearest}${kind ? ` (a ${kind} agency in Atlas)` : ''}, and Atlas has none of the mode asked for there.`,
+  // #1686 (CIV-5404): the merged trips read more unevenly than one route alone; the combined figure is that route's own.
+  combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
+  // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
+  alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
   agencyInRouteNames: (query: unknown, agencies: readonly string[]) => `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
   operatorRuns: (operator: string, members: readonly string[]) => `${operator} runs ${members.join(' and ')}; Atlas lists each as its own agency.`,
   firstAgenciesShown: 'First 40 shown; narrow the filter for the rest.',
 
   // CIV-5153 ride-alongs (r1808 L5, CC2): what a Live stop's typical figure measures, so it isn't read as something else.
+  // CIV-5242 (Ryan, "1"): unseen trips by hour and direction, in the glossary's not_seen words (never cancelled or missed).
+  deliveredByHourDirection: 'delivered.byHourDirection splits each week\'s trips by the hour they are scheduled to start (local clock hour, 0-23; a trip after midnight belongs to the service day before) and their direction (directionId, named in directions): seen is trips with a vehicle seen under their trip number, notSeen is trips with no vehicle reported under their number. Not seen is not a count of cancellations: never call those trips cancelled, missed or not run.',
   typicalDelayMin: 'typicalDelayMin is the typical (median) delay of every departure counted at the stop, late or not: not the delay of late departures only.',
-  typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings: Atlas gives no scheduled gap here.',
+  // CIV-5311: a route whose trips are all too short for Live's trip measures has no delivered figure; said, never left as a bare null.
+  noDelivered: `delivered is null: Atlas has no delivered-trips figure for this route; say so and don't give one. Live leaves out trips of ${LIVE_SHORT_TRIP_MAX_STOPS} stops or fewer, or scheduled under ${LIVE_SHORT_TRIP_MIN_SEC / 60} minutes, as too short to judge, so a route whose trips are all that short has none.`,
+  // CIV-5237 (Ryan, "1": "Add a small-sample note where weekday figures are thin").
+  weekdays: `weekdays gives the same weeks over Monday to Friday only, so weekday figures aren't blended with weekends. A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures, trips or gaps is thin: say it rests on few, with its count.`,
+  // CIV-5237 (Ryan, "1"): the scheduled gap beside the recorded one, where the file carries it.
+  typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings. scheduledGapMin is the timetable\'s typical (median) gap at the same stop, over the same days and part of the day; where it is absent, Atlas gives no scheduled gap for that stop.',
+
+  // Atlas-Internal#1605: a part of the day the route's rows count no trip in, though its first trip, from the timetable, leaves in it.
+  timetableOnlyTrips: 'some trips, from the timetable, but no regular frequency',
+  timetableOnlyFirst: (time: string) => `The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at ${time}; Atlas has no frequency for it.`,
 
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
@@ -50,13 +62,13 @@ export const MCP_ANSWER_NOTES = {
   // Round 4 M7: an assistant added the Expo Line's five branch rows (454) and set them against trip_time's 427 Waterfront to
   // Metrotown trips; trips ending short of a branch's end count in that row too (CIV-2233).
   branches: 'Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a "via" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route\'s trips. For how many trips run between two stops, use trip_time.',
-  cardLines: "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
-  directionSpans: "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
+  cardLines: "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. A line's longestWaitMinutes is the longest scheduled wait between two of its trips in that part of the day (not the wait before its first trip or after its last): give it beside the line's typical wait when asked how long a wait can be, and say it is the longest, not how often it runs. Over an hour on a line that reads Irregular, it is one long break in service. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+  directionSpans: "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from; where its trips start at different stops, from is null and origins names each, so never name one of them as where the first trip leaves), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
   // route_frequency stops (CIV-4788)
-  stopsInOrder: "Each direction's stops in order from the published schedule, along its longest pattern, first to last, with the count. otherPatterns are the branches, short turns and patterns that skip stops: each lists its own stops, the ones the main pattern lacks (notOnMainPattern) and the main pattern's stops it doesn't serve (mainStopsNotServed). A stop is served by a pattern only when it is in that pattern's own list. Atlas gives no trip times here.",
-  branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (two trips a minute or less apart count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade.",
-  alsoNamed: (asked: unknown, others: readonly NamedRoute[], answer: NamedRoute) =>
-    `"${asked}" also names ${others.map(routeAndMode).join(', ')}. This answer is ${routeAndMode(answer)}; say so, name the other, and offer it.`,
+  stopsInOrder: "Each direction's stops in order from the published schedule, along its main pattern (the one most trips run), first to last, with the count. otherPatterns are the branches, short turns and patterns that skip stops: each lists its own stops, the ones the main pattern lacks (notOnMainPattern) and the main pattern's stops it doesn't serve (mainStopsNotServed). A stop is served by a pattern only when it is in that pattern's own list. Atlas gives no trip times here.",
+  branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
+  // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
+  routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. When the question names a place rather than ${agency}, name them: they serve the same area.`,
@@ -65,7 +77,8 @@ export const MCP_ANSWER_NOTES = {
 
   // routes_at_frequency
   shownSlower: (minutes: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their route list shows "Irregular" or nothing that often. If you name them, give what "shown" says.`,
-  noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).`,
+  noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
+  someTripsOnly: (more: boolean) => `routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency${more ? ' (someTripsOnly names the first of them)' : ' (someTripsOnly names them)'}: give them, and never say these routes have no service.`,
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,
 
   // compare_agencies
@@ -74,6 +87,8 @@ export const MCP_ANSWER_NOTES = {
   sameAgency: (names: readonly string[], agency: string) => `${names.map(n => `"${n}"`).join(' and ')} are the same agency (${agency}), shown once.`,
 
   // service_amounts (CIV-4446, CIV-4728 W3: Editorial's line, in plain words)
+  // #1658 (CIV-5385): a route that runs all night has no first or last trip (#1867).
+  spanWithoutAllNight: 'The routes in allNightRoutes run all night, so the network has service through the night: they have no first or last trip of the day, and agencyTotal.span is the first and last trip of the other routes (null when every route runs all night). Say so beside the span.',
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
@@ -83,14 +98,28 @@ export const MCP_ANSWER_NOTES = {
   kmNotBuilt: (agency: string) => `Atlas has no km figure for ${agency} yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.`,
 
   // buses_needed
-  nowDay: (day: string, figuresName: string) => `It's ${day} there now, but Atlas Studio's ${figuresName} are for a weekday.`,
   olderSchedule: (feed: string) => `These figures come from an older schedule file (${feed}) than the newest one on this Mac.`,
-  targets: (vehicles: string) => `Atlas Studio works ${vehicles} out only for ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes. For any other frequency, say Atlas has no figure; don't work one out yourself.`,
+  // CIV-5234 (Ryan, 2026-12-12: a planner can set any frequency): any whole minute in the range is worked out, for the three day types.
+  targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out for any frequency from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, to the second (7.5 or 7:30) (without 'every', the preset ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes), for weekdays, Saturdays and Sundays. For a frequency or day outside that, say Atlas has no figure; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
+  busesDay: (day: string, referenceDate: string) => day === 'Weekday' ? `A representative weekday in the week of ${referenceDate}.` : `A ${day} in the week of ${referenceDate}.`,
+  busesEveryOutOfRange: (every: unknown) => `${MCP_SERVER_TITLE} works vehicles out for frequencies from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, written as minutes (7.5) or minutes and seconds (7:30); ${String(every)} isn't one. Say so, and don't work out a figure yourself.`,
+  busesMapTier: (every: number, tier: number | null) => tier == null || tier === every ? '' : `The figure is for ${headwayEveryToSecond(every)}. If that frequency were drawn on Atlas's frequency map it would be coloured as ${headwayEvery(tier)}, the map's tier for it; the map has no ${headwayEveryToSecond(every)} colour.`,
+  busesNoEveryFigure: (every: number) => `${MCP_SERVER_TITLE} has no figure yet for ${headwayEveryToSecond(every)}: this agency's file was built before Atlas worked out every frequency, and its next schedule rebuild fills it in. Say so, give today's counts (scheduledNow and neededAtCurrentFrequency), and don't work one out or estimate it yourself.`,
+  busesNoDayFigure: (day: string, figuresName: string) => `${MCP_SERVER_TITLE} has no ${day} ${figuresName} for this agency yet: its file was built before Atlas worked out Saturdays and Sundays, and its next schedule rebuild fills them in. Don't use the weekday figures for ${day}, and don't estimate a number yourself.`,
+  // #1586 (CIV-4236 S3): the typical wait sat unlabelled beside the grade ("every 20 min" → "every 60 min", waitMinutes "20 → 31"),
+  // and an answer gave "every 20 to every 30". The words travel with the figures.
+  changeTypicalWait: (before: number | string, after: number | string) => `typical wait ${before} → ${after} min`,
+  // #1586 (CIV-4236 H2): History's newest schedule, read the older way, is named so on its own row where today's map row
+  // follows it (504 midday: Nov 2026 "every 5–10", today "every 10"), so the two figures aren't swapped.
+  historyOlderRow: (label: string) => `${label} (read the older way; see olderReading)`,
   // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
+  busesTargetOnSharedStretch: "These routes share a stretch, so each neededAt target is how often trips come on that shared stretch, all branches together: each branch runs less often (every 10 on the shared stretch is about every 20 on each of two branches). The route's own wait (route_frequency's waitMinutes) is each branch's, so neededAt at that figure is not the current service; neededAtCurrentFrequency is.",
   busesHowToRead: (vehicles: string) => `Every count here is of ${vehicles}; the field names say "Buses" for every mode. 'scheduledNow' is ${vehicles} on these routes at the middle of the period; 'neededAtCurrentFrequency' is ${vehicles} needed at each pattern's own frequency (running time plus layover, divided by the minutes between ${vehicles}, rounded up once for the group). Where branches share a middle section, a target is for that middle, and its trips go to the branches in their current shares ('WithBranchesEven' splits them evenly). Trips to and from the garage are not in schedules and not counted. 'runningMinutesAllPatterns' and 'layoverMinutesAllPatterns' add up every direction and branch of the group (short turns left out), so they are not one round trip: never divide them by a frequency to check or replace a count. Atlas gives no total across groups: asked to add them up, count each group once (routes listed together in routesSharingBuses share the same ${vehicles}, so never add them route by route) and say the total is your sum, not an Atlas figure.`,
 
   // CIV-4790 (Ryan's pick, 2026-12-09): totals, shares and ranks come from the server, each share naming its base.
   busesTotalFormedBy: (vehicles: string, groups: number, routes: number) => `The agency total is Studio's Fleet page's own figure: the ${groups} groups of routes that share ${vehicles} (${routes} routes) added up, each group counted once, so none is counted twice. Give this total as Atlas's; never add the groups yourself. A target for which any group has no figure has no total.`,
+  // CIV-5386 (#1659, stress3 W41): "how many of the TTC's AM-peak vehicles are streetcars" was answered by adding routes.
+  busesByMode: `byMode splits this same total by mode: each group of routes sharing vehicles is in one row, so the rows add up to the total. For one mode's count, give its row as Atlas's; never add routes up yourself.`,
   busesTotalMissing: (every: number) => `Studio has no figure for the whole agency at ${headwayEvery(every)}: at least one group of routes has none. Say so; don't add the others up.`,
   shareBase: (n: number, base: number, day: string, periodWithHours: string) => base === 0
     // Transit-Atlas/Atlas-Internal#1564: Ontario Northland's coaches run at midday, a few trips each, but none has a frequency figure then.
@@ -121,18 +150,36 @@ export const MCP_ANSWER_NOTES = {
   // stop_frequency
   // CIV-4736: combined_frequency asked with routes and no stops answered 'No stop matching ""'.
   // CIV-4800 (#1508, Ryan picked 1): a route that runs only part of a period reads in the route card's words, as Studio shows it.
-  changesPartPeriod: 'Where a route runs only part of a part of the day, before and after are the route card\'s words ("every 60 min until 5:17 PM"), as Atlas Studio shows them; give those. mapGrade is the map\'s grade for the whole part of the day: give it only as a second line.',
+  changesPartPeriod: `Where a route runs only part of a part of the day, before and after are the route card's words ("every 60 min until 5:17 PM"), as ${MCP_SERVER_TITLE} shows them; give those. mapGrade is the map's grade for the whole part of the day: give it only as a second line.`,
   giveTwoStops: 'combined_frequency needs the stop the trips leave from (from_stop) and a stop they reach (to_stop). Ask which stretch is meant; for every route leaving one stop, use stop_frequency.',
   giveStop: 'Give a stop name or corner (stop), or one stop\'s ID (stop_id).',
   // CIV-4720: stop "Oakwood & Eglinton" with stop_id 5916 answered for Oakwood & St Clair without a word.
   stopIdNameDiffers: (stopId: string, matched: string, asked: string) => `Stop ID ${stopId} is ${matched}, not "${asked}": these figures are for ${matched}. Say so, or ask which stop was meant.`,
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
+  noPlaceMatchClosest: 'No stop name matches every part of that place. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
+  // #1671 (CIV-5360): every not-found answer lists the closest names the same way, so the next call can use one.
+  agencyTimeZone: 'Each row\'s time zone and its UTC offset right now come from the time zone database. Give the zone and offset as listed; never name a zone or offset from memory (a region\'s rules change, as British Columbia\'s did).',
+  routeIsAskedAgency: (route: string, agency: string, routes: readonly string[], count: number) => `"${route}" is the agency's own name, not one of its routes. ${agency} runs ${count} ${count === 1 ? 'route' : 'routes'}${routes.length ? `: ${routes.join(', ')}` : ''}. Call again with one of them as route${routes.length ? '' : ' (find_route lists them by name)'}.`,
+  findRouteNoneMatch: (route: string, agency: string) => `None of ${agency}'s routes matches "${route}". The routes listed are all of its routes: call again with one of them.`,
+  findRouteNoneClose: (route: string, agency: string, count: number) => `None of ${agency}'s ${count} routes matches "${route}" or comes close: ask for a route by its number or name.`,
+  routeIsAgency: (route: string, asked: string, other: string) => `"${route}" isn't a route of ${asked}: it is its own agency in Atlas, ${other}. Call again with agency "${other}".`,
+  closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
+  noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
+  // #1670 (CIV-5359): an agency left out or sent empty.
+  giveAgency: 'No agency was given. Call again with agency set to the agency\'s name or short name, such as "TTC"; list_agencies finds it.',
+  // #1634: an argument the tool doesn't take.
+  ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,
+  // #1634: the agency-wide ranking is whole-day only.
+  rankingWholeDay: (period: string) => `The agency-wide ranking is for the whole day only; Live has no ranking by part of the day, so ${period} isn't applied here. Say so, and for ${period} ask about one route with period.`,
   routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
 
   // route_history and network_history
   noHistory: "Atlas's History has no data for this agency.",
+  // CIV-5382 (#1655, stress3 W43): "which agencies does Atlas have history for" had no tool to answer it.
+  liveList: `This lists every agency ${PAGE_NAMES.liveProduct} records on this server. recording: its vehicles are being recorded now; paused: nothing new is being recorded (route_reliability may still have a recorded week). The dates are the first and last day of the recordings Atlas keeps, not when Live began. An agency not listed has no Live recordings here.`,
+  historyList: "This lists every agency Atlas's History has on this server, with the first and last year it has a schedule for; some years between may be missing (network_history lists them). An agency not listed has no History here.",
   noHistoryRoute: (routes: number | undefined, route: unknown) => `Atlas's History has ${routes} routes for this agency, none matching "${route}".`,
   // #1951: the note gave a cause (the edge-of-period rule) that didn't hold for TTC 504 Late, which runs every 10 until 2 AM.
   // CIV-4539 (HD2): today's first and last trips and whether it runs in the evening, from the current schedule.
@@ -159,12 +206,27 @@ export const MCP_ANSWER_NOTES = {
 
   // schedule_changes
   noComparison: 'Atlas has not built a schedule comparison for this agency.',
+  // CIV-5243: schedule_changes for one route.
+  changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
+  // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.
+  changesAddedRemovedTrips: 'tripsPerDay is the route\'s trips on the day it ran: the older day for a removed route (the trips it lost), the newer day for an added one.',
+  historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
+  changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
+  // CIV-1612 (Atlas-Internal#1612): 505 Late read "every 30 → every 10" while route_frequency keeps it at ≤60 on the map.
+  changesPartPeriodGrade: "This part of the day runs only part of its hours on one side, so the change is given in the route card's words (before, after). The map grades such a period by its waits including the start or end of the period, which these figures don't hold: give no map grade for it; for today's grade call route_frequency (filter.keptAt).",
+  // CIV-1612: YRT 360 read as removed while it runs on Sundays; the comparison is one day type.
+  changesRemovedOtherDays: (day: string) => `routesRemoved compares ${day} service only. runsOtherDays names the removed routes that still run on another day today: say they were removed on ${day}s, not that they stopped.`,
+  changesRouteUnchanged: 'No change in this schedule.',
+  changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,
+  changesRouteNoStep: 'Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day. Its times may still differ slightly: call route_frequency for its own figures.',
+  changesRouteNotInComparison: (route: string) => `No route named ${route} is in either schedule this comparison reads. Check the route with route_frequency.`,
   staleComparison: 'This comparison is between schedules as of those dates. The agency may have changed its schedule since, so before saying a route was removed or cut, check route_frequency for today\'s schedule.',
   changesHowToRead: "before and after are Atlas's frequency grades: the route's slower direction and quietest part, as the map colours it. waitMinutes gives the typical waits behind them: a small change in wait can cross into the next grade. tripsPerDay is the route's trips that day. A big grade change with about the same trips usually means one long gap or a branch end, not a cut: check route_frequency's 'shown' before calling it one.",
 
   // liveNowTools.ts
   liveNotCovered: (a: { name: string }) => `${LIVE} doesn't cover ${a.name}, so it has no arrivals for right now there. It has the published schedule (stop_frequency).`,
   liveUnreadable: (a: { name: string }) => `${LIVE} couldn't read ${a.name}'s arrivals just now, so it has no figure for right now. Offer the published schedule (stop_frequency).`,
+  routeNotAtStop: (route: string, stop: string, nearest: boolean) => `Route ${route} doesn't stop at ${stop}, so Atlas has no arrivals for it here.${nearest ? ` The closest stops it uses are in routeStopsNearest, with how far each is: call again with one of them.` : ''}`,
   noArrivals: (wanted: { name: string } | null | undefined) => `The agency's predictions in ${LIVE} show no ${wanted ? `route ${wanted.name} ` : ''}arrivals at this stop in the next hour.`,
   stopNowReading: 'Give the time of the reading with the figures. For bunching and gaps along the whole route now, use route_now.',
   vehiclesNotRecorded: (a: { name: string }) => `${LIVE} doesn't record ${a.name}, so Atlas has no count of vehicles out now. It has the published schedule (buses_needed gives the vehicles the schedule needs, where Studio has built it).`,
@@ -194,18 +256,34 @@ export const MCP_ANSWER_NOTES = {
   /** Atlas-Internal#1560: routes Live records but publishes no route figures for, so the ranking leaves them out. */
   recordedNotRanked: (n: number) => `${LIVE} records these ${n} routes too, but publishes no route-by-route figures for them, so they are not ranked here and Atlas has no figures for how each ran. Say so when you give the ranking's count beside the routes Live records.`,
   /** Atlas-Internal#1569: some departures leave in pairs 2 minutes apart, so hours ÷ departures reads shorter than the wait. */
-  closePairs: `Some trips here leave in pairs ${BUNCHED_DEPARTURE_MINUTES + 1} minutes apart, so dividing the hours by the departures gives a shorter wait than the wait at the stop.`,
+  closePairs: `Some trips here leave in pairs ${CLOSE_PAIR_MAX_MINUTES} minutes or less apart, so dividing the hours by the departures gives a shorter wait than the wait at the stop.`,
   noLiveRanking: 'Atlas has no ranking of recorded routes for this agency.',
   // #2319 (CIV-4542): an assistant called 512 the only route that got worse, from rows it read by hand at two cut-offs.
   lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cut-offs. Name each of them before saying a route was the only one; figures for one route at another cut-off can differ.',
   // #2320 (CIV-4540): an assistant said every late Kingston 2 stop was on Division Street and about a minute late, from one part of the day's list and the direction's name.
+  /** CIV-4902 (round 5 L5): a one-period answer's late stops are that period's only, not the route's. */
+  reliabilityOnePart: (part: string) => `This answer reads ${part} only, as asked: its late stops are ${part}'s. Atlas records late stops for every part of the day; called without a period, route_reliability lists them all. Don't say a stop is late only in ${part}.`,
+  // CIV-4902 (round 5 L9): a midday late share was given as "weekday midday"; the figures count every recorded day.
+  reliabilityDays: 'Every figure here counts every day of the recorded weeks (the dates listed), weekends included: Atlas has no weekday-only figure. Say so when you give a part of the day.',
   // CIV-5166 (Atlas-Internal#1597): TTC 501 evening's late stops counted 684 departures beside the route's 574 this week.
+  // CIV-5280 (Atlas-Internal#1639): NFTA ended 2026-12-05 and read as current.
+  scheduleEndedRecently: (n: number) => `${n === 1 ? 'its schedule has' : 'their schedules have'} ended. Atlas still shows ${n === 1 ? 'its' : 'their'} figures for ${ENDED_SCHEDULE_HIDE_DAYS} days after the end, as the ended schedule's: say ${n === 1 ? 'it has' : 'they have'} ended before giving any figure.`,
+  // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
+  creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
+  // CIV-5362 (Atlas-Internal#1673): byDirection named no week, so its figures read as this week's.
+  bunchingThinStops: `A worst stop marked thin counts fewer than ${LIVE_MIN_SAMPLE} departures, Live's minimum before it states a figure for a stop: say how few its departures are, and never call it the worst stop on the route on that alone.`,
+  byDirectionDays: "Each part of the day's byDirection (startShare, where bunching forms, worstStops) counts every good recorded day in byDirectionDays, not one week: give those dates with them. thisWeek and lastWeek are the route's figures for one week each.",
   lateStopsEveryPart: "lateStopsEveryPart joins every part of the day's late stops, also the parts not asked about, most delayed first; partsOfDay names the parts each stop is late in. direction is where the trips are headed, not the street the stop is on. Check any claim about every late stop (where they are, how late) against this list.",
-  bunchingStart: 'startShare is the share of bunched or gapped gaps where the route starts; formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.',
+  // #1679 (CIV-5368): TTC 504 Spadina to Sumach read "every 3 min" here and "every 5 min" on the route card's Shared stretch line, with no word why.
+  combinedVsCard: (route: string, card: string, here: string, spread: { shortest: number; longest: number } | null) => `${route}'s route card reads this stretch as ${card} (its Shared stretch line), while ${route} alone reads ${here} here.${spread ? ` Its trips here come ${spread.shortest === spread.longest ? headwayAmount(spread.longest) : `${spread.shortest}–${headwayAmount(spread.longest)}`} apart.` : ''} Both read the route's scheduled trips; the card and this tool measure how often they come differently (explain_method describes each). Give both figures with that gap range, never one as the other's mistake.`,
+  // #1678 (CIV-5336 Cursor round X31): two models read startShare as the share of the route's gaps that were bunched.
+  bunchingStart: `startShare is for one direction's first ${BASELINE_STOPS} stops with enough gaps only (where the route starts), not the whole route: of the gaps at those stops, the share bunched or gapped. The route's own share is badShare in thisWeek and lastWeek; never give startShare as the route's. formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.`,
 
   // atlasData/stopsNear.ts
-  within: `Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.`,
+  // #1677 (CIV-5336 U15): Line 1's 1:20 AM last trip, from its first stop, was given as the time at Bloor-Yonge.
+  weekdayServiceWholeRoute: 'Each weekdayService is the whole route\'s first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.',
+  within: `Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).`,
   // CIV-4449 (Atlas-Internal#1366): RIPTA 20 at Elmwood & Reservoir: one row every 30, thisRoute every 15, the other trips' destinations unnamed.
   destinationsWithoutRow: (names: readonly string[]) => `Trips toward ${names.join(', ')} also leave this stop, but have no destination row above. thisRoute counts every trip of the route here, so it can read more often than any row. Say so; don't call the figures contradictory or add the rows up.`,
   servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} at this stop.`,
@@ -222,14 +300,20 @@ export const MCP_ANSWER_NOTES = {
   coverageCountries: (COUNTRY_LABEL: Readonly<Record<string, string>>) => `Atlas has coverage figures for ${Object.values(COUNTRY_LABEL).join(' and ')} only.`,
   noCoverage: (q: string) => `Atlas has no coverage figure for ${q}. It has one only for the metros in its coverage table (whichMetros below); say so rather than estimating.`,
   coverageRun: 'Give the date and the rule with the figures: they come from one coverage run, not a live calculation.',
+  // CIV-4902 (round 5 FC6): an answer ranked metros "highest" and "lowest" as if the share graded their service.
+  coverageNotQuality: 'The share is how many people live near frequent service, not a grade of a city\'s transit: don\'t call a metro best or worst from it.',
 
   // docsTools.ts
   // Round 4 EM4: asked what counts as late and bunched in Live, an answer gave the terms but not that they describe past service.
   livePastService: `${LIVE}'s late, bunched, gapped and other measures here are worked out from its past recordings (route_reliability, route_bunching), so they describe past service, not right now: say so. route_now gives the last half hour.`,
+  bunchingParts: "Bunching counts both kinds of gap: bunched and gapped are its two parts, each defined here as route_reliability, route_bunching and route_now define them. Give the part a figure is for in these words, never one merged definition.",
   docsWords: "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give.",
 
   // nightTools.ts
   noNightGrades: "Atlas's published files for this agency don't carry night grades yet. Use routes_at_frequency with period late or overnight instead.",
+  gradeSlowerThanCardLines: (wait: number, line: string) => `Atlas colours and filters this route by ${headwayEvery(wait)}, the typical wait on its least frequent part or direction: here the card's line ${line}. Every direction's main line on the card is more frequent. Give both, and say the map grades the route by the slower one.`,
+  nightWithoutRegularOvernight: `These routes meet the Night Service rule (counted in routesRunningThroughNight) but their Overnight has too few or too uneven trips for a regular frequency: give both readings, the night grade and the Overnight figure, and never say they run "every N" overnight.`,
+  nightNotMeeting: (every: number, none: number, listed: boolean) => `routesNotMeetingGrade: ${listed ? 'every route' : 'how many routes'} with service between 2 and 6 AM that ${listed ? "doesn't" : "don't"} run ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL}${listed ? ', with its Overnight figure' : '; call again with not_meeting true to name them, never from memory'}. The agency's other ${none === 1 ? 'route has' : `${none} routes have`} no Overnight service.`,
   noNightRoute: (a: { name: string }, every: number, day: string) => `No ${a.name} route runs ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL} on a ${day.toLowerCase()}.`,
 
   // onDemandTools.ts
@@ -273,36 +357,45 @@ export const MCP_ANSWER_NOTES = {
   transferReading: (from: string, to: string) => `Scheduled waits at this stop: for each ${from} trip arriving here, the minutes until the next ${to} trip leaves, grouped by the part of the day the ${from} trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no ${to} trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.`,
   transferStopChoices: 'No stop has exactly this name. These are the closest: ask which one is meant, or call again with one of them.',
   transferStopIdNotFound: 'No stop has this ID. Call again with the stop name.',
-  transferRouteNotFound: 'Atlas has no route of this name at this agency. Call find_route with the name as asked.',
+  transferRouteNotFound: "Atlas has no route of this name at this agency. Call find_route with the name as asked. Where it is another agency's route (a change from the TTC subway to MiWay at Kipling), call transfer_waits again with that agency as to_agency (CIV-5420).",
   transferSameRoute: 'Both names are the same route. Ask for two different routes.',
-  transferRouteNotHere: 'The routes in routeNotHere don\'t stop at this stop; routesHere are the ones that do. Atlas gives no wait for a route that doesn\'t stop here.',
+  // #1617 (CIV-5425): the route often stops at the same corner under another name; nearestStops says where.
+  transferRouteNotHere: 'The routes in routeNotHere don\'t stop at a stop of this name; routesHere are the ones that do. nearestStops gives, for each, its closest stops and how far they are from this one: one a few metres away is the same corner under another name, so say the route stops there and call transfer_waits again with that stop\'s name if both routes serve it. Never say the route doesn\'t serve the corner.',
+  transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
+  transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
   transferNoWaits: 'Atlas gives no wait when one of the routes has no trip here on this day. Say so; don\'t estimate one.',
+  transferByDirection: (more: boolean) => `One row per transfer: the first route arriving in one direction, the second leaving in one direction${more ? ' (the pairs with the most arrivals; others are left out)' : ''}. Give the row for the directions asked about, or each row; never merge the rows into one wait.`,
   transferStopsTogether: (n: number) => `${n} stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.`,
 
   // route_standards (CIV-4787: new wording, pending Ryan's OK)
-  routeStandardsMiss: (period: string, every: number, wait: string | null, shown: string, leftOut: boolean) =>
+  routeStandardsMiss: (period: string, every: number, wait: string | null, shown: string, leftOut: boolean, keptAt: number | null = null) =>
     wait == null ? `${period}: no regular frequency (${shown}), so it does not meet ${headwayEvery(every)}`
-    : leftOut ? `${period}: ${wait} typical wait is within ${headwayEvery(every)}, but the map's filter leaves it out because some waits in the period run longer (${shown})`
+    : leftOut ? `${period}: ${wait} typical wait is within ${headwayEvery(every)}, but the map's filter leaves it out because some waits in the period run longer (${shown})${keptAt != null ? `; the filter keeps it only at ${headwayOrBetter(keptAt)}` : ''}. This period fails by the map's rule, not by its typical wait`
     : `${period}: ${wait} (${shown}), not ${headwayOrBetter(every)}`,
-  routeStandardsPeriods: (every: number, periods: string, span: string, edgesRead = false) => `Tested against ${headwayOrBetter(every)} in these Atlas periods, which stand for ${span}: ${periods}. A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. ${edgesRead
+  routeStandardsPeriods: (every: number, periods: string, span: string, edgesRead = false) => `Tested against ${headwayOrBetter(every)} in these Atlas periods, which stand for ${span}: ${periods}. A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown "until" a time): the map's filter leaves it out, and its why says so. ${edgesRead
     // CIV-4813 (#1512): the one place the two differ on purpose, said where it applies; the routes running are counted alike.
     ? `On top of that, each route's first and last waits count here (for a frequency the map doesn't grade, or at the span's own edges), so a route listed as "Last wait" or "First wait" fails here though routes_at_frequency lists it as meeting. The routes running are counted the same way in both.`
     : 'Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.'}`,
   routeStandardsSpanEdge: (edge: string) => `Atlas grades whole parts of the day, so ${edge} overlap the span only in part and their frequency there is not graded. Their part inside the span is checked for its first or last wait only (CIV-4813): a route fails when the wait from the span's opening to its first trip, or from its last trip to the span's close, breaks the standard under Atlas's first- and last-wait rule, read from the route's trip start times in both directions together. Each route's first and last trip are given too; startsAfterSpanOpens and endsBeforeSpanCloses name the routes whose first or last trip falls inside the span, for information.`,
   routeStandardsEdgeWaitsUnchecked: (count: number) => `First and last waits couldn't be checked for ${count === 1 ? '1 route' : `${count} routes`}: Atlas has no published timetable for them here, so only their period figures were tested.`,
-  /** CIV-4813: a first or last wait that breaks the standard, with the trip and the edge it is measured to. */
+  /** CIV-4813: a first or last wait that breaks the standard, with the trip and the edge it is measured to. #1596: the trip is
+   *  named as the last to start before the edge (or first after it), from both directions, so a later last trip (HSR 11's
+   *  1:10 AM beside an 11:20 PM before midnight) doesn't read as a second last trip. */
   routeStandardsEdgeMiss: (m: { side: 'open' | 'close'; wait: number; trip: number | null; window: { start: number; end: number } }, every: number, of: string) => m.side === 'close'
-    ? `Last wait: ${m.wait} min from the last trip (${clockTime(m.trip ?? m.window.start)}) to ${clockTime(m.window.end)}, the end of ${of}, which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`
-    : `First wait: ${m.wait} min from ${clockTime(m.window.start)}, the start of ${of}, to the first trip (${clockTime(m.trip ?? m.window.end)}), which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`,
+    ? `Last wait: ${m.wait} min from the last trip to start before ${clockTime(m.window.end)} (${clockTime(m.trip ?? m.window.start)}, either direction) to ${clockTime(m.window.end)}, the end of ${of}, which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`
+    : `First wait: ${m.wait} min from ${clockTime(m.window.start)}, the start of ${of}, to the first trip to start after it (${clockTime(m.trip ?? m.window.end)}, either direction), which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`,
   routeStandardsPartPeriods: (periods: readonly string[]) => `${joinList(periods)} ${periods.length > 1 ? 'are' : 'is'} only partly inside the span: its frequency there isn't graded, but the wait to the span's edge is checked.`,
   routeStandardsWhole: 'No Atlas period lies wholly inside the span, so the periods it overlaps are tested whole.',
   routeStandardsPeriodsOnly: 'The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas\'s rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.',
-  routeStandardsTotals: (tested: number, pass: number, fail: number, notRunning: number, onDay: number) => `${pass} pass and ${fail} fail, ${tested} routes running in these periods; ${notRunning} of the ${onDay} routes on this day have no service in them and are not counted. Pass plus fail is the routes running.`,
+  routeStandardsTotals: (tested: number, pass: number, fail: number, notRunning: number, onDay: number) => `${pass} pass and ${fail} fail, ${tested} routes running in these periods; ${notRunning} of the ${onDay} routes on this day ${notRunning === 1 ? 'has' : 'have'} no trip in them; they and any routes with only some trips (someTripsOnlyRoutes) are not counted. Pass plus fail is the routes running.`,
   /** #1512: the routes with some trips but no frequency figure in the span, left out of "running" as routes_at_frequency leaves them out. */
-  routeStandardsSomeTripsOnly: (count: number) => `${count} of the not-running routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.`,
+  routeStandardsSomeTripsOnly: (count: number) => { const one = count === 1; return `${count} ${one ? 'route has' : 'routes have'} some trips in these periods but too few for a frequency figure, so Atlas does not count ${one ? 'it' : 'them'} as running, as routes_at_frequency and the map do not. ${one ? 'It is' : 'They are'} named in someTripsOnlyRoutes; do not call ${one ? 'it' : 'them'} passing or failing.`; },
   /** #1511: the compact answer's shape: failing routes with figures a page at a time, passing routes by name. */
   routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. Failing routes (${failing}) are listed with their figures a page at a time (${shown}); passing routes (${passing}) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.`,
   routeStandardsMore: (offset: number, next: number) => `Call again with offset ${offset} for the next ${next} failing routes.`,
+  // CIV-4902 (round 5 AG7, AG6): the rows are every route that day; the answer kept a brand's routes without saying how, and miscounted its own rows.
+  routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
+  ownCountRows: 'A count of rows here, or a row\'s place among them, is yours unless a field gives it: count each row before you say it, and say "by my count".',
   routeStandardsNeedSpan: 'Give periods (such as ["Midday", "Evening"]) or from_time and to_time (such as "06:00" and "24:00"), and every as minutes.',
 } as const;

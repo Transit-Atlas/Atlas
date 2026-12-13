@@ -78,6 +78,10 @@ export function onDemandPickupSentence(service: OnDemandServiceDetails, areaName
   const allTransferPoints = count > 0 && stops.every(stop => (stop.properties as OnDemandPickupStop | undefined)?.serviceType === 'on-demand-transfer-point');
   const scope = areaName ? 'This zone' : 'This service';
   const pickup = resolved.pickup;
+  // Set and virtual stops read the same way (CIV-5216: one copy of the sentence).
+  const atStops = (stop: 'set stop' | 'virtual stop'): string => count > 0
+    ? `Pickups and drop-offs are at ${countOf(count, stop, `${stop}s`)}, shown on the map.`
+    : `Pickups and drop-offs are at ${stop}s, not door to door.`;
   let sentence: string | null = null;
   switch (pickup?.method) {
     case 'door-to-door':
@@ -87,14 +91,10 @@ export function onDemandPickupSentence(service: OnDemandServiceDetails, areaName
       sentence = 'Pickups and drop-offs are curb to curb within the shaded area.';
       break;
     case 'fixed-stops':
-      sentence = count > 0
-        ? `Pickups and drop-offs are at ${countOf(count, 'set stop', 'set stops')}, shown on the map.`
-        : 'Pickups and drop-offs are at set stops, not door to door.';
+      sentence = atStops('set stop');
       break;
     case 'virtual-stops':
-      sentence = count > 0
-        ? `Pickups and drop-offs are at ${countOf(count, 'virtual stop', 'virtual stops')}, shown on the map.`
-        : 'Pickups and drop-offs are at virtual stops, not door to door.';
+      sentence = atStops('virtual stop');
       break;
     case 'connection-points':
       sentence = 'This area is a connection point.';
@@ -192,7 +192,7 @@ export const SETTINGS_SECTION_APPEARANCE = 'Appearance';
 
 export const SETTINGS_SECTION_MAP = 'Map';
 
-export const SETTINGS_SECTION_DATA = 'Data & performance';
+export const SETTINGS_SECTION_DATA = 'Data and performance';
 
 export const SETTINGS_SECTION_ROUTES_SHOWN = 'Routes shown';
 

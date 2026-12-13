@@ -1,6 +1,7 @@
 {
   "slug": "citybus-lafayette",
   "officialName": "CityBus of Greater Lafayette",
+  "displayArea": "Greater Lafayette",
   "websiteUrl": "https://gocitybus.com/",
   "dataLicense": {
     "url": "https://www.in.gov/citybuslafayette/about/privacy-policy-and-terms-of-use",

@@ -1,6 +1,7 @@
 {
   "slug": "fort-bend",
   "officialName": "Fort Bend County Transit",
+  "displayArea": "Fort Bend County",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/435",
   "websiteUrl": "http://fbctransit.org",
   "region": "Texas",

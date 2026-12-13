@@ -11,6 +11,7 @@
  * writes files or changes a published artifact (scripts/audit/compare-feed-dates.ts writes the report).
  */
 import { processGtfsBuffer, type ProcessOptions } from './process-core.js';
+import { DAY_FIELD_MAP } from './transit-utils.js';
 import { DAYTIME_PERIOD_KEYS } from '../shared/rules/periods.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_LABELS, SPARKLINE_START_HOUR, type PeriodKey } from '../shared/config.js';
 
@@ -24,8 +25,9 @@ import { totalDepartures } from '../shared/combinedService.js';
 import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import type { RouteProperties } from '../shared/routeProperties.js';
-import { copyPeriodEdge, type PeriodEdge } from '../shared/periodEdge.js';
+import { copyPeriodEdge, type PeriodEdge, edgeHasTimes } from '../shared/periodEdge.js';
 import { routeReading } from '../shared/routeReading.js';
+import { readCardAtMapStop } from '../shared/routeCardMapStop.js';
 import { routeCardHourSeries } from '../src/utils/routeCardHourSeries.js';
 import type { ShapeProperties } from '../src/hooks/useIntervalStats.js';
 
@@ -47,6 +49,29 @@ export function periodFigures(groups: Iterable<readonly Props[]>): PeriodFigures
     // CIV-2953: the route's one reading (shared/routeReading.ts), its waitMinutes.
     const waits = lists.map(g => routeReading(g as unknown as ShapeProperties[], k).wait).filter((v): v is number => v != null);
     out[k] = waits.length ? Math.min(...waits) : null;
+  }
+  return out;
+}
+
+/**
+ * CIV-5240: per period, the longest scheduled wait between two trips on the route group whose figure is the route's (the
+ * shorter-wait group, as periodFigures keeps), across its direction and branch rows read at the map stop. Short-turn
+ * variants are left out. Kept only where it is longer than the period's figure.
+ */
+export function periodLongest(groups: Iterable<readonly Props[]>, figures: PeriodFigures): Partial<Record<PeriodKey, number>> {
+  const lists = [...groups];
+  const out: Partial<Record<PeriodKey, number>> = {};
+  for (const k of PERIOD_KEYS) {
+    const figure = figures[k];
+    if (figure == null) continue;
+    const g = lists.find(rows => routeReading(rows as unknown as ShapeProperties[], k).wait === figure);
+    if (!g) continue;
+    const highs = g.filter(p => p.stretchRole !== 'variant')
+      .map(p => readCardAtMapStop(p as unknown as ShapeProperties).periodGapSpread?.[k]?.high)
+      .filter((v): v is number => typeof v === 'number' && v > 0);
+    if (!highs.length) continue;
+    const high = Math.round(Math.max(...highs));
+    if (high > Math.round(figure)) out[k] = high;
   }
   return out;
 }
@@ -78,6 +103,12 @@ export interface RouteDay {
    * a bar only. Display only, not compared. A second route with the same name keeps the shorter, as the period figures do.
    */
   byHour?: Record<string, number>;
+  /**
+   * CIV-5240 (Ryan, 2026-12-12, picked 1: a small "longest N min" under each figure): per period, the longest scheduled wait
+   * between two trips (periodGapSpread.high, read at the map stop as the route card and route_frequency read it; the wait
+   * before the first trip and after the last are not counted). Only where it is longer than the period's figure. Display only.
+   */
+  longest?: Partial<Record<PeriodKey, number>>;
   /** Headsigns drawn, by direction id (labels only). */
   headsigns: Record<string, string[]>;
   /** The route's drawn lines that day, one per distinct pattern shape (for the Studio map; not compared). */
@@ -133,9 +164,6 @@ export class DateNotReadError extends Error {
 }
 
 const fmtDate = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-const DOW_FIELD: Record<DayName, 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'> = {
-  Monday: 'monday', Tuesday: 'tuesday', Wednesday: 'wednesday', Thursday: 'thursday', Friday: 'friday', Saturday: 'saturday', Sunday: 'sunday',
-};
 
 /** YYYYMMDD from YYYYMMDD or YYYY-MM-DD; throws on anything else. */
 export function normalizeYmd(date: string): string {
@@ -179,7 +207,7 @@ export function dayNameOf(ymd: string): DayName {
  * additions, minus calendar_dates removals.
  */
 export function servicesListedOn(gtfs: Pick<GtfsData, 'calendar' | 'calendarDates' | 'calendarSynthesized'>, ymd: string): Set<string> {
-  const field = DOW_FIELD[dayNameOf(ymd)];
+  const field = DAY_FIELD_MAP[dayNameOf(ymd)];
   const listed = new Set<string>();
   if (!gtfs.calendarSynthesized) {
     for (const c of gtfs.calendar ?? []) if (c[field] === '1' && c.start_date <= ymd && ymd <= c.end_date) listed.add(c.service_id);
@@ -361,7 +389,7 @@ export async function readFeedSide(buf: Buffer, date: string, options: ProcessOp
     if (p.stretchRole === 'main') {
       for (const k of PERIOD_KEYS) {
         const e = (p.stretchPeriodEdge ?? {})[k] as (PeriodEdge & { stretch?: 'main' | number }) | undefined;
-        if (!e || (e.from == null && e.until == null) || (e.stretch !== undefined && e.stretch !== 'main') || day.edge?.[k]) continue;
+        if (!edgeHasTimes(e) || (e.stretch !== undefined && e.stretch !== 'main') || day.edge?.[k]) continue;
         (day.edge ??= {})[k] = copyPeriodEdge(e);
       }
     }
@@ -389,6 +417,8 @@ export async function readFeedSide(buf: Buffer, date: string, options: ProcessOp
   // #1674: each period's figure, as route_frequency gives it. A second route with the same name keeps the shorter.
   for (const [day, groups] of rowsOfRoute) {
     day.headway = periodFigures(groups.values());
+    const longest = periodLongest(groups.values(), day.headway);
+    if (Object.keys(longest).length) day.longest = longest;
     const byHour: Record<string, number> = {};
     for (const g of groups.values()) {
       for (const [h, v] of Object.entries(routeCardHourSeries(g as unknown as ShapeProperties[], routeFeatures as GeoJSON.Feature[]))) {

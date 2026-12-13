@@ -1,0 +1,82 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 44,
+ "count": 11,
+ "routes": [
+  {
+   "route": "11",
+   "name": "11 — Brock University",
+   "first": "6:12 AM",
+   "last": "8:05 PM"
+  },
+  {
+   "route": "17",
+   "name": "17 — Waterloo / Hamilton",
+   "first": "5:05 AM",
+   "last": "9 PM"
+  },
+  {
+   "route": "22",
+   "name": "22 — Milton / Oakville",
+   "first": "6:54 AM",
+   "last": "9:10 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — Brampton Trinity Common / North York",
+   "first": "5:25 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "38",
+   "name": "38 — Bolton / Malton",
+   "first": "5:09 AM",
+   "last": "6:45 PM"
+  },
+  {
+   "route": "43",
+   "name": "43 — Mount Pleasant / McMaster",
+   "first": "6:35 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "52",
+   "name": "52 — Oshawa / Hwy 407 Terminal",
+   "first": "6:20 AM",
+   "last": "5:05 PM"
+  },
+  {
+   "route": "67",
+   "name": "67 — Keswick / North York",
+   "first": "5:55 AM",
+   "last": "6:15 PM"
+  },
+  {
+   "route": "96",
+   "name": "96 — Oshawa / Finch Express",
+   "first": "5 AM",
+   "last": "9:05 PM"
+  },
+  {
+   "route": "MI",
+   "name": "MI — Milton",
+   "first": "6 AM",
+   "last": "7:10 PM"
+  },
+  {
+   "route": "RH",
+   "name": "RH — Richmond Hill",
+   "first": "5:53 AM",
+   "last": "6:45 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

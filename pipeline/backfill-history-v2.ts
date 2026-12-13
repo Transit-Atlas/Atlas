@@ -65,13 +65,14 @@ import { readPickedWeekQuality, readQualityRows } from './historyRefQuality.js';
 import { firstFullWeekAnchor, monthAnchor } from './serviceDays.js';
 import { splitLumpedRoutes, type HistoryRouteSplits } from './historyRouteSplits.js';
 import { historyV2FromEnv, historyWeekendPeriodsFor } from './historyV2Flag.js';
-import { flagsFor, matchedRoutes, planSidecarNoTrip } from './historyV2NoTrip.js';
+import { flagsFor, matchedRoutes, planSidecarNoTrip, withNoTripPeriods } from './historyV2NoTrip.js';
 import { historyNoTripPeriods } from './noTripPeriods.js';
 import { historyRouteKey } from './historyRouteKey.js';
 import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2Pin.js';
 import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
 import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
+import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 
 function arg(name: string): string | undefined {
@@ -91,8 +92,10 @@ async function main(): Promise<void> {
   if (!slug || !zipDir) throw new Error('Usage: backfill-history-v2.ts --slug <slug> --zip-dir <dir> [--out-dir <dir>] [--overwrite] [--bus-only]');
   const outDir = resolve(arg('--out-dir') ?? 'tmp/history-v2');
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
-  const agency = index.agencies.find(a => a.slug === slug);
-  if (!agency) throw new Error(`unknown slug ${slug}`);
+  const listed = index.agencies.find(a => a.slug === slug);
+  if (!listed) throw new Error(`unknown slug ${slug}`);
+  // CIV-5447: History keeps routes the map leaves out only so they aren't drawn twice (historyKeepsExcludedRoutes).
+  const agency = historyFeedConfig(listed);
   const policy = backfillSupplementalPolicy(slug, agency.supplementalFeedUrls, process.argv.includes('--bus-only'), args('--supplemental-zip-dir'));
   if (policy.busOnly) console.log(`${slug}: ${policy.note} (${policy.supplementalExcluded.join(', ')})`);
   const supplementalDirs = Object.entries(policy.supplementalDirs);
@@ -204,7 +207,11 @@ async function main(): Promise<void> {
         // CIV-1430: the full rebuild (the published top-level fields, today's routes) goes under full-rebuild/; it is
         // what history-rebuild.yml uploads since Ryan chose the full redo (2026-11-14). The weekend-only merge (option
         // 1: the published file plus ONLY the rebuilt weekend p / t / tp) stays in the main out dir for reference.
-        sidecar = { ...published, routes: built.routes, ...(process.argv.includes('--reading-main-stretch') ? { reading: HISTORY_V2_READING_MAIN_STRETCH } : {}) };
+        // CIV-5184: the full rebuild keeps CIV-471's no-trip periods. buildV2Routes never writes them (the CIV-1850 pass
+        // added them to published sidecars afterwards), so a 'full' replacement dropped every route's list (TTC Sep 2025:
+        // 67 routes). Read from this period's own features, as the CIV-1850 pass and refresh read them.
+        const noTripFlags = historyNoTripPeriods(features, p => historyRouteKey(p), processed.noTripPeriodsByRoute);
+        sidecar = { ...published, routes: withNoTripPeriods(built.routes, noTripFlags), ...(process.argv.includes('--reading-main-stretch') ? { reading: HISTORY_V2_READING_MAIN_STRETCH } : {}) };
         await fullSink!.put(`history-v2/${slug}/${periodKey}.json`, JSON.stringify(sidecar));
         if (noTripOut) {
           // CIV-1862: the no-trips flag goes only on routes this rebuild reproduces exactly (per-route match).

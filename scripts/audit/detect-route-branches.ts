@@ -149,6 +149,18 @@ function groupTripsByRouteHeadsign(gtfs: GtfsData): Map<string, string[]> {
 /** The stop sequence used by the most trips -- not the longest one, which can be a rarely-used
  *  detour/extension that doesn't represent what most riders actually experience (same failure
  *  mode documented for shape length in shape-selection.ts's STAR Rennes 77 comment). */
+/** The running result of comparing a group's members pair by pair (CIV-5216: one copy for both detectors). */
+type PairTally = { bestShared: number; anyRelated: boolean; groupPattern: 'branch' | 'short-turn' };
+const newPairTally = (): PairTally => ({ bestShared: 0, anyRelated: false, groupPattern: 'short-turn' });
+function tallyPair(tally: PairTally, stopsA: string[] | null, stopsB: string[] | null): void {
+  if (!stopsA || !stopsB) return;
+  const result = classifyPatternByStops(stopsA, stopsB);
+  if (!result) return;
+  tally.anyRelated = true;
+  tally.bestShared = Math.max(tally.bestShared, result.sharedCount);
+  if (result.pattern === 'branch') tally.groupPattern = 'branch';
+}
+
 function modalStopSeq(tripIds: string[], stopSeqIndex: Map<string, string[]>): string[] | null {
   const counts = new Map<string, { seq: string[]; count: number }>();
   for (const tid of tripIds) {
@@ -193,9 +205,7 @@ function detectLetterSuffixCandidates(
   const out: BranchCandidate[] = [];
   for (const [base, members] of groups) {
     if (members.length < 2) continue;
-    let bestShared = 0;
-    let anyRelated = false;
-    let groupPattern: 'branch' | 'short-turn' = 'short-turn';
+    const tally = newPairTally();
     for (let i = 0; i < members.length; i++) {
       for (let j = i + 1; j < members.length; j++) {
         // Compare same-direction trips only -- "the longest trip per route" can pick opposite
@@ -205,24 +215,21 @@ function detectLetterSuffixCandidates(
         const dirsB = directionsForRoute(gtfs, members[j].routeId);
         const commonDirs = [...dirsA].filter(d => dirsB.has(d));
         for (const dir of commonDirs) {
-          const stopsA = modalStopSeq(tripsByRouteDir.get(`${members[i].routeId}::${dir}`) ?? [], stopSeqIndex);
-          const stopsB = modalStopSeq(tripsByRouteDir.get(`${members[j].routeId}::${dir}`) ?? [], stopSeqIndex);
-          if (!stopsA || !stopsB) continue;
-          const result = classifyPatternByStops(stopsA, stopsB);
-          if (!result) continue;
-          anyRelated = true;
-          bestShared = Math.max(bestShared, result.sharedCount);
-          if (result.pattern === 'branch') groupPattern = 'branch';
+          tallyPair(
+            tally,
+            modalStopSeq(tripsByRouteDir.get(`${members[i].routeId}::${dir}`) ?? [], stopSeqIndex),
+            modalStopSeq(tripsByRouteDir.get(`${members[j].routeId}::${dir}`) ?? [], stopSeqIndex),
+          );
         }
       }
     }
-    if (anyRelated) {
+    if (tally.anyRelated) {
       out.push({
         kind: 'letter-suffix',
-        pattern: groupPattern,
+        pattern: tally.groupPattern,
         base,
         members: members.map(m => m.shortName).sort(),
-        sharedStops: bestShared,
+        sharedStops: tally.bestShared,
         detail: `${members.length} route_ids share base "${base}"`,
       });
     }
@@ -263,33 +270,24 @@ function detectHeadsignCandidates(
     const route = routeById.get(routeId);
     const sn = route?.route_short_name || routeId;
 
-    let bestShared = 0;
-    let anyRelated = false;
-    let groupPattern: 'branch' | 'short-turn' = 'short-turn';
+    const tally = newPairTally();
     for (let i = 0; i < substantial.length; i++) {
       for (let j = i + 1; j < substantial.length; j++) {
         const key1 = `${routeId}::${substantial[i].headsign}`;
         const key2 = `${routeId}::${substantial[j].headsign}`;
-        const stopsA = modalStopSeq(tripsByRouteHeadsign.get(key1) ?? [], stopSeqIndex);
-        const stopsB = modalStopSeq(tripsByRouteHeadsign.get(key2) ?? [], stopSeqIndex);
-        if (!stopsA || !stopsB) continue;
-        const result = classifyPatternByStops(stopsA, stopsB);
-        if (!result) continue;
-        anyRelated = true;
-        bestShared = Math.max(bestShared, result.sharedCount);
-        if (result.pattern === 'branch') groupPattern = 'branch';
+        tallyPair(tally, modalStopSeq(tripsByRouteHeadsign.get(key1) ?? [], stopSeqIndex), modalStopSeq(tripsByRouteHeadsign.get(key2) ?? [], stopSeqIndex));
       }
     }
-    if (!anyRelated) continue; // no real shared trunk -- e.g. outbound/inbound pair, not a branch
+    if (!tally.anyRelated) continue; // no real shared trunk -- e.g. outbound/inbound pair, not a branch
 
     const minorShare = Math.min(...substantial.map(h => h.count / total));
 
     out.push({
       kind: 'headsign',
-      pattern: groupPattern,
+      pattern: tally.groupPattern,
       base: String(sn),
       members: substantial.map(h => h.headsign).sort(),
-      sharedStops: bestShared,
+      sharedStops: tally.bestShared,
       detail: `route_id ${routeId}, ${substantial.length} substantial headsigns`,
       minorShare: Math.round(minorShare * 100) / 100,
     });

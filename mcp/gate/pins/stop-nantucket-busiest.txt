@@ -1,0 +1,98 @@
+ok: true
+{
+ "agency": "Nantucket Regional Transit Authority (The WAVE)",
+ "day": "Weekday",
+ "matched": "Francis Street/Union Street (Outbound)",
+ "stopsRead": 1,
+ "reads": "Departures at Francis Street/Union Street (Outbound), toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "2885",
+   "name": "2885 — Miacomet Loop",
+   "destinations": [
+    {
+     "towards": "Downtown (Washington Street Greenhound Stop)",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 45 min",
+      "Midday (9 AM–3 PM)": "every 45 min",
+      "PM peak (3–7 PM)": "every 45 min",
+      "Evening (7–11 PM)": "every 45 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "2886",
+   "name": "2886 — Mid Island Loop",
+   "destinations": [
+    {
+     "towards": "Downtown (Washington Street Greenhound Stop)",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "6277",
+   "name": "6277 — Airport",
+   "destinations": [
+    {
+     "towards": "Nantucket Memorial Airport",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  }
+ ],
+ "noCardRow": [
+  "Sconset via Old South Road Route"
+ ],
+ "noCardRowNote": "The map's stop card has no row for route Sconset via Old South Road Route at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Downtown (Washington Street Greenhound Stop)",
+     "Main Street Rotary Sconset",
+     "Nantucket Memorial Airport"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 11,
+      "departures": 9,
+      "every": "every 14 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 32,
+      "departures": 28,
+      "every": "every 13–30 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 21,
+      "departures": 19,
+      "every": "every 15–30 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 14,
+      "departures": 12,
+      "every": "every 14–30 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=nantucket&day=Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -1,6 +1,7 @@
 {
   "slug": "humboldt",
   "officialName": "Humboldt Transit Authority",
+  "displayArea": "Humboldt County",
   "websiteUrl": "https://hta.org/agencies/redwood-transit-system/?referrer=gtfs",
   "center": [
     40.7249,

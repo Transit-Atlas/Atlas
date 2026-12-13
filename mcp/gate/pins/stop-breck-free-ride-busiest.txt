@@ -1,0 +1,223 @@
+ok: true
+{
+ "agency": "Breckenridge Free Ride",
+ "day": "Weekday",
+ "matched": "Breckenridge Station",
+ "stopsRead": 2,
+ "otherStopsNamedAlike": [
+  "Breckenridge Station (Southbound)"
+ ],
+ "otherStopsNote": "These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.",
+ "reads": "Departures at Breckenridge Station, toward each destination, as the map's stop card shows them.",
+ "eachStop": [
+  {
+   "stopId": "2678819",
+   "routes": [
+    "Loop",
+    "Ski Hill Road"
+   ]
+  },
+  {
+   "stopId": "8097776",
+   "routes": [
+    "Hwy 9 and Vista Verde",
+    "Main Street",
+    "Purple A",
+    "Purple B"
+   ]
+  }
+ ],
+ "eachStopNote": "2 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "Hwy 9 and Vista Verde",
+   "name": "Hwy 9 and Vista Verde — Green Route",
+   "destinations": [
+    {
+     "towards": "Green/Verde",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Southbound",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Loop",
+   "name": "Loop — Gray Route",
+   "destinations": [
+    {
+     "towards": "Loop",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Main Street",
+   "name": "Main Street — Trolley Route",
+   "destinations": [
+    {
+     "towards": "Southbound",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    },
+    {
+     "towards": "Northbound",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Purple A",
+   "name": "Purple A — Purple Route A",
+   "destinations": [
+    {
+     "towards": "Clockwise",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Purple B",
+   "name": "Purple B — Purple Route B",
+   "destinations": [
+    {
+     "towards": "Counterclockwise",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Ski Hill Road",
+   "name": "Ski Hill Road — Gold Route",
+   "destinations": [
+    {
+     "towards": "Ski Hill Uphill",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Loop",
+     "Ski Hill Uphill"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 15,
+      "departures": 11,
+      "every": "every 15 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 24,
+      "departures": 24,
+      "every": "every 15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 17,
+      "departures": 14,
+      "every": "every 17–30 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 16,
+      "departures": 8,
+      "every": "every 30 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 2,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   },
+   {
+    "towards": [
+     "Clockwise",
+     "Green/Verde",
+     "Counterclockwise",
+     "Southbound"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 18,
+      "departures": 11,
+      "every": "every 15 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 48,
+      "departures": 24,
+      "every": "every 15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 32,
+      "departures": 16,
+      "every": "every 15 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 30,
+      "departures": 16,
+      "every": "every 15 min"
+     },
+     "Late (11 PM–2 AM)": {
+      "trips": 4,
+      "departures": 3,
+      "every": "every 15 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=breck-free-ride&day=Weekday",
+ "scheduleValidThrough": "2027-04-04",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

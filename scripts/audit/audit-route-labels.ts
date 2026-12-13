@@ -21,6 +21,7 @@ import { routeLabels, routeRowLabels } from '../../shared/format';
 import { agencyNames, shortenedName } from '../../shared/agencyName';
 import { effectiveMode } from '../../shared/modes';
 import { configAgencyName } from '../../shared/agencyRegistryName';
+import { readCsv } from '../live/live-agency-summary';
 
 type Route = { slug: string; agencyName: string; short: string; long: string | null; type: number };
 type Site = { name: string; byDesign?: boolean; label: (r: Route) => string };
@@ -55,26 +56,6 @@ const SITES: Site[] = [
   { name: 'recentOldEntry', byDesign: true, label: r => row(routeRowLabels({ shortName: r.short, longName: r.long, agencyName: shortenedName(r.agencyName) })) },
 ];
 
-function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let field = '', cur: string[] = [], q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') q = false; else field += c;
-    } else if (c === '"') q = true;
-    else if (c === ',') { cur.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      cur.push(field); field = ''; if (cur.some(x => x !== '')) rows.push(cur); cur = [];
-    } else field += c;
-  }
-  if (field !== '' || cur.length) { cur.push(field); rows.push(cur); }
-  const [head, ...body] = rows;
-  const keys = (head ?? []).map(k => k.replace(/^﻿/, '').trim());
-  return body.map(r => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
-}
-
 export function readRoutes(feeds: string, slugs?: string[]): Route[] {
   const out: Route[] = [];
   const all = readdirSync(feeds).filter(s => !s.startsWith('_') && statSync(join(feeds, s)).isDirectory());
@@ -89,7 +70,7 @@ export function readRoutes(feeds: string, slugs?: string[]): Route[] {
     try { files = unzipSync(readFileSync(zips[0]), { filter: f => /(^|\/)routes\.txt$/.test(f.name) }); } catch { console.error('bad zip', zips[0]); continue; }
     const name = Object.keys(files)[0];
     if (!name) continue;
-    for (const r of parseCsv(strFromU8(files[name]))) {
+    for (const r of readCsv(strFromU8(files[name]))) {
       out.push({ slug, agencyName, short: r.route_short_name ?? '', long: r.route_long_name || null, type: Number(r.route_type || 3) });
     }
   }

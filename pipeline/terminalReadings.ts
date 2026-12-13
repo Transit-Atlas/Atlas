@@ -10,6 +10,7 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import { PERIOD_MINUTES as PERIODS } from '../shared/config.js';
 import { tallyDepartures } from '../shared/combinedService.js';
+import { dateToYmd } from '../shared/ymdDates.js';
 import { WEEKDAYS, type DayName, type DayType } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
 import { departureBoundsInHour, type DepartureSpan, HEADLINE_MIN_DEPARTURES, HEADLINE_WINDOWS, headlineWindowValue, MIN_ALL_DAY_TERMINAL_DEPARTURES, nightServiceDepartureTimes, sustainedMedianHeadwayInWindow } from './headway-utils.js';
@@ -221,7 +222,7 @@ export function weekdayServiceDaysByRouteDir(
         const date = new Date(t);
         if (date.getDay() !== index + 1) continue;
         total += 1;
-        const key = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
+        const key = dateToYmd(date);
         if (!removed.has(`${cal.service_id}|${key}`)) kept += 1;
       }
       return total > 0 && kept * 2 > total;

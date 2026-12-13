@@ -1,0 +1,20 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Saturday",
+ "matched": "Cataraqui Centre Transfer Point",
+ "stopsRead": 1,
+ "servedWithoutDepartures": [
+  "7"
+ ],
+ "servedWithoutDeparturesNote": "Route 7 stops here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for it at this stop.",
+ "reads": "Departures at Cataraqui Centre Transfer Point, toward each destination, as the map's stop card shows them.",
+ "routes": [],
+ "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=kingston&day=Saturday",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

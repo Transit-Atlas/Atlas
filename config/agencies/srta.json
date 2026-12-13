@@ -1,6 +1,7 @@
 {
   "slug": "srta",
   "officialName": "Southeastern Regional Transit Authority",
+  "displayArea": "Southeastern Massachusetts",
   "commonName": "SRTA",
   "websiteUrl": "http://www.srtabus.com",
   "dataLicense": {

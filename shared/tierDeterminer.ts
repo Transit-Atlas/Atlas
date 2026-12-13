@@ -128,22 +128,26 @@ export const determineTierWithEdgeGapAllowanceDetail = (
             if (closingEligible) variants.push({ opening: false, closing: true });
         }
 
+        // CIV-5212: one reading for the trimmed variants and the baseline; `edges` dropped edge gaps count as grace
+        // violations up front (determineTier's default is 0, so the baseline reads as before).
+        const meetsTier = (times: number[], timeGaps: number[], edges = 0) => determineTier(
+            timeGaps,
+            times.length,
+            times[times.length - 1] - times[0],
+            [tier],
+            graceMinutes,
+            maxGraceViolations,
+            gracePercent,
+            violationPercent,
+            violationPercentByTier,
+            edges,
+        ) === String(tier);
+
         for (const variant of variants) {
             const trimmed = analysisTimes.slice(variant.opening ? 1 : 0, variant.closing ? -1 : undefined);
             if (trimmed.length < 4) continue;
             const trimmedGaps = trimmed.slice(1).map((time, index) => time - trimmed[index]);
-            if (determineTier(
-                trimmedGaps,
-                trimmed.length,
-                trimmed[trimmed.length - 1] - trimmed[0],
-                [tier],
-                graceMinutes,
-                maxGraceViolations,
-                gracePercent,
-                violationPercent,
-                violationPercentByTier,
-                Number(variant.opening) + Number(variant.closing),
-            ) === String(tier)) {
+            if (meetsTier(trimmed, trimmedGaps, Number(variant.opening) + Number(variant.closing))) {
                 return {
                     tier: String(tier),
                     edgeGapAllowance: variant.opening && variant.closing
@@ -155,17 +159,7 @@ export const determineTierWithEdgeGapAllowanceDetail = (
 
         // Preserve the baseline calculation exactly when neither edge is
         // eligible for this tier.
-        if (!openingEligible && !closingEligible && determineTier(
-            gaps,
-            analysisTimes.length,
-            analysisTimes[analysisTimes.length - 1] - analysisTimes[0],
-            [tier],
-            graceMinutes,
-            maxGraceViolations,
-            gracePercent,
-            violationPercent,
-            violationPercentByTier,
-        ) === String(tier)) {
+        if (!openingEligible && !closingEligible && meetsTier(analysisTimes, gaps)) {
             return { tier: String(tier) };
         }
     }

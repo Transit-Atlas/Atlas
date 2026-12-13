@@ -73,7 +73,7 @@ async function main() {
   await import('../../pipeline/loadEnv.js');
   assertKnownFlags(process.argv.slice(2), { '--upload': 'flag', '--allow-older': 'flag', '--first-publish': 'flag', '--from': 'value', '--backup': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
   const argv = process.argv.slice(2);
-  const flags = new Set(argv.filter(a => a === '--upload' || a === '--allow-older' || a === '--first-publish'));
+  const flags = new Set<string>(argv.filter(a => a === '--upload' || a === '--allow-older' || a === '--first-publish'));
   const args: Record<string, string> = {};
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--') && !flags.has(argv[i])) args[argv[i].slice(2)] = argv[++i] ?? '';
   // The agency is the first argument when it is not an option.

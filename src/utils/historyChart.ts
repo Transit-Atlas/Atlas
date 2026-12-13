@@ -6,7 +6,9 @@
  * the chart; it says nothing about the day in the month.
  */
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+import { SHORT_MONTHS } from '../../shared/dateText';
+
+const MONTHS = SHORT_MONTHS.map(m => m.toLowerCase());
 
 /** The month (0 to 11) a snapshot label names ("Nov 2019" → 10), or null for a year alone ("2026"). */
 export function snapshotMonth(label: string): number | null {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText } from '../../shared/numberText';
@@ -38,7 +38,7 @@ import { parentAgencyPagePath } from '../../shared/pagePaths';
 import type { ParentAgencyPageData } from '../../shared/parentAgencies';
 import ArrowLink from '../components/ui/ArrowLink';
 import { SubsectionTitle, PageTitle, SectionTitle } from '../components/ui/PageTitle';
-import EmptyPage from '../components/ui/EmptyPage';
+import { MissingPage, useEmbeddedPageData } from './pageShell';
 import DataTable from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
@@ -47,9 +47,9 @@ import { LINK, UNDERLINED_LINK } from './pageStyles';
 import { FrequencyBar, RouteNameCell } from './pageParts';
 import { endedScheduleHidden, agencyTodayYmd } from '../../shared/feedAvailability';
 import { shortDate } from '../../shared/dateText';
-import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, NO_FREQUENCY_PAGE_BODY, IRREGULAR_PERIOD_SHORT_LABEL, MAP_LINK, VIEW_ON_MAP, SEE_ALL_AGENCIES, ROUTES_FREQUENCY_HEADING, ROUTE_COLUMN, SERVICES_HEADING } from '../../shared/noticeCopy';
+import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, IRREGULAR_PERIOD_SHORT_LABEL, VIEW_ON_MAP, SEE_ALL_AGENCIES, ROUTES_FREQUENCY_HEADING, ROUTE_COLUMN, SERVICES_HEADING } from '../../shared/noticeCopy';
 import { periodShapeParts } from '../utils/headwayText';
-import { HOME_PATH } from '../../shared/rules/paths';
+import { edgeHasTimes } from '../../shared/periodEdge';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): AgencyPageData | null {
@@ -133,13 +133,16 @@ function cell(col: 'am' | 'midday' | 'pm' | 'evening' | 'overnight', r: AgencyPa
   if (shown) return shown;
   const edge = r.edge?.[col];
   if (v != null && edge) {
-    return edge.from != null || edge.until != null ? periodEdgeText(edge) : routeListHeadwayText(edge.every);
+    return edgeHasTimes(edge) ? periodEdgeText(edge) : routeListHeadwayText(edge.every);
   }
   if (v != null) return routeListHeadwayText(v, r.shared?.[col], true);
   if (Array.isArray(r.noRegular) && r.noRegular.includes(col)) return IRREGULAR_PERIOD_SHORT_LABEL;
   // CIV-1251: a period column with service but no number reads Irregular, whichever check found it.
   return Array.isArray(r.limited) && r.limited.includes(col) ? IRREGULAR_PERIOD_SHORT_LABEL : MISSING_VALUE;
 }
+
+/** Dev server only: no prerendered HTML there, so the page's numbers come from the full summary file. */
+const loadDevData = (slug: string | undefined) => import('./agencyPageDevData').then(m => m.devAgencyPageData(slug));
 
 /**
  * One agency's frequency summary, written to be read and crawled as plain text. The prerender
@@ -149,13 +152,7 @@ function cell(col: 'am' | 'midday' | 'pm' | 'evening' | 'overnight', r: AgencyPa
  */
 export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }) {
   const params = useParams();
-  const [data, setData] = useState<AgencyPageData | null>(() => dataProp ?? readEmbeddedData(params.slug));
-  // Not found is only shown once the lookup has finished; until then the page is blank, never a 404 flash.
-  const [lookedUp, setLookedUp] = useState(() => !!data || !import.meta.env.DEV);
-  useEffect(() => {
-    if (data || !import.meta.env.DEV) return;
-    void import('./agencyPageDevData').then(m => { setData(m.devAgencyPageData(params.slug)); setLookedUp(true); });
-  }, [data, params.slug]);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
   const agency = data?.agency;
 
   useEffect(() => {
@@ -170,13 +167,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
     }));
   }, [agency, data?.intro, data?.description, data?.path, data?.pageTitle]);
 
-  if (!agency && !lookedUp) return <main className="min-h-screen bg-[var(--bg-app)]" aria-busy="true" />;
-
-  if (!agency) {
-    return (
-      <EmptyPage title={AGENCY_PAGE_NOT_FOUND_TITLE} body={NO_FREQUENCY_PAGE_BODY} action={<ArrowLink href={HOME_PATH}>{MAP_LINK}</ArrowLink>} />
-    );
-  }
+  if (!agency) return <MissingPage lookedUp={lookedUp} title={AGENCY_PAGE_NOT_FOUND_TITLE} />;
 
   const stats = agencyStats(agency);
   const figuresHidden = !agency.noFeedEnd && endedScheduleHidden(agency.validThrough?.replace(/-/g, ''), agencyTodayYmd(agency));

@@ -2,7 +2,7 @@ import './pipelineTimeZone.js';
 import { GtfsCalendar, GtfsCalendarDate, DayName } from '../types/gtfs';
 import { DAY_FIELD_MAP } from './transit-utils';
 import { addDaysYmd } from '../shared/ymdDates';
-import { CALENDAR_DAY_FIELDS, DAYS_SUNDAY_FIRST } from '../shared/rules/days';
+import { CALENDAR_DAY_FIELDS, DAYS_SUNDAY_FIRST, WEEKDAY_CALENDAR_FIELDS } from '../shared/rules/days';
 import { nearestDateForDayName, representativeWeek, calendarYmdToDate } from './representativeWeek';
 
 /** How far from the reference date (days) a calendar_dates occurrence still counts as the same service. */
@@ -120,13 +120,7 @@ export function getActiveServiceIds(
     // replacements (WMATA's break-week weekday service), so Step 2 leaves them out.
     let holidaySwap: { holiday: string; typical: string } | null = null;
     if (referenceDate) {
-        const removalsByDate = new Map<string, Set<string>>();
-        for (const cd of (calendarDates ?? [])) {
-            if (cd.exception_type !== '2') continue;
-            const set = removalsByDate.get(cd.date) ?? new Set<string>();
-            set.add(cd.service_id);
-            removalsByDate.set(cd.date, set);
-        }
+        const removalsByDate = serviceRemovalsByDate(calendarDates);
         const nearest = nearestDateForDayName(referenceDate, day);
         const week = representativeWeek(calendar, removalsByDate, referenceDate);
         const checkDate = addDaysYmd(nearest, week.shiftDays);
@@ -149,9 +143,9 @@ export function getActiveServiceIds(
         // a weekday, a Saturday service on Saturday, a Sunday service on Sunday). A holiday
         // that removes the weekday service and adds the Saturday or Sunday one (Bay Transit on
         // Labor Day, Douai in the school holidays) stays a holiday, as before.
-        const sameKindFields: (keyof GtfsCalendar)[] = day === 'Saturday' ? ['saturday']
+        const sameKindFields: readonly (keyof GtfsCalendar)[] = day === 'Saturday' ? ['saturday']
             : day === 'Sunday' ? ['sunday']
-            : ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+            : WEEKDAY_CALENDAR_FIELDS;
         const calendarById = new Map(calendar.map(c => [c.service_id, c]));
         if (removedRunning || active.size === 0) {
             for (const cd of (calendarDates ?? [])) {
@@ -274,4 +268,16 @@ export function getActiveServiceIds(
     }
 
     return active;
+}
+
+/** The services calendar_dates removes, by date (also transit-calendar.ts's reference-date choice). */
+export function serviceRemovalsByDate(calendarDates: readonly GtfsCalendarDate[] | undefined): Map<string, Set<string>> {
+    const removalsByDate = new Map<string, Set<string>>();
+    for (const cd of (calendarDates ?? [])) {
+        if (cd.exception_type !== '2') continue;
+        const set = removalsByDate.get(cd.date) ?? new Set<string>();
+        set.add(cd.service_id);
+        removalsByDate.set(cd.date, set);
+    }
+    return removalsByDate;
 }

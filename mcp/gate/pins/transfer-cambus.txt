@@ -1,0 +1,44 @@
+ok: true
+{
+ "agency": "CAMBUS (University of Iowa)",
+ "from": "31",
+ "to": "34",
+ "stop": "Dental College",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "scheduleRead": "Monday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 10,
+   "shortestWait": 4,
+   "typicalWait": 14,
+   "longestWait": 24
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 13,
+   "shortestWait": 4,
+   "typicalWait": 29,
+   "longestWait": 49
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 13,
+   "shortestWait": 4,
+   "typicalWait": 9,
+   "longestWait": 39
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 4,
+   "shortestWait": 24,
+   "typicalWait": 24,
+   "longestWait": 24,
+   "noLaterDeparture": 3
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each 31 trip arriving here, the minutes until the next 34 trip leaves, grouped by the part of the day the 31 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 34 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

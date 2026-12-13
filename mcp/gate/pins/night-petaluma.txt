@@ -1,0 +1,21 @@
+ok: true
+{
+ "agency": "Petaluma Transit",
+ "day": "Weekday",
+ "rule": "Routes with a departure every 60 min or better from 2–5 AM.",
+ "periods": {
+  "late": "Late (11 PM–2 AM)",
+  "overnight": "Overnight (2–6 AM)"
+ },
+ "routesRunningThroughNight": 0,
+ "routesOnDay": 11,
+ "routes": [],
+ "routesNotMeetingGrade": 0,
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 11 routes have no Overnight service.",
+ "note": "No Petaluma Transit route runs every 60 min or better from 2–5 AM on a weekday.",
+ "scheduleValidThrough": "no end date",
+ "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

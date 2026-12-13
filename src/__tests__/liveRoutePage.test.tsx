@@ -118,7 +118,7 @@ describe('Live route dashboard', () => {
     // The caveat is said once, in the method (not again under the chips).
     expect(screen.queryByText(/Linked means it was measured in this stretch/)).toBeNull();
     openTopic(METHOD_TITLE);
-    expect(document.body.textContent).toMatch(/shows what was measured in the same stretch\. It is not the cause\./);
+    expect(document.body.textContent).toMatch(/shows what was measured in the same stretch\. It isn’t the cause\./);
     // CIV-2128: the Full report keeps one "How this is measured", Explore's, outside the Full analysis parts.
     // Method.
     expect(screen.getByText(/Last 7 service days, Oct 8–14: 1,234 trips and 20,000 stop departures\./)).toBeTruthy();
@@ -283,7 +283,7 @@ describe('Live route dashboard', () => {
     expect(fa().getByText(/Westbound: too few trips were measured over the main stretch/)).toBeTruthy();
     // The extra wait sentence is gone from Full analysis (the table gives the figures); Method keeps the definition.
     expect(screen.queryByText(/riders at Spadina & Queens Quay wait about/)).toBeNull();
-    expect(screen.queryByText(/of scheduled trips ran \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
+    expect(screen.queryByText(/of scheduled trips with a vehicle seen under their trip number \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
     openTopic(SERVICE_DELIVERED_TITLE);
     expect(screen.getByTitle('Oct 14 left out: gaps in our recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
   });

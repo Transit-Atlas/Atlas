@@ -1,0 +1,110 @@
+ok: true
+{
+ "agency": "Decatur Public Transit System",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 16,
+ "count": 16,
+ "routes": [
+  {
+   "route": "11",
+   "name": "11 — Martin Luther King Drive - Meadowlark",
+   "first": "5:26 AM",
+   "last": "6:42 PM"
+  },
+  {
+   "route": "12",
+   "name": "12 — Airport - Walmart East",
+   "first": "5:32 AM",
+   "last": "6:45 PM"
+  },
+  {
+   "route": "21",
+   "name": "21 — Monroe - Aldi's - Walmart North",
+   "first": "5:24 AM",
+   "last": "6:44 PM"
+  },
+  {
+   "route": "21C",
+   "name": "21C — Monroe - W. Mound - Target - Walmart North",
+   "first": "5:45 AM",
+   "last": "6:45 PM"
+  },
+  {
+   "route": "22",
+   "name": "22 — St. Mary's Circulator",
+   "first": "5:45 AM",
+   "last": "6:59 PM"
+  },
+  {
+   "route": "31",
+   "name": "31 — W. Grand - Ravina Park",
+   "first": "5:45 AM",
+   "last": "6:57 PM"
+  },
+  {
+   "route": "32",
+   "name": "32 — South Shores",
+   "first": "5:48 AM",
+   "last": "6:29 PM"
+  },
+  {
+   "route": "41",
+   "name": "41 — E. Grand - Richland Community College",
+   "first": "6:03 AM",
+   "last": "6:49 PM"
+  },
+  {
+   "route": "51",
+   "name": "51 — Jasper - Park 101",
+   "first": "5:55 AM",
+   "last": "6:46 PM"
+  },
+  {
+   "route": "52",
+   "name": "52 — West Main - Wyckles Road",
+   "first": "5:45 AM",
+   "last": "6:47 PM"
+  },
+  {
+   "route": "53",
+   "name": "53 — Enterprise - Taylor Road",
+   "first": "6:15 AM",
+   "last": "6:28 PM"
+  },
+  {
+   "route": "61",
+   "name": "61 — Water - Hickory Point Mall",
+   "first": "5:30 AM",
+   "last": "6:48 PM"
+  },
+  {
+   "route": "62",
+   "name": "62 — Oakland",
+   "first": "6:45 AM",
+   "last": "6:59 PM"
+  },
+  {
+   "route": "63",
+   "name": "63 — Decatur - Fairview Plaza",
+   "first": "5:45 AM",
+   "last": "6:58 PM"
+  },
+  {
+   "route": "71",
+   "name": "71 — Lost Bridge - Walmart East",
+   "first": "5:33 AM",
+   "last": "6:14 PM"
+  },
+  {
+   "route": "Trolley",
+   "name": "Decatur Trolley",
+   "first": "7 AM",
+   "last": "6:04 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

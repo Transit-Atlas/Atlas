@@ -454,41 +454,21 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
 
-  if (variant === 'history' && !FEATURES.modeTransitions) {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {historyDayPickerOn && dayChip('')}
-        {periodChip('')}
-      </div>
-    );
-  }
+  /** The chip row's own frame, the same for every compact variant. */
+  const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
 
   if (variant === 'side') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'studio') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-        {modeChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}{modeChip('')}</>);
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group and History's row are one row, so switching between them
   // cross-fades: controls a mode doesn't use fade and fold away ("Both maps" and the group outline fade in for
   // Compare), and the ones it keeps stay put (same elements) instead of blinking out and back.
-  if (FEATURES.modeTransitions && (variant === 'full' || variant === 'shared' || variant === 'history')) {
+  if (variant === 'full' || variant === 'shared' || variant === 'history') {
     const shared = variant === 'shared';
     const history = variant === 'history';
     const full = variant === 'full';

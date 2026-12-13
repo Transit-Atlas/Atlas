@@ -1,6 +1,7 @@
 {
   "slug": "carta",
   "officialName": "Charleston Area Regional Transportation Authority",
+  "displayArea": "Greater Charleston",
   "commonName": "CARTA",
   "websiteUrl": "https://ridecarta.com/",
   "center": [

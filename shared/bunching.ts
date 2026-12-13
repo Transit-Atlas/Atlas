@@ -30,6 +30,8 @@ export interface StopBunching {
   /** bunchedShare + gappedShare: gaps that are not near the timetable's. */
   badShare: number;
   medianGapSec: number | null;
+  /** CIV-5237: the timetable's typical (median) gap over the same windows, beside the recorded medianGapSec; null with no scheduled gaps. */
+  scheduledMedianGapSec: number | null;
   /** Metres along the route (optional): lets "stays up" look about 1 km ahead as well as 3 stops. */
   alongM?: number;
   /** 90th over 10th percentile of the gaps: how spread out they are. */
@@ -52,9 +54,10 @@ export function stopGapKind(gapSec: number, scheduledSec: number | null | undefi
 
 export function stopBunching(stopId: string, windows: readonly GapWindow[]): StopBunching {
   let n = 0, bunched = 0, gapped = 0;
-  const all: number[] = [];
+  const all: number[] = [], scheduled: number[] = [];
   for (const w of windows) {
     const sched = median(w.scheduledGaps);
+    if (w.actualGaps.length) scheduled.push(...w.scheduledGaps);
     for (const g of w.actualGaps) {
       n++; all.push(g);
       const kind = stopGapKind(g, sched);
@@ -66,7 +69,7 @@ export function stopBunching(stopId: string, windows: readonly GapWindow[]): Sto
   const p90 = percentile(all, 0.9);
   return {
     stopId, n, bunchedShare: n ? bunched / n : 0, gappedShare: n ? gapped / n : 0, badShare: n ? (bunched + gapped) / n : 0,
-    medianGapSec: median(all), spread: p10 && p90 ? p90 / p10 : null,
+    medianGapSec: median(all), scheduledMedianGapSec: median(scheduled), spread: p10 && p90 ? p90 / p10 : null,
   };
 }
 

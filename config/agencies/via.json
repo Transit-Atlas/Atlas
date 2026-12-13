@@ -1,6 +1,7 @@
 {
   "slug": "via",
   "officialName": "VIA Metropolitan Transit",
+  "displayArea": "Bexar County",
   "nameQualifier": "San Antonio",
   "websiteUrl": "http://www.viainfo.net",
   "dataLicense": {

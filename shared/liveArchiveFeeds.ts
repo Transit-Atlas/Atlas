@@ -1,4 +1,4 @@
-import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
+import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 import { LIVE_AGENCIES } from './rules/liveAgencies.js';
 /**
  * Cloudflare Worker archiver canary feeds (atlas-live).
@@ -8,6 +8,21 @@ import { LIVE_AGENCIES } from './rules/liveAgencies.js';
  * `archiveOnly`, which are recorded without being a Live agency. Keep route filters
  * and archive membership decisions here; not every Live UI agency is archived.
  */
+
+/**
+ * CIV-5342: each feed URL named once. The archive lists below and the Live routes in shared/livePollingConfig.ts (which
+ * imports these) both read them, so a feed that moves is changed in one place.
+ */
+export const TTC_TRIP_UPDATES_URL = 'https://gtfsrt.ttc.ca/trips/update?format=binary';
+export const TTC_VEHICLE_POSITIONS_URL = 'https://gtfsrt.ttc.ca/vehicles/position?format=binary';
+export const BURLINGTON_TRIP_UPDATES_URL = 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb';
+export const BURLINGTON_VEHICLE_POSITIONS_URL = 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb';
+export const HAMILTON_TRIP_UPDATES_URL = 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb';
+export const HAMILTON_VEHICLE_POSITIONS_URL = 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb';
+export const HALIFAX_TRIP_UPDATES_URL = 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb';
+export const HALIFAX_VEHICLE_POSITIONS_URL = 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb';
+export const STM_TRIP_UPDATES_URL = 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/tripUpdates';
+export const STM_VEHICLE_POSITIONS_URL = 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/vehiclePositions';
 
 export interface LiveArchiveTripFeed {
   slug: string;
@@ -103,13 +118,13 @@ export { LIVE_ARCHIVE_BUCKET_BY_SLUG } from './rules/live.js';
 
 /** Trip-update archives → atlas-live/{slug}/{date}/{ts}.json (every ~5 min). */
 export const LIVE_ARCHIVE_TRIP_FEEDS: readonly LiveArchiveTripFeed[] = [
-  { slug: 'ttc', url: 'https://gtfsrt.ttc.ca/trips/update?format=binary' },
-  { slug: 'burlington', url: 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb' },
-  { slug: 'hamilton', url: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb' },
-  { slug: 'halifax', url: 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb' },
+  { slug: 'ttc', url: TTC_TRIP_UPDATES_URL },
+  { slug: 'burlington', url: BURLINGTON_TRIP_UPDATES_URL },
+  { slug: 'hamilton', url: HAMILTON_TRIP_UPDATES_URL },
+  { slug: 'halifax', url: HALIFAX_TRIP_UPDATES_URL },
   {
     slug: 'stm',
-    url: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/tripUpdates',
+    url: STM_TRIP_UPDATES_URL,
     apiKeyHeader: 'STM_API_KEY',
   },
   { slug: 'kingston', url: 'https://api.cityofkingston.ca/gtfs-realtime/tripupdates.pb', archiveOnly: true },
@@ -121,27 +136,27 @@ export const LIVE_ARCHIVE_POSITION_FEEDS: readonly LiveArchivePositionFeed[] = [
   // report needs each analysed route's positions.
   {
     slug: 'ttc',
-    url: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
-    routeFilterSource: `^(${LIVE_TTC_ANALYSED_ROUTES.join('|')})$`,
+    url: TTC_VEHICLE_POSITIONS_URL,
+    routeFilterSource: `^(${LIVE_TTC_FOLLOWED_ROUTES.join('|')})$`,
   },
   {
     slug: 'burlington',
-    url: 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb',
+    url: BURLINGTON_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'hamilton',
-    url: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    url: HAMILTON_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'halifax',
-    url: 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb',
+    url: HALIFAX_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'stm',
-    url: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/vehiclePositions',
+    url: STM_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
     apiKeyHeader: 'STM_API_KEY',
   },
@@ -175,7 +190,16 @@ export const MASSDOT_CREDITED_SLUGS: ReadonlySet<string> = new Set(LIVE_MAP_ARCH
  * CIV-2073 step B (Ryan, 2026-11-24): agencies only the cloud recorder (atlas.live.v2) polls, with no v1 archive shard and
  * no Live map entry. Route ids from each agency's GTFS routes.txt, 2026-11-24.
  */
-export interface LiveRecorderOnlyFeed { slug: string; positionsUrl: string; tripsUrl: string; routeFilterSource: string }
+export interface LiveRecorderOnlyFeed {
+  slug: string;
+  positionsUrl: string;
+  tripsUrl: string;
+  routeFilterSource: string;
+  /** CIV-5313: more feed pairs for the same agency (GRT's ION light rail has its own), read with the first and joined as one feed. */
+  extraFeeds?: readonly LiveRecorderFeedPair[];
+}
+/** A positions feed and its trip updates. */
+export interface LiveRecorderFeedPair { positionsUrl: string; tripsUrl: string }
 export const LIVE_RECORDER_ONLY_FEEDS: readonly LiveRecorderOnlyFeed[] = [
   // Durham Region Transit's 9XX routes (PULSE 900, 901, 915, 916 and routes 902, 905, 917, 920, 921), from DRT's open feed.
   {
@@ -197,5 +221,26 @@ export const LIVE_RECORDER_ONLY_FEEDS: readonly LiveRecorderOnlyFeed[] = [
     positionsUrl: 'https://gtfsbridge.spokanetransit.com/realtime/vehicle/VehiclePositions.pb',
     tripsUrl: 'https://gtfsbridge.spokanetransit.com/realtime/TripUpdate/TripUpdates.pb',
     routeFilterSource: '.+',
+  },
+  // CIV-5313: Grand River Transit's iXpress 2XX routes (201-206) and ION light rail (301), from the Region of Waterloo's open
+  // feeds (no key). ION has its own pair (/2), as its schedule comes from GRT's supplemental feed (staticfeeds/2); the bus
+  // feed also carries 302, the ION bus, which the filter leaves out. Route ids match GRT's routes.txt, 2026-12-12.
+  {
+    slug: 'grt',
+    positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions',
+    tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates',
+    routeFilterSource: '^(2\\d\\d|301)$',
+    extraFeeds: [{
+      positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/2',
+      tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates/2',
+    }],
+  },
+  // CIV-5313: MiWay's 1XX Express routes (101, 103, 107, 108, 109, 110, 126, 135), from the City of Mississauga's open feeds
+  // (no key). Route ids match MiWay's routes.txt, 2026-12-12.
+  {
+    slug: 'miway',
+    positionsUrl: 'https://www.miapp.ca/GTFS_RT/Vehicle/VehiclePositions.pb',
+    tripsUrl: 'https://www.miapp.ca/GTFS_RT/TripUpdate/TripUpdates.pb',
+    routeFilterSource: '^1\\d\\d$',
   },
 ];

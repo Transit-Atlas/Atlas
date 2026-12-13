@@ -13,6 +13,7 @@
  * Usage:
  *   node scripts/audit/check-duplicates.mjs            check against the baseline (CI, npm run check:duplicates)
  *   node scripts/audit/check-duplicates.mjs --top 10   also list the largest copied pairs
+ *   node scripts/audit/check-duplicates.mjs --seed-window  one-time (CIV-5217): list today's pairs at the new window
  *   node scripts/audit/check-duplicates.mjs --shrink   rewrite the baseline without pairs that are gone or smaller
  *                                                 (never adds or raises a pair)
  */
@@ -27,8 +28,8 @@ const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
  * fixtures and test folders are not product code. */
 const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__', 'scripts/research/coverage-grid/test']);
 const BASELINE = join(ROOT, 'scripts', 'duplicates-baseline.json');
-/** Code lines in a row that make a copy. */
-const WINDOW = 10;
+/** Code lines in a row that make a copy. CIV-5217: 6 (was 10), so a short helper copied whole is caught too. */
+const WINDOW = 6;
 
 const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
   const rel = join(dir, name);
@@ -41,14 +42,26 @@ const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
 function codeLines(file) {
   const text = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ''));
   const out = [];
+  // CIV-5217: inside a multi-line import or re-export list ("import {" ... "} from"), every line is a name, not code.
+  let inImportList = false;
   text.split('\n').forEach((raw, i) => {
     let line = raw.replace(/(^|[^:'"`])\/\/.*$/, '$1').trim();
+    if (inImportList) { if (/^\}.*\bfrom\b/.test(line)) inImportList = false; return; }
+    if (/^(import|export)( type)? \{[^}]*$/.test(line)) { inImportList = true; return; }
     if (!line || /^(import|export \* from|export \{[^}]*\} from)\b/.test(line) || /^[\s{}()[\];,<>/]*$/.test(line)) return;
+    // CIV-5217: a console line (a report's or a script's output) is wording, not logic: runs of them read alike in any two
+    // scripts (build-pmtiles-incremental's report and find-mdb-feed's matches).
+    if (/^console\.(log|error|warn|info)\(.*\);?$/.test(line)) return;
     line = line.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '"s"').replace(/-?\b\d+(\.\d+)?\b/g, '0').replace(/\s+/g, ' ');
+    // CIV-5217: a bare message string, one piece of a long error or note ("s" +, "s",), is wording, not code.
+    if (/^"s"( \+)?,?$/.test(line)) return;
     // Lines of only values (coordinates, number tables, string lists) are data, not code: a table is not a copy.
     if (/^[\s{}()[\];,0"s:.-]*$/.test(line)) return;
     // So are properties set to a value in a config record (slug: "s", routeIds: ["s"], "s": { "s": 0 }).
     if (/^"?[\w$]+"?\??: [\s{}()[\];,0"s:.-]*$/.test(line)) return;
+    // CIV-5217: and so is a row of keys set to literal values written inline ({ size: 0, row: 0 }, { file: "s", link: null }):
+    // a layout table or a list of entries, data like the one-key rows above.
+    if (/[\w$]+\??:/.test(line) && /^[\s{}()[\];,0"s:.-]*$/.test(line.replace(/[\w$]+\??:/g, ':').replace(/\b(null|true|false|undefined)\b/g, '0'))) return;
     out.push({ line, n: i + 1 });
   });
   return out;
@@ -152,6 +165,14 @@ if (args.includes('--seed-pipeline-scripts')) {
   const next = { ...baseline, pairs: add(listed, found), functions: add(listedFunctions, sameFunctions), gapRule: add(listedGapRule, gapRule) };
   writeFileSync(BASELINE, JSON.stringify(next, null, 2) + '\n');
   console.log(`Seeded ${Object.keys(next.pairs).length} pairs, ${Object.keys(next.functions).length} functions, ${Object.keys(next.gapRule).length} gap-rule files.`);
+  process.exit(0);
+}
+
+if (args.includes('--seed-window')) {
+  // One-time (CIV-5217): the window went from 10 to 6 lines, so today's pairs are measured again at 6. Lists every pair
+  // found now; functions and gap-rule copies (not window-based) are kept as they are.
+  writeFileSync(BASELINE, JSON.stringify({ ...baseline, note: `${baseline.note} Pairs measured again at a 6-line window (2026-12-13, CIV-5217).`, pairs: found }, null, 2) + '\n');
+  console.log(`Seeded ${Object.keys(found).length} pairs at the ${WINDOW}-line window.`);
   process.exit(0);
 }
 

@@ -1,6 +1,7 @@
 {
   "slug": "grande-prairie",
   "officialName": "Grande Prairie Transit",
+  "displayArea": "Grande Prairie",
   "websiteUrl": "http://www.cityofgp.com/transit",
   "dataLicense": {
     "url": "http://www.cityofgp.com/transit",

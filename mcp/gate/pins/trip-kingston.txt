@@ -1,0 +1,167 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "from": [
+  "Downtown"
+ ],
+ "to": [
+  "St. Lawrence College"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "routes": [
+  {
+   "route": "N1 — Night",
+   "trips": 8,
+   "typicalMinutes": 14,
+   "shortest": 14,
+   "longest": 14,
+   "byHour": [
+    {
+     "leaving": "12–1 AM",
+     "minutes": 14
+    },
+    {
+     "leaving": "1–2 AM",
+     "minutes": 14
+    }
+   ]
+  },
+  {
+   "route": "1 — Montreal St - St Lawrence College",
+   "trips": 35,
+   "typicalMinutes": 16,
+   "shortest": 13,
+   "longest": 18,
+   "byHour": [
+    {
+     "leaving": "6–7 AM",
+     "minutes": 13
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 15
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 16
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 16
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 16
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 18
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 18
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 18
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 15
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 15
+    },
+    {
+     "leaving": "10–11 PM",
+     "minutes": 15
+    }
+   ]
+  },
+  {
+   "route": "12 — St. Lawrence College - CFB Kingston",
+   "trips": 24,
+   "typicalMinutes": 16,
+   "shortest": 13,
+   "longest": 18,
+   "byHour": [
+    {
+     "leaving": "7–8 AM",
+     "minutes": 15
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 15
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 16
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 16
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 16
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 17
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 18
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 18
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 17
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

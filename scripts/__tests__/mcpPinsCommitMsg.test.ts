@@ -20,9 +20,9 @@ function repo() {
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');
   git('config', 'core.hooksPath', '/dev/null');
-  mkdirSync(join(dir, 'mcp/gate'), { recursive: true });
-  const pins = (text: string) => writeFileSync(join(dir, 'mcp/gate/pins.json'), text);
-  pins('[]\n');
+  mkdirSync(join(dir, 'mcp/gate/pins'), { recursive: true });
+  const pins = (text: string, id = 'a') => writeFileSync(join(dir, `mcp/gate/pins/${id}.txt`), text);
+  pins('ok: true\n[]\n');
   writeFileSync(join(dir, 'other.txt'), 'a\n');
   git('add', '.');
   git('commit', '-q', '-m', 'base');
@@ -42,6 +42,21 @@ describe('commit-msg: MCP-pins line (CIV-3199)', () => {
     r.git('add', '.');
     expect(r.hookPasses('Change pins\n')).toBe(false);
     expect(r.hookPasses('Change pins\n\nMCP-pins: answers moved (test)\n')).toBe(true);
+  });
+
+  it('blocks a new pin file without a reason (one file per pin, CIV-5200)', () => {
+    const r = repo();
+    r.pins('ok: true\nnew\n', 'b');
+    r.git('add', '.');
+    expect(r.hookPasses('Add a call\n')).toBe(false);
+    expect(r.hookPasses('Add a call\n\nMCP-pins: one new call (test)\n')).toBe(true);
+  });
+
+  it('passes a commit that changes no pin', () => {
+    const r = repo();
+    writeFileSync(join(r.dir, 'other.txt'), 'c\n');
+    r.git('add', '.');
+    expect(r.hookPasses('Other\n')).toBe(true);
   });
 
   it('passes a merge whose branch commits each gave a reason', () => {

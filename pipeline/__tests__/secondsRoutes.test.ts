@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { dropFeedSeconds } from '../parseGtfs';
 import { t2m } from '../transit-utils';
 import type { GtfsData } from '../../types/gtfs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { departureMerge } from '../../shared/combinedService';
 
 // #1824 (CIV-2959): TTC Line 4 runs every 5:30 and read "every 5" in whole minutes. Only the routes an agency config
 // lists in `secondsRoutes` keep their seconds; every other time reads whole minutes, as before.
@@ -29,5 +32,17 @@ describe('secondsRoutes (#1824)', () => {
     dropFeedSeconds(g, undefined);
     expect(g.stopTimes!.map(s => t2m(s.departure_time!))).toEqual([1205, 1205]);
     expect(t2m('8:05')).toBe(485);
+  });
+
+  // Transit-Atlas/Atlas-Internal#1569: at Dufferin Station the 29 and 929 leave close together. Since CIV-5146 only trips in the
+  // same minute merge, but whole minutes still put two buses 50 s apart in one minute: weekday evening at stop 2013 read 37
+  // departures of 47 (median wait 7 min against 2.5 with seconds).
+  it('keeps two buses 50 s apart as two departures on routes listed, where whole minutes merged them', () => {
+    const times = ['19:00:05', '19:00:55', '19:03:05', '19:03:55'].map(t => t2m(t)!);
+    const floored = ['19:00:00', '19:00:00', '19:03:00', '19:03:00'].map(t => t2m(t)!);
+    expect(departureMerge(floored, 1140, 1200).departures).toBe(2);
+    expect(departureMerge(times, 1140, 1200).departures).toBe(4);
+    const ttc = JSON.parse(readFileSync(join(import.meta.dirname, '../../config/agencies/ttc.json'), 'utf8')) as { secondsRoutes: string[] };
+    expect(ttc.secondsRoutes).toEqual(expect.arrayContaining(['1', '4', '29', '929']));
   });
 });

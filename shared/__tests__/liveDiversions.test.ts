@@ -52,7 +52,7 @@ describe('the Service change explainer (CIV-3478)', () => {
     expect(serviceChangeLead(d)).toBe('We can\u2019t compare this week with last week while buses replace streetcars on this route.');
     expect(serviceChangeP2(d, NAME)).toBe('The Toronto Transit Commission is replacing streetcars with buses on the 509 Harbourfront between Spadina Avenue and Union Station until December 19, 2026.');
     expect(EXPLAINER_LAYOUT['service-change']).toEqual({ p2: [], p3: 'WEEKLY_FIGURES_NEED_SCHEDULE' });
-    expect(`${EXPLAINER_PIECES.WEEKLY_FIGURES_NEED_SCHEDULE.text} ${serviceChangeP3After(d)}`).toBe('We match each vehicle to a trip in the schedule. Because the replacement buses are not included in the schedule, we are unable to match them to their scheduled departures. We\u2019ll bring the comparison back when the change ends.');
+    expect(`${EXPLAINER_PIECES.WEEKLY_FIGURES_NEED_SCHEDULE.text} ${serviceChangeP3After(d)}`).toBe('We match each vehicle to a trip in the schedule. Because the replacement buses aren\u2019t included in the schedule, we\u2019re unable to match them to their scheduled departures. We\u2019ll bring the comparison back when the change ends.');
   });
   it('fills every part from the stored entry, so another replacement reads right with no new wording', async () => {
     const { serviceChangeLead, serviceChangeP2, serviceChangeP3After } = await import('../noticeCopy');
@@ -60,7 +60,7 @@ describe('the Service change explainer (CIV-3478)', () => {
     const other = { ...DIV, to: '2027-01-09', route: '1', routeName: 'Yonge-University', replacement: 'shuttle buses', vehicles: 'subway trains', stretchStart: 'Union', stretchEnd: 'St Clair' };
     expect(serviceChangeLead(other)).toBe('We can\u2019t compare this week with last week while shuttle buses replace subway trains on this route.');
     expect(serviceChangeP2(other, 'Somewhere Transit')).toBe(`The Somewhere Transit is replacing subway trains with shuttle buses on the 1 Yonge-University between Union and St Clair until ${longDate('2027-01-09')}.`);
-    expect(serviceChangeP3After(other)).toContain('Because the replacement shuttle buses are not included in the schedule,');
+    expect(serviceChangeP3After(other)).toContain('Because the replacement shuttle buses aren\u2019t included in the schedule,');
   });
 });
 

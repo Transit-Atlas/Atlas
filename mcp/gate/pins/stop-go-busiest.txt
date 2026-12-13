@@ -1,0 +1,291 @@
+ok: true
+{
+ "agency": "GO Transit",
+ "day": "Weekday",
+ "matched": "Bramalea GO Bus",
+ "stopsRead": 4,
+ "servedWithoutDepartures": [
+  "33",
+  "37"
+ ],
+ "servedWithoutDeparturesNote": "Routes 33, 37 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "reads": "Departures at Bramalea GO Bus, toward each destination, as the map's stop card shows them.",
+ "eachStop": [
+  {
+   "stopId": "08044",
+   "routes": [
+    "32",
+    "36"
+   ]
+  },
+  {
+   "stopId": "08042",
+   "routes": [
+    "32",
+    "36"
+   ]
+  },
+  {
+   "stopId": "08041",
+   "routes": [
+    "30",
+    "31",
+    "32",
+    "41",
+    "47",
+    "48",
+    "56"
+   ]
+  },
+  {
+   "stopId": "02728",
+   "routes": [
+    "30",
+    "31",
+    "32",
+    "33",
+    "37",
+    "41",
+    "47",
+    "48",
+    "56"
+   ]
+  }
+ ],
+ "eachStopNote": "4 stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.",
+ "routes": [
+  {
+   "route": "30",
+   "name": "30 — Kitchener / Vaughan",
+   "destinations": [
+    {
+     "towards": "Hwy. 407 Bus Term",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "Bramalea GO",
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 40 min until 8:35 PM"
+     }
+    },
+    {
+     "towards": "U of Waterloo",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min from 7:46 AM",
+      "Midday (9 AM–3 PM)": "every 31 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 35 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "31",
+   "name": "31 — Guelph / Toronto",
+   "destinations": [
+    {
+     "towards": "Bramalea GO",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "every 47 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "32",
+   "name": "32 — Brampton Trinity Common / North York",
+   "destinations": [
+    {
+     "towards": "Finch Terminal",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "Trinity Common",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 61 min",
+      "PM peak (3–7 PM)": "every 20 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "36",
+   "name": "36 — Brampton / North York Express",
+   "destinations": [
+    {
+     "towards": "York Mills Term",
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "Bramalea Term",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 63 min",
+      "Midday (9 AM–3 PM)": "every 120 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 58 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "every 55 min"
+   }
+  },
+  {
+   "route": "41",
+   "name": "41 — Hamilton / Pickering",
+   "destinations": [
+    {
+     "towards": "Pickering GO",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 13 min from 7:40 AM",
+      "Midday (9 AM–3 PM)": "every 25 min",
+      "PM peak (3–7 PM)": "every 40 min",
+      "Evening (7–11 PM)": "every 43 min until 9:50 PM",
+      "Late (11 PM–2 AM)": "3 trips from 11 PM⁠–⁠2 AM"
+     }
+    },
+    {
+     "towards": "Centennial College",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 5 min from 8:45 AM",
+      "Midday (9 AM–3 PM)": "every 28 min",
+      "PM peak (3–7 PM)": "every 29 min",
+      "Evening (7–11 PM)": "8 trips from 7⁠–⁠10 PM"
+     }
+    },
+    {
+     "towards": "Square One",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 20–37 min",
+      "PM peak (3–7 PM)": "every 10–22 min",
+      "Evening (7–11 PM)": "every 17–35 min"
+     }
+    },
+    {
+     "towards": "Hamilton GO",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 23–42 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "every 22 min"
+   }
+  },
+  {
+   "route": "47",
+   "name": "47 — Hamilton / Hwy 407 Terminal",
+   "destinations": [
+    {
+     "towards": "Hwy. 407 Bus Term",
+     "direction": 0,
+     "periods": {
+      "PM peak (3–7 PM)": "every 20 min",
+      "Evening (7–11 PM)": "every 23 min"
+     }
+    },
+    {
+     "towards": "McMaster U",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 19 min",
+      "Midday (9 AM–3 PM)": "every 25 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "Evening (7–11 PM)": "every 22 min"
+   }
+  },
+  {
+   "route": "48",
+   "name": "48 — Guelph / Hwy 407 Terminal",
+   "destinations": [
+    {
+     "towards": "Hwy. 407 Bus Term",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    },
+    {
+     "towards": "U of Guelph",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 120 min",
+      "PM peak (3–7 PM)": "every 65 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "every 59 min"
+   }
+  },
+  {
+   "route": "56",
+   "name": "56 — Oshawa / Oakville",
+   "destinations": [
+    {
+     "towards": "DC Oshawa GO",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 32 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 40 min"
+     }
+    },
+    {
+     "towards": "Oakville GO",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 18–30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 45 min"
+     }
+    },
+    {
+     "towards": "Square One",
+     "direction": 1,
+     "periods": {
+      "PM peak (3–7 PM)": "every 90 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=go&day=Weekday",
+ "scheduleValidThrough": "2027-01-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

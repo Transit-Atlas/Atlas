@@ -26,7 +26,6 @@ const SITES = [
   'mcp/tools.ts', // list_agencies, rank_agencies, compare_agencies
   'mcp/atlasData/stopsNear.ts', // list_agencies near
   'mcp/atlasData/catalog.ts', // compare's parent lookup
-  'src/apps/NightService.tsx', // Night list sections
   'src/apps/history/useHistoryAgencyNames.ts', // History agency list and the open agency
   'src/utils/historyGroups.ts', // History's merge of a parent's feeds
   'src/pages/DiagnosticsPerformancePage.tsx', // diagnostics agency count

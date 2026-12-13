@@ -9,8 +9,8 @@ import agencyPageSlugs from '../../../shared/data/agency-page-slugs.json';
 import type { Agency } from '../../App';
 import type { OpenInfoFn } from '../InfoPanel';
 import type { AgencyLayers } from '../../hooks/useAgencyData';
-import { CARD_NOTICE_FOOTER, CARD_NOTICE_INLINE, sidebarFrameStyle } from '../../styles';
-import Panel, { PanelBody } from '../ui/Panel';
+import { CARD_NOTICE_FOOTER, CARD_NOTICE_INLINE } from '../../styles';
+import { SidebarReportPanel, PanelBody } from '../ui/Panel';
 import RouteRowName from '../RouteRowName';
 import Pill from '../ui/Pill';
 import ModeFilterPillRow from '../ui/ModeFilterPillRow';
@@ -207,13 +207,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
 
 
   return (
-    <Panel
-      ref={ref}
-      data-report-anchor="true"
-      sidebar
-      enter
-      style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
-    >
+    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
       <div className={CARD_HEADER_BLOCK}>
         <AgencyCardTop
           name={agencyCardName}
@@ -369,6 +363,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
           />
         )}
       </PanelBody>
-    </Panel>
+    </SidebarReportPanel>
   );
 });

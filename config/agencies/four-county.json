@@ -1,6 +1,7 @@
 {
   "slug": "four-county",
   "officialName": "Four County Transit",
+  "displayArea": "Southwest Virginia",
   "websiteUrl": "https://www.fourcountytransit.org/",
   "dataLicense": {
     "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",

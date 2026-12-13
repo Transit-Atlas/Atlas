@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, RECENT_WINDOW_SEC, sharedSummary, placeOnLine, runningTimeTally, stretchBetween, stripStops, withStats } from '../livePerformance';
+import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, RECENT_WINDOW_SEC, placeOnLine, withStats } from '../livePerformance';
 import type { SegmentDelayData, SegmentDelaySegment } from '../segmentDelayView';
 
 // Five stops along latitude 43.65, ~800 m apart, westbound (direction 0).
@@ -30,26 +30,6 @@ describe('livePerformance', () => {
     const line = lineModel(data, 0)!;
     expect(line.stops.map(s => s.stopId)).toEqual(['S0', 'S1', 'S2', 'S3', 'S4']);
     expect(line.sharedStreet).toBe('King St');
-  });
-
-  it('keeps only measured stops in the strip, in line order', () => {
-    const line = lineModel(data, 0)!;
-    const rows = stripStops(withStats(line, 'all'));
-    expect(rows.map(r => r.stopId)).toEqual(['S1', 'S2', 'S3']);
-    expect(rows[0].stat!.gapP90Sec).toBe(600);
-  });
-
-  it('counts stop pairs within ½ min of the timetable, leaving line ends out', () => {
-    const line = lineModel(data, 0)!;
-    expect(runningTimeTally(line.segments, 'all')).toEqual({ within: 2, total: 3 });
-  });
-
-  it('builds a stretch with bounds covering its stop pairs', () => {
-    const line = lineModel(data, 0)!;
-    const st = stretchBetween(line, withStats(line, 'all'), 1, 3)!;
-    expect(st.segments).toHaveLength(2);
-    expect(st.bounds[0]).toBeCloseTo(lon(3));
-    expect(st.bounds[2]).toBeCloseTo(lon(1));
   });
 
   it('places a point on the line and refuses one far off it', () => {
@@ -126,15 +106,11 @@ describe('livePerformance', () => {
     expect(liveGaps(data, line, withStats(line, 'all'), 'all', snaps, t0)!.gapsMin).toEqual([null]);
   });
 
-  it('uses the analysis\'s shared-section stops and tests sample minimums stop by stop', () => {
+  it('uses the analysis\'s shared-section stops', () => {
     const pooled = gapStat(300, 240, 60, 600);
     const withSection = { ...data, sharedSection: { 0: { stops: ['S1', 'S2', 'S3'], bands: { all: pooled } } } } as typeof data;
     const line = lineModel(withSection, 0)!;
     expect(line.stops.filter(s => s.shared).map(s => s.stopId)).toEqual(['S1', 'S2', 'S3']);
-    expect(sharedSummary(withSection, line, 'all')).toBe(pooled);
-    // Only 1 of 3 stops has enough gaps of its own: no header figures, however large the pooled count.
-    const thin = { ...withSection, headways: withSection.headways!.map((h, i) => (i === 0 ? h : { ...h, bands: { all: { ...h.bands.all!, gaps: 10 } } })) } as typeof data;
-    expect(sharedSummary(thin, lineModel(thin, 0)!, 'all')).toBeNull();
   });
 
   it('does not guess a passing time between reports more than 2½ min apart', () => {

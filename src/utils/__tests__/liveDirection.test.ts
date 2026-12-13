@@ -21,7 +21,7 @@ describe('inferLiveDirection', () => {
       feature(0, 'Newmarket Terminal', [[0, 0], [0.01, 0]]),
       feature(1, 'Finch GO Bus Terminal', [[0.01, 0], [0, 0]]),
     ]);
-    expect(result).toEqual({ directionId: 0, headsign: 'Newmarket Terminal' });
+    expect(result).toMatchObject({ directionId: 0, headsign: 'Newmarket Terminal' });
   });
 
   it("names the destination from the trip's own direction when one is known, even where the heading points the other way (#1164)", () => {
@@ -30,7 +30,7 @@ describe('inferLiveDirection', () => {
       feature(0, 'Newmarket Terminal', [[0, 0], [0.01, 0]]),
       feature(1, 'Finch GO Bus Terminal', [[0.01, 0], [0, 0]]),
     ]);
-    expect(result).toEqual({ directionId: 1, headsign: 'Finch GO Bus Terminal' });
+    expect(result).toMatchObject({ directionId: 1, headsign: 'Finch GO Bus Terminal' });
   });
 
   it('keeps the direction when a full route and its short turn share track', () => {
@@ -39,7 +39,7 @@ describe('inferLiveDirection', () => {
       feature(1, 'Finch GO Bus Terminal', [[0.01, 0], [0, 0]]),
       feature(1, 'Mid Terminal', [[0.01, 0], [0.002, 0]]),
     ]);
-    expect(result).toEqual({ directionId: 1, headsign: null });
+    expect(result).toMatchObject({ directionId: 1, headsign: null });
   });
 
   it('returns no label when the directional match is ambiguous', () => {
@@ -47,7 +47,7 @@ describe('inferLiveDirection', () => {
       feature(0, 'Newmarket Terminal', [[0, 0], [0.01, 0]]),
       feature(1, 'Finch GO Bus Terminal', [[0.01, 0], [0, 0]]),
     ]);
-    expect(result).toEqual({ directionId: null, headsign: null });
+    expect(result).toMatchObject({ directionId: null, headsign: null });
   });
 
   it('uses a known direction to fill a missing destination', () => {
@@ -55,6 +55,6 @@ describe('inferLiveDirection', () => {
       feature(0, 'Newmarket Terminal', [[0, 0], [0.01, 0]]),
       feature(1, 'Finch GO Bus Terminal', [[0.01, 0], [0, 0]]),
     ]);
-    expect(result).toEqual({ directionId: 1, headsign: 'Finch GO Bus Terminal' });
+    expect(result).toMatchObject({ directionId: 1, headsign: 'Finch GO Bus Terminal' });
   });
 });

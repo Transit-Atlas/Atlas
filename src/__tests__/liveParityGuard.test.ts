@@ -44,7 +44,7 @@ const KNOWN: Record<string, string[]> = {
   // How close together one vehicle's two passings of a stop count once (a trip id changing at a terminal).
   'shared/liveNow.ts': ['SAME_VEHICLE_SEC'],
   // The gap strip's rows (a layout count) and how far apart two reports may be to place a passing between them.
-  'shared/liveCore.ts': ['STRIP_ROWS', 'MAX_BRACKET_SEC'],
+  'shared/liveCore.ts': ['STRIP_ROWS'],
   'src/apps/live/LiveVehicles.tsx': ['MIN_LIVE_ZOOM'],
   // How long the local server reuses a route's recorded half hour (a cache, not a figure).
   'local-api/live-recent.ts': ['CACHE_MS'],

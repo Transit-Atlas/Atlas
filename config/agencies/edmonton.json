@@ -1,6 +1,7 @@
 {
   "slug": "edmonton",
   "officialName": "Edmonton Transit Service",
+  "displayArea": "Edmonton",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1388",
   "commonName": "ETS",
   "shortName": "ETS",
@@ -23,9 +24,6 @@
     -113.2
   ],
   "feedUrl": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
-  "excludeTripHeadsigns": [
-    "Sorry Not In Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

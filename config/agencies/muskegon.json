@@ -1,6 +1,7 @@
 {
   "slug": "muskegon",
   "officialName": "Muskegon Area Transit System",
+  "displayArea": "Muskegon County",
   "websiteUrl": "https://matsbus.com/",
   "center": [
     43.2342,

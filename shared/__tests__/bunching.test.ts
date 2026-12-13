@@ -20,7 +20,7 @@ describe('stopBunching', () => {
 });
 
 describe('bunchingProfile', () => {
-  const stop = (id: string, bad: number): StopBunching => ({ stopId: id, n: MIN_GAPS, bunchedShare: bad, gappedShare: 0, badShare: bad, medianGapSec: 300, spread: 2 });
+  const stop = (id: string, bad: number): StopBunching => ({ stopId: id, n: MIN_GAPS, bunchedShare: bad, gappedShare: 0, badShare: bad, medianGapSec: 300, scheduledMedianGapSec: 300, spread: 2 });
 
   it('names the largest step in the bad share that stays up to the end, e.g. 5-minute departures turning into trains of three', () => {
     const stops = [stop('T', 0.05), stop('A', 0.06), stop('B', 0.05), stop('C', 0.07), stop('D', 0.2), stop('E', 0.3), stop('F', 0.35), stop('G', 0.4)];

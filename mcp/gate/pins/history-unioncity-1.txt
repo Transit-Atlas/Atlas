@@ -1,0 +1,35 @@
+ok: true
+{
+ "agency": "Union City Transit",
+ "day": "Weekday",
+ "figure": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules olderReading names, which were read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.",
+ "route": "1",
+ "name": "Delores",
+ "schedules": [
+  {
+   "schedule": "Sep 2023",
+   "AM peak": "every 20 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 20 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "2026",
+   "AM peak": "every 37 min",
+   "Midday": "every 40 min",
+   "PM peak": "every 20 min",
+   "Evening": "every 40 min"
+  }
+ ],
+ "olderReading": "These schedules were read the older way: each figure is one direction's own wait in that part of the day, not the map's grade, so it can be shorter than route_frequency's figure for the same schedule: Sep 2023, 2026. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
+ "todaysService": {
+  "first": "5:02 AM",
+  "last": "10:20 PM",
+  "breaks": []
+ },
+ "todaysServiceNote": "todaysService is the current schedule's first and last trips on this day, as route_frequency gives them: give them with today's row.",
+ "scheduleValidThrough": "2027-08-16",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
+ "note": "Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause.",
+ "source": "Atlas's History data."
+}

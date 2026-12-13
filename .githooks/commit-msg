@@ -26,6 +26,13 @@
 
 msg_file="$1"
 
+# CIV-5315: no commit names an AI (or anyone) as a co-author; every commit is Ryan Hanna's alone. The Cursor CLI added
+# "Co-authored-by: ... <cursoragent@cursor.com>" on its first job, so this refuses the line whatever tool writes it.
+if grep -iqE '^[[:space:]]*co-authored-by:' "$msg_file"; then
+  echo "commit-msg: remove the Co-authored-by line: Atlas commits never name a co-author (CIV-5315)." >&2
+  exit 1
+fi
+
 GATED_FILES='pipeline/process-core.ts
 pipeline/rowStopValues.ts
 pipeline/rowHeadline.ts
@@ -53,24 +60,31 @@ shared/worstDirection.ts
 shared/routeHeadwayFilter.ts
 shared/tileFilterExprs.ts'
 
+# CIV-5321: bugs live in Transit-Atlas/Atlas-Internal; a bare "Fixes #N" here points GitHub at the public repo's #N, so the
+# Internal issue stays open. Warn only (the push backstop, scripts/ops/close-internal-fixes.ts, still closes it).
+if grep -iqE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+#[0-9]+' "$msg_file"; then
+  echo "commit-msg: warning: write \"Fixes Transit-Atlas/Atlas-Internal#N\" for an Atlas-Internal bug; a bare #N names the public repo's issue (CIV-5321)." >&2
+fi
+
 staged=$(git diff --cached --name-only)
 
 # CIV-3199: the MCP answer gate's pins move only through npm run mcp-gate:update (or :roll), and the commit says why, so a
-# reviewer reads mcp/gate/pins-diff.md instead of a pin quietly changing to let a broken answer through.
+# reviewer reads the pins' diff (git diff main -- mcp/gate/pins) instead of a pin quietly changing to let a broken answer through.
+# CIV-5200: one file per pin under mcp/gate/pins/; mcp/gate/pins.json is the older single file, still read for old commits.
 # A merge passes when every merged commit that changed the pins already gave its own MCP-pins: line.
 pins_unexplained() {
   grep -qE '^MCP-pins: .+' "$msg_file" && return 1
   if merge_head=$(git rev-parse -q --verify MERGE_HEAD); then
-    for c in $(git rev-list HEAD.."$merge_head" -- mcp/gate/pins.json); do
+    for c in $(git rev-list HEAD.."$merge_head" -- mcp/gate/pins mcp/gate/pins.json); do
       git log -1 --format=%B "$c" | grep -qE '^MCP-pins: .+' || return 0
     done
     return 1
   fi
   return 0
 }
-if echo "$staged" | grep -qx 'mcp/gate/pins.json' && pins_unexplained; then
-  echo "commit-msg: blocked: this commit changes the MCP answer gate's pins (mcp/gate/pins.json)."
-  echo "Add a line saying why the answers changed (the reviewer reads mcp/gate/pins-diff.md), e.g.:"
+if echo "$staged" | grep -qE '^mcp/gate/pins(\.json$|/)' && pins_unexplained; then
+  echo "commit-msg: blocked: this commit changes the MCP answer gate's pins (mcp/gate/pins/)."
+  echo "Add a line saying why the answers changed (the reviewer reads git diff main -- mcp/gate/pins), e.g.:"
   echo "  MCP-pins: route_frequency now names the branch row (CIV-1234); 12 answers"
   echo "  MCP-pins: snapshot rolled to release-abc123"
   exit 1

@@ -11,6 +11,6 @@ export { FLAG_LABEL_PART, FlaggableValue } from './cardUi/flaggableValue';
 export { AgencyCardTop, AgencyDataSourceLink } from './cardUi/agencyTop';
 export { twoPart, HeadwayBadge, LimitedBadge } from './cardUi/badges';
 export { SidebarCardHeader, CardSectionLabel, CardDivider } from './cardUi/headers';
-export { CardHelpNotice, NewScheduleDataNotice, CorrectedDataNotice } from './cardUi/notices';
+export { CardHelpNotice, NewScheduleDataNotice, CorrectedDataNotice, feedCheckInfo } from './cardUi/notices';
 export { SidebarCardShell, SidebarCardHeaderBlock, SidebarCardList, SidebarCardListRows, SidebarCardSection } from './cardUi/sidebarLayout';
 export { CardSummaryRow } from './cardUi/summaryRow';

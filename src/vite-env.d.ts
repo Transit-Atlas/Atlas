@@ -8,3 +8,9 @@ interface ImportMetaEnv {
   /** CIV-3836: Sentry's address for browser error reports; public by design. Unset means no error reports. */
   readonly VITE_SENTRY_DSN?: string;
 }
+
+/** CIV-5082: the research drafts from the Atlas-Editorial checkout (scripts/editorialDrafts.ts); empty on a build. */
+declare module 'virtual:research-drafts' {
+  export const RESEARCH_EDITORIAL_DRAFTS: readonly import('./apps/researchDrafts').EditorialDraft[];
+  export const EDITORIAL_DRAFTS_MISSING: boolean;
+}

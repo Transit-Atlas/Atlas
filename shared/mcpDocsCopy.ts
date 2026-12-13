@@ -1,7 +1,7 @@
 import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
-import { MCP_PRODUCT_NAME, PAGE_NAMES } from './pageNames';
+import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
@@ -77,6 +77,8 @@ export const MCP_DOCS = {
     stopFailed: 'The link wasn’t stopped.',
     // CIV-4222 (Ryan, 2026-12-05: "I don't think any links should be hardcoded right"). Not asked for: these words.
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
+    // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
+    automated: 'Automated',
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
@@ -148,6 +150,12 @@ export const MCP_DOCS = {
     app: 'AI app', rounds: 'Rounds', questions: 'Questions', scored: 'Scored', passed: 'Passed', failed: 'Failed', rate: 'Pass rate', lastRound: 'Last round',
     // CIV-4927 (Ryan: "N/A instead of Nots cored"): the cells of a row with nothing scored.
     notScored: 'N/A',
+    // CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"). Not asked for: these tab and column words.
+    tabsLabel: 'Test results by', // CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"). Not asked for: these words.
+    tabs: { app: 'By AI app', model: 'By AI model', version: 'By version' }, version: `${MCP_SERVER_TITLE} version`,
+    model: 'AI model', cost: 'Cost logged',
+    // A round that recorded no model (or version) is named so, never guessed (Ryan's brief: "not recorded").
+    notRecorded: 'Not recorded',
     scoring: 'Most rounds so far were checked by reading the answers, with no pass or fail saved per question. From now on each round saves one, so the rates fill in.',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
@@ -158,7 +166,9 @@ export const MCP_DOCS = {
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
     otherApps: 'Other',
-    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate', average: 'Average time', slowest: 'Slowest',
+    app: 'App', tool: 'Tool', calls: 'Calls', errors: 'Errors', errorRate: 'Error rate',
+    // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
+    badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
@@ -235,9 +245,9 @@ export const MCP_SETUP = {
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
       who: 'Any Claude plan, Free included, on claude.ai.',
       steps: [
-        { text: 'Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as Atlas Studio and the sign-in method as No sign-in. Select Add. Your private link looks like this:', code: MCP_LINK },
-        { text: 'Let its tools run without asking each time: in Plugins, open Atlas Studio and its Permissions tab, then set the menu beside Read-only tools to Always allow.' },
-        { text: 'Check it’s on: the Atlas Studio page says Connected.' },
+        { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
+        { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
+        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected.` },
         { text: SETUP_TRY },
       ],
     },

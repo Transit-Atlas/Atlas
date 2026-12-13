@@ -8,7 +8,8 @@ import type { HeadwayByHour, RouteProperties } from '../../shared/routePropertie
 import type { AgencyLayers } from '../../shared/cardTypes';
 import type { ViewportBounds } from './useIntervalStats';
 import { getSavedView } from '../utils/regionView';
-import { agencySlugsToPrefetchForSearch } from '../utils/agencySearch';
+import { agencySlugsToPrefetchForSearch, viewportCenter } from '../utils/agencySearch';
+import { bboxIntersects } from '../../shared/onDemandData';
 import { pruneAgencyLayers, MAX_AGENCY_LAYERS_IN_REACT } from './agencyLayerPrune';
 import { agencyPreviewOnly, agencyShowsValueOf } from '../../shared/agencyShows';
 export type { HeadwayByHour, RouteProperties };
@@ -94,6 +95,17 @@ export function getAgencyBbox(agency: Agency): [number, number, number, number] 
   ];
 }
 
+/**
+ * #1618 (CIV-5250): where choosing an agency frames the map, [west, south, east, north]: its routes' extent from the agency
+ * index (getAgencyBbox), else `fallback`. Live and Studio framed the Live polling area instead, which for Burlington
+ * reaches Milton and Toronto's edge, so the pick opened zoomed out with Burlington in a corner.
+ */
+export function agencyFrameBounds(agencies: readonly Agency[], slug: string, fallback?: readonly [number, number, number, number]): [number, number, number, number] | null {
+  const agency = agencies.find(a => a.slug === slug);
+  if (agency) { const [s, w, n, e] = getAgencyBbox(agency); return [w, s, e, n]; }
+  return fallback ? [...fallback] as [number, number, number, number] : null;
+}
+
 /** Slugs of the agencies the map is currently showing in detail (what the data hook would load). */
 export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null, zoom: number | undefined): string[] {
   if (!shouldLoadAgencyDetails(zoom, '')) return [];
@@ -108,20 +120,11 @@ export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds |
  */
 export function centreAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null): string[] {
   const vp = bounds ?? INITIAL_BOUNDS;
-  const lat = (vp.s + vp.n) / 2;
-  const lon = (vp.w + vp.e) / 2;
+  const [lat, lon] = viewportCenter(vp);
   return agencies.filter(a => {
     const [s, w, n, e] = getAgencyBbox(a);
     return lat >= s && lat <= n && lon >= w && lon <= e;
   }).map(a => a.slug);
-}
-
-function bboxIntersects(
-  bbox: [number, number, number, number],
-  vp: ViewportBounds
-): boolean {
-  const [s, w, n, e] = bbox;
-  return !(n < vp.s || s > vp.n || e < vp.w || w > vp.e);
 }
 
 export function useAgencyData(
@@ -371,8 +374,7 @@ export function useAgencyData(
       }
     }
 
-    const centerLat = (vp.s + vp.n) / 2;
-    const centerLon = (vp.w + vp.e) / 2;
+    const [centerLat, centerLon] = viewportCenter(vp);
     const byDistance = (list: Agency[]) => [...list].sort((a, b) => {
       const aDistance = Math.hypot(a.center[0] - centerLat, a.center[1] - centerLon);
       const bDistance = Math.hypot(b.center[0] - centerLat, b.center[1] - centerLon);

@@ -1,6 +1,7 @@
 {
   "slug": "loudoun-transit",
   "officialName": "Loudoun County Transit",
+  "displayArea": "Loudoun County",
   "websiteUrl": "https://www.loudoun.gov/bus",
   "center": [
     39.08,

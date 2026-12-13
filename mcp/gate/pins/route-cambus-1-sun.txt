@@ -1,0 +1,2 @@
+ok: false
+CAMBUS (University of Iowa) has no route matching "31" on Sunday. It runs on Weekday: call again with one of those days.

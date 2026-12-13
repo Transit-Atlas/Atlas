@@ -1,30 +1,16 @@
 /**
- * Per-period values of a route for History: the worst direction across its features, read as the
- * map reads them (the no-service sentinel = null). Shared by the weekday rep and the weekend days
- * (CIV-1425), in its own file so historyV2 and historyWeekend can both use it without an import cycle.
+ * Per-period values of a route for History, read by the map's own reader (CIV-4881): routeGradeByPeriod over
+ * routeFilterReading, the filter's wait (null where the map reads Irregular or no service), on copies normalized the way
+ * the app loads an agency. Never its own copy of the rule. Shared by the weekday rep and the weekend days (CIV-1425), in
+ * its own file so historyV2 and historyWeekend can both use it without an import cycle.
  */
-import type { HeadwayByPeriod, PeriodKey } from '../shared/config.js';
-import { NO_PERIOD_SERVICE_TILE_VALUE } from '../shared/pmtilesProps.js';
+import type { HeadwayByPeriod } from '../shared/config.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { routeGradeByPeriod } from '../shared/routeGradeByPeriod.js';
 
-type Props = Record<string, unknown>;
-
-function finiteOrNull(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) && v < NO_PERIOD_SERVICE_TILE_VALUE ? v : null;
-}
-
-export function periodsOf(features: Props[]): HeadwayByPeriod | undefined {
-  const out: Partial<Record<PeriodKey, number | null>> = {};
-  let any = false;
-  for (const f of features) {
-    const src = (f.routeFilterHeadwayByPeriod ?? f.worstDirectionHeadwayByPeriod) as Record<string, unknown> | undefined;
-    if (!src) continue;
-    for (const [k, raw] of Object.entries(src)) {
-      const v = finiteOrNull(raw);
-      const cur = out[k as PeriodKey];
-      // worst direction: keep the larger value across features
-      if (cur === undefined || (v != null && (cur == null || v > cur))) out[k as PeriodKey] = v;
-      any = true;
-    }
-  }
-  return any ? out : undefined;
+export function periodsOf(features: Record<string, unknown>[]): HeadwayByPeriod | undefined {
+  // Read on copies, as listLowEnd does, never on the features being written.
+  const copies = features.map(f => ({ properties: { ...f } }));
+  normalizeRouteFilterFeatures(copies);
+  return routeGradeByPeriod(copies.map(c => c.properties)) as HeadwayByPeriod | undefined;
 }

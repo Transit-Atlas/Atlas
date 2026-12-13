@@ -1,0 +1,140 @@
+ok: true
+{
+ "agency": "Decatur Public Transit System",
+ "day": "Weekday",
+ "matched": "E WILLIAM ST & N FRANKLIN ST",
+ "stopsRead": 1,
+ "servedWithoutDepartures": [
+  "1",
+  "2",
+  "8"
+ ],
+ "servedWithoutDeparturesNote": "Routes 1, 2, 8 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "reads": "Departures at E WILLIAM ST & N FRANKLIN ST, toward each destination, as the map's stop card shows them.",
+ "routes": [
+  {
+   "route": "21",
+   "name": "21 — Monroe - Aldi's - Walmart North",
+   "destinations": [
+    {
+     "towards": "E Ash Ave at Walmart",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "21C",
+   "name": "21C — Monroe - W. Mound - Target - Walmart North",
+   "destinations": [
+    {
+     "towards": "E Ash Ave at Walmart",
+     "direction": 1,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "31",
+   "name": "31 — W. Grand - Ravina Park",
+   "destinations": [
+    {
+     "towards": "W Ravina Park Rd & N Dennis Ave",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "32",
+   "name": "32 — South Shores",
+   "destinations": [
+    {
+     "towards": "S Franklin St Rd & Timari Ct",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "52",
+   "name": "52 — West Main - Wyckles Road",
+   "destinations": [
+    {
+     "towards": "Decatur Conference Center",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "3 trips from 6⁠–⁠9 AM",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "61",
+   "name": "61 — Water - Hickory Point Mall",
+   "destinations": [
+    {
+     "towards": "Hickory Point Mall",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "62",
+   "name": "62 — Oakland",
+   "destinations": [
+    {
+     "towards": "Fairview Plaza",
+     "direction": 1,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Trolley",
+   "name": "Decatur Trolley",
+   "destinations": [
+    {
+     "towards": "N Main St & E Prairie Ave",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",
+ "mapLink": "https://www.transitatlas.fyi/?agencies=decatur&day=Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

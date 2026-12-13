@@ -1,0 +1,72 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { GATE_FLAGS } from '../releaseDiffRules';
+import { activeGateApprovals, applyOverrides, parseGateOverrides, readGateApprovals, withGateApprovals, type GateApproval } from '../releaseDiffOverrides';
+import { pipelineRunDateYmd } from '../pipelineTimeZone';
+import type { GateFlag } from '../releaseDiffRules';
+
+// CIV-5222: Ryan's approved holds live in config/gate-approvals.json so a scheduled run lets them through.
+const approvals = readGateApprovals();
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+describe('config/gate-approvals.json (CIV-5222)', () => {
+  it('every entry names a known agency and gate flag, quotes Ryan, links its Linear item and has dates', () => {
+    for (const a of approvals) {
+      const where = `${a.slug}:${a.flag}`;
+      expect(existsSync(join(import.meta.dirname, '..', '..', 'config', 'agencies', `${a.slug}.json`)), where).toBe(true);
+      expect(GATE_FLAGS as readonly string[], where).toContain(a.flag);
+      expect(a.quote?.trim(), `${where} has no quote of Ryan's words`).toBeTruthy();
+      expect(a.linear, where).toMatch(/^CIV-\d+$/);
+      expect(a.approved, where).toMatch(DATE);
+      expect(a.expires, where).toMatch(DATE);
+      expect(a.expires >= a.approved, where).toBe(true);
+    }
+  });
+
+  it('no entry has expired: remove it once its data is live, or get Ryan to renew it', () => {
+    const today = pipelineRunDateYmd();
+    const expired = approvals.filter(a => !activeGateApprovals([a], today).length).map(a => `${a.slug}:${a.flag} (expired ${a.expires})`);
+    expect(expired).toEqual([]);
+  });
+
+  it('lists each agency and flag once', () => {
+    const pairs = approvals.map(a => `${a.slug}:${a.flag}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+  });
+});
+
+describe('the gate takes active approvals (CIV-5222)', () => {
+  const approval = (slug: string, flag: string, expires: string): GateApproval => ({ slug, flag, quote: '1', linear: 'CIV-1', approved: '2026-12-01', expires });
+  const red = (slug: string, flag: GateFlag['flag']): GateFlag => ({ slug, flag, level: 'red', message: 'm' } as GateFlag);
+
+  it('skips an entry past its expiry, and keeps one expiring today', () => {
+    const list = [approval('a', 'headway-shift', '2026-12-11'), approval('b', 'headway-shift', '2026-12-12')];
+    expect(activeGateApprovals(list, '20261212').map(a => a.slug)).toEqual(['b']);
+  });
+
+  it('allows the approved flag only, and logs the approval it used', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const overrides = withGateApprovals(parseGateOverrides([]), [approval('a', 'headway-shift', '2027-01-11')]);
+    const result = applyOverrides([red('a', 'headway-shift'), red('a', 'drop'), red('b', 'headway-shift')], overrides);
+    expect(result.blocked).toEqual(['a', 'b']);
+    expect(result.flags.filter(f => f.allowed).map(f => `${f.slug}:${f.flag}`)).toEqual(['a:headway-shift']);
+    expect(log.mock.calls.flat().join('\n')).toContain('Gate approval used: a:headway-shift (CIV-1, Ryan: "1"');
+    log.mockRestore();
+  });
+
+  it('keeps --allow pairs and the rest of argv as they were', () => {
+    const overrides = withGateApprovals(parseGateOverrides(['--allow', 'c:drop', 'ttc']), [approval('a', 'headway-shift', '2027-01-11')]);
+    expect(overrides.allow).toEqual(['c:drop', 'a:headway-shift']);
+    expect(overrides.rest).toEqual(['ttc']);
+  });
+});
+
+describe('an approval for an agency the registry lacks (CIV-5222)', () => {
+  it('never stops a publish; a hand-typed --allow for one still does', async () => {
+    const { unknownOverrideSlugs } = await import('../releaseDiffOverrides');
+    const approval: GateApproval = { slug: 'gone', flag: 'headway-shift', quote: '1', linear: 'CIV-1', approved: '2026-12-01', expires: '2027-01-11' };
+    const overrides = withGateApprovals(parseGateOverrides(['--allow', 'typo:drop']), [approval]);
+    expect(unknownOverrideSlugs(overrides, ['ttc'])).toEqual(['--allow typo:drop: unknown agency']);
+  });
+});

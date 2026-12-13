@@ -5,6 +5,8 @@
 import { shortStopName, tidyStopName } from './liveStopName.js';
 import { LIVE_MIN_EVIDENCE_DAYS, LIVE_MIN_SAMPLE } from './rules/live.js';
 import type { DaytimePeriodKey } from './rules/periods.js';
+import type { HeadwayBandStat as ComputedHeadwayBandStat } from './segmentHeadways.js';
+import type { SegmentBandStat } from './segmentStats.js';
 
 export type SegmentBand = 'all' | DaytimePeriodKey;
 
@@ -12,31 +14,12 @@ export type SegmentBand = 'all' | DaytimePeriodKey;
 export const MIN_SEGMENT_TRIPS = LIVE_MIN_SAMPLE;
 export const MIN_DAYS = LIVE_MIN_EVIDENCE_DAYS;
 
-export interface SegmentBandStat {
-  trips: number;
-  days: number;
-  firstDate: string;
-  lastDate: string;
-  actualMedianSec: number;
-  scheduledMedianSec: number;
-  gainedMedianSec: number;
-  gainedP90Sec: number;
-}
+/** CIV-5213: the analysis's own stat shapes, written once where they are computed. */
+export type { SegmentBandStat };
 
-export interface HeadwayBandStat {
-  gaps: number;
-  days: number;
-  scheduledMedianGapSec: number;
-  actualMedianGapSec: number;
-  withinShare: number;
-  excessWaitSec: number | null;
-  /** 10th and 90th percentile of actual gaps (8 in 10 fall between). */
-  gapP10Sec?: number;
-  gapP90Sec?: number;
-  /** 10th and 90th percentile of the timetable's gaps. */
-  scheduledP10Sec?: number;
-  scheduledP90Sec?: number;
-}
+type HeadwayPercentiles = 'gapP10Sec' | 'gapP90Sec' | 'scheduledP10Sec' | 'scheduledP90Sec';
+/** As computed (segmentHeadways), with the 10th and 90th percentiles absent from older analysis files. */
+export type HeadwayBandStat = Omit<ComputedHeadwayBandStat, HeadwayPercentiles> & Partial<Pick<ComputedHeadwayBandStat, HeadwayPercentiles>>;
 
 export interface HeadwayStop {
   stopId: string;

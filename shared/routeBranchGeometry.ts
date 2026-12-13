@@ -1,6 +1,6 @@
 import type { ShapeProperties } from './cardTypes';
 
-function dirIdNum(dirId: number | string | undefined | null): number {
+export function dirIdNum(dirId: number | string | undefined | null): number {
   const n = Number(dirId);
   return Number.isFinite(n) ? n : 0;
 }

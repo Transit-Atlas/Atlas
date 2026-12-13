@@ -1,6 +1,7 @@
 {
   "slug": "gocary",
   "officialName": "GoCary",
+  "displayArea": "Cary",
   "websiteUrl": "https://gocary.org",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",

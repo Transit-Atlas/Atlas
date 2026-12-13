@@ -35,7 +35,7 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
       metro: m.name, country: COUNTRY_LABEL[c] ?? c, population: m.population,
       withinWalkOfEvery15: percent(m.fifteenMinute), withinWalkOfEvery30: percent(m.thirtyMinute),
     });
-    const countryRow = (c: (typeof coverageMetros.countries)[number]) => ({ country: COUNTRY_LABEL[c.country], withinWalkOfEvery15: percent(c.fifteenMinute), withinWalkOfEvery30: percent(c.thirtyMinute), metrosCounted: c.metroCount, metros: c.metros.map(m => row(m, c.country)) });
+    const countryRow = (c: (typeof coverageMetros.countries)[number]) => ({ country: COUNTRY_LABEL[c.country], withinWalkOfEvery15: percent(c.fifteenMinute), withinWalkOfEvery30: percent(c.thirtyMinute), metrosCounted: c.metroCount, metrosListed: c.metros.length, metros: c.metros.map(m => row(m, c.country)) });
     if (!q) {
       const list = country != null ? [countryOf(String(country))].filter(Boolean) : coverageMetros.countries;
       if (!list.length) return { country, metros: [], note: MCP_ANSWER_NOTES.coverageCountries(COUNTRY_LABEL), source: SOURCE };
@@ -52,6 +52,6 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
     const shownCountries = new Set(hits.slice(0, 5).map(h => h.country));
     const comparison = coverageMetros.countries.filter(c => shownCountries.has(COUNTRY_LABEL[c.country])).map(countryRow);
-    return { city: q, metros: hits.slice(0, 5), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, source: SOURCE };
+    return { city: q, metros: hits.slice(0, 5), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, source: SOURCE };
   },
 };

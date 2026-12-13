@@ -1,6 +1,7 @@
 {
   "slug": "kamloops",
   "officialName": "BC Transit",
+  "displayArea": "Kamloops",
   "nameQualifier": "Kamloops",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {

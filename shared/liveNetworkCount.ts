@@ -17,17 +17,24 @@ type Position = { latitude?: number | null; longitude?: number | null; speed?: n
 type Positions = { entity?: readonly { vehicle?: { position?: Position | null; trip?: { tripId?: string | null; routeId?: string | null } | null } | null }[] | null };
 
 /** Vehicles with a position in a decoded positions feed (gtfs-realtime-bindings toObject): on a trip, and not on one. */
-export function networkVehicleCounts(positions: Positions): { onTrip: number; noTrip: number; atGarage: number } {
+export function networkVehicleCounts(positions: Positions, modeOf?: (routeId: string) => number | undefined): { onTrip: number; noTrip: number; atGarage: number; byMode?: Record<string, number> } {
   let onTrip = 0, noTrip = 0;
+  // CIV-4421: on-trip vehicles by mode, read from the position's route_id; one whose route the map doesn't know counts in none.
+  const byMode: Record<string, number> = {};
   const standing: { lat: number; lon: number }[] = [];
   for (const e of positions.entity ?? []) {
     const p = e.vehicle?.position;
     if (p == null) continue;
-    if (e.vehicle!.trip?.tripId || e.vehicle!.trip?.routeId) { onTrip++; continue; }
+    if (e.vehicle!.trip?.tripId || e.vehicle!.trip?.routeId) {
+      onTrip++;
+      const mode = e.vehicle!.trip?.routeId ? modeOf?.(e.vehicle!.trip.routeId) : undefined;
+      if (mode != null) byMode[mode] = (byMode[mode] ?? 0) + 1;
+      continue;
+    }
     noTrip++;
     if (typeof p.latitude === 'number' && typeof p.longitude === 'number' && !((p.speed ?? 0) >= GARAGE_STANDING_SPEED_MS)) standing.push({ lat: p.latitude, lon: p.longitude });
   }
-  return { onTrip, noTrip, atGarage: atGarageCount(standing) };
+  return { onTrip, noTrip, atGarage: atGarageCount(standing), ...(modeOf ? { byMode } : {}) };
 }
 
 /**
@@ -53,16 +60,16 @@ export function atGarageCount(standing: readonly LatLon[]): number {
 }
 
 /** The /live/network-count answer from a snapshot, or null when it has no counts (written before they existed). */
-export function networkCountAnswer(snap: LiveSnapshotV2 | null, nowSec: number): { agency: string; at: number; vehicles: number; noTrip: number; atGarage?: number; ageSec: number } | null {
+export function networkCountAnswer(snap: LiveSnapshotV2 | null, nowSec: number): { agency: string; at: number; vehicles: number; noTrip: number; atGarage?: number; byMode?: Record<string, number>; ageSec: number } | null {
   if (!snap?.network) return null;
-  return { agency: snap.agency, at: snap.capturedAt, vehicles: snap.network.onTrip, noTrip: snap.network.noTrip, ...(snap.network.atGarage != null ? { atGarage: snap.network.atGarage } : {}), ageSec: Math.max(0, nowSec - snap.capturedAt) };
+  return { agency: snap.agency, at: snap.capturedAt, vehicles: snap.network.onTrip, noTrip: snap.network.noTrip, ...(snap.network.atGarage != null ? { atGarage: snap.network.atGarage } : {}), ...(snap.network.byMode ? { byMode: snap.network.byMode } : {}), ageSec: Math.max(0, nowSec - snap.capturedAt) };
 }
 
 // CIV-3207: moved here from Studio's useNetworkInService.ts, so Fleet and the MCP's network_now read the count one way.
-export interface NetworkCountBody { vehicles?: number; noTrip?: number; atGarage?: number; ageSec?: number }
+export interface NetworkCountBody { vehicles?: number; noTrip?: number; atGarage?: number; byMode?: Record<string, number>; ageSec?: number }
 
 /** Fleet's two live figures: vehicles on a trip ("In service now") and, where the feed reports any, those with none. */
-export interface NetworkCount { onTrip: number; noTrip: number | null; /** CIV-2990: of noTrip, those at a garage, where the count has it and any are. */ atGarage?: number }
+export interface NetworkCount { onTrip: number; noTrip: number | null; /** CIV-2990: of noTrip, those at a garage, where the count has it and any are. */ atGarage?: number; /** CIV-4421: on-trip vehicles by mode, where the recorder split them (a mode with none on the road is absent). */ byMode?: Partial<Record<number, number>> }
 
 /**
  * The counts to show from the reader's answer: null when there is none or it is older than two one-minute steps.
@@ -72,5 +79,6 @@ export function networkCountFrom(body: NetworkCountBody | null): NetworkCount | 
   if (!body || typeof body.vehicles !== 'number' || (body.ageSec ?? Infinity) > LIVE_STALE_PACES * LIVE_COUNT_STEP_SEC) return null;
   const noTrip = typeof body.noTrip === 'number' && body.noTrip > 0 ? body.noTrip : null;
   const atGarage = noTrip != null && typeof body.atGarage === 'number' && body.atGarage > 0 ? Math.min(body.atGarage, noTrip) : undefined;
-  return { onTrip: body.vehicles, noTrip, ...(atGarage != null ? { atGarage } : {}) };
+  const byMode = body.byMode && typeof body.byMode === 'object' ? Object.fromEntries(Object.entries(body.byMode).filter(([, n]) => typeof n === 'number').map(([m, n]) => [Number(m), n])) : undefined;
+  return { onTrip: body.vehicles, noTrip, ...(atGarage != null ? { atGarage } : {}), ...(byMode ? { byMode } : {}) };
 }

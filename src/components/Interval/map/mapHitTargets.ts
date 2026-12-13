@@ -24,6 +24,9 @@ export const MAP_HIT_PRIORITY = [
     tolerancePx: 12,
   },
   { kind: 'serviceArea', layers: ['on-demand-service-area-fill', 'on-demand-service-area-line'], tolerancePx: 0 },
+  // CIV-1092 (corridor mode, the dev server only): a shared stretch drawn where its routes are filtered out still opens
+  // those routes, as a route line would.
+  { kind: 'corridor', layers: ['corridors-hit-layer'], tolerancePx: 12 },
 ] as const;
 
 export type MapHitKind = typeof MAP_HIT_PRIORITY[number]['kind'];
@@ -72,4 +75,13 @@ export function topMapHit<K extends string = MapHitKind>(
     if (features.length > 0) return { kind, features };
   }
   return null;
+}
+
+/**
+ * The map's hover cursor at a point: the pointer wherever a click picks something (topMapHit), else the map's own hand.
+ * CIV-5458: every hover handler on the map sets the cursor through this, so one handler (Live's vehicle tips) can't clear
+ * the pointer another set over a route or stop (Ryan: "the mouse pointer doesn't change from the hand").
+ */
+export function mapCursorAt(map: HitMap, point: { x: number; y: number }): '' | 'pointer' {
+  return topMapHit(map, point) ? 'pointer' : '';
 }

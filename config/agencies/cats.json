@@ -1,6 +1,7 @@
 {
   "slug": "cats",
   "officialName": "Charlotte Area Transit System",
+  "displayArea": "Charlotte",
   "commonName": "CATS",
   "websiteUrl": "http://www.ridetransit.org",
   "center": [

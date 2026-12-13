@@ -1,6 +1,7 @@
 {
   "slug": "smart-ca",
   "officialName": "Sonoma-Marin Area Rail Transit",
+  "displayArea": "Sonoma and Marin",
   "commonName": "SMART",
   "websiteUrl": "http://www.SonomaMarinTrain.org",
   "dataLicense": {
