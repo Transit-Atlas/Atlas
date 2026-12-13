@@ -9,7 +9,7 @@
  */
 import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
 import { LIVE_PERIOD_KEYS } from './rules/periods';
-import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
+import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
 import { round3, roundTenth } from './liveFormat';
@@ -151,6 +151,12 @@ function weekdaysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | nu
   const wd = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
   return wd ? { weekdays: { thisWeek: f(wd.thisWeek), lastWeek: f(wd.lastWeek) } } : {};
 }
+
+/**
+ * CIV-5442 (#1693): a stop's figure rests on thin evidence when it counts fewer departures than LIVE_MIN_SAMPLE, the one
+ * minimum before Live states a figure for a stop (TTC 510's worst-bunching stops rested on 4 to 11).
+ */
+export const thinEvidence = (departures: number | null | undefined): boolean => departures != null && departures < LIVE_MIN_SAMPLE;
 
 /** Bunching for one route, by time of day and direction: how much, where it forms, and the stops where gaps go most wrong. */
 export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): RouteBunching {
