@@ -8,6 +8,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 
+- **Stop cards list MiWay's express routes**: at Kipling Terminal the card listed 7 of the 13 MiWay routes there, because express routes have no destination in their schedule; such a row is now named after its last stop.
+
 - **Atlas Studio names where a route goes when its schedule gives no destination**: MiWay 108 at Kipling Terminal had no destination in the stop tool's answer; it now names the route's last stop, as the route tool does.
 - **Atlas Studio's AI tools give each agency's time zone and its UTC offset today**: with no zone to go by, assistants called British Columbia "Pacific" time from memory, though BC has stayed on UTC-7 since November 2026.
 -- **Atlas Studio flags a bunching stop resting on too few departures**: TTC 510's worst-bunching stops each counted only 4 to 11 departures and read as firm; a worst stop under Live's minimum of 30 is now marked thin, with a note to say how few.
