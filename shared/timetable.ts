@@ -103,7 +103,7 @@ const VISITS_PER_SHARD = 40_000;
 const MAX_SHARDS = 256;
 
 /** CIV-4513: a trip's visits list holds this many numbers per visit: its place index, departure and arrival (pipeline/timetable.ts). */
-const VISIT_FIELDS = 3;
+export const VISIT_FIELDS = 3;
 
 /**
  * The release's index and shards for one timetable. With `coordOf` (a place's position), places are grouped by where
