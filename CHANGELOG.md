@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
+
+- **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
 -- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.
