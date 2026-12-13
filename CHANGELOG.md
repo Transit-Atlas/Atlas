@@ -23,6 +23,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools give a TTC stop the same ID and name in Live answers as in the schedule tools**: Live used its own timetable's stop numbers, so a stop it named couldn't be looked up, some numbers were other stops, and direction numbers ran the other way.
 
 - **A route's direction words no longer flip on days with a rare branch**: GO Lakeshore West read Westbound on weekdays but Southbound on Sundays, when 4 Niagara Falls trips joined; each branch now counts by its trips.
+- **A change to an agency's settings reaches the map at the next refresh**: TTC 63's join at Ossington Station was set on December 9 but never drawn, because an unchanged feed wasn't reprocessed.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
