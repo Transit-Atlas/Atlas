@@ -419,6 +419,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
+- **Atlas Studio's AI tools explain bunched and gapped in the same words when asked how Live measures bunching**: the explanation merged the two into one definition, so answers mixed them up.
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
 - **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
