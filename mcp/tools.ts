@@ -641,11 +641,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (res.matched === null) return res.choices?.length
       ? { agency: a.name, stop, matched: null, choices: res.choices, ...(res.more ? { more: res.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
       : await data.noStopAnswer(a, String(stop ?? ''), { scheduleValidThrough: validThrough(a) });
+    // CIV-5361 (#1672): a route the agency doesn't have is an error with route_frequency's note (another day, another
+    // agency's name, the closest names), never a silent routeNotFound beside every route at the stop.
+    if ('routeNotFound' in res) throw inputError(await data.routeNotFoundNote(a, String(route), dayType, validThrough(a)));
     // CIV-2089, CIV-3264 (#1971): how often any route leaves the stop, from the published timetable on both servers.
     // #2228: with a route asked for, the every-route reading is that route's alone; it's kept out of the answer itself.
     const { routeIdsRead, ...shown } = res;
-    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, 'routeNotFound' in res ? null : routeIdsRead).catch(() => null);
-    const oneRoute = route != null && String(route).trim() !== '' && !('routeNotFound' in res);
+    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead).catch(() => null);
+    const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).
     const reading = departures ? trips.allRoutesReading(departures, oneRoute, oneRoute && !('servedWithoutDepartures' in shown) && !('routeNotHereNote' in res && res.routeNotHereNote))
