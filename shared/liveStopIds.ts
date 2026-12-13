@@ -5,9 +5,9 @@
  * its IDs are other stops there. An agency whose Live timetable is the map's own feed keeps stop_id (Hamilton's stop_code
  * is its sign number, not an ID). Config: liveTimetableStopCodes in config/agencies/<slug>.json.
  */
-export function mapStopIdOf(stop: { stop_id: string; stop_code?: string }, timetableStopCodes: boolean): string {
+export function mapStopIdOf(stop: Readonly<Record<string, string | undefined>>, timetableStopCodes: boolean): string {
   const code = stop.stop_code?.trim();
-  return timetableStopCodes && code ? code : stop.stop_id;
+  return timetableStopCodes && code ? code : stop.stop_id ?? '';
 }
 
 /**
