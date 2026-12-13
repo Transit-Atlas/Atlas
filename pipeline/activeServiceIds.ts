@@ -120,13 +120,7 @@ export function getActiveServiceIds(
     // replacements (WMATA's break-week weekday service), so Step 2 leaves them out.
     let holidaySwap: { holiday: string; typical: string } | null = null;
     if (referenceDate) {
-        const removalsByDate = new Map<string, Set<string>>();
-        for (const cd of (calendarDates ?? [])) {
-            if (cd.exception_type !== '2') continue;
-            const set = removalsByDate.get(cd.date) ?? new Set<string>();
-            set.add(cd.service_id);
-            removalsByDate.set(cd.date, set);
-        }
+        const removalsByDate = serviceRemovalsByDate(calendarDates);
         const nearest = nearestDateForDayName(referenceDate, day);
         const week = representativeWeek(calendar, removalsByDate, referenceDate);
         const checkDate = addDaysYmd(nearest, week.shiftDays);
@@ -274,4 +268,16 @@ export function getActiveServiceIds(
     }
 
     return active;
+}
+
+/** The services calendar_dates removes, by date (also transit-calendar.ts's reference-date choice). */
+export function serviceRemovalsByDate(calendarDates: readonly GtfsCalendarDate[] | undefined): Map<string, Set<string>> {
+    const removalsByDate = new Map<string, Set<string>>();
+    for (const cd of (calendarDates ?? [])) {
+        if (cd.exception_type !== '2') continue;
+        const set = removalsByDate.get(cd.date) ?? new Set<string>();
+        set.add(cd.service_id);
+        removalsByDate.set(cd.date, set);
+    }
+    return removalsByDate;
 }

@@ -5,7 +5,8 @@ const SAMPLE_COUNT = 24;
 const MAX_SAMPLE_DISTANCE_METERS = 25;
 const MAX_LENGTH_DIFFERENCE_METERS = 50;
 
-function shapeLength(shape: GtfsShape): number {
+/** A shape's length in metres, point to point (also used by pool-single-trip-shapes.ts). */
+export function shapeLength(shape: GtfsShape): number {
   let total = 0;
   for (let i = 1; i < shape.points.length; i++) {
     const [lat1, lon1] = shape.points[i - 1];

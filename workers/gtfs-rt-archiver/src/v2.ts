@@ -15,9 +15,12 @@ import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
 import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
+import { routeModeOf } from './routeModes';
 
 export interface V2Env {
   BUCKET: R2Bucket;
+  /** CIV-4421: the private Live bucket (atlas-mcp-live), read for each agency's route modes (routeModes.ts). */
+  STUDIO_BUCKET?: R2Bucket;
   /** #1959: the run's own fetch limiter (index.ts scheduled). */
   fetchLimit?: FetchLimiter;
   [secret: string]: unknown;
@@ -63,7 +66,8 @@ export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: n
     headways,
     records,
     // CIV-2939: the whole feed's vehicles, before the route filter (Fleet's "In service now" and "Not on a trip"); no new write.
-    network: networkVehicleCounts(positions),
+    // CIV-4421: split by mode where the agency's Studio file maps its routes.
+    network: networkVehicleCounts(positions, await routeModeOf(env.STUDIO_BUCKET, feed.slug)),
   };
 }
 

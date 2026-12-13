@@ -476,6 +476,15 @@ export function liveMapArchiveFeed(slug: string) {
 export const LIVE_ANALYSED_ROUTES_BY_SLUG: Readonly<Record<string, readonly string[]>> = { ttc: LIVE_TTC_ANALYSED_ROUTES };
 export const liveShowsAnalysedRoute = (slug: string, routeShortName: string): boolean =>
   !!LIVE_ANALYSED_ROUTES_BY_SLUG[slug]?.includes(routeShortName);
+/**
+ * CIV-5246 (Atlas-Internal#1560): the routes Live publishes route files for (live-publish.ts): its polled routes, then
+ * every route it analyses, so the MCP's route_reliability and route_bunching answer for the TTC's Ten-Minute Network
+ * routes from the same recordings, not the streetcars only.
+ */
+export const livePublishedRoutes = (slug: string): string[] => [...new Set([
+  ...LIVE_POLLING_ROUTES.filter(c => c.slug === slug).map(c => c.displayRouteShortName),
+  ...(LIVE_ANALYSED_ROUTES_BY_SLUG[slug] ?? []),
+])];
 
 /**
  * CIV-2056: Live reads every vehicle of this route: one of its polled routes, or an agency whose whole feed the Live map
