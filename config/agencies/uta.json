@@ -15,6 +15,7 @@
     -111.89
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-170/latest.zip",
+  "headsignFromLastStop": true,
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": "2026 DEC_20261208",
   "region": "Utah",
@@ -91,5 +92,12 @@
   "lastRawArchiveKey": "20270410-2c0f7fdb2e411b76",
   "lastFeedContentKey": "acb7868381ae7208",
   "lastTimetableKey": "bdb0c6084ede3fca",
-  "timetableChangedAt": "20261210"
+  "timetableChangedAt": "20261210",
+  "exceptionNotes": {
+    "headsignFromLastStop": {
+      "reason": "Route 223's headsigns are numbers, not places (\"338\", \"339\"), so its destinations read the last stop (Cottonwood Corporate Center, North Temple Station).",
+      "issue": "CIV-5134",
+      "date": "2026-12-11"
+    }
+  }
 }
