@@ -24,6 +24,12 @@ export interface FeedMetaFields {
   lastRawArchiveKey?: string | null;
   /** #1423: the processed zip's content key (zipContentKey); decides "unchanged" before the byte hash. */
   lastFeedContentKey?: string | null;
+  /**
+   * CIV-5468: a key of the agency's processing settings (processConfigKey) at its last processing, so a settings change
+   * reprocesses an unchanged feed (TTC 63's split-trip join, added 2026-12-09, never reached the map). Absent on meta
+   * written before it; then a settings change waits for the next feed or week change, as before.
+   */
+  lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
   feedRefreshStatus?: 'current' | 'stale';
@@ -271,6 +277,8 @@ export function stampFeedMeta(
     rawArchiveKey?: string | null;
     /** The zip's content key (zipContentKey), which the next refresh's unchanged check compares first. */
     contentKey?: string | null;
+    /** CIV-5468: the processing-settings key (processConfigKey) the artifacts were built with. */
+    configKey?: string | null;
     /** CIV-3115: the zip's timetableContentKey and the run date, for timetableChangedAt. */
     timetableKey?: string | null;
     runDate?: string;
@@ -282,6 +290,7 @@ export function stampFeedMeta(
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;
+  if (opts.configKey) agency.lastProcessConfigKey = opts.configKey;
   agency.lastFeedExpiry = refreshedFeedExpiry(opts);
   agency.lastPeekedExpiry = opts.peekedExpiry;
   if (opts.feedStart !== undefined) agency.lastFeedStart = opts.feedStart;
@@ -535,7 +544,11 @@ export function decideRefreshSkipUnchanged(opts: {
   /** The downloaded zip's content key (zipContentKey) and the one recorded at the last processing. */
   contentKey?: string | null;
   lastFeedContentKey?: string | null;
+  /** CIV-5468: the agency's processing-settings key now (processConfigKey) and at its last processing. */
+  configKey?: string | null;
+  lastConfigKey?: string | null;
 }): RefreshSkipReason {
+  if (opts.configKey && opts.lastConfigKey && opts.configKey !== opts.lastConfigKey) return { skip: false };
   if (opts.forceRefresh || opts.hasSupplementals || opts.feedExpired || (opts.referenceDateFromRunDate && !opts.serviceWeek)) return { skip: false };
   if (opts.serviceWeek && opts.serviceWeek !== (opts.lastServiceWeek ?? null)) return { skip: false };
   // The files inside the zip decide when both content keys are known, so a publisher that re-zips the

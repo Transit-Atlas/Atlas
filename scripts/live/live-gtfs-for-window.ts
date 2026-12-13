@@ -28,6 +28,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { basename, join, resolve } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 import { torontoDate, torontoServiceStart } from './live-fetch-archive.js';
+import { LIVE_ARCHIVE_KEPT_DAYS } from '../../shared/rules/live.js';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig.js';
 import { daysAfter } from '../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
@@ -122,8 +123,8 @@ export async function agencyFeedsForWindow(
   return { feeds, read, uncovered };
 }
 
-/** The longest window this script reads, in days (a command-line limit, not a sample minimum). */
-const MAX_WINDOW_DAYS = 30;
+/** The longest window this script reads, in days (a command-line limit, not a sample minimum): what the recorder keeps, as the trend backfill reads (CIV-5237). */
+const MAX_WINDOW_DAYS = LIVE_ARCHIVE_KEPT_DAYS;
 
 async function main() {
   await import('../../pipeline/loadEnv.js');

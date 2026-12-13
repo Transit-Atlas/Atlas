@@ -127,8 +127,8 @@ ok: true
    "period": "Evening",
    "hours": "7–11 PM",
    "waitMinutes": 40,
-   "shown": "every 20–40 min",
-   "meaning": "every 20 min one way (the card's \"to Union City BART Stop 2\" line), every 40 min the other way (the card's \"to Calaveras Landing Shopping Center\" line): the range is between the two directions, not parts of the route",
+   "shown": "every 20 min until 7:40 PM, then every 33–40 min",
+   "meaning": "Atlas grades this part of the day as every 40 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 40,
     "keptAt": 60
