@@ -50,12 +50,13 @@ export function LiveVehicleCard({
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
         {/* Same header as the Live route card, with the report flag beside it as on the static route card (CIV-932). */}
+        {/* CIV-2041: back to the list, titled "Live" whatever agencies are on screen. CIV-5301: on its own line above the
+            title and its buttons, wrapping rather than cut short, so Follow beside the flag never crowds it. */}
+        <CardBackLink onClick={onBack} wrap>
+          {backTo}
+        </CardBackLink>
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
-            {/* CIV-2041: back to the list, titled "Live" whatever agencies are on screen. */}
-            <CardBackLink onClick={onBack}>
-              {backTo}
-            </CardBackLink>
             {routeCardTitle}
           </div>
           {onFollow && (
