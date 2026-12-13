@@ -1,6 +1,7 @@
 import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
 import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
+import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { closestByName, hasAllNameWords, hasSameInitials, modesLeftOver } from '../../shared/agencyNameMatch';
 import type { McpAgency } from '../../shared/mcpStore';
 import { andOthers, joinList } from '../../shared/overflowText';
@@ -278,7 +279,7 @@ function matchNamesOf(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.me
 /** CIV-4445: the one way every tool says a name matched no agency, with the closest few it may have meant. */
 export async function noAgencyMatching(query: unknown, list?: CatalogAgency[]): Promise<Error> {
   const near = await closestAgencies(String(query ?? ''), list);
-  return inputError(`No agency matching "${query}" has data here.${near.length ? ` Closest: ${near.map(x => x.name).join('; ')}.` : ''} Use find_route or list_agencies to search.`);
+  return inputError(`No agency matching "${query}" has data here.${MCP_ANSWER_NOTES.closestNames(near.map(x => x.name))} Use find_route or list_agencies to search.`);
 }
 
 /** The few agencies closest to a name that matched none, best first (CIV-4445): for "no agency matching" and find_route. */

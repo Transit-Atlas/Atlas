@@ -1,6 +1,7 @@
 {
   "slug": "bart",
   "officialName": "Bay Area Rapid Transit",
+  "displayArea": "Bay Area",
   "commonName": "BART",
   "shortName": "BART",
   "websiteUrl": "https://www.bart.gov/",

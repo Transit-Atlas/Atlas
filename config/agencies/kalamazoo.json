@@ -1,6 +1,7 @@
 {
   "slug": "kalamazoo",
   "officialName": "Kalamazoo Metro Transit",
+  "displayArea": "Kalamazoo County",
   "websiteUrl": "http://www.kmetro.com/",
   "center": [
     42.29,

@@ -1,6 +1,7 @@
 {
   "slug": "port-authority-pa",
   "officialName": "Pittsburgh Regional Transit",
+  "displayArea": "Allegheny County",
   "websiteUrl": "https://www.rideprt.org",
   "center": [
     40.44,

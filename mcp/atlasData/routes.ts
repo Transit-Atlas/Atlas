@@ -1,3 +1,4 @@
+import { closestRouteNames } from './closestNames';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -62,7 +63,8 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
   const through = validThrough ? ` (valid through ${validThrough})` : '';
-  return `${agency.name}'s current schedule${through} has no route matching "${route}" on any day. A route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
+  const near = await closestRouteNames(agency, route, day);
+  return `${agency.name}'s current schedule${through} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
 }
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }

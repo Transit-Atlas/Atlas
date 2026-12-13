@@ -1,6 +1,7 @@
 {
   "slug": "santarosa",
   "officialName": "Santa Rosa CityBus",
+  "displayArea": "Santa Rosa",
   "websiteUrl": "https://srcitybus.org/",
   "dataLicense": {
     "url": "https://511.org/sites/default/files/pdfs/511_Data_Agreement_Final.pdf",

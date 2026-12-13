@@ -1,6 +1,7 @@
 {
   "slug": "topeka",
   "officialName": "Topeka Metro",
+  "displayArea": "Topeka",
   "websiteUrl": "https://www.topekametro.org/",
   "center": [
     39.05,

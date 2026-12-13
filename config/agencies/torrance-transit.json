@@ -1,6 +1,7 @@
 {
   "slug": "torrance-transit",
   "officialName": "Torrance Transit",
+  "displayArea": "Torrance",
   "websiteUrl": "http://Transit.TorranceCA.gov",
   "center": [
     33.8586,

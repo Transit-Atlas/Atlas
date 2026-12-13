@@ -1,6 +1,7 @@
 {
   "slug": "rouyn-noranda",
   "officialName": "Transport collectif Rouyn-Noranda",
+  "displayArea": "Rouyn-Noranda",
   "websiteUrl": "https://www.ville.rouyn-noranda.qc.ca/citoyens/transports/autobus/",
   "dataLicense": {
     "url": "https://www.donneesquebec.ca/",

@@ -1,6 +1,7 @@
 {
   "slug": "mart",
   "officialName": "Montachusett Regional Transit Authority",
+  "displayArea": "Montachusett Region",
   "commonName": "MART",
   "websiteUrl": "http://www.mrta.us/",
   "dataLicense": {

@@ -1,6 +1,7 @@
 {
   "slug": "meva",
   "officialName": "Merrimack Valley Regional Transit Authority",
+  "displayArea": "Merrimack Valley",
   "commonName": "MeVa Transit",
   "websiteUrl": "https://www.mvrta.com/",
   "dataLicense": {

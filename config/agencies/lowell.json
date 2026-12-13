@@ -1,6 +1,7 @@
 {
   "slug": "lowell",
   "officialName": "Lowell Regional Transit Authority",
+  "displayArea": "Greater Lowell",
   "websiteUrl": "https://lrta.com/",
   "dataLicense": {
     "url": "https://lrta.com/",

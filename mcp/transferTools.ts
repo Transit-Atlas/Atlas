@@ -69,7 +69,11 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     } else {
       const m = await data.matchStopPlace(a, stopQ);
       // CIV-4982 (#1537): a name that matched several stops, or none, says so; "No stop has this ID" is for a stop_id only.
-      if (m.matched === null) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: m.choices.length ? N.severalStops : N.noStopMatch };
+      if (m.matched === null) {
+        if (m.choices.length) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: N.severalStops };
+        const closest = await data.closestStopNames(a, stopQ);
+        return { agency: a.name, stopNotFound: stopQ, choices: [], ...(closest.length ? { closest } : {}), note: closest.length ? N.noStopMatchClosest : N.noStopMatch };
+      }
       name = m.matched; at = m.at;
     }
     // The two routes, through the shared route matcher (findRoute), each with every route id of its name.

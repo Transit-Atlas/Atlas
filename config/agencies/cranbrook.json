@@ -1,6 +1,7 @@
 {
   "slug": "cranbrook",
   "officialName": "BC Transit",
+  "displayArea": "East Kootenay",
   "nameQualifier": "Cranbrook/Elk Valley",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {
