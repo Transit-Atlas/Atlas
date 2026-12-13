@@ -9,12 +9,16 @@ export function isMiwayExpressHeadsign(headsign: string): boolean {
 
 /**
  * CIV-3786 / CIV-3797: a destination that is a code, not a place: no letters at all ("22", "*") or an underscore code
- * ("EU_2025", "stop_123"). The card-text check flags these; agencies with `headsignFromLastStop` read the last stop instead.
+ * ("EU_2025", "stop_123"; CIV-5142: parts joined by a slash too, Ulster "Weekend_K/UPL_2025"). The card-text check flags
+ * these; agencies with `headsignFromLastStop` read the last stop instead.
  */
 export function isCodeDestination(name: string): boolean {
   const n = name.trim();
-  return n !== '' && (!/\p{L}/u.test(n) || /^[\p{L}]*_\w*\d/u.test(n));
+  return n !== '' && (!/\p{L}/u.test(n) || /^[\p{L}]*_[\w/]*\d/u.test(n));
 }
+
+/** CIV-5142 (Ryan, 2026-12-11, "1"): joins a row's two ends when its trips end at two places: "to Kingston Plaza / UCAT Golden Hill". */
+export const TWO_ENDS_JOINER = ' / ';
 
 const DIRECTION_WORD = String.raw`(?:North|South|East|West)[- ]?bound|(?:NB|EB|WB|N/B|S/B|E/B|W/B)|(?<!Downtown )SB`;
 /** #1836: a direction code or word ending a headsign, bare, after a dash, or in brackets. Codes are capitals only. */
