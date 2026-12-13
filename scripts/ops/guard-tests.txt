@@ -43,6 +43,7 @@ pipeline/__tests__/feedAccuracy.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
@@ -58,6 +59,7 @@ pipeline/__tests__/oneMedian-4860.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
+pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/releaseGuard.test.ts
