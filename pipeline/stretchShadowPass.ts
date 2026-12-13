@@ -21,7 +21,7 @@ import { mainStretchRuleFor } from './mainStretchByVisits.js';
 import { endSectionKeys, endSectionTrips } from './endSectionRows.js';
 import { type NightHandover, type NextMorning, type DirectionStretches, type TripVisit } from './tripSets.js';
 import { rollupDirection } from './tripSetRollups.js';
-import { stampStretchShadow } from './tripSetShadow.js';
+import { clearRouteStretchFigures, stampStretchShadow } from './tripSetShadow.js';
 import { nightOnlyTrips } from './stretchNight.js';
 import { rowStretch } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv } from './pieces.js';
@@ -280,13 +280,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       if (!slot || !partialRouteDays.has(`${slot.shortName}::${slot.day}`)) continue;
       // CIV-3748 (shadow, no reader): this route-day has no stretch figure because it runs on some weekdays only.
       feature.properties.routeNoFigureReason = 'partialWeekday';
-      delete feature.properties.routeFilterHeadwayByPeriod;
-      delete feature.properties.routeRunsByPeriod;
-      delete feature.properties.directionFilterHeadwayByPeriod;
-      delete feature.properties.routeAllDayHeadway;
-      delete feature.properties.routeMiddayCap;
-      delete feature.properties.routeTrunkHeadwayByPeriod;
-      delete feature.properties.trunkStopMask;
+      clearRouteStretchFigures(feature.properties);
       delete feature.properties.routeChartWindowHeadway;
       delete feature.properties.routeChartWindowTrunkHeadway;
       delete feature.properties.routeChartWindowEdgeWaitFail;

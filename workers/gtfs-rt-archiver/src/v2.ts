@@ -15,9 +15,12 @@ import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
 import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
+import { routeModeOf } from './routeModes';
 
 export interface V2Env {
   BUCKET: R2Bucket;
+  /** CIV-4421: the private Live bucket (atlas-mcp-live), read for each agency's route modes (routeModes.ts). */
+  STUDIO_BUCKET?: R2Bucket;
   /** #1959: the run's own fetch limiter (index.ts scheduled). */
   fetchLimit?: FetchLimiter;
   [secret: string]: unknown;
@@ -42,12 +45,23 @@ async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env): Promi
   return FeedMessage.toObject(FeedMessage.decode(new Uint8Array(await res.arrayBuffer())), { longs: Number, enums: String, bytes: String });
 }
 
+/** Feed messages read as one: the first one's header, all their entities. */
+function joinFeeds(messages: Decoded[]): Decoded | null {
+  if (!messages.length) return null;
+  if (messages.length === 1) return messages[0];
+  return { ...messages[0], entity: messages.flatMap(m => m.entity ?? []) };
+}
+
 /** One agency's snapshot for a slot: its positions joined to its trip updates (or positions alone). */
 export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: number): Promise<LiveSnapshotV2> {
-  const [positions, trips] = await Promise.all([
-    fetchFeed(feed.positionsUrl, feed, env),
-    feed.tripsUrl ? fetchFeed(feed.tripsUrl, feed, env).catch(() => null) : Promise.resolve(null),
-  ]);
+  const pairs = [{ positionsUrl: feed.positionsUrl, tripsUrl: feed.tripsUrl }, ...(feed.extraFeeds ?? [])];
+  const read = await Promise.all(pairs.map(pair => Promise.all([
+    fetchFeed(pair.positionsUrl, feed, env),
+    pair.tripsUrl ? fetchFeed(pair.tripsUrl, feed, env).catch(() => null) : Promise.resolve(null),
+  ])));
+  // CIV-5313: an agency with more than one pair (GRT's ION) reads as one feed: the first pair's header, every pair's entities.
+  const positions = joinFeeds(read.map(([p]) => p))!;
+  const trips = read.some(([, t]) => t == null) ? null : joinFeeds(read.map(([, t]) => t!));
   const filter = new RegExp(feed.routeFilterSource);
   const names = liveRouteIdNames(feed.slug);
   // Every route the feed's filter keeps (history needs them all); headways pool under Live's short name where Live names the route.
@@ -63,7 +77,8 @@ export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: n
     headways,
     records,
     // CIV-2939: the whole feed's vehicles, before the route filter (Fleet's "In service now" and "Not on a trip"); no new write.
-    network: networkVehicleCounts(positions),
+    // CIV-4421: split by mode where the agency's Studio file maps its routes.
+    network: networkVehicleCounts(positions, await routeModeOf(env.STUDIO_BUCKET, feed.slug)),
   };
 }
 

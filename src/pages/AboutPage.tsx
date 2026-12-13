@@ -7,12 +7,13 @@ import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import AppLink from '../components/ui/AppLink';
 import { PageHero } from '../components/FeaturePageSections';
-import { newestResearch } from '../data/research';
+import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardColours } from '../components/FeatureCard';
-import { PRODUCT_CARDS } from '../content/productCards';
+import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
+import { PAGE_CARD_SIZE } from '../../shared/featureInventory';
 
 /** "Explore our research" (Ryan) shows the newest research, so a new page appears here without editing this one (CIV-1205). */
 const KEEP_LOOKING_COUNT = 3;
@@ -34,7 +35,9 @@ const QUESTIONS = ABOUT_QUESTIONS.map((q, i) => ({ ...q, Icon: QUESTION_ICONS[i]
  * cards' Mini size; their words, pictures and links are PRODUCT_CARDS (featureCardSizes-5224 checks). They show where two or
  * more products do (FEATURES): the public site, with only the map, keeps Where / When / How often and the AI card until then.
  */
-const PRODUCT_SIZE = 'mini' as const;
+// CIV-5327/CIV-5116: About's card size and picture choice come from the shared feature file, never typed here.
+const ABOUT_CARDS = PAGE_CARD_SIZE.about;
+const PRODUCT_SIZE = ABOUT_CARDS.size;
 const MIN_PRODUCT_CARDS = 2;
 
 /** True while the box is wider inside than out: only then is the story row a scroller worth a keyboard stop. */
@@ -70,14 +73,14 @@ export default function AboutPage() {
           title={ABOUT_HEADLINE}
           intro={ATLAS_MAP_SUMMARY}
           picture="/assets/about/atlas-routes-toronto"
-          actions={FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
+          actions={showResearchLinks() && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
         />
 
         {productCards ? <section className="py-16 sm:py-20" aria-labelledby="products-heading">
           <h2 id="products-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">{aboutProductsHeading(products.length)}</h2>
           <div data-product-row className={`mt-10 ${FEATURE_CARD_SIZES[PRODUCT_SIZE].list}`}>
-            {products.map(({ title, line, link, href, picture }, i) => (
-              <FeatureCard key={title} title={title} color={productColours[i]} picture={picture} size={PRODUCT_SIZE}>
+            {products.map(({ title, line, link, href, ...card }, i) => (
+              <FeatureCard key={title} title={title} color={productColours[i]} picture={productCardPicture(card, ABOUT_CARDS)} size={PRODUCT_SIZE}>
                 <p>{line}</p>
                 <ArrowLink href={href}>{link}</ArrowLink>
               </FeatureCard>
@@ -103,7 +106,7 @@ export default function AboutPage() {
         {/* Ryan (2026-12-10, picked 1): "explore our research should be below a couple feature cards": the research row sits
             below the three feature cards, above the MCP card; the hero's "Explore our research" button stays. */}
         {/* CIV-5082: with every story back in drafts, there is no row to show. */}
-        {FEATURES.researchApps && newestResearch(KEEP_LOOKING_COUNT).length > 0 && <section className="pb-16 sm:pb-20">
+        {showResearchLinks() && <section className="pb-16 sm:pb-20">
           <h2 id="research-heading" className="text-3xl font-black tracking-tight sm:text-4xl">{ABOUT_RESEARCH_HEADING}</h2>
           {/* Phones: one row to swipe, the next story peeking at the edge and each snapping into place (Ryan: "a carousel").
               While it scrolls it is a keyboard stop, so the arrow keys move it; wider screens show the stories three across.

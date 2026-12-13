@@ -3,6 +3,7 @@
  * scripts/live/live-segment-delay.ts), through /api/live-dashboard. Types for that block, which routes are held back, and
  * the plain-language sentences, so the page and the tests share one wording.
  */
+import { liveDirectionLabel } from './cleanHeadsign.js';
 import { hasLiveAnalysis } from './livePollingConfig.js';
 import type { DaytimePeriodKey } from './rules/periods.js';
 import { dateRange, longDate } from './dateText.js';
@@ -61,7 +62,8 @@ export function runTimeStretchLabel(s: RunTimeStretch | undefined, nice: (name: 
 }
 export interface RunTimeBranch { fromStopId: string; toStopId: string; fromName: string; toName: string; stops: number; all: RunTimeFigures; /** By time of day (older files: absent, all day only). */ bands?: Partial<Record<DashboardBand, RunTimeFigures | null>>; byHour: Array<{ hour: number } & RunTimeFigures> }
 /** A direction's name from the file ("Eastbound"), or the shared fallback ("Direction 1" for direction 0) where the file has none. */
-export const directionLabel = (v3: LiveV3, d: number): string => v3.directionLabels[String(d)] ?? directionBranchFallback(d);
+// #1619: stored labels from before the "East to …" fix lose their doubled "To" here too.
+export const directionLabel = (v3: LiveV3, d: number): string => { const l = v3.directionLabels[String(d)]; return l != null ? liveDirectionLabel(l) : directionBranchFallback(d); };
 
 /** Run time against the timetable in the whole minutes the tiles show (typical and scheduled each rounded first, so the difference matches the two figures). */
 export const runTimeDiffMin = (typicalMin: number, scheduledMin: number): number => Math.round(typicalMin) - Math.round(scheduledMin);

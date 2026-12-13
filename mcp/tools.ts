@@ -13,9 +13,7 @@ import * as data from './atlasData';
 import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { routesHoldingWords } from './atlasData/routes';
-import { headwayEvery, headwayEveryList } from '../shared/headwayText';
-import { IRREGULAR_PERIOD_SHORT_LABEL } from '../shared/noticeCopy';
-import { publicTierOf } from '../shared/rules/frequency';
+import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { closestByName } from '../shared/agencyNameMatch';
 import { DAY_TYPES } from '../shared/rules/days';
@@ -24,17 +22,18 @@ import { routeIsRecorded } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { docsHandlers } from './docsTools';
 import { speedHandlers } from './speedTools';
+import { scheduleChangesHandlers } from './scheduleChangesTools';
 import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
-import { withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
-import { isNow, todayIso } from './nowClock';
+import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
+import { isNow } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
-import { STUDIO_TARGETS, groupAtTarget, agencyFleet } from '../shared/studioVehicles';
+import { STUDIO_TARGETS, agencyFleet, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
 import { rankEntries, countRankEntries, sharePercent } from './rankCounts';
 import { vsRouteLists } from './compareVs';
@@ -52,27 +51,6 @@ export * from './toolHelpers';
 export { LIVE_TOOLS };
 
 /** Days after which a schedule comparison may no longer be the agency's latest change (#1624: Hamilton's compared two spring 2026 schedules in November). */
-export const COMPARISON_STALE_DAYS = 45;
-/** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
-/**
- * #1674: one side of a schedule_changes period. No grade while the route still runs then (Kingston 2 after November:
- * every 30 one way, 2 trips the other, so the map has no grade) reads Atlas's one no-number word, never "no service".
- */
-/**
- * #2278: a side's map grade, from the route's wait in the period: Hamilton 01's AM peak at 15 and then 16 minutes moved from
- * every 15 to every 20, the change the tool lists, not "every 15 to every 16". Past the slowest grade the wait itself is given.
- */
-export const mapGradeOf = (wait: number | null): number | null => (wait == null ? null : publicTierOf(wait) ?? wait);
-
-export const scheduleSideText = (grade: number | null, runs: boolean): string =>
-  grade != null ? headwayEvery(grade) : runs ? IRREGULAR_PERIOD_SHORT_LABEL : 'no service';
-
-export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
-  const after = Date.parse(`${afterYmd.slice(0, 4)}-${afterYmd.slice(4, 6)}-${afterYmd.slice(6, 8)}T12:00:00Z`);
-  if (Number.isNaN(after) || (nowMs - after) / 86_400_000 <= COMPARISON_STALE_DAYS) return {};
-  return { staleNote: MCP_ANSWER_NOTES.staleComparison };
-}
-
 /**
  * CIV-4464: a route's first and last trips with the timetable's first departure (withTimetableFirst, CIV-3571). The one
  * path route_frequency and routes_by_hours both read, so they give the same first trip.
@@ -92,10 +70,13 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
 export const historyShowsRange = (h: object): boolean =>
   'schedules' in h && Array.isArray(h.schedules) && h.schedules.some(r => Object.values(r as Record<string, unknown>).some(v => typeof v === 'string' && /^every \d+–\d+ min/.test(v)));
 
+export { COMPARISON_STALE_DAYS, mapGradeOf, scheduleSideText, staleComparisonNote } from './scheduleChangesTools';
+
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   ...liveHandlers,
   // CIV-4073: route_speed and network_slow_spots, from Live's Speed files.
   ...speedHandlers,
+  ...scheduleChangesHandlers,
   ...docsHandlers,
   // CIV-3205: trip_time and combined_frequency from the published timetable, on both servers.
   ...tripHandlers,
@@ -544,57 +525,58 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   buses_needed: async (args) => {
     const a = await needAgency(args.agency, args.route);
-    // period "now" (#1627): the agency's current part of the day. The figures are for a representative weekday.
-    const { key, now } = await periodOrNow(a, args.period, null);
+    // period "now" (#1627): the agency's current part of the day and day type; CIV-5234: a day (Weekday, Saturday, Sunday) is asked for, or today's.
+    const { key, dayType, now } = await periodOrNow(a, args.period, args.day);
     // #2302 (CIV-4497): the figures are Studio's Fleet page's, named by that page, not as "buses" for every mode.
     const figuresName = `${PAGE_NAMES.studioVehicles} figures`;
-    const nowInfo = now ? { ...nowBlock(now), ...(now.day !== 'Weekday' ? { nowDayNote: MCP_ANSWER_NOTES.nowDay(now.day, figuresName) } : {}) } : {};
+    const nowInfo = now ? nowBlock(now) : {};
     const route = String(args.route ?? '').trim();
-    const every = args.every != null ? Number(args.every) : null;
+    const every = args.every != null ? parseStudioTarget(args.every) : null; // CIV-5334: to the second, typed 7.5 or 7:30
+    if (args.every != null && every == null) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesEveryOutOfRange(args.every) };
     const list = await data.routeList(a, 'Weekday');
+    const mapTier = busesMapTier(every); // CIV-5234: the map tier a typed target would be drawn in
     // CIV-4790 (B6: an assistant's hand-added 91 was wrong): the agency's own total, worked out by the same function Studio's
     // Fleet page reads (agencyFleet), for the period and, when asked, the one target.
     const totalFor = async (): Promise<Record<string, unknown> | null> => {
-      const all = await data.agencyBusesNeeded(a.slug, key);
+      const all = await data.agencyBusesNeeded(a.slug, key, dayType);
       if (!all.cached || !all.groups.length) return null;
       const fleet = agencyFleet({ slug: a.slug, feed: all.feed, referenceDate: all.referenceDate, periods: { [key]: all.groups } }, key)!;
       const names = all.groups.flatMap(g => g.routes);
       const modes = names.flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
       const word = vehiclesWordForLabels(modes);
-      const wanted = every != null && STUDIO_TARGETS.includes(every) ? [every] : [...STUDIO_TARGETS];
+      const wanted = every != null ? [every] : [...STUDIO_TARGETS];
       return {
         period: periodWithHours(key), vehicles: word, groups: all.groups.length, routes: names.length,
         scheduledNow: fleet.scheduled, neededAtCurrentFrequency: fleet.implied,
-        neededAt: Object.fromEntries(wanted.filter(t => fleet.atTarget[t] != null).map(t => [headwayEvery(t), fleet.atTarget[t]])),
-        ...(wanted.some(t => fleet.atTarget[t] == null) ? { noTotalFor: wanted.filter(t => fleet.atTarget[t] == null).map(t => headwayEvery(t)), noTotalNote: MCP_ANSWER_NOTES.busesTotalMissing(wanted.find(t => fleet.atTarget[t] == null)!) } : {}),
+        neededAt: Object.fromEntries(wanted.filter(t => groupsVehiclesAt(all.groups, t) != null).map(t => [headwayEveryToSecond(t), groupsVehiclesAt(all.groups, t)])),
+        ...(wanted.some(t => groupsVehiclesAt(all.groups, t) == null) ? { noTotalFor: wanted.filter(t => groupsVehiclesAt(all.groups, t) == null).map(t => headwayEveryToSecond(t)), noTotalNote: MCP_ANSWER_NOTES.busesTotalMissing(wanted.find(t => groupsVehiclesAt(all.groups, t) == null)!) } : {}),
         formedBy: MCP_ANSWER_NOTES.busesTotalFormedBy(word, all.groups.length, names.length),
       };
     };
     if (!route) {
       const total = await totalFor();
-      if (!total) return { agency: a.name, period: periodWithHours(key), ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())} yet. Don't estimate a number yourself.` };
-      return { agency: a.name, ...nowInfo, day: 'A representative weekday.', scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
+      if (!total) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: (await data.agencyBusesNeeded(a.slug, key, dayType) as { noDayFigure?: true }).noDayFigure ? MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) : `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())} yet. Don't estimate a number yourself.` };
+      return { agency: a.name, ...nowInfo, day: dayType, ...mapTier, scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
     const named = data.findRoute(list, route);
-    const tried = named ? await data.busesNeeded(a.slug, named.shortName, key) : null;
-    const res = tried?.cached && tried.groups.length ? tried : await data.busesNeeded(a.slug, route, key);
+    const tried = named ? await data.busesNeeded(a.slug, named.shortName, key, dayType) : null;
+    const res = tried?.cached && tried.groups.length ? tried : await data.busesNeeded(a.slug, route, key, dayType);
     const period = periodWithHours(key);
     if (!res.cached) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} yet. They are worked out once per agency ahead of time, not while you wait. Don't estimate a number yourself.` };
+    if (res.noDayFigure) return { agency: a.name, route, period, day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) };
     if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())}: it may not run then, or its number is written differently.` };
-    const missing = every != null && !STUDIO_TARGETS.includes(every);
-    const targets = every != null && !missing ? [every] : [...STUDIO_TARGETS];
+    const targets = every != null ? [every] : [...STUDIO_TARGETS], missing = every != null && res.groups.some(g => groupVehiclesAt(g, every) == null);
     // #2302: the routes' own vehicle word (shared/modeVehicles.ts): TTC Line 1 counts trains, not buses. The field names
     // keep "Buses" for every mode (they are the tool's API); 'vehicles' says what they count.
     const groupModes = res.groups.flatMap(g => g.routes).flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
     const vehicles = vehiclesWordForLabels(groupModes.length ? groupModes : named ? [named.mode] : []);
-    const neededAt = (at: Partial<Record<number, number>>) => Object.fromEntries(targets.filter(t => at[t] != null).map(t => [headwayEvery(t), at[t]]));
+    const neededAt = (g: StudioVehicleGroup, split: StudioBranchSplit) => Object.fromEntries(targets.flatMap(t => { const n = groupVehiclesAt(g, t, split); return n == null ? [] : [[headwayEveryToSecond(t), n]]; }));
     return {
       // #1688: the schedule's end date, as every schedule tool gives it (and the ends-within-a-week warning reads).
       agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a),
       ...(res.olderSchedule ? { note: MCP_ANSWER_NOTES.olderSchedule(res.feed) } : {}),
-      day: `A representative weekday in the week of ${res.referenceDate}.`,
-      vehicles,
+      day: MCP_ANSWER_NOTES.busesDay(dayType, res.referenceDate), ...mapTier, vehicles,
       groups: res.groups.map(g => ({
         routesSharingBuses: g.routes,
         scheduledNow: g.scheduled,
@@ -602,13 +584,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         // Summed over every direction and branch of the group (#1618), not one round trip.
         runningMinutesAllPatterns: g.runningMin,
         layoverMinutesAllPatterns: g.layoverMin,
-        // The same figures Studio's buses-needed page shows for each branch split (groupAtTarget).
-        neededAt: neededAt(groupAtTarget(g, 'current')),
-        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(groupAtTarget(g, 'even')) } : {}),
+        // The same figures Studio's buses-needed page shows for each branch split; any target from the group's vehicle-minutes (CIV-5334).
+        neededAt: neededAt(g, 'current'),
+        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even') } : {}),
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
-      ...(missing ? { warning: `${MCP_SERVER_TITLE} works these out only for ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes, not ${headwayEveryList([every])}. Give the nearest of those and today's counts (scheduledNow and neededAtCurrentFrequency); don't work out ${every} yourself.` } : {}),
+      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!) } : {}),
       // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
       howToRead: MCP_ANSWER_NOTES.busesHowToRead(vehicles),
       source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.`,
@@ -769,31 +751,5 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
     return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: clockTime(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
-  },
-  schedule_changes: async ({ agency: q, offset, limit }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
-    const file = await data.scheduleComparison(a.slug);
-    // CIV-4986: say when History has nothing for the agency, so no answer offers a history Atlas can't give.
-    const history = await data.hasHistory(a.slug);
-    // #1567 (CIV-5094): with no comparison, the history note can't call one "the only past one".
-    if (!file) return { agency: a.name, comparison: null, note: history ? MCP_ANSWER_NOTES.noComparison : MCP_ANSWER_NOTES.changesNoPast(a.name) };
-    const historyNote = history ? {} : { historyNote: MCP_ANSWER_NOTES.changesNoHistory(a.name) };
-    const changes = data.frequencyChanges(file);
-    const from = offset != null ? Math.max(0, Number(offset)) : 0, size = limit != null ? Math.max(1, Math.min(200, Number(limit))) : 40;
-    const paired = data.pairedChanges(file);
-    const date = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-    return {
-      compares: `${file.day ?? 'one day'} service on ${date(file.before.date)} (before) with ${date(file.after.date)} (after)`,
-      agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
-      figure: gradeFigure('before and after are each', 'route_frequency'),
-      routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
-      frequencyChanges: changes.slice(from, from + size).map(c => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGrade: `${scheduleSideText(mapGradeOf(c.before), c.beforeRuns)} → ${scheduleSideText(mapGradeOf(c.after), c.afterRuns)}` } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), better: c.better, ...(c.before != null || c.after != null ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...(c.tripsBefore != null && c.tripsAfter != null ? { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}` } : {}), ...(c.publicChange ? {} : { sameOnTheMap: true }) })),
-      frequencyChangeCount: changes.length, shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
-      ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
-      howToRead: MCP_ANSWER_NOTES.changesHowToRead,
-      ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
-      ...(from + size < changes.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
-    };
   },
 };

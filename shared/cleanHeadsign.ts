@@ -1,3 +1,5 @@
+import { escapeRegExp } from './escapeRegExp.js';
+
 /**
  * MiWay express routes encode direction + route name in trip_headsign, not a terminal.
  * e.g. "135 E Express Eglinton Exp", "101 W Express Dundas Exp"
@@ -9,12 +11,16 @@ export function isMiwayExpressHeadsign(headsign: string): boolean {
 
 /**
  * CIV-3786 / CIV-3797: a destination that is a code, not a place: no letters at all ("22", "*") or an underscore code
- * ("EU_2025", "stop_123"). The card-text check flags these; agencies with `headsignFromLastStop` read the last stop instead.
+ * ("EU_2025", "stop_123"; CIV-5142: parts joined by a slash too, Ulster "Weekend_K/UPL_2025"). The card-text check flags
+ * these; agencies with `headsignFromLastStop` read the last stop instead.
  */
 export function isCodeDestination(name: string): boolean {
   const n = name.trim();
-  return n !== '' && (!/\p{L}/u.test(n) || /^[\p{L}]*_\w*\d/u.test(n));
+  return n !== '' && (!/\p{L}/u.test(n) || /^[\p{L}]*_[\w/]*\d/u.test(n));
 }
+
+/** CIV-5142 (Ryan, 2026-12-11, "1"): joins a row's two ends when its trips end at two places: "to Kingston Plaza / UCAT Golden Hill". */
+export const TWO_ENDS_JOINER = ' / ';
 
 const DIRECTION_WORD = String.raw`(?:North|South|East|West)[- ]?bound|(?:NB|EB|WB|N/B|S/B|E/B|W/B)|(?<!Downtown )SB`;
 /** #1836: a direction code or word ending a headsign, bare, after a dash, or in brackets. Codes are capitals only. */
@@ -31,7 +37,19 @@ const DIRECTION_COLON_AT_START = new RegExp(String.raw`^(?:North|South|East|West
  */
 export function towardHeadsignLabel(headsign: string): string {
   const h = headsign.trim();
-  return DIRECTION_AT_START.test(h) || DIRECTION_COLON_AT_START.test(h) || /^(?:to|towards?)\s/i.test(h) ? h : `To ${h}`;
+  return DIRECTION_AT_START.test(h) || DIRECTION_COLON_AT_START.test(h) || /^(?:to|towards?)\s/i.test(h) || COMPASS_TO.test(h) ? h : `To ${h}`;
+}
+
+/** #1619: a headsign that already says where it goes ("East to Appleby GO", Burlington), which "To" would only double. */
+const COMPASS_TO = /^(?:North|South|East|West)\s+(?:to|towards?)\s/i;
+
+/**
+ * #1619: a direction label as Live shows it. Labels stored before the fix above read "To East to Appleby GO"; the extra
+ * "To" is dropped on display, so the card never says "to" twice.
+ */
+export function liveDirectionLabel(label: string): string {
+  const m = /^To\s+(.*)$/i.exec(label.trim());
+  return m && COMPASS_TO.test(m[1]) ? m[1] : label;
 }
 
 /**
@@ -61,7 +79,7 @@ export function cleanHeadsign(
   h = h.replace(/^A[0-9]+\s*-\s*/i, '');
 
   if (shortName) {
-    const escaped = shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(shortName);
     // Strip route short name repeated at the start of the headsign (common in many feeds). A numbered route may carry a
     // one- or two-letter variant ("54S Lawrence East Short Turn"); the prefix must end the word, so a destination that only
     // starts with the route's number or letter keeps it ("12th Street", "AMERICAN CENTER", "211", #1139).
@@ -72,7 +90,7 @@ export function cleanHeadsign(
     const unpadded = /^0+\d+$/.test(shortName) ? shortName.replace(/^0+/, '') : '';
     if (unpadded) h = h.replace(new RegExp(`^${unpadded}(?:\\s+|\\s*-\\s*)(?=\\S)`), '');
     if (longName) {
-      const escapedL = longName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escapedL = escapeRegExp(longName);
       // "1 Main St towards Downtown" → "Downtown"
       h = h.replace(new RegExp(`^${escaped}\\s+${escapedL}\\s+(?:towards|to)\\s+`, 'i'), '');
       h = h.replace(new RegExp(`^${escapedL}\\s+(?:towards|to)\\s+`, 'i'), '');
@@ -85,7 +103,7 @@ export function cleanHeadsign(
   // two-word brand, so keep only the actual terminal.
   const maxBrand = longName?.match(/^(MAX\s+\w+)/i)?.[1];
   if (maxBrand) {
-    const escapedBrand = maxBrand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedBrand = escapeRegExp(maxBrand);
     h = h.replace(new RegExp(`^${escapedBrand}\\s+`, 'i'), '');
   }
 
@@ -199,7 +217,7 @@ export function cleanHeadsign(
   // #2101: a headsign that is only the route's own name, in any case or after "Route"/"Line", names no place either:
   // Calgary 809 "ROUTE 809", MATBUS 5 "Route 5", Valley Express "SANTA PAULA A". A direction word with it was kept above.
   if (shortName?.trim()) {
-    const own = shortName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const own = escapeRegExp(shortName.trim());
     if (new RegExp(`^(?:(?:route|rt\\.?|line)\\s*)?${own}$`, 'i').test(h.trim())) return '';
   }
 

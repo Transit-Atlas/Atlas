@@ -6,19 +6,19 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
+1180 config exceptions across 374 agencies (174 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
 | Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
-| Route renamed | `routeRenames` | 6 | 95 | 4 | 4 | 4 |
+| Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
 | Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
 | Same-number routes told apart | `sameNameRoutes` | 11 | 45 | 0 | 0 | 0 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
@@ -28,7 +28,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
-| Headsign from the last stop | `headsignFromLastStop` | 9 | 9 | 2 | 2 | 2 |
+| Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
@@ -146,7 +146,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | boulogne-sur-mer | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourges | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourgoin | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| brampton | liveMap nowhere | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
 | brest | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | brive | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | broward-transit | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
@@ -185,7 +184,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | douai | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | draguignan | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dreux | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| drt | liveMap nowhere | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
 | dunkirk | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dutchess | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | elmonte | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | no-route-lines | CIV-3238 | — |
@@ -203,6 +201,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | gost | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | Intercity coach, added hidden as the intercity rule says until it is checked. | CIV-3762 | 2026-12-07 |
 | grasse | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | grenoble | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| grt | liveMap nowhere | Recorded by the Live recorder only (Ryan, 2026-12-12: "Yes start recording GRT and miway"); its Live map is held back until he decides, about a week of recordi… | CIV-5313 | 2026-12-12 |
 | guadalajara | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3712 (2026-12-01): mdb-3632 also carries Puerto Vallarta (PV, PVMT), Lagos de Moreno (LGM) and Tepatitlán (TEP); agencyId excludes them. Processing needs a… | CIV-3712 | 2026-12-01 |
 | guingamp | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | haguenau | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -242,6 +241,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | metz | map preview, agencyPages preview, history preview, night preview, liveMap preview, liveAn… | — | — | — |
 | mexico-city-metro | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | milford-transit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10107). Dry run: 3 routes, schedule to 20261231. | CIV-3723 | 2026-12-01 |
+| miway | liveMap nowhere | Recorded by the Live recorder only (Ryan, 2026-12-12: "Yes start recording GRT and miway"); its Live map is held back until he decides, about a week of recordi… | CIV-5313 | 2026-12-12 |
 | mont-de-marsan | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montauban | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montbeliard | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -976,6 +976,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ontario-northland | routeId 602 | — | — | — |
 | ontario-northland | routeId 603 | — | — | — |
 | ontario-northland | routeId 604 | — | — | — |
+| snowmass-village | routeId Route 3 | The winter feed names routes 3 and 4 "Summer Route 3" and "Summer Route 4" though every trip runs on its Winter Service calendar; they read by their numbers, a… | CIV-5220 | 2026-12-12 |
+| snowmass-village | routeId Route 4 | The winter feed names routes 3 and 4 "Summer Route 3" and "Summer Route 4" though every trip runs on its Winter Service calendar; they read by their numbers, a… | CIV-5220 | 2026-12-12 |
 | stjoseph-mo | routeId 3077 | — | — | — |
 | stjoseph-mo | routeId 3916 | — | — | — |
 | stjoseph-mo | routeId 3869 | — | — | — |
@@ -1105,6 +1107,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| niagara | 115 | The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign "… | CIV-5114 | 2026-12-12 |
 | ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
@@ -1238,6 +1241,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mont-tremblant | — | — | — | — |
 | rtcsnv | — | — | — | — |
 | ulster-county | — | — | — | — |
+| uta | — | Route 223's headsigns are numbers, not places ("338", "339"), so its destinations read the last stop (Cottonwood Corporate Center, North Temple Station). | CIV-5134 | 2026-12-11 |
 | windsor | — | — | — | — |
 
 ## Headsign from the route's full name (`headsignFromLongName`)

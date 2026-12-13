@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import AboutPage from '../pages/AboutPage';
 import ProductPage from '../pages/ProductPage';
 import { FEATURE_CARD_SIZES } from '../components/FeatureCard';
-import { PRODUCT_CARDS } from '../content/productCards';
+import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
+import { PAGE_CARD_SIZE } from '../../shared/featureInventory';
 
 // CIV-5224 (Ryan: one card in "multiple sizes … but pull from the same info/code/editorial", "Full", "Compact" and Mini): one
 // feature card with named sizes from one source, and each product's card content from one source.
@@ -63,5 +64,25 @@ describe('feature card sizes and content (CIV-5224)', () => {
     expect(FEATURE_CARD_SIZES.mini.list).not.toMatch(/grid-cols-\[|auto-cols|w-\[|min-w-\[/);
     expect(FEATURE_CARD_SIZES.mini.card).toMatch(/\bmin-w-0\b/);
     expect(`${FEATURE_CARD_SIZES.mini.card} ${FEATURE_CARD_SIZES.mini.picture}`).not.toMatch(/(?<![\w-])w-(\d|\[)|(?<![\w-])min-w-(?!0\b)/);
+  });
+});
+
+// CIV-5116 (Ryan: "otion 1 and 2 be available depending on what u need on the page"): a page's Mini cards show a crop or
+// nothing, as the shared feature file picks; About picks none.
+describe('Mini crop or none (CIV-5116)', () => {
+  it('gives a crop only where the page picks crop, and every crop is a real file', () => {
+    for (const card of Object.values(PRODUCT_CARDS)) {
+      expect(productCardPicture(card, { size: 'mini', picture: 'none' })).toBeNull();
+      expect(productCardPicture(card, { size: 'full' })).toBeNull();
+      expect(productCardPicture(card, { size: 'mini', picture: 'crop' })).toBe(card.crop);
+      expect(statSync(resolve(process.cwd(), `public${card.crop}-desktop-light.webp`)).size).toBeGreaterThan(0);
+    }
+  });
+
+  it('About reads its size and picture from PAGE_CARD_SIZE, never its own', () => {
+    expect(PAGE_CARD_SIZE.about).toEqual({ size: 'mini', picture: 'none' });
+    const src = readFileSync(join(SRC, 'pages/AboutPage.tsx'), 'utf8');
+    expect(src).toMatch(/PAGE_CARD_SIZE\.about/);
+    expect(src).not.toMatch(/PRODUCT_SIZE = '(mini|full|compact)'/);
   });
 });

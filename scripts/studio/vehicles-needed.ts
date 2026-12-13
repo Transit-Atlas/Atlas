@@ -197,6 +197,6 @@ console.log('\nPull-out and pull-in between the garage and the route are not in 
 if (jsonOut) {
   const file = buildStudioVehiclesFile(seen.value, slug ?? basename(zipPath, '.zip'), basename(zipPath), a0);
   mkdirSync(dirname(resolve(jsonOut)), { recursive: true });
-  writeFileSync(resolve(jsonOut), `${JSON.stringify(file, null, 1)}\n`);
+  writeFileSync(resolve(jsonOut), `${JSON.stringify(file)}\n`);
   console.error(`Wrote ${jsonOut}`);
 }

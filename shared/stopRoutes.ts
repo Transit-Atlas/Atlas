@@ -21,6 +21,7 @@ import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDeparture
 import { keptRowWords, loneTripWords } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
+import { edgeHasTimes } from './periodEdge';
 
 /**
  * The stop card's routes and destination rows, and the rule for the frequency each row shows (CIV-997). One
@@ -302,6 +303,16 @@ function stopRowSkipReason(
 const TOWARD_MORE_OFTEN_BY = 0.8;
 
 /** CIV-4537: one route direction's destination, the unit a stop's lone trips are counted under. */
+/** A stop card route's names and agency, the same for its rows and its no-number line (CIV-5212). */
+const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) => ({
+  shortName: facts.shortName,
+  label: facts.label,
+  longName: facts.longName || '',
+  agencyName: agencyNames(facts.agencyName).name,
+  agencySlug: slug,
+  routeType: facts.routeType,
+});
+
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /** Every route that serves the stop (or its siblings) in the day and period, with one branch per direction and destination. */
@@ -319,6 +330,15 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   type Branch = { stopId?: string; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; sharedEdge?: { text: string; every: number }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true };
 
   const routeMap = new Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>();
+  /** A route's entry in routeMap, made on first use (CIV-5212: the pattern rows and the lone-trip rows share it). */
+  const routeEntry = (slug: string, facts: ReturnType<typeof buildRouteFacts>) => {
+    let entry = routeMap.get(facts.shortName);
+    if (!entry) {
+      entry = { ...stopRouteHead(slug, facts), branches: new Map() };
+      routeMap.set(facts.shortName, entry);
+    }
+    return entry;
+  };
   // Pooled values at shared stops (CIV-82), so the stop card agrees with the map and route card.
   const sharedIndexBySlug = new Map(Object.entries(layers).map(([slug, fc]) => [slug, buildSharedStopIndex(fc.features)]));
   // Every destination each route's direction has at the stop in the day, whatever the period (CIV-1080).
@@ -436,19 +456,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
 
       const dirId = (p as any).directionId ?? 0;
       const facts = buildRouteFacts(p, slug);
-      const routeShortName = facts.shortName;
-      if (!routeMap.has(routeShortName)) {
-        routeMap.set(routeShortName, {
-          shortName: routeShortName,
-          label: facts.label,
-          longName: facts.longName || '',
-          agencyName: agencyNames(facts.agencyName).name,
-          agencySlug: slug,
-          routeType: facts.routeType,
-          branches: new Map(),
-        });
-      }
-      const entry = routeMap.get(routeShortName)!;
+      const entry = routeEntry(slug, facts);
       const branchKey = `${dirId}::${p.headsign ?? ''}`;
       if (late.has(f) && entry.branches.has(branchKey)) continue;
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
@@ -467,7 +475,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // times are CIV-4437.
       const refStop = rowStretch(p)?.refStop;
       const msEdge = period === 'all' ? undefined : measuringStopEdges(p)?.[period as PeriodKey];
-      const measuringStopTime = periodText != null && msEdge != null && (msEdge.from != null || msEdge.until != null);
+      const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       const words = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
@@ -527,15 +535,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     if (existing && [...existing.branches.values()].some(b => b.directionId === dirId && b.served > 0)) continue;
     const words = loneTripWords([...minutes], period, noNumberRowLabel({ nightView: false }));
     if (words === noNumberRowLabel({ nightView: false })) continue;
-    const entry = existing ?? routeMap.set(facts.shortName, {
-      shortName: facts.shortName,
-      label: facts.label,
-      longName: facts.longName || '',
-      agencyName: agencyNames(facts.agencyName).name,
-      agencySlug: slug,
-      routeType: facts.routeType,
-      branches: new Map(),
-    }).get(facts.shortName)!;
+    const entry = existing ?? routeEntry(slug, facts);
     entry.branches.set(`${dirId}::${p.headsign ?? ''}`, {
       rKey: facts.key,
       headsign: p.headsign ?? null,
@@ -640,12 +640,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         // read "No routes stop here").
         const text = routeCardNoNumberWords(features, period) ?? noNumberRowLabel({ nightView: false });
         noNumber.set(facts.shortName, {
-          shortName: facts.shortName,
-          label: facts.label,
-          longName: facts.longName || '',
-          agencyName: agencyNames(facts.agencyName).name,
-          agencySlug: slug,
-          routeType: facts.routeType,
+          ...stopRouteHead(slug, facts),
           branches: [],
           noNumber: { rKey: facts.key, text },
         });
@@ -695,7 +690,7 @@ export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string |
   const atMeasuringStop = measuringStopEdges(p);
   if (atMeasuringStop) {
     const own = atMeasuringStop[period];
-    return own && (own.from != null || own.until != null) ? periodEdgeText(own) : undefined;
+    return edgeHasTimes(own) ? periodEdgeText(own) : undefined;
   }
   return lastStopEdgeText(p, period);
 }
@@ -745,7 +740,7 @@ export function withLoneEdges(p: ShapeProperties, period: TimePeriod, loneMinute
   type Edges = NonNullable<ShapeProperties['rowPeriodEdge']>;
   const widen = (edges: Edges | undefined): Edges | undefined => {
     const edge = edges?.[period as PeriodKey];
-    if (!edges || !edge || (edge.from == null && edge.until == null)) return edges;
+    if (!edges || !edgeHasTimes(edge)) return edges;
     return { ...edges, [period]: { ...edge, ...(edge.from != null && first < edge.from ? { from: first } : {}), ...(edge.until != null && last > edge.until ? { until: last } : {}) } };
   };
   const own = widen(p.rowPeriodEdge);
@@ -768,7 +763,7 @@ export function keepsLineWithoutWords(p: ShapeProperties, period: TimePeriod): b
 function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string | undefined {
   if (period === 'all') return undefined;
   const edge = p.rowPeriodEdge?.[period];
-  if (!edge || (edge.from == null && edge.until == null)) return undefined;
+  if (!edgeHasTimes(edge)) return undefined;
   const card = rowTrips(p, period, { stretch: false, branchReadings: true });
   if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
   const own = rowOwnTreatment(p, period);

@@ -14,6 +14,7 @@
     -121.09
   ],
   "feedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
+  "historyMdbFeedIds": ["mdb-3621", "mdb-2137", "mdb-1296"],
   "mdbFeedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "SEP26 GTFS",

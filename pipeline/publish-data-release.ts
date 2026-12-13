@@ -39,11 +39,12 @@ import {
   applyOverrides,
   buildGateReport,
   cachedSummaryReader,
+  acceptRecordedNewPeriod,
   acceptRecordedSameSeason,
   acceptRecordedSameWeek,
   evaluateRun,
   formatGateSummary,
-  parseGateOverrides,
+  gateOverridesForRun,
   publicBucketGetter,
   readLiveSummary,
   summarizeArtifact,
@@ -71,7 +72,8 @@ import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
-const overrides = parseGateOverrides(process.argv.slice(2));
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+const overrides = gateOverridesForRun(process.argv.slice(2));
 const indexAgencies = (JSON.parse(fs.readFileSync('public/data/index.json', 'utf8')) as { agencies?: Array<Record<string, unknown>> }).agencies ?? [];
 const overrideErrors = [...overrides.errors, ...unknownOverrideSlugs(overrides, indexAgencies.map(a => String(a.slug)))];
 if (overrideErrors.length) throw new Error(overrideErrors.join('\n'));
@@ -204,7 +206,7 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
   home: { center: indexAgencies.find(a => a.slug === slug)?.center },
 })), 6);
-const gateFlags = acceptRecordedSameWeek(acceptRecordedSameSeason(await evaluateRun({
+const gateFlags = acceptRecordedSameWeek(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
   candidates,
   getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes)),
   // Visible peers are the release's own agencies; hidden and staged agencies
@@ -214,6 +216,8 @@ const gateFlags = acceptRecordedSameWeek(acceptRecordedSameSeason(await evaluate
   todayYmd: slug => agencyTodayYmd(indexAgencies.find(a => a.slug === slug) as { timezone?: string } ?? {}),
   allowMissingLive: true,
 }), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>),
+  // CIV-5219: a headway-shift the refresh let through as the agency's new schedule.
+  indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>),
   // CIV-4814: a day-count drop the refresh answered by reading the live feed on the same week.
   indexAgencies as Array<{ slug: string; sameWeekDrop?: unknown }>,
   slug => candidates.find(c => c.slug === slug)?.next.counts ?? null);

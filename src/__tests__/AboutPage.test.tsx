@@ -26,7 +26,8 @@ describe('About page (CIV-1206 D)', () => {
     for (const img of map) expect(img).toHaveAttribute('alt', '');
   });
 
-  it.runIf(FEATURES.researchApps)('links to the research as “Explore Research” (CIV-1780)', () => {
+  // CIV-5333: the button shows only with a story to list (showResearchLinks).
+  it.runIf(FEATURES.researchApps && RESEARCH.length > 0)('links to the research as “Explore Research” (CIV-1780)', () => {
     render(<AboutPage />);
     expect(screen.getByRole('link', { name: 'Explore Research' })).toBeInTheDocument();
   });
@@ -35,6 +36,7 @@ describe('About page (CIV-1206 D)', () => {
   it.runIf(FEATURES.researchApps && RESEARCH.length === 0)('shows no research row while no story is published (CIV-5082)', () => {
     render(<AboutPage />);
     expect(screen.queryByRole('region', { name: 'Explore Our Research' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Explore Research' })).toBeNull(); // CIV-5333
   });
 
   it.runIf(FEATURES.researchApps && RESEARCH.length > 0)('lists the newest research as story tiles in a region named by its heading', () => {

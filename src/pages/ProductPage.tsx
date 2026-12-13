@@ -2,6 +2,7 @@ import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
+import { PAGE_CARDS, cardWords, type PageCard } from '../../shared/featureInventory';
 import { FEATURES, FEATURE_ROUTES } from '../../shared/rules/flags';
 import { coverageAgenciesText } from '../../shared/rules/coverage';
 import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
@@ -34,20 +35,20 @@ function mcpCopy(): ProductCopy {
 }
 
 /** CIV-4543: the MCP cards with a real map picture, by title (the card's words are AI_ASSISTANT_COPY's). */
-const MCP_PICTURES: ReadonlyMap<string, string> = new Map([
-  [AI_ASSISTANT_COPY.cards.ask.title, featureCardAsset('card-mcp-ask')],
-  [AI_ASSISTANT_COPY.cards.covers.title, featureCardAsset('card-mcp-covers')],
-]);
+const MCP_PICTURES: ReadonlyMap<string, string> = new Map((PAGE_CARDS.mcp as readonly PageCard[]).filter(c => c.picture).map(c => [cardWords(c).title, featureCardAsset(c.picture!)]));
 
 const PRODUCTS = {
-  live: { copy: (): ProductCopy => ({ ...LIVE_PRODUCT_COPY, cards: Object.values(LIVE_PRODUCT_COPY.cards) }) },
-  studio: { copy: (): ProductCopy => ({ ...STUDIO_PRODUCT_COPY, cards: Object.values(STUDIO_PRODUCT_COPY.cards) }) },
+  // CIV-5327: each page's cards are the feature inventory's list for it (PAGE_CARDS), never a list of its own.
+  live: { copy: (): ProductCopy => ({ ...LIVE_PRODUCT_COPY, cards: PAGE_CARDS.live.map(cardWords) }) },
+  studio: { copy: (): ProductCopy => ({ ...STUDIO_PRODUCT_COPY, cards: PAGE_CARDS.studio.map(cardWords) }) },
   mcp: { copy: mcpCopy },
 } as const;
 
 /** CIV-4543 (Editorial): Studio's AI card links to the MCP's page, where that page shows (FEATURES.aiAssistant). */
-const cardLink = (card: FeatureCardCopy) =>
-  FEATURES.aiAssistant && card === STUDIO_PRODUCT_COPY.cards.ai ? FEATURE_ROUTES.mcpProduct : null;
+const cardLink = (card: FeatureCardCopy, product: keyof typeof PRODUCTS) =>
+  FEATURES.aiAssistant && card === STUDIO_PRODUCT_COPY.cards.ai ? FEATURE_ROUTES.mcpProduct
+    // CIV-5327 (manager, 2026-12-12): Studio's Live card is Live's own "How a Route Did This Week", linking to Live's page.
+    : FEATURES.live && card === LIVE_PRODUCT_COPY.cards.week && product === 'studio' ? FEATURE_ROUTES.liveProduct : null;
 
 export default function ProductPage({ product }: { product: keyof typeof PRODUCTS }) {
   const { copy: getCopy } = PRODUCTS[product];
@@ -61,7 +62,7 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
       <PageHero title={title} subtitle={line} intro={copy.intro} />
       <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
         {copy.cards.map((card, i) => {
-          const href = cardLink(card);
+          const href = cardLink(card, product);
           return (
             <FeatureCard key={card.title} title={card.title} color={colours[i]} picture={product === 'mcp' ? MCP_PICTURES.get(card.title) ?? null : null} flip={i % 2 === 1}>
               <FeatureCardText {...card} />

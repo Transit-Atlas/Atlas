@@ -8,6 +8,7 @@ import { historyDayPeriodValue, historyDayTrunk } from '../../shared/historyYear
 import { buildHistoryNetwork, passesHistoryLimit, valueOf as networkValue } from '../historyNetwork';
 import type { HistoryNetwork } from '../../shared/historyNetwork';
 import { snapshotReadOlderWay } from '../../shared/historyV2Reader';
+import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
@@ -153,7 +154,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const at = historyRouteIndex(names, routeQuery);
   const route = at >= 0 ? await store.historyRoute(slug, at) : null;
   if (!route) return { route: null, routes: names.length };
-  const snaps = [...snapshotsNewestFirst(usableSnapshots(route.snapshots))].reverse();
+  const snaps = [...snapshotsNewestFirst(usableSnapshots(withScheduleChanges(route)))].reverse();
   const newest = snaps[snaps.length - 1];
   const valueOf = (s: typeof snaps[number] | undefined, k: PeriodKey) => { if (!s) return null; const v = historyDayPeriodValue(s as never, day, k); return v.kind === 'value' ? v.min : null; };
   // CIV-3752: a schedule's figure in the History app's own words (History.tsx snapshotHeadwayLabel): "every 15–52 min" where

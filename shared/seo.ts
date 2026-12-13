@@ -257,7 +257,7 @@ export function resolveSeo(pathname: string, ctx: SeoContext): ResolvedSeo {
   };
 }
 
-function escapeAttr(value: string): string {
+export function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 

@@ -13,6 +13,7 @@ import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
 import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop } from '../shared/mcpStore';
 import { agencyShows } from '../shared/agencyShows.js';
+import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
 
 /** The Atlas checkout the server reads (this file's repo by default). */
 export const ATLAS_ROOT = resolve(process.env.ATLAS_ROOT ?? join(import.meta.dirname, '..'));
@@ -140,11 +141,11 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       }
       return meta;
     },
-    async routeFeatures(slug) { return (read(slug)?.filter(f => f.geometry?.type === 'LineString') as McpFeature[] | undefined) ?? null; },
+    async routeFeatures(slug) { return (read(slug)?.filter(isRouteFeature) as McpFeature[] | undefined) ?? null; },
     async stops(slug) {
       const all = read(slug);
       if (!all) return null;
-      return all.filter(f => f.geometry?.type === 'Point').map((f): McpStop => ({
+      return all.filter(isStopFeature).map((f): McpStop => ({
         id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}),
       }));
     },

@@ -1,4 +1,5 @@
 import { ATLAS_MODE, FEATURE_ROUTES, FEATURES } from '../../shared/config';
+import { showResearchLinks } from '../data/research';
 import AppLink from './ui/AppLink';
 import { BETA_SITE_URL } from '../../shared/seo';
 import AtlasLogo from './AtlasLogo';
@@ -40,7 +41,7 @@ export function footerGroups(): { title: string; links: FooterLink[] }[] {
       title: FOOTER_HEADINGS.learn,
       links: [
         { href: DOCS_PATH, label: PAGE_NAMES.docs },
-        ...(FEATURES.researchApps ? [{ href: FEATURE_ROUTES.research, label: PAGE_NAMES.research }] : []),
+        ...(showResearchLinks() ? [{ href: FEATURE_ROUTES.research, label: PAGE_NAMES.research }] : []),
       ],
     },
     {

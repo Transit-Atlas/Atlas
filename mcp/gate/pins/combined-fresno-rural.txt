@@ -15,6 +15,9 @@ ok: true
  "routes": [
   "Orange Cove Transit"
  ],
+ "modes": {
+  "Orange Cove Transit": "Bus"
+ },
  "byWindow": [
   {
    "window": "Midday (9 AM–3 PM)",

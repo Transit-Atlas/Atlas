@@ -4,7 +4,7 @@ import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { isHourInPeriod, PERIOD_KEYS, type PeriodKey } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
-import { copyPeriodEdge } from './periodEdge';
+import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
@@ -374,7 +374,7 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
   for (const p of features) {
     if (p.directionFilterHeadwayByPeriod?.[period] !== value) continue;
     const edge = p.stretchPeriodEdge?.[period];
-    if (!edge || (edge.from == null && edge.until == null) || edge.every >= value) continue;
+    if (!edgeHasTimes(edge) || edge.every >= value) continue;
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
     const partOfRoute = typeof edge.stretch === 'number';
     edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });

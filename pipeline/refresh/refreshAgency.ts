@@ -27,11 +27,13 @@ import { outputDropRefusal, peekFeedDates, zipFileDate } from '../archiveSelecti
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
+import { newPeriodCheck } from './newPeriod.js';
+import { heldFeedArchiveKey } from '../heldFeedArchive.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
 import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
@@ -327,6 +329,13 @@ export async function refreshAgency(
     sameSeason = await sameSeasonCheck(agency, next, writeLog);
     if (sameSeason) agencyFlags = acceptSameSeason(agencyFlags, agency.slug, sameSeason);
   }
+  // CIV-5219 (Ryan, 2026-12-12: "But 1"): a red headway-shift whose new schedule has a different date range from the
+  // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
+  let newPeriod: NewPeriodSource | null = null;
+  if (hasRedHeadwayShift(agencyFlags, agency.slug)) {
+    newPeriod = await newPeriodCheck(agencyBeforeRebuild, buf, expiryToday, writeLog);
+    if (newPeriod) agencyFlags = acceptNewPeriod(agencyFlags, agency.slug, newPeriod);
+  }
   // CIV-4814: a drop only in a day's departures or stops served may be the live output's week, not the feed: read the
   // live feed again on this run's week, and refuse only if the drop holds there.
   let sameWeek: SameWeekLive | null = null;
@@ -343,12 +352,21 @@ export async function refreshAgency(
     Object.assign(agency, agencyBeforeRebuild);
     agency.refusedFeedSha256 = feedSetSha256([buf, ...supplementalFeeds.map(feed => feed.buf)]);
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
+    // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
+    const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));
+    try {
+      await r2PutArchive(heldKey, buf, 'application/zip');
+    } catch (err) {
+      writeLog(`  [warn] held zip not archived (${heldKey}): ${err instanceof Error ? err.message : err}\n`);
+    }
     return { summary: `refused (${dropRefusal})`, refused: true };
   }
   gateRunPeers.push({ slug: agency.slug, summary: next });
   // publish-data-release reads this to let the same release through (it has no archive access).
   if (sameSeason) agency.sameSeasonMatch = { ...sameSeason, refreshedAt: todayUtcIsoDate() };
   else delete agency.sameSeasonMatch;
+  if (newPeriod) agency.newPeriodMatch = { ...newPeriod, refreshedAt: todayUtcIsoDate() };
+  else delete agency.newPeriodMatch;
   if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
   else delete agency.sameWeekDrop;
 

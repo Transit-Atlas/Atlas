@@ -30,7 +30,7 @@ import {
   evaluateRun,
   formatGateSummary,
   gateRunId,
-  parseGateOverrides,
+  gateOverridesForRun,
   publicBucketGetter,
   readLiveSummary,
   summarizeArtifact,
@@ -41,7 +41,8 @@ import {
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 const argv = process.argv.slice(2);
-const overrides = parseGateOverrides(argv);
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+const overrides = gateOverridesForRun(argv);
 const valueOf = (name: string) => overrides.rest.flatMap((arg, i, all) => (arg === name && all[i + 1] ? [all[i + 1]] : []));
 const newDir = valueOf('--new-dir')[0];
 const newRelease = valueOf('--new-release')[0];

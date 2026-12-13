@@ -77,6 +77,8 @@ export const MCP_DOCS = {
     stopFailed: 'The link wasn’t stopped.',
     // CIV-4222 (Ryan, 2026-12-05: "I don't think any links should be hardcoded right"). Not asked for: these words.
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
+    // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
+    automated: 'Automated',
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
@@ -148,6 +150,12 @@ export const MCP_DOCS = {
     app: 'AI app', rounds: 'Rounds', questions: 'Questions', scored: 'Scored', passed: 'Passed', failed: 'Failed', rate: 'Pass rate', lastRound: 'Last round',
     // CIV-4927 (Ryan: "N/A instead of Nots cored"): the cells of a row with nothing scored.
     notScored: 'N/A',
+    // CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"). Not asked for: these tab and column words.
+    tabsLabel: 'Test results by', // CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"). Not asked for: these words.
+    tabs: { app: 'By AI app', model: 'By AI model', version: 'By version' }, version: `${MCP_SERVER_TITLE} version`,
+    model: 'AI model', cost: 'Cost logged',
+    // A round that recorded no model (or version) is named so, never guessed (Ryan's brief: "not recorded").
+    notRecorded: 'Not recorded',
     scoring: 'Most rounds so far were checked by reading the answers, with no pass or fail saved per question. From now on each round saves one, so the rates fill in.',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
