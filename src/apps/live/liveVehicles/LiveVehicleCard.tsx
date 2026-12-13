@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
-import Pill from '../../../components/ui/Pill';
+import { HOVER_TRANSITION } from '../../../styles';
 import { LocateFixed } from 'lucide-react';
 import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL, LIVE_FOLLOW_TITLE } from '../../../../shared/liveWording';
 import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
@@ -61,18 +61,19 @@ export function LiveVehicleCard({
           </div>
           {onFollow && (
             // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.
-            // On reads as Atlas's selected control (the shared Pill's selected tint), not a colour: the accent is a grey.
-            <Pill
-              tone="outline"
-              selected={following}
+            // Ryan: "the icons should look consistent": a plain icon button like the flag beside it (same lucide set, size,
+            // stroke and padding), no pill; on, it takes the shared selected tint behind it and full-strength ink.
+            <button
+              type="button"
               onClick={onFollow}
+              aria-pressed={following}
               title={LIVE_FOLLOW_TITLE}
               data-testid="live-follow"
-              className="shrink-0 inline-flex items-center gap-1"
+              className={`shrink-0 inline-flex items-center gap-1 rounded p-1 text-xs ${following ? 'bg-[var(--control-active-bg)] text-[var(--control-active-fg)] font-bold' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
             >
               <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
               {following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
-            </Pill>
+            </button>
           )}
           <CardReportButton
             title={liveReportFlagTitle(reportAgencyName, hasAgencies, selectedGroup.routeShortName, vehicleRowName(cardVehicle, Math.max(0, allListed.findIndex(v => v.id === cardVehicle.id)), selectedRouteModeWord))}
