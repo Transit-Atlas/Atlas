@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
+- **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.

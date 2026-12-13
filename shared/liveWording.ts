@@ -96,18 +96,24 @@ export const updatedAgoText = (ageSec: number): string => {
 export const LONGEST_GAP_LABEL = 'Longest gap';
 export const SHORTEST_GAP_LABEL = 'Shortest gap';
 /** A destination row's live gaps: the shortest to the longest gap between the vehicles on the road now, or one figure when
- * there is no range (all gaps the same to the tenth, or all under a minute). Ryan, 2026-11-28 (CIV-3158): "schedule 10 min · live 10–13 min" with units on both
+ * there is no range (all gaps the same to the tenth, or all under a minute). Ryan, 2026-11-28 (CIV-3158): units on both lines
  * "because sometimes it might not be in minutes", on their own lines. */
 export type LiveRowGap = { from: number | null; longest: number; /** The typical (median) gap, which colours the row's dot. */ median: number };
 /** The key a direction's shared stretch carries in the live gaps map, beside its destinations (CIV-3158 follow-up). */
 export const LIVE_SHARED_GAP_KEY = '\u0000shared';
-export const LIVE_LINE_WORD = 'live';
-export const SCHEDULE_LINE_WORD = 'schedule';
-/** "live 10–13 min", "live 40 sec": the row's live line (CIV-3158). */
+/**
+ * CIV-5469 (Ryan picked 1, after "what does 'live 27 min' mean"): the live line says it is the space between the vehicles now,
+ * "27 min apart now", "12–27 min apart now", "40 sec apart now"; replaces CIV-3158's "live 27 min".
+ */
+export const LIVE_LINE_TAIL = 'apart now';
 export const liveLineText = ({ from, longest }: LiveRowGap): string =>
-  `${LIVE_LINE_WORD} ${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)}`;
-/** "schedule 10 min", "schedule 6–12 min": the row's timetable line under the live one (CIV-3158). */
-export const scheduleLineText = (amount: string): string => `${SCHEDULE_LINE_WORD} ${amount}`;
+  `${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)} ${LIVE_LINE_TAIL}`;
+/** CIV-5469: the timetable's line under it, "scheduled 21 min apart", "scheduled 6–12 min apart", "scheduled 10 min apart until 5:05 PM" (replaces "schedule 21 min"). */
+export const scheduleLineText = (amount: string): string => {
+  // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
+  const m = amount.match(/^(\S+ (?:min|sec))(.*)$/);
+  return m ? `scheduled ${m[1]} apart${m[2]}` : `scheduled ${amount}`;
+};
 /** The period picker's label. */
 export const TIME_OF_DAY_LABEL = 'Time of day';
 /** The heading over what else was measured in a stretch, and its glossary term (Ryan, CIV-1795 question 8, option a; was "Linked to"). */

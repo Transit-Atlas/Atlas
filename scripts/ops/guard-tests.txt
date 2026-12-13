@@ -167,6 +167,7 @@ shared/__tests__/frequencyScales.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/listPartPeriod-5403.test.ts
+shared/__tests__/liveApartNow-5469.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
