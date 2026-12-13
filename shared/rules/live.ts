@@ -422,3 +422,9 @@ export const LIVE_GLIDE_DETOUR_MAX = 3;
 export const LIVE_CARD_CHANGE_MS = 300;
 /** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
 export const LIVE_CARD_STRIP_ROWS = 6;
+
+/**
+ * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend
+ * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
+ */
+export const LIVE_ARCHIVE_KEPT_DAYS = 56;

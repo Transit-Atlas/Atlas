@@ -13,6 +13,8 @@ export interface FeedMetaFields {
   feedObtainedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
+  /** CIV-5221: the earliest date (YYYYMMDD) a line paused in the read week runs again; the daily feed check refreshes the agency then. Absent when none is paused. */
+  nextResumeDate?: string | null;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -22,6 +24,12 @@ export interface FeedMetaFields {
   lastRawArchiveKey?: string | null;
   /** #1423: the processed zip's content key (zipContentKey); decides "unchanged" before the byte hash. */
   lastFeedContentKey?: string | null;
+  /**
+   * CIV-5468: a key of the agency's processing settings (processConfigKey) at its last processing, so a settings change
+   * reprocesses an unchanged feed (TTC 63's split-trip join, added 2026-12-09, never reached the map). Absent on meta
+   * written before it; then a settings change waits for the next feed or week change, as before.
+   */
+  lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
   feedRefreshStatus?: 'current' | 'stale';
@@ -257,6 +265,8 @@ export function stampFeedMeta(
     calendarOnlyEnd?: string | null;
     /** The processed feed's listing end (ProcessResult.listingEnd); cleared when null. */
     listingEnd?: string | null;
+    /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
+    resumeDate?: string | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -267,6 +277,8 @@ export function stampFeedMeta(
     rawArchiveKey?: string | null;
     /** The zip's content key (zipContentKey), which the next refresh's unchanged check compares first. */
     contentKey?: string | null;
+    /** CIV-5468: the processing-settings key (processConfigKey) the artifacts were built with. */
+    configKey?: string | null;
     /** CIV-3115: the zip's timetableContentKey and the run date, for timetableChangedAt. */
     timetableKey?: string | null;
     runDate?: string;
@@ -278,6 +290,7 @@ export function stampFeedMeta(
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;
+  if (opts.configKey) agency.lastProcessConfigKey = opts.configKey;
   agency.lastFeedExpiry = refreshedFeedExpiry(opts);
   agency.lastPeekedExpiry = opts.peekedExpiry;
   if (opts.feedStart !== undefined) agency.lastFeedStart = opts.feedStart;
@@ -290,6 +303,8 @@ export function stampFeedMeta(
   delete agency.heldFeedStart;
   delete agency.refusedFeedSha256;
   stampListingEnd(agency, opts.listingEnd);
+  if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
+  else if (opts.resumeDate === null) delete agency.nextResumeDate;
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;
@@ -529,7 +544,11 @@ export function decideRefreshSkipUnchanged(opts: {
   /** The downloaded zip's content key (zipContentKey) and the one recorded at the last processing. */
   contentKey?: string | null;
   lastFeedContentKey?: string | null;
+  /** CIV-5468: the agency's processing-settings key now (processConfigKey) and at its last processing. */
+  configKey?: string | null;
+  lastConfigKey?: string | null;
 }): RefreshSkipReason {
+  if (opts.configKey && opts.lastConfigKey && opts.configKey !== opts.lastConfigKey) return { skip: false };
   if (opts.forceRefresh || opts.hasSupplementals || opts.feedExpired || (opts.referenceDateFromRunDate && !opts.serviceWeek)) return { skip: false };
   if (opts.serviceWeek && opts.serviceWeek !== (opts.lastServiceWeek ?? null)) return { skip: false };
   // The files inside the zip decide when both content keys are known, so a publisher that re-zips the

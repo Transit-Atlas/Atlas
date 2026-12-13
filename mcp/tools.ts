@@ -47,6 +47,10 @@ import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 
 /** CIV-3508: a route as the map and cards label it (mcp/routeName.ts). */
+
+/** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
+const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } =>
+  held.length ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${held.slice(0, 8).map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {};
 export const mapLabel = routeName;
 
 export * from './toolDefs';
@@ -138,7 +142,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (near != null) {
       const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
       if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
-      const { serverHas, atlasHas, ...rest } = res;
+      const { serverHas, atlasHas, held, ...rest } = res;
       // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
       const partial = serverHas < atlasHas;
       const missing = res.agencies.slice(0, 40).filter(a => !a.here);
@@ -147,6 +151,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         ...rest, ...(pilotNote ? { note: [rest.note, pilotNote].filter(Boolean).join(' ') } : {}),
         agencies: res.agencies.slice(0, 40).map(a => `${a.name} | ${a.region ?? ''} | ${a.km} km${partial && !a.here ? ' | not on this server' : ''}`),
         columns: `name | region | distance from ${res.centredOn} to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)${partial ? ' | "not on this server" where this server has no schedules for it' : ''}`,
+        // CIV-5440 (Atlas-Internal#1691): the agencies nearby left out by their data terms, in the name search's words (#2135).
+        ...heldNote(held, 'Also nearby'),
       };
     }
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
@@ -250,7 +256,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #2135: a name search also says which agencies it finds that are left out by their data terms ("Lafayette" listed only
     // Lafayette Transit System, not CityBus of Greater Lafayette).
     const held = q && hits.length ? (await data.heldNamed(q)).filter(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(countryForRegion(a.region), ctry))) : [];
-    const heldNote = held.length ? { leftOutAgencies: `Also matching, but left out by their data terms, though the Atlas map shows them: ${held.slice(0, 8).map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {};
+    const heldMatching = heldNote(held, 'Also matching');
     // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
     const endedLong = hits.filter(h => endedLongIso(h.end)).slice(0, 40);
     const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
@@ -263,7 +269,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
     const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
     const inRoutesNote = inRouteNames.length ? { alsoInRouteNames: inRouteNames.slice(0, ROUTE_NAME_AGENCIES_SHOWN), alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {};
-    return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more agencies also match "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldNote, ...endedNote, ...endedRecentlyNote, agencies: await Promise.all(hits.slice(0, 40).map(async a => [a.name, a.region ?? '', a.end ?? '', timeZoneText(await data.timeZoneOf(a.slug))].join(' | '))), columns: 'name | region | schedule valid through | time zone (UTC offset now)', ...(hits.length ? { timeZoneNote: MCP_ANSWER_NOTES.agencyTimeZone } : {}), ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
+    return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more agencies also match "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldMatching, ...endedNote, ...endedRecentlyNote, agencies: await Promise.all(hits.slice(0, 40).map(async a => [a.name, a.region ?? '', a.end ?? '', timeZoneText(await data.timeZoneOf(a.slug))].join(' | '))), columns: 'name | region | schedule valid through | time zone (UTC offset now)', ...(hits.length ? { timeZoneNote: MCP_ANSWER_NOTES.agencyTimeZone } : {}), ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
   },
   rank_agencies: async (args) => {
     const feeds = await data.rankAgencies();
@@ -359,6 +365,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const found = data.findRoute(list, String(args.route ?? ''));
     if (!found) throw inputError(await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a)));
     const also = data.otherExactMatches(list, String(args.route ?? ''), found);
+    // CIV-5481 (#1698, accuracy first): a name that is exactly two routes' (GO's bus 18 and the LW train, both "Lakeshore
+    // West") answers for neither: the first in the list was a guess. Every mode alike (CIV-2025); the short name typed
+    // ("18", "LW") still picks its route.
+    if (also.length) return { agency: a.name, route: args.route, matches: [found, ...also].map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), note: MCP_ANSWER_NOTES.routeNameTie(args.route), scheduleValidThrough: validThrough(a) };
     const r = await data.routeWithRows(a, dayType, found);
     const sameRoutes = await data.sameNameRoutes(a, dayType, r);
     const othersAlong = await data.otherAgenciesAlong(a, found.routeIds);
@@ -417,7 +427,6 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
       ...(!LIVE_ARCHIVE_SLUGS.includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
       ...(now ? nowBlock(now, found.figures[now.period]?.shown === 'no service') : {}),
-      ...(also.length ? { alsoNamed: also.map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), alsoNamedNote: MCP_ANSWER_NOTES.alsoNamed(args.route, also, found) } : {}),
       ...(othersAlong.length ? { otherAgenciesAlong: othersAlong, otherAgenciesAlongNote: MCP_ANSWER_NOTES.otherAgenciesAlong(a.name) } : {}),
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),
       ...(() => { const same = sameRoutes; return same.length ? { sameNameRoutes: same, sameNameNote: MCP_ANSWER_NOTES.sameName(a.name) } : {}; })(),

@@ -1,4 +1,6 @@
+import { createHash } from 'crypto';
 import { storedJson } from './storedJson.js';
+import { earliestResumeDate } from './resumeRerun.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
@@ -77,6 +79,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   borrowedShapesArchive?: string;
   /** CIV-1485: History only. A route with no long name keeps the feed's route_desc for the reused-number test. */
   historyNameFromDesc?: boolean;
+  /** CIV-5450: keep only these routes (set by historyOnlyExcludedConfig for History's own pass; never in a config file). */
+  onlyRouteShortNames?: string[];
   /** Ignore block trips (only first and last stop timed) when counting departures (Clemson, #1040). */
   skipBlockTripHeadways?: boolean;
   fare?: number;
@@ -131,6 +135,8 @@ export interface SupplementalFeed {
 }
 
 export interface AgencyFeedResult extends ProcessResult {
+  /** CIV-5221: the earliest date a line paused in the read week runs again (earliestResumeDate of the merged resumingRoutes), or null. */
+  resumeDate?: string | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -144,6 +150,17 @@ export interface AgencyFeedResult extends ProcessResult {
   stopEdgesJson: string;
 }
 
+/**
+ * CIV-5468: a key of everything the agency's config tells processing (agencyProcessOptions), so the refresh reprocesses an
+ * unchanged feed when the settings change. Keys are sorted, so the same settings give the same key.
+ */
+export function processConfigKey(agency: AgencyFeedConfig): string {
+  const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sorted((v as Record<string, unknown>)[k])]).filter(([, x]) => x !== undefined))
+    : v);
+  return createHash('sha256').update(JSON.stringify(sorted(agencyProcessOptions(agency)))).digest('hex').slice(0, 16);
+}
+
 /** The single ProcessOptions builder, so the main feed and every supplemental get identical options. */
 export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: AgencyProcessOverrides = {}): ProcessOptions {
   return {
@@ -153,6 +170,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     routeTypes: agency.routeTypes,
     preprocess: agency.preprocess,
     excludeRouteShortNames: agency.excludeRouteShortNames,
+    ...(agency.onlyRouteShortNames?.length ? { onlyRouteShortNames: agency.onlyRouteShortNames } : {}),
     routeNumberFromLongName: agency.routeNumberFromLongName,
     headsignFromLastStop: agency.headsignFromLastStop,
     headsignFromLongName: agency.headsignFromLongName,
@@ -368,6 +386,7 @@ export async function processAgencyFeeds(
     stopsMetaJson: storedJson(stopsMeta),
     timetableJson: storedJson(timetable),
     featureCount,
+    resumeDate: earliestResumeDate(resumingRoutes),
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,

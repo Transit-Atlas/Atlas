@@ -2,7 +2,7 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { useAgencyGeo } from '../../../../hooks/useAgencyGeo';
 import { useColorMode } from '../../../../hooks/useColorMode';
 import { liveRouteColours } from '../../../../utils/liveRouteColours';
-import { agencyHour } from '../LiveRoutePerformance';
+import { liveAgencyDayHour } from '../../../../../shared/liveScheduledHeadway';
 import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
 import RouteRowName from '../../../../components/RouteRowName';
 import { routeLabels } from '../../../../../shared/format';
@@ -293,8 +293,9 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-2191: with no measure, each route's line takes its main-map frequency colour for the period it is now there.
   const geo = useAgencyGeo(agency);
   const colorMode = useColorMode();
-  const hourNow = agencyHour(agency);
-  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, hourNow, colorMode)), [chosen, geo, routes, hourNow, colorMode]);
+  // CIV-5470: the band shown, on the agency's day now (liveAgencyDayHour).
+  const { day: dayNow, hour: hourNow } = liveAgencyDayHour(agency);
+  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, { band, hour: hourNow, day: dayNow }, colorMode)), [chosen, geo, routes, band, hourNow, dayNow, colorMode]);
   const model: RouteMapModel = useMemo(() => chosen ? measured : {
     ...measured,
     segments: measured.segments.map(x => ({ ...x, value: null, step: null, color: colours?.get(x.route ?? route ?? '') })),

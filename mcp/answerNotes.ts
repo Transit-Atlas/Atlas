@@ -18,9 +18,6 @@ import { longDate } from '../shared/dateText';
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
 
-interface NamedRoute { name: string; mode: string }
-
-const routeAndMode = (r: NamedRoute) => `${r.name} (${r.mode.toLowerCase()})`;
 
 export const MCP_ANSWER_NOTES = {
   // CIV-5153 (#1584): the API connector drops the server instructions, so the end-date rule rides beside the date in every
@@ -70,8 +67,8 @@ export const MCP_ANSWER_NOTES = {
   // route_frequency stops (CIV-4788)
   stopsInOrder: "Each direction's stops in order from the published schedule, along its main pattern (the one most trips run), first to last, with the count. otherPatterns are the branches, short turns and patterns that skip stops: each lists its own stops, the ones the main pattern lacks (notOnMainPattern) and the main pattern's stops it doesn't serve (mainStopsNotServed). A stop is served by a pattern only when it is in that pattern's own list. Atlas gives no trip times here.",
   branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
-  alsoNamed: (asked: unknown, others: readonly NamedRoute[], answer: NamedRoute) =>
-    `"${asked}" also names ${others.map(routeAndMode).join(', ')}. This answer is ${routeAndMode(answer)}; say so, name the other, and offer it.`,
+  // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
+  routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. When the question names a place rather than ${agency}, name them: they serve the same area.`,

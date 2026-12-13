@@ -1,6 +1,6 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { dropFeedSeconds } from '../parseGtfs.js';
-import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes } from '../filterGtfs.js';
+import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsToShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes } from '../filterGtfs.js';
 import { synthesizeMissingDirections, synthesizeTripHeadsigns } from '../synthesize-directions.js';
 import { headsignsFromLongName } from '../transforms/long-name-destinations.js';
 import { mergeLetterSuffixBranches } from '../transforms/letter-suffix-branches.js';
@@ -61,6 +61,8 @@ export interface GtfsTransformOptions {
   agencyName?: string;
   preprocess?: GtfsPreprocessSetting;
   excludeRouteShortNames?: string[];
+  /** CIV-5450: keep only these routes (History's pass over the routes the map excludes). */
+  onlyRouteShortNames?: string[];
   /** CIV-1551: take a leading route number out of route_long_name when route_short_name is blank (Manchester NH). */
   routeNumberFromLongName?: boolean;
   /** CIV-2999: a trip headsign that is a street and a direction word ("101 Rainbow Northbound") reads its last stop instead (RTC); CIV-3797: so does a code headsign ("22"). */
@@ -222,6 +224,7 @@ export function normalizeGtfs(
   if (options?.excludeRouteShortNames?.length) {
     gtfs = filterGtfsByExcludedShortNames(gtfs, options.excludeRouteShortNames);
   }
+  if (options?.onlyRouteShortNames?.length) gtfs = filterGtfsToShortNames(gtfs, options.onlyRouteShortNames);
   // CIV-4766: warn (no change) when a "Not in Service" correction notice names a route that loses no trip here.
   const staleNoticeRoutes = staleNonRevenueNoticeRoutes(gtfs, options?.excludeTripHeadsigns, options?.correctionNotices);
   if (staleNoticeRoutes.length) onStatus?.(`Correction notice check: the "Not in Service" notice names ${staleNoticeRoutes.join(', ')}, but no trip there is removed, so its card would say trips were removed when none were (CIV-4766)`);
