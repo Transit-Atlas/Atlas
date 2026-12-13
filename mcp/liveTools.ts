@@ -36,10 +36,27 @@ export function noDeliveredAnywhere(bands: Record<string, { thisWeek?: { deliver
   return weeks.length > 0 && weeks.every(w => w!.delivered == null);
 }
 
-export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
-  if (!dates?.length || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
+/** The recorded days a figure counts, as the first and last date and how many (the days stamp lateStopsDays and byDirectionDays share). */
+export function recordedDays(dates: readonly string[] | undefined): { from: string; to: string; days: number } | null {
+  if (!dates?.length) return null;
   const sorted = [...dates].sort();
-  return { lateStopsDays: { from: sorted[0], to: sorted[sorted.length - 1], days: sorted.length }, lateStopsDaysNote: MCP_ANSWER_NOTES.lateStopsDays };
+  return { from: sorted[0], to: sorted[sorted.length - 1], days: sorted.length };
+}
+
+export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
+  const days = recordedDays(dates);
+  if (!days || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
+  return { lateStopsDays: days, lateStopsDaysNote: MCP_ANSWER_NOTES.lateStopsDays };
+}
+
+/**
+ * CIV-5362 (Atlas-Internal#1673): route_bunching's byDirection rows count every good recorded day of the window, not one week,
+ * and stated no days at all; they now carry them, as lateStops do.
+ */
+export function byDirectionDaysOf(bands: Record<string, { byDirection?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { byDirectionDays?: { from: string; to: string; days: number }; byDirectionDaysNote?: string } {
+  const days = recordedDays(dates);
+  if (!days || !Object.values(bands).some(v => v?.byDirection?.length)) return {};
+  return { byDirectionDays: days, byDirectionDaysNote: MCP_ANSWER_NOTES.byDirectionDays };
 }
 
 export function liveBand(p: unknown): string | null {
@@ -205,6 +222,6 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const { cutoffCounts, ...rest } = v;
       return [bandLabel(k), { ...rest, ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
-    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin, weekdays: MCP_ANSWER_NOTES.weekdays }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
+    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...byDirectionDaysOf(bands, f.file.bunching.dates), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin, weekdays: MCP_ANSWER_NOTES.weekdays }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },
 };
