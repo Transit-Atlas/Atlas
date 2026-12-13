@@ -6,14 +6,14 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
+1178 config exceptions across 374 agencies (172 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
 | Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
-| Route renamed | `routeRenames` | 6 | 95 | 4 | 4 | 4 |
+| Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
 | Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
 | Same-number routes told apart | `sameNameRoutes` | 11 | 45 | 0 | 0 | 0 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
@@ -976,6 +976,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ontario-northland | routeId 602 | — | — | — |
 | ontario-northland | routeId 603 | — | — | — |
 | ontario-northland | routeId 604 | — | — | — |
+| snowmass-village | routeId Route 3 | The winter feed names routes 3 and 4 "Summer Route 3" and "Summer Route 4" though every trip runs on its Winter Service calendar; they read by their numbers, a… | CIV-5220 | 2026-12-12 |
+| snowmass-village | routeId Route 4 | The winter feed names routes 3 and 4 "Summer Route 3" and "Summer Route 4" though every trip runs on its Winter Service calendar; they read by their numbers, a… | CIV-5220 | 2026-12-12 |
 | stjoseph-mo | routeId 3077 | — | — | — |
 | stjoseph-mo | routeId 3916 | — | — | — |
 | stjoseph-mo | routeId 3869 | — | — | — |

@@ -12,7 +12,7 @@ import { headwayEvery } from '../../shared/headwayText';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
 import { store } from './state';
-import type { PeriodFigure } from '../../shared/mcpStore';
+import type { McpHistoryRoute, PeriodFigure } from '../../shared/mcpStore';
 import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { periodForAnswer } from './figures';
 import { compareHistorySides, parseAskedDate, pickSchedule, type DatedSchedule } from './historyDates';
@@ -139,6 +139,19 @@ export function todayTrunk(f: PeriodFigure): number | null {
   return low != null && f.waitMinutes != null ? shownMainStretch(low, f.waitMinutes) : null;
 }
 
+/**
+ * CIV-5110: a route's yearly readings plus its extra schedule-change readings (agencies in HISTORY_EVERY_SCHEDULE_CHANGE),
+ * oldest first: by year, then the day History read each one, so a year's readings sit in date order.
+ */
+export function withScheduleChanges(route: McpHistoryRoute): McpHistoryRoute['snapshots'] {
+  if (!route.scheduleChanges?.length) return route.snapshots;
+  const ref = (s: McpHistoryRoute['snapshots'][number]) => Number((s as { v2?: { refDate?: string } }).v2?.refDate ?? 0);
+  return [...route.snapshots, ...route.scheduleChanges]
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => a.s.year - b.s.year || ref(a.s) - ref(b.s) || a.i - b.i)
+    .map(({ s }) => s);
+}
+
 export async function routeHistory(agency: CatalogAgency, routeQuery: string, day: DayType, dates: { from_date?: unknown; to_date?: unknown } = {}) {
   const slug = agency.slug;
   // CIV-4791: the dates asked, read first so an unreadable one is told before any lookup.
@@ -153,7 +166,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const at = historyRouteIndex(names, routeQuery);
   const route = at >= 0 ? await store.historyRoute(slug, at) : null;
   if (!route) return { route: null, routes: names.length };
-  const snaps = [...snapshotsNewestFirst(usableSnapshots(route.snapshots))].reverse();
+  const snaps = [...snapshotsNewestFirst(usableSnapshots(withScheduleChanges(route)))].reverse();
   const newest = snaps[snaps.length - 1];
   const valueOf = (s: typeof snaps[number] | undefined, k: PeriodKey) => { if (!s) return null; const v = historyDayPeriodValue(s as never, day, k); return v.kind === 'value' ? v.min : null; };
   // CIV-3752: a schedule's figure in the History app's own words (History.tsx snapshotHeadwayLabel): "every 15–52 min" where
