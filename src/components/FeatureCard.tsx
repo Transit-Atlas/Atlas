@@ -119,6 +119,17 @@ export function featureCardColours(tiers: ReadonlyArray<{ color: string }>, beta
   return beta.map(isBeta => (isBeta ? grey : tiers[built++ % tints].color));
 }
 
+/**
+ * CIV-5489 follow-up (Ryan picked 1: Map and Live "look the same"): the home page's product cards take frequency tints spread
+ * across the scale, never two neighbours (the two greens read alike as pale tints): best, middle, worst, then between, from the
+ * same tier palette (never a typed colour), and never the Infrequent grey.
+ */
+export function spreadCardColours(tiers: ReadonlyArray<{ color: string }>, count: number): string[] {
+  const tints = tiers.length - 1;
+  const order = [0, Math.floor(tints / 2), tints - 1, tints - 2, 1].filter((v, i, a) => v >= 0 && a.indexOf(v) === i);
+  return Array.from({ length: count }, (_, i) => tiers[order[i % order.length]].color);
+}
+
 /** A card's text with its `emphasis` word in italics (CIV-4287: Ryan's own card text italicises "existing"). */
 export function FeatureCardText({ text, emphasis }: FeatureCardCopy) {
   const at = emphasis ? text.indexOf(emphasis) : -1;
