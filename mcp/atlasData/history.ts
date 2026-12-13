@@ -52,6 +52,20 @@ export async function historyNetwork(slug: string): Promise<HistoryNetwork | nul
 /** Whether History has any route for the agency (its route list), for when the network file isn't there. */
 export async function hasHistory(slug: string): Promise<boolean> { return !!(await store.historyIndex(slug))?.length; }
 
+/**
+ * CIV-5382 (#1655): the years History has for each of `slugs` that it has at all (network_history's yearsWithHistory), from
+ * the store's one list where it has it, else each agency's network.
+ */
+export async function historyYearsOf(slugs: readonly string[]): Promise<Map<string, number[]>> {
+  const all = store.historyYears ? await store.historyYears() : null;
+  const out = new Map<string, number[]>();
+  for (const slug of slugs) {
+    const years = all ? all[slug] : (await hasHistory(slug)) ? (await historyNetwork(slug))?.years : undefined;
+    if (years?.length) out.set(slug, years);
+  }
+  return out;
+}
+
 export function networkYears(net: HistoryNetwork, day: DayType, key: PeriodKey, minutes: number) {
   const k = PERIOD_KEYS.indexOf(key);
   const name = (i: number) => net.routes[i][0];

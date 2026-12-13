@@ -96,6 +96,8 @@ export interface AtlasStore {
    */
   /** CIV-3206: an agency's whole network in each History year (shared/historyNetwork.ts), or null when none was built. */
   historyNetwork?(slug: string): Promise<HistoryNetwork | null>;
+  /** CIV-5382: every History agency's years (its network file's `years`), in one read; stores without it read each agency's network. */
+  historyYears?(): Promise<Record<string, number[]> | null>;
   /** CIV-3205: an agency's timetable index (shared/timetable.ts), or null when none was built. */
   timetableIndex?(slug: string): Promise<TimetableIndex | null>;
   /** One shard of that timetable: each place's visits, by place id. */
