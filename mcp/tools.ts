@@ -138,7 +138,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     };
     return guessed ? withoutCredit(answer) : answer;
   },
-  list_agencies: async ({ query, region, country, near, km, include_parts }) => {
+  list_agencies: async ({ query, region, country, near, km, include_parts, history }) => {
     if (near != null) {
       const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
       if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
@@ -155,6 +155,16 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
+    if (history === true) {
+      // CIV-5382 (#1655, stress3 W43): which agencies History has, and from when, from History's own years (network_history's).
+      const years = await data.historyYearsOf(all.map(a => a.slug));
+      const rows = groupAgencies(all.filter(a => years.has(a.slug)))
+        .filter(g => (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
+          && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry)))
+        .map(g => { const ys = g.members.flatMap(m => years.get(m.slug) ?? []); return { name: agencyGroupName(g, a => a.name), region: groupHome(g).region, first: Math.min(...ys), last: Math.max(...ys) }; })
+        .sort((x, y) => x.name.localeCompare(y.name));
+      return { historyAgencies: rows.length, agencies: rows.map(r => `${r.name} | ${r.region ?? ''} | ${r.first === r.last ? r.first : `${r.first}–${r.last}`}`), columns: 'name | region | first and last year History has', note: MCP_ANSWER_NOTES.historyList };
+    }
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) {
@@ -179,10 +189,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const short = q ? await data.shortNames() : new Map<string, string>();
     // #2049: a name the agency went by before ("Port Authority") finds it too.
     const former = q ? await data.formerNames() : new Map<string, string[]>();
+    const aliases = q ? await data.searchAliases() : new Map<string, string[]>();
     const matches = (g: (typeof entries)[number]) => {
       const home = groupHome(g);
       // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-      return (!q || (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, q))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || !!operator?.members.some(a => g.members.includes(a)))
+      return (!q || (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, q))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || !!operator?.members.some(a => g.members.includes(a)))
         && (!reg || g.members.some(a => sameRegion(a.region, reg)))
         && (!ctry || data.sameCountry(countryForRegion(home.region), ctry));
     };
@@ -211,7 +222,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { matches: 0, note: MCP_ANSWER_NOTES.noAgencyOfMode(query, near.name, kind) };
     }
     if (!hits.length && q) {
-      const excluded = await data.excludedAgencyNote(q);
+      const excluded = await data.excludedAgencyNote(q, false, x => (!reg || sameRegion(x.region, reg)) && (!ctry || data.sameCountry(countryForRegion(x.region), ctry)));
       if (excluded) return { matches: 0, note: excluded };
     }
     if (!hits.length) {
@@ -641,11 +652,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (res.matched === null) return res.choices?.length
       ? { agency: a.name, stop, matched: null, choices: res.choices, ...(res.more ? { more: res.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
       : await data.noStopAnswer(a, String(stop ?? ''), { scheduleValidThrough: validThrough(a) });
+    // CIV-5361 (#1672): a route the agency doesn't have is an error with route_frequency's note (another day, another
+    // agency's name, the closest names), never a silent routeNotFound beside every route at the stop.
+    if ('routeNotFound' in res) throw inputError(await data.routeNotFoundNote(a, String(route), dayType, validThrough(a)));
     // CIV-2089, CIV-3264 (#1971): how often any route leaves the stop, from the published timetable on both servers.
     // #2228: with a route asked for, the every-route reading is that route's alone; it's kept out of the answer itself.
     const { routeIdsRead, ...shown } = res;
-    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, 'routeNotFound' in res ? null : routeIdsRead).catch(() => null);
-    const oneRoute = route != null && String(route).trim() !== '' && !('routeNotFound' in res);
+    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead).catch(() => null);
+    const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).
     const reading = departures ? trips.allRoutesReading(departures, oneRoute, oneRoute && !('servedWithoutDepartures' in shown) && !('routeNotHereNote' in res && res.routeNotHereNote))

@@ -2,7 +2,7 @@ import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
 import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { closestByName, hasAllNameWords, hasSameInitials, modesLeftOver } from '../../shared/agencyNameMatch';
+import { closestByName, hasAllNameWords, hasSameInitials, modesLeftOver, nameWords } from '../../shared/agencyNameMatch';
 import type { McpAgency } from '../../shared/mcpStore';
 import { andOthers, joinList } from '../../shared/overflowText';
 import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
@@ -60,6 +60,12 @@ export async function shortNames(): Promise<Map<string, string>> {
 export async function formerNames(): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const [slug, m] of await store.meta()) if (m.formerNames?.length) out.set(slug, m.formerNames);
+  return out;
+}
+/** CIV-5279 (Atlas-Internal#1638): the other names an agency is searched by (config searchAliases, as the site's search reads them), by slug. */
+export async function searchAliases(): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [slug, m] of await store.meta()) if (m.searchAliases?.length) out.set(slug, m.searchAliases);
   return out;
 }
 /** An agency's own time zone from its config, or null (#1627). */
@@ -120,13 +126,14 @@ export function operatorNamed(query: string, list: CatalogAgency[]): { name: str
  * #1693: asked about an agency Atlas may not serve to other tools, say so instead of "no agency matches". Exact names
  * first (before other agencies are matched); then, when nothing else matched, names that start with the words asked.
  */
-export async function excludedAgencyNote(query: string, exact = false): Promise<string | null> {
+export async function excludedAgencyNote(query: string, exact = false, within?: (a: CatalogAgency) => boolean): Promise<string | null> {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const meta = await store.meta();
   for (const a of await store.catalog()) {
     const x = redistributionExclusion(a.slug);
-    if (!x) continue;
+    // CIV-5279 (Atlas-Internal#1638): only one in the place asked ("ferry" in Ontario never names NYC Ferry).
+    if (!x || (within && !within(a))) continue;
     const names = [a.slug, a.name, meta.get(a.slug)?.shortName ?? ''].filter(Boolean);
     if (exact ? names.some(n => n.toLowerCase() === q) : heldNames(a, meta).some(n => hasEveryWord(n, q))) return `Atlas can't serve ${a.name} here: ${x.reason} ${MAP_STILL_SHOWS}`;
   }
@@ -206,7 +213,9 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // CIV-4786: whole words before a word's start ("Muni" is SFMTA - Muni, not every "Municipal"), and an agency held back
   // by its data terms is asked about only where it matches as well as the hits do ("Metro Transit" is Minneapolis's own
   // name; St. Cloud's held "Metropolitan Transit Commission" has the words only inside longer ones).
-  for (const tier of [(n: string) => n.toLowerCase().startsWith(q), (n: string) => hasWholeWords(n, q), (n: string) => hasWordsAt(n, q), (n: string) => n.toLowerCase().includes(q)]) {
+  // CIV-5279 (Atlas-Internal#1638): never letters inside a word: "Park City" is not Moorpark City Transit. A name with
+  // the words only inside longer ones matches no agency, and the answer lists the closest names instead.
+  for (const tier of [(n: string) => n.toLowerCase().startsWith(q), (n: string) => hasWholeWords(n, q), (n: string) => hasWordsAt(n, q)]) {
     const hits = list.filter(a => tier(a.name));
     const heldHere = held.filter(h => heldNames(h, meta).some(tier));
     if (hits.length && heldHere.length) throw new Error(`"${query}" matches several agencies: ${[...hits.slice(0, 6).map(a => a.name), ...heldHere.map(a => `${a.name} (Atlas can't serve it here: ${redistributionExclusion(a.slug)?.reason ?? ''} ${MAP_STILL_SHOWS})`)].join('; ')}. Call again with the full name.`);
@@ -219,7 +228,7 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // Its own names before its places, so "MTA NYCT Bus Manhattan" is the Manhattan buses, not the subway that serves Manhattan.
   // #2297: then the same with a mode word left over, for a name typed with its mode ("NJ Transit Bus").
   for (const [withPlaces, modesOptional] of [[false, false], [true, false], [false, true], [true, true]] as const) {
-    const worded = list.filter(a => hasAllNameWords(matchNamesOf(a, meta, withPlaces), query, modesOptional));
+    const worded = list.filter(a => hasAllNameWords(withPlaces ? namesWithWholePlaces(a, meta, query) : matchNamesOf(a, meta, false), query, modesOptional));
     if (worded.length === 1) return worded[0];
     if (worded.length > 1) throw several(worded);
   }
@@ -270,10 +279,21 @@ export async function agenciesMatching(query: string, list?: CatalogAgency[], mo
   return { agencies, ...(found.length === 1 && !agencies.length ? { otherMode: found[0] } : {}) };
 }
 
+/**
+ * CIV-5279 (Atlas-Internal#1638): an agency's own names and only those of its places typed whole: "Park City" took
+ * "Canoga Park" and "Mid-City" together (AVTA, Santa Clarita) and "Overland Park" with "Kansas City" (KCATA).
+ */
+function namesWithWholePlaces(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.meta>>, query: string): string[] {
+  const typed = new Set(nameWords(query));
+  const m = meta.get(a.slug);
+  const places = [...(a.cities ?? []), ...(m?.searchAliases ?? [])].filter(p => nameWords(p.split(',')[0]).every(w => typed.has(w)));
+  return [...matchNamesOf(a, meta, false), ...places];
+}
+
 /** Every name an agency answers to: its name, short name, id, places and former names (CIV-4445). */
 function matchNamesOf(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.meta>>, withPlaces = true): string[] {
   const m = meta.get(a.slug);
-  return [a.name, m?.shortName ?? '', a.slug.replace(/-/g, ' '), ...(m?.formerNames ?? []), ...(withPlaces ? a.cities ?? [] : [])].filter(Boolean);
+  return [a.name, m?.shortName ?? '', a.slug.replace(/-/g, ' '), ...(m?.formerNames ?? []), ...(withPlaces ? [...(a.cities ?? []), ...(m?.searchAliases ?? [])] : [])].filter(Boolean);
 }
 
 /** CIV-4445: the one way every tool says a name matched no agency, with the closest few it may have meant. */
