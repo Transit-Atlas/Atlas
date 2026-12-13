@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1180 config exceptions across 374 agencies (174 with reason, link and date); 39 in code.
+1181 config exceptions across 374 agencies (175 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -52,6 +52,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
+| History keeps routes the map excludes | `historyKeepsExcludedRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Identical shapes merged | `mergeIdenticalShapeIds` | 6 | 6 | 0 | 0 | 0 |
 | Equivalent shape variants merged | `mergeEquivalentShapeVariants` | 1 | 1 | 0 | 0 | 0 |
 | Equivalent shape variants merged (all modes) | `mergeEquivalentShapeVariantsAllModes` | 3 | 3 | 0 | 0 | 0 |
@@ -1404,6 +1405,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | kingcountymetro | — | — | — | — |
+
+## History keeps routes the map excludes (`historyKeepsExcludedRoutes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| kingcountymetro | — | History keeps the two streetcars the map excludes only so they aren't drawn twice (seattle-streetcar has no History). | CIV-5447 | 2026-12-13 |
 
 ## Identical shapes merged (`mergeIdenticalShapeIds`)
 
