@@ -12,7 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyRow } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow } from '../shared/mcpTestTally';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
@@ -22,7 +22,7 @@ type Verdict = 'pass' | 'fail' | null;
  * CIV-3199: a round drawn from the bank keeps its question IDs in order in `<round>.ids.json` (["F7", "C14", ...]), so
  * scores "1", "2", ... are bank questions; the Atlas Studio version comes from the round's meta file (serverVersion).
  */
-interface Chat { date: string; /** The round it belongs to (roundOf). */ round: string; app: TallyApp; questions: number; verdicts: Verdict[]; graded: { id: string; version: string; verdict: 'pass' | 'fail' }[]; /** Bank IDs asked, graded or not. */ asked: string[]; version: string | null }
+interface Chat { date: string; /** The round it belongs to (roundOf). */ round: string; app: TallyApp; questions: number; verdicts: Verdict[]; graded: { id: string; version: string; verdict: 'pass' | 'fail' }[]; /** Bank IDs asked, graded or not. */ asked: string[]; version: string | null; /** CIV-5230: the model the round recorded (modelOf), null when it recorded none. */ model: string | null; /** CIV-5230: the cost the round logged, null when it logged none. */ costUsd: number | null }
 
 const readJson = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'));
 const jsonLines = (p: string): Record<string, unknown>[] => readFileSync(p, 'utf8').split('\n').flatMap(l => {
@@ -67,7 +67,25 @@ function scoresOf(path: string): Verdict[] {
   return Object.values(s).map(v => (v === 'pass' || v === 'fail' ? v : null));
 }
 
-const versionOf = (meta: { serverVersion?: unknown } | null) => (typeof meta?.serverVersion === 'string' && meta.serverVersion ? meta.serverVersion : null);
+/** What a round's meta file records (runners: mcp/run-round.py, the API round runner). */
+interface RoundMeta { client?: string; serverVersion?: unknown; model?: unknown; costUsd?: unknown }
+
+/**
+ * CIV-5230: the model a round was asked with, as the round recorded it: meta.model, else a name the client string states
+ * plainly ("claude-code sonnet locked" -> sonnet, "claude.ai free sonnet-5.5 medium ..." -> sonnet-5.5, "agy gemini-3.8-flash-high"
+ * -> gemini-3.8-flash-high). A client that names none ("codex", "claude-code locked", "agy default") gives null, never a guess.
+ */
+export function modelOf(meta: RoundMeta | null): string | null {
+  if (typeof meta?.model === 'string' && meta.model.trim()) return meta.model.trim();
+  const client = (meta?.client ?? '').trim();
+  const claude = client.match(/^claude(?:-code|\.ai)\b.*?\b((?:opus|sonnet|haiku)(?:-[\w.]+)?)/i);
+  if (claude) return claude[1];
+  const agy = client.match(/^agy\s+(.+)$/i)?.[1].trim();
+  return agy && agy.toLowerCase() !== 'default' ? agy : null;
+}
+const costOf = (meta: RoundMeta | null) => (typeof meta?.costUsd === 'number' && Number.isFinite(meta.costUsd) ? meta.costUsd : null);
+
+const versionOf = (meta: RoundMeta | null) => (typeof meta?.serverVersion === 'string' && meta.serverVersion ? meta.serverVersion : null);
 
 /**
  * CIV-3199: the bank IDs a round asked, in order, from `<round>.ids.json` (none for rounds from before the bank). A
@@ -81,7 +99,7 @@ function idsOf(prefix: string): (string | null)[] {
 export const askedOf = (prefix: string): string[] => idsOf(prefix).filter((id): id is string => id !== null);
 
 /** CIV-3199: each graded answer of a bank round, as (bank ID, Atlas Studio version, pass or fail). */
-export function gradedOf(prefix: string, verdicts: Verdict[], meta: { serverVersion?: unknown } | null): Chat['graded'] {
+export function gradedOf(prefix: string, verdicts: Verdict[], meta: RoundMeta | null): Chat['graded'] {
   const version = versionOf(meta);
   if (!version) return [];
   return idsOf(prefix).flatMap((id, i) => {
@@ -103,26 +121,26 @@ export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTall
       // A round kept as one chat per question (2026-11-28): every <id>.jsonl is one chat. A void run is left out.
       if (/-void$/.test(name)) { notCounted.push({ file: name, why: 'void run' }); continue; }
       const files = readdirSync(path).filter(f => f.endsWith('.jsonl'));
-      const meta = existsSync(`${path}.meta.json`) ? readJson(`${path}.meta.json`) as { client?: string; serverVersion?: unknown } : null;
+      const meta = existsSync(`${path}.meta.json`) ? readJson(`${path}.meta.json`) as RoundMeta : null;
       const lines = files.flatMap(f => jsonLines(join(path, f)));
       const app = appOf(name, meta, lines);
       const questions = files.map(f => questionsIn(jsonLines(join(path, f)), null) ?? 0).reduce((a, b) => a + b, 0);
       if (!app || !questions) { notCounted.push({ file: name, why: app ? 'no questions' : 'app not recorded' }); continue; }
       const verdicts = scoresOf(`${path}.scores.json`);
-      chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(path, verdicts, meta), asked: askedOf(path), version: versionOf(meta) });
+      chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(path, verdicts, meta), asked: askedOf(path), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta) });
       continue;
     }
     if (!name.endsWith('.jsonl')) continue;
     const prefix = path.slice(0, -'.jsonl'.length);
     const lines = jsonLines(path);
-    const meta = existsSync(`${prefix}.meta.json`) ? readJson(`${prefix}.meta.json`) as { client?: string; serverVersion?: unknown } : null;
+    const meta = existsSync(`${prefix}.meta.json`) ? readJson(`${prefix}.meta.json`) as RoundMeta : null;
     const summary = existsSync(`${prefix}-summary.json`) ? readJson(`${prefix}-summary.json`) : null;
     const questions = questionsIn(lines, Array.isArray(summary) ? summary.length : null);
     if (!questions) { notCounted.push({ file: name, why: 'no questions (tool calls only)' }); continue; }
     const app = appOf(name, meta, lines);
     if (!app) { notCounted.push({ file: name, why: 'app not recorded' }); continue; }
     const verdicts = scoresOf(`${prefix}.scores.json`);
-    chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(prefix, verdicts, meta), asked: askedOf(prefix), version: versionOf(meta) });
+    chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(prefix, verdicts, meta), asked: askedOf(prefix), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta) });
   }
   return { chats, notCounted };
 }
@@ -212,6 +230,8 @@ export function buildTally(dir: string, log: string): McpTestTally {
     d.failed += t.failed;
   }
   for (const d of days.values()) d.scored = d.passed + d.failed;
+  // A hand count with no saved chats behind it is not counted (above), here or in the model rows.
+  const logCounted = readLogTallies(log).filter(t => days.has(`${t.date}|${t.app}`));
   const dayList = [...days.values()].sort((a, b) => b.date.localeCompare(a.date) || a.app.localeCompare(b.app));
   // CIV-3199: each bank question counts once per Atlas Studio version; a later grade of the same pair replaces the earlier.
   const pairs = new Map<TallyApp, Map<string, 'pass' | 'fail'>>();
@@ -231,5 +251,30 @@ export function buildTally(dir: string, log: string): McpTestTally {
     if (d.date > a.lastRound) a.lastRound = d.date;
     apps.set(d.app, a);
   }
-  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted };
+  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted) };
+}
+
+const count = (verdicts: Verdict[], v: 'pass' | 'fail') => verdicts.filter(x => x === v).length;
+
+/**
+ * CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"): per model, the questions asked, graded and
+ * right, and the cost where rounds logged it. Rounds that recorded no model (and the TEST-LOG's hand counts) are the
+ * `model: null` row, shown as "not recorded"; that row is last.
+ */
+function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[]): TallyModelRow[] {
+  const rows = new Map<string | null, TallyModelRow>();
+  const row = (model: string | null) => {
+    if (!rows.has(model)) rows.set(model, { model, questions: 0, scored: 0, passed: 0, failed: 0, costUsd: null });
+    return rows.get(model)!;
+  };
+  for (const c of chats) {
+    const r = row(c.model);
+    r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail');
+    if (c.costUsd !== null) r.costUsd = (r.costUsd ?? 0) + c.costUsd;
+  }
+  // Hand-run rounds and the old "N of M passed" counts have no saved chat to read a model from.
+  for (const u of ungraded) row(null).questions += u.questions;
+  for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
+  for (const r of rows.values()) r.scored = r.passed + r.failed;
+  return [...rows.values()].sort((a, b) => Number(a.model === null) - Number(b.model === null) || b.questions - a.questions || String(a.model).localeCompare(String(b.model)));
 }

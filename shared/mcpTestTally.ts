@@ -27,7 +27,9 @@ export const MCP_APP_NAMING_BAR = { questions: 300, rightShare: 0.9 } as const;
  */
 export interface TallyRow { app: TallyApp; /** Test rounds in TEST-LOG.md that name the app (CIV-4494). */ rounds: number; questions: number; scored: number; passed: number; failed: number; lastRound: string; bankGraded: number; bankRight: number; meetsBar: boolean }
 export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankGraded' | 'bankRight' | 'meetsBar'> { date: string }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[] }
+/** CIV-5230: one AI model's rounds together; `model` null = rounds that recorded none. `costUsd` sums the rounds that logged one (null when none did). */
+export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
+export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[] }
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 

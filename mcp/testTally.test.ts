@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barOf, buildTally, readLogTallies, readLogUngraded, roundOf } from './testTally';
+import { barOf, buildTally, modelOf, readLogTallies, readLogUngraded, roundOf } from './testTally';
 import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, MCP_TEST_TALLY, TALLY_HARNESS_APPS } from '../shared/mcpTestTally';
 
 const lines = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
@@ -172,5 +172,35 @@ describe('one builder (CIV-5229)', () => {
   });
   it('keeps the public pages on the committed tally', () => {
     for (const p of ['src/pages/McpSetupPage.tsx', 'src/pages/ProductPage.tsx']) expect(read(p)).not.toContain('useLiveMcpTestTally');
+  });
+});
+
+// CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"): by model, as each round recorded it.
+describe('tally by AI model (CIV-5230)', () => {
+  it('reads the model only where it is plainly stated, never guessing', () => {
+    expect(modelOf({ client: 'anthropic-api', model: 'claude-haiku-5-5' })).toBe('claude-haiku-5-5');
+    expect(modelOf({ client: 'claude-code sonnet locked' })).toBe('sonnet');
+    expect(modelOf({ client: 'claude.ai free sonnet-5.5 medium (web search on, Atlas Studio connector on)' })).toBe('sonnet-5.5');
+    expect(modelOf({ client: 'agy gemini-3.8-flash-high' })).toBe('gemini-3.8-flash-high');
+    for (const client of ['claude-code locked', 'claude-code normal', 'codex', 'agy default', 'backfilled']) expect(modelOf({ client })).toBeNull();
+    expect(modelOf(null)).toBeNull();
+  });
+
+  it('counts questions, graded and right per model, with the unrecorded rounds last as null', () => {
+    const t = buildTally(reports(), '');
+    expect(t.models).toEqual([
+      { model: 'sonnet', questions: 3, scored: 2, passed: 1, failed: 1, costUsd: null },
+      { model: 'gemini-3.8-flash-high', questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
+      { model: null, questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
+    ]);
+  });
+
+  it('adds up the cost only where rounds logged one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-5230-'));
+    for (const m of ['opus', 'sonnet']) {
+      writeFileSync(join(dir, `2026-12-12-r-api-${m}.jsonl`), lines([{ type: 'result' }]));
+      writeFileSync(join(dir, `2026-12-12-r-api-${m}.meta.json`), JSON.stringify({ client: 'anthropic-api', model: `claude-${m}-5-5`, ...(m === 'opus' ? { costUsd: 0.25 } : {}) }));
+    }
+    expect(buildTally(dir, '').models.map(m => [m.model, m.costUsd])).toEqual([['claude-opus-5-5', 0.25], ['claude-sonnet-5-5', null]]);
   });
 });
