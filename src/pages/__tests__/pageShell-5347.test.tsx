@@ -38,9 +38,9 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: '05a8546d8043f198f24698fb6bcaf881d38abe929d5ccbcc1a33231310ac8c43' },
-  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: '3aaebb7a591437c981f3f2e56c945be9122c006f894be90ea3d7db5e20f32f59' },
-  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: '0dcbeab618d5484e263ad48e904bcfe0e9038755da88304515b435aa7c9b195c' },
+  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: 'e55f1ee62bf2e9bd43b05a4fb46fb437bbb114cca113dce9853ed8fc43ec9afb' },
+  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: '39d4ecd107f7657c614ada0401a98b8d3b8f57898b67fa5c118fe7e11f713385' },
+  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: '7ca28c4778e38f5522aca5d71e8a5d6ae4a27cf5c364c151b85065a0a89f4706' },
 ];
 
 function mount(Page: Case['Page'], slug: string, data?: unknown) {
