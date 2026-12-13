@@ -16,6 +16,12 @@ import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
 import { metresPerPixel } from '../../../../shared/geoDistance';
 import { MAP_HALO } from '../../../../shared/rules/colours';
+import { LiveMotion } from '../../../../shared/liveMotion';
+import { useLiveFollow } from './useLiveFollow';
+
+/** One vehicle's key in the glide (the same id can run on two agencies). */
+const motionKey = (v: Pick<LiveVehicle, 'agencySlug' | 'id'>) => `${v.agencySlug}::${v.id}`;
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Kept exported from here for the escape test that imports it.
 export { vehicleTooltipHtml };
@@ -60,6 +66,12 @@ export function useLiveVehiclesLayer(
   const cardRefRef = useRef(liveOverlay?.cardRef);
   cardRefRef.current = liveOverlay?.cardRef;
   const deckEnsurePromiseRef = useRef<Promise<MapboxOverlay | null> | null>(null);
+  // CIV-5331: every vehicle glides to its newest report (shared liveMotion), drawn frame by frame only while one moves.
+  const motionRef = useRef<LiveMotion | null>(null);
+  motionRef.current ??= new LiveMotion(prefersReducedMotion() ? 0 : undefined);
+  const frameRef = useRef(0);
+  const onFrameRef = useRef<((nowMs: number) => void) | null>(null);
+  onFrameRef.current = useLiveFollow(mapRef, mapLoaded, liveOverlay, motionRef);
 
   // Lazily attach MapboxOverlay the first time Live has vehicles to show.
   async function ensureDeckOverlay(): Promise<MapboxOverlay | null> {
@@ -105,6 +117,10 @@ export function useLiveVehiclesLayer(
     }
 
     const vehicles = (liveOverlay.vehicles ?? []).filter(v => v.lat && v.lon);
+    const motion = motionRef.current!;
+    const startMs = performance.now();
+    for (const v of vehicles) motion.report(motionKey(v), [v.lon, v.lat], startMs, v.shapePath);
+    motion.keep(new Set(vehicles.map(motionKey)));
     const focusedId = liveOverlay.focusedVehicle?.id ?? null;
     // The shared selection fade: with a route (or one of its directions) picked, every other vehicle steps back.
     // The picked vehicle always stays at full strength, even when its direction is unclear or differs from the
@@ -112,7 +128,7 @@ export function useLiveVehiclesLayer(
     const focus = liveOverlay.focus ?? null;
     const alpha = (v: LiveVehicle) => (v.id === focusedId ? 1 : focusOpacity(v, focus));
     const fp = `${liveVehiclesFingerprint(vehicles)}|${focusedId ?? ''}|${focus ? `${focus.agencySlug}::${focus.routeShortName}::${focus.ids?.join(',') ?? '*'}` : ''}|${colorMode}`;
-    if (fp === lastDeckFpRef.current && deckOverlayRef.current) return;
+    if (fp === lastDeckFpRef.current && deckOverlayRef.current && !motion.moving(startMs)) return;
 
     let cancelled = false;
     (async () => {
@@ -131,28 +147,28 @@ export function useLiveVehiclesLayer(
       const dots = vehicles.filter(v => !hasHeading(v));
       // deck.gl turns icons anticlockwise; a heading is clockwise from north.
       const angle = (v: LiveVehicle) => -(vehicleHeading(v) ?? 0);
+      const layersAt = (frameMs: number) => {
+      const position = (v: LiveVehicle) => (motion.at(motionKey(v), frameMs) ?? [v.lon, v.lat]) as [number, number];
       const arrowLayer = (id: string, size: number, getColor: (v: LiveVehicle) => [number, number, number, number], pickable: boolean) => new IconLayer({
         id,
         data: arrows,
         iconAtlas: ARROW_ATLAS,
         iconMapping: ARROW_MAPPING,
         getIcon: () => 'arrow',
-        getPosition: (v: LiveVehicle) => [v.lon, v.lat],
+        getPosition: position,
         getAngle: angle,
         getSize: size,
         sizeUnits: 'pixels',
         getColor,
         pickable,
-        updateTriggers: { getColor: fp, getAngle: fp, data: fp },
+        updateTriggers: { getColor: fp, getAngle: fp, data: fp, getPosition: frameMs },
       });
 
-      lastDeckFpRef.current = fp;
-      deck.setProps({
-        layers: [
+      return [
           new ScatterplotLayer({
             id: 'vehicles-dots',
             data: dots,
-            getPosition: (v: LiveVehicle) => [v.lon, v.lat],
+            getPosition: position,
             getRadius: 4.5,
             getFillColor: fill,
             stroked: true,
@@ -165,16 +181,28 @@ export function useLiveVehiclesLayer(
               getFillColor: fp,
               getLineColor: fp,
               data: fp,
+              getPosition: frameMs,
             },
           }),
           arrowLayer('vehicles-arrows-edge', LIVE_VEHICLE_ARROW_PX + LIVE_VEHICLE_ARROW_EDGE_PX, edge, false),
           arrowLayer('vehicles-arrows', LIVE_VEHICLE_ARROW_PX, fill, true),
-        ],
-      });
+        ];
+      };
+
+      lastDeckFpRef.current = fp;
+      const draw = () => {
+        const now = performance.now();
+        deck.setProps({ layers: layersAt(now) });
+        onFrameRef.current?.(now);
+        if (!cancelled && motion.moving(now)) frameRef.current = requestAnimationFrame(draw);
+      };
+      cancelAnimationFrame(frameRef.current);
+      draw();
     })();
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(frameRef.current);
     };
   // ensureDeckOverlay reads only refs, so a new copy each render changes nothing; listing it would redraw every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps

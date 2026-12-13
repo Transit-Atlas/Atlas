@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
+import { HOVER_TRANSITION } from '../../../styles';
+import { LocateFixed } from 'lucide-react';
+import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL, LIVE_FOLLOW_TITLE } from '../../../../shared/liveWording';
 import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
 import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
@@ -32,11 +35,14 @@ interface Props {
   onBack: () => void;
   /** CIV-5302: the screen the back link returns to (vehicleCardBack); Live when left out. */
   backTo?: string;
+  /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
+  following?: boolean;
+  onFollow?: () => void;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow,
 }: Props) {
   return (
     <SidebarCardShell>
@@ -50,6 +56,20 @@ export function LiveVehicleCard({
             </CardBackLink>
             {routeCardTitle}
           </div>
+          {onFollow && (
+            // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.
+            <button
+              type="button"
+              onClick={onFollow}
+              aria-pressed={following}
+              title={LIVE_FOLLOW_TITLE}
+              data-testid="live-follow"
+              className={`shrink-0 inline-flex items-center gap-1 p-1 text-xs ${following ? 'font-bold text-[var(--accent)]' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
+            >
+              <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+              {following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
+            </button>
+          )}
           <CardReportButton
             title={liveReportFlagTitle(reportAgencyName, hasAgencies, selectedGroup.routeShortName, vehicleRowName(cardVehicle, Math.max(0, allListed.findIndex(v => v.id === cardVehicle.id)), selectedRouteModeWord))}
             details={liveVehicleReportDetails({ agencySlug: selectedGroup.agencySlug, agencyName: selectedAgencyName ?? selectedGroup.agencySlug, routeShortName: selectedGroup.routeShortName, vehicle: cardVehicle })}
