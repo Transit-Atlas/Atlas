@@ -33,12 +33,13 @@ import { isNow } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
-import { STUDIO_TARGETS, agencyFleet, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
+import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
 import { rankEntries, countRankEntries, sharePercent } from './rankCounts';
 import { vsRouteLists } from './compareVs';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { vehiclesWordForLabels } from '../shared/modeVehicles';
+import { vehiclesWord, vehiclesWordForLabels } from '../shared/modeVehicles';
+import { MODE_DEFINITIONS, modeLabel } from '../shared/modes';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
@@ -545,12 +546,21 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const modes = names.flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
       const word = vehiclesWordForLabels(modes);
       const wanted = every != null ? [every] : [...STUDIO_TARGETS];
+      const neededAtAll = (groups: StudioVehicleGroup[]) => Object.fromEntries(wanted.flatMap(t => { const n = groupsVehiclesAt(groups, t); return n == null ? [] : [[headwayEveryToSecond(t), n]]; }));
+      // CIV-5386 (#1659): the same total split by mode, each group in one part, so the parts add up to the total.
+      const labelIds = (label: string) => MODE_DEFINITIONS.find(m => modeLabel(m.id) === label)?.id;
+      const parts = fleetPartsByMode(all.groups, g => g.routes.flatMap(n => labelIds(list.find(r => r.shortName === n || r.name === n)?.mode ?? '') ?? []));
+      const byMode = parts.length > 1 ? parts.map(p => ({
+        modes: p.modes.map(modeLabel), vehicles: vehiclesWord(p.modes), groups: p.groups.length, routes: p.groups.reduce((n, g) => n + g.routes.length, 0),
+        scheduledNow: p.groups.reduce((n, g) => n + g.scheduled, 0), neededAtCurrentFrequency: p.groups.reduce((n, g) => n + g.implied, 0), neededAt: neededAtAll(p.groups),
+      })) : null;
       return {
         period: periodWithHours(key), vehicles: word, groups: all.groups.length, routes: names.length,
         scheduledNow: fleet.scheduled, neededAtCurrentFrequency: fleet.implied,
         neededAt: Object.fromEntries(wanted.filter(t => groupsVehiclesAt(all.groups, t) != null).map(t => [headwayEveryToSecond(t), groupsVehiclesAt(all.groups, t)])),
         ...(wanted.some(t => groupsVehiclesAt(all.groups, t) == null) ? { noTotalFor: wanted.filter(t => groupsVehiclesAt(all.groups, t) == null).map(t => headwayEveryToSecond(t)), noTotalNote: MCP_ANSWER_NOTES.busesTotalMissing(wanted.find(t => groupsVehiclesAt(all.groups, t) == null)!) } : {}),
         formedBy: MCP_ANSWER_NOTES.busesTotalFormedBy(word, all.groups.length, names.length),
+        ...(byMode ? { byMode, byModeNote: MCP_ANSWER_NOTES.busesByMode } : {}),
       };
     };
     if (!route) {
