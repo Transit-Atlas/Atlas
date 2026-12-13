@@ -85,13 +85,39 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   }
   return { manifest, limits, recorded };
 }
-async function liveRoute(a: { slug: string; name: string }, m: { routes: string[] }, route: unknown, limits?: string[]) {
+/**
+ * CIV-5320 (Atlas-Internal#1662): Live names a route as the ranking does (the GTFS short name, else the route id; shortOf in
+ * scripts/live/liveArchiveAnalysis.ts). A route's own short name, then its route ids, is the name Live has for it; null where
+ * none matches, or where one tier matches more than one of Live's names (never a guess).
+ */
+function liveNameOf(found: { shortName: string; routeIds?: readonly string[] }, live: readonly string[]): string | null {
+  for (const tier of [[found.shortName], found.routeIds ?? []]) {
+    const wanted = new Set(tier.filter(Boolean).map(n => n.toLowerCase()));
+    const hits = [...new Set(live.filter(r => wanted.has(r.toLowerCase())))];
+    if (hits.length) return hits.length === 1 ? hits[0] : null;
+  }
+  return null;
+}
+/** The one of Live's route names a route typed by its full name ("Viva Yellow") is, found with route_frequency's matcher (data.findRoute) over the schedule's routes. */
+async function liveNameFor(a: Parameters<typeof data.routeList>[0], route: unknown, live: readonly string[]): Promise<string | null> {
+  const q = String(route ?? '').trim();
+  if (!q || !live.length) return null;
+  for (const day of DAY_TYPES) {
+    const found = data.findRoute(await data.routeList(a, day).catch(() => []), q);
+    const name = found && liveNameOf(found, live);
+    if (name) return name;
+  }
+  return null;
+}
+async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: string[] }, route: unknown, limits?: string[]) {
   const q = String(route ?? '').trim().toLowerCase();
-  const id = m.routes.find(r => r.toLowerCase() === q) ?? m.routes.find(r => q.startsWith(`${r.toLowerCase()} `));
+  const id = m.routes.find(r => r.toLowerCase() === q) ?? m.routes.find(r => q.startsWith(`${r.toLowerCase()} `)) ?? await liveNameFor(a, route, m.routes);
   if (!id) {
     // CIV-4555: a route Live records but has no figures for is held back by the quality check, or has none yet; only a
     // route it doesn't record at all is "not one of them" (the limits line lists what it records).
-    const held = (await liveReader().ranking(a.slug))?.held.find(h => h.route.toLowerCase() === q);
+    const heldRoutes = (await liveReader().ranking(a.slug))?.held ?? [];
+    const heldName = heldRoutes.some(h => h.route.toLowerCase() === q) ? null : await liveNameFor(a, route, heldRoutes.map(h => h.route));
+    const held = heldRoutes.find(h => h.route.toLowerCase() === q) ?? heldRoutes.find(h => h.route === heldName);
     if (held) return { none: { agency: a.name, route: held.route, live: null, held: true, ...(held.reason ? { note: held.reason } : {}), ...(limits ? { limits } : {}) } };
     if (q && routeIsRecorded(a.slug, [String(route).trim()])) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
     return { none: { agency: a.name, live: null, routesWithFigures: m.routes, note: MCP_ANSWER_NOTES.liveRoutesOnly(a, route), ...(limits ? { limits } : {}) } };
