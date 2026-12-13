@@ -1,7 +1,27 @@
 {
-  "note": "Copied code that exists today (2026-11-17), plus same-body functions and Live gap-rule copies (2026-11-30, CIV-3616). May only shrink: see scripts/audit/check-duplicates.mjs.",
+  "note": "Copied code that exists today (2026-11-17), plus same-body functions and Live gap-rule copies (2026-11-30, CIV-3616). May only shrink: see scripts/audit/check-duplicates.mjs. Pairs measured again at a 6-line window (2026-12-13, CIV-5217).",
   "pairs": {
-    "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 21
+    "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 29,
+    "pipeline/build-pmtiles-incremental.ts <> pipeline/find-mdb-feed.ts": 8,
+    "pipeline/history-config-backup.ts <> pipeline/history-config-restore.ts": 8,
+    "pipeline/publish-data-release.ts <> pipeline/release-diff.ts": 8,
+    "shared/liveRecorderRouteConfigs.ts <> shared/liveRecorderRouteConfigs.ts": 8,
+    "src/utils/mapExportLayout.ts <> src/utils/mapExportLayout.ts": 8,
+    "pipeline/agencyFeeds.ts <> scripts/feeds/recover-local-archive-inputs.ts": 7,
+    "pipeline/incrementalPmtilesSafety.ts <> pipeline/incrementalPmtilesSafety.ts": 7,
+    "scripts/build/build-share-cities.ts <> shared/shareCities.ts": 7,
+    "shared/liveScheduledHeadway.ts <> shared/liveScheduledHeadway.ts": 7,
+    "src/components/Interval/agencyCard/onDemandHours.tsx <> src/components/Interval/agencyCard/onDemandHours.tsx": 7,
+    "pipeline/searchIndex.ts <> src/lib/searchIndex.ts": 6,
+    "pipeline/sharedStretch.ts <> pipeline/sharedStretch.ts": 6,
+    "scripts/audit/codeExceptions.ts <> scripts/audit/codeExceptions.ts": 6,
+    "shared/livePollingConfig.ts <> shared/livePollingConfig.ts": 6,
+    "shared/mcpDocsCopy.ts <> shared/mcpDocsCopy.ts": 6,
+    "src/apps/Interval.tsx <> src/apps/intervalView/useMapFilters.ts": 6,
+    "src/apps/intervalView/SelectionCards.tsx <> src/components/Interval/AgencyCard.tsx": 6,
+    "src/components/Interval/panels/RouteCardHeadway.tsx <> src/components/Interval/panels/RouteCardHeadway.tsx": 6,
+    "src/components/Interval/panels/RouteCardHeadway.tsx <> src/components/Interval/panels/StopCard.tsx": 6,
+    "src/lib/mapHtml.ts <> src/lib/mapHtml.ts": 6
   },
   "functions": {},
   "gapRule": {}
