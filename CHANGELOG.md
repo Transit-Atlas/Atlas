@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Live's delivered share no longer says unseen trips didn't run**: it is the share of trips with a vehicle seen under their number, and the rest aren't a count of cancellations ([#1620](https://github.com/Transit-Atlas/Atlas-Internal/issues/1620))
+- **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
 - **Live vehicles point the way they're going on every feed**: vehicles from feeds that send no heading (YRT on Yonge) were plain circles beside other routes' arrows; they now point along their route, or the way they last moved
 - **Live shows Brampton Transit's five Züm routes, credited to Brampton Transit**: Atlas recorded them, but the map left them out.

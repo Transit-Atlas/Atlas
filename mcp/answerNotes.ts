@@ -38,6 +38,8 @@ export const MCP_ANSWER_NOTES = {
   firstAgenciesShown: 'First 40 shown; narrow the filter for the rest.',
 
   // CIV-5153 ride-alongs (r1808 L5, CC2): what a Live stop's typical figure measures, so it isn't read as something else.
+  // CIV-5242 (Ryan, "1"): unseen trips by hour and direction, in the glossary's not_seen words (never cancelled or missed).
+  deliveredByHourDirection: 'delivered.byHourDirection splits each week\'s trips by the hour they are scheduled to start (local clock hour, 0-23; a trip after midnight belongs to the service day before) and their direction (directionId, named in directions): seen is trips with a vehicle seen under their trip number, notSeen is trips with no vehicle reported under their number. Not seen is not a count of cancellations: never call those trips cancelled, missed or not run.',
   typicalDelayMin: 'typicalDelayMin is the typical (median) delay of every departure counted at the stop, late or not: not the delay of late departures only.',
   typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings: Atlas gives no scheduled gap here.',
 
