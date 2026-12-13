@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
+## [Unreleased]
+
+- **Atlas Studio's AI tools no longer count buses that only drop riders off as departures**: TTC's Kennedy Station Drop-off Platform read "every 2 min" from buses arriving to set riders down; stops where the schedule says riders can't board now count only the trips that pick up.
+
 ## [3.6.0] - 2026-12-13
 
 ### Map and route behavior
