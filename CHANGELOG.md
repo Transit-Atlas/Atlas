@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
+-- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
+- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 
 - **A one-off rush-hour pattern no longer shows "every N" on its route card while the map leaves it grey (Caltrain Express, CARTA XP1)**: about 1,700 rows read a number the map and Atlas Studio both call irregular; they now say so, in place (CIV-4190).
@@ -14,8 +17,12 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's stop answer can read one side of the street alone (TTC's Broadview at Langley, stop 1759 or 1760)**: two stops with the same name were always read together, with no way to ask about just one.
 - **Atlas Studio names a branch's destination as the cards do: no destination that only repeats the route's name, and a stop's every-route destinations without "West:" or route-number prefixes**: its own cleanup skipped steps the cards take, so the two could read differently.
 - **Atlas Studio's right-now answers name every direction as the Live map does (TTC 501 "to Long Branch", not "to Humber")**: without the map's route shapes, it sometimes picked a different branch to name 36 directions by.
+- **Stop cards list MiWay's express routes**: at Kipling Terminal the card listed 7 of the 13 MiWay routes there, because express routes have no destination in their schedule; such a row is now named after its last stop.
+
 - **Atlas Studio names where a route goes when its schedule gives no destination**: MiWay 108 at Kipling Terminal had no destination in the stop tool's answer; it now names the route's last stop, as the route tool does.
 - **Atlas Studio's AI tools give each agency's time zone and its UTC offset today**: with no zone to go by, assistants called British Columbia "Pacific" time from memory, though BC has stayed on UTC-7 since November 2026.
+-- **Atlas Studio flags a bunching stop resting on too few departures**: TTC 510's worst-bunching stops each counted only 4 to 11 departures and read as firm; a worst stop under Live's minimum of 30 is now marked thin, with a note to say how few.
+ **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 - **Atlas Studio's AI tools read a stop whose name is written two ways as one stop**: TTC's Dundas St West at McCaul St couldn't be read at all, because a copy spelled "Mccaul" made every request ask which was meant.
 -- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
 -- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
