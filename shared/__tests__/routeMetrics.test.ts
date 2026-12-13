@@ -113,9 +113,20 @@ describe('good days only (CIV-318)', () => {
     ];
     const input = { leftOut, kept: starts.map(r => r.date), swaps, runs: starts };
     const limits = { earlyAtOrBelowMin: -1.5, lateAtOrAboveMin: 5.5, withinMin: 0.75 };
-    expect(limitCounts(input, good, limits)).toEqual({ noTimetableTrip: 3, excluded: 0, kept: 90, reassigned: 1, dropped: 0, swapRate: 1 / 90, nearCutoffShare: 0 });
+    expect(limitCounts(input, good, limits)).toEqual({ noTimetableTrip: 3, excluded: 0, kept: 90, reassigned: 1, dropped: 0, farOff: 0, otherDay: 0, swapRate: 1 / 90, nearCutoffShare: 0 });
     // Over every day, the bad day moves all three shares.
-    expect(limitCounts(input, new Set(window), limits)).toEqual({ noTimetableTrip: 33, excluded: 2, kept: 120, reassigned: 6, dropped: 10, swapRate: 16 / 130, nearCutoffShare: 0.25 });
+    expect(limitCounts(input, new Set(window), limits)).toEqual({ noTimetableTrip: 33, excluded: 2, kept: 120, reassigned: 6, dropped: 10, farOff: 0, otherDay: 0, swapRate: 16 / 130, nearCutoffShare: 0.25 });
+  });
+
+  it('CIV-5312: a run far off its own trip that fits no other trip is no swap; it stays on its own trip', () => {
+    const runs = Array.from({ length: 100 }, () => ({ date: '2026-10-10', stops: [{ tripStart: true, delaySec: 0 }] }));
+    const swaps = [
+      ...Array.from({ length: 3 }, () => ({ date: '2026-10-10', outcome: 'reassigned' as const })),
+      ...Array.from({ length: 12 }, () => ({ date: '2026-10-10', outcome: 'far_off' as const })),
+      ...Array.from({ length: 4 }, () => ({ date: '2026-10-10', outcome: 'other_day' as const })),
+    ];
+    const c = limitCounts({ leftOut: [], kept: runs.map(r => r.date), swaps, runs }, new Set(['2026-10-10']), { earlyAtOrBelowMin: -1.5, lateAtOrAboveMin: 5.5, withinMin: 0.75 });
+    expect(c).toMatchObject({ reassigned: 3, dropped: 0, farOff: 12, otherDay: 4, swapRate: 3 / 100 });
   });
 
   it('worst stops and a direction late share: the bad day is excluded and the result is the hand-computed value', () => {
