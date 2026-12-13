@@ -30,7 +30,7 @@ export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankG
 /** CIV-5230: one AI model's rounds together; `model` null = rounds that recorded none. `costUsd` sums the rounds that logged one (null when none did). */
 export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
 /** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
-export interface TallyVersionRow { version: string | null; scored: number; passed: number; failed: number }
+export interface TallyVersionRow { version: string | null; questions: number; scored: number; passed: number; failed: number }
 export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
@@ -88,12 +88,27 @@ export const MCP_GRADER_CLIENT = 'atlas-grader';
 export const MCP_CHECK_CLIENTS: readonly string[] = ['check', 'chk', 'civ4418-grader', 'g', MCP_GRADER_CLIENT];
 /** The one key every check client is counted under on the MCP page's App list. */
 export const MCP_CHECKS_KEY = 'atlas-checks';
-/** A logged client name as the App list counts it: all check clients become MCP_CHECKS_KEY. */
-export const mcpClientKey = (raw: string | null): string | null => (raw != null && MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : raw);
-/** The friendly app name for a client key (null for a check key or an unknown client, which have none here). */
+/**
+ * CIV-5501 (Ryan: "then is there not a better way to name it"; then "call it Claude Web"): plain names for clients that
+ * aren't one of AI_APPS' apps. The raw client name stays as the row's hover text.
+ */
+export const MCP_CLIENT_LABELS: Readonly<Record<string, string>> = {
+  'Anthropic/ClaudeAI': 'Claude Web',
+  'Anthropic/API': 'Claude API',
+};
+/**
+ * CIV-5501 (picked 1: group unnamed clients as "Unknown app"): a client name that names no app ("mcp", "t", any one- or
+ * two-letter name) is counted under this one key. Check clients are matched first, so round 5's "g" stays a check.
+ */
+export const MCP_UNKNOWN_APP_KEY = 'unknown-app';
+export const isUnnamedClient = (raw: string) => raw.trim().length <= 2 || raw.trim().toLowerCase() === 'mcp';
+/** A logged client name as the App list counts it: check clients become MCP_CHECKS_KEY, unnamed ones MCP_UNKNOWN_APP_KEY. */
+export const mcpClientKey = (raw: string | null): string | null =>
+  raw == null ? null : MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : isUnnamedClient(raw) ? MCP_UNKNOWN_APP_KEY : raw;
+/** The friendly app name for a client key (null for a check or unknown key, or a client with no name here). */
 export function mcpClientAppName(key: string): string | null {
   const tally = MCP_CLIENT_APPS[key];
-  return tally ? (AI_APPS.find(a => a.tally === tally)?.app ?? null) : null;
+  return tally ? (AI_APPS.find(a => a.tally === tally)?.app ?? null) : (MCP_CLIENT_LABELS[key] ?? null);
 }
 
 /** Until an app qualifies, the wording says "your AI app" (CIV-4287, Ryan 2026-12-06). */

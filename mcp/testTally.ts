@@ -266,7 +266,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
     if (d.date > a.lastRound) a.lastRound = d.date;
     apps.set(d.app, a);
   }
-  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted), versions: versionRows(chats, logCounted) };
+  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted), versions: versionRows(chats, ungraded, logCounted) };
 }
 
 const count = (verdicts: Verdict[], v: 'pass' | 'fail') => verdicts.filter(x => x === v).length;
@@ -296,16 +296,18 @@ function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies:
 
 /**
  * CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"): per Atlas Studio version, the
- * questions graded and right, from each round's meta serverVersion as recorded. No version recorded is `version: null`
+ * questions asked (CIV-5499), graded and right, from each round's meta serverVersion as recorded. No version recorded is `version: null`
  * ("not recorded"), last. Newest version first.
  */
-function versionRows(chats: Chat[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
+function versionRows(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
   const rows = new Map<string | null, TallyVersionRow>();
   const row = (version: string | null) => {
-    if (!rows.has(version)) rows.set(version, { version, scored: 0, passed: 0, failed: 0 });
+    if (!rows.has(version)) rows.set(version, { version, questions: 0, scored: 0, passed: 0, failed: 0 });
     return rows.get(version)!;
   };
-  for (const c of chats) { const r = row(c.version); r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
+  for (const c of chats) { const r = row(c.version); r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
+  // CIV-5499: hand-run rounds have no meta file to read a version from, as in the model rows.
+  for (const u of ungraded) row(null).questions += u.questions;
   for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
   for (const r of rows.values()) r.scored = r.passed + r.failed;
   return [...rows.values()].filter(r => r.scored > 0).sort((a, b) => Number(a.version === null) - Number(b.version === null) || String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
