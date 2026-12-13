@@ -1,9 +1,10 @@
 import { HEADER_TAG_INTERNAL } from './siteMode';
-import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
+import { ANALYTICS_PATH, INTERNAL_FEATURES_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
 import { MCP_DOCS } from './mcpDocsCopy';
 import { ANALYTICS_COPY } from './analyticsReport';
 import { PAGE_NAMES } from './pageNames';
 import { INTERNAL_RESEARCH_COPY } from './internalResearch';
+import { FEATURE_INVENTORY_COPY } from './featureInventory';
 
 /**
  * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header's
@@ -35,6 +36,7 @@ export const INTERNAL_GROUPS: readonly InternalGroup[] = [
       { title: MCP_DOCS.title, description: MCP_DOCS.card, path: MCP_DOCS_PATH },
       { title: ANALYTICS_COPY.title, description: ANALYTICS_COPY.card, path: ANALYTICS_PATH },
       { title: INTERNAL_RESEARCH_COPY.title, description: INTERNAL_RESEARCH_COPY.card, path: INTERNAL_RESEARCH_PATH },
+      { title: FEATURE_INVENTORY_COPY.title, description: FEATURE_INVENTORY_COPY.card, path: INTERNAL_FEATURES_PATH },
     ],
   },
   {
