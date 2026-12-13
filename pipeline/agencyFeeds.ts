@@ -1,4 +1,5 @@
 import { storedJson } from './storedJson.js';
+import { earliestResumeDate } from './resumeRerun.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
 import type { EndTailRow } from './endTailRows.js';
@@ -133,6 +134,8 @@ export interface SupplementalFeed {
 }
 
 export interface AgencyFeedResult extends ProcessResult {
+  /** CIV-5221: the earliest date a line paused in the read week runs again (earliestResumeDate of the merged resumingRoutes), or null. */
+  resumeDate?: string | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -371,6 +374,7 @@ export async function processAgencyFeeds(
     stopsMetaJson: storedJson(stopsMeta),
     timetableJson: storedJson(timetable),
     featureCount,
+    resumeDate: earliestResumeDate(resumingRoutes),
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,

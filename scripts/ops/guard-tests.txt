@@ -74,6 +74,7 @@ pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
+pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts

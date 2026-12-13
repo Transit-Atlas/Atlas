@@ -31,6 +31,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's schedule changes no longer give a wait that contradicts the route card**: YRT 320's evening read "every 11 min until 9:39 PM" beside "typical wait 81 → 11 min"; a route running part of a period now gives the card's words alone.
 - **History keeps King County Metro's streetcars**: a rebuild of its past periods would have dropped them, because the rule that keeps the map from drawing them twice also applied to History, where no other agency carries them.
 - **Atlas Studio's AI tools name a short turn for where it ends**: the TTC 510's trips that end at College St were listed as going to King, because they keep the full run's sign.
+- **Routes paused for a break come back on the map the day their service does**: an agency whose feed hadn't changed was only rebuilt by the weekly refresh, so lines returning midweek stayed off the map for up to six days.
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 
 - **Exported map pictures now carry the credit each agency in them requires**: agencies whose licence asks for credit are named in the picture itself, not just on the map.
