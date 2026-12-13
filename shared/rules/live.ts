@@ -367,3 +367,12 @@ export const STUCK_TIME = {
 
 /** CIV-5304: least distance a Live vehicle must move between two positions for the move to give its marker a heading. */
 export const MOVED_HEADING_MIN_M = 20;
+
+/**
+ * CIV-5300: how far back the Live vehicle card reads a vehicle's positions on its current trip, so its earlier stops get a
+ * status too (the half hour route_now reads covers only the latest stops). A trip that began longer ago shows its stops
+ * from this far back.
+ */
+export const LIVE_TRIP_STOPS_MAX_MIN = 180;
+/** CIV-5300: the card reads positions from this long before the trip's first timetabled departure (a vehicle can leave early). */
+export const LIVE_TRIP_START_SLACK_SEC = 300;

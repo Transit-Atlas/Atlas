@@ -24,6 +24,8 @@ export interface MeasuredStatus {
   stopName: string | null;
   delaySec: number;
   status: 'early' | 'on_time' | 'late';
+  /** CIV-5300: every timetabled stop of the trip it left, in order, each with its status by the same rule (live-lateness). */
+  stops?: Array<{ stopId: string; name: string; delaySec: number; status: 'early' | 'on_time' | 'late' }>;
 }
 
 export interface VehicleCardRow {
@@ -79,6 +81,58 @@ export function vehicleCardRows(
   }
   if (nowSec != null && v.tsEpoch != null) rows.push({ label: UPDATED_LABEL, value: updatedAgoText(nowSec - v.tsEpoch) });
   return rows;
+}
+
+/** CIV-5299: one stop on the vehicle card's stop strip: a stop the trip left (with its status) or the stop it comes to next. */
+export interface VehicleCardStop {
+  name: string;
+  /** "3 min late", "On time": the same words as Status. Null on the next stop. */
+  value: string | null;
+  status: MeasuredStatus['status'] | null;
+  next?: boolean;
+  /** The next stop's own label ("Next stop" or "At"). */
+  label?: string;
+}
+
+export interface VehicleCardLayout {
+  /** "Bus 2367": the header's first word. */
+  vehicle: string | null;
+  /** "to Hamilton" (the Direction row's value), beside the vehicle. */
+  direction: VehicleCardRow | null;
+  /** The Status row: on the header's right, in its status colour. */
+  status: VehicleCardRow | null;
+  /** "Ends at", with its Short turn tag, under the header. */
+  endsAt: VehicleCardRow | null;
+  /** The stops the trip left, oldest first, then the next stop. */
+  stops: VehicleCardStop[];
+  /** "Speed 24 km/h", "Updated 20 s ago": small print. */
+  smallPrint: string[];
+}
+
+/**
+ * CIV-5299 (Ryan: "should this be improved at all bc right now its just a list", picked 1): the vehicle card laid out as
+ * a header (vehicle, direction, status), a stop strip from the trip's earlier stops to the next one (CIV-5300: each left
+ * stop with its own status), and speed and update time as small print. Built from vehicleCardRows, so every word and
+ * figure is the rows' own.
+ */
+export function vehicleCardLayout(rows: readonly VehicleCardRow[], measured: MeasuredStatus | null | undefined): VehicleCardLayout {
+  const row = (label: string) => rows.find(r => r.label === label) ?? null;
+  const nextRow = row(NEXT_STOP_LABEL) ?? row(AT_STOP_LABEL);
+  const left: VehicleCardStop[] = measured?.stops?.length
+    ? measured.stops.map(st => ({ name: st.name, value: delayLabel({ delayMin: st.delaySec / 60, status: st.status, statusLabel: null }), status: st.status }))
+    : measured?.stopName ? [{ name: measured.stopName, value: delayLabel({ delayMin: measured.delaySec / 60, status: measured.status, statusLabel: null }), status: measured.status }] : [];
+  // The stop it is at is its next stop, never also a left one.
+  const stops = [...left.filter(st => !(nextRow && st.name === nextRow.value && nextRow.label === AT_STOP_LABEL)), ...(nextRow ? [{ name: nextRow.value, value: null, status: null, next: true, label: nextRow.label }] : [])];
+  const speed = row('Speed');
+  const updated = row(UPDATED_LABEL);
+  return {
+    vehicle: row(VEHICLE_LABEL)?.value ?? null,
+    direction: row(DIRECTION_LABEL),
+    status: row(LIVE_STATUS_LABEL),
+    endsAt: row('Ends at'),
+    stops,
+    smallPrint: [speed, updated].filter((r): r is VehicleCardRow => r != null).map(r => `${r.label} ${r.value}`),
+  };
 }
 
 /**

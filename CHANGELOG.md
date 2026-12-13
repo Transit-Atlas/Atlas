@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **The Live vehicle card shows how the trip has gone, stop by stop**: the plain list is now a header with the vehicle, its direction and status, a strip of the stops it has left, each coloured on time, early or late, up to its next stop, and speed and update time in small print
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
 - **Live vehicles point the way they're going on every feed**: vehicles from feeds that send no heading (YRT on Yonge) were plain circles beside other routes' arrows; they now point along their route, or the way they last moved
 - **Live shows Brampton Transit's five Züm routes, credited to Brampton Transit**: Atlas recorded them, but the map left them out.
