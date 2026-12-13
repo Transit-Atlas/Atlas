@@ -16,6 +16,12 @@ ok: true
   "42 — Hawkeye-Pentacrest",
   "31 — Red Route"
  ],
+ "modes": {
+  "52 — Finkbine-Pentacrest": "Bus",
+  "42 — Hawkeye-Pentacrest": "Bus",
+  "31 — Red Route": "Bus"
+ },
+ "pairsNote": "The combined figure pairs 52 — Finkbine-Pentacrest (Bus), 42 — Hawkeye-Pentacrest (Bus) and 31 — Red Route (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
