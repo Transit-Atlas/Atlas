@@ -586,13 +586,15 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // toward Passons / Slauson, Sunday AM peak: 9 trips every 20 at the stop, the row's own pattern value 43), where the data
       // carries them, sole destination or not; a smaller gap is only two ways of counting the same trips.
       if (b.toward != null && !b.periodText && !b.overnightCard && b.rowHeadway != null && b.toward <= b.rowHeadway * TOWARD_MORE_OFTEN_BY) b.rowHeadway = b.toward;
-      // CIV-4832 B: a row reading its own buses at the stop already counts its destination's trips on every pattern (CIV-1080's
-      // half-count can't happen), so only the fifth-shorter rule above (CIV-3852) changes it.
-      if (b.ownTripsAtStop) continue;
+      // CIV-4832 B: a one-pattern row reading its own buses at the stop already counts its destination's trips, so only the
+      // fifth-shorter rule above (CIV-3852) changes it. A row merged from several patterns doesn't: the stop's own counts are per
+      // pattern, so it read one pattern's buses (RIPTA 20 at Elmwood & Reservoir: every 30/40/30 while its trips there run every
+      // 15/20/15; CIV-3852, #2109).
+      if (b.ownTripsAtStop && b.patterns === 1) continue;
       if (b.patterns > 1 && !b.periodText && !b.overnightCard && only?.size === 1 && only.has(b.headsign ?? '')) {
         // #2109 (CIV-3852): only the departures that go to this destination where the data says which those are (short turns
         // before it left out); older data reads every trip at the stop.
-        b.rowHeadway = b.toward ?? null;
+        b.rowHeadway = b.toward ?? (b.ownTripsAtStop ? stopPeriodFigure(b, period) : null);
       }
     }
   }
