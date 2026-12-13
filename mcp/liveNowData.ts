@@ -19,7 +19,7 @@ import { r2ReadClient } from '../shared/r2ReadClient';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG } from '../shared/rules/live';
 import type { NowSnapshot, NowVehicle } from '../shared/liveNow';
 import { asNowSnapshot, snapshotMemo, snapshotsBetween, type LiveStore } from '../shared/liveSource';
-import { LIVE_NOW_WINDOW_MIN, livePaceSec } from '../shared/rules/live';
+import { LIVE_FEED_PACE_SEC, LIVE_NOW_WINDOW_MIN, LIVE_RECORDER_DEFAULT_PACE_SEC, livePaceSec } from '../shared/rules/live';
 
 export interface NowSource {
   /** Snapshots captured from `fromSec` to `toSec`, oldest first. */
@@ -29,11 +29,12 @@ export interface NowSource {
 }
 
 /**
- * CIV-5193: the parsed snapshots route_now keeps between calls, for any agency: two agencies' half hours at TTC's pace
- * (a TTC snapshot holds the whole network, about 700 vehicles, well inside a Worker's memory), so a repeat call reads
- * only the slots since the last.
+ * CIV-5193: the parsed snapshots route_now keeps between calls, for any agency: two agencies' half hours at the fastest
+ * recorder pace (the largest network's snapshot, about 700 vehicles, is well inside a Worker's memory), so a repeat call
+ * reads only the slots since the last.
  */
-const NOW_SNAPSHOTS = snapshotMemo(2 * Math.ceil((LIVE_NOW_WINDOW_MIN * 60) / livePaceSec('ttc')));
+const FASTEST_PACE_SEC = Math.min(LIVE_RECORDER_DEFAULT_PACE_SEC, ...Object.values(LIVE_FEED_PACE_SEC));
+const NOW_SNAPSHOTS = snapshotMemo(2 * Math.ceil((LIVE_NOW_WINDOW_MIN * 60) / FASTEST_PACE_SEC));
 
 /**
  * CIV-2073: the recorder's v2 snapshots first, read by slot; the v1 positions only for the part of the window before the
