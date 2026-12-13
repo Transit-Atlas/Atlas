@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+-- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
+- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
+- **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
