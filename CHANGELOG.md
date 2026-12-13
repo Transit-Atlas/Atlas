@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The product pages' cards read shorter and plainer**: the Atlas MCP page no longer quotes a dated sample answer, and each card leads with what it lets you do.
 
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
