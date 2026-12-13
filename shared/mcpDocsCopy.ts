@@ -77,6 +77,8 @@ export const MCP_DOCS = {
     stopFailed: 'The link wasn’t stopped.',
     // CIV-4222 (Ryan, 2026-12-05: "I don't think any links should be hardcoded right"). Not asked for: these words.
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
+    // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
+    automated: 'Automated',
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',

@@ -9,7 +9,7 @@ const T = MCP_DOCS.testers;
 const link = (name: string, kind: McpTester['kind'], extra: Partial<McpTester> = {}): McpTester => ({ name, created_at: '2026-11-01T10:00:00Z', revoked_at: null, calls: 12, calls_7d: 5, questions: 6, questions_7d: 2, daily_cap: null, kind, rows: [], full_link: null, ...extra });
 const TESTERS: McpTester[] = [
   link('MCP chat', 'internal', { daily_cap: 2000 }),
-  link('MCP check', 'internal'),
+  link('MCP check', 'internal', { automated: true }),
   link('Toronto planner', 'agency'),
   link('A tester', 'tester'),
 ];
@@ -39,6 +39,20 @@ const openCard = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }));
   return within(await screen.findByRole('dialog'));
 };
+
+describe('Automated links (CIV-5323)', () => {
+  it('pills an automated link in the Users table, and its card switches Automated and saves it at once', async () => {
+    await renderPage();
+    const row = (name: string) => screen.getByRole('button', { name }).closest('tr')!;
+    expect(within(row('MCP check')).getByText(T.automated)).toBeTruthy();
+    expect(within(row('MCP chat')).queryByText(T.automated)).toBeNull();
+    const card = await openCard('MCP check');
+    const toggle = card.getByRole('switch', { name: T.automated });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => String((init as RequestInit | undefined)?.body ?? '').includes('"automated":false'))).toBe(true));
+  });
+});
 
 describe('MCP link card Permissions sections (CIV-4617)', () => {
   it('lays the settings out as labelled sections, with exactly one kind selected and every control kept', async () => {
@@ -82,7 +96,7 @@ describe('One links table with a tab per kind (CIV-4620)', () => {
     await renderPage();
     const labels = [T.kindHeading(T.kinds.internal, 2), T.kindHeading(T.kinds.tester, 1), T.kindHeading(T.kinds.agency, 1)];
     for (const label of labels) expect(screen.getByRole('tab', { name: label })).toBeTruthy();
-    const names = () => [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('tbody th')].map(c => c.textContent);
+    const names = () => [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('tbody th button')].map(c => c.textContent);
     expect(names()).toEqual(['MCP chat', 'MCP check']);
     fireEvent.click(screen.getByRole('tab', { name: T.kindHeading(T.kinds.agency, 1) }));
     expect(screen.queryByRole('button', { name: 'MCP chat' })).toBeNull();
