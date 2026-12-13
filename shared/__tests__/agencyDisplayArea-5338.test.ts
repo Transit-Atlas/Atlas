@@ -36,5 +36,7 @@ describe('agency place label (CIV-5338)', () => {
     expect(agencyNames({ name: 'King County Metro', displayArea: 'King County' }).card.secondary).toBeUndefined();
     expect(agencyNames({ name: 'TTC', displayArea: 'Toronto' }).card.secondary).toBe('Toronto');
     expect(placeAlreadyInName('York Region Transit', 'York Region')).toBe(true);
+    expect(placeAlreadyInName('RTD Denver', 'Metro Denver')).toBe(true);
+    expect(placeAlreadyInName('TransLink', 'Metro Vancouver')).toBe(false);
   });
 });
