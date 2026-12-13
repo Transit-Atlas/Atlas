@@ -58,3 +58,14 @@ describe('zipServiceRange (CIV-5292)', () => {
     expect(await zipServiceRange(await zipOf({ 'routes.txt': 'route_id\n1\n' }))).toBeNull();
   });
 });
+
+describe('pickMdbSource prefers a stated window (CIV-5292)', () => {
+  it('uses a dataset dated by download only when no stated window covers the date', () => {
+    const feeds = mdbDatasetsAsArchive([
+      ds('old', '2019-09-01', { service_date_range_start: '2019-09-01', service_date_range_end: '2019-12-31' }),
+      ds('undated', '2019-10-01'),
+    ]);
+    expect(pickMdbSource('20191015', feeds).source).toMatchObject({ url: 'https://files.example/old.zip' });
+    expect(pickMdbSource('20191015', feeds).candidates).toEqual(['https://files.example/old.zip']);
+  });
+});

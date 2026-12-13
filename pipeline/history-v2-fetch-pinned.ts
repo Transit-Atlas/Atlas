@@ -217,7 +217,9 @@ export async function zipServiceRange(buf: Buffer): Promise<{ start: string; end
  * flags nothing.
  */
 export function pickMdbSource(refDate: string, feeds: readonly ArchiveFeed[]): { source: ZipSource | null; reason?: string; candidates: string[] } {
-  const inForce = feeds.filter(f => f.startDate <= refDate && refDate <= f.endDate);
+  // CIV-5292: a dataset that states its window beats one dated only by its download.
+  const covering = feeds.filter(f => f.startDate <= refDate && refDate <= f.endDate);
+  const inForce = covering.some(f => !f.datedBy) ? covering.filter(f => !f.datedBy) : covering;
   if (inForce.length === 0) return { source: null, reason: `no Mobility Database dataset in force on ${refDate}`, candidates: [] };
   const downloaded = (f: ArchiveFeed) => (f.version.match(/downloaded (\d{4})-(\d{2})-(\d{2})/)?.slice(1).join('') ?? '');
   const before = inForce.filter(f => downloaded(f) <= refDate).sort((a, b) => downloaded(b).localeCompare(downloaded(a)));
