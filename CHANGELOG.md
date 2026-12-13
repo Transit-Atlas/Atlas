@@ -6,6 +6,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
+
+## [3.6.0] - 2026-12-13
+## [Unreleased]
+
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
 - **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
