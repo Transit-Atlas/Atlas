@@ -236,6 +236,17 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
   return trips < MIN_SCHEDULE_DEPARTURES || typeof hw !== 'number' ? null : hw;
 }
 
+/**
+ * CIV-5408: a destination whose own buses pass the stop 1 or 2 times in the period. CIV-4832 B gives it no number ("a number only
+ * when 3 or more buses come there") but a row that reads its trips and their hours, so its buses never go missing from the card
+ * (RIPTA 54 at Canal after Smith, weekday midday: Greystone's 2 trips were on the route's count and on no row).
+ */
+function fewOwnTripsAtStop(p: ShapeProperties, period: TimePeriod, siblingIds: Set<string> | undefined): boolean {
+  if (!siblingIds || period === 'all' || period === 'overnight' || p.stopOwnDepartures == null) return false;
+  const most = Math.max(0, ...[...siblingIds].map(id => p.stopOwnDepartures?.[id]?.[period as PeriodKey] ?? 0));
+  return most > 0 && most < MIN_SCHEDULE_DEPARTURES;
+}
+
 /** Why the stop card leaves a feature's row off (null: it is kept), in the order the reasons are checked. */
 export type StopRowSkip =
   | 'route-not-at-stop'
@@ -282,7 +293,7 @@ function stopRowSkipReason(
   }
   if (!c.match) {
     const trips = c.trips!;
-    if (c.periodText || c.keepLine) return null;
+    if (c.periodText || c.keepLine || fewOwnTripsAtStop(p, period, c.siblingIds)) return null;
     // #750: no cadence for a period the route card says has no regular cadence.
     if (!hasRegularServiceInPeriod(p, period)) return 'no-regular-service';
     // CIV-1069 (rowTrips): the destination has no service of its own and its value is other headsigns' trips.
@@ -294,7 +305,7 @@ function stopRowSkipReason(
     if (unsteadyDirectionFallback(p, period, trips)) return 'unsteady-direction';
     return null;
   }
-  if (c.match.stopHw == null && !c.periodText && !c.keepLine) return 'no-figure-at-stop';
+  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)) return 'no-figure-at-stop';
   if (!c.match.matchingStopId) return 'no-matching-stop';
   return null;
 }
@@ -444,12 +455,14 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         if (p.arriveOnlyStops?.includes(sId)) continue;
         const service = buildRouteStopMetric(p, sId, sharedIndexBySlug.get(slug));
         const hw = metricValueForPeriod(service, period);
-        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (periodText || keepLine) && p.stopHeadways?.[sId] != null) {
+        const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
+          && fewOwnTripsAtStop(p, period, siblingIds);
+        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) {
           stopHw = hw ?? undefined;
           matchingStopId = sId;
         }
       }
-      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, match: { stopHw, matchingStopId } }) != null || !matchingStopId) continue;
+      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, match: { stopHw, matchingStopId } }) != null || !matchingStopId) continue;
       // CIV-3861: whether this pattern has trips at the stop in the period; a row none of whose patterns do is left off below.
       // Overnight on night-verdict data reads the route card's row instead (CIV-1764).
       const served = periodText || keepLine || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined) || !noTripsAtStopInPeriod(p, matchingStopId, period) ? 1 : 0;
