@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Agency lists keep each place in one piece and space rows evenly**: "Waterloo Region" no longer splits across lines, and a row with a Live or History tag is no taller than one without.
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.
