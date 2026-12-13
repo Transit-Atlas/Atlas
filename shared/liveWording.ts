@@ -36,6 +36,8 @@ export const LATE_STOPS_TITLE = 'Stops most often late';
 /** The week table's section and caption. */
 /** Ryan, 2026-11-27: "This Week vs. Last or smth" (sentence case). */
 export const WEEK_COMPARE_TITLE = 'This week vs. last';
+/** CIV-5471 (Ryan: "This could be condensed too"; Editorial's words): the measures that didn't change, as one line under the rows that did. */
+export const sameAsLastWeekText = (items: readonly string[]): string => `Same as last week: ${items.join(', ')}`;
 /**
  * #1831 (CIV-3001): the week table's scope line names the time of day its figures are for, where one is picked ("both
  * directions · Evening"), so they aren't read against the all-day late-by-hour chart below them (TTC 504: "Late 18%" for the
@@ -92,9 +94,6 @@ export const updatedAgoText = (ageSec: number): string => {
   const sec = Math.max(0, Math.round(ageSec));
   return sec < 60 ? `${sec} sec ago` : `${minutesText(Math.floor(sec / 60))} ago`;
 };
-/** The Live route card's gap rows, under Scheduled (CIV-2045, Ryan's words; replaced "Gaps, front to back (min)"). */
-export const LONGEST_GAP_LABEL = 'Longest gap';
-export const SHORTEST_GAP_LABEL = 'Shortest gap';
 /** A destination row's live gaps: the shortest to the longest gap between the vehicles on the road now, or one figure when
  * there is no range (all gaps the same to the tenth, or all under a minute). Ryan, 2026-11-28 (CIV-3158): units on both lines
  * "because sometimes it might not be in minutes", on their own lines. */
@@ -152,8 +151,18 @@ const halfMinText = (n: number): string => (Number.isInteger(n) ? String(n) : `$
 /** "more than 5½ min" for Atlas's window; the agency's own late limit where it publishes one ("more than 5 min", TTC). */
 export const lateLimitText = (t?: OnTimeWords | null): string =>
   t?.lateAtOrAboveMin != null && t.lateAtOrAboveMin !== LATE_ABOVE_MIN ? `more than ${halfMinText(t.lateAtOrAboveMin)} min` : LATE_LIMIT_TEXT;
-/** The late limit as the map's key says it: "5½+ min" for Atlas's window, the agency's own where it publishes one (CIV-3151). */
-export const lateKeyLimit = (t?: OnTimeWords | null): string => `${halfMinText(t?.lateAtOrAboveMin ?? LATE_ABOVE_MIN)}+ min`;
+/**
+ * CIV-5473 (Strategy's pick, handed over by Ryan: "This is silly ask Strategy"): the week table's one Late line, from the shared
+ * limit words: "Late: more than 5½ min behind schedule." (TTC: "more than 5 min"). Why Atlas sets the limit (an agency that
+ * publishes no window, N133) is behind its Learn more.
+ */
+export const lateCardNote = (t?: OnTimeWords | null): string => `Late: ${lateLimitText(t)} behind schedule.`;
+/**
+ * The late limit as the map's key and the stop card say it: the same words as lateLimitText, "more than 5½ min" for Atlas's window,
+ * the agency's own where it publishes one ("more than 5 min", TTC). CIV-5473 (Strategy's pick, delegated by Ryan) supersedes
+ * CIV-3151's "5½+ min": late is strictly more than 5½ min, so 5:30 is on time.
+ */
+export const lateKeyLimit = (t?: OnTimeWords | null): string => lateLimitText(t);
 /**
  * CIV-3171 (Ryan, 2026-11-28, word for word): where an agency publishes its own late limit, Measurements' Late row says so instead
  * of the 30-second buffer sentence (LATE_LIMIT_LEAD), which stays for Atlas's own 5½ min. He picked "The TTC counts a vehicle as
@@ -328,9 +337,6 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 export const bunchingSplitNote = (): string =>
   `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
-/** The same note short, beside the Learn more link that opens Studio's About panel at the Live part (Ryan, 2026-11-19). The map key says the same in its own words. */
-export const bunchingShortNote = (): string =>
-  `Bunching: gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} or over ${GAPPED_FACTOR}× scheduled.`;
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
 export const OPEN_ABOUT_LIVE_EVENT = 'atlas:open-about-live';
@@ -362,10 +368,17 @@ export function excludingText(dates: readonly string[]): string | null {
 /** The days of an "Excluding" label without the word: "Oct 13, 14". */
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
-/** The hover reason, naming the days: "Oct 11 left out: gaps in our recordings that day" ("…those days" for several). Null when none. */
+/**
+ * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out: gaps in the recordings
+ * that day", "Dec 10 and 11 left out: gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
+ * first person in notices). Null when none.
+ */
 export function leftOutReason(dates: readonly string[]): string | null {
   const days = [...new Set(dates)];
-  return days.length ? `${leftOutList(days)} left out: gaps in our recordings ${plural(days.length, 'that day', 'those days')}` : null;
+  if (!days.length) return null;
+  const parts = leftOutList(days).split(', ');
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `${list} left out: gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
 }
 
 /**
@@ -639,5 +652,9 @@ export const NOT_SEEN_BY_HOUR_TEXT = {
   /** A cell: not seen of the hour's scheduled trips that could be judged. */
   cell: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)}`,
   hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
-  noneNote: 'Every scheduled trip had a vehicle seen under its trip number this week.',
+  /** CIV-5473: the card's one line under the bars; what "not seen" means is behind the card's Learn more. */
+  hourShort: 'By the hour each trip is scheduled to start.',
+  /** CIV-5472: what the bar strip's hours count, for its hover and table. */
+  unit: 'trips',
+  ariaLabel: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)} trips not seen this week, by the hour they are scheduled to start.`,
 } as const;
