@@ -117,6 +117,8 @@ export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 export const ANALYTICS_PATH = '/internal/analytics';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
+/** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
+export const INTERNAL_FEATURES_PATH = '/internal/features';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
 export const AGENCY_CARD_PARAM = 'operator';

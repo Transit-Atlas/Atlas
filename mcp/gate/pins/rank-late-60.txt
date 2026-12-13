@@ -18,10 +18,10 @@ ok: true
    "weekdayRoutes": 182,
    "routesOnDay": 182,
    "routesMeeting": 33,
-   "routesRunningInPeriod": 75,
+   "routesRunningInPeriod": 74,
    "share": {
-    "percent": 44,
-    "of": "33 of the 75 routes running on weekdays in the Late (11 PM–2 AM)"
+    "percent": 45,
+    "of": "33 of the 74 routes running on weekdays in the Late (11 PM–2 AM)"
    },
    "routesListed": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [

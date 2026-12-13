@@ -16,6 +16,8 @@ export interface ScatterPoint {
   y: number;
   /** What the dot says, as one sentence (hover line and screen readers). */
   sentence: string;
+  /** CIV-5322: what the thing is, one line under the sentence in the pop-up. */
+  note?: string;
 }
 
 const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W };
@@ -169,7 +171,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             })}
             {points.map(p => (
               <circle
-                key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}`}
+                key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}${p.note ? ` ${p.note}` : ''}`}
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
                 opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity outline-none focus-visible:stroke-[var(--accent)]"
                 {...part.partEvents(p.key)}
@@ -194,6 +196,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none cursor-default px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...(below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) }}>
               <span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}
+              {shown.note && <span className="mt-1 block text-[var(--text-muted)]">{shown.note}</span>}
             </Panel>
           );
         })()}

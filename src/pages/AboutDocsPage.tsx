@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { GlossaryTerms, sortGlossary, type GlossaryEntry } from '../components/GlossaryTerms';
 import { FEATURES, PERIOD_LABELS, PUBLIC_TIER_MAXES, TIME_PERIODS } from '../../shared/config';
-import { headwayAmount, headwayEvery, headwayEveryRange } from '../../shared/headwayText';
-import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, MIN_CARD_ROW_DEPARTURES, nearMissGrace, RANGE_MAX_RATIO, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
+import { headwayAmount, headwayEvery, headwayEveryRange, headwayTierLabel, headwayTierNumber } from '../../shared/headwayText';
+import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, LONG_WAIT_MIN_EXTRA_MINUTES, MIN_CARD_ROW_DEPARTURES, nearMissGrace, OWN_ROW_MIN_DAY_TRIPS, RANGE_MAX_RATIO, ROW_GAP_WORDS_RATIO, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
 import { countText, percentText } from '../../shared/numberText';
 import { MIN_HISTORY_DISTINCT_YEARS } from '../../shared/historyEligibility';
 import { NIGHT_GRADES, OVERNIGHT_NIGHT_GRADE, NIGHT_HOURS_LABEL } from '../../shared/nightService';
@@ -22,15 +22,19 @@ import {
   CORRECTED_DATA_NOTICE,
   DOCS_PAGE_TITLE,
   EXPLAINERS,
+  HIDE_DEGRADED_FEEDS_SETTING,
   HIDE_ONE_OFF_SETTING,
   HIDE_PART_TIME_SETTING,
   IRREGULAR_PERIOD_SHORT_LABEL,
   LOCATION_DENIED,
   NEW_SCHEDULE_DATA_NOTICE,
   NO_ROUTE_SHAPE_NOTICE,
+  NOW_PERIOD_HINT,
+  NOW_PERIOD_LABEL,
   REPORT_A_PROBLEM,
   ROUTE_DATA_QUALITY_WARNING_MESSAGE,
   SHARED_STRETCH_LABEL,
+  TIME_LABEL,
   WEEKDAY_VARIATION_NOTICE,
   expiredFeedNotice,
   loadErrorText,
@@ -78,12 +82,14 @@ const LiveGlossaryTerms = lazy(() => import('../components/LiveGlossaryTerms'));
 const inParens = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, '');
 
 const DOCS_GLOSSARY: GlossaryEntry[] = [
+  // CIV-5317: the Time menu's Now choice, which the map and the other maps open on (CIV-4422).
+  { term: NOW_PERIOD_LABEL, node: <p><strong className="text-[var(--text-primary)]">{NOW_PERIOD_LABEL}.</strong> The first choice in the {TIME_LABEL} menu, and the one the maps open on. {NOW_PERIOD_HINT}</p> },
   { term: 'GTFS', node: <p><strong className="text-[var(--text-primary)]">GTFS.</strong> A standard set of files describing transit routes, stops, trips, calendars and shapes. Agencies publish it, and Atlas reads it.</p> },
   { term: 'GTFS-Flex', node: <p><strong className="text-[var(--text-primary)]">GTFS-Flex.</strong> GTFS extensions for demand-responsive service, including service areas, location groups, virtual stops and booking rules.</p> },
   { term: 'Headway', node: <p><strong className="text-[var(--text-primary)]">Headway.</strong> The time between one scheduled departure and the next. Just after a departure, it is roughly the wait for the next one.</p> },
   { term: 'Frequency', node: <p><strong className="text-[var(--text-primary)]">Frequency.</strong> How often a route runs. Atlas shows what the schedule promises, not what happened on the street.</p> },
   { term: '“Every N min”', node: <p><strong className="text-[var(--text-primary)]">“Every N min”.</strong> The time between trips in the selected period. A range such as “{headwayEveryRange(8, 25)}” means your wait is between the two. On a card it’s one row’s waits, and in a list it runs from the lowest to the highest number on the route’s card.</p> },
-  { term: 'Frequency tier', node: <p><strong className="text-[var(--text-primary)]">Frequency tier.</strong> A broad band, such as {TIER_LIST.replace(/ and /, ' or ')}, used to colour and filter routes on the map. The filter and the legend show it as “≤10 min”.</p> },
+  { term: 'Frequency tier', node: <p><strong className="text-[var(--text-primary)]">Frequency tier.</strong> A broad band, such as {TIER_LIST.replace(/ and /, ' or ')}, used to colour and filter routes on the map. The filter shows it as “{headwayTierLabel(PUBLIC_TIER_MAXES[0])}” and the legend as “{headwayTierNumber(PUBLIC_TIER_MAXES[0])}”, under a heading that says minutes.</p> },
   { term: 'Route rating', node: <p><strong className="text-[var(--text-primary)]">Route rating.</strong> {ROUTE_RATING}</p> },
   { term: 'Service period', node: <p><strong className="text-[var(--text-primary)]">Service period.</strong> A named time window, one of {PERIOD_LABELS.amPeak} ({PERIOD_TIMES.amPeak}), {PERIOD_LABELS.midday} ({PERIOD_TIMES.midday}), {PERIOD_LABELS.pmPeak} ({PERIOD_TIMES.pmPeak}), {PERIOD_LABELS.evening} ({PERIOD_TIMES.evening}), {PERIOD_LABELS.late} ({PERIOD_TIMES.late}), or {PERIOD_LABELS.overnight} ({PERIOD_TIMES.overnight}). Each period is measured on its own. A quiet evening is not hidden by a busy midday.</p> },
   { term: 'Branch', node: <p><strong className="text-[var(--text-primary)]">Branch.</strong> One of several paths under one route number, such as trips that split to different destinations or turn back early. The route card lists each one with its own frequency.</p> },
@@ -93,7 +99,7 @@ const DOCS_GLOSSARY: GlossaryEntry[] = [
   { term: 'Occasional', node: <p><strong className="text-[var(--text-primary)]">Occasional.</strong> {HIDE_ONE_OFF_SETTING.description} “{HIDE_ONE_OFF_SETTING.label}” hides them.</p> },
   { term: 'Consistent service', node: <p><strong className="text-[var(--text-primary)]">Consistent service.</strong> Service whose gaps stay within a small allowance across the whole time period, not only in a short burst.</p> },
   { term: 'Uneven service', node: <p><strong className="text-[var(--text-primary)]">Uneven service.</strong> Service that runs through the whole time period, but with gaps that vary.{FEATURES.unevenBanner && ' The card names the longest gap.'}</p> },
-  ...(FEATURES.onDemand ? [{ term: 'On-demand zone', node: <p><strong className="text-[var(--text-primary)]">On-demand zone.</strong> An area served by booked rides instead of a fixed route. It is shown as an area on the map and never given a frequency.</p> }] : []),
+  ...(FEATURES.onDemand ? [{ term: 'On-demand zone', node: <p><strong className="text-[var(--text-primary)]">On-demand zone.</strong> An area served by booked rides instead of a fixed route. It is shown as an area on the map and never given a frequency, so it is hidden when you filter by frequency.</p> }] : []),
   { term: 'Provenance', node: <p><strong className="text-[var(--text-primary)]">Provenance.</strong> The source, schedule period, freshness state, review status and correction history attached to an Atlas result.</p> },
   { term: 'PMTiles', node: <p><strong className="text-[var(--text-primary)]">PMTiles.</strong> A single archive format that lets the map request only the vector-tile regions it needs.</p> },
 ];
@@ -324,7 +330,7 @@ export default function AboutDocsPage() {
               <p>Atlas calculates each scheduled direction separately before deciding whether a route qualifies. It uses the feed’s <code className="text-xs text-[var(--text-primary)]">direction_id</code> when present. If that field is missing, trips fall into the default direction group, Atlas records a warning and the resulting headway may be understated because opposite directions may have been merged.</p>
               <p>Within a direction, Atlas also separates different headsigns and physical shapes so branches and short turns do not get mixed into one artificially frequent series. There is one exception. When two patterns take turns running trips to the same end of the line, and neither runs consistently on its own but together they do, Atlas reads them as one service on the stops they share. Every route, whatever its mode, keeps the longest meaningful shape groups for analysis, with a trip-volume fallback when length alone would discard most of the service. These are analysis choices, not claims that the feed’s direction labels are always correct.</p>
               <p>Atlas finds branches from the trips themselves. A new row on the route card starts where the set of regular trips serving the stops changes, however few stops it covers. A branch sets a figure only when it is {PIECE_SIZE} long. One-off and irregular trips don’t start a branch.</p>
-              {FEATURES.branchReadings && <p>On a route card, the shared stretch is one line and each branch is its own. A branch whose trips are too few or unevenly spaced reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and one that runs only part of a period says when it starts or stops. A destination row shows its own wait only where it has its own number and runs at most half of its stretch’s trips in that period. It replaces the stretch’s figure only where its own wait is longer.</p>}
+              {FEATURES.branchReadings && <p>On a route card, the shared stretch is one line and each branch is its own. A branch whose trips are too few or unevenly spaced reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and one that runs only part of a period says when it starts or stops. A destination row whose buses are only some of its stretch’s shows only its own buses, never the stretch’s figure. It gives its own wait where it has a number of its own, and otherwise its own trips and their hours.</p>}
               <p>The frequency filter and the map colours are direction-aware. For a period threshold, every direction must meet the threshold, and the worst direction decides, so a route does not pass solely because one direction is frequent while the other is materially slower. A rush-hour-only route with consistent trips is rated by its own spacing, and passes the filter for a time period only when its trips run the whole period, with the waits before its first trip and after its last counted. A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time. Occasional extra trips, such as a short turn or an extension with only a few runs, are set aside when the same direction has a consistent main pattern, and a direction is never dropped from the check. For example, a direction {headwayEvery(10)} paired with one {headwayEvery(30)} does not pass ≤10 min; it can pass ≤30 min if the other route-level checks also pass. The separate “All” service view is broader by design. It can show service in only one direction or service that has not qualified for a numeric tier. A route/day with a direction that has no sustained, real-tier pattern can also be marked occasional as a whole and hidden by the default occasional-service filter.</p>
             </Subsection>
             {/* CIV-4905 (Ryan picked 1): the missing method sections, written from the settled rules (rules-frequency.md,
@@ -347,8 +353,8 @@ export default function AboutDocsPage() {
               <p>When the combined trips are uneven, the stop shows a range or its own pattern’s figure instead of a flattering one. A stop card row shows the slower of the stop’s figure and the route card row’s, and its {PERIOD_LABELS.overnight} figure is the route card’s. Atlas never adds different routes together on the map.</p>
             </Subsection>
             <Subsection title="Route Card Rows">
-              <p>A route card has a row for each direction’s shared stretch and one for each branch or destination, each with its own figure for the selected period. A direction without branches has one row.</p>
-              <p>After the figure, a row can say when service starts or stops (“{headwayEvery(12)} until 9:40 PM”), say that it comes more often partway through, slower part first (“{headwayEvery(32)}, then every 17 from 4:37 PM”), or name the long gap that sets the figure. A range (as in the glossary’s Every N min) means the wait varies between the two. A range a row shows by itself runs to at most {RANGE_MAX_RATIO} times its fast end. A row whose trips don’t come at a consistent gap reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and a row with waits over an hour needs at least {MIN_CARD_ROW_DEPARTURES} of its own trips for a number.</p>
+              <p>A route card has a row for each direction’s shared stretch and one for each branch or destination, each with its own figure for the selected period. A direction without branches has one row. A “from” row, for a start partway along the route, shows only on a day when that start runs at least {OWN_ROW_MIN_DAY_TRIPS} trips in the day’s hours. Otherwise its trips join the nearest start’s row.</p>
+              <p>After the figure, a row can say when service starts or stops (“{headwayEvery(12)} until 9:40 PM”), say that it comes more often partway through, slower part first (“{headwayEvery(32)}, then every 17 from 4:37 PM”), or name the long gap that sets the figure. A row names a long wait (“{headwayEvery(11)}, with one 30 min gap”) only when it is at least {ROW_GAP_WORDS_RATIO} times the usual wait and {LONG_WAIT_MIN_EXTRA_MINUTES} min longer. It names up to two, and none when three or more are long. A range (as in the glossary’s Every N min) means the wait varies between the two. A range a row shows by itself runs to at most {RANGE_MAX_RATIO} times its fast end. A row whose trips don’t come at a consistent gap reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and a row with waits over an hour needs at least {MIN_CARD_ROW_DEPARTURES} of its own trips for a number.</p>
             </Subsection>
             <Subsection title="The Hour Chart">
               <p>The hour chart on a route card has one bar for each hour, from {SERVICE_DAY_START} to 5 AM the next morning. A bar’s height is how many trips come that hour, on one scale for the whole route, so a bar for {headwayEvery(10)} is twice as tall as one for {headwayEvery(20)}. Its figure is the middle gap between that hour’s trips, or the average gap if that is longer, with trips in the same minute counted once.</p>
@@ -385,7 +391,7 @@ export default function AboutDocsPage() {
               <div><dt className="font-bold text-[var(--text-primary)]">Part-time</dt><dd>{HIDE_PART_TIME_SETTING.description}</dd></div>
               <div><dt className="font-bold text-[var(--text-primary)]">Occasional</dt><dd>{HIDE_ONE_OFF_SETTING.description}</dd></div>
             </dl>
-            <p>Two filters, both on by default, decide which of these routes the map shows. “{HIDE_ONE_OFF_SETTING.label}” hides occasional service ({inParens(HIDE_ONE_OFF_SETTING.description)}). “{HIDE_PART_TIME_SETTING.label}” hides part-time service ({inParens(HIDE_PART_TIME_SETTING.description)}). A part-time route you choose to show is still judged by the frequency filter, on the selected period’s frequency. Periods outside its operation remain empty rather than inheriting a value from across the day.</p>
+            <p>Two filters, both on by default, decide which of these routes the map shows. “{HIDE_ONE_OFF_SETTING.label}” hides occasional service ({inParens(HIDE_ONE_OFF_SETTING.description)}), and also the lines whose route card reads “{IRREGULAR_PERIOD_SHORT_LABEL}” in the selected period. “{HIDE_PART_TIME_SETTING.label}” hides part-time service ({inParens(HIDE_PART_TIME_SETTING.description)}). A part-time route you choose to show is still judged by the frequency filter, on the selected period’s frequency. Periods outside its operation remain empty rather than inheriting a value from across the day.</p>
             <p>Routes with only a few trips in a period read “{IRREGULAR_PERIOD_SHORT_LABEL}” instead of a frequency, and route cards name each pattern, such as “Rush hour only”. Each filter links to a list of the routes it hides.</p>
           </Section>
 
@@ -455,7 +461,7 @@ export default function AboutDocsPage() {
               <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['corrected-data'].title}.</strong> Agency and route cards can say “{CORRECTED_DATA_NOTICE.route}” with an explanation of the known feed problem and technical issue links when available.</li>
               <li><strong className="text-[var(--text-primary)]">Outdated schedules.</strong> Route cards say “{expiredFeedNotice('[Agency]', '[date]')}”</li>
               <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['new-schedule-data'].title}.</strong> For agencies whose past feeds have repeatedly had problems, a newly published feed is marked “{NEW_SCHEDULE_DATA_NOTICE.route}” until Atlas checks it for missing service and quality problems.</li>
-              <li><strong className="text-[var(--text-primary)]">Feed quality.</strong> Quality controls distinguish Healthy, Review, Degraded and Unusable feeds. The reasons can include errors reading the feed, validation warnings, adjusted shapes, route-versus-stop frequency differences, expired schedules or no usable route output.</li>
+              <li><strong className="text-[var(--text-primary)]">Feed quality.</strong> Quality controls distinguish Healthy, Review, Degraded and Unusable feeds. The reasons can include errors reading the feed, validation warnings, adjusted shapes, route-versus-stop frequency differences, expired schedules or no usable route output. Settings has “{HIDE_DEGRADED_FEEDS_SETTING.label}”, off until you turn it on. {HIDE_DEGRADED_FEEDS_SETTING.description}</li>
               <li><strong className="text-[var(--text-primary)]">Route-level warnings.</strong> A route can carry a separate warning when its displayed geometry needed adjustment or its service data needs interpretation.</li>
             </ul>
             <p>Not every internal exclusion becomes a separate banner. Clearly unusable rows can be removed during processing without overwhelming the map with implementation details, while known user-facing corrections, stale schedules, review states and material quality problems remain labelled where they affect interpretation.</p>

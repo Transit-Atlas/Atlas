@@ -12,7 +12,7 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
-import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank } from '../../shared/routeMatch';
+import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
@@ -198,7 +198,12 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   // name, one holding the words typed as whole words ("E Line" is METRO E Line, not METRO Blue Line, "bluE LINE").
   const whole = (r: R) => (names(r).some(n => hasWholeWords(n, q)) ? 0 : 1);
   const ranked = routes.map(r => ({ r, rank: routeTextMatchRank({ shortName: r.shortName, longName: r.longName }, q) }))
-    .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX).sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
+    .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX)
+    // #1663 (CIV-5318): a pick is never a guess. Letters found inside another word or number ("MI" inside "Emsworth
+    // Limited", 19L) name no route: the answer says no route matched and lists the closest instead. Kept: a number or
+    // visible ID that starts with what was typed, and a name holding it as whole words.
+    .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || whole(x.r) === 0)
+    .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
 }
 
