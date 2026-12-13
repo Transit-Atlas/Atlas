@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { closestRouteNames } from './closestNames';
+import { todayIso } from '../nowClock';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -79,9 +80,11 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
+  // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
+  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
   const through = validThrough ? ` (valid through ${validThrough})` : '';
   const near = await closestRouteNames(agency, route, day);
-  return `${agency.name}'s current schedule${through} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
+  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
 }
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }
