@@ -45,8 +45,9 @@ describe('CIV-4201 (#2191): CARTA XP1 rows read their stretch to their own buses
     expect(rows(under('carta'), 'amPeak')['to North Charleston']).toEqual({ headway: 31, label: null });
   });
 
-  it('the same features under another agency read as before: every 28', () => {
-    expect(rows(under('other-agency'), 'amPeak')['to James Island']).toEqual({ headway: 28, label: null });
+  // CIV-4190: XP1's rows are one-off patterns (tier 'span'); outside the XP1 exception such a row reads no number.
+  it('the same features under another agency read no number: one-off rows (CIV-4190)', () => {
+    expect(rows(under('other-agency'), 'amPeak')['to James Island']).toEqual({ headway: undefined, label: null });
   });
 });
 
