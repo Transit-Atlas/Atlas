@@ -186,9 +186,11 @@ export interface LimitCounts {
   noTimetableTrip: number;
   excluded: number;
   kept: number;
-  /** Runs off their own timetable slot: matched to another slot, or left out; rate = all of them over the runs plus the left-out ones. */
+  /** Runs off their own timetable slot that fit another slot (reassigned), or were left out (dropped, older runs only); rate = those over the runs plus the left-out ones. */
   reassigned: number;
   dropped: number;
+  /** CIV-5312: runs 15+ min off their own trip that fit no other trip, kept on their own trip (not swaps). */
+  farOff: number;
   swapRate: number;
   /** Share of trip-start departures within `withinMin` of an on-time limit. */
   nearCutoffShare: number;
@@ -198,11 +200,14 @@ export interface LimitCounts {
  * The Limits counts over `days` (CIV-910): the analysis writes them over the whole window and over the good days, and the
  * pages show the good-day ones, so a bad-recording day is left out of these shares as it is of every other figure.
  */
+/** What the swap check did with a run 15+ min off its own trip (CIV-5312: 'far_off' fits no other trip and stays on its own). */
+export type SwapOutcome = 'reassigned' | 'dropped' | 'far_off';
+
 export function limitCounts(
   input: {
     leftOut: ReadonlyArray<{ date: string; reason: 'excluded' | 'no_timetable_trip' }>;
     kept: readonly string[];
-    swaps: ReadonlyArray<{ date: string; outcome: 'reassigned' | 'dropped' }>;
+    swaps: ReadonlyArray<{ date: string; outcome: SwapOutcome }>;
     runs: ReadonlyArray<{ date: string; stops: ReadonlyArray<{ tripStart?: boolean; delaySec: number }> }>;
   },
   days: ReadonlySet<string>,
@@ -212,7 +217,8 @@ export function limitCounts(
   const swaps = input.swaps.filter(x => days.has(x.date));
   const runs = keepGoodDays(input.runs, days);
   const reassigned = swaps.filter(x => x.outcome === 'reassigned').length;
-  const dropped = swaps.length - reassigned;
+  const dropped = swaps.filter(x => x.outcome === 'dropped').length;
+  const farOff = swaps.filter(x => x.outcome === 'far_off').length;
   const starts = runs.flatMap(r => r.stops.filter(s => s.tripStart).map(s => s.delaySec / 60));
   const near = starts.filter(m => Math.abs(m - limits.earlyAtOrBelowMin) < limits.withinMin || Math.abs(m - limits.lateAtOrAboveMin) < limits.withinMin).length;
   return {
@@ -221,7 +227,9 @@ export function limitCounts(
     kept: input.kept.filter(d => days.has(d)).length,
     reassigned,
     dropped,
-    swapRate: runs.length + dropped ? swaps.length / (runs.length + dropped) : 0,
+    farOff,
+    // CIV-5312: only runs that fit another trip's slot (or older dropped ones) are swaps; far-off runs ran their own trip.
+    swapRate: runs.length + dropped ? (reassigned + dropped) / (runs.length + dropped) : 0,
     nearCutoffShare: starts.length ? near / starts.length : 0,
   };
 }

@@ -133,7 +133,7 @@ export interface LiveV3 {
   thresholds: { earlyAtOrBelowMin: number; lateAtOrAboveMin: number; bunchedGapSec: number; /** CIV-2222: the agency's own published on-time window (older files: absent, Atlas's). */ onTimeWindowPublished?: boolean };
   method: string;
   /** The good-prefixed fields count the good days (window.goodDates) only; older files lack them (CIV-910). */
-  swaps: { reassigned: number; dropped: number; rate: number; goodReassigned?: number; goodDropped?: number; goodRate?: number };
+  swaps: { reassigned: number; dropped: number; /** CIV-5312: runs far off their own trip that fit no other (not swaps); older files: absent. */ farOff?: number; rate: number; goodReassigned?: number; goodDropped?: number; goodRate?: number };
   /** Runs the analysis does not use, with why (old files do not have this). */
   leftOut?: { noTimetableTrip: number; excluded: number; excludedLabel: string | null; kept: number; goodNoTimetableTrip?: number; goodExcluded?: number; goodKept?: number };
   uncertainty: { nearCutoffShare: number; goodNearCutoffShare?: number; withinMin: number; note: string };
