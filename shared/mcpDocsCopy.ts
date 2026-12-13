@@ -170,6 +170,11 @@ export const MCP_DOCS = {
     // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
     badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
+    // CIV-5501 (Ryan picked 1: group unnamed clients as "Unknown app"; a Version tab beside App). Not asked for: the tabs' label.
+    unnamedApp: 'Unknown app',
+    tabsLabel: 'Calls by',
+    tabs: { app: 'By app', version: 'By version' },
+    beforeVersion: 'Before version tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),

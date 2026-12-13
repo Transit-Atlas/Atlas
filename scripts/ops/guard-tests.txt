@@ -252,6 +252,7 @@ src/components/__tests__/analyticsConsentCopy.test.ts
 src/components/__tests__/glossaryOrder.test.ts
 src/components/__tests__/infoPanelFooter.test.ts
 src/components/__tests__/measurementsLateRow.test.ts
+src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
@@ -291,6 +292,8 @@ src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/lib/__tests__/errorReports.dom.test.tsx
 src/pages/__tests__/devAreaConfigs-5370.test.ts
+src/pages/__tests__/mcpCalls-5501.test.tsx
+src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/pageShell-5347.test.tsx
 src/styles/__tests__/cssColourParity.test.ts
 src/styles/__tests__/logoDisc.test.ts
