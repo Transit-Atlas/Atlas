@@ -37,7 +37,7 @@ import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
-import { analyseArchivedAgency, LiveBuildFailed } from '../live/liveArchiveAnalysis';
+import { analyseArchivedAgency, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, goodDaysByWeek, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
@@ -135,7 +135,7 @@ const built: Record<string, { files: string[]; thisWeek: number; lastWeek: numbe
 let failed = 0, thin = 0;
 // CIV-3866: why agencies kept their last files, as counts only (#1811: no names or per-agency figures in the public log),
 // so a run shows which side of the good-days rule held them back without the private log, which the job does not keep.
-let keptNoRoutes = 0, keptThisWeek = 0, keptLastWeek = 0;
+let keptNoRoutes = 0, keptThisWeek = 0, keptLastWeek = 0, keptNotRecordedYet = 0;
 // CIV-4070: Speed files built, and stretches with a figure in them (counts only, #1811).
 const speedCounts = { routes: 0, measured: 0 };
 // CIV-2910: why each agency was rebuilt or not goes to the private log, with the minutes it took (#1811: agency names
@@ -180,6 +180,13 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
     }
     built[slug] = { files, ...weeks };
   } catch (e) {
+    // CIV-5256: an agency recorded for under a day (just added) keeps its last files, if any; it hasn't failed.
+    if (e instanceof LiveNotRecordedYet) {
+      thin++;
+      keptNotRecordedYet++;
+      reasons.push(`${slug}: kept its last files: not enough recording yet${previous?.agencies[slug] ? '' : ' (none before)'}`);
+      continue;
+    }
     failed++;
     reasons.push(`${slug}: failed: ${e instanceof LiveBuildFailed ? e.message : 'analysis'}`);
     appendFileSync(log, `\n${slug}: ${(e as Error).stack ?? e}\n`);
@@ -192,7 +199,7 @@ const pointer = nextStudioLivePointer(previous, runId, new Date().toISOString(),
   Object.fromEntries(Object.entries(built).map(([slug, b]) => [slug, { files: b.files.map(f => basename(f)), thisWeekGoodDays: b.thisWeek, lastWeekGoodDays: b.lastWeek }])));
 const fileCount = Object.values(built).reduce((n, b) => n + b.files.length, 0);
 console.log(`Studio Live: Speed files for ${speedCounts.routes} routes, ${speedCounts.measured} stretches with a figure.`);
-console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, ${keptThisWeek} too few good days this week, ${keptLastWeek} too few last week.`);
+console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, ${keptThisWeek} too few good days this week, ${keptLastWeek} too few last week, ${keptNotRecordedYet} not enough recording yet.`);
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
 
 // #1811: agency names stay in the private log; the public log gets only the totals.

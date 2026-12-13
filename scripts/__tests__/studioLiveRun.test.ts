@@ -71,6 +71,8 @@ describe('the cloud script (public repository)', () => {
     'partwayTotal.runs', 'partwayTotal.starts', 'partway.size',
     // CIV-3866: how many kept agencies each side of the good-days rule held back (totals, not per agency).
     'keptNoRoutes', 'keptThisWeek', 'keptLastWeek',
+    // CIV-5256: how many kept their files because recording started under a day ago (a total).
+    'keptNotRecordedYet',
     // CIV-4072: how many route Speed files were built and how many stretches in them have a figure (totals, not per agency).
     'speedCounts.routes', 'speedCounts.measured']);
   const callArgs = (from: number) => {
