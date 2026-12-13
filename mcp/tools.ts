@@ -627,7 +627,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         layoverMinutesAllPatterns: g.layoverMin,
         // The same figures Studio's buses-needed page shows for each branch split; any target from the group's vehicle-minutes (CIV-5334).
         neededAt: neededAt(g, 'current'),
-        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even') } : {}),
+        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even'), neededAtNote: MCP_ANSWER_NOTES.busesTargetOnSharedStretch } : {}),
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
