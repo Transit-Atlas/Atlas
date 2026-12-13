@@ -61,6 +61,9 @@ export function vehicleAnalysis({ gtfs, activeServiceIdsByCalendarDay }: Service
 /** The Studio page's rows (every period, by interlined route group; see pipeline/vehicleGroups.ts), with the schedule's layover. */
 export function buildStudioVehiclesFile(days: ServiceDays, slug: string, feed: string, a = vehicleAnalysis(days, slug)): StudioVehiclesFile {
   const file: StudioVehiclesFile = { slug, feed, referenceDate: days.referenceDate, periods: {} };
+  // CIV-4421: each route's mode by route_id, read from the feed's routes (the map's mode), for the recorder's per-mode count.
+  const routeModes = (days.gtfs.routes ?? []).flatMap(r => { const m = a.modeOf(r.route_id); return m == null ? [] : [[r.route_id, m] as const]; });
+  if (routeModes.length) file.routeModes = Object.fromEntries(routeModes);
   for (const period of PERIOD_KEYS) {
     const routes = a.routeIds.flatMap(routeId => {
       const day = a.dayOf(routeId);

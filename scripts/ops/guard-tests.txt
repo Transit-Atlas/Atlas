@@ -50,6 +50,7 @@ pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leg-continuing-guards.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
+pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
 pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
@@ -143,6 +144,7 @@ shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
+shared/__tests__/liveTtcAnalysedRoutes.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
@@ -247,6 +249,7 @@ src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/releaseReadiness.test.ts
+src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx

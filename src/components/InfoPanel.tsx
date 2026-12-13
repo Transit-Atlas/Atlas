@@ -34,7 +34,7 @@ import SourceCredits, { SourceCreditPage, useSourceCredits } from './SourceCredi
 import { sourceCreditId, useSourcesFocus } from '../utils/sourcesFocus';
 import { AgencyList, AgencyListRow, AgencyRegionSection } from './ui/AgencyList';
 import { compareAgencyName, compareRegion } from '../utils/sortCompare';
-import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
+import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PANEL_PARAGRAPH_GAP, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
 import SearchBox from './ui/SearchBox';
 import { agencyMatchesQuery } from '../utils/agencySearch';
 import { DOCS_PATH, PRIVACY_PATH, TERMS_PATH } from '../../shared/pagePaths';
@@ -132,7 +132,7 @@ function ExplainerBody({ layout, lead, p2After = '', p3After = '', helpContext }
     );
   };
   return (
-    <div className="h-full overflow-y-auto px-5 py-4 space-y-4">
+    <div className={`h-full overflow-y-auto px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
       {lead && <p className="text-xs text-[var(--text-primary)] leading-relaxed">{lead}</p>}
       <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[...p2.map(pieceText), p2After].filter(Boolean).join(' ')}</p>
       {showLast && <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[last.text, p3After].filter(Boolean).join(' ')}</p>}
@@ -576,7 +576,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
                 <SearchBox value={sourcesQuery} onChange={setSourcesQuery} placeholder={SEARCH_AGENCIES_PLACEHOLDER}
                   chip={onMapSlugs ? { label: SOURCES_ON_SCREEN_CHIP, onClear: () => setOnMapSlugs(null) } : undefined} />
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+              <div className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
               <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                 {SOURCES_LEAD}
               </p>

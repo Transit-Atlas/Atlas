@@ -7,6 +7,12 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 - **Studio's Live route card is the Live app's card**: a route's panel in Studio now shows the same card as the Live map, hour chart and all, so the two can't drift apart
+- **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
+- **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
+- **An agency's data credit reads as separate lines again**: the licence name no longer runs straight into the sentence the licence requires.
+- **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
+- **Seasonal timetables reach the map when they start**: a big frequency change from an agency's new schedule that has started now goes through, listed in the publish report, instead of waiting for approval; changes within the same schedule still wait.
+- **Choosing a city in Live opens on its routes**: picking Burlington opened zoomed out to Toronto with Burlington in a corner, because the map framed the whole area Live polls instead of the agency's own routes
 - **Back from a Live bus goes back to its route**: opening a bus from a route card and pressing back landed on a Live list with only that route; it now returns to the route card as it was, and the back link names the route
 - **Live route cards list each direction once**: a route without timetable rows showed each direction's figures and then a second list of the same directions; each direction's buses now sit under its own figures, and labels like "East to Appleby GO" no longer read "To East to"
 - **The internal MCP page's error rates count real failures only**: answers to a name Atlas couldn't match (no such agency, route or stop) are counted apart as "No match", so tools that get many typos no longer look broken.

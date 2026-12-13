@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import dashboard from '../../local-api/live-dashboard';
 import agencyApi from '../../local-api/live-agency';
-import { LIVE_POLLING_ROUTES } from '../../shared/livePollingConfig';
+import { livePublishedRoutes } from '../../shared/livePollingConfig';
 import type { AgencySummary } from '../../shared/liveAgency';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 
@@ -26,9 +26,9 @@ mkdirSync(outDir, { recursive: true });
 const answer = async (api: { fetch: (r: Request) => Promise<Response> }, query: string) => (await api.fetch(new Request(`http://localhost/${query}`))).json();
 
 const files: Array<{ name: string; body: unknown }> = [];
-const routes = LIVE_POLLING_ROUTES.filter(c => c.slug === agency).map(c => c.displayRouteShortName);
+// CIV-5246: every route Live analyses, not only its polled ones (the shared list, never retyped).
 const published: string[] = [];
-for (const route of [...new Set(routes)]) {
+for (const route of livePublishedRoutes(agency)) {
   const body = await answer(dashboard, `?agency=${agency}&route=${encodeURIComponent(route)}`) as { status: string };
   // Ready routes and held routes (their page says why); a route with no analysis gets no file, so its page says "no route".
   if (body.status !== 'ready' && body.status !== 'held') continue;
