@@ -40,6 +40,7 @@ import { routeName } from './routeName';
 import { rankEntries, countRankEntries, sharePercent } from './rankCounts';
 import { vsRouteLists } from './compareVs';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { historyHandlers } from './historyTools';
 import { vehiclesWord, vehiclesWordForLabels } from '../shared/modeVehicles';
 import { MODE_DEFINITIONS, modeLabel } from '../shared/modes';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
@@ -88,6 +89,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   ...tripHandlers,
   // CIV-4433: transfer_waits, the scheduled waits between two routes at one stop.
   ...transferHandlers,
+  ...historyHandlers,
   // CIV-4445: the agencies (and their routes) a name that didn't settle may mean, closest first, read by the same matcher
   // every tool uses (findAgency): the one it settles on, the several it answers to, or the closest few when none.
   find_route: async ({ agency, route }) => {
@@ -634,7 +636,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   routes_near: async ({ agency: q, place, metres, when }) => {
     const a = await needAgency(q);
     const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS);
-    if (!res.matchedStops.length) return { agency: a.name, place, routes: [], note: MCP_ANSWER_NOTES.noPlaceMatch, scheduleValidThrough: validThrough(a) };
+    if (!res.matchedStops.length) {
+      // CIV-5278 (Atlas-Internal#1637): the closest stop names, so "Downtown Brampton Terminal" offers "Downtown Terminal".
+      const closest = await data.closestStopNames(a, String(place));
+      return { agency: a.name, place, routes: [], ...(closest.length ? { closest } : {}), note: closest.length ? MCP_ANSWER_NOTES.noPlaceMatchClosest : MCP_ANSWER_NOTES.noPlaceMatch, scheduleValidThrough: validThrough(a) };
+    }
     const ownFiguresNote = MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureNear);
     if (!isNow(when)) return { agency: a.name, place, ...res, ownFiguresNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on today's day type.
@@ -715,26 +721,6 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
     return { agency: a.name, day: dayType, figure: `${gradeFigure('Each figure is', 'route_frequency')}${'olderReading' in h && h.olderReading ? ' Except the schedules olderReading names, which were read the older way.' : ''} The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.`, ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
-  },
-  // CIV-3206: the agency-wide History view, year by year, by History's own frequency limit.
-  network_history: async ({ agency: q, period: p, every: n, day: d }) => {
-    const a = await needPublicAgency(q);
-    const key = needPeriod(p);
-    const dayType = data.parseDay(d);
-    const minutes = Number(n);
-    if (!Number.isFinite(minutes) || minutes <= 0) throw inputError('Give every as minutes, such as 10.');
-    const net = await data.historyNetwork(a.slug);
-    // A release built before network_history has the routes' History but no network file: say so, not "no data".
-    if (!net) return { agency: a.name, history: null, note: await data.hasHistory(a.slug) ? MCP_ANSWER_NOTES.networkNotPublished : MCP_ANSWER_NOTES.noHistory };
-    const years = data.networkYears(net, dayType, key, minutes);
-    if (years.every(y => 'figures' in y)) return { agency: a.name, day: dayType, history: null, yearsWithHistory: net.years, note: MCP_ANSWER_NOTES.noNetworkDayFigures(dayType) };
-    return {
-      agency: a.name, day: dayType, period: periodWithHours(key), every: minutes,
-      figure: gradeFigure("Each route's figure is", 'routes_at_frequency'),
-      yearsWithHistory: net.years, years,
-      note: MCP_ANSWER_NOTES.networkHistory,
-      scheduleValidThrough: validThrough(a), source: "Atlas's History data.",
-    };
   },
   // CIV-4787: each route's figure, first and last trip, and pass or fail against "every N" over a span, from routes_at_frequency's own reading.
   route_standards: async (args) => {

@@ -159,6 +159,7 @@ export const MCP_ANSWER_NOTES = {
   stopIdNameDiffers: (stopId: string, matched: string, asked: string) => `Stop ID ${stopId} is ${matched}, not "${asked}": these figures are for ${matched}. Say so, or ask which stop was meant.`,
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
+  noPlaceMatchClosest: 'No stop name matches every part of that place. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
   // #1671 (CIV-5360): every not-found answer lists the closest names the same way, so the next call can use one.
   routeIsAgency: (route: string, asked: string, other: string) => `"${route}" isn't a route of ${asked}: it is its own agency in Atlas, ${other}. Call again with agency "${other}".`,
@@ -219,6 +220,7 @@ export const MCP_ANSWER_NOTES = {
   // liveNowTools.ts
   liveNotCovered: (a: { name: string }) => `${LIVE} doesn't cover ${a.name}, so it has no arrivals for right now there. It has the published schedule (stop_frequency).`,
   liveUnreadable: (a: { name: string }) => `${LIVE} couldn't read ${a.name}'s arrivals just now, so it has no figure for right now. Offer the published schedule (stop_frequency).`,
+  routeNotAtStop: (route: string, stop: string, nearest: boolean) => `Route ${route} doesn't stop at ${stop}, so Atlas has no arrivals for it here.${nearest ? ` The closest stops it uses are in routeStopsNearest, with how far each is: call again with one of them.` : ''}`,
   noArrivals: (wanted: { name: string } | null | undefined) => `The agency's predictions in ${LIVE} show no ${wanted ? `route ${wanted.name} ` : ''}arrivals at this stop in the next hour.`,
   stopNowReading: 'Give the time of the reading with the figures. For bunching and gaps along the whole route now, use route_now.',
   vehiclesNotRecorded: (a: { name: string }) => `${LIVE} doesn't record ${a.name}, so Atlas has no count of vehicles out now. It has the published schedule (buses_needed gives the vehicles the schedule needs, where Studio has built it).`,
@@ -270,7 +272,7 @@ export const MCP_ANSWER_NOTES = {
   // atlasData/stopsNear.ts
   // #1677 (CIV-5336 U15): Line 1's 1:20 AM last trip, from its first stop, was given as the time at Bloor-Yonge.
   weekdayServiceWholeRoute: 'Each weekdayService is the whole route\'s first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.',
-  within: `Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.`,
+  within: `Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).`,
   // CIV-4449 (Atlas-Internal#1366): RIPTA 20 at Elmwood & Reservoir: one row every 30, thisRoute every 15, the other trips' destinations unnamed.
   destinationsWithoutRow: (names: readonly string[]) => `Trips toward ${names.join(', ')} also leave this stop, but have no destination row above. thisRoute counts every trip of the route here, so it can read more often than any row. Say so; don't call the figures contradictory or add the rows up.`,
   servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} at this stop.`,
