@@ -80,6 +80,27 @@ export function unknownArguments(schema: Schema | undefined, args: Args): string
 /** Whether an agency argument holds a name: present and not blank. */
 const blank = (v: unknown): boolean => v == null || (typeof v === 'string' && v.trim() === '');
 
+/**
+ * #1709 (CIV-5506): arguments that conflict, or that another makes meaningless, are named in the answer with what was used,
+ * never dropped silently. Each: the tools it applies to (all when left out), when it applies, and the line the answer carries.
+ */
+const given = (v: unknown) => v != null && !(typeof v === 'string' && v.trim() === '');
+const isNow = (v: unknown) => typeof v === 'string' && v.trim().toLowerCase() === 'now';
+export const ARGUMENT_CONFLICTS: ReadonlyArray<{ tools?: readonly string[]; when: (a: Args) => boolean; note: (a: Args) => string }> = [
+  { when: a => (isNow(a.period) || isNow(a.from_time)) && given(a.day), note: a => MCP_ANSWER_NOTES.conflictNowDay(String(a.day)) },
+  { when: a => isNow(a.from_time) && given(a.to_time), note: () => MCP_ANSWER_NOTES.conflictIgnored(['to_time'], 'from_time "now" reads the hour from now') },
+  { tools: ['rank_agencies'], when: a => given(a.similar_to) && (given(a.min_routes) || given(a.max_routes)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['min_routes', 'max_routes'].filter(k => given(a[k])), 'similar_to sets the size range from that agency') },
+  { tools: ['list_agencies'], when: a => given(a.near) && ['query', 'region', 'country', 'include_parts'].some(k => given(a[k])), note: a => MCP_ANSWER_NOTES.conflictIgnored(['query', 'region', 'country', 'include_parts'].filter(k => given(a[k])), 'near lists the agencies near that place') },
+  { tools: ['frequent_coverage'], when: a => given(a.city) && given(a.country), note: () => MCP_ANSWER_NOTES.conflictIgnored(['country'], 'a city is read with its own country') },
+  { tools: ['on_demand_zones'], when: a => given(a.metres) && !given(a.place), note: () => MCP_ANSWER_NOTES.conflictIgnored(['metres'], 'metres counts only from a place') },
+  { tools: ['schedule_changes'], when: a => given(a.route) && (given(a.limit) || given(a.offset)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['limit', 'offset'].filter(k => given(a[k])), 'one route is answered whole') },
+];
+
+/** The conflict lines one call's arguments carry (#1709). */
+export function argumentConflicts(tool: string, args: Args): string[] {
+  return ARGUMENT_CONFLICTS.filter(c => (!c.tools || c.tools.includes(tool)) && c.when(args)).map(c => c.note(args));
+}
+
 export function withArgumentChecks<T extends Record<string, (args: Args) => unknown | Promise<unknown>>>(handlers: T, tools: readonly Tool[]): T {
   const schemas = new Map(tools.map(t => [t.name, t.inputSchema]));
   return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => {
@@ -92,7 +113,8 @@ export function withArgumentChecks<T extends Record<string, (args: Args) => unkn
     given = checkedValues(name, schema, given);
     const out = await h(given);
     const ignored = schema ? unknownArguments(schema, given) : [];
-    if (!ignored.length || !out || typeof out !== 'object' || Array.isArray(out)) return out;
-    return { ...out, ignoredArguments: ignored, ignoredArgumentsNote: MCP_ANSWER_NOTES.ignoredArguments(ignored) };
+    const conflicts = argumentConflicts(name, given);
+    if ((!ignored.length && !conflicts.length) || !out || typeof out !== 'object' || Array.isArray(out)) return out;
+    return { ...out, ...(ignored.length ? { ignoredArguments: ignored, ignoredArgumentsNote: MCP_ANSWER_NOTES.ignoredArguments(ignored) } : {}), ...(conflicts.length ? { argumentConflicts: conflicts } : {}) };
   }])) as T;
 }
