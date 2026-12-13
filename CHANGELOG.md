@@ -29,6 +29,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's Live figures give the scheduled gap beside the recorded one, weekdays on their own, a week-by-week trend and Late (11 PM–2 AM)**: a planner's reliability case came from three tools, with weekday figures blended with weekends and nothing older than last week.
 - **RIPTA 20's hour chart matches its card**: southbound, the chart drew one branch's every 30 while the card read the shared stretch's every 15; a direction split into named sections now charts the card's shared stretch.
 - **Atlas Studio's AI tools give a route's first trip as the earliest of its directions**: GO Barrie on a Saturday read "first 3:17 PM", a time partway along the line, beside its 2:05 PM southbound train from Allandale Waterfront.
+- **Atlas Studio's AI tools no longer count buses that only drop riders off as departures**: TTC's Kennedy Station Drop-off Platform read "every 2 min" from buses arriving to set riders down; stops where the schedule says riders can't board now count only the trips that pick up.
 
 ## [3.6.0] - 2026-12-13
 
