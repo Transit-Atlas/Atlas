@@ -9,7 +9,7 @@ import * as data from './atlasData';
 import { liveReader } from './liveData';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
-import { RELIABILITY_BANDS, reliabilityDefinitionText } from '../shared/liveReliability';
+import { RELIABILITY_BANDS, reliabilityDefinitionText, thinEvidence } from '../shared/liveReliability';
 import { needPublicAgency, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PAGE_NAMES } from '../shared/pageNames';
@@ -173,6 +173,15 @@ function weekAtCutoffs<T extends WeekWithCounts>(w: T, cut: Cutoffs, custom: Arr
 /** The Live tools (CIV-1860). The hosted pilot hides them until Ryan decides whether testers see Live figures. */
 export const LIVE_TOOLS: readonly string[] = ['route_reliability', 'route_bunching', 'route_now', 'network_now', 'stop_now', 'route_speed', 'network_slow_spots'];
 
+/**
+ * CIV-5442 (#1693): a part of the day's direction rows with each worst stop that counts fewer departures than Live's
+ * minimum (thinEvidence) marked thin, and the note that says so where any is.
+ */
+export function withThinStops<S extends { departures?: number | null }, D extends { worstStops: S[] }>(byDirection: D[]): { byDirection: Array<D & { worstStops: Array<S & { thin?: true }> }>; thinStopsNote?: string } {
+  const rows = byDirection.map(d => ({ ...d, worstStops: d.worstStops.map(st => (thinEvidence(st.departures) ? { ...st, thin: true as const } : st)) }));
+  return { byDirection: rows, ...(rows.some(d => d.worstStops.some(st => 'thin' in st)) ? { thinStopsNote: MCP_ANSWER_NOTES.bunchingThinStops } : {}) };
+}
+
 export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   route_reliability: async ({ agency: q, route, period: p, late_after_min, early_before_min }) => {
     const band = liveBand(p);
@@ -220,7 +229,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const bands = Object.fromEntries(Object.entries(f.file.bunching.bands).filter(([k]) => !band || k === band).map(([k, v]) => {
       if (!v) return [bandLabel(k), v];
       const { cutoffCounts, ...rest } = v;
-      return [bandLabel(k), { ...rest, ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
+      return [bandLabel(k), { ...rest, ...withThinStops(rest.byDirection), ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
     return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), days: BUNCHING_DAYS, byPartOfDay: bands, ...byDirectionDaysOf(bands, f.file.bunching.dates), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin, weekdays: MCP_ANSWER_NOTES.weekdays }, ...(custom.length ? { cutoffs: `atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },

@@ -17,7 +17,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, NEARBY_SEARCH_METERS, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, findAgency, publicAgencies } from './catalog';
+import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName } from './routes';
 import { store } from './state';
@@ -99,8 +99,37 @@ export function wholeNameFirst<S extends { name: string }>(named: S[], place: st
 /** The parts of a stop name, each as matching text: "Yonge St at Finch Ave West - Finch Station" is "yonge street", "finch ave west", "finch station". */
 const nameParts = (name: string) => name.split(/\s+-\s+|\s+at\s+|@|\/|,|\(|\)/i).map(stopMatchText).filter(Boolean);
 
+/**
+ * CIV-5445 (Atlas-Internal#1696): a place typed with its city or agency after a comma ("King and James, Hamilton",
+ * "Union Station, Toronto, ON") is the place without them, where each trailing part names one of the agency's cities, its
+ * region or a word of its own name (a two-letter code counts only beside such a part). The place as typed where no trailing
+ * part does, so a corner written with a comma ("King, Bay") keeps both streets.
+ */
+export function withoutPlaceSuffix(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>, place: string): string {
+  const names = new Set([agency.slug, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0])].map(stopMatchText).filter(Boolean));
+  const own = ` ${stopMatchText(agency.name)} `;
+  const namesAgency = (t: string) => names.has(t) || own.includes(` ${t} `);
+  const parts = place.split(',');
+  let end = parts.length;
+  while (end > 1) {
+    const t = stopMatchText(parts[end - 1]);
+    if (t && namesAgency(t)) { end--; continue; }
+    if (/^[a-z]{2}$/.test(t) && end > 2 && namesAgency(stopMatchText(parts[end - 2]))) { end -= 2; continue; }
+    break;
+  }
+  const kept = parts.slice(0, end).join(',').trim();
+  return end < parts.length && kept ? kept : place;
+}
+
 /** The stops a place names: every stop whose name holds each part, else the closest pair on each street of a corner. routes_near and on_demand_zones both place a corner this way. */
 export async function placeStops(agency: CatalogAgency, place: string) {
+  const found = await placeStopsAs(agency, place);
+  // CIV-5445: a trailing city or agency ("King and James, Hamilton") is dropped only where the place as typed finds nothing.
+  const bare = found.seeds.length ? place : withoutPlaceSuffix(agency, place);
+  return bare === place ? found : placeStopsAs(agency, bare);
+}
+
+async function placeStopsAs(agency: CatalogAgency, place: string) {
   const parts = placeParts(place);
   const stops = await stopsOf(agency);
   const named = wholeNameFirst(stopsNamed(stops, parts), place);
@@ -210,6 +239,14 @@ const STOP_CHOICES_SHOWN = 8;
  * and stop_now find them; or the names to choose from when the place matches several.
  */
 export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
+  const found = await matchStopPlaceAs(agency, place);
+  // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
+  if (found.matched !== null || found.choices.length) return found;
+  const bare = withoutPlaceSuffix(agency, place);
+  return bare === place ? found : matchStopPlaceAs(agency, bare);
+}
+
+async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
   const stops = await stopsOf(agency);
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
@@ -222,6 +259,14 @@ export async function matchStopPlace(agency: CatalogAgency, place: string): Prom
   const typed = place.trim().replace(/\s+/g, ' ').toLowerCase();
   const listed = names.filter(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === typed);
   const exact = listed.length === 1 ? listed : names.filter(n => stopMatchText(n) === stopMatchText(place));
+  // #1616: names that differ only by letter case ("Dundas St West at McCaul St", "... Mccaul St") are one stop written two
+  // ways, read together; the name as typed leads where it is one of them.
+  const caseOnly = exact.length > 1 && new Set(exact.map(n => n.trim().replace(/\s+/g, ' ').toLowerCase())).size === 1;
+  if (caseOnly) {
+    const lead = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' ')) ?? exact[0];
+    const others = names.filter(n => !exact.includes(n));
+    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? { alsoNamed: others.slice(0, STOP_CHOICES_SHOWN) } : {}) };
+  }
   // CIV-5278 (Atlas-Internal#1637): a name typed without its side ("Spadina Ave at College St") is every side of it ("...
   // North Side", "... South Side"), read together as one stop, as a station's platforms are.
   const sides = exact.length ? [] : names.filter(n => stopMatchText(withoutSide(n)) === stopMatchText(place));
@@ -343,6 +388,12 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // #2272 (CIV-4430): every name a route with rows here goes by (its number and its long name), so a route the stop's
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
   const named = new Set<string>();
+  // CIV-5426 (#1623): a row whose headsign names no place (MiWay 108's "108 N Express Financial Exp", published as none) goes
+  // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
+  // Creditview Rd, not null). Never this stop itself.
+  const stopNames = new Map(((await store.stops(agency.slug)) ?? []).map(s => [s.id, s.name] as const));
+  const atIds = new Set(at.map(s => s.id));
+  const endTowards = (b: { endStopId?: string }) => (b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) ?? null : null);
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
     for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, layers, day, period })) {
@@ -355,7 +406,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         const key = `${b.directionId}::${b.headsign ?? ''}`;
         // #2233: a headsign naming this stop is a loop back here, so the row names no destination and says so.
         const here = branchNamesStop(b.headsign, sr.shortName, sr.longName, name);
-        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : towardsName(b.headsign, sr.shortName, sr.longName), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
+        const d = r.destinations.get(key) ?? r.destinations.set(key, { towards: here ? null : towardsName(b.headsign, sr.shortName, sr.longName) ?? endTowards(b), ...(here ? { loopsBackHere: true } : {}), direction: b.directionId, periods: {} }).get(key)!;
         const hw = stopRowHeadway(b, period);
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
@@ -465,9 +516,13 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   };
   // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row at its nearest feed's distance.
   const entries = groupAgencies(all).map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region ?? null, d: Math.min(...g.members.map(dist)), here: g.members.some(m => have.has(m.slug)) }));
+  // CIV-5440 (Atlas-Internal#1691): the agencies left out by their data terms within the distance (from their area centre,
+  // as no stops of theirs are served), so "near Poughkeepsie" says Dutchess County is held, as a name search does (#2135).
+  const held = (await excludedCatalog()).map(a => ({ a, d: dist(a) })).filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => x.a);
   return {
     near, centredOn, km, ...(notes.length ? { note: notes.join(' ') } : {}), serverHas: have.size, atlasHas: all.length,
     agencies: entries.filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => ({ name: x.name, region: x.region, km: Math.round(x.d), here: x.here })),
+    held,
   };
 }
 

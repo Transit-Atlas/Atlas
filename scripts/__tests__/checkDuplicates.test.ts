@@ -80,3 +80,49 @@ describe('check-duplicates (CIV-4276)', () => {
     expect(run().code).toBe(1);
   });
 });
+
+// CIV-5217: at the 6-line window, lines that are wording or data, not code, are skipped, so they never make a copy.
+describe('check-duplicates skips wording and data at the 6-line window (CIV-5217)', () => {
+  const lines = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('\n');
+  // Each function returns its own field, so the same-body function check (CIV-3616) never reads two wrappers as one function.
+  const wrap = (name: string, body: string) => `export function ${name}(x: any) {\n${body}\n  return x.${name}Own;\n}\n`;
+
+  it('a run of console lines in two files is not a copy', () => {
+    const body = lines(8, i => `  console.log(\`Line ${i}: \${x.v${i}}\`);`);
+    repo({ 'pipeline/a.ts': wrap('a', body), 'scripts/audit/b.ts': wrap('b', body) });
+    expect(run().code).toBe(0);
+  });
+
+  it('a multi-line import list in two files is not a copy', () => {
+    const list = `import {\n${lines(8, i => `  name${i},`)}\n} from './shared';\n`;
+    repo({ 'pipeline/a.ts': list + wrap('a', '  x.a = 1;'), 'src/b.ts': list + wrap('b', '  x.b = 2;') });
+    expect(run().code).toBe(0);
+  });
+
+  it('a long message of bare strings in two files is not a copy', () => {
+    const msg = `  throw new Error(\n${lines(8, i => `    \`part ${i} of the message \` +`)}\n    'end');`;
+    repo({ 'pipeline/a.ts': wrap('a', msg), 'pipeline/b.ts': wrap('b', msg) });
+    expect(run().code).toBe(0);
+  });
+
+  it('rows of keys set to literal values in two files are not a copy', () => {
+    const table = `export const T = [\n${lines(8, i => `  { file: 'f${i}', size: ${i}, link: null, on: true },`)}\n];\n`;
+    repo({ 'shared/a.ts': table, 'src/b.ts': table });
+    expect(run().code).toBe(0);
+  });
+
+  it('an export interface does not hide the rest of its file: a copy after it still fails', () => {
+    const code = lines(8, i => `  const v${i} = x.field${i} ?? x.other${i}(v${Math.max(0, i - 1)});`);
+    const file = (name: string) => `export interface Shape${name} {\n  a: string;\n}\n` + wrap(name, code);
+    repo({ 'pipeline/a.ts': file('A'), 'scripts/audit/b.ts': file('B') });
+    expect(run().code).toBe(1);
+  });
+
+  it('six real code lines copied still fail', () => {
+    const code = lines(6, i => `  const v${i} = x.field${i} ?? x.other${i}(v${Math.max(0, i - 1)});`);
+    repo({ 'pipeline/a.ts': wrap('a', code), 'src/b.ts': wrap('b', code) });
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('Copied code (1)');
+  });
+});

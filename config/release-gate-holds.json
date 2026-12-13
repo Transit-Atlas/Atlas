@@ -700,11 +700,12 @@
       "check": "line-lost",
       "firstHeld": "2026-12-08",
       "lastHeld": "2026-12-13",
-      "runs": 4,
+      "runs": 5,
       "message": "3 lines live has are gone, with no later service in this feed (Boat-F6 calendar \"canonical\" ended 20270403; Boat-F7 calendar \"canonical\" ended 20270403; CR-Foxboro calendar \"canonical\" ended 20270403)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 3 lines live has are gone, with no later service in this feed (Boat-F6 calendar \"canonical\" ended 20270403; Boat-F7 calendar \"canonical\" ended 20270403; CR-Foxboro calendar \"canonical\" ended 20270403)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "metrostlouis",

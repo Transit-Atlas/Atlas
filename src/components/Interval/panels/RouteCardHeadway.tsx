@@ -16,7 +16,6 @@ import {
   CardSectionLabel,
   CardHelpNotice,
   CorrectedDataNotice,
-  feedCheckInfo,
   NewScheduleDataNotice,
   SidebarCardHeaderBlock,
   SidebarCardList,
@@ -31,6 +30,7 @@ import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/conf
 import CardFigureRow from '../CardFigureRow';
 import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
+import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
 import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { patternChartsFor, type PublishedRunningTimePatterns } from '../../../utils/servicePatterns';
@@ -204,56 +204,19 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
     // Drawn only where the card has an info panel to open.
     const info = onInfoOpen;
     if (!info) return null;
-    switch (notice.code) {
+    const code = notice.code;
+    switch (code) {
       case 'N4':
         return <NewScheduleDataNotice key={notice.code} on="route" agency={routeAgency!} onInfoOpen={info} />;
       case 'N5':
         return <CorrectedDataNotice key={notice.code} on="route" agency={routeAgency!} overrideNote={routeOverrideNote!} onInfoOpen={info} />;
-      case 'N25':
-        // N25 (CIV-1055): most of the agency's routes stopped being listed; the card shows their last listed week.
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', {
-              helpTopic: explainerFor('N25'),
-              agencyName: routeAgency?.name,
-              listingEndedDate,
-              listingEnded,
-              ...feedCheckInfo(routeAgency),
-            })}
-          />
-        );
-      case 'N2':
-      case 'N3':
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', {
-              helpTopic: explainerFor(notice.code),
-              agencyName: routeAgency?.name,
-              expDateStr: expDateStr || undefined,
-              manualFeedSource: routeAgency?.manualFeedSource,
-              ...feedCheckInfo(routeAgency),
-            })}
-          />
-        );
-      case 'N1':
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', { helpTopic: explainerFor('N1'), agencyName: routeAgency?.name, websiteUrl: routeAgency?.websiteUrl ?? undefined })}
-          />
-        );
       default:
-        // N6 and N7: a Learn more naming the agency.
+        // CIV-5431: every other footer notice is one CardHelpNotice; its Learn more passes what its code reads.
         return (
           <CardHelpNotice
             key={notice.code}
             message={notice.text!}
-            onLearnMore={() => info('about', { helpTopic: explainerFor(notice.code), agencyName: routeAgency?.name })}
+            onLearnMore={() => info('about', routeNoticeLearnMore(code, { routeAgency, listingEndedDate, listingEnded, expDateStr }))}
           />
         );
     }

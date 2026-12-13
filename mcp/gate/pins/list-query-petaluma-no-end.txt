@@ -2,9 +2,10 @@ ok: true
 {
  "matches": 1,
  "agencies": [
-  "Petaluma Transit | California | no end date"
+  "Petaluma Transit | California | no end date | America/Los_Angeles, UTC-8 now"
  ],
- "columns": "name | region | schedule valid through",
+ "columns": "name | region | schedule valid through | time zone (UTC offset now)",
+ "timeZoneNote": "Each row's time zone and its UTC offset right now come from the time zone database. Give the zone and offset as listed; never name a zone or offset from memory (a region's rules change, as British Columbia's did).",
  "credit": "[Data provided by 511.org](https://511.org/)",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
 }
