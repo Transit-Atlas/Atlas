@@ -7,8 +7,10 @@ import { fillMissingDirections } from '../live-trip-directions.js';
 import { canonicalShapeIds, feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js';
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
-import { EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
+import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
 import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
+import { renamedStopName, renamesById } from '../../../shared/stopRenames.js';
+import { loadStopRenames } from '../live-agency-config.js';
 
 export const MULTI = FEEDS.length > 1;
 const stopTimesFileOf = (dir: string) => (existsSync(join(dir, `${ROUTE}-stop_times.txt`)) ? join(dir, `${ROUTE}-stop_times.txt`) : join(dir, 'stop_times.txt'));
@@ -49,6 +51,7 @@ export const rawTripIdOf = (t: Record<string, string>) => t._raw ?? t.trip_id;
 export const rawTripId_ = (prefixed: string) => { const t = tripById.get(prefixed); return t ? rawTripIdOf(t) : prefixed; };
 export const timesByTrip = new Map<string, { stopId: string; seq: number; arr: number; dep: number; tp: boolean }[]>();
 export const stopsById = new Map<string, Record<string, string>>();
+const STOP_RENAMES = renamesById(loadStopRenames(AGENCY));
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
   for (const st of readCsvFile(stopTimesFileOf(feed.dir), r => tripById.has(pre(r.trip_id)))) {
@@ -56,7 +59,9 @@ for (const feed of FEEDS) {
     list.push({ stopId: st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
   }
-  for (const s of readCsvFile(join(feed.dir, 'stops.txt'))) stopsById.set(s.stop_id, s); // newest feed last, so it wins
+  // CIV-5276 (Atlas-Internal#1635): the agency's hand-checked renames, as the map's stops take them (TTC 15348 is Queen St
+  // West at Sudbury St, which TTC's feed calls Queen St East): Speed, bunching and every Live stop name read the same name.
+  for (const s of readCsvFile(join(feed.dir, 'stops.txt'))) stopsById.set(s.stop_id, { ...s, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) }); // newest feed last, so it wins
 }
 for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 

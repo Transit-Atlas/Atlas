@@ -1,5 +1,5 @@
 import { shortDate } from '../dateText';
-import { agencyTodayYmd, isExpiredFeedExpiry } from '../feedAvailability';
+import { agencyTodayYmd, givesNoEndDate, isExpiredFeedExpiry } from '../feedAvailability';
 import { isTimetableStale, monthYear } from '../timetableAge';
 import type { AgencyPageSummary } from './types';
 
@@ -37,8 +37,8 @@ export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | '
   const published = shortDate(a.lastRefreshedAt);
   const release = shortDate(releaseDate);
   const listingEnded = shortDate(a.listingEndedOn);
-  if (a.noFeedEnd) {
-    // CIV-3115: no made-up end date. The warning names the month the timetable last changed.
+  if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.validThrough }, todayYmd)) {
+    // CIV-3115 (CIV-5281: or an end past the placeholder cap): no made-up end date. The warning names the month the timetable last changed.
     const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
     const datesClause = listingEnded ? listingEndedNotice(listingEnded, listingEndHasPassed(a.listingEndedOn!, todayYmd))
       : published ? `This schedule was added on ${published}.` : '';

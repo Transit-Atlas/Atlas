@@ -23,14 +23,15 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PRODUCT_NAMES } from '../shared/pageNames';
 import { inputError } from '../shared/mcpInputError';
 const SPEED_SOURCE = `${PRODUCT_NAMES.live}'s recordings of where vehicles were, on recorded weekdays: past service, not how the route is running right now.`;
-const SPEED_DEFINITIONS = {
+export const SPEED_DEFINITIONS = {
   kmh: 'Average speed in km/h over the stretch in that part of the day: the total distance over the total time of the recorded weekday trips, from leaving the stretch\'s first stop to reaching its last, so time stopped at stops along the way counts.',
   stretch: `A stretch is consecutive stops joined until it is at least ${SPEED_MINIMUMS.stretchM} m long.`,
   minimums: minimumsText(SPEED_MINIMUMS.weekdays),
-  trips: 'trips is how many recorded weekday trips the figure counts.',
+  // CIV-5276 (Atlas-Internal#1635): a PM peak figure on 20 trips read as under the 30-trip minimum, which is the whole day's.
+  trips: `trips is how many recorded weekday trips the figure counts in its own part of the day (at least ${SPEED_MINIMUMS.tripsPerSlot}); it can be under ${SPEED_MINIMUMS.trips}, as that minimum is the stretch's across the whole day.`,
 };
 function minimumsText(weekdays: number): string {
-  return `A figure needs a stretch recorded on at least ${weekdays} weekdays with at least ${SPEED_MINIMUMS.trips} trips in all, and at least ${SPEED_MINIMUMS.tripsPerSlot} trips in that part of the day; below that Atlas gives no figure.`;
+  return `A figure needs a stretch recorded on at least ${weekdays} weekdays, with at least ${SPEED_MINIMUMS.trips} trips across the whole day and at least ${SPEED_MINIMUMS.tripsPerSlot} in the part of the day the figure is for; below that Atlas gives no figure.`;
 }
 /** CIV-4488: under a Mac-only demo weekdays minimum (the file's minWeekdays), the minimums say its number. */
 const definitionsFor = (minWeekdays?: number) => (minWeekdays == null ? SPEED_DEFINITIONS : { ...SPEED_DEFINITIONS, minimums: minimumsText(minWeekdays) });
