@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barOf, buildTally, modelOf, readLogTallies, readLogUngraded, roundOf } from './testTally';
+import { barOf, buildTally, canonicalModel, modelOf, readLogTallies, readLogUngraded, roundOf } from './testTally';
 import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, MCP_TEST_TALLY, TALLY_HARNESS_APPS } from '../shared/mcpTestTally';
 
 const lines = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
@@ -179,17 +179,36 @@ describe('one builder (CIV-5229)', () => {
 describe('tally by AI model (CIV-5230)', () => {
   it('reads the model only where it is plainly stated, never guessing', () => {
     expect(modelOf({ client: 'anthropic-api', model: 'claude-haiku-5-5' })).toBe('claude-haiku-5-5');
-    expect(modelOf({ client: 'claude-code sonnet locked' })).toBe('sonnet');
-    expect(modelOf({ client: 'claude.ai free sonnet-5.5 medium (web search on, Atlas Studio connector on)' })).toBe('sonnet-5.5');
+    expect(modelOf({ client: 'claude-code sonnet locked' })).toBe('claude-sonnet-5-5');
+    expect(modelOf({ client: 'claude.ai free sonnet-5.5 medium (web search on, Atlas Studio connector on)' })).toBe('claude-sonnet-5-5');
     expect(modelOf({ client: 'agy gemini-3.8-flash-high' })).toBe('gemini-3.8-flash-high');
     for (const client of ['claude-code locked', 'claude-code normal', 'codex', 'agy default', 'backfilled']) expect(modelOf({ client })).toBeNull();
     expect(modelOf(null)).toBeNull();
   });
 
+  it('names one model one way, and shows a name in no alias list as written', () => {
+    for (const a of ['sonnet', 'Sonnet-5.5', 'claude-sonnet-5-5', 'claude_sonnet_5_5']) expect(canonicalModel(a)).toBe('claude-sonnet-5-5');
+    for (const a of ['opus', 'opus-5.5']) expect(canonicalModel(a)).toBe('claude-opus-5-5');
+    for (const a of ['haiku', 'haiku-5.5']) expect(canonicalModel(a)).toBe('claude-haiku-5-5');
+    expect(canonicalModel('gemini-4-hydrogen-high')).toBe('Gemini 4 Hydrogen (High)');
+    expect(canonicalModel('gemini-3.8-flash-high')).toBe('gemini-3.8-flash-high');
+    expect(modelOf({ client: 'claude-code opus normal', model: '  ' })).toBe('claude-opus-5-5');
+    expect(modelOf({ model: '' })).toBeNull();
+  });
+
+  it('merges rounds that wrote one model differently into one row', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-alias-'));
+    const round = (name: string, meta: object) => { writeFileSync(join(dir, `${name}.jsonl`), lines([{ type: 'result' }])); writeFileSync(join(dir, `${name}.meta.json`), JSON.stringify(meta)); };
+    round('2026-12-10-a-locked', { client: 'claude-code sonnet locked' });
+    round('2026-12-11-b-api-sonnet', { client: 'anthropic-api', model: 'claude-sonnet-5-5' });
+    round('2026-12-12-c-web', { client: 'claude.ai free sonnet-5.5 medium' });
+    expect(buildTally(dir, '').models).toMatchObject([{ model: 'claude-sonnet-5-5', questions: 3 }]);
+  });
+
   it('counts questions, graded and right per model, with the unrecorded rounds last as null', () => {
     const t = buildTally(reports(), '');
     expect(t.models).toEqual([
-      { model: 'sonnet', questions: 3, scored: 2, passed: 1, failed: 1, costUsd: null },
+      { model: 'claude-sonnet-5-5', questions: 3, scored: 2, passed: 1, failed: 1, costUsd: null },
       { model: 'gemini-3.8-flash-high', questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
       { model: null, questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
     ]);

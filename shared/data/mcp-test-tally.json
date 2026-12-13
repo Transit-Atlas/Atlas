@@ -344,19 +344,11 @@
   },
   {
    "model": "claude-sonnet-5-5",
-   "questions": 632,
-   "scored": 616,
-   "passed": 508,
-   "failed": 108,
+   "questions": 699,
+   "scored": 629,
+   "passed": 518,
+   "failed": 111,
    "costUsd": 30.575699999999998
-  },
-  {
-   "model": "sonnet",
-   "questions": 54,
-   "scored": 0,
-   "passed": 0,
-   "failed": 0,
-   "costUsd": null
   },
   {
    "model": "Gemini 4 Hydrogen (High)",
@@ -364,14 +356,6 @@
    "scored": 40,
    "passed": 36,
    "failed": 4,
-   "costUsd": null
-  },
-  {
-   "model": "sonnet-5.5",
-   "questions": 13,
-   "scored": 13,
-   "passed": 10,
-   "failed": 3,
    "costUsd": null
   },
   {

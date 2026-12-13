@@ -71,17 +71,32 @@ function scoresOf(path: string): Verdict[] {
 interface RoundMeta { client?: string; serverVersion?: unknown; model?: unknown; costUsd?: unknown }
 
 /**
- * CIV-5230: the model a round was asked with, as the round recorded it: meta.model, else a name the client string states
- * plainly ("claude-code sonnet locked" -> sonnet, "claude.ai free sonnet-5.5 medium ..." -> sonnet-5.5, "agy gemini-3.8-flash-high"
- * -> gemini-3.8-flash-high). A client that names none ("codex", "claude-code locked", "agy default") gives null, never a guess.
+ * CIV-5230: one name per model. Rounds record the same model several ways ("sonnet" in a client string, "sonnet-5.5" in
+ * claude.ai's, "claude-sonnet-5-5" in an API round's meta), so each model's full name is listed here with the other ways a
+ * round writes it, compared ignoring case and punctuation. A name in no list shows as written, never guessed into one.
+ */
+export const MODEL_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'claude-opus-5-5': ['opus', 'opus-5.5', 'opus-5-5'],
+  'claude-sonnet-5-5': ['sonnet', 'sonnet-5.5', 'sonnet-5-5'],
+  'claude-haiku-5-5': ['haiku', 'haiku-5.5', 'haiku-5-5'],
+  'Gemini 4 Hydrogen (High)': ['gemini-4-hydrogen-high'],
+};
+const modelKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const MODEL_BY_KEY = new Map(Object.entries(MODEL_ALIASES).flatMap(([full, aliases]) => [full, ...aliases].map(a => [modelKey(a), full] as const)));
+export const canonicalModel = (name: string): string => MODEL_BY_KEY.get(modelKey(name)) ?? name;
+
+/**
+ * CIV-5230: the model a round was asked with: meta.model, else a name the client string states plainly ("claude-code sonnet
+ * locked", "claude.ai free sonnet-5.5 medium ...", "agy gemini-3.8-flash-high"), then named by canonicalModel. A client that
+ * names none ("codex", "claude-code locked", "agy default") gives null, never a guess.
  */
 export function modelOf(meta: RoundMeta | null): string | null {
-  if (typeof meta?.model === 'string' && meta.model.trim()) return meta.model.trim();
+  if (typeof meta?.model === 'string' && meta.model.trim()) return canonicalModel(meta.model.trim());
   const client = (meta?.client ?? '').trim();
   const claude = client.match(/^claude(?:-code|\.ai)\b.*?\b((?:opus|sonnet|haiku)(?:-[\w.]+)?)/i);
-  if (claude) return claude[1];
+  if (claude) return canonicalModel(claude[1]);
   const agy = client.match(/^agy\s+(.+)$/i)?.[1].trim();
-  return agy && agy.toLowerCase() !== 'default' ? agy : null;
+  return agy && agy.toLowerCase() !== 'default' ? canonicalModel(agy) : null;
 }
 const costOf = (meta: RoundMeta | null) => (typeof meta?.costUsd === 'number' && Number.isFinite(meta.costUsd) ? meta.costUsd : null);
 
