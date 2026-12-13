@@ -371,18 +371,3 @@ export interface CorridorResult {
     peakHeadway: number;
     reliabilityScore: number;
 }
-
-export interface SpacingResult {
-    route: string;
-    direction: string;
-    avgSpacing: number;
-    medianSpacing: number;
-    totalStops: number;
-    redundantPairs: Array<{
-        stopA: string;
-        stopAName: string;
-        stopB: string;
-        stopBName: string;
-        distance: number;
-    }>;
-}
