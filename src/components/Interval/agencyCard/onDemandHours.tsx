@@ -70,14 +70,19 @@ function ownWording(serviceHours: OnDemandHoursProps['serviceHours'], className:
   return serviceHours ? <p className={className}>{serviceHours}</p> : null;
 }
 
-export function OnDemandHoursText({
-  availability,
-  serviceHours,
-  day,
-  className,
-}: OnDemandHoursProps) {
-  const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) return ownWording(serviceHours, className);
+/**
+ * CIV-5431: both views' start, the hours lines, or the agency's own wording in their place where there are none, so the
+ * two components no longer repeat the same opening.
+ */
+function hoursOrWording(props: OnDemandHoursProps): { lines: ReturnType<typeof formatOnDemandHoursLines>; wording?: undefined } | { lines?: undefined; wording: React.ReactElement | null } {
+  const lines = formatOnDemandHoursLines(props.availability);
+  return lines.length ? { lines } : { wording: ownWording(props.serviceHours, props.className) };
+}
+
+export function OnDemandHoursText(props: OnDemandHoursProps) {
+  const { lines, wording } = hoursOrWording(props);
+  if (!lines) return wording;
+  const { day, className } = props;
   return (
     <>
       {lines.map(line => (
@@ -103,14 +108,10 @@ const HOURS_TICKS: [number, string][] = Object.entries(SPARKLINE_HOUR_LABELS).ma
  * on a shared day scale and the times in words; the row covering the selected day is bold. Falls back to the agency's
  * own wording when no structured hours exist.
  */
-export function OnDemandHoursRows({
-  availability,
-  serviceHours,
-  day,
-  className,
-}: OnDemandHoursProps) {
-  const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) return ownWording(serviceHours, className);
+export function OnDemandHoursRows(props: OnDemandHoursProps) {
+  const { lines, wording } = hoursOrWording(props);
+  if (!lines) return wording;
+  const { day } = props;
   const windows = lines.flatMap(line => line.windows);
   const start = Math.min(HOURS_SCALE_START, ...windows.map(w => Math.floor(w.startHour)));
   const end = Math.max(HOURS_SCALE_END, ...windows.map(w => Math.ceil(w.endHour)));
