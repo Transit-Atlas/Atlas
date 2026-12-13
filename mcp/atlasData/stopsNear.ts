@@ -14,12 +14,12 @@ import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
-import { ALONG_ROUTE_METRES, NEARBY_SEARCH_METERS, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, NEARBY_SEARCH_METERS, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, findAgency, publicAgencies } from './catalog';
+import { availableAgencies, escapeRegExp, findAgency, publicAgencies } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
-import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows } from './routes';
+import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName } from './routes';
 import { store } from './state';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 
@@ -50,7 +50,7 @@ export const CORNER_MAX_APART_M = 400;
  */
 export function cornerSeeds<S extends { name: string; lat: number; lon: number }>(stops: S[], parts: string[]): { stops: S[]; apart: number } | null {
   if (parts.length !== 2) return null;
-  const on = (p: string) => { const re = new RegExp(`(^| )${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`); return stops.filter(s => re.test(stopMatchText(s.name))); };
+  const on = (p: string) => { const re = new RegExp(`(^| )${escapeRegExp(p)}( |$)`); return stops.filter(s => re.test(stopMatchText(s.name))); };
   const [a, b] = [on(parts[0]), on(parts[1])];
   const pairs = a.flatMap(x => b.map(y => ({ x, y, m: metresBetween({ lat: x.lat, lon: x.lon }, { lat: y.lat, lon: y.lon }) }))).filter(p => p.m <= CORNER_MAX_APART_M);
   if (!pairs.length) return null;
@@ -284,12 +284,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     : null;
   // #2207: each route carries its route ids, so findRoute's id match finds a route asked for by id ("CR-Newburyport"), as
   // route_frequency does, instead of answering routeNotFound and then listing every route at the stop.
-  const candidates = new Map<string, { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }>();
-  for (const [id, v] of routeNames) {
-    const c = candidates.get(v.name);
-    if (c) c.routeIds.push(id);
-    else candidates.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
-  }
+  const candidates = routesByName(routeNames);
   const wanted = routeName ? findRoute([...candidates.values()], routeName)?.name ?? null : null;
   const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !wanted || routeNames.get(id)?.name === wanted));
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
@@ -382,7 +377,7 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
   return out;
 }
 
-export async function agenciesNear(query: string, km = 60) {
+export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM) {
   const q = query.trim().toLowerCase();
   const all = await publicAgencies();
   const meta = await store.meta();

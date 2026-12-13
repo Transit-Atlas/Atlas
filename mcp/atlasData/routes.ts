@@ -16,7 +16,7 @@ import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
 import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { nameWords } from '../../shared/agencyNameMatch';
-import { availableAgencies, findAgency, operatorNamed, parentNamed } from './catalog';
+import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
 import { periodFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
@@ -198,8 +198,7 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   if (byWords) return byWords;
   // Otherwise the map's route-search rule (shared/routeMatch.ts): best match first, then, among routes matched only by
   // name, one holding the words typed as whole words ("E Line" is METRO E Line, not METRO Blue Line, "bluE LINE").
-  const words = new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`);
-  const whole = (r: R) => (names(r).some(n => words.test(n)) ? 0 : 1);
+  const whole = (r: R) => (names(r).some(n => hasWholeWords(n, q)) ? 0 : 1);
   const ranked = routes.map(r => ({ r, rank: routeTextMatchRank({ shortName: r.shortName, longName: r.longName }, q) }))
     .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX)
     // #1663 (CIV-5318): a pick is never a guess. Letters found inside another word or number ("MI" inside "Emsworth
@@ -515,6 +514,20 @@ export async function entryRoutesMeeting(entry: AgencyEntry, day: DayType, perio
     }
   }
   return meetingFromRoutes(all, period, every);
+}
+
+/** A route as its name groups it: the name's route ids, with the names and mode findRoute reads. */
+interface NamedRoute { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }
+
+/** CIV-5339: routes grouped by name from routeIdNames' map, in the order each name first appears, each with every route id of its name (so findRoute's id match finds a route asked for by id). */
+export function routesByName(idNames: ReadonlyMap<string, { name: string; longName: string | null; mode: string }>): Map<string, NamedRoute> {
+  const byName = new Map<string, NamedRoute>();
+  for (const [id, v] of idNames) {
+    const c = byName.get(v.name);
+    if (c) c.routeIds.push(id);
+    else byName.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
+  }
+  return byName;
 }
 
 /** Each route id's names and mode (the last day a route appears wins, as the map's days run Weekday, Saturday, Sunday): from the store's ready-made list, else from the rows. */
