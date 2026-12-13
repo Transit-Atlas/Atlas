@@ -178,9 +178,11 @@ shared/seoFiles.test.ts
 shared/shareImage.test.ts
 shared/sharePreview.test.ts
 shared/tileRouteProperties.test.ts
+src/__tests__/aboutProductCards-5207.test.tsx
 src/__tests__/aiAssistantPage.test.ts
 src/__tests__/coverageLiveTwoLines.test.ts
 src/__tests__/docsPageSharedText.test.ts
+src/__tests__/featureCardSizes-5224.test.tsx
 src/__tests__/featureFlagDocs.test.ts
 src/__tests__/heavyLibsGuard.test.ts
 src/__tests__/hooksBeforeEarlyReturn.test.ts
