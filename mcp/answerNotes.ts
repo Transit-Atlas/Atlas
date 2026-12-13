@@ -194,6 +194,9 @@ export const MCP_ANSWER_NOTES = {
   noComparison: 'Atlas has not built a schedule comparison for this agency.',
   // CIV-5243: schedule_changes for one route.
   changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
+  // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.
+  changesAddedRemovedTrips: 'tripsPerDay is the route\'s trips on the day it ran: the older day for a removed route (the trips it lost), the newer day for an added one.',
+  historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
   changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
   changesRouteUnchanged: 'No change in this schedule.',
   changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,

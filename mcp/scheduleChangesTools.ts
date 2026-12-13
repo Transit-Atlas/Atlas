@@ -70,6 +70,11 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
       figure: gradeFigure('before and after are each', 'route_frequency'),
       routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
+      // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.
+      ...(paired.some(c => !c.before || !c.after) ? {
+        routesAddedOrRemovedTrips: paired.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
+        routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
+      } : {}),
       frequencyChanges: changes.slice(from, from + size).map(changeRow),
       frequencyChangeCount: changes.length, shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
       ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
