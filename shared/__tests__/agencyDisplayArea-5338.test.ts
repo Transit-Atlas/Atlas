@@ -40,4 +40,12 @@ describe('agency place label (CIV-5338)', () => {
     expect(placeAlreadyInName('York Adams Transportation Authority', 'York and Adams Counties')).toBe(true);
     expect(placeAlreadyInName('TransLink', 'Metro Vancouver')).toBe(false);
   });
+
+  it('hides a metro-area label the same way for every agency whose name says the city', () => {
+    const shown: Record<string, string> = { metrohouston: 'METRO Houston', 'rtd-denver': 'RTD Denver', metrostlouis: 'Metro St. Louis' };
+    for (const [slug, name] of Object.entries(shown)) {
+      const displayArea = agencies.find(x => x.slug === slug)!.displayArea;
+      expect(agencyNames({ name, displayArea }).list.secondary, slug).toBeUndefined();
+    }
+  });
 });
