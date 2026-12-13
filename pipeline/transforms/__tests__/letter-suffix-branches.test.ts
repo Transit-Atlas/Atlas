@@ -33,6 +33,8 @@ describe('mergeLetterSuffixBranches', () => {
     expect(result.mergedPairs).toHaveLength(1);
     expect(out.routes).toHaveLength(1);
     expect(out.trips.every(t => t.route_id === '601')).toBe(true);
+    // CIV-5490: the fold is recorded by route id, for the agency file (letterBranches) and Live's colour lookup.
+    expect(out.letterBranchMerges).toEqual([{ branch: '60102', parent: '601' }]);
   });
 
   it('merges VIVA Purple A into Purple', () => {
