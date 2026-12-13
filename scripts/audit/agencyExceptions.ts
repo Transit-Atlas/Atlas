@@ -58,6 +58,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   skipBlockTripHeadways: 'Block-trip headways skipped',
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
+  historyKeepsExcludedRoutes: 'History keeps routes the map excludes',
   mergeIdenticalShapeIds: 'Identical shapes merged',
   mergeEquivalentShapeVariants: 'Equivalent shape variants merged',
   mergeEquivalentShapeVariantsAllModes: 'Equivalent shape variants merged (all modes)',

@@ -37,6 +37,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   mdbFeedUrl?: string | null;
   /** CIV-1485: the History sidecar keeps route_desc for routes with no long name (historyRefreshSidecar). */
   historyNameFromDesc?: boolean;
+  /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
+  historyKeepsExcludedRoutes?: boolean;
   /**
    * CIV-2335: the refresh on `refreshedAt` let a red headway-shift through because the output matched the
    * feed from the same date last year; publish-data-release accepts that flag while lastRefreshedAt matches.
