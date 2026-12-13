@@ -2,7 +2,7 @@ import { LIVE_ARCHIVE_TRIP_FEEDS, LIVE_MAP_ARCHIVE_FEEDS, LIVE_RECORDER_ONLY_FEE
 import { agencyShows } from './agencyShows.js';
 import scheduledHeadways from './data/live-scheduled-headways.json' with { type: 'json' };
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
-import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
+import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 
 /**
  * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
@@ -588,12 +588,12 @@ export function liveMapArchiveFeed(slug: string) {
 
 /**
  * CIV-3146 (Ryan, "1"): Live shows the vehicles of every route it analyses, not only its polled ones: the TTC's analysed
- * routes (LIVE_TTC_ANALYSED_ROUTES) by short name, from the recorder, which keeps every TTC route. The one list the Worker's
+ * routes (LIVE_TTC_FOLLOWED_ROUTES) by short name, from the recorder, which keeps every TTC route. The one list the Worker's
  * answer (liveRouteIdNames) and the pages (liveFollowsRoute) both read.
  */
-export const LIVE_ANALYSED_ROUTES_BY_SLUG: Readonly<Record<string, readonly string[]>> = { ttc: LIVE_TTC_ANALYSED_ROUTES };
-export const liveShowsAnalysedRoute = (slug: string, routeShortName: string): boolean =>
-  !!LIVE_ANALYSED_ROUTES_BY_SLUG[slug]?.includes(routeShortName);
+export const LIVE_FOLLOWED_ROUTES_BY_SLUG: Readonly<Record<string, readonly string[]>> = { ttc: LIVE_TTC_FOLLOWED_ROUTES };
+export const liveShowsFollowedRoute = (slug: string, routeShortName: string): boolean =>
+  !!LIVE_FOLLOWED_ROUTES_BY_SLUG[slug]?.includes(routeShortName);
 /**
  * CIV-5246 (Atlas-Internal#1560): the routes Live publishes route files for (live-publish.ts): its polled routes, then
  * every route it analyses, so the MCP's route_reliability and route_bunching answer for the TTC's Ten-Minute Network
@@ -601,7 +601,7 @@ export const liveShowsAnalysedRoute = (slug: string, routeShortName: string): bo
  */
 export const livePublishedRoutes = (slug: string): string[] => [...new Set([
   ...LIVE_POLLING_ROUTES.filter(c => c.slug === slug).map(c => c.displayRouteShortName),
-  ...(LIVE_ANALYSED_ROUTES_BY_SLUG[slug] ?? []),
+  ...(LIVE_FOLLOWED_ROUTES_BY_SLUG[slug] ?? []),
 ])];
 
 /**
@@ -611,7 +611,7 @@ export const livePublishedRoutes = (slug: string): string[] => [...new Set([
 export function liveFollowsRoute(slug: string, routeShortName: string): boolean {
   const polled = getPolledRoute(slug, routeShortName);
   if (polled) return isLiveEligibleRoute(polled);
-  if (liveShowsAnalysedRoute(slug, routeShortName)) return true;
+  if (liveShowsFollowedRoute(slug, routeShortName)) return true;
   if (liveMapArchiveFeed(slug)?.positions.routeFilterSource === '.+') return true;
   // CIV-4212: a recorder-only agency that keeps its whole feed (Spokane), where its Live analysis shows (the Mac only today).
   return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis');
@@ -727,7 +727,7 @@ export function liveRouteIdNames(
     for (const routeId of liveConfigRouteIds(route, routeFile)) out.set(routeId, { shortName: route.displayRouteShortName, displayName: route.displayName ?? '' });
   }
   // CIV-3146: the analysed routes the agency's route file names, whose short name Live shows without polling them.
-  for (const [routeId, r] of routeFile ?? []) if (!out.has(routeId) && liveShowsAnalysedRoute(slug, r.shortName)) out.set(routeId, { shortName: r.shortName, displayName: '' });
+  for (const [routeId, r] of routeFile ?? []) if (!out.has(routeId) && liveShowsFollowedRoute(slug, r.shortName)) out.set(routeId, { shortName: r.shortName, displayName: '' });
   return out;
 }
 

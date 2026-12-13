@@ -1,4 +1,4 @@
-import { LIVE_TTC_ANALYSED_ROUTES } from './rules/live.js';
+import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 import { LIVE_AGENCIES } from './rules/liveAgencies.js';
 /**
  * Cloudflare Worker archiver canary feeds (atlas-live).
@@ -122,7 +122,7 @@ export const LIVE_ARCHIVE_POSITION_FEEDS: readonly LiveArchivePositionFeed[] = [
   {
     slug: 'ttc',
     url: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
-    routeFilterSource: `^(${LIVE_TTC_ANALYSED_ROUTES.join('|')})$`,
+    routeFilterSource: `^(${LIVE_TTC_FOLLOWED_ROUTES.join('|')})$`,
   },
   {
     slug: 'burlington',
