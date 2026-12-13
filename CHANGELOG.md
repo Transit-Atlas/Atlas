@@ -460,6 +460,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### MCP
 - **Atlas Studio's AI tools list which agencies Atlas Live records, each recording or paused, with the days kept**: "which agencies does Atlas Live cover" had no answer short of asking about each agency.
+- **Atlas Studio's AI tools no longer call a route "not running" in a standards check when it has trips then**: a route with a few timetable trips (TTC 505's first trip at 4:14 AM Overnight) was listed as not running, and a route with only some trips was listed both ways.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
 
 - **Atlas Studio's AI tools explain bunched and gapped in the same words when asked how Live measures bunching**: the explanation merged the two into one definition, so answers mixed them up.
