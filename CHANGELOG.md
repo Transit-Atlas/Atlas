@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio says which nearby agencies it can't serve**: asking for agencies near Poughkeepsie left out Dutchess County Public Transit without saying its data terms keep it out, as a search by name already did.
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 
 - **Atlas Studio names where a route goes when its schedule gives no destination**: MiWay 108 at Kipling Terminal had no destination in the stop tool's answer; it now names the route's last stop, as the route tool does.
