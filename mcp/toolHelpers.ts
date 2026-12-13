@@ -15,7 +15,7 @@ import { buildRouteKey } from '../shared/routeKey';
 import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT } from '../shared/agencyPages/dates';
-import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
 import { endedScheduleHidden } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
@@ -55,6 +55,15 @@ export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: bo
 /** CIV-4443 (Ryan picked 1): whether a schedule end date (YYYY-MM-DD) is over ENDED_SCHEDULE_HIDE_DAYS days ended on `today`: the same test as the map and the cards (shared/feedAvailability). */
 export const endedLongIso = (end: unknown, today = todayIso()): boolean =>
   typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && endedScheduleHidden(end.replace(/-/g, ''), today.replace(/-/g, ''));
+/** CIV-5339: each public agency's schedule end date by slug (validThrough), as the ranking and totals read it. */
+export const scheduleEnds = async (): Promise<Map<string, string | null>> => new Map((await data.publicAgencies()).map((x): [string, string | null] => [x.slug, validThrough(x)]));
+/** CIV-5339: whether every feed of a ranked agency has a schedule over ENDED_SCHEDULE_HIDE_DAYS days ended (endedLongIso), by the ends scheduleEnds gives. */
+export const endedLongEntry = (members: ReadonlyArray<{ slug: string }>, ends: ReadonlyMap<string, string | null>): boolean => members.every(m => endedLongIso(ends.get(m.slug)));
+/** CIV-5339: the page a paged list asks for (offset and limit): where it starts (0 when no offset) and how many rows it holds (LIST_PAGE_DEFAULT when no limit, at least 1, at most LIST_PAGE_MAX). */
+export const pageOf = (args: Args): { from: number; size: number } => ({
+  from: args.offset != null ? Math.max(0, Number(args.offset)) : 0,
+  size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
+});
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;

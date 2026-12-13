@@ -1,5 +1,5 @@
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey, periodWithHours } from '../../shared/config';
-import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY } from '../../shared/rules/periods';
 
 // ---- Hours, trip times and combined frequency (CIV-1650 follow-up) ----
 
@@ -16,7 +16,7 @@ export function parseClock(text: unknown): number | null {
 }
 
 /** Whether a window starts before the first part of the day and ends by midnight (2 AM to 6 AM), so it is read both ways (startsInWindow). */
-const earlyWindow = (w: { start: number; end: number }) => w.start < TIME_PERIODS[0].startHour * 60 && w.end <= MINUTES_PER_DAY;
+const earlyWindow = (w: { start: number; end: number }) => w.start < PERIOD_MINUTES[PERIOD_KEYS[0]].start && w.end <= MINUTES_PER_DAY;
 
 /**
  * A time window for the service day. A clock window that starts before the first part of the day (12 AM–3 AM) can mean
