@@ -17,6 +17,9 @@ const MCP_LINK = mcpTesterLink('<your key>');
 /** The MCP page's name: its title, and where its subpages' back links return to (shared/backLinks rule). */
 const MCP_DOCS_TITLE = PAGE_NAMES.mcpDocs;
 
+/** CIV-4927 (Ryan: "rename Outside tester to External"): the outside links' word, on the kind tabs and the Include menu (CIV-5502). */
+const EXTERNAL = 'External';
+
 export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
@@ -82,7 +85,7 @@ export const MCP_DOCS = {
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
-    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: 'External' } satisfies Record<McpLinkKind, string>,
+    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: EXTERNAL } satisfies Record<McpLinkKind, string>,
     // CIV-4237: Ryan's own word for the heading over the Agency and Tester tables ("internal external etc").
     kindHeading: (label: string, links: number) => `${label} (${countText(links)})`,
     // CIV-4927 (Ryan: "also rename to Retention: Forever format"): how long a kind's calls are kept, beside the tabs.
@@ -124,13 +127,23 @@ export const MCP_DOCS = {
     none: 'No calls from Agency links yet.',
     when: 'When', link: 'Link', question: 'Question', tool: 'Tool', answer: 'Answer',
   },
+  // CIV-5502 (Ryan, 2026-12-13: "multiselect drop down? like "include" or smth with "Internal" "Automation" and "External" or
+  // smth? idk"; "YEs" to the plan, External ticked by default). Not asked for: the button reading "Include: <the picks>", the
+  // line where the tests have no External rounds, and the line while the hosted server doesn't send groups yet.
+  include: {
+    label: 'Include',
+    options: { external: EXTERNAL, internal: HEADER_TAG_INTERNAL, automation: 'Automation' },
+    button: (picks: string) => `Include: ${picks}`,
+    noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
+    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
+  },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
     heading: 'Usage',
     // CIV-2944 (Ryan, 2026-11-25: "Why not show questions and calls as two different lines"): two lines with a key, so the
     // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
     // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
-    intro: 'Questions and calls to the hosted server each day, every tester together.',
+    intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
     chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
     axis: 'Per day',
     /** The hover sentence for one day. */

@@ -5,6 +5,7 @@
  */
 import tally from './data/mcp-test-tally.json';
 import { joinList } from './overflowText';
+import { tagsKey, type McpTagsKey } from './mcpInclude';
 
 export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Claude API';
 /**
@@ -31,7 +32,11 @@ export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankG
 export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
 /** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
 export interface TallyVersionRow { version: string | null; questions: number; scored: number; passed: number; failed: number }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
+export interface McpTestTally {
+  apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[];
+  /** CIV-5502: the Automation rounds on their own (Claude API rounds; absent from a tally built before it). Every round is Internal. */
+  automation?: Omit<McpTestTally, 'automation'>;
+}
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 
@@ -117,3 +122,9 @@ export const YOUR_AI_APP = 'your AI app';
 export function namedAiText(apps: readonly string[] = supportedAiApps().map(a => a.ai), conjunction: 'and' | 'or' = 'or'): string {
   return apps.length ? joinList(apps, { conjunction }) : YOUR_AI_APP;
 }
+
+/** CIV-5502: a local server call's tags: every local call is ours (Internal), and Atlas's check clients are Automation too. */
+export const tagsOfLocalClient = (client: string | null | undefined): McpTagsKey => tagsKey(client && MCP_CHECK_CLIENTS.includes(client) ? ['internal', 'automation'] : ['internal']);
+
+/** CIV-5502: whether a test round is Automation too (asked through the Claude API harness). Every round is Internal, none External. */
+export const automatedTallyApp = (app: TallyApp): boolean => TALLY_HARNESS_APPS.includes(app);

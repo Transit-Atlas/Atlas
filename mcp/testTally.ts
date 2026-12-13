@@ -12,7 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, automatedTallyApp, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
@@ -224,6 +224,14 @@ export function roundOf(name: string): string {
 
 export function buildTally(dir: string, log: string): McpTestTally {
   const { chats, notCounted } = readChats(dir);
+  const ungraded = readLogUngraded(log), logTallies = readLogTallies(log);
+  // CIV-5502: the Automation rounds (Claude API) on their own too, for the Analytics page's Include menu with Automation
+  // picked and Internal not. Every round is Internal, so Internal shows them all.
+  const auto = (x: { app: TallyApp }) => automatedTallyApp(x.app);
+  return { ...tallyOf(chats, notCounted, ungraded, logTallies), automation: tallyOf(chats.filter(auto), [], ungraded.filter(auto), logTallies.filter(auto)) };
+}
+
+function tallyOf(chats: Chat[], notCounted: McpTestTally['notCounted'], ungraded: ReturnType<typeof readLogUngraded>, logTalliesAll: ReturnType<typeof readLogTallies>): McpTestTally {
   const days = new Map<string, TallyDay>();
   const day = (date: string, app: TallyApp) => {
     const key = `${date}|${app}`;
@@ -236,9 +244,8 @@ export function buildTally(dir: string, log: string): McpTestTally {
     d.passed += c.verdicts.filter(v => v === 'pass').length;
     d.failed += c.verdicts.filter(v => v === 'fail').length;
   }
-  const ungraded = readLogUngraded(log);
   for (const u of ungraded) day(u.date, u.app).questions += u.questions;
-  for (const t of readLogTallies(log)) {
+  for (const t of logTalliesAll) {
     const d = days.get(`${t.date}|${t.app}`);
     if (!d) continue; // a tally with no saved chats behind it is not counted
     d.passed += t.passed;
@@ -246,7 +253,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
   }
   for (const d of days.values()) d.scored = d.passed + d.failed;
   // A hand count with no saved chats behind it is not counted (above), here or in the model rows.
-  const logCounted = readLogTallies(log).filter(t => days.has(`${t.date}|${t.app}`));
+  const logCounted = logTalliesAll.filter(t => days.has(`${t.date}|${t.app}`));
   const dayList = [...days.values()].sort((a, b) => b.date.localeCompare(a.date) || a.app.localeCompare(b.app));
   // CIV-3199: each bank question counts once per Atlas Studio version; a later grade of the same pair replaces the earlier.
   const pairs = new Map<TallyApp, Map<string, 'pass' | 'fail'>>();

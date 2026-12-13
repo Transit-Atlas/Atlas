@@ -32,6 +32,7 @@ import { SERVER_VERSION, TOOL_SUMMARIES } from '../../mcp/toolDefs';
 import { MCP_DOCS as C, MCP_TESTERS_SECTION_ID } from '../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_DATA_KINDS, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_ROW_CITY_MAX, type McpAgencyCall, type McpDataKind, type McpLinkChange, type McpLinkKind } from '../../shared/mcpLinks';
 import { tabTitle } from '../../shared/pageNames';
+import { included, MCP_INCLUDES, usageDaysFor, type McpInclude } from '../../shared/mcpInclude';
 import { changeLink } from './mcpLinkChange';
 import { truncateAtWord } from '../../shared/seoText';
 
@@ -423,7 +424,8 @@ function AgencyCalls() {
 const U = C.usage;
 
 /** Questions per day, all testers together, read through the local API (`?usage`), at the bottom of the page. */
-export function Usage() {
+/** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
+export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
   const [usage, setUsage] = useState<McpUsageResponse | null>(null);
   const [days, setDays] = useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEFAULT);
   useEffect(() => {
@@ -432,7 +434,7 @@ export function Usage() {
   if (usage == null) return <p className={PARAGRAPH}>{T.loading}</p>;
   if (!usage.available) return <p className={PARAGRAPH}>{T.unavailable}</p>;
   if (!usage.days.length) return <p className={PARAGRAPH}>{U.none}</p>;
-  const shown = usage.days.slice(-days);
+  const shown = usageDaysFor(usage, include).slice(-days);
   return (
     <>
       <p className={PARAGRAPH}>{U.intro}</p>
@@ -453,6 +455,7 @@ export function Usage() {
         />
       </div>
       {!usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
+      {!usage.byTags && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
     </>
   );
 }
@@ -514,7 +517,8 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
   );
 }
 
-export function Calls() {
+/** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
+export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
   const [res, setRes] = useState<McpCallsResponse | null>(null);
   const [view, setView] = useState<'app' | 'version'>('app');
   useEffect(() => {
@@ -522,7 +526,8 @@ export function Calls() {
   }, []);
   if (res == null) return <p className={PARAGRAPH}>{T.loading}</p>;
   if (!res.hosted && !res.local) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
-  const groups = [...(res.hosted ?? []), ...(res.local ?? [])];
+  const groups = [...(res.hosted ?? []), ...(res.local ?? [])].filter(g => included(include, g.tags));
+  const hostedNotSplit = (res.hosted ?? []).some(g => g.tags == null);
   if (!groups.length) return <p className={PARAGRAPH}>{CL.none}</p>;
   const rate = (t: McpCallTotal) => percentText(t.calls ? t.errors / t.calls : 0);
   // CIV-5501: the App and Version tabs share their figure columns; every figure sits at the page's one shared width.
@@ -556,6 +561,7 @@ export function Calls() {
       <p className={PARAGRAPH}>{CL.intro}</p>
       {!res.hosted && <p className={PARAGRAPH}>{CL.partial('hosted')}</p>}
       {!res.local && <p className={PARAGRAPH}>{CL.partial('local')}</p>}
+      {hostedNotSplit && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
       <Tabs label={CL.tabsLabel} value={view} onChange={setView} options={[['app', CL.tabs.app], ['version', CL.tabs.version]] as const} />
       <div className="mt-4"><ScrollX>
         {view === 'app' && <DataTable layout="page" columns={appColumns} rows={withOtherApps(callTotals(groups.map(g => ({ ...g, client: mcpClientKey(g.client) })), 'client'))} rowKey={t => t.key ?? ''} caption={CL.app} />}
