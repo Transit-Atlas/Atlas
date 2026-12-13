@@ -88,10 +88,10 @@ describe('CIV-3159 Studio and map parity', () => {
     expect(read('src/components/Interval/cardUi/sidebarLayout.tsx')).toMatch(/<SectionHeaderEnd>\{end\}<\/SectionHeaderEnd>/);
   });
 
-  it('writes the Bunching note in the app\'s shared notice ("is this the same font we use elsewhere for these notices?")', () => {
+  it('leaves the Bunching note off the week table (CIV-5473)', () => {
     const week = read('src/apps/live/LiveDashboardView.tsx');
-    expect(week).toMatch(/<CardHelpNotice message=\{bunchingShortNote\(\)\}/);
-    expect(week).not.toMatch(/<p[^>]*>\s*\{bunchingShortNote/);
+    // CIV-5473 (Ryan: "the amount of fine print here too omfg"): Bunching's definition left the week table for Learn more and the glossary.
+    expect(week).not.toMatch(/bunchingShortNote/);
     expect(read('src/components/Interval/cardUi/notices.tsx')).toMatch(/export function CardHelpNotice[\s\S]*?<p className=\{`\$\{CARD_NOTICE\}/);
   });
 });

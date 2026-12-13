@@ -11,20 +11,18 @@ import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentD
 import { headwayEvery } from '../../../../shared/headwayText';
 import { liveAgencyDayHour, type LiveScheduledRow } from '../../../../shared/liveScheduledHeadway';
 import { ownStopsByRow, vehiclesByPattern } from '../../../../shared/livePatterns';
-import { gapText } from '../../../../shared/liveFormat';
 import { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
-import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, rowLineModel, stopVerdictsNow, type RecentSnapshot, withStats, type LineModel, type LiveGaps } from '../../../utils/livePerformance';
+import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, rowLineModel, type RecentSnapshot, withStats, type LineModel, type LiveGaps } from '../../../utils/livePerformance';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { vehicleStatus } from '../../../../shared/colors';
 import { LIVE_FEED_INCOMPLETE, LIVE_ROUTE_FIGURES_UNAVAILABLE, LOADING_LABEL, LIVE_UNMATCHED_DESTINATION, RIGHT_NOW_LABEL, VEHICLES_LABEL, SCHEDULED_COLUMN } from '../../../../shared/noticeCopy';
-import { LIVE_SHARED_GAP_KEY, LONGEST_GAP_LABEL, ON_TIME_LABEL, SHORTEST_GAP_LABEL, type LiveRowGap } from '../../../../shared/liveWording';
+import { LIVE_SHARED_GAP_KEY, ON_TIME_LABEL, type LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps } from '../../../utils/liveRowValue';
 import { median } from '../../../../shared/segmentDelay';
 import { rowDirectionKey, soleDestinationRow } from '../../../../shared/liveGrouping';
 import { LIVE_RECENT_REFRESH_SEC, LIVE_STALE_SEC, RIGHT_NOW_STALE_SEC } from '../../../../shared/rules/live';
 import { CARD_NOTE } from '../../../styles';
 
-const AMBER = 'var(--status-caution-text)';
 
 /** The agency's hour (liveAgencyDayHour, LIVE_AGENCY_TIMEZONES); the browser's clock when the agency has no zone listed. */
 export function agencyHour(slug: string, d = new Date()): number {
@@ -429,14 +427,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
     // direction's shared-stretch figure on the other direction's row.
     onDestinationGaps(cardDirId ?? directionId, gaps);
   }, [onDestinationGaps, gapsKey, directionId, cardDirId]);
-  // CIV-2045: the longest and shortest gap, only where the card has no destination rows to carry them. CIV-3735: judged
-  // where vehicles pass stops (stopVerdictsNow, route_now's own calculation), over the snapshots behind the reading shown.
-  const showExtremes = !!line && !!live && !live.incomplete && !onDestinationGaps && !(scheduledRows && scheduledRows.length > 0 && rowFigures);
-  const fromOwn = live === own;
-  const extremes = useMemo(
-    () => (showExtremes ? stopVerdictsNow(data, fromOwn ? ownRecent : recent, Math.floor((fromOwn ? ownNow : now) / 1000), liveBand).get(directionId) ?? null : null),
-    [showExtremes, data, fromOwn, ownRecent, recent, ownNow, now, liveBand, directionId],
-  );
+  // CIV-5252 (Ryan picked 1): the longest / shortest gap grid is gone; the card's destination rows carry the live gaps, as in Studio.
   if (onDestinationGaps) return null;
   // #1619: a direction with no reading still keeps its one entry, so its vehicles are never listed apart from it.
   if (!line || !live) return footer ? <div className="flex flex-col gap-2">{heading && <CardSectionLabel className="mb-0">{heading}</CardSectionLabel>}{footer}</div> : null;
@@ -492,12 +483,6 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
             );
           })()}
           {period && !(scheduledRows ?? []).some(r => r.key !== 'shared' && rowFigures?.has(r.key)) && scheduledBlock}
-          {extremes && (extremes.longest || extremes.shortest) && (
-            <Stats items={[
-              ...(extremes.longest ? [[LONGEST_GAP_LABEL, gapText(extremes.longest.min), extremes.longest.tooFar ? AMBER : undefined] as [string, string, string | undefined]] : []),
-              ...(extremes.shortest ? [[SHORTEST_GAP_LABEL, gapText(extremes.shortest.min), extremes.shortest.tooClose ? AMBER : undefined] as [string, string, string | undefined]] : []),
-            ]} />
-          )}
         </>
       )}
       {footer}

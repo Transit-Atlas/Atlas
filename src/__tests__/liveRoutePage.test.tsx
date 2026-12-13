@@ -285,7 +285,7 @@ describe('Live route dashboard', () => {
     expect(screen.queryByText(/riders at Spadina & Queens Quay wait about/)).toBeNull();
     expect(screen.queryByText(/of scheduled trips with a vehicle seen under their trip number \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
     openTopic(SERVICE_DELIVERED_TITLE);
-    expect(screen.getByTitle('Oct 14 left out: gaps in our recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
+    expect(screen.getByTitle('Oct 14 left out: gaps in the recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
   });
 
   it('says how many runs were left out and why, so the figures are honest about what they cover', async () => {

@@ -207,7 +207,8 @@ function ViewsPill({ value, options, onPick }: { value: string; options: typeof 
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<'views'>();
   return (
     <div ref={rowRef}>
-      <ChipMenu label={MEASURE_LABEL} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
+      {/* CIV-5474 (Ryan picked 1): the chip names the view shown ("Late ▾"), from the views' own labels; "Views" while none is. */}
+      <ChipMenu label={options.find(([key]) => key === value)?.[1] ?? MEASURE_LABEL} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
         <ChipOptions value={value} onPick={k => { onPick(k); setOpenChip(null); }} options={options.map(([key, label]) => ({ key, label }))} />
       </ChipMenu>
     </div>

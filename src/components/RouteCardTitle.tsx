@@ -30,12 +30,17 @@ export default function RouteCardTitle({ label: givenLabel, routeShortName, rout
   const displayAgency = showAgency && agencyName ? agencyNames(agencyName).name : null;
   const back = otherBack
     ?? (agencyBackLink && onAgencyClick && displayAgency ? { to: agencyNames(agencyFullName ?? agencyName!).backLink, onClick: onAgencyClick } : undefined);
+  // CIV-5475 (Ryan: "do we do this on other cards or no"): a back link that already names the agency (Studio Live's "← York Region
+  // Transit") is the agency link, so the agency isn't named again under it, as on the map's route card.
+  const backNamesAgency = !!otherBack && !!agencyName && [agencyName, agencyFullName, displayAgency, agencyNames(agencyFullName ?? agencyName).backLink]
+    .some(n => n != null && n.trim().toLowerCase() === otherBack.to.trim().toLowerCase());
+  const plainOther = !!otherBack && !backNamesAgency;
   return (
     <SidebarCardHeader
       back={back}
-      eyebrow={back && !otherBack ? null : displayAgency}
+      eyebrow={back && !plainOther ? null : displayAgency}
       title={<RouteTitleName label={label} />}
-      onEyebrowClick={back && !otherBack ? undefined : onAgencyClick}
+      onEyebrowClick={back && !plainOther ? undefined : onAgencyClick}
       titleClamp
     />
   );
