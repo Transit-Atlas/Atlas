@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Live rates a bus run the timetable splits in two as one run**: TTC 47's buses keep one trip number past Lansdowne Station, so most of its runs read 15+ minutes off their trip and the route was held.
 - **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
 - **Atlas Studio's night tool names every route it leaves out**: asked which routes don't run through the night, it listed only those that do, inviting a guess; it now names the rest with their overnight figures, and lists apart routes that meet the night rule with only a few irregular overnight trips.
 - **Atlas Studio's AI tools say when a route asked for at a stop is really another agency**: GO Transit's stop figures took "UP Express" and listed every route at the stop; they now say UP Express is its own agency, and name the closest routes for any other route the agency doesn't have.
