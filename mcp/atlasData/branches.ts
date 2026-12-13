@@ -13,7 +13,7 @@ import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
 import { directionStopsInOrder, nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { NO_TRIPS_IN_HOUR, someTripsText } from './figures';
 import { directionLabelsOf } from './catalog';
-import { directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
+import { cardRows, directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
 import type { RouteRows } from './routes';
 import { store } from './state';
 import { startsInWindow, windowHas } from './timeWindows';
@@ -40,6 +40,10 @@ export const towardsName = (name: string | null | undefined, shortName: string, 
   if (branchRepeatsRouteName(name, shortName, longName)) return null;
   return branchPlaceName(name, shortName, longName) || feedPlaceName(name);
 };
+
+/** A row's whole-day trips (CIV-5339): the release's count where it has one (trips written before 5 AM included, #1873), else its hours' total. */
+export const rowDayTrips = (row: ShapeProperties): number =>
+  typeof row.departuresInDay === 'number' ? row.departuresInDay : totalDepartures(Object.values((row.departuresByHour as Record<string, number> | undefined) ?? {}));
 
 /**
  * #2184: a row's destination: its headsign through the cards' cleanup first, then its variant, so the cleanup never sees
@@ -84,7 +88,7 @@ function rowHourlyWaits(row: ShapeProperties): Record<string, number | null> | u
  * stack does. An hour's trips come from that same stop.
  */
 function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties) => { hourly: Record<string, number | null> | undefined; counts: Record<string, number>; stop: string | null } {
-  const feats = rows.filter(p => p && p.routeId != null && !p.isCorridor);
+  const feats = cardRows(rows);
   const atStop = new Map(feats.map(p => [p, readCardAtMapStop(p)] as const));
   const original = new Map([...atStop].map(([p, read]) => [read, p] as const));
   const series = new Map<ShapeProperties, Record<number, number | null>>();
@@ -327,7 +331,7 @@ export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: Rou
   const skipLayovers = (await store.meta()).get(agency.slug)?.lastOpenStopNames === true; // CIV-4954
   const parentOf = await stopParentsFor(agency, day, r);
   const placed = new Map([...name].map(([id, n]) => [id, { name: n, lat: 0, lon: 0 }]));
-  const rows = r.rows.filter(row => (typeof row.departuresInDay === 'number' ? row.departuresInDay : totalDepartures(Object.values((row.departuresByHour as Record<string, number> | undefined) ?? {}))) > 0);
+  const rows = r.rows.filter(row => rowDayTrips(row) > 0);
   return nowDirections(rows as unknown as NowRouteRow[], placed, null).map(d => {
     const counted = { ...d, patterns: d.patterns.map(p => { const keep = new Set(withoutListedParents(p.map(s => s.stopId), parentOf)); return p.filter(s => keep.has(s.stopId)); }) };
     const main = directionStopsInOrder(counted).stopsInOrder;
@@ -379,13 +383,12 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
   type Branch = { direction: string; towards: string | null; from?: string | null; to?: string | null; stops?: number; trips: number; startsAt?: string[] };
   const groups = new Map<string, { rows: ShapeProperties[]; branch: Branch; hours: Map<string, number>; from: string[]; headsigns: Set<string> }>();
   const hoursOf = (row: ShapeProperties) => (row.departuresByHour as Record<string, number> | undefined) ?? {};
-  const total = (h: Record<string, number>) => totalDepartures(Object.values(h));
   for (const row of r.rows) {
     const order = (row.stopOrder as string[] | undefined) ?? [];
     const towards = rowTowards(row, r.shortName, r.longName);
     const direction = String(row.directionId ?? '0');
     // #1873: the row's whole-day count where the release has it (trips written before 5 AM included), else its hours'.
-    const trips = typeof row.departuresInDay === 'number' ? row.departuresInDay : total(hoursOf(row));
+    const trips = rowDayTrips(row);
     if (trips <= 0 || !(towards || order.length)) continue;
     // Some rows carry no stop list (night rows, short turns): give where they head, not empty ends.
     const end = rowEndStop(row);

@@ -6,10 +6,22 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A combined frequency never reads worse than one of its routes alone**: Halifax's Mumford Terminal read "waits up to 19 min" for routes 3 and 29 together while route 29 alone ran every 15.
+- **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
+- **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
+- **Atlas Studio's AI tools give the trips a removed or added route ran, and explain a removed route with no history**: TTC's schedule change removed 124, 202 and 508 with no trip counts, and route history said it had no 508 without saying why.
+- **A destination with one or two buses at a stop gets its own row**: RIPTA 54's Greystone trips at Canal after Smith were counted for the route but listed nowhere on the stop card; such a row now names its trips and their hours, with no number.
+
+- **Busy hours show their real frequency on the hour chart**: TTC 505's 7–9 AM read every 10, the morning's slowest wait, while streetcars came every 5; each hour now shows its own figure, on the card and in Atlas Studio's AI tools.
+
+- **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
+- **A stop's only destination reads every bus that goes there**: RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15; a row two patterns share now counts both.
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
 - **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
+- **Atlas Studio's Live figures give the scheduled gap beside the recorded one, weekdays on their own, a week-by-week trend and Late (11 PM–2 AM)**: a planner's reliability case came from three tools, with weekday figures blended with weekends and nothing older than last week.
+- **RIPTA 20's hour chart matches its card**: southbound, the chart drew one branch's every 30 while the card read the shared stretch's every 15; a direction split into named sections now charts the card's shared stretch.
+- **Atlas Studio's AI tools give a route's first trip as the earliest of its directions**: GO Barrie on a Saturday read "first 3:17 PM", a time partway along the line, beside its 2:05 PM southbound train from Allandale Waterfront.
 
 ## [3.6.0] - 2026-12-13
 
@@ -406,7 +418,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
-
+- **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
 - **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
 - **Atlas Studio's AI tools no longer give a route's start-of-line bunching as the whole route's**: route_bunching's starting share now says it covers only the first few stops of a direction, after two AI models read it as the route's figure

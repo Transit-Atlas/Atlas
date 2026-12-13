@@ -57,16 +57,17 @@ function overlapShare(a: LonLat[], b: LonLat[], metres: number): number {
 }
 
 /**
- * One line per street, as the route lines draw it: a corridor that runs along another (the
- * opposite direction on the other side of the street, or the same stops seen from another route
- * set) is folded into the longer one, which takes the worse (longer) wait of the two, as the
- * route filter's worst-direction rule does.
+ * One line per street, as the route lines draw it: two stretches that run along each other over most of both (the
+ * opposite directions on either side of a street) fold into one, which takes the worse (longer) wait of the two, as
+ * the route filter's worst-direction rule does. A shorter stretch lying inside a longer one (a busy part where more
+ * routes join) stays its own line, drawn over the longer one (CIV-1092 critic: folding it hid Halifax's every-13
+ * stretch under an every-30 one).
  */
 export function oneLinePerStreet<T extends { line: LonLat[]; wait: number; routeIds?: string[] }>(items: T[], metres = 40): T[] {
   const sorted = [...items].sort((a, b) => b.line.length - a.line.length);
   const kept: T[] = [];
   for (const item of sorted) {
-    const host = kept.find(k => overlapShare(item.line, k.line, metres) >= 0.6);
+    const host = kept.find(k => overlapShare(item.line, k.line, metres) >= 0.6 && overlapShare(k.line, item.line, metres) >= 0.6);
     if (host) {
       host.wait = Math.max(host.wait, item.wait);
       if (host.routeIds && item.routeIds) host.routeIds = [...new Set([...host.routeIds, ...item.routeIds])];
@@ -140,7 +141,8 @@ function ensureLayers(map: maplibregl.Map) {
   map.addLayer({
     id: CORRIDOR_LAYER_IDS.line, type: 'line', source: 'corridors',
     paint: { 'line-color': ['get', 'color'], 'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any },
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    // The more frequent stretch draws on top where stretches overlap.
+    layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['-', 0, ['get', 'wait']] },
   }, before);
   map.addLayer({
     id: CORRIDOR_LAYER_IDS.hit, type: 'line', source: 'corridors',

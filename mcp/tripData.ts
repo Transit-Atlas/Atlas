@@ -214,12 +214,18 @@ export function destinationsWithoutRow(routes: readonly { destinations: readonly
  */
 export const onPeriodClock = (start: number): number => (start < PERIOD_MINUTES[PERIOD_KEYS[0]].start ? start + MINUTES_PER_DAY : start);
 
+/** CIV-5339: a stop side's combined reading in each part of the day it has departures in, by the part's label with its hours, on the period clock (onPeriodClock). */
+const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string, number[]>) => TIME_PERIODS
+  .map(p => [periodWithHours(p.key), combinedReading(starts.map(onPeriodClock), PERIOD_MINUTES[p.key].start, PERIOD_MINUTES[p.key].end,
+    byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
+  .filter(([, r]) => r.departures > 0);
+
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(TIME_PERIODS.map(p => { const { trips, departures } = combinedReading(s.starts.map(onPeriodClock), p.startHour * 60, p.endHour * 60); return [periodWithHours(p.key), { trips, departures }]; }).filter(([, r]) => (r as { departures: number }).departures > 0)) })),
+    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
     rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
@@ -229,7 +235,7 @@ export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = fa
       towards: s.towards,
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
-      periods: Object.fromEntries(TIME_PERIODS.map(p => [periodWithHours(p.key), combinedReading(s.starts.map(onPeriodClock), p.startHour * 60, p.endHour * 60, !oneRoute && s.byRoute && s.byRoute.size > 1 ? new Map([...s.byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+      periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
     rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board.`,

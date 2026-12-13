@@ -8,7 +8,7 @@ import { publicTierOf } from '../shared/rules/frequency';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { todayIso } from './nowClock';
-import { gradeFigure, validThrough, type Args } from './toolHelpers';
+import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;
 /** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
@@ -33,8 +33,7 @@ export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNot
 
 export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   schedule_changes: async ({ agency: q, offset, limit, route: routeQuery }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+    const a = await needPublicAgency(q);
     const file = await data.scheduleComparison(a.slug);
     // CIV-4986: say when History has nothing for the agency, so no answer offers a history Atlas can't give.
     const history = await data.hasHistory(a.slug);
@@ -63,13 +62,18 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       };
     }
-    const from = offset != null ? Math.max(0, Number(offset)) : 0, size = limit != null ? Math.max(1, Math.min(200, Number(limit))) : 40;
+    const { from, size } = pageOf({ offset, limit });
     const paired = data.pairedChanges(file);
     return {
       compares,
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
       figure: gradeFigure('before and after are each', 'route_frequency'),
       routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
+      // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.
+      ...(paired.some(c => !c.before || !c.after) ? {
+        routesAddedOrRemovedTrips: paired.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
+        routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
+      } : {}),
       frequencyChanges: changes.slice(from, from + size).map(changeRow),
       frequencyChangeCount: changes.length, shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
       ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
