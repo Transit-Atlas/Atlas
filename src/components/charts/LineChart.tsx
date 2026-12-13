@@ -108,7 +108,7 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
             ))}
             {real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
             {real.map((p, i) => showTick(p, i) && (
-              <text key={`t${i}`} x={px(p.x)} y={height - 4} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)">{p.label}</text>
+              <text key={`t${i}`} x={px(p.x)} y={height - 4} textAnchor={i === real.length - 1 ? 'end' : 'middle'} className={CHART_LABEL} fill="var(--text-dim)">{p.label}</text>
             ))}
             {real.map((p, i) => (
               <rect key={`hit${i}`} x={px(p.x) - colW / 2} y={PAD.top} width={colW} height={plotH} fill="transparent" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} />
