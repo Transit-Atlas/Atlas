@@ -16,10 +16,11 @@ import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
-import { endedScheduleHidden } from '../shared/feedAvailability';
+import { endedScheduleHidden, givesNoEndDate } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { joinList } from '../shared/overflowText';
 import { headwayEvery } from '../shared/headwayText';
 import { studioTargetMapTier } from '../shared/studioVehicles';
 import { stopNameNamesOther } from '../shared/stopNameText';
@@ -46,7 +47,7 @@ export function mapLink(view: { route?: { agency: string; routeId: string }; age
 export { startsInWindow, windowHas } from './atlasData';
 /** The schedule's end date, or for a feed that gives none Ryan's "no end date" words (CIV-3115), never the placeholder cap. */
 export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
-  a.noFeedEnd ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);
+  givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today.replace(/-/g, '')) ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);
 
 /**
  * CIV-2081: an answer whose schedule ends within FEED_EXPIRING_DAYS (scheduleValidThrough, YYYY-MM-DD) carries a
@@ -64,6 +65,15 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
   from: args.offset != null ? Math.max(0, Number(args.offset)) : 0,
   size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
 });
+/**
+ * CIV-5280 (Atlas-Internal#1639): a schedule that has ended, but under ENDED_SCHEDULE_HIDE_DAYS days ago, still has its
+ * figures; every tool says it has ended, in these words. NFTA (ended 2026-12-05) read as current in compare_agencies and
+ * list_agencies.
+ */
+export const endedRecentlyIso = (end: unknown, today = todayIso()): end is string =>
+  typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today && !endedLongIso(end, today);
+export const scheduleEndedNote = (end: string): string =>
+  `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.`;
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
@@ -83,8 +93,10 @@ function withEndDateNote(answer: object, end: string): object {
 
 export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   const rows = (result as { agencies?: unknown } | null)?.agencies;
-  if (Array.isArray(rows) && rows.some(r => endedLongIso((r as { scheduleValidThrough?: unknown })?.scheduleValidThrough, today))) {
-    return { ...(result as object), agencies: rows.map(r => { const e = (r as { scheduleValidThrough?: unknown })?.scheduleValidThrough; return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : r; }) };
+  const rowEnd = (r: unknown) => (r as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
+  // CIV-5280: a compare row whose schedule ended under 90 days ago keeps its figures and says it has ended.
+  if (Array.isArray(rows) && rows.some(r => endedLongIso(rowEnd(r), today) || endedRecentlyIso(rowEnd(r), today))) {
+    return { ...(result as object), agencies: rows.map(r => { const e = rowEnd(r); return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : endedRecentlyIso(e, today) ? { ...(r as object), scheduleEnded: scheduleEndedNote(e) } : r; }) };
   }
   const end = (result as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
   if (typeof end === 'string' && end.startsWith(NO_END_DATE_SHORT)) return withEndDateNote(result as object, end);
@@ -92,7 +104,7 @@ export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   // CIV-4443: over 90 days ended, no figures at all; a compare answer hides each such agency's own row the same way.
   if (endedLongIso(end, today)) return withoutFigures(result as object, end);
   // #1955: a schedule that has already ended (Moose Jaw, 2024-03-31) said nothing, so its figures read as current.
-  if (end < today) return { ...(result as object), scheduleEnded: `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.` };
+  if (end < today) return { ...(result as object), scheduleEnded: scheduleEndedNote(end) };
   const days = Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000);
   if (days > FEED_EXPIRING_DAYS) return withEndDateNote(result as object, end);
   return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
@@ -116,7 +128,16 @@ export async function withFeedCredits(result: unknown): Promise<unknown> {
   if (!names.length) return result;
   const credits = await data.creditsFor(names);
   if (!credits.length) return result;
-  return { ...(result as object), credit: credits.map(creditMarkdown).join('; '), creditNote: CREDIT_NOTE };
+  // CIV-5282 (Atlas-Internal#1641): an answer naming agencies the credit is not for (REM beside STM, ION's matches beside
+  // TTC) says whose it is: Haiku gave STM's credit for REM. One agency's answer reads as before.
+  const named = await data.catalogNamesIn(names);
+  const credited = new Set(credits.flatMap(c => c.agencies));
+  const others = named.some(n => !credited.has(n));
+  return {
+    ...(result as object), credit: credits.map(creditMarkdown).join('; '),
+    ...(others ? { creditFor: credits.map(c => `${joinList(c.agencies)}: ${creditMarkdown(c)}`) } : {}),
+    creditNote: others ? `${CREDIT_NOTE} ${MCP_ANSWER_NOTES.creditForOnly}` : CREDIT_NOTE,
+  };
 }
 
 /** CIV-3192: how an assistant gives the credit: word for word, its link kept as a link on the licence's name. */
@@ -246,7 +267,7 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
 }
 /** Trip times read the schedule file on this Mac, which can be older than the schedule behind the map's figures: say so first. */
 // CIV-3115: no note for a feed with no end date, whose lastFeedExpiry is only the placeholder cap.
-export const staleNote = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !a.noFeedEnd && ends < a.lastFeedExpiry
+export const staleNote = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, todayIso().replace(/-/g, '')) && ends < a.lastFeedExpiry
   ? { scheduleWarning: `These trip times come from an older schedule file on this Mac (service to ${isoDate(ends)}); the map's figures use the current one (to ${validThrough(a)}). Times may have changed since.` }
   : {});
 export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;

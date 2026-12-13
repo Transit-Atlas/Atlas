@@ -47,6 +47,13 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+/**
+ * CIV-5312 (CIV-5409): a far-off run that fits another service day's trip is left out as a timetable mismatch only on a
+ * service date where at least this share of the route's runs do so. A late bus fits a weekend trip by chance (5-29% of
+ * far-off runs on busy TTC routes), so one run alone is not enough; a day the feed ran another day's timetable shows it
+ * across most runs.
+ */
+export const OTHER_DAY_DATE_SHARE = 0.5;
 
 export function readCsvFile(path: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/);

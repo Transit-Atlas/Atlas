@@ -235,7 +235,8 @@ export interface LimitCounts {
  */
 /**
  * What the swap check did with a run 15+ min off its own trip. CIV-5312: 'far_off' fits no other trip and stays on its own;
- * 'other_day' fits a trip of another service day and is left out as a timetable mismatch (neither counts as a swap).
+ * 'other_day' fits a trip of another service day on a date where most runs do (CIV-5409), left out as a timetable
+ * mismatch (neither counts as a swap).
  */
 export type SwapOutcome = 'reassigned' | 'dropped' | 'far_off' | 'other_day';
 

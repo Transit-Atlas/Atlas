@@ -8,6 +8,7 @@ ok: true
    "agency": "Massachusetts Bay Transportation Authority",
    "routesOnDay": 182,
    "routesRunningInPeriod": 154,
+   "routesWithSomeTripsOnly": 19,
    "routesMeeting": 33,
    "share": {
     "percent": 21,
@@ -32,6 +33,7 @@ ok: true
    "agency": "Hamilton Street Railway",
    "routesOnDay": 31,
    "routesRunningInPeriod": 29,
+   "routesWithSomeTripsOnly": 1,
    "routesMeeting": 7,
    "share": {
     "percent": 24,

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { allRoutesReading, combinedReading } from './tripData';
+import { periodWithHours } from '../shared/config';
+
+// #1686 (CIV-5404): Halifax Mumford Terminal AM peak read combined "uneven: waits up to 19 min" while route 29 alone
+// read "every 15 min". A combined figure is held to the best route's own wait (heldToBestPart).
+const r29 = [360, 375, 390, 409, 420, 435, 450, 465, 480, 495, 510, 525];
+const r3 = [367, 382, 427, 442, 457, 472, 502, 532];
+const merged = [...r29, ...r3].sort((x, y) => x - y);
+
+describe('combined frequency is never worse than one of its routes (#1686)', () => {
+  it('without each route, the merged list reads uneven up to 19', () => {
+    expect(combinedReading(merged, 360, 540).every).toMatch(/19/);
+  });
+  it('with each route, its longest wait is route 29\'s every 15, and it says so', () => {
+    const r = combinedReading(merged, 360, 540, new Map([['29', r29], ['3', r3]]));
+    expect(combinedReading(r29, 360, 540).every).toBe('every 15 min');
+    expect(r.every).toBe('every 9–15 min');
+    expect(r).toMatchObject({ heldToRoute: '29', departures: 20 });
+    expect(r.note).toMatch(/held to route 29's own/);
+  });
+  it('a combined reading already as good as its best route is unchanged', () => {
+    const even = [360, 368, 375, 383, 390, 398, 405, 413, 420, 428, 435, 443, 450, 458, 465, 473, 480, 488, 495, 503, 510, 518, 525, 533];
+    const a = even.filter((_, i) => i % 2 === 0), b = even.filter((_, i) => i % 2 === 1);
+    expect(combinedReading(even, 360, 540, new Map([['A', a], ['B', b]]))).not.toHaveProperty('heldToRoute');
+  });
+});
+
+describe('stop_frequency\'s every-route reading is held the same way (#1686, #1647)', () => {
+  it('holds to the best route\'s own departures at the stop', () => {
+    const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }]).stops;
+    expect(stop.periods[periodWithHours('amPeak')]).toMatchObject({ every: 'every 9–15 min', heldToRoute: '29' });
+  });
+  // CIV-5288 case 3 (#1647): Queen/Spadina's 501 row reads 9 (from its measuring stop) but its departures here read 10, so
+  // every route together reads 10 and is not held to the row's 9: only departures at this stop count.
+  it('Queen/Spadina: a route whose departures here read 10 leaves a combined 10 alone', () => {
+    const r501 = Array.from({ length: 18 }, (_, i) => 360 + i * 10), r510 = [365, 395, 425, 455, 485, 515];
+    const all = [...r501, ...r510].sort((x, y) => x - y);
+    const own = combinedReading(r501, 360, 540).every;
+    const [stop] = allRoutesReading([{ towards: ['East'], starts: all, byRoute: new Map([['501', r501], ['510', r510]]) }]).stops;
+    const am = stop.periods[periodWithHours('amPeak')] as unknown as { every: string; heldToRoute?: string };
+    expect(own).toBe('every 10 min');
+    expect(am.heldToRoute).toBeUndefined();
+    expect(am.every).not.toBe('every 9 min');
+  });
+  it('one route asked for is never held', () => {
+    const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }], true).stops;
+    expect(stop.periods[periodWithHours('amPeak')]).not.toHaveProperty('heldToRoute');
+  });
+});

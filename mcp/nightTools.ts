@@ -16,6 +16,7 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inputError } from '../shared/mcpInputError';
 
 const LATE_PERIODS = ['late', 'overnight'] as const;
+type Route = Awaited<ReturnType<typeof data.routeList>>[number];
 
 export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   night_service: async (args) => {
@@ -27,17 +28,30 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     if (list.length && list.every(r => r.night === undefined)) {
       return { agency: a.name, day, routes: [], note: MCP_ANSWER_NOTES.noNightGrades, scheduleValidThrough: validThrough(a) };
     }
-    const routes = list.filter(r => r.night != null && r.night <= every)
-      .sort((x, y) => x.night! - y.night! || compareRouteNumber(x.name, y.name, x.longName, y.longName))
-      .map(r => ({
-        route: r.name, name: routeName(a, r.name, r.longName), night: `${headwayOrBetter(r.night!)} from ${NIGHT_HOURS_LABEL}`,
-        ...Object.fromEntries(LATE_PERIODS.map(k => [k, { hours: r.figures[k].hours, shown: r.figures[k].shown, waitMinutes: r.figures[k].waitMinutes }])),
-      }));
+    const byNumber = (x: Route, y: Route) => compareRouteNumber(x.name, y.name, x.longName, y.longName);
+    const late = (r: Route) => Object.fromEntries(LATE_PERIODS.map(k => [k, { hours: r.figures[k].hours, shown: r.figures[k].shown, waitMinutes: r.figures[k].waitMinutes }]));
+    const meets = list.filter(r => r.night != null && r.night <= every).sort((x, y) => x.night! - y.night! || byNumber(x, y));
+    const row = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), night: `${headwayOrBetter(r.night!)} from ${NIGHT_HOURS_LABEL}`, ...late(r) });
+    // CIV-5363 (#1674): a route can meet the Night Service rule (a departure every N min or better from 2 to 5 AM, the page's
+    // count) while its Overnight figure has too few or too uneven trips for a regular frequency (OC Transpo 45 at 90: "some
+    // trips (8), but no regular frequency"). It stays in the count, as on the page, and is listed apart so the two readings
+    // are never given as one.
+    const regular = meets.filter(r => r.figures.overnight.waitMinutes != null);
+    const irregular = meets.filter(r => r.figures.overnight.waitMinutes == null);
+    // CIV-5364 (#1675): the routes that run between 2 and 6 AM but don't meet the grade, by name, so a "which don't" question
+    // is answered from Atlas, not from memory. Routes in neither list have no Overnight service.
+    const notMeeting = list.filter(r => !meets.includes(r) && r.figures.overnight.shown !== 'no service').sort(byNumber);
+    const listMissing = args.not_meeting === true || args.not_meeting === 'true';
     return {
       agency: a.name, day, rule: nightRuleText(every),
       periods: Object.fromEntries(LATE_PERIODS.map(k => [k, periodWithHours(k)])),
-      routesRunningThroughNight: routes.length, routesOnDay: list.length, routes,
-      ...(routes.length ? {} : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
+      routesRunningThroughNight: meets.length, routesOnDay: list.length, routes: regular.map(row),
+      ...(irregular.length ? { routesMeetingRuleWithoutRegularOvernight: irregular.map(row), routesMeetingRuleWithoutRegularOvernightNote: MCP_ANSWER_NOTES.nightWithoutRegularOvernight } : {}),
+      routesNotMeetingGrade: listMissing
+        ? notMeeting.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown }))
+        : notMeeting.length,
+      routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
+      ...(meets.length ? {} : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
   },

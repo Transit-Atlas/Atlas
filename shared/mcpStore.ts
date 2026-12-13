@@ -25,7 +25,7 @@ export interface McpFeature { geometry: { type: string } | null; properties: Rec
 export interface McpStop { id: string; name: string; lat: number; lon: number; routeIds: string[]; /** #1778: the stop's GTFS parent station, where it has one. */ parent?: string }
 
 /** What config/agencies/<slug>.json says that the tools use. */
-export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
+export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
 
 /** One agency's routes and each route's waitMinutes per period, on each day type: what ranking reads. */
 export interface IndexedAgency { slug: string; name: string; region: string | null; country: string | null; /** The larger operator this feed is part of (MTA New York for its borough bus feeds), if any. */ partOf: string | null; /** Weekday routes that are rail (subway, light rail, commuter rail, streetcar, monorail). */ railRoutes: number; days: Partial<Record<DayType, Array<{ route: string; name: string | null; mode?: string; wait: Partial<Record<PeriodKey, number | null>>; /** CIV-2014: the filter reading's breaks per period, where not 0. */ breaks?: Partial<Record<PeriodKey, number>> }>>> }
@@ -96,6 +96,8 @@ export interface AtlasStore {
    */
   /** CIV-3206: an agency's whole network in each History year (shared/historyNetwork.ts), or null when none was built. */
   historyNetwork?(slug: string): Promise<HistoryNetwork | null>;
+  /** CIV-5382: every History agency's years (its network file's `years`), in one read; stores without it read each agency's network. */
+  historyYears?(): Promise<Record<string, number[]> | null>;
   /** CIV-3205: an agency's timetable index (shared/timetable.ts), or null when none was built. */
   timetableIndex?(slug: string): Promise<TimetableIndex | null>;
   /** One shard of that timetable: each place's visits, by place id. */

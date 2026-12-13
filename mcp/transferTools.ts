@@ -52,6 +52,43 @@ export function waitsByPeriod(waits: ReadonlyArray<{ arrive: number; wait: numbe
 
 const text = (v: unknown) => String(v ?? '').trim();
 
+/** How many direction pairs (one arriving, one leaving) transfer_waits lists, most arrivals first. */
+const TRANSFER_DIRECTION_PAIRS_SHOWN = 6;
+
+const headsignKey = (h: string | null | undefined) => (h ?? '').trim().toLowerCase();
+
+/** A route's direction for each destination its rows carry on the day (CIV-5267): the route's own directionId, by the row's headsign. */
+async function directionsByHeadsign(a: Awaited<ReturnType<typeof needAgency>>, day: ReturnType<typeof data.parseDay>, routeName: string): Promise<Map<string, { dir: string; name: string }>> {
+  const r = data.findRoute(await data.routeList(a, day), routeName);
+  if (!r) return new Map();
+  const rows = (await data.routeWithRows(a, day, r)).rows as unknown as Array<{ directionId?: number | string; headsign?: string | null }>;
+  return new Map(rows.filter(x => x.headsign && x.directionId != null).map(x => [headsignKey(x.headsign), { dir: String(x.directionId), name: x.headsign!.trim() }]));
+}
+
+/**
+ * Trips grouped by their route's direction, each named for its destinations, most trips first ("to King George,
+ * Production Way-University and 3 more"). A timetable headsign is the row destination it ends with ("Expo Line To
+ * Waterfront" is Waterfront); one matching none is its own group, named as it reads.
+ */
+export function byDirection<T extends { headsign: string | null }>(xs: readonly T[], dirs: ReadonlyMap<string, { dir: string; name: string }>): Map<string, { label: string; items: T[] }> {
+  const known = [...dirs].sort((p, q) => q[0].length - p[0].length);
+  const rowOf = (h: string | null) => { const k = headsignKey(h); return known.find(([d]) => k === d || k.endsWith(` ${d}`) || k.endsWith(`/${d}`))?.[1] ?? null; };
+  const groups = new Map<string, { names: Map<string, number>; items: T[] }>();
+  for (const x of xs) {
+    const row = rowOf(x.headsign), key = row ? `d:${row.dir}` : `h:${headsignKey(x.headsign)}`, name = row?.name ?? (x.headsign ?? '').trim();
+    const g = groups.get(key) ?? groups.set(key, { names: new Map(), items: [] }).get(key)!;
+    g.items.push(x);
+    if (name) g.names.set(name, (g.names.get(name) ?? 0) + 1);
+  }
+  const out = new Map<string, { label: string; items: T[] }>();
+  for (const [k, g] of groups) {
+    const names = [...g.names].sort((p, q) => q[1] - p[1]).map(([n]) => n);
+    const shown = names.slice(0, 2), more = names.length - shown.length;
+    out.set(k, { label: names.length ? `to ${shown.join(', ')}${more ? ` and ${more} more` : ''}` : 'unnamed direction', items: g.items });
+  }
+  return out;
+}
+
 export const transferHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   transfer_waits: async (args) => {
     const fromRoute = text(args.from_route), toRoute = text(args.to_route), stopQ = text(args.stop), stopId = text(args.stop_id);
@@ -102,11 +139,24 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead: index.days[day], noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
+    // CIV-5267 (Atlas-Internal#1626): one transfer is one direction arriving and one direction leaving; all of a stop name's
+    // platforms and both directions read together gave TTC 7 to Line 2 at Bathurst a typical wait of 0 (the next train
+    // either way). Each pair of directions is its own row, most arrivals first; the blend stays only where there is one.
+    // A trip's direction is its route's own (the route rows' directionId by headsign), so short turns and branches one way
+    // (Expo Line to King George, Production Way, Edmonds) read as one direction, named for its headsigns.
+    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, from!.name), directionsByHeadsign(a, day, to!.name)]);
+    const inbound = byDirection(arrivals, inDirs), outbound = byDirection(departures, outDirs);
+    const pairs = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
+      .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length).slice(0, TRANSFER_DIRECTION_PAIRS_SHOWN);
     const waits = transferWaits(arrivals.map(x => x.arrive), departures.map(x => x.start));
+    const one = inbound.size === 1 && outbound.size === 1;
     return {
       ...base, scheduleRead: index.days[day],
       ...(at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
-      byPeriod: waitsByPeriod(waits),
+      ...(one ? { byPeriod: waitsByPeriod(waits) } : {
+        byDirection: pairs.map(p => ({ arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod: waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))) })),
+        byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
+      }),
       note: N.transferReading(from!.name, to!.name), source: SOURCE,
     };
   },

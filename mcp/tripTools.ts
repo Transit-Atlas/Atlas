@@ -178,7 +178,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
       byWindow: windows.map(win => ({
         window: win.name,
-        combined: trips.combinedReading(inWin(all, win), win.start, win.end),
+        combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
         eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, reading(runs, win)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
         ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
       })).filter(x => x.combined.departures > 0),

@@ -10,48 +10,163 @@ ok: true
  "scheduleRead": "Monday",
  "stopsRead": 3,
  "stopsNote": "3 stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.",
- "byPeriod": [
+ "byDirection": [
   {
-   "period": "AM peak (6–9 AM)",
-   "arrivals": 12,
-   "shortestWait": 4,
-   "typicalWait": 14,
-   "longestWait": 103
+   "arriving": "20 to Cheakamus - Via Function Jct, Cheakamus Crossing at Bayly Park and 1 more",
+   "leaving": "20X to Village Exp- Via Function Jct, Village Exp",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 12,
+     "shortestWait": 4,
+     "typicalWait": 14,
+     "longestWait": 103
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 18,
+     "shortestWait": 0,
+     "typicalWait": 6,
+     "longestWait": 15
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 9,
+     "typicalWait": 9,
+     "longestWait": 10,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 11,
+     "noLaterDeparture": 11
+    },
+    {
+     "period": "Overnight (2–6 AM)",
+     "arrivals": 8,
+     "shortestWait": 124,
+     "typicalWait": 124,
+     "longestWait": 133,
+     "noLaterDeparture": 6
+    }
+   ]
   },
   {
-   "period": "Midday (9 AM–3 PM)",
-   "arrivals": 24,
-   "shortestWait": 0,
-   "typicalWait": 8,
-   "longestWait": 17
+   "arriving": "20 to Cheakamus - Via Function Jct, Cheakamus Crossing at Bayly Park and 1 more",
+   "leaving": "20X to Cheakamus Exp, Cheakamus Exp - Via Function Jct",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 12,
+     "shortestWait": 15,
+     "typicalWait": 25,
+     "longestWait": 114
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 18,
+     "shortestWait": 13,
+     "typicalWait": 15,
+     "longestWait": 28
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 15,
+     "typicalWait": 15,
+     "longestWait": 16,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 11,
+     "noLaterDeparture": 11
+    },
+    {
+     "period": "Overnight (2–6 AM)",
+     "arrivals": 8,
+     "shortestWait": 135,
+     "typicalWait": 135,
+     "longestWait": 144,
+     "noLaterDeparture": 6
+    }
+   ]
   },
   {
-   "period": "PM peak (3–7 PM)",
-   "arrivals": 16,
-   "shortestWait": 9,
-   "typicalWait": 10,
-   "longestWait": 16,
-   "noLaterDeparture": 4
+   "arriving": "20 to Village - Via Function Jct",
+   "leaving": "20X to Village Exp- Via Function Jct, Village Exp",
+   "byPeriod": [
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 6,
+     "shortestWait": 16,
+     "typicalWait": 16,
+     "longestWait": 17
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 15,
+     "typicalWait": 15,
+     "longestWait": 16,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    }
+   ]
   },
   {
-   "period": "Evening (7–11 PM)",
-   "arrivals": 16,
-   "noLaterDeparture": 16
-  },
-  {
-   "period": "Late (11 PM–2 AM)",
-   "arrivals": 12,
-   "noLaterDeparture": 12
-  },
-  {
-   "period": "Overnight (2–6 AM)",
-   "arrivals": 8,
-   "shortestWait": 124,
-   "typicalWait": 124,
-   "longestWait": 133,
-   "noLaterDeparture": 6
+   "arriving": "20 to Village - Via Function Jct",
+   "leaving": "20X to Cheakamus Exp, Cheakamus Exp - Via Function Jct",
+   "byPeriod": [
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 6,
+     "shortestWait": 23,
+     "typicalWait": 23,
+     "longestWait": 23
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 21,
+     "typicalWait": 21,
+     "longestWait": 22,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    }
+   ]
   }
  ],
+ "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each 20 trip arriving here, the minutes until the next 20X trip leaves, grouped by the part of the day the 20 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 20X trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",

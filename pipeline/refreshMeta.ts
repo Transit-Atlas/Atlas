@@ -2,7 +2,8 @@
  * Pure helpers for refresh.ts feed-metadata stamping.
  * Separated so unit tests can cover stamp decisions without R2.
  */
-import { isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
 
 export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
@@ -112,14 +113,8 @@ export function routeLineCount(geojson: string): number {
 }
 
 
-/** Placeholder calendar ends (e.g. 20500101) are capped this far out. */
-export const PLACEHOLDER_EXPIRY_YEARS = 2;
-
-/** YYYYMMDD (or YYYY-MM-DD) plus whole years, as YYYYMMDD. */
-export function addYearsYmd(ymd: string, years: number): string {
-  const d = ymd.replace(/-/g, '');
-  return `${Number(d.slice(0, 4)) + years}${d.slice(4, 8)}`;
-}
+export { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
+export { addYearsYmd } from '../shared/feedAvailability.js';
 
 /**
  * The expiry to record for a refreshed feed. The processed expiry comes from

@@ -116,7 +116,8 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
  * CIV-4841: a stop the row leaves from on other periods but not in this one, while its measuring stop has trips then, gets
  * [0, 0, 0], so the stop card never borrows the measuring stop's count (CyRide 2 toward Ontario / California, Late: no bus at
  * 5102268, one at 23:01 at the measuring stop, and the card read "1 trip"). A stop with no departures of its own at all (a
- * parent station whose platforms hold them) gets none.
+ * parent station whose platforms hold them) gets none. CIV-5413: a period whose measuring-stop edge is a slowdown or slow
+ * start gets the stop's own such edge (ownEdge), read from its own trips.
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
@@ -135,9 +136,13 @@ export function stopPeriodEdges(
     for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
       if (wordsDiffer(span, atMeasuring[pk], measuringEdges[pk])) (out[stopId] ??= {})[pk] = span;
       // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
-      if (!atMeasuring[pk]) {
+      // CIV-5413 (#1647): the measuring stop's edge is a slowdown or a slow start ("every 31 min until 8:54 PM, then every 60
+      // min"), whose time is that stop's clock, not this one's; read this stop's own by the same rule, so the stop card and the
+      // MCP keep the slowdown with this stop's time (OC Transpo 19 at Hurdman read a bare "every 31").
+      const slowEdge = measuringEdges[pk]?.then != null || measuringEdges[pk]?.before != null;
+      if (!atMeasuring[pk] || slowEdge) {
         const edge = (own ??= ownEdgesAtStop(deps))[pk];
-        if (edge) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
+        if (edge && (!atMeasuring[pk] || edge.then != null || edge.before != null)) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
       }
     }
     for (const pk of Object.keys(atMeasuring) as PeriodKey[]) if (!spans[pk]) (out[stopId] ??= {})[pk] = [0, 0, 0];
