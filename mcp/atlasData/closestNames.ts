@@ -6,7 +6,7 @@
 import { closestByName } from '../../shared/agencyNameMatch';
 import { type DayType } from '../../shared/rules/days';
 import { stopsOf } from './branches';
-import type { CatalogAgency } from './catalog';
+import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { routeList } from './routes';
 import { routeName } from '../routeName';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
