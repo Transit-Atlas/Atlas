@@ -4,7 +4,7 @@ import '../loadEnv.js';
 import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
-import { loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
+import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
 import { serviceWeekKey } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
@@ -183,6 +183,8 @@ export async function refreshAgency(
   const baseWeek = await serviceWeekKey(buf);
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
+  // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
+  const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
     forceRefresh,
     hasSupplementals,
@@ -200,6 +202,8 @@ export async function refreshAgency(
     archivedRawKey: rawArchiveKeyDigest(agency.lastRawArchiveKey) ? null : await newestArchivedRawKey(agency, expiryToday),
     contentKey: feedContentKey,
     lastFeedContentKey: agency.lastFeedContentKey,
+    configKey,
+    lastConfigKey: agency.lastProcessConfigKey,
   });
   if (skipDecision.skip) {
     // A current feed can still have a legacy processed artifact. Do not let
@@ -423,6 +427,7 @@ export async function refreshAgency(
       runDate,
       rawArchiveKey: archiveKey,
       contentKey: feedContentKey,
+      configKey,
     });
     stampSupplementalFeedMeta(agency, supplementalMeta);
   }

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { storedJson } from './storedJson.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
@@ -142,6 +143,17 @@ export interface AgencyFeedResult extends ProcessResult {
   sectionsJson: string;
   /** CIV-4437: each row's per-stop first / last / count, moved off the route features (`{slug}-stop-edges.json`). */
   stopEdgesJson: string;
+}
+
+/**
+ * CIV-5468: a key of everything the agency's config tells processing (agencyProcessOptions), so the refresh reprocesses an
+ * unchanged feed when the settings change. Keys are sorted, so the same settings give the same key.
+ */
+export function processConfigKey(agency: AgencyFeedConfig): string {
+  const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sorted((v as Record<string, unknown>)[k])]).filter(([, x]) => x !== undefined))
+    : v);
+  return createHash('sha256').update(JSON.stringify(sorted(agencyProcessOptions(agency)))).digest('hex').slice(0, 16);
 }
 
 /** The single ProcessOptions builder, so the main feed and every supplemental get identical options. */

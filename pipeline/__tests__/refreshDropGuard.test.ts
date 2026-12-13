@@ -132,7 +132,7 @@ describe('refresh wiring for the zip-hash unchanged check (#1423)', () => {
     expect(refreshSource).toMatch(/const feedDigest = rawFeedDigest\(buf\);/);
     expect(refreshSource).toMatch(/zipDigest: feedDigest,\s*lastRawArchiveKey: agency\.lastRawArchiveKey,/);
     expect(refreshSource).toMatch(/archivedRawKey: rawArchiveKeyDigest\(agency\.lastRawArchiveKey\) \? null : await newestArchivedRawKey\(agency, expiryToday\),/);
-    expect(refreshSource).toMatch(/rawArchiveKey: archiveKey,\s*contentKey: feedContentKey,\s*\}\);/);
+    expect(refreshSource).toMatch(/rawArchiveKey: archiveKey,\s*contentKey: feedContentKey,\s*configKey,\s*\}\);/);
     expect(refreshSource).toMatch(/const feedContentKey = zipContentKey\(buf\);/);
     expect(refreshSource).toMatch(/contentKey: feedContentKey,\s*lastFeedContentKey: agency\.lastFeedContentKey,/);
   });
