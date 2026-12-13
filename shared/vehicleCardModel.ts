@@ -6,6 +6,7 @@ import type { RouteAnalysisPatterns } from './liveTypes';
 import { destinationKind } from './liveGrouping';
 import { AT_STOP_LABEL, DIRECTION_LABEL, LEFT_STOP_LABEL, NEXT_STOP_LABEL, ON_TIME_LABEL, SHORT_TURN_LABEL, UPDATED_LABEL, VEHICLE_LABEL, updatedAgoText } from './liveWording';
 import { speedText } from './unitText';
+import { tidyStopName } from './liveStopName';
 import { LIVE_STATUS_LABEL } from './noticeCopy';
 
 /** Schedule status for a vehicle, or '' when the feed gives none (never a "No data" placeholder). */
@@ -119,10 +120,12 @@ export function vehicleCardLayout(rows: readonly VehicleCardRow[], measured: Mea
   const row = (label: string) => rows.find(r => r.label === label) ?? null;
   const nextRow = row(NEXT_STOP_LABEL) ?? row(AT_STOP_LABEL);
   const left: VehicleCardStop[] = measured?.stops?.length
-    ? measured.stops.map(st => ({ name: st.name, value: delayLabel({ delayMin: st.delaySec / 60, status: st.status, statusLabel: null }), status: st.status }))
-    : measured?.stopName ? [{ name: measured.stopName, value: delayLabel({ delayMin: measured.delaySec / 60, status: measured.status, statusLabel: null }), status: measured.status }] : [];
+    ? measured.stops.map(st => ({ name: tidyStopName(st.name), value: delayLabel({ delayMin: st.delaySec / 60, status: st.status, statusLabel: null }), status: st.status }))
+    : measured?.stopName ? [{ name: tidyStopName(measured.stopName), value: delayLabel({ delayMin: measured.delaySec / 60, status: measured.status, statusLabel: null }), status: measured.status }] : [];
   // The stop it is at is its next stop, never also a left one.
-  const stops = [...left.filter(st => !(nextRow && st.name === nextRow.value && nextRow.label === AT_STOP_LABEL)), ...(nextRow ? [{ name: nextRow.value, value: null, status: null, next: true, label: nextRow.label }] : [])];
+  // Every name in the feed's capitals reads in normal case, as Live's other stop names do (tidyStopName, CIV-935).
+  const nextName = nextRow ? tidyStopName(nextRow.value) : null;
+  const stops = [...left.filter(st => !(nextName && st.name === nextName && nextRow?.label === AT_STOP_LABEL)), ...(nextRow && nextName ? [{ name: nextName, value: null, status: null, next: true, label: nextRow.label }] : [])];
   const speed = row('Speed');
   const updated = row(UPDATED_LABEL);
   return {
