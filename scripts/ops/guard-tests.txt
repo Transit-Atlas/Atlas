@@ -157,6 +157,7 @@ shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
+shared/__tests__/sharedCopies-5341.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
 shared/__tests__/viewLayers.test.ts
