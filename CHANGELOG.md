@@ -13,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
 - **Atlas Studio's AI tools explain bunched and gapped in the same words when asked how Live measures bunching**: the explanation merged the two into one definition, so answers mixed them up.
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
+- **Studio Live colours every agency's routes again**: with no measure picked, YRT, MBTA, Hamilton, Burlington and Edmonton routes drew grey because their route ids differ from their route numbers; the colours also follow the part of the day shown and today's day.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
