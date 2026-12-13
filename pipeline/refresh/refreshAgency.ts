@@ -416,6 +416,7 @@ export async function refreshAgency(
       calendarExpiry: keptCalendarExpiry,
       calendarOnlyEnd,
       listingEnd: primary.listingEnd,
+      resumeDate: primary.resumeDate,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,

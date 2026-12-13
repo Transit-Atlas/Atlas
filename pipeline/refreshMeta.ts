@@ -13,6 +13,8 @@ export interface FeedMetaFields {
   feedObtainedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
+  /** CIV-5221: the earliest date (YYYYMMDD) a line paused in the read week runs again; the daily feed check refreshes the agency then. Absent when none is paused. */
+  nextResumeDate?: string | null;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -257,6 +259,8 @@ export function stampFeedMeta(
     calendarOnlyEnd?: string | null;
     /** The processed feed's listing end (ProcessResult.listingEnd); cleared when null. */
     listingEnd?: string | null;
+    /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
+    resumeDate?: string | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -290,6 +294,8 @@ export function stampFeedMeta(
   delete agency.heldFeedStart;
   delete agency.refusedFeedSha256;
   stampListingEnd(agency, opts.listingEnd);
+  if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
+  else if (opts.resumeDate === null) delete agency.nextResumeDate;
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;
