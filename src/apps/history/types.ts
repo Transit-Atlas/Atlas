@@ -16,8 +16,6 @@ export interface RouteSnapshot {
   olderReading?: true;
   /** CIV-1963: the feed this snapshot was read from, under a parent agency (historyGroups.ts). */
   memberSlug?: string;
-  /** The day History read it (YYYYMMDD); orders a year's schedule-change readings (CIV-5227). */
-  v2?: { refDate?: string };
 }
 
 export interface RouteTripDurationSummary {
