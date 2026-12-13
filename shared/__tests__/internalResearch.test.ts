@@ -65,3 +65,12 @@ describe('Research index rows (CIV-5123)', () => {
     expect(rows.map(r => r.date)).toEqual(['2026-12-11', '2026-09-26', null]);
   });
 });
+
+// CIV-5232 (Ryan: "i meant just editorial and like data research not internal"): the page lists Atlas-Editorial's rows only.
+describe('the Research page lists editorial and data research only (CIV-5232)', () => {
+  it('leaves out Atlas-Internal studies', async () => {
+    const { pageRows } = await import('../internalResearch');
+    const row = (source: 'internal' | 'editorial', date: string) => ({ source, date, title: date, href: '', path: date, kind: 'k', status: null, summary: '' });
+    expect(pageRows([row('internal', '2026-12-10'), row('editorial', '2026-12-01'), row('editorial', '2026-12-05')]).map(r => r.date)).toEqual(['2026-12-05', '2026-12-01']);
+  });
+});
