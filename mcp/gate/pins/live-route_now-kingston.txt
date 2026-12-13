@@ -2,7 +2,7 @@ ok: true
 {
  "agency": "Kingston Transit",
  "route": "1 — Montreal St - St Lawrence College",
- "source": "Atlas Live's recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.",
+ "source": "Atlas Live's recordings of where each vehicle was, one reading every 30 seconds, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.",
  "live": null,
  "note": "Atlas has no current reading for this route in the last half hour, so it has no figures for right now. Offer the latest recorded week (route_reliability, route_bunching).",
  "scheduleValidThrough": "2027-05-02",
