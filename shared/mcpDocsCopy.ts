@@ -250,7 +250,8 @@ export const MCP_SETUP = {
       steps: [
         { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
-        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected.` },
+        // CIV-5541 (Editorial, from the Testing chat's Claude · Web screenshot, 2026-12-13): Tool access in the chat.
+        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected. In a Claude chat, click +, open Connectors > Tool access and choose “Tools already loaded”, so Claude uses ${MCP_SERVER_TITLE} instead of answering from memory.` },
         { text: SETUP_TRY },
       ],
     },
