@@ -181,7 +181,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         headway: rowHeadline.headway,
         ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge) } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
         ...(unevenTop != null && !sharedGap ? { unevenTop } : {}),
-        // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, its average wait to its number.
+        // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, combined_frequency's reading to its number.
         ...(unevenLow != null ? { unevenLow } : {}),
         hover: { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: rowHeadline.headway, isCore: true },
       }
@@ -258,7 +258,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every } : (() => {
           // CIV-3491: the trunk line reads like its stops too.
           const top = period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
-          return top != null ? { unevenTop: top } : {};
+          if (top != null) return { unevenTop: top };
+          // CIV-5368: the trunk line reads an uneven stretch's range as the shared row does (it dropped it before).
+          const low = !nightView && period !== 'all' ? sharedStretchUnevenLow(group, period, trunkValue) : null;
+          return low != null ? { unevenLow: low } : {};
         })()),
         hover: sharedRow?.hover ?? { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: trunkValue, isCore: true },
       };

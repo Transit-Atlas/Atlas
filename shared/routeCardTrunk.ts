@@ -10,12 +10,10 @@ import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
 import { medianHeadway } from './segmentStats';
 import { totalDepartures } from './combinedService';
-import { unevenLowEnd } from './unevenSharedRange';
-import { PERIOD_MINUTES } from './rules/periods';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
-import { mainStretchTripsInHour } from './routeReading';
+import { mainStretchData, mainStretchTripsInHour } from './routeReading';
 import { minutesPerTrip } from './hourWait';
 
 // dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
@@ -385,13 +383,13 @@ export function routePartMeetsFilter(
 }
 
 /**
- * CIV-5368: the shorter end of a direction's Shared stretch range where its trips come unevenly: the period over the trips
- * that pass the main stretch's stop in it (stretchMeta.main.departuresByHour), by unevenLowEnd. Null with no such counts.
+ * CIV-5368 (Ryan, 2026-12-13, picked 1): the shorter end of a direction's Shared stretch range where its trips come unevenly:
+ * combined_frequency's reading of the main stretch's departures in the period (stretchMeta.main.pooled, read by the pipeline
+ * with the same pooledReadingInWindow), where it is below the line's figure (TTC 504 King, Midday: 3 beside every 5). Null
+ * where it isn't, or where the release has no such reading.
  */
 export function sharedStretchUnevenLow(group: { realTier: readonly ShapeProperties[] }, period: TimePeriod, headway: number): number | null {
   if (period === 'all' || period === 'overnight') return null;
-  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
-  const hours = Array.from({ length: Math.ceil(end / 60) - Math.floor(start / 60) }, (_, i) => Math.floor(start / 60) + i);
-  const trips = totalDepartures(hours.map(h => mainStretchTripsInHour(group.realTier, h)));
-  return unevenLowEnd(trips, end - start, headway);
+  const pooled = mainStretchData(group.realTier)?.pooled?.[period as PeriodKey];
+  return pooled != null && pooled >= 1 && pooled < Math.round(headway) ? pooled : null;
 }

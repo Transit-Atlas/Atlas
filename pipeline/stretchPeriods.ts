@@ -15,6 +15,7 @@ import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
 import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
+import { pooledReadingInWindow } from './stopPools.js';
 
 /**
  * The stretch selector's pattern rule on trips' first departures: at least MIN_SCHEDULE_DEPARTURES, not all within
@@ -278,7 +279,17 @@ export function periodEdgeWithEdgeWaits(times: readonly number[], start: number,
   return slowEnd ?? periodEdge(times, start, end, Math.ceil(Math.max(open, close)));
 }
 
-export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = []): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan } {
+function pooledOf(times: readonly number[]): { pooled?: Partial<Record<PeriodKey, number>> } {
+  const pooled: Partial<Record<PeriodKey, number>> = {};
+  for (const { key, start, end } of PERIOD_WINDOWS) {
+    if (key === 'overnight') continue;
+    const v = pooledReadingInWindow(times, start, end).value;
+    if (v != null) pooled[key] = Math.round(v);
+  }
+  return Object.keys(pooled).length ? { pooled } : {};
+}
+
+export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = []): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan; pooled?: Partial<Record<PeriodKey, number>> } {
   const own = stretchPeriods(s);
   const night = hourReadingWithNextMorning(s.times, nextMorning);
   // CIV-1069: the longest gap between the same departures the value reads, so a card row never pairs
@@ -305,6 +316,10 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
     noRegular: PERIOD_WINDOWS.filter(({ key, start, end }) => own[key].coverage != null && (own[key].oneGap || departures(start, end) < MIN_SCHEDULE_DEPARTURES)).map(w => w.key),
     maxGap: Object.fromEntries(PERIOD_WINDOWS.map(({ key }) => [key, own[key].value == null ? null : gaps[key] ?? null])) as Record<PeriodKey, number | null>,
     ...(Object.keys(edges).length > 0 ? { edge: edges } : {}),
+    // CIV-5368 (Ryan, 2026-12-13, picked 1): combined_frequency's reading of the same departures (pooledReadingInWindow, the
+    // one it calls), so a card Shared stretch line can read "about 3–5 min" exactly where that reading is below its figure
+    // (TTC 504 King, Midday: card every 5, combined every 3). Parts of the day with no reading are left out.
+    ...pooledOf(s.times),
     // #1343: the departures per clock hour at the reference stop, the stop whose times decide whether the direction runs
     // through a period (runsThroughPeriod). The card names a part-period's hours from these, not from the row's
     // end-of-line counts (Bustang South's last evening bus passes mid-route about 8:45 PM but reaches Colorado Springs
