@@ -243,7 +243,8 @@ def run(args) -> int:
                 print(f'{i}/{len(qs)} {"done, skipped" if i in done else "would ask"} ({args.app}, fresh chat): {q[:80]}')
             return 0
         if not os.path.exists(out + '.meta.json'):
-            json.dump(meta(), open(out + '.meta.json', 'w'), indent=1)
+            # CIV-5230: the model asked (--model) goes in the meta too, so the tally can show results by AI model.
+            json.dump({**meta(), **({'model': args.model} if getattr(args, 'model', None) else {})}, open(out + '.meta.json', 'w'), indent=1)
         start_scores(out, len(qs))
         blanks = []
         with open(log_path, 'a') as log:

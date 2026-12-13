@@ -148,6 +148,12 @@ export const MCP_DOCS = {
     app: 'AI app', rounds: 'Rounds', questions: 'Questions', scored: 'Scored', passed: 'Passed', failed: 'Failed', rate: 'Pass rate', lastRound: 'Last round',
     // CIV-4927 (Ryan: "N/A instead of Nots cored"): the cells of a row with nothing scored.
     notScored: 'N/A',
+    // CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"). Not asked for: these tab and column words.
+    tabsLabel: 'Test results by', // CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"). Not asked for: these words.
+    tabs: { app: 'By AI app', model: 'By AI model', version: 'By version' }, version: `${MCP_SERVER_TITLE} version`,
+    model: 'AI model', cost: 'Cost logged',
+    // A round that recorded no model (or version) is named so, never guessed (Ryan's brief: "not recorded").
+    notRecorded: 'Not recorded',
     scoring: 'Most rounds so far were checked by reading the answers, with no pass or fail saved per question. From now on each round saves one, so the rates fill in.',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
