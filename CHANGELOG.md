@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
 - **Atlas is smaller on a computer**: text, pills, buttons and panels open at the size they had at 80% browser zoom, so nobody has to zoom out to see the map; phones are unchanged.
 - **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
 - **Atlas Studio's AI tools read a cut-off like "ends before 1 AM" as that night**: it was read as 1 AM before any trip ran, so MiWay and Calgary listed no routes and SEPTA none of its 174.
