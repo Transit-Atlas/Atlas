@@ -6,6 +6,7 @@ mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
 mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
+mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
