@@ -98,6 +98,11 @@ export const namedByWords: StopMatch = (stops, query) => {
   const words = stopMatchText(query).split(' ').filter(Boolean);
   return words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
 };
+/** The stops nearer to `own` points than to `other` points (the other end of a trip). */
+export const nearerTo = (stops: McpStop[], own: ReadonlyArray<{ lat: number; lon: number }>, other: ReadonlyArray<{ lat: number; lon: number }>) => {
+  const closest = (s: McpStop, pts: ReadonlyArray<{ lat: number; lon: number }>) => Math.min(...pts.map(p => metresBetween(p, { lat: s.lat, lon: s.lon })));
+  return other.length ? stops.filter(s => closest(s, own) < closest(s, other)) : stops;
+};
 const near = (stops: McpStop[], points: ReadonlyArray<{ lat: number; lon: number }>) => stops.filter(s => points.some(p => metresBetween(p, { lat: s.lat, lon: s.lon }) <= SAME_PLACE_METRES));
 
 /** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
@@ -290,8 +295,35 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   try { first = await tripTimesBy(named, loaded, agencies, fromQuery, toQuery, day, routes, budget); } catch (err) {
     try { return await byWords(); } catch { throw err; }
   }
-  if (first.byRoute.size) return first;
-  try { const retry = await byWords(); return retry.byRoute.size ? retry : first; } catch { return first; }
+  if (first.byRoute.size && !missingAgencies(first, agencies).length) return first;
+  let retry: Awaited<ReturnType<typeof tripTimesBy>>;
+  try { retry = await byWords(); } catch { return first; }
+  if (!first.byRoute.size) return retry.byRoute.size ? retry : first;
+  // CIV-5268 (Atlas-Internal#1627): with also_agencies, an agency whose stops the phrase found no trip for is read by every
+  // word too, as it is alone: TTC's 49 from Kipling Station to Dundas St West at Aukland Rd was dropped beside MiWay's
+  // nine routes, as only the agencies together fell back to the word match.
+  return withAgencyRoutes(first, retry, new Set(missingAgencies(first, agencies)));
+}
+
+/** The agencies asked that a trip read lists no route for. */
+export function missingAgencies(read: Awaited<ReturnType<typeof tripTimesBy>>, agencies: readonly TripAgency[]): string[] {
+  const found = new Set([...read.routeIdsOf.values()].map(r => r.slug));
+  return agencies.length > 1 ? agencies.map(a => a.slug).filter(slug => !found.has(slug)) : [];
+}
+
+/** A trip read with the routes of `slugs` added from another read (their stops and route ids too). */
+export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, more: Awaited<ReturnType<typeof tripTimesBy>>, slugs: ReadonlySet<string>): Awaited<ReturnType<typeof tripTimesBy>> {
+  const added = [...more.routeIdsOf].filter(([, r]) => slugs.has(r.slug));
+  if (!added.length) return base;
+  const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
+  for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
+  const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
+  return {
+    ...base, byRoute, routeIdsOf,
+    from: [...new Set([...base.from, ...more.from])].slice(0, 8), to: [...new Set([...base.to, ...more.to])].slice(0, 8),
+    fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
+    scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
+  };
 }
 
 type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | null; longNames: Map<string, string | null> };
@@ -325,8 +357,10 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const f: McpStop[] = [], t: McpStop[] = [];
     for (const g of byFeed(stops, index)) {
       let gf = named(g, fromQuery), gt = named(g, toQuery);
-      if (!gf.length) gf = near(g, fromPts);
-      if (!gt.length) gt = near(g, toPts);
+      // CIV-5268 (#1627): a stop a short walk from both ends counts for the end it is closer to, so where the two are close
+      // (Kipling Station and Dundas St West at Aukland Rd, about 300 m) MiWay's Aukland stops are not read as leaving Kipling.
+      if (!gf.length) gf = nearerTo(near(g, fromPts), fromPts, toPts);
+      if (!gt.length) gt = nearerTo(near(g, toPts), toPts, fromPts);
       if (gf.length && gt.length) { f.push(...gf); t.push(...gt); }
     }
     if (!f.length || !t.length) continue;
