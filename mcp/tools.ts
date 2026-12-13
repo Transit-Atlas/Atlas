@@ -13,11 +13,9 @@ import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
 import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
-import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
-import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
-import { compareRouteNumber } from '../shared/sortCompare';
-import { closestByName } from '../shared/agencyNameMatch';
+import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { findRouteList } from './findRouteList';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
@@ -121,21 +119,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const seen = new Map<string, data.RouteSummary>();
       for (const day of DAY_TYPES) for (const x of await data.routeList(a, day).catch(() => [])) if (!seen.has(x.key)) seen.set(x.key, x);
       const all = [...seen.values()];
-      const best = data.findRoute(all, r);
-      const near = closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, FIND_ROUTE_SHOWN);
-      // CIV-4980 (#1535): every route holding the words typed is listed (Brampton's five Zum routes), not only the first three.
-      const family = routesHoldingWords(all, r);
-      const routes = [...new Set([...(best ? [best] : []), ...family, ...near])].slice(0, Math.max(FIND_ROUTE_SHOWN, Math.min(family.length, FIND_ROUTE_FAMILY_MAX)))
-        .map(x => ({ route: x.shortName || x.name, name: mapLabel(a, x.shortName || x.name, x.longName), mode: x.mode }));
-      // CIV-5283 (Atlas-Internal#1642): no route close to the name asked never reads as an agency with no routes ("REM" at
-      // REM (Montréal), whose lines are A1, A3-A1 and A4-A1): a small network lists all its routes, a big one says how many.
-      if (!routes.length && all.length) {
-        if (all.length > FIND_ROUTE_FAMILY_MAX) return { agency: a.name, region: a.region ?? null, routes, routesNote: MCP_ANSWER_NOTES.findRouteNoneClose(r, a.name, all.length) };
-        const every = [...all].sort((x, y) => compareRouteNumber(x.shortName || x.name, y.shortName || y.name))
-          .map(x => ({ route: x.shortName || x.name, name: mapLabel(a, x.shortName || x.name, x.longName), mode: x.mode }));
-        return { agency: a.name, region: a.region ?? null, routes: every, routesNote: MCP_ANSWER_NOTES.findRouteNoneMatch(r, a.name) };
-      }
-      return { agency: a.name, region: a.region ?? null, routes };
+      return { agency: a.name, region: a.region ?? null, ...findRouteList(a, all, r) };
     }));
     // CIV-4987 (#1542): nothing close is said plainly, with how to ask for a route by its name, not as an empty closest list.
     if (!found.length) return { asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" matches no agency here.`, matches, note: MCP_ANSWER_NOTES.findRouteNoAgency };
@@ -147,7 +131,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     };
     return guessed ? withoutCredit(answer) : answer;
   },
-  list_agencies: async ({ query, region, country, near, km, include_parts }) => {
+  list_agencies: async ({ query, region, country, near, km, include_parts, history }) => {
     if (near != null) {
       const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
       if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
@@ -164,6 +148,16 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
+    if (history === true) {
+      // CIV-5382 (#1655, stress3 W43): which agencies History has, and from when, from History's own years (network_history's).
+      const years = await data.historyYearsOf(all.map(a => a.slug));
+      const rows = groupAgencies(all.filter(a => years.has(a.slug)))
+        .filter(g => (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
+          && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry)))
+        .map(g => { const ys = g.members.flatMap(m => years.get(m.slug) ?? []); return { name: agencyGroupName(g, a => a.name), region: groupHome(g).region, first: Math.min(...ys), last: Math.max(...ys) }; })
+        .sort((x, y) => x.name.localeCompare(y.name));
+      return { historyAgencies: rows.length, agencies: rows.map(r => `${r.name} | ${r.region ?? ''} | ${r.first === r.last ? r.first : `${r.first}–${r.last}`}`), columns: 'name | region | first and last year History has', note: MCP_ANSWER_NOTES.historyList };
+    }
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) {
@@ -188,10 +182,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const short = q ? await data.shortNames() : new Map<string, string>();
     // #2049: a name the agency went by before ("Port Authority") finds it too.
     const former = q ? await data.formerNames() : new Map<string, string[]>();
+    const aliases = q ? await data.searchAliases() : new Map<string, string[]>();
     const matches = (g: (typeof entries)[number]) => {
       const home = groupHome(g);
       // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-      return (!q || (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, q))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || !!operator?.members.some(a => g.members.includes(a)))
+      return (!q || (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, q))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || !!operator?.members.some(a => g.members.includes(a)))
         && (!reg || g.members.some(a => sameRegion(a.region, reg)))
         && (!ctry || data.sameCountry(countryForRegion(home.region), ctry));
     };
@@ -220,7 +215,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { matches: 0, note: MCP_ANSWER_NOTES.noAgencyOfMode(query, near.name, kind) };
     }
     if (!hits.length && q) {
-      const excluded = await data.excludedAgencyNote(q);
+      const excluded = await data.excludedAgencyNote(q, false, x => (!reg || sameRegion(x.region, reg)) && (!ctry || data.sameCountry(countryForRegion(x.region), ctry)));
       if (excluded) return { matches: 0, note: excluded };
     }
     if (!hits.length) {

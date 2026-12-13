@@ -343,7 +343,7 @@
     "pipeline/transforms/st-george-labels.ts": 104,
     "pipeline/transforms/stop-coordinate-fixes.ts": 36,
     "pipeline/transforms/stop-ids-from-codes.ts": 50,
-    "pipeline/transforms/stop-renames.ts": 33,
+    "pipeline/transforms/stop-renames.ts": 29,
     "pipeline/transforms/stop-time-fixes.ts": 42,
     "pipeline/transforms/trip-splits.ts": 84,
     "pipeline/transforms/wvu-prt-line.ts": 112,

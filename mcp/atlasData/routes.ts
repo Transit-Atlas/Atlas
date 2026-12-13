@@ -185,7 +185,15 @@ export async function routeWithRows(agency: CatalogAgency, day: DayType, s: Rout
 export function otherExactMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName' | 'mode'>>(routes: R[], query: string, picked: R): R[] {
   const q = query.trim().toLowerCase();
   if (picked.shortName.toLowerCase() === q) return [];
-  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).includes(q));
+  // CIV-5279 (Atlas-Internal#1638): a name that differs only by the word "Line" is the same name: TTC "Finch West" is bus 36
+  // and Line 6's "Finch West Line", and the answer for the bus names the line too.
+  const sameName = (n: string) => n === q || withoutLine(n) === withoutLine(q);
+  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(sameName));
+}
+
+/** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */
+function withoutLine(name: string): string {
+  return name.trim().replace(/\s+line$/, '').replace(/^line\s+/, '');
 }
 
 /**
@@ -229,6 +237,11 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   if (byId) return byId;
   const line = routes.filter(r => names(r).some(n => n === `${q} line` || n.startsWith(`${q} line`) || n === `line ${q}` || n.startsWith(`line ${q} `)));
   if (line.length) return line[0];
+  // CIV-5279 (Atlas-Internal#1638): "Hudson Line" is Metro-North's "Hudson", a route whose own name leaves off the word
+  // "Line" (find_route already read it so): the name typed without it, matched exactly.
+  const bare = withoutLine(q);
+  const lineLess = bare !== q ? routes.find(r => names(r).includes(bare)) : undefined;
+  if (lineLess) return lineLess;
   // CIV-4981 (#1536): a route named by its number and its name's words in any order ("Line 4 Sheppard" is TTC 4, "Sheppard
   // Line"): every word typed is one of the route's words, and one of them is its number.
   const byWords = routes.find(r => r.shortName && nameWords(q).includes(r.shortName.toLowerCase()) && holdsEveryWord(r, q));
