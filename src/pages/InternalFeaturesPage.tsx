@@ -12,7 +12,7 @@ import { PageTitle } from '../components/ui/PageTitle';
 import {
   FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
   type FeatureCardCopy, type FeaturePage, type PageCard,
-  PAGE_JOBS, type PageJob,
+  PAGE_JOBS, type PageJob, isPublicFeature,
 } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
 
@@ -45,7 +45,7 @@ export default function InternalFeaturesPage() {
         const ways = Object.entries((FEATURE_WAYS as Record<string, Record<string, FeatureCardCopy> | undefined>)[f.key] ?? {});
         return (
           <section key={f.key} className="mt-10">
-            <h2 className="text-xl font-semibold">{f.name}</h2>
+            <h2 className="text-xl font-semibold">{f.name}{!isPublicFeature(f.state) && <span className={`ml-2 text-sm font-normal ${MUTED}`}>{C.notPublic}</span>}</h2>
             <p className={`mt-1 text-sm ${MUTED}`}>
               {C.columns.state}: {C.states[f.state]} · {C.columns.today}: {pages(f.today)} · {C.columns.home}: {f.home ? featurePageName(f.home) : C.noPage}{f.homeNote ? ` (${f.homeNote})` : ''} · {C.columns.also}: {pages(f.also)}
             </p>

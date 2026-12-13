@@ -43,6 +43,9 @@ export type FeaturePage = keyof typeof FEATURE_PAGES;
 /** Who can see the feature today. */
 export type FeatureState = 'public' | 'beta' | 'dev' | 'off' | 'draft';
 
+/** Whether readers can use the feature today (public or in beta). */
+export const isPublicFeature = (state: FeatureState): boolean => state === 'public' || state === 'beta';
+
 export interface Feature {
   key: string;
   /** The feature's working name, as Strategy's inventory gives it. */
@@ -75,7 +78,7 @@ export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'mapExport', name: 'Map image export and share links', short: 'Share a view, or save the map with its source and date.', long: 'A shared link opens the same view on the latest schedules, and a saved image is ready to drop into a report.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['planners', 'researchers'] },
   { key: 'settings', name: 'Settings (display, route visibility)', short: 'Set what the map shows, and it stays set between visits.', long: 'Keep the map key on screen and show or hide groups of routes, such as part-time routes.', state: 'public', today: [], home: null, homeNote: 'In the map only.', also: [] },
   { key: 'betaMapItems', name: 'On-demand zones, section colours and other beta map items', short: 'Try on-demand zones and other new map layers in beta.', long: 'On-demand service shows as the zone it covers, and a route’s sections can be coloured by how often each is served.', state: 'beta', today: ['docs', 'whatsNew'], home: null, homeNote: 'None until public.', also: [] },
-  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: null, long: null, state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
+  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: 'See nearby routes, service that runs for only part of a time of day and who lives near transit.', long: 'A stop’s card lists the routes at other stops close by, with how far each is. A route that runs for only part of a time of day is drawn faded, and the context layer shades the map by population density or median household income.', state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
   { key: 'history', name: 'History', short: 'Map a network as it was scheduled in past years.', long: `Each agency shown has at least ${MIN_HISTORY_DISTINCT_YEARS} years of schedules. Open a route to chart its frequency year by year.`, state: 'beta', today: ['researchers', 'mcp', 'docs', 'whatsNew'], home: 'researchers', homeNote: 'For now: History has no product page. An About card later.', also: [] },
   { key: 'liveMap', name: 'Live map', short: 'See where vehicles are right now, for agencies with live positions.', long: 'Each position comes from the agency’s own live feed, with the stop a vehicle last passed and its next stop.', state: 'off', today: ['live', 'planners', 'mcp', 'docs', 'footer'], home: 'live', also: ['about', 'planners'] },
   { key: 'bunching', name: 'Bunching and gaps', short: 'See where vehicles run close together and where long gaps open.', long: 'Two vehicles together leave a long gap behind them. On routes with live recordings, see the stops and hours where this happens most.', state: 'off', today: ['live'], home: 'live', also: ['planners'] },
@@ -83,7 +86,7 @@ export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'fleet', name: 'Fleet', short: 'Find out how many vehicles a route needs to run more often.', long: 'Pick a route and a time of day to see the vehicles it runs now and for each step up in frequency. Routes that share vehicles are counted together.', state: 'dev', today: ['studio', 'planners', 'mcp'], home: 'studio', also: ['planners'], note: 'Four names today ("Vehicles Needed at Every Frequency", "Fleet", "buses needed", "Vehicles needed"): "Fleet" everywhere.' },
   { key: 'schedules', name: 'Schedules', short: 'See what a schedule change does to each route.', long: 'Compare two schedules route by route, for frequency, trip count, first and last trip and trip time, with the biggest changes first.', state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
   { key: 'slowest', name: 'Slowest stretches', short: 'Find where a route slows down.', long: 'Speeds are measured stretch by stretch and hour by hour, from the vehicle trips recorded live.', state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
-  { key: 'status', name: 'Status (coverage)', short: null, long: null, state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
+  { key: 'status', name: 'Status (coverage)', short: 'See what Atlas has for each agency.', long: 'One table lists every agency with its History years, whether Live records it and whether the AI tools answer for it.', state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
   { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask the AI tool you already use how often a route runs.', long: 'Your AI tool answers from the same published schedules as the map, giving each figure with its hours and source.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
   { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Read research on how service compares between cities.', long: 'Each story asks one question of the data and answers it with dated figures and their sources.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
   { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: 'Get help, see what’s new and reach us.', long: `The ${PAGE_NAMES.docs} explain how each figure is worked out, and ${PAGE_NAMES.whatsNew} lists every change. You can report a problem from the map, and request a demo from each product page.`, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
@@ -127,6 +130,8 @@ export const FEATURE_INVENTORY_COPY = {
   sizes: { full: 'Full cards', mini: 'Mini cards', crop: 'with a crop of the picture', none: 'with no picture' },
   states: { public: 'Public', beta: BETA_TAG, dev: 'Dev only', off: 'Off', draft: 'Draft' } satisfies Record<FeatureState, string>,
   notWritten: 'Editorial writes this',
+  /** CIV-5325 (manager, 2026-12-13): every feature has copy; one not yet public says so beside its name. */
+  notPublic: 'Not public yet',
   noPage: 'None',
   jobs: 'Jobs on the audience pages',
   jobLinksTo: 'links to',
