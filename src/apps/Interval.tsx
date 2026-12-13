@@ -60,7 +60,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [contextMetric, setContextMetric] = useState<ContextMetric | null>(null);
   const [contextYear, setContextYear] = useState<number | null>(null);
   const [mapContextOpen, setMapContextOpen] = useState(false);
-  // CIV-1092 corridor mode (the dev server only): a Settings switch, off until switched on (or opened with ?corridors=1
+  // CIV-1092 corridor mode: a Settings switch, off until switched on (or opened with ?corridors=1
   // for review), never remembered.
   const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && searchParams.get('corridors') === '1');
   const [mapContextView, setMapContextView] = useState<'agencies' | 'routes'>('routes');
