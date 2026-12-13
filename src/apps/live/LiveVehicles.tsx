@@ -260,6 +260,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     ? selectedGroup?.vehicles.find(v => v.id === vehicleCard.id) ?? null
     : null;
   const cardNowSec = useCardNowSec(cardVehicle != null);
+  // CIV-5301: Follow is on for one vehicle; it ends when its card closes (no card, no follow) or the map is dragged.
+  const [followId, setFollowId] = useState<string | null>(null);
+  const followSlug = cardVehicle && followId === cardVehicle.id ? cardVehicle.agencySlug : null;
+  const followVehicle = useMemo(() => (followSlug && followId ? { agencySlug: followSlug, id: followId } : null), [followSlug, followId]);
+  const endFollow = useCallback(() => setFollowId(null), []);
   // CIV-2033: the card's Status and Left rows, measured like History at the last stop the vehicle left.
   const measuredLateness = useLiveLateness(cardVehicle?.agencySlug, selectedGroup?.routeShortName, cardVehicle?.id, cardVehicle?.tsEpoch);
   // The picked route's trip directions, kept on the route card and the vehicle card alike (a card opened from a link
@@ -364,7 +369,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   }, [selectedRoute, focusIds]);
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
 
 
   const selectedRouteHeadwayLine = useSelectedRouteHeadwayLine(selectedGroup, headwaysBySlug, routeLayer, agencies);
@@ -551,6 +556,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       measuredLateness={measuredLateness}
       colorMode={colorMode}
       backTo={vehicleCardBack(vehicleCard?.from ?? 'map', selectedGroup.displayName).label}
+      following={followVehicle != null}
+      onFollow={() => setFollowId(followVehicle ? null : cardVehicle.id)}
       onBack={() => {
         // CIV-5302 (#1660, Ryan: "clicking back to live brings me to the wrong screen"): a card opened from the route card
         // goes back to that card as it was (its open direction and list kept); one opened from the map goes back to Live.

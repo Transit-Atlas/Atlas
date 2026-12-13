@@ -82,15 +82,25 @@ export const EDGE_GAP_AMOUNT_RULES: Record<string, (tier: number) => number> = {
 };
 
 /**
+ * A day's departures inside its day type's time window; all of them, sorted, when fewer than two fall inside. Empty with
+ * no day config. The one reading of the window the audits share (serviceWindow, audit-frequency-bias and
+ * audit-frequency-candidates each typed it).
+ */
+export function windowedDepartureTimes(raw: RawRouteDepartures): number[] {
+  const dayType = DAY_TO_TYPE[raw.day];
+  const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
+  if (!dayConfig) return [];
+  let times = raw.departureTimes.filter(time => time >= dayConfig.timeWindow.start && time <= dayConfig.timeWindow.end);
+  if (times.length < 2) times = [...raw.departureTimes].sort((a, b) => a - b);
+  return times;
+}
+
+/**
  * A day's departures inside its day type's time window (all of them, sorted, when fewer than two fall inside), and whether
  * each end is the day's real first or last trip. Null with no day config or fewer than two departures.
  */
 export function serviceWindow(raw: RawRouteDepartures): { times: number[]; actualOpening: boolean; actualClosing: boolean } | null {
-  const dayType = DAY_TO_TYPE[raw.day];
-  const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
-  if (!dayConfig) return null;
-  let times = raw.departureTimes.filter(time => time >= dayConfig.timeWindow.start && time <= dayConfig.timeWindow.end);
-  if (times.length < 2) times = [...raw.departureTimes].sort((a, b) => a - b);
+  const times = windowedDepartureTimes(raw);
   if (times.length < 2) return null;
   return {
     times,

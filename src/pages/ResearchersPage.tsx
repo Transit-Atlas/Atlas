@@ -3,7 +3,7 @@ import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { ATLAS_INTRO_TEXT, RESEARCHERS_COPY } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
-import FeatureCard, { featureCardAsset, featureCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -27,7 +27,7 @@ export default function ResearchersPage() {
 
       <PageHero title={PAGE_NAMES.researchers} intro={ATLAS_INTRO_TEXT} picture={featureCardAsset('hero')} boldIntro />
 
-      <div className="grid gap-5 py-16 sm:py-20">
+      <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
         {PAGE_CARDS.researchers.map((card, i) => {
           const words = cardWords(card);
           return (

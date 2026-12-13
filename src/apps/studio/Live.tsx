@@ -34,6 +34,7 @@ import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
 import StudioWeekTrend from './StudioWeekTrend';
+import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 
 /**
@@ -172,6 +173,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
                     {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
                     {m.v3 && <StudioWeekTrend v3={m.v3} band={band} />}
+                    {m.v3 && <StudioNotSeenByHour v3={m.v3} band={band} dir={m.shown} />}
                   </>,
                 }} />
               </PanelSectionsProvider>

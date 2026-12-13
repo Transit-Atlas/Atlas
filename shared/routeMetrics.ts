@@ -86,6 +86,21 @@ export function delivered(rows: readonly TripOutcome[]): Delivered {
   return { seen, notSeen, unknown, share: seen + notSeen ? seen / (seen + notSeen) : null };
 }
 
+/** One hour and direction of a week's trips (CIV-5242): seen and not seen, by the hour the trip is scheduled to start. */
+export interface DeliveredHourDirection { hour: number; directionId: number; seen: number; notSeen: number }
+
+/** A week's trips by start hour and direction, in hour then direction order; trips that can't be judged are left out. */
+export function deliveredByHourDirection(rows: readonly (TripOutcome & { startHour: number })[]): DeliveredHourDirection[] {
+  const cells = new Map<string, DeliveredHourDirection>();
+  for (const r of rows) {
+    if (r.outcome === 'unknown') continue;
+    const k = `${r.startHour}|${r.directionId}`;
+    const c = cells.get(k) ?? cells.set(k, { hour: r.startHour, directionId: r.directionId, seen: 0, notSeen: 0 }).get(k)!;
+    if (r.outcome === 'seen') c.seen++; else c.notSeen++;
+  }
+  return [...cells.values()].sort((a, b) => a.hour - b.hour || a.directionId - b.directionId);
+}
+
 /**
  * Minutes covered per service date for the health rule (CIV-3866): the distinct clock minutes (ts in seconds) holding a
  * snapshot that carries at least one vehicle. A day recorded once a minute and one recorded every 30 seconds both read about

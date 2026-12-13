@@ -14,6 +14,7 @@ import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
 import { round3, roundTenth } from './liveFormat';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
+import type { DeliveredHourDirection } from './routeMetrics';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then the map's daytime periods. */
 export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
@@ -54,7 +55,7 @@ export interface WeekFigures {
   /** Typical end-to-end trip time against the timetable's, in minutes. */
   tripTime: { scheduledMin: number; typicalMin: number; trips: number } | null;
   /** Share of scheduled trips that were seen running. */
-  delivered: { share: number; seen: number; notSeen: number } | null;
+  delivered: { share: number; seen: number; notSeen: number; /** CIV-5242: by the hour trips are scheduled to start and direction; older files: absent. */ byHourDirection?: DeliveredHourDirection[] } | null;
   /** Share of gaps between vehicles that were bunched (under BUNCHED_GAP_SEC) or gapped (over GAPPED_FACTOR × the scheduled gap). */
   bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number; /** CIV-5237: typical recorded and scheduled gap, minutes; absent in older files. */ typicalGapMin?: number | null; scheduledGapMin?: number | null } | null;
   /** Average wait added at stops served every 15 minutes or better, in minutes. */
@@ -115,7 +116,7 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
     dates: w.healthyDates ?? w.dates,
     late: w.late ? { share: round3(w.late.share), departures: w.late.n } : null,
     tripTime: w.tripTime ? { scheduledMin: roundTenth(w.tripTime.scheduledMin), typicalMin: roundTenth(w.tripTime.typicalMin), trips: w.tripTime.n } : null,
-    delivered: w.delivered ? { share: round3(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen } : null,
+    delivered: w.delivered ? { share: round3(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen, ...(w.delivered.byHourDirection ? { byHourDirection: w.delivered.byHourDirection } : {}) } : null,
     // bunched and gapped are already shares of the gaps (shared/liveAgency.ts reads them the same way).
     bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps, ...(b.typicalGapMin !== undefined ? { typicalGapMin: b.typicalGapMin, scheduledGapMin: b.scheduledGapMin ?? null } : {}) } : null,
     extraWaitMin: w.extraWait ? roundTenth(w.extraWait.minutes) : null,

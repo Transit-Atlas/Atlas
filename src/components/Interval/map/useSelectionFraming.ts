@@ -6,7 +6,7 @@ import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { fitTargetForPoints, routeFitTarget } from '../../../utils/routeFitTarget';
 import { lineCoordinates } from '../../../../shared/routeGeometry';
-import { ROUTE_CARD_FRAME_ATTR, cardBesideMap, paddedCenter, routeFitStep, selectionFramePadding } from './routeFraming';
+import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, paddedCenter, routeFitStep, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
 import { moveMapView } from './mapView';
 
@@ -63,7 +63,7 @@ export function useSelectionFraming(
       moveMapView(map, 'user-pick', { fly: {
         center: [lon, lat],
         zoom: 12,
-        duration: 900,
+        duration: MAP_MOVE_MS,
         essential: true,
       } });
     }
@@ -94,7 +94,7 @@ export function useSelectionFraming(
     const map = mapRef.current;
     if (!map || !mapLoaded || !areaFocus) return;
     const [s, w, n, e] = areaFocus.bbox;
-    moveMapView(map, 'user-pick', { fit: [[w, s], [e, n]], options: { padding: 48, maxZoom: 12, duration: 900 } });
+    moveMapView(map, 'user-pick', { fit: [[w, s], [e, n]], options: { padding: 48, maxZoom: 12, duration: MAP_MOVE_MS } });
   }, [areaFocus, mapLoaded, mapRef]);
 
   // Handle Reset View: only a press of the reset control refits (CIV-213), never the initial load.
@@ -180,8 +180,8 @@ export function useSelectionFraming(
       // Live's card (framePadding): the padding goes into the centre so the camera doesn't keep it for later fits
       // (routeFraming). The main map keeps its own fly until that change is reviewed for it.
       moveMapView(map, 'user-pick', { fly: framePadding
-        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: 900, essential: true }
-        : { center: target.center, zoom, padding, duration: 900, essential: true } });
+        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS, essential: true }
+        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
       fittedRouteRef.current = fitKey;
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef]);
@@ -205,7 +205,7 @@ export function useSelectionFraming(
         moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],
           zoom: 16,
-          duration: 900,
+          duration: MAP_MOVE_MS,
           essential: true,
         } });
       }

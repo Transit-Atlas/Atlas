@@ -4,7 +4,7 @@ import { adherenceReport, tripStartLateness } from '../../../shared/stopDelay.js
 import { gapCounter, gapRatioCounter } from '../../../shared/liveCutoffs.js';
 import { addGapCounts, BUNCHED_GAP_SEC, stopBunching } from '../../../shared/bunching.js';
 import { delayStatus } from '../../../shared/liveDelayStatus.js';
-import { delivered, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
+import { delivered, deliveredByHourDirection, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { median } from '../../../shared/segmentStats.js';
 import { isWeekendDate } from '../../../shared/liveDashboard.js';
@@ -50,7 +50,8 @@ function weekMetrics(days: readonly string[], band: TimeBand | 'all' = 'all', ke
   }
   const rt = runTimeStat(mainRunTimes.filter(r => ds.has(r.date) && inBand(r.startHour)));
   const mp = runTimeStat(mainPatternRows.filter(r => ds.has(r.date) && inBand(r.startHour)));
-  const dv = delivered(tripOutcomes.filter(o => ds.has(o.date) && inBand(o.startHour)));
+  const outcomes = tripOutcomes.filter(o => ds.has(o.date) && inBand(o.startHour));
+  const dv = delivered(outcomes);
   return {
     days: days.length,
     late: tp.n ? { share: r3(tp.lateShare), n: tp.n } : null,
@@ -61,7 +62,9 @@ function weekMetrics(days: readonly string[], band: TimeBand | 'all' = 'all', ke
     // The two parts of the bunching share: gaps too close (under 2 min) and too far apart (over twice the timetable's).
     // CIV-5237 (Ryan, "1"): the typical recorded gap and the timetable's typical gap over the same stops and days, side by side.
     bunching: gaps ? { share: r3(bad / gaps), gaps, bunched: r3(close / gaps), gapped: r3(far / gaps), typicalGapMin: minOf(median(recordedGaps)), scheduledGapMin: minOf(median(scheduledGaps)) } : null,
-    delivered: dv.share == null ? null : { share: r3(dv.share), seen: dv.seen, notSeen: dv.notSeen, unknown: dv.unknown },
+    // CIV-5242 (Ryan, "1"): weeks split the trips by the hour they're scheduled to start and their direction, so a planner sees
+    // where and when trips went unseen; still "not seen", never "cancelled" (Live can't tell the two apart).
+    delivered: dv.share == null ? null : { share: r3(dv.share), seen: dv.seen, notSeen: dv.notSeen, unknown: dv.unknown, ...(keepCounts ? { byHourDirection: deliveredByHourDirection(outcomes) } : {}) },
     // How late each departure was and how big each gap was, so a planner's own cut-off can be worked out (CIV-1869). Weeks only.
     ...(keepCounts ? { cutoffCounts: { lateness: tripStartLateness(runs), gaps: gapSteps.steps(), gapRatio: ratioSteps.steps() } } : {}),
   };
