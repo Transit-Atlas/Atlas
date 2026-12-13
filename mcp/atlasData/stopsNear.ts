@@ -222,6 +222,14 @@ export async function matchStopPlace(agency: CatalogAgency, place: string): Prom
   const typed = place.trim().replace(/\s+/g, ' ').toLowerCase();
   const listed = names.filter(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === typed);
   const exact = listed.length === 1 ? listed : names.filter(n => stopMatchText(n) === stopMatchText(place));
+  // #1616: names that differ only by letter case ("Dundas St West at McCaul St", "... Mccaul St") are one stop written two
+  // ways, read together; the name as typed leads where it is one of them.
+  const caseOnly = exact.length > 1 && new Set(exact.map(n => n.trim().replace(/\s+/g, ' ').toLowerCase())).size === 1;
+  if (caseOnly) {
+    const lead = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' ')) ?? exact[0];
+    const others = names.filter(n => !exact.includes(n));
+    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? { alsoNamed: others.slice(0, STOP_CHOICES_SHOWN) } : {}) };
+  }
   // CIV-5278 (Atlas-Internal#1637): a name typed without its side ("Spadina Ave at College St") is every side of it ("...
   // North Side", "... South Side"), read together as one stop, as a station's platforms are.
   const sides = exact.length ? [] : names.filter(n => stopMatchText(withoutSide(n)) === stopMatchText(place));
