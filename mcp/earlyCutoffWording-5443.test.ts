@@ -16,7 +16,7 @@ describe('early_before_min says exactly the cut-off counts as early (CIV-5443)',
 
   it('the tool description says the boundary counts', () => {
     const tool = TOOLS.find(t => t.name === 'route_reliability')!;
-    const desc = (tool.inputSchema.properties as Record<string, { description: string }>).early_before_min.description;
+    const desc = (tool.inputSchema.properties as unknown as Record<string, { description: string }>).early_before_min.description;
     expect(desc).toContain('this many minutes or more before the scheduled time (exactly this many counts as early)');
   });
 });
