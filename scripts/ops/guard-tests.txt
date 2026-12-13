@@ -64,6 +64,8 @@ pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
 pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
+pipeline/__tests__/pipelineCopies-5344.test.ts
+pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
@@ -239,6 +241,7 @@ src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
+src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts

@@ -11,6 +11,7 @@ import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec
 import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
 import { renamedStopName, renamesById } from '../../../shared/stopRenames.js';
 import { loadStopRenames } from '../live-agency-config.js';
+import { mapStopIdOf } from '../../../shared/liveStopIds.js';
 import { splitTripChains } from '../../../shared/splitTripChains.js';
 
 export const MULTI = FEEDS.length > 1;
@@ -56,14 +57,18 @@ export const stopsById = new Map<string, Record<string, string>>();
 const STOP_RENAMES = renamesById(loadStopRenames(AGENCY));
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
+  // CIV-5258 (Atlas-Internal#1615): every stop by the map's stop ID (shared/liveStopIds.ts), so a stop in any Live file is
+  // the schedule tools' stop; the renames match the feed's own stop_id or its stop_code, as before.
+  const feedStops = readCsvFile(join(feed.dir, 'stops.txt'));
+  const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
   for (const st of readCsvFile(stopTimesFileOf(feed.dir), r => tripById.has(pre(r.trip_id)))) {
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
-    list.push({ stopId: st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
+    list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);
   }
   // CIV-5276 (Atlas-Internal#1635): the agency's hand-checked renames, as the map's stops take them (TTC 15348 is Queen St
   // West at Sudbury St, which TTC's feed calls Queen St East): Speed, bunching and every Live stop name read the same name.
-  for (const s of readCsvFile(join(feed.dir, 'stops.txt'))) stopsById.set(s.stop_id, { ...s, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) }); // newest feed last, so it wins
+  for (const s of feedStops) stopsById.set(mapId.get(s.stop_id)!, { ...s, stop_id: mapId.get(s.stop_id)!, stop_name: renamedStopName([s.stop_id, s.stop_code], s.stop_name, STOP_RENAMES) }); // newest feed last, so it wins
 }
 for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 

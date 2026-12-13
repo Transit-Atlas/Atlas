@@ -161,6 +161,8 @@ export interface SpeedFile {
   /** The weekday service dates the figures count (good days only). */
   dates: string[];
   directionLabels: Record<string, string>;
+  /** CIV-5258: every stop ID is the map's (shared/liveStopIds.ts); older files: absent. */
+  stopIdsOnMap?: true;
   stretches: SpeedFileStretch[];
   /** CIV-4488: the weekdays minimum these figures used, written only when it is a demo minimum below SPEED_MINIMUMS.weekdays (speedMinWeekdays). */
   minWeekdays?: number;
@@ -191,6 +193,8 @@ export interface SpeedNetworkFile {
     /** The route's name as the agency summary gives it, where it has one. */
     title?: string;
     directionLabels: Record<string, string>;
+    /** CIV-5258: as SpeedFile.stopIdsOnMap. */
+    stopIdsOnMap?: true;
     /** Measured stretches only, in route order. */
     stretches: Array<Omit<SpeedFileStretch, 'coordinates'>>;
   }>;
@@ -210,7 +214,7 @@ export function speedNetworkFile(agency: string, files: readonly SpeedFile[], ti
     if (!stretches.length) continue;
     for (const d of f.dates) dates.add(d);
     const title = titleOf(f.route);
-    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, stretches });
+    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches });
   }
   return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
 }

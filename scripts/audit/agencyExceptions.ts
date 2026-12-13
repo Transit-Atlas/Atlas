@@ -58,6 +58,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   skipBlockTripHeadways: 'Block-trip headways skipped',
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
+  historyKeepsExcludedRoutes: 'History keeps routes the map excludes',
   mergeIdenticalShapeIds: 'Identical shapes merged',
   mergeEquivalentShapeVariants: 'Equivalent shape variants merged',
   mergeEquivalentShapeVariantsAllModes: 'Equivalent shape variants merged (all modes)',
@@ -72,6 +73,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   expiredFeedPin: 'Expired feed pinned',
   manualFeedSource: 'Feed kept by hand',
   liveDeliveredNeedsTimedStop: 'Live: a trip counts as run only after a timed stop',
+  liveTimetableStopCodes: "Live: stops keyed by the timetable's stop_code",
 };
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */

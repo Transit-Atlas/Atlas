@@ -219,8 +219,10 @@ export interface LiveReliabilityFile {
   generatedAt: string;
   reliability: RouteReliability;
   bunching: RouteBunching;
+  /** CIV-5258: as LiveV3.stopIdsOnMap: the stop IDs are the map's. */
+  stopIdsOnMap?: true;
 }
 
 export function liveReliabilityFile(agency: string, route: string, routeTitle: string, generatedAt: string, v3: LiveV3): LiveReliabilityFile {
-  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3), bunching: routeBunching(v3) };
+  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3), bunching: routeBunching(v3), ...(v3.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}) };
 }
