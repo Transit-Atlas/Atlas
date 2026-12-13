@@ -368,6 +368,10 @@ export function routeNow(input: {
       .map(({ fromStop, toStop, stops, stopNames, scheduledGapMin }) => ({ fromStop, toStop, stops, stopNames, scheduledGapMin }));
     const wentPastNow = stretches(x => x.wentPast, run => ({ ...ends(run), minutes: 0, scheduledGapMin: null }))
       .map(({ fromStop, toStop, stops, stopNames }) => ({ fromStop, toStop, stops, stopNames }));
+    // CIV-5277 (Atlas-Internal#1636): a wait since the last vehicle that is already over the gapped cut-off (gappedNow) is a
+    // gapped gap however it ends, so the half hour counts it: TTC 7 read gappedShare 0 beside a 20-minute wait on a 10-minute
+    // schedule, as only gaps a second vehicle had closed were counted.
+    for (const x of now.values()) if (isGapped(x)) { n++; gapped++; }
     const longest = [...now].filter(e => !e[1].atLeast && !e[1].wentPast).reduce<[string, StopNow] | null>((m, e) => (!m || e[1].waitMin > m[1].waitMin ? e : m), null);
     const cnt = counts.get(dir.directionId)!;
     return {

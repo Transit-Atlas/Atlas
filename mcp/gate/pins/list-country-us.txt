@@ -272,7 +272,7 @@ ok: true
   },
   "schedulesValidThrough": {
    "earliest": "2026-12-12",
-   "latest": "2099-12-31"
+   "latest": "2028-01-30"
   },
   "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
  },
@@ -281,7 +281,7 @@ ok: true
   "Massachusetts Bay Transportation Authority | Massachusetts | 2026-12-12",
   "Emery Go-Round | California | 2027-11-27",
   "Union City Transit | California | 2027-08-16",
-  "Petaluma Transit | California | 2099-12-31",
+  "Petaluma Transit | California | no end date",
   "Decatur Public Transit System | Illinois | 2026-12-31",
   "RoadRUNNER Transit (Las Cruces) | New Mexico | 2027-12-31",
   "CAMBUS (University of Iowa) | Iowa | 2027-03-01",

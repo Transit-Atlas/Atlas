@@ -10,6 +10,8 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 182,
  "routes": [],
+ "routesNotMeetingGrade": 114,
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 68 routes have no Overnight service.",
  "note": "No Massachusetts Bay Transportation Authority route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

@@ -1,4 +1,5 @@
 /** Loads shared/liveAgencyConfig for a slug, with the timezone from config/agencies/<slug>.json (Node only). */
+import type { StopRename } from '../../shared/stopRenames.js';
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -16,6 +17,13 @@ export function loadLiveAgencyConfig(slug: string, configDir = CONFIG_DIR): Live
 }
 
 const SIGNALS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'config', 'live');
+
+/** CIV-5276 (Atlas-Internal#1635): the agency's hand-checked stop renames (config stopRenames), for Live's stop names as the map's. */
+export function loadStopRenames(slug: string, configDir = CONFIG_DIR): StopRename[] {
+  const path = join(configDir, `${slug}.json`);
+  if (!existsSync(path)) return [];
+  return (JSON.parse(readFileSync(path, 'utf8')) as { stopRenames?: StopRename[] }).stopRenames ?? [];
+}
 
 /** CIV-4173: an agency's traffic signal file (scripts/live/live-traffic-signals.ts builds the TTC's): [lat, lon, name] each. */
 export interface TrafficSignalFile {
