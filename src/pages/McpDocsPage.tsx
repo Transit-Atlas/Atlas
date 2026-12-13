@@ -16,7 +16,7 @@ import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import CodeBlock, { CODE } from '../components/ui/CodeBlock';
-import DataTable, { figureColumn, PAGE_FIGURE_COLUMN_REM, type DataTableColumn } from '../components/ui/DataTable';
+import DataTable, { figureColumn, type DataTableColumn } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import ExpandDialog from '../components/ui/ExpandDialog';
 import Pill from '../components/ui/Pill';
@@ -304,9 +304,9 @@ export function Testers() {
   // last 7 days (calls, and questions: CIV-5324) and Status; the other figures are at the top of the link's card.
   const testerColumns: DataTableColumn<McpTester>[] = [
     { key: 'name', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <span className="whitespace-nowrap"><button type="button" className="whitespace-nowrap text-left underline" aria-haspopup="dialog" onClick={() => { setOpen(t.name); setCardTab('permissions'); }}>{t.name}</button>{t.automated && <Tag className="ml-2">{T.automated}</Tag>}</span> },
-    { key: 'lastWeek', header: T.lastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.calls_7d ?? MISSING_VALUE },
+    figureColumn({ key: 'lastWeek', header: T.lastWeek, cell: t => t.calls_7d ?? MISSING_VALUE }),
     // CIV-5324 (Ryan: "should this also say the number of questions too besides calls"): distinct question_id, the card's own figure.
-    { key: 'questionsLastWeek', header: T.questionsLastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.questions_7d ?? MISSING_VALUE },
+    figureColumn({ key: 'questionsLastWeek', header: T.questionsLastWeek, cell: t => t.questions_7d ?? MISSING_VALUE }),
     { key: 'status', header: T.status, cell: t => (t.revoked_at ? T.revoked : T.active) },
     // CIV-4992: when the link stops working; a link with none (every link made before expiry) reads Never.
     { key: 'expires', header: T.newLink.expires, cell: t => (t.expires_at ? shortDate(t.expires_at) ?? MISSING_VALUE : T.newLink.expiryChoice(null)) },
