@@ -22,6 +22,7 @@
  {"id": "trip-kingston-2", "tool": "trip_time", "args": {"agency": "Kingston Transit", "route": "2", "from_stop": "Cataraqui Centre Transfer Point", "to_stop": "Bus Terminal"}, "why": "trip time"},
  {"id": "buses-kingston-2", "tool": "buses_needed", "args": {"agency": "Kingston Transit", "route": "2", "period": "Midday", "every": 15}, "why": "buses needed"},
  {"id": "live-reliability-mbta", "tool": "route_reliability", "args": {"agency": "MBTA"}, "why": "Live tools: the no-recordings note only"},
+ {"id": "live-list", "tool": "list_agencies", "args": {"live": true}, "why": "which agencies Live records (CIV-5274)"},
  {"id": "history-list", "tool": "list_agencies", "args": {"history": true}, "why": "which agencies History has, and their years (CIV-5382)"},
  {"id": "find-kingston-2", "tool": "find_route", "args": {"agency": "Kingston Transit", "route": "2"}, "why": "find a route"},
  {"id": "find-mbta-red", "tool": "find_route", "args": {"agency": "MBTA", "route": "Red"}, "why": "find a rail line by name"},

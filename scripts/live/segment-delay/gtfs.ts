@@ -31,8 +31,9 @@ for (const feed of FEEDS) {
   // the map's, so they neither set a stop's scheduled gap nor name a direction.
   for (const t of feedTrips) if (isNonPassengerHeadsign(t.trip_headsign) || LIVE.excludedHeadsigns.has((t.trip_headsign ?? '').trim().toLowerCase())) excludedTripIds.add(pre(t.trip_id));
   for (const t of feedTrips) if (EXCLUDE_HEADSIGN != null && (t.trip_headsign ?? '').toLowerCase().includes(EXCLUDE_HEADSIGN)) excludedTripIds.add(pre(t.trip_id));
-  if (SEPARATE_SERVICE != null) {
-    const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(SEPARATE_SERVICE));
+  const separate = SEPARATE_SERVICE;
+  if (separate != null) {
+    const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(separate));
     const namedIds = new Set(named.map(t => t.trip_id));
     const routeTripIds = new Set(feedTrips.map(t => t.trip_id));
     const ends = readCsvFile(stopTimesFileOf(feed.dir), r => routeTripIds.has(r.trip_id));

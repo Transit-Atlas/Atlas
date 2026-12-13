@@ -1,4 +1,6 @@
+import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { closestRouteNames } from './closestNames';
+import { todayIso } from '../nowClock';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -78,9 +80,11 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
+  // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
+  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
   const through = validThrough ? ` (valid through ${validThrough})` : '';
   const near = await closestRouteNames(agency, route, day);
-  return `${agency.name}'s current schedule${through} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
+  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
 }
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }
@@ -366,6 +370,16 @@ export function runsOneDirection(r: Pick<RouteRows, 'rows'>): boolean {
  * Routes by their hours on a day: those whose last trip leaves before `endsBefore`, or whose first leaves after
  * `startsAfter` (minutes; the last trip of the night after midnight counts as 24:00 and later). Each with its first and last trips.
  */
+/**
+ * #1629 (CIV-5270): a route whose first trip is after midnight (a night route, TTC 301 at 12:55 AM) starts in the early
+ * morning, not late in the day: against a starts_after in the morning hours before the service day's first part (6 AM)
+ * it reads on the clock (0:55), so it is never "starting after 5 AM". From 6 AM on, the service day's minutes are read
+ * as before, so a night route still starts after "22:00".
+ */
+export function startsAfterClock(first: number, startsAfter: number): number {
+  return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
+}
+
 export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
@@ -374,9 +388,12 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     // 5 AM day start counts: PRT 1 at 4:30 AM, Mason Transit 21 at 3:25 AM), and the filter reads that time.
     const span = await spanOf(r);
     const exactFirst = span?.first != null ? serviceClockMinutes(span.first) : null;
-    const first = exactFirst ?? r.bounds.first, last = r.bounds.last;
+    // #1629 (CIV-5270): the last trip is read as the answer gives it too (span.last), so a route listed as ending 10:05 PM
+    // is never kept by one cut-off and left out by another (TTC 960 against 162 and 929 at "22:00").
+    const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
+    const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;
-    if (startsAfter != null && !(first != null && first > startsAfter)) continue;
+    if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
     out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null });
   }
   return out.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
@@ -398,6 +415,15 @@ export function figurePasses(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, ev
  * trips") is not running by this count.
  */
 export const hasPeriodWait = (f: Pick<PeriodFigure, 'waitMinutes'>): boolean => f.waitMinutes != null;
+
+/**
+ * CIV-5271 (Atlas-Internal#1630): a part of the day with departures but no regular frequency (route_frequency's "some trips
+ * (12), but no regular frequency"): no wait, yet the route runs. GO 21 Weekday Overnight, while routesRunningInPeriod read 0.
+ */
+/** The trips a "some trips (12), ..." figure names, 0 where it names none; the routes with the most trips are listed first. */
+const tripsIn = (shown: string) => Number(/\((\d+)\)/.exec(shown)?.[1] ?? 0);
+
+export const hasSomeTripsOnly = (f: Pick<PeriodFigure, 'waitMinutes' | 'shown'>): boolean => f.waitMinutes == null && !!f.shown && f.shown !== 'no service';
 
 /**
  * CIV-2086: a route whose figure is within "every N" but which the map's filter rule still leaves out (some waits in
@@ -422,7 +448,7 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
-  return { routesOnDay: all.length, routesRunningInPeriod: running.length, meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
+  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
 }
 
 /** The routes at or under `every` minutes in a period on a day, best first. */

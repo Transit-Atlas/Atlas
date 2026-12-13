@@ -17,7 +17,7 @@ ok: true
    "waitMinutes": 30
   }
  ],
- "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
  "mapLink": "https://www.transitatlas.fyi/?agencies=staten-island-ferry&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2028-01-30",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",

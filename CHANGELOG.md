@@ -5,11 +5,26 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+-- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
+ **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
+-- **Atlas Studio says when a schedule has just ended**: an agency whose schedule ended under 90 days ago (NFTA, ended December 5) read as current in compare_agencies and list_agencies; every answer now says it has ended, a missing route no longer calls an ended schedule "current", and list_agencies' two agency counts agree.
+-- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
+-- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
+- **Atlas Studio's AI tools list routes by their hours as the answer shows them**: a route shown ending 10:15 PM was listed as ending before 10 PM, and night routes were listed as starting after 5 AM.
 
 - **Live rates a bus run the timetable splits in two as one run**: TTC 47's buses keep one trip number past Lansdowne Station, so most of its runs read 15+ minutes off their trip and the route was held.
+- **Atlas Studio says which line a slow grade comes from**: TTC 504's morning was graded every 13 beside card lines every 4 and 10, with no word why; the answer now names the line the grade comes from (the 504C to Roncesvalles).
+
+- **Atlas Studio's stop tool reads every bay of a station**: at TTC Kipling and Vaughan Metropolitan Centre it said Atlas had no departure times, because the station's bays have their own names; it now counts their departures.
+- **Atlas Studio no longer reads a few late trips as no service**: asked which routes run at a frequency overnight, GO Transit read 0 routes running while route 21 has 12 trips. Routes with some trips but no regular frequency are now counted and named beside the routes running.
+- **Atlas Studio's transfer waits read one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes, the next train either way, from every platform of the station read together. Each pair of directions (the first route arriving one way, the second leaving one way) now has its own row, with a line's branches and short turns one way read as one direction.
+- **A stop keeps a route's evening slowdown**: OC Transpo 19 at Hurdman read a plain "every 31 min" where the route slows to every 60 after 8:54 PM; stop cards and Atlas Studio now give the slowdown at that stop's own time.
 - **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
 - **Atlas Studio's night tool names every route it leaves out**: asked which routes don't run through the night, it listed only those that do, inviting a guess; it now names the rest with their overnight figures, and lists apart routes that meet the night rule with only a few irregular overnight trips.
 - **Atlas Studio's AI tools say when a route asked for at a stop is really another agency**: GO Transit's stop figures took "UP Express" and listed every route at the stop; they now say UP Express is its own agency, and name the closest routes for any other route the agency doesn't have.
+- **A combined frequency never reads worse than one of its routes alone**: Halifax's Mumford Terminal read "waits up to 19 min" for routes 3 and 29 together while route 29 alone ran every 15.
+-- **Atlas Studio's combined frequency keeps the agency asked for when others are added**: TTC from Kipling Station to Dundas St West at Aukland Rd, with MiWay and GO added, listed only MiWay routes and dropped TTC's 49; each agency's own routes are now read, and a stop a short walk from both ends counts only for the nearer one.
+ **A combined frequency never reads worse than one of its routes alone**: Halifax's Mumford Terminal read "waits up to 19 min" for routes 3 and 29 together while route 29 alone ran every 15.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 -- **Stop cards count a row's trips at that stop**: RIPTA 54 toward Hospital District via Greystone read "1 trip from 2–3 PM" at Canal after Smith at midday while 2 pass; a trip that starts after the period but passes the stop within it now counts.
 -- **Atlas Studio's bunching by direction names its days**: route_bunching's direction rows (where bunching forms, worst stops) gave no dates, so they read as this week's; they count every recorded day of the window, and now say which.
@@ -431,8 +446,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
+- **Atlas Studio's AI tools list which agencies Atlas Live records, each recording or paused, with the days kept**: "which agencies does Atlas Live cover" had no answer short of asking about each agency.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
 
+- **Atlas Studio's AI tools explain bunched and gapped in the same words when asked how Live measures bunching**: the explanation merged the two into one definition, so answers mixed them up.
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
 - **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
