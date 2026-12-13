@@ -17,6 +17,9 @@ import { RESEARCH_STORIES } from '../../../shared/researchStories';
 
 const ROOT = join(__dirname, '../../..');
 const CARDS_FILE = 'shared/noticeCopy/marketingCards.ts';
+const INVENTORY_FILE = 'shared/featureInventory.ts';
+const INVENTORY_WORDING_START = '// ---- Each feature\'s wording';
+const INVENTORY_WORDING_END = 'type WayKey<';
 
 /** Single words that are also everyday title-case words ("One Map", "About"), so they can't be told apart from a name. */
 const TOO_COMMON = new Set<string>([PAGE_NAMES.map, PAGE_NAMES.about, PAGE_NAMES.betaLink, PAGE_NAMES.termsLink, PAGE_NAMES.privacyLink]);
@@ -70,7 +73,11 @@ const PENDING_JARGON = [
 
 describe('marketing card words (CIV-4304)', () => {
   it('takes every page and feature name from shared/pageNames.ts, never typing one', () => {
-    const typed = typedLiterals(readFileSync(join(ROOT, CARDS_FILE), 'utf8'));
+    // CIV-5327: the feature cards' words moved to the feature inventory's wording section; it is read too.
+    const inventory = readFileSync(join(ROOT, INVENTORY_FILE), 'utf8');
+    const wording = inventory.slice(inventory.indexOf(INVENTORY_WORDING_START), inventory.indexOf(INVENTORY_WORDING_END));
+    expect(wording.length).toBeGreaterThan(1000);
+    const typed = typedLiterals(readFileSync(join(ROOT, CARDS_FILE), 'utf8') + wording);
     expect(typed.length).toBeGreaterThan(20);
     const hits = typed.flatMap(l => namesIn(l).map(n => `${l.trim()}: ${n}`));
     expect(hits.sort()).toEqual([...PENDING_NAMES].sort());

@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
+- **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
@@ -24,6 +25,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
 - **An agency's data credit reads as separate lines again**: the licence name no longer runs straight into the sentence the licence requires.
+- **Atlas Studio's AI tools work out vehicles needed at any frequency, to the second (7.5 or 7:30), on weekdays, Saturdays and Sundays**: planners were told "no figure" for every 9 or every 5, so a route already running every 8 could only be priced as a cut. A frequency between the map's tiers is worked out as typed and the answer says which map colour it would be drawn in; agencies built before this say so until their next rebuild.
 - **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
 - **Seasonal timetables reach the map when they start**: a big frequency change from an agency's new schedule that has started now goes through, listed in the publish report, instead of waiting for approval; changes within the same schedule still wait.
 - **Choosing a city in Live opens on its routes**: picking Burlington opened zoomed out to Toronto with Burlington in a corner, because the map framed the whole area Live polls instead of the agency's own routes
