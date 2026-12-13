@@ -4,7 +4,7 @@ import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
 import { HOVER_TRANSITION } from '../../../styles';
 import { LocateFixed } from 'lucide-react';
-import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL, LIVE_FOLLOW_TITLE } from '../../../../shared/liveWording';
+import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL } from '../../../../shared/liveWording';
 import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
 import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
@@ -67,12 +67,13 @@ export function LiveVehicleCard({
               type="button"
               onClick={onFollow}
               aria-pressed={following}
-              title={LIVE_FOLLOW_TITLE}
+              // Ryan picked the icon only, with the word on hover; screen readers read the same word.
+              title={following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
+              aria-label={following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
               data-testid="live-follow"
-              className={`shrink-0 inline-flex items-center gap-1 rounded p-1 text-xs ${following ? 'bg-[var(--control-active-bg)] text-[var(--control-active-fg)] font-bold' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
+              className={`shrink-0 rounded p-1 ${following ? 'bg-[var(--control-active-bg)] text-[var(--control-active-fg)]' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
             >
               <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-              {following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
             </button>
           )}
           <CardReportButton

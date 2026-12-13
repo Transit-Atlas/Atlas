@@ -7,7 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 - **Live vehicles move smoothly along their route**: between updates each vehicle glides along its line to where it was last reported, instead of jumping every 15 seconds, and never runs ahead of that point
-- **Follow a vehicle on the Live map**: a Follow button on the vehicle card keeps the map on that vehicle until you drag the map or close the card
+- **Follow a vehicle on the Live map**: a Follow icon on the vehicle card keeps the map on that vehicle until you drag the map or close the card
 - **The Live vehicle card shows how the trip has gone, stop by stop**: the plain list is now a header with the vehicle, its direction and status, a strip of the stops it has left, each coloured on time, early or late, up to its next stop, and speed and update time in small print; on each update new stops slide in and figures fade, so the card no longer jumps
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
