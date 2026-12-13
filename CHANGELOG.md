@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
+-- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
+ **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
 - **Atlas Studio's AI tools give the trips a removed or added route ran, and explain a removed route with no history**: TTC's schedule change removed 124, 202 and 508 with no trip counts, and route history said it had no 508 without saying why.

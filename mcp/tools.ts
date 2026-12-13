@@ -622,7 +622,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   routes_near: async ({ agency: q, place, metres, when }) => {
     const a = await needAgency(q);
     const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS);
-    if (!res.matchedStops.length) return { agency: a.name, place, routes: [], note: MCP_ANSWER_NOTES.noPlaceMatch, scheduleValidThrough: validThrough(a) };
+    if (!res.matchedStops.length) {
+      // CIV-5278 (Atlas-Internal#1637): the closest stop names, so "Downtown Brampton Terminal" offers "Downtown Terminal".
+      const closest = await data.closestStopNames(a, String(place));
+      return { agency: a.name, place, routes: [], ...(closest.length ? { closest } : {}), note: closest.length ? MCP_ANSWER_NOTES.noPlaceMatchClosest : MCP_ANSWER_NOTES.noPlaceMatch, scheduleValidThrough: validThrough(a) };
+    }
     const ownFiguresNote = MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureNear);
     if (!isNow(when)) return { agency: a.name, place, ...res, ownFiguresNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on today's day type.

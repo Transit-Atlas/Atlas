@@ -134,7 +134,18 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { cutoffs, custom } = cutoffsFrom({ bunched_within_min, gapped_factor });
     const { a, liveMap } = await liveToolAgency(q);
     if (!liveMap) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.liveNotCovered(a) };
-    const m = await data.matchStopPlace(a, String(stop ?? ''));
+    let m = await data.matchStopPlace(a, String(stop ?? ''));
+    // CIV-5278 (Atlas-Internal#1637): a route asked for picks, among the names that hold every word typed, the one it stops
+    // at: "Spadina Station" with the 510 is its streetcar platform ("Spadina Station Streetcar Platform"), not the station's
+    // bus and subway stops, and "Queen and Yonge" with the 501 the stops it uses there.
+    if (route != null) {
+      const narrowed = await data.matchForRoute(a, m, String(route));
+      if (narrowed.routeNotHere) {
+        const { route: r, nearest } = narrowed.routeNotHere;
+        return { agency: a.name, stop, matched: null, route: r, live: null, ...(nearest.length ? { routeStopsNearest: nearest } : {}), note: MCP_ANSWER_NOTES.routeNotAtStop(r, String(stop), nearest.length > 0) };
+      }
+      m = narrowed;
+    }
     if (m.matched === null) return m.choices.length
       ? { agency: a.name, stop, matched: null, choices: m.choices, ...(m.more ? { more: m.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
       : await data.noStopAnswer(a, String(stop ?? ''));
@@ -147,13 +158,22 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const clock = localClock(now, timeZone);
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
-    const sides = m.at.slice(0, STOP_NOW_MAX_SIDES);
     const names = await data.routeIdNames(a);
     const list = await data.routeList(a, day);
     const wanted = route != null ? data.findRoute(list, String(route)) : null;
     if (route != null && !wanted) throw inputError(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route), day))}`);
+    // CIV-5278: a station's stops can be more than are read; the ones the route asked for stops at come first (Spadina
+    // Station's streetcar platform is its seventh stop).
+    const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
+    const sides = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x))).slice(0, STOP_NOW_MAX_SIDES);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
+    // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,
+    // instead of "no arrivals in the next hour" (TTC 501 at Yonge St at Queen St West - Queen Station).
+    if (wanted && !routeNamesHere.length) {
+      const nearest = await data.routeStopsNearest(a, wanted.name, m.at);
+      return { agency: a.name, stop: m.matched, ...others, route: wanted.name, live: null, ...(nearest.length ? { routeStopsNearest: nearest } : {}), note: MCP_ANSWER_NOTES.routeNotAtStop(wanted.name, m.matched, nearest.length > 0) };
+    }
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
     const at = new Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>();
     for (const name of routeNamesHere) {
