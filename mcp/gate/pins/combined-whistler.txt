@@ -18,6 +18,14 @@ ok: true
   "33 — Alpine/Village",
   "31 — Alpine"
  ],
+ "modes": {
+  "6 — Tapley's/Blueberry": "Bus",
+  "4 — Marketplace Shuttle Free Service": "Bus",
+  "32 — Emerald": "Bus",
+  "33 — Alpine/Village": "Bus",
+  "31 — Alpine": "Bus"
+ },
+ "pairsNote": "The combined figure pairs 6 — Tapley's/Blueberry (Bus), 4 — Marketplace Shuttle Free Service (Bus), 32 — Emerald (Bus), 33 — Alpine/Village (Bus) and 31 — Alpine (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
