@@ -282,6 +282,7 @@
  {"id": "explain-live", "tool": "explain_method", "args": {"topic": "live"}, "why": "the method text (fares: not a topic)"},
  {"id": "explain-fares", "tool": "explain_method", "args": {"topic": "fares"}, "why": "the method text (fares: not a topic)"},
  {"id": "list-query-kingston", "tool": "list_agencies", "args": {"query": "kingston"}, "why": "agency lookup"},
+ {"id": "list-query-petaluma-no-end", "tool": "list_agencies", "args": {"query": "Petaluma"}, "why": "CIV-5281 (#1640): a 2099-12-31 feed end reads no end date"},
  {"id": "list-query-ferry", "tool": "list_agencies", "args": {"query": "ferry"}, "why": "agency lookup"},
  {"id": "list-region-ontario", "tool": "list_agencies", "args": {"region": "Ontario", "country": "Canada"}, "why": "agency lookup"},
  {"id": "list-country-us", "tool": "list_agencies", "args": {"country": "United States"}, "why": "agency lookup"},

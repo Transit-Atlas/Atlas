@@ -1,0 +1,10 @@
+ok: true
+{
+ "matches": 1,
+ "agencies": [
+  "Petaluma Transit | California | no end date"
+ ],
+ "columns": "name | region | schedule valid through",
+ "credit": "[Data provided by 511.org](https://511.org/)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

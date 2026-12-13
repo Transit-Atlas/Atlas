@@ -12,6 +12,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 -- **Stop cards count a row's trips at that stop**: RIPTA 54 toward Hospital District via Greystone read "1 trip from 2–3 PM" at Canal after Smith at midday while 2 pass; a trip that starts after the period but passes the stop within it now counts.
 -- **Atlas Studio's bunching by direction names its days**: route_bunching's direction rows (where bunching forms, worst stops) gave no dates, so they read as this week's; they count every recorded day of the window, and now say which.
+-- **Placeholder end dates read "no end date"**: Petaluma Transit's schedule showed as valid through December 31, 2099, on its agency page and in Atlas Studio, where the US summary also gave 2099 as the latest end; an end date past the refresh's placeholder cap now reads as no end date.
  **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
