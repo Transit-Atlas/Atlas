@@ -621,7 +621,9 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */
   gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+} as const;
 
+/**
  * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
  * week's trips with no vehicle seen, by the hour they are scheduled to start, for the direction shown. Same words as the
  * MCP's delivered.byHourDirection note; never "cancelled", "missed" or "didn't run" (glossary).
