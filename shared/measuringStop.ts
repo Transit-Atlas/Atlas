@@ -24,6 +24,14 @@ type HasMain<M> = { stretchMeta?: { main?: M | null } | null };
 type HasTails<T> = { stretchMeta?: { tails?: T[] } | null };
 type HasRole = { stretchRole?: RouteProperties['stretchRole']; stretchIndex?: RouteProperties['stretchIndex'] };
 
+/**
+ * CIV-5194 (#1605): the stop a direction row's period times are read at: its main stretch's measuring stop, else the stop its
+ * own late start or early end is read at (rowPeriodEdgeStop; Kingston 2, whose rows have no stretches). Null where neither.
+ */
+export function rowReadStop(p: (HasMain<{ refStop?: string }> & { rowPeriodEdgeStop?: string }) | null | undefined): string | null {
+  return directionStretch(p)?.refStop ?? p?.rowPeriodEdgeStop ?? null;
+}
+
 /** The direction's main stretch (every feature of a direction carries the same one), or null on data without it. */
 export function directionStretch<M = MainStretch>(p: HasMain<M> | null | undefined): M | null {
   return p?.stretchMeta?.main ?? null;
