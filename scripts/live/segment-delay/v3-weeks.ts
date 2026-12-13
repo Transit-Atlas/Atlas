@@ -4,7 +4,7 @@ import { adherenceReport, tripStartLateness } from '../../../shared/stopDelay.js
 import { gapCounter, gapRatioCounter } from '../../../shared/liveCutoffs.js';
 import { addGapCounts, BUNCHED_GAP_SEC, stopBunching } from '../../../shared/bunching.js';
 import { delayStatus } from '../../../shared/liveDelayStatus.js';
-import { delivered, deliveredByHourDirection, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
+import { delivered, deliveredByHourDirection, goodDayTotals, runTimeStat, trendWeekSplit, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { median } from '../../../shared/segmentStats.js';
 import { isWeekendDate } from '../../../shared/liveDashboard.js';

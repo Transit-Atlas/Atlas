@@ -51,6 +51,22 @@ describe('a route right now (CIV-1870)', () => {
     expect(d.longestWait!.minutes).toBeGreaterThan(20);
   });
 
+  it('a wait already gapped counts in the half hour\'s gappedShare (CIV-5277, Atlas-Internal#1636)', () => {
+    // Two vehicles about 25 minutes ago, nothing since: the waits are gapped now, and the half hour says so (it read 0).
+    const d = run([['A', NOW - 1760, 'n'], ['B', NOW - 1500, 'n']]).directions[0];
+    expect(d.gappedNow.length).toBeGreaterThan(0);
+    expect(d.lastHalfHour!.gappedShare).toBeGreaterThan(0);
+    // Every stop listed in gappedNow is a gapped gap in the count.
+    const listed = d.gappedNow.reduce((k, g) => k + g.stops, 0);
+    expect(Math.round(d.lastHalfHour!.gappedShare * d.lastHalfHour!.gaps)).toBeGreaterThanOrEqual(listed);
+  });
+
+  it('a wait not yet gapped adds nothing to the half hour', () => {
+    const d = run([['A', NOW - 1760, 'n']], { cutoffs: { ...DEFAULT_CUTOFFS, gappedFactor: 6 } }).directions[0];
+    expect(d.gappedNow).toHaveLength(0);
+    expect(d.lastHalfHour?.gappedShare ?? 0).toBe(0);
+  });
+
   it('a recorded route with no vehicle in the half hour still reports every stop as none seen (CIV-1928)', () => {
     const d = run([]).directions[0];
     expect(d.vehiclesNow).toBe(0);
