@@ -288,6 +288,7 @@ export const MCP_ANSWER_NOTES = {
 
   // nightTools.ts
   noNightGrades: "Atlas's published files for this agency don't carry night grades yet. Use routes_at_frequency with period late or overnight instead.",
+  gradeSlowerThanCardLines: (wait: number, line: string) => `Atlas colours and filters this route by ${headwayEvery(wait)}, the typical wait on its least frequent part or direction: here the card's line ${line}. Every direction's main line on the card is more frequent. Give both, and say the map grades the route by the slower one.`,
   noNightRoute: (a: { name: string }, every: number, day: string) => `No ${a.name} route runs ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL} on a ${day.toLowerCase()}.`,
 
   // onDemandTools.ts

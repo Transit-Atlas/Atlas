@@ -387,7 +387,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         const cardLines = cardLinesFor(r, p, cardContext, stopName);
         // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
         const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
-        return { ...data.periodForAnswer(figure), ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) };
+        // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
+        const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
+        return { ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}), ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) };
       })),
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
