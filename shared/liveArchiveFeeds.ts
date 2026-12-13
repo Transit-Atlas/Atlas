@@ -175,7 +175,16 @@ export const MASSDOT_CREDITED_SLUGS: ReadonlySet<string> = new Set(LIVE_MAP_ARCH
  * CIV-2073 step B (Ryan, 2026-11-24): agencies only the cloud recorder (atlas.live.v2) polls, with no v1 archive shard and
  * no Live map entry. Route ids from each agency's GTFS routes.txt, 2026-11-24.
  */
-export interface LiveRecorderOnlyFeed { slug: string; positionsUrl: string; tripsUrl: string; routeFilterSource: string }
+export interface LiveRecorderOnlyFeed {
+  slug: string;
+  positionsUrl: string;
+  tripsUrl: string;
+  routeFilterSource: string;
+  /** CIV-5313: more feed pairs for the same agency (GRT's ION light rail has its own), read with the first and joined as one feed. */
+  extraFeeds?: readonly LiveRecorderFeedPair[];
+}
+/** A positions feed and its trip updates. */
+export interface LiveRecorderFeedPair { positionsUrl: string; tripsUrl: string }
 export const LIVE_RECORDER_ONLY_FEEDS: readonly LiveRecorderOnlyFeed[] = [
   // Durham Region Transit's 9XX routes (PULSE 900, 901, 915, 916 and routes 902, 905, 917, 920, 921), from DRT's open feed.
   {
@@ -197,5 +206,26 @@ export const LIVE_RECORDER_ONLY_FEEDS: readonly LiveRecorderOnlyFeed[] = [
     positionsUrl: 'https://gtfsbridge.spokanetransit.com/realtime/vehicle/VehiclePositions.pb',
     tripsUrl: 'https://gtfsbridge.spokanetransit.com/realtime/TripUpdate/TripUpdates.pb',
     routeFilterSource: '.+',
+  },
+  // CIV-5313: Grand River Transit's iXpress 2XX routes (201-206) and ION light rail (301), from the Region of Waterloo's open
+  // feeds (no key). ION has its own pair (/2), as its schedule comes from GRT's supplemental feed (staticfeeds/2); the bus
+  // feed also carries 302, the ION bus, which the filter leaves out. Route ids match GRT's routes.txt, 2026-12-12.
+  {
+    slug: 'grt',
+    positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions',
+    tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates',
+    routeFilterSource: '^(2\\d\\d|301)$',
+    extraFeeds: [{
+      positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/2',
+      tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates/2',
+    }],
+  },
+  // CIV-5313: MiWay's 1XX Express routes (101, 103, 107, 108, 109, 110, 126, 135), from the City of Mississauga's open feeds
+  // (no key). Route ids match MiWay's routes.txt, 2026-12-12.
+  {
+    slug: 'miway',
+    positionsUrl: 'https://www.miapp.ca/GTFS_RT/Vehicle/VehiclePositions.pb',
+    tripsUrl: 'https://www.miapp.ca/GTFS_RT/TripUpdate/TripUpdates.pb',
+    routeFilterSource: '^1\\d\\d$',
   },
 ];

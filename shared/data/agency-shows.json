@@ -4,11 +4,14 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "drt": {
+    "grt": {
       "liveMap": "nowhere"
     },
     "kingston": {
       "liveMap": "mac"
+    },
+    "miway": {
+      "liveMap": "nowhere"
     },
     "gost": "mac",
     "cata-lansing": {
