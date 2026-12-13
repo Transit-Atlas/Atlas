@@ -10,6 +10,7 @@
  */
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
 import { SPARKLINE_HOURS, TIME_PERIODS, periodKeyForHour } from '../../shared/config';
+import { toGtfsHour } from '../../shared/rules/periods';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
@@ -36,7 +37,7 @@ const PERIODS = TIME_PERIODS.map(p => p.key as TimePeriod);
  *   buses read every 30 beside the period's every 13.
  */
 function agreesByRule(branches: ShapeProperties[], hour: number, value: number, card: number, shared: SharedStretchReading | null): boolean {
-  const hourStart = (hour < 6 ? hour + 24 : hour) * 60;
+  const hourStart = toGtfsHour(hour) * 60;
   const edge = shared?.edge;
   const line = edge?.until != null && hourStart >= edge.until ? edge.then ?? null
     : edge?.from != null && hourStart + 60 <= edge.from ? edge.before ?? null

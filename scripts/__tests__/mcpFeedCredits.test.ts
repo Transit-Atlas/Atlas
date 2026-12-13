@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { agencyNamesIn, withFeedCredits, withScheduleWarning } from '../mcp/toolHelpers';
-import { slimCatalog } from '../mcp/splitBuild';
+import * as data from '../../mcp/atlasData';
+import { agencyNamesIn, withFeedCredits, withScheduleWarning } from '../../mcp/toolHelpers';
+import { slimCatalog } from '../../mcp/splitBuild';
 import type { AtlasStore, McpAgency } from '../../shared/mcpStore';
 
 // #1694: answers for agencies read through the 511 API carry "Data provided by 511.org" with its link (shared/feedCredits.ts).

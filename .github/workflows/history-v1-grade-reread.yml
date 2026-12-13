@@ -1,0 +1,198 @@
+name: "History: re-read older saves by the map's reader"
+
+# CIV-4851 (GitHub #1515): re-read History's older v1 route saves (history/{slug}/{route}/{periodKey}.json) the way the
+# map grades a route (routeGradeByPeriod), as the current-schedule builders now do. pipeline/history-v1-grade-reread.ts
+# plans from each period's archived zip (or, for the current feed period, the live release) and is the only writer;
+# --write copies each changed file to history-v1-replaced/CIV-4851/<original key> first.
+#
+#   git tag dryrun/civ-4851-1 <sha> && git push origin dryrun/civ-4851-1      (dry run, read-only keys, every History slug)
+#   gh workflow run history-v1-grade-reread.yml -f ref=<ref> -f slugs="brampton ttc"          (dry run)
+#   gh workflow run history-v1-grade-reread.yml -f ref=main -f mode=write -f ticket=CIV-4851  (needs Ryan's go)
+#
+# Write mode (main's tip only): history:backup --write, then the re-read of every slug, then build-history, all with
+# ATLAS_HISTORY_V2=1. A workflow not on the default branch cannot be dispatched, so the tag is the way to dry-run it from a branch.
+on:
+  push:
+    tags:
+      - 'dryrun/civ-4851-*'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA. Write mode only accepts the current tip of main.'
+        required: false
+        default: main
+        type: string
+      slugs:
+        description: 'Space-separated agency slugs (empty: every History agency).'
+        required: false
+        default: ''
+        type: string
+      mode:
+        description: 'dry-run writes nothing (read-only keys). write re-reads and overwrites (needs Ryan''s go).'
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - write
+      ticket:
+        description: 'Write mode only: must be CIV-4851.'
+        required: false
+        default: ''
+        type: string
+
+env:
+  TZ: America/Toronto
+  OUT: tmp/history-v1-reread
+  ATLAS_HISTORY_V2: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  slugs:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - id: list
+        env:
+          SLUGS_INPUT: ${{ inputs.slugs }}
+        run: |
+          if [ -n "$SLUGS_INPUT" ]; then
+            for s in $SLUGS_INPUT; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug: $s"; exit 1; }; done
+            list=$(printf '%s\n' $SLUGS_INPUT | jq -R . | jq -sc .)
+          else
+            list=$(jq -c '.slugs' shared/data/history-agencies.json)
+          fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "$list"
+
+  dry-run:
+    needs: slugs
+    if: github.event_name == 'push' || inputs.mode == 'dry-run'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        slug: ${{ fromJSON(needs.slugs.outputs.list) }}
+    timeout-minutes: 345
+    env:
+      SLUG: ${{ matrix.slug }}
+      NODE_OPTIONS: --max-old-space-size=6144
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      # Read-only keys: this job runs the code of any ref, so it never sees a write-capable credential.
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Check the read-only keys
+        run: |
+          [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check the timezone
+        run: |
+          zone="$(node -p "Intl.DateTimeFormat().resolvedOptions().timeZone")"
+          [ "$zone" = "America/Toronto" ] || { echo "Expected America/Toronto, got $zone"; exit 1; }
+      - name: Re-read (dry run)
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          npx tsx pipeline/history-v1-grade-reread.ts --slug "$SLUG" --out "$OUT" 2>&1 | tee "$OUT/$SLUG.log"
+      - name: Summary
+        if: always()
+        run: cat "$OUT/$SLUG-summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: history-v1-grade-reread-${{ matrix.slug }}-${{ github.run_id }}
+          path: ${{ env.OUT }}/
+          retention-days: 30
+          if-no-files-found: warn
+
+  # Write. Only the tip of main, only ticket CIV-4851, only after Ryan's go-ahead.
+  write:
+    needs: slugs
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: atlas-data-release
+      cancel-in-progress: false
+    timeout-minutes: 345
+    env:
+      TICKET: ${{ inputs.ticket }}
+      REF_INPUT: ${{ inputs.ref }}
+      SLUG_LIST: ${{ needs.slugs.outputs.list }}
+      NODE_OPTIONS: --max-old-space-size=6144
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [ "$TICKET" = "CIV-4851" ] || { echo "write mode needs ticket CIV-4851, got: '$TICKET'"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          persist-credentials: false
+      - name: Build main only
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            echo "Refusing to write: ref '$REF_INPUT' is $(git rev-parse --short HEAD), main is $(git rev-parse --short FETCH_HEAD)."
+            exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check the timezone
+        run: |
+          zone="$(node -p "Intl.DateTimeFormat().resolvedOptions().timeZone")"
+          [ "$zone" = "America/Toronto" ] || { echo "Expected America/Toronto, got $zone"; exit 1; }
+      - name: Back up history-config.json
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          npm run history:backup -- --write 2>&1 | tee "$OUT/backup.log"
+      # Per slug: plan again from the live files, copy each changed file under history-v1-replaced/CIV-4851/, then
+      # overwrite. Any failure stops the run before the next slug.
+      - name: Re-read and overwrite (write)
+        run: |
+          set -o pipefail
+          for s in $(echo "$SLUG_LIST" | jq -r '.[]'); do
+            npx tsx pipeline/history-v1-grade-reread.ts --slug "$s" --out "$OUT" --write --ticket "$TICKET" 2>&1 | tee -a "$OUT/write.log"
+            cat "$OUT/$s-summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          done
+      - name: Rebuild History
+        run: |
+          set -o pipefail
+          npm run build-history 2>&1 | tee "$OUT/build-history.log"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: history-v1-grade-reread-write-${{ github.run_id }}
+          path: ${{ env.OUT }}/
+          retention-days: 90
+          if-no-files-found: warn

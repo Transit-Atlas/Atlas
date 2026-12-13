@@ -1,0 +1,2133 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -76.53782,
+            44.25773
+          ],
+          [
+            -76.53816,
+            44.25875
+          ],
+          [
+            -76.53594,
+            44.25905
+          ],
+          [
+            -76.53133,
+            44.25924
+          ],
+          [
+            -76.52786,
+            44.25894
+          ],
+          [
+            -76.52805,
+            44.25847
+          ],
+          [
+            -76.52963,
+            44.25732
+          ],
+          [
+            -76.52996,
+            44.2569
+          ],
+          [
+            -76.53015,
+            44.25631
+          ],
+          [
+            -76.53004,
+            44.25631
+          ],
+          [
+            -76.52997,
+            44.25325
+          ],
+          [
+            -76.52986,
+            44.25325
+          ],
+          [
+            -76.52962,
+            44.24956
+          ],
+          [
+            -76.52971,
+            44.2488
+          ],
+          [
+            -76.52919,
+            44.2427
+          ],
+          [
+            -76.52927,
+            44.24222
+          ],
+          [
+            -76.52916,
+            44.24222
+          ],
+          [
+            -76.52901,
+            44.23971
+          ],
+          [
+            -76.5287,
+            44.23858
+          ],
+          [
+            -76.52827,
+            44.23759
+          ],
+          [
+            -76.52735,
+            44.23445
+          ],
+          [
+            -76.5264,
+            44.23222
+          ],
+          [
+            -76.5256,
+            44.22541
+          ],
+          [
+            -76.52616,
+            44.22539
+          ],
+          [
+            -76.52654,
+            44.22509
+          ],
+          [
+            -76.52654,
+            44.22403
+          ],
+          [
+            -76.52642,
+            44.22372
+          ],
+          [
+            -76.52541,
+            44.22354
+          ],
+          [
+            -76.52529,
+            44.2213
+          ],
+          [
+            -76.52518,
+            44.22131
+          ],
+          [
+            -76.525,
+            44.22045
+          ],
+          [
+            -76.52003,
+            44.22073
+          ],
+          [
+            -76.51993,
+            44.22096
+          ],
+          [
+            -76.51748,
+            44.22223
+          ],
+          [
+            -76.50996,
+            44.22438
+          ],
+          [
+            -76.50265,
+            44.2267
+          ],
+          [
+            -76.49622,
+            44.22793
+          ],
+          [
+            -76.49555,
+            44.2279
+          ],
+          [
+            -76.49571,
+            44.22624
+          ],
+          [
+            -76.49557,
+            44.22624
+          ],
+          [
+            -76.49559,
+            44.22426
+          ],
+          [
+            -76.49475,
+            44.22427
+          ],
+          [
+            -76.49053,
+            44.22494
+          ],
+          [
+            -76.49055,
+            44.22531
+          ],
+          [
+            -76.48793,
+            44.22683
+          ],
+          [
+            -76.48447,
+            44.23093
+          ],
+          [
+            -76.49274,
+            44.23219
+          ],
+          [
+            -76.49327,
+            44.23478
+          ],
+          [
+            -76.49402,
+            44.23726
+          ],
+          [
+            -76.49428,
+            44.23916
+          ],
+          [
+            -76.49495,
+            44.24185
+          ],
+          [
+            -76.49539,
+            44.24554
+          ],
+          [
+            -76.49549,
+            44.24553
+          ],
+          [
+            -76.49575,
+            44.24784
+          ],
+          [
+            -76.49616,
+            44.24977
+          ],
+          [
+            -76.4961,
+            44.25018
+          ],
+          [
+            -76.49622,
+            44.25017
+          ],
+          [
+            -76.4967,
+            44.25341
+          ],
+          [
+            -76.49664,
+            44.25379
+          ],
+          [
+            -76.49676,
+            44.25378
+          ],
+          [
+            -76.49719,
+            44.25637
+          ],
+          [
+            -76.50589,
+            44.25595
+          ],
+          [
+            -76.50603,
+            44.25875
+          ],
+          [
+            -76.50616,
+            44.25874
+          ],
+          [
+            -76.50622,
+            44.25939
+          ],
+          [
+            -76.50268,
+            44.2595
+          ],
+          [
+            -76.50267,
+            44.25931
+          ],
+          [
+            -76.50268,
+            44.2595
+          ],
+          [
+            -76.49786,
+            44.2597
+          ],
+          [
+            -76.49822,
+            44.26057
+          ],
+          [
+            -76.49817,
+            44.26366
+          ],
+          [
+            -76.49829,
+            44.26366
+          ],
+          [
+            -76.49864,
+            44.26616
+          ],
+          [
+            -76.498,
+            44.26637
+          ],
+          [
+            -76.49592,
+            44.26651
+          ],
+          [
+            -76.49237,
+            44.26572
+          ],
+          [
+            -76.49133,
+            44.26564
+          ],
+          [
+            -76.48572,
+            44.26612
+          ],
+          [
+            -76.48435,
+            44.26655
+          ],
+          [
+            -76.48176,
+            44.26808
+          ],
+          [
+            -76.48156,
+            44.26828
+          ],
+          [
+            -76.48165,
+            44.26844
+          ],
+          [
+            -76.47912,
+            44.26857
+          ],
+          [
+            -76.47941,
+            44.27008
+          ],
+          [
+            -76.47929,
+            44.2706
+          ],
+          [
+            -76.47738,
+            44.27318
+          ],
+          [
+            -76.47837,
+            44.27357
+          ],
+          [
+            -76.47756,
+            44.27462
+          ],
+          [
+            -76.47791,
+            44.27481
+          ]
+        ]
+      },
+      "properties": {
+        "routeId": "2",
+        "directionId": 0,
+        "noRouteShape": false,
+        "tier": "60",
+        "serviceClass": "regular",
+        "headway": 30,
+        "headwayByPeriod": {
+          "amPeak": 30,
+          "midday": 30,
+          "pmPeak": 30,
+          "evening": 57,
+          "late": null,
+          "overnight": null
+        },
+        "periodCoverageHeadway": {
+          "amPeak": 56,
+          "midday": 31,
+          "pmPeak": 30,
+          "evening": 60,
+          "late": 126,
+          "overnight": null
+        },
+        "headwayRangeByPeriod": {
+          "amPeak": {
+            "min": 30,
+            "max": 32
+          },
+          "midday": {
+            "min": 30,
+            "max": 30
+          },
+          "pmPeak": {
+            "min": 30,
+            "max": 30
+          },
+          "evening": {
+            "min": 60,
+            "max": 60
+          },
+          "late": null,
+          "overnight": null
+        },
+        "maxGapByPeriod": {
+          "amPeak": 33,
+          "midday": 31,
+          "pmPeak": 30,
+          "evening": 60,
+          "late": 126,
+          "overnight": 240
+        },
+        "headwayByPeriodSustained": {
+          "amPeak": true,
+          "midday": true,
+          "pmPeak": true,
+          "evening": true
+        },
+        "headwayByPeriodSustainedMid": {
+          "amPeak": false,
+          "midday": true,
+          "pmPeak": true,
+          "evening": true
+        },
+        "headwayByHour": {
+          "5": null,
+          "6": null,
+          "7": 30,
+          "8": 32,
+          "9": 31,
+          "10": 30,
+          "11": 30,
+          "12": 30,
+          "13": 30,
+          "14": 32,
+          "15": 30,
+          "16": 30,
+          "17": 28,
+          "18": 30,
+          "19": 30,
+          "20": null,
+          "21": null,
+          "22": null,
+          "23": null,
+          "24": null,
+          "25": null,
+          "26": null,
+          "27": null,
+          "28": null
+        },
+        "maxGapByHour": {
+          "5": null,
+          "6": 29,
+          "7": 30,
+          "8": 33,
+          "9": 31,
+          "10": 30,
+          "11": 30,
+          "12": 30,
+          "13": 30,
+          "14": 34,
+          "15": 30,
+          "16": 30,
+          "17": 29,
+          "18": 30,
+          "19": 30,
+          "20": 60,
+          "21": 60,
+          "22": 57,
+          "23": null,
+          "24": null,
+          "25": null,
+          "26": null,
+          "27": null,
+          "28": null
+        },
+        "departuresByHour": {
+          "6": 1,
+          "7": 2,
+          "8": 2,
+          "9": 1,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "23": 1
+        },
+        "departuresInDay": 31,
+        "departureSpan": {
+          "first": 416,
+          "last": 1434
+        },
+        "routeShortName": "2",
+        "routeVariant": null,
+        "routeLongName": "Division St - Train Station",
+        "routeBranch": null,
+        "routeColor": "F99D31",
+        "routeType": 3,
+        "busSubType": "local",
+        "baseFare": null,
+        "day": "Weekday",
+        "headsign": "Division Street",
+        "tripStartFirst": null,
+        "tripStartLast": 1434,
+        "researchFrequentService": {
+          "daytime15": false,
+          "daytime30": false,
+          "extended15": false,
+          "extended30": false
+        },
+        "nightService30": false,
+        "nightService60": false,
+        "nightService90": false,
+        "nightService": false,
+        "stopPeriodCoverageHeadways": {
+          "09127": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 180,
+            "overnight": null
+          },
+          "09176": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 177,
+            "overnight": null
+          },
+          "00390": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 176,
+            "overnight": null
+          },
+          "09177": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 175,
+            "overnight": null
+          },
+          "09178": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 173,
+            "overnight": null
+          },
+          "09179": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 172,
+            "overnight": null
+          },
+          "09337": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 171,
+            "overnight": null
+          },
+          "09181": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 170,
+            "overnight": null
+          },
+          "00467": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 169,
+            "overnight": null
+          },
+          "S02070": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 165,
+            "overnight": null
+          },
+          "00751": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 164,
+            "overnight": null
+          },
+          "02069": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 164,
+            "overnight": null
+          },
+          "02068": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 163,
+            "overnight": null
+          },
+          "00455": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 162,
+            "overnight": null
+          },
+          "S02009": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 162,
+            "overnight": null
+          },
+          "00696": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 161,
+            "overnight": null
+          },
+          "02043": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 160,
+            "overnight": null
+          },
+          "00436": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 159,
+            "overnight": null
+          },
+          "00433": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 159,
+            "overnight": null
+          },
+          "09099": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 158,
+            "overnight": null
+          },
+          "09100": {
+            "amPeak": 32,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 157,
+            "overnight": null
+          },
+          "S00426": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 156,
+            "overnight": null
+          },
+          "00318": {
+            "amPeak": 32,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 155,
+            "overnight": null
+          },
+          "00302": {
+            "amPeak": 32,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 153,
+            "overnight": null
+          },
+          "00300": {
+            "amPeak": 32,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 153,
+            "overnight": null
+          },
+          "S02035": {
+            "amPeak": 32,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 148,
+            "overnight": null
+          },
+          "S00292": {
+            "amPeak": 33,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 146,
+            "overnight": null
+          },
+          "00279": {
+            "amPeak": 34,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 145,
+            "overnight": null
+          },
+          "00284": {
+            "amPeak": 35,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 144,
+            "overnight": null
+          },
+          "00285": {
+            "amPeak": 36,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 144,
+            "overnight": null
+          },
+          "00287": {
+            "amPeak": 36,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 143,
+            "overnight": null
+          },
+          "S00231": {
+            "amPeak": 37,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 142,
+            "overnight": null
+          },
+          "00232": {
+            "amPeak": 38,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 141,
+            "overnight": null
+          },
+          "00233": {
+            "amPeak": 38,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 141,
+            "overnight": null
+          },
+          "00234": {
+            "amPeak": 39,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 140,
+            "overnight": null
+          },
+          "09229": {
+            "amPeak": 40,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 139,
+            "overnight": null
+          },
+          "00216": {
+            "amPeak": 41,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 138,
+            "overnight": null
+          },
+          "00051": {
+            "amPeak": 41,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 138,
+            "overnight": null
+          },
+          "00690": {
+            "amPeak": 42,
+            "midday": 32,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 137,
+            "overnight": null
+          },
+          "S00052": {
+            "amPeak": 45,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 136,
+            "overnight": null
+          },
+          "00218": {
+            "amPeak": 46,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 135,
+            "overnight": null
+          },
+          "00746": {
+            "amPeak": 48,
+            "midday": 34,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 133,
+            "overnight": null
+          },
+          "00209": {
+            "amPeak": 49,
+            "midday": 34,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 132,
+            "overnight": null
+          },
+          "00208": {
+            "amPeak": 50,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 131,
+            "overnight": null
+          },
+          "00206": {
+            "amPeak": 51,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 131,
+            "overnight": null
+          },
+          "00182": {
+            "amPeak": 52,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 130,
+            "overnight": null
+          },
+          "00163": {
+            "amPeak": 52,
+            "midday": 34,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 129,
+            "overnight": null
+          },
+          "00169": {
+            "amPeak": 53,
+            "midday": 33,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": 129,
+            "overnight": null
+          },
+          "00150": {
+            "amPeak": 56,
+            "midday": 31,
+            "pmPeak": 30,
+            "evening": 60,
+            "late": null,
+            "overnight": null
+          }
+        },
+        "stopOrder": [
+          "09127",
+          "09176",
+          "00390",
+          "09177",
+          "09178",
+          "09179",
+          "09337",
+          "09181",
+          "00467",
+          "S02070",
+          "00751",
+          "02069",
+          "02068",
+          "00455",
+          "S02009",
+          "00696",
+          "02043",
+          "00436",
+          "00433",
+          "09099",
+          "09100",
+          "S00426",
+          "00318",
+          "00302",
+          "00300",
+          "S02035",
+          "S00292",
+          "00279",
+          "00284",
+          "00285",
+          "00287",
+          "S00231",
+          "00232",
+          "00233",
+          "00234",
+          "09229",
+          "00216",
+          "00051",
+          "00690",
+          "S00052",
+          "00218",
+          "00746",
+          "00209",
+          "00208",
+          "00206",
+          "00182",
+          "00163",
+          "00169",
+          "00150"
+        ],
+        "stopPositions": [
+          0,
+          0.0778,
+          0.0941,
+          0.1176,
+          0.152,
+          0.1716,
+          0.1944,
+          0.2173,
+          0.2347,
+          0.256,
+          0.2732,
+          0.289,
+          0.3008,
+          0.3213,
+          0.3368,
+          0.3614,
+          0.3819,
+          0.4021,
+          0.4169,
+          0.4315,
+          0.4491,
+          0.4643,
+          0.478,
+          0.5046,
+          0.5161,
+          0.5391,
+          0.5697,
+          0.5904,
+          0.6077,
+          0.6145,
+          0.6234,
+          0.6391,
+          0.649,
+          0.6615,
+          0.6741,
+          0.6935,
+          0.7149,
+          0.7297,
+          0.7424,
+          0.768,
+          0.7912,
+          0.8377,
+          0.86,
+          0.8724,
+          0.8903,
+          0.9085,
+          0.9273,
+          0.9443,
+          1
+        ],
+        "stopHeadways": {
+          "09127": 30,
+          "09176": 30,
+          "00390": 30,
+          "09177": 30,
+          "09178": 30,
+          "09179": 30,
+          "09337": 30,
+          "09181": 30,
+          "00467": 30,
+          "S02070": 30,
+          "00751": 30,
+          "02069": 30,
+          "02068": 30,
+          "00455": 30,
+          "S02009": 30,
+          "00696": 30,
+          "02043": 30,
+          "00436": 30,
+          "00433": 30,
+          "09099": 30,
+          "09100": 30,
+          "S00426": 30,
+          "00318": 30,
+          "00302": 30,
+          "00300": 30,
+          "S02035": 30,
+          "S00292": 30,
+          "00279": 30,
+          "00284": 30,
+          "00285": 30,
+          "00287": 30,
+          "S00231": 30,
+          "00232": 30,
+          "00233": 30,
+          "00234": 30,
+          "09229": 30,
+          "00216": 30,
+          "00051": 30,
+          "00690": 30,
+          "S00052": 30,
+          "00218": 30,
+          "00746": 30,
+          "00209": 30,
+          "00208": 30,
+          "00206": 30,
+          "00182": 30,
+          "00163": 30,
+          "00169": 30,
+          "00150": 30
+        },
+        "stopPeriodHeadways": {
+          "09127": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09176": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00390": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09177": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09178": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09179": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09337": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09181": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00467": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "S02070": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00751": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "02069": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "02068": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00455": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "S02009": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00696": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "02043": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00436": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00433": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09099": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "09100": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "S00426": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00318": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00302": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "00300": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 60
+          },
+          "S02035": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "S00292": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00279": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00284": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00285": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00287": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "S00231": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00232": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00233": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00234": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "09229": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00216": {
+            "amPeak": 30,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00051": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00690": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "S00052": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00218": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00746": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00209": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00208": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00206": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00182": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00163": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00169": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 59
+          },
+          "00150": {
+            "amPeak": 31,
+            "midday": 30,
+            "pmPeak": 30,
+            "evening": 57
+          }
+        },
+        "piecePeriodHeadways": {
+          "00051": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00690": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "S00052": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00218": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00746": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00209": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00208": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00206": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00182": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00163": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00169": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "00150": {
+            "amPeak": 30,
+            "evening": 60
+          },
+          "S02035": {
+            "evening": 60
+          },
+          "S00292": {
+            "evening": 60
+          },
+          "00279": {
+            "evening": 60
+          },
+          "00284": {
+            "evening": 60
+          },
+          "00285": {
+            "evening": 60
+          },
+          "00287": {
+            "evening": 60
+          },
+          "S00231": {
+            "evening": 60
+          },
+          "00232": {
+            "evening": 60
+          },
+          "00233": {
+            "evening": 60
+          },
+          "00234": {
+            "evening": 60
+          },
+          "09229": {
+            "evening": 60
+          },
+          "00216": {
+            "evening": 60
+          }
+        },
+        "stopTiers": {
+          "09127": "60",
+          "09176": "60",
+          "00390": "60",
+          "09177": "60",
+          "09178": "60",
+          "09179": "60",
+          "09337": "60",
+          "09181": "60",
+          "00467": "60",
+          "S02070": "60",
+          "00751": "60",
+          "02069": "60",
+          "02068": "60",
+          "00455": "60",
+          "S02009": "60",
+          "00696": "60",
+          "02043": "60",
+          "00436": "60",
+          "00433": "60",
+          "09099": "60",
+          "09100": "60",
+          "S00426": "60",
+          "00318": "60",
+          "00302": "60",
+          "00300": "60",
+          "S02035": "60",
+          "S00292": "60",
+          "00279": "60",
+          "00284": "60",
+          "00285": "60",
+          "00287": "60",
+          "S00231": "60",
+          "00232": "60",
+          "00233": "60",
+          "00234": "60",
+          "09229": "60",
+          "00216": "60",
+          "00051": "60",
+          "00690": "60",
+          "S00052": "60",
+          "00218": "60",
+          "00746": "60",
+          "00209": "60",
+          "00208": "60",
+          "00206": "60",
+          "00182": "60",
+          "00163": "60",
+          "00169": "60",
+          "00150": "60"
+        },
+        "minStopHeadway": 30,
+        "rowPeriodEdge": {
+          "amPeak": {
+            "from": 416,
+            "every": 30
+          }
+        },
+        "minStopHeadwayByPeriod": {
+          "amPeak": 31,
+          "midday": 30,
+          "pmPeak": 30,
+          "evening": 57
+        },
+        "rowOwnArrivalsByPeriod": {
+          "amPeak": 5,
+          "midday": 11,
+          "pmPeak": 9,
+          "evening": 6,
+          "late": 1
+        },
+        "headsignMinStopHeadwayByPeriod": {
+          "amPeak": 30,
+          "midday": 30,
+          "pmPeak": 30,
+          "evening": 57
+        },
+        "fullTripFirst": 362,
+        "fullTripLast": 1380,
+        "stopLoneDepartures": {
+          "09127": [
+            362
+          ],
+          "09176": [
+            366
+          ],
+          "00390": [
+            367
+          ],
+          "09177": [
+            368
+          ],
+          "09178": [
+            370
+          ],
+          "09179": [
+            371
+          ],
+          "09337": [
+            372
+          ],
+          "09181": [
+            373
+          ],
+          "00467": [
+            374
+          ],
+          "S02070": [
+            282,
+            375
+          ],
+          "00751": [
+            283,
+            376
+          ],
+          "02069": [
+            283,
+            376
+          ],
+          "02068": [
+            284,
+            377
+          ],
+          "00455": [
+            285,
+            378
+          ],
+          "S02009": [
+            285,
+            378
+          ],
+          "00696": [
+            286,
+            379
+          ],
+          "02043": [
+            287,
+            380
+          ],
+          "00436": [
+            288,
+            381
+          ],
+          "00433": [
+            288,
+            381
+          ],
+          "09099": [
+            289,
+            382
+          ],
+          "09100": [
+            290,
+            383
+          ],
+          "S00426": [
+            291,
+            384
+          ],
+          "00318": [
+            292,
+            385
+          ],
+          "00302": [
+            294,
+            387
+          ],
+          "00300": [
+            294,
+            387
+          ],
+          "S02035": [
+            296,
+            392
+          ],
+          "S00292": [
+            297,
+            393
+          ],
+          "00279": [
+            298,
+            394
+          ],
+          "00284": [
+            299,
+            395
+          ],
+          "00285": [
+            300,
+            396
+          ],
+          "00287": [
+            300,
+            396
+          ],
+          "S00231": [
+            301,
+            397
+          ],
+          "00232": [
+            302,
+            398
+          ],
+          "00233": [
+            302,
+            398
+          ],
+          "00234": [
+            303,
+            399
+          ],
+          "09229": [
+            304,
+            400
+          ],
+          "00216": [
+            305,
+            401
+          ],
+          "00051": [
+            305,
+            401
+          ],
+          "00690": [
+            306,
+            402
+          ],
+          "S00052": [
+            405
+          ],
+          "00218": [
+            406
+          ],
+          "00746": [
+            408
+          ],
+          "00209": [
+            409
+          ],
+          "00208": [
+            410
+          ],
+          "00206": [
+            411
+          ],
+          "00182": [
+            412
+          ],
+          "00163": [
+            412
+          ],
+          "00169": [
+            413
+          ]
+        },
+        "worstDirectionPeriodCoverageHeadway": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        },
+        "worstDirectionHeadway": 30,
+        "worstDirectionHeadwayByPeriod": {
+          "amPeak": 30,
+          "midday": 30,
+          "pmPeak": 30,
+          "evening": null,
+          "late": null
+        },
+        "routeHasIrregularDirection": true,
+        "routeNoFigureReason": "noStretch",
+        "directionReading": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -76.47791,
+            44.27481
+          ],
+          [
+            -76.47825,
+            44.27483
+          ],
+          [
+            -76.4796,
+            44.27413
+          ],
+          [
+            -76.48157,
+            44.27223
+          ],
+          [
+            -76.48323,
+            44.27104
+          ],
+          [
+            -76.48387,
+            44.27157
+          ],
+          [
+            -76.48767,
+            44.2696
+          ],
+          [
+            -76.48755,
+            44.26835
+          ],
+          [
+            -76.48179,
+            44.26874
+          ],
+          [
+            -76.48171,
+            44.26812
+          ],
+          [
+            -76.48407,
+            44.26677
+          ],
+          [
+            -76.48511,
+            44.26624
+          ],
+          [
+            -76.49203,
+            44.26567
+          ],
+          [
+            -76.49592,
+            44.26651
+          ],
+          [
+            -76.498,
+            44.26637
+          ],
+          [
+            -76.49864,
+            44.26616
+          ],
+          [
+            -76.49849,
+            44.26502
+          ],
+          [
+            -76.49859,
+            44.26419
+          ],
+          [
+            -76.49837,
+            44.26421
+          ],
+          [
+            -76.49826,
+            44.26279
+          ],
+          [
+            -76.49825,
+            44.26069
+          ],
+          [
+            -76.49786,
+            44.2597
+          ],
+          [
+            -76.50622,
+            44.25939
+          ],
+          [
+            -76.50624,
+            44.26018
+          ]
+        ]
+      },
+      "properties": {
+        "routeId": "2",
+        "directionId": 1,
+        "noRouteShape": false,
+        "tier": "span",
+        "serviceClass": "irregular",
+        "headway": null,
+        "headwayByPeriod": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        },
+        "periodCoverageHeadway": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": 207,
+          "late": null,
+          "overnight": null
+        },
+        "headwayRangeByPeriod": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        },
+        "maxGapByPeriod": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": 207,
+          "late": 180,
+          "overnight": 240
+        },
+        "headwayByPeriodSustained": {},
+        "headwayByPeriodSustainedMid": {},
+        "headwayByHour": {
+          "5": null,
+          "6": null,
+          "7": null,
+          "8": null,
+          "9": null,
+          "10": null,
+          "11": null,
+          "12": null,
+          "13": null,
+          "14": null,
+          "15": null,
+          "16": null,
+          "17": null,
+          "18": null,
+          "19": null,
+          "20": null,
+          "21": null,
+          "22": null,
+          "23": null,
+          "24": null,
+          "25": null,
+          "26": null,
+          "27": null,
+          "28": null
+        },
+        "maxGapByHour": {
+          "5": null,
+          "6": null,
+          "7": null,
+          "8": null,
+          "9": null,
+          "10": null,
+          "11": null,
+          "12": null,
+          "13": null,
+          "14": null,
+          "15": null,
+          "16": null,
+          "17": null,
+          "18": null,
+          "19": 207,
+          "20": null,
+          "21": null,
+          "22": null,
+          "23": null,
+          "24": null,
+          "25": null,
+          "26": null,
+          "27": null,
+          "28": null
+        },
+        "departuresByHour": {
+          "19": 1,
+          "23": 1
+        },
+        "departuresInDay": 2,
+        "departureSpan": {
+          "first": 1182,
+          "last": 1389,
+          "gaps": [
+            [
+              1182,
+              1389
+            ]
+          ]
+        },
+        "routeShortName": "2",
+        "routeVariant": null,
+        "routeLongName": "Division St - Train Station",
+        "routeBranch": null,
+        "routeColor": "F99D31",
+        "routeType": 3,
+        "busSubType": "local",
+        "baseFare": null,
+        "day": "Weekday",
+        "headsign": "Bus Terminal",
+        "tripStartFirst": 1170,
+        "tripStartLast": 1377,
+        "researchFrequentService": {
+          "daytime15": false,
+          "daytime30": false,
+          "extended15": false,
+          "extended30": false
+        },
+        "nightService30": false,
+        "nightService60": false,
+        "nightService90": false,
+        "nightService": false,
+        "stopPeriodCoverageHeadways": {
+          "00150": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": null,
+            "overnight": null
+          },
+          "00145": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": null,
+            "overnight": null
+          },
+          "09333": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": null,
+            "overnight": null
+          },
+          "02013": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": null,
+            "overnight": null
+          },
+          "00157": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": null,
+            "overnight": null
+          },
+          "00154": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 207,
+            "late": 180,
+            "overnight": null
+          },
+          "00161": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 206,
+            "late": 179,
+            "overnight": null
+          },
+          "00168": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 206,
+            "late": 179,
+            "overnight": null
+          },
+          "09092": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 205,
+            "late": 178,
+            "overnight": null
+          },
+          "00181": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 204,
+            "late": 177,
+            "overnight": null
+          },
+          "00207": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 203,
+            "late": 176,
+            "overnight": null
+          },
+          "02017": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 203,
+            "late": 176,
+            "overnight": null
+          },
+          "00210": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 202,
+            "late": 175,
+            "overnight": null
+          },
+          "00745": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 201,
+            "late": 174,
+            "overnight": null
+          },
+          "00217": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 199,
+            "late": 172,
+            "overnight": null
+          },
+          "S02007": {
+            "amPeak": null,
+            "midday": null,
+            "pmPeak": null,
+            "evening": 198,
+            "late": 171,
+            "overnight": null
+          }
+        },
+        "worstDirectionPeriodCoverageHeadway": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        },
+        "worstDirectionHeadway": 30,
+        "worstDirectionHeadwayByPeriod": {
+          "amPeak": 30,
+          "midday": 30,
+          "pmPeak": 30,
+          "evening": null,
+          "late": null
+        },
+        "routeHasIrregularDirection": true,
+        "routeNoFigureReason": "noStretch",
+        "directionReading": {
+          "amPeak": null,
+          "midday": null,
+          "pmPeak": null,
+          "evening": null,
+          "late": null,
+          "overnight": null
+        }
+      }
+    }
+  ]
+}

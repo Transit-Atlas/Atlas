@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import MapExportDialog from '../MapExportDialog';
-import { CONTROL_ACTIVE, CONTROL_INACTIVE } from '../../styles';
+import { CONTROL_ACTIVE, CONTROL_INACTIVE_OUTLINED } from '../../styles';
 import { MAP_EXPORT_SIZES } from '../../utils/mapExport';
 
 // #1754: two sizes looked picked at once; only the chosen one takes the selected style.
@@ -16,7 +16,7 @@ describe('Export map image sizes (#1754)', () => {
     dialog();
     expect(picked()).toHaveLength(1);
     expect(sizeButtons().filter(b => b.getAttribute('aria-pressed') === 'true')).toEqual(picked());
-    for (const b of sizeButtons()) if (!picked().includes(b)) expect(b.className).toContain(CONTROL_INACTIVE);
+    for (const b of sizeButtons()) if (!picked().includes(b)) expect(b.className).toContain(CONTROL_INACTIVE_OUTLINED);
   });
 
   it('moves the selected style to the size clicked', () => {

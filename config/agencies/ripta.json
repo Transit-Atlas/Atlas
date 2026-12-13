@@ -1,6 +1,7 @@
 {
   "slug": "ripta",
   "officialName": "Rhode Island Public Transit Authority",
+  "displayArea": "Rhode Island",
   "commonName": "RIPTA",
   "websiteUrl": "http://www.ripta.com/",
   "center": [
@@ -38,7 +39,7 @@
     "Cranston, Rhode Island",
     "Fall River, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270115",
@@ -60,7 +61,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -73,5 +75,10 @@
   "feedObtainedAt": "20261028",
   "lastFeedStart": "20261101",
   "lastTimetableKey": "ebb4890bcf2b882b",
-  "timetableChangedAt": "20261028"
+  "timetableChangedAt": "20261028",
+  "dataLicense": {
+    "url": "https://www.ripta.com/mobile-applications",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

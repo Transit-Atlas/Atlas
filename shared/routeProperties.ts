@@ -10,11 +10,21 @@ import type { RouteDataQualityWarning } from './routeDataQuality.js';
 import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
+import type { StopEdgesByPeriod } from './stopEdges.js';
 
 export type HeadwayByHour = Partial<Record<number, number | null>>;
 
 /** Published route-feature properties shared by the pipeline and clients. */
 /** CIV-995 (a): a stretch's own per-period row values, over every trip at its reference stop (pipeline/tripSets.ts stretchRowValues). */
+/**
+ * CIV-4731 (Ryan, 2026-12-09, "1"): the gaps between a period's departures, without its clipped edges: the shortest, the typical
+ * (median) and the longest, and how many buses run. A card row that would read "Irregular" reads "every low–high min" from it on a
+ * frequent row (shared/irregularRange.ts).
+ */
+export interface PeriodGapSpread { low: number; typical: number; high: number; buses: number }
+/** CIV-4831: a period's three longest gaps, longest first (0 where there are fewer). */
+export type PeriodTopGaps = [number, number, number];
+
 export interface StretchRowValues {
   /** The stretch's settled reading (median where steady and even, else its longest wait), only where it runs through the period. */
   cadence: Partial<Record<PeriodKey, number>>;
@@ -24,6 +34,10 @@ export interface StretchRowValues {
   consistent: PeriodKey[];
   /** Sparkline hour headways, as headwayByHour. */
   hourly: Partial<Record<number, number>>;
+  /** CIV-4731: the stretch's gap spread per period (PeriodGapSpread). */
+  gapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
+  /** CIV-4831: the stretch's three longest inner gaps per period (PeriodTopGaps); absent on older releases. */
+  topGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
 }
 
 export interface RouteProperties {
@@ -100,7 +114,16 @@ export interface RouteProperties {
   stopTiers?: Record<string, string>;
   /** #879: drawn stops with no boardable stop time (pickup_type 1 on every visit); never graded, coloured from their neighbours. */
   dropOffOnlyStops?: string[];
+  /** #2271 (CIV-4429): drawn stops where this row's trips only arrive (their last stop). Read only by the stop card
+   * (buildStopRoutes) and the MCP, which list no destination there; the map reads stopHeadways and dropOffOnlyStops. */
+  arriveOnlyStops?: string[];
   stopPeriodHeadways?: Record<string, HeadwayByPeriod>;
+  /**
+   * CIV-4537: per stop, the minutes of day of the trips that run alone on their pattern that day in this row's route, direction
+   * and day (and headsign where rows split by it). They never set a route figure; the stop's own figures (stopPeriodHeadways and the rest) count them (CIV-4659), and the stop card counts them in its trip words where a stop has no figure
+   * ("1 trip from 4–5 AM"). Sparse: only where such a trip serves the stop.
+   */
+  stopLoneDepartures?: Record<string, number[]>;
   /** #1667: per stop and period, where a pooled period failed the evenness test, the merged list's typical wait: the low end of the range whose top is stopPeriodHeadways (its longest gap). Sparse. */
   stopPeriodRangeLows?: Record<string, HeadwayByPeriod>;
   /** #2109: per stop and period, the pooled value of the departures that run to or past this row's destination (short turns before it out, undrawn patterns' trips in). Sparse: only where fewer than all the stop's departures go there. */
@@ -122,13 +145,20 @@ export interface RouteProperties {
    */
   pieceReadings?: PieceReadings;
   /**
-   * CIV-3777 (Brampton only, agency config branchLinesUnderNoNumberTrunk): where the direction's main stretch has no number,
+   * CIV-3777 (Brampton and TransLink 314 only, CIV-4956; agency config branchLinesUnderNoNumberTrunk): where the direction's main stretch has no number,
    * the route card still gives each branch its own line from pieceReadings (#2086). Absent elsewhere.
    */
   branchLinesUnderNoNumberTrunk?: boolean;
   stopOrder?: string[];
   /** #1719: the row's real end stop where stopOrder (all-day stops only) ends short of it (an agency's branchEnds); read by the MCP's branches. */
   endStopId?: string;
+  /**
+   * #2121: the row's own departures per period at each of its stops, so the own-
+   * departures floor counts trips where the rider boards, not at their origin (RIPTA 60's 06:46 at stop 1340 leaves at 5:5x).
+   */
+  stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>;
+  /** #2121: the row's own period values at each stop, from the same trips; read only where stopOwnDepartures kept a row. */
+  stopOwnPeriodHeadways?: Record<string, Partial<Record<PeriodKey, number>>>;
   stopPositions?: number[];
   /**
    * Shared stretches (CIV-82): stopOrder index ranges where this pattern shares stops with other
@@ -186,10 +216,21 @@ export interface RouteProperties {
   rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
   /** CIV-3745 (#2078): a main or tail row's own late start or early end at its measuring stop (shared/measuringStop.ts), as rowPeriodEdge reads it at the last stop; empty where read and none. */
   rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
+  /**
+   * CIV-4437 (#2272): per stop and period, the row's own departures there as [first, last, count] (GTFS minutes), where the card's words
+   * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.
+   */
+  stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
-  rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
+  /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */
+  periodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
+  /** CIV-4831: the row's three longest gaps per period on its own list (PeriodTopGaps); the card's gap words read them only where their longest is the gap named. Absent on older releases. */
+  periodTopGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
   /** Narrow D6: periods the main stretch runs through, steady but for one gap inside: the median gap and the longest. Card wording only. */
   stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  /** CIV-5037: periods the main stretch runs through steady but for two long waits: the median gap and both waits, shorter first. Card words only; no number reads it. */
+  stretchPeriodTwoGaps?: Partial<Record<PeriodKey, { every: number; gaps: [number, number] }>>;
   /** CIV-321 S4: display-only full-length line of the row's slot (a longer rated pattern serving every stop the row draws), with its stops and positions; read only by the beta section colours. */
   fullLine?: Array<[number, number]>;
   fullStopOrder?: string[];
@@ -211,6 +252,8 @@ export interface RouteProperties {
   rowSteadyByPeriod?: Partial<Record<PeriodKey, boolean>>;
   /** CIV-3748 (Ryan 2026-12-05, "1"): per period, the number a card row that would read "Irregular" shows because its own trips run steadily, the slower of its own wait and the route's; the map colours the line at it (tiles: srv_). Stamped by stampSteadyRowHeadways. */
   steadyRowHeadwayByPeriod?: Partial<Record<PeriodKey, number>>;
+  /** CIV-4269 (Ryan 2026-12-11, picked 1): per period, true on a line the map gives no colour value whose card row shows a number with start/stop words ("every 21 min until 12:10 AM"); the map draws it faded, in no frequency colour (tiles: ppl_). A mark only: no filter or colour value reads it. Stamped by stampSteadyRowHeadways. */
+  partPeriodLineByPeriod?: Partial<Record<PeriodKey, true>>;
   /** CIV-3748 (shadow; nothing reads it): why the route-day has no stretch figure: it runs on some weekdays only, one direction has no stretch, no direction has one, or it runs on demand or by booking (its timetable is a placeholder). */
   routeNoFigureReason?: 'partialWeekday' | 'directionWithoutStretch' | 'noStretch' | 'onDemand';
   /** CIV-1588: on a variant row, per period in which every one of its trips runs the main stretch, the main stretch's steadiness (its rows.consistent). */

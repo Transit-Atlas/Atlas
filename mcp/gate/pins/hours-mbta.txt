@@ -1,0 +1,352 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 182,
+ "count": 56,
+ "routes": [
+  {
+   "route": "4",
+   "name": "4 — North Station - Design Center",
+   "first": "6:21 AM",
+   "last": "7 PM"
+  },
+  {
+   "route": "14",
+   "name": "14 — Roslindale Square - Heath Street",
+   "first": "5:40 AM",
+   "last": "7:10 PM"
+  },
+  {
+   "route": "18",
+   "name": "18 — Ashmont Station - Andrew Station",
+   "first": "6:55 AM",
+   "last": "7:05 PM"
+  },
+  {
+   "route": "19",
+   "name": "19 — Fields Corner Station - Kenmore or Ruggles Station",
+   "first": "5:50 AM",
+   "last": "7:20 PM"
+  },
+  {
+   "route": "33",
+   "name": "33 — River Street & Milton Street - Mattapan Station",
+   "first": "5:12 AM",
+   "last": "7:50 PM"
+  },
+  {
+   "route": "35",
+   "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
+   "first": "5:20 AM",
+   "last": "9:13 PM"
+  },
+  {
+   "route": "37",
+   "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
+   "first": "5:40 AM",
+   "last": "7:36 PM"
+  },
+  {
+   "route": "40",
+   "name": "40 — Georgetowne - Forest Hills Station",
+   "first": "5:20 AM",
+   "last": "9:35 PM"
+  },
+  {
+   "route": "41",
+   "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
+   "first": "5:05 AM",
+   "last": "9:03 PM"
+  },
+  {
+   "route": "52",
+   "name": "52 — Dedham Mall - Watertown Yard",
+   "first": "6:25 AM",
+   "last": "6:51 PM"
+  },
+  {
+   "route": "55",
+   "name": "55 — West Fenway - Arlington Station",
+   "first": "9:50 AM",
+   "last": "3:50 PM"
+  },
+  {
+   "route": "59",
+   "name": "59 — Needham Junction - Watertown Square",
+   "first": "6:05 AM",
+   "last": "7:50 PM"
+  },
+  {
+   "route": "61",
+   "name": "61 — North Waltham - Waltham Center",
+   "first": "5:55 AM",
+   "last": "8:11 PM"
+  },
+  {
+   "route": "67",
+   "name": "67 — Turkey Hill - Alewife Station",
+   "first": "6 AM",
+   "last": "8:20 PM"
+  },
+  {
+   "route": "68",
+   "name": "68 — Harvard Square - Kendall/MIT Station",
+   "first": "6:25 AM",
+   "last": "6:15 PM"
+  },
+  {
+   "route": "76",
+   "name": "76 — Lincoln Lab - Alewife Station",
+   "first": "5:55 AM",
+   "last": "8:20 PM"
+  },
+  {
+   "route": "85",
+   "name": "85 — Assembly Row - Ruggles Station",
+   "first": "5:25 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "97",
+   "name": "97 — Malden Center Station - Wellington Station",
+   "first": "6:10 AM",
+   "last": "6:55 PM"
+  },
+  {
+   "route": "105",
+   "name": "105 — Malden Center Station - Sullivan Square Station",
+   "first": "5 AM",
+   "last": "7:25 PM"
+  },
+  {
+   "route": "112",
+   "name": "112 — Wellington Station - Wood Island Station",
+   "first": "6 AM",
+   "last": "8:03 PM"
+  },
+  {
+   "route": "114",
+   "name": "114 — Market Basket - Maverick Station",
+   "first": "9 AM",
+   "last": "4:31 PM"
+  },
+  {
+   "route": "121",
+   "name": "121 — Wood Island Station - Maverick Station",
+   "first": "5:55 AM",
+   "last": "6:40 PM"
+  },
+  {
+   "route": "131",
+   "name": "131 — Melrose Highlands - Malden Center Station",
+   "first": "6:15 AM",
+   "last": "7:26 PM"
+  },
+  {
+   "route": "202",
+   "name": "202 — Fields Corner Loop",
+   "first": "6:50 AM",
+   "last": "7:16 PM"
+  },
+  {
+   "route": "211",
+   "name": "211 — Quincy Center Station - Squantum",
+   "first": "5:45 AM",
+   "last": "8:13 PM"
+  },
+  {
+   "route": "217",
+   "name": "217 — Quincy Center Station - Ashmont Station",
+   "first": "5:55 AM",
+   "last": "6:15 PM"
+  },
+  {
+   "route": "236",
+   "name": "236 — South Shore Plaza - Quincy Center Station",
+   "first": "6:40 AM",
+   "last": "8:20 PM"
+  },
+  {
+   "route": "351",
+   "name": "351 — Bedford Woods Drive - Third Avenue, Burlington",
+   "first": "6:31 AM",
+   "last": "6:16 PM"
+  },
+  {
+   "route": "354",
+   "name": "354 — North Burlington - State Street, Boston",
+   "first": "5:30 AM",
+   "last": "7:45 PM"
+  },
+  {
+   "route": "411",
+   "name": "411 — Kennedy Drive or Jack Satter House - Malden Center Station",
+   "first": "6 AM",
+   "last": "7:57 PM"
+  },
+  {
+   "route": "424",
+   "name": "424 — Eastern Avenue & Essex Street - Wonderland Station",
+   "first": "5:50 AM",
+   "last": "6:25 PM"
+  },
+  {
+   "route": "428",
+   "name": "428 — Oaklandvale - Haymarket Station",
+   "first": "6 AM",
+   "last": "6:10 PM"
+  },
+  {
+   "route": "436",
+   "name": "436 — Liberty Tree Mall - Central Square, Lynn",
+   "first": "6:05 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "439",
+   "name": "439 — Nahant - Wonderland Station",
+   "first": "6:13 AM",
+   "last": "6:37 PM"
+  },
+  {
+   "route": "441",
+   "name": "441 — Marblehead - Wonderland Station",
+   "first": "5:10 AM",
+   "last": "7:20 PM"
+  },
+  {
+   "route": "441/442",
+   "name": "441/442 — Marblehead - Wonderland Station",
+   "first": "5:30 AM",
+   "last": "5:45 AM"
+  },
+  {
+   "route": "451",
+   "name": "451 — North Beverly Station - Salem Depot",
+   "first": "5:55 AM",
+   "last": "7:25 PM"
+  },
+  {
+   "route": "456",
+   "name": "456 — Salem Depot - Central Square, Lynn",
+   "first": "9:30 AM",
+   "last": "3:50 PM"
+  },
+  {
+   "route": "501",
+   "name": "501 — Brighton Center - Federal Street & Franklin Street",
+   "first": "6:16 AM",
+   "last": "7:37 PM"
+  },
+  {
+   "route": "504",
+   "name": "504 — Watertown Yard - Federal Street & Franklin Street",
+   "first": "6:15 AM",
+   "last": "7:55 PM"
+  },
+  {
+   "route": "505",
+   "name": "505 — Waltham Center - Federal Street & Franklin Street",
+   "first": "5:50 AM",
+   "last": "7:20 PM"
+  },
+  {
+   "route": "553",
+   "name": "553 — Roberts - Newton Corner",
+   "first": "6:24 AM",
+   "last": "8:34 PM"
+  },
+  {
+   "route": "554",
+   "name": "554 — Waverley Square - Newton Corner",
+   "first": "6 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "556",
+   "name": "556 — Waltham Highlands - Newton Corner",
+   "first": "6:10 AM",
+   "last": "7:40 PM"
+  },
+  {
+   "route": "558",
+   "name": "558 — Riverside Station - Newton Corner",
+   "first": "6:25 AM",
+   "last": "7:15 PM"
+  },
+  {
+   "route": "716",
+   "name": "716 — Canton Village Shoppes - Mattapan Station",
+   "first": "5:47 AM",
+   "last": "8:14 PM"
+  },
+  {
+   "route": "Charlestown Ferry",
+   "name": "Charlestown Ferry",
+   "first": "6:30 AM",
+   "last": "8:15 PM"
+  },
+  {
+   "route": "CT3",
+   "name": "CT3 — Beth Israel Deaconess Hospital - Andrew Station",
+   "first": "6 AM",
+   "last": "8:30 PM"
+  },
+  {
+   "route": "East Boston Ferry",
+   "name": "East Boston Ferry",
+   "first": "7 AM",
+   "last": "7:45 PM"
+  },
+  {
+   "route": "Franklin Line Shuttle",
+   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
+   "first": "8:28 AM",
+   "last": "2:53 PM"
+  },
+  {
+   "route": "Harbor Loop Ferry",
+   "name": "Harbor Loop Ferry",
+   "first": "6:10 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "Hingham Ferry",
+   "name": "Hingham Ferry",
+   "first": "6 AM",
+   "last": "8:30 PM"
+  },
+  {
+   "route": "Hingham/Hull Ferry",
+   "name": "Hingham/Hull Ferry",
+   "first": "5:40 AM",
+   "last": "9:55 PM"
+  },
+  {
+   "route": "Lynn Ferry",
+   "name": "Lynn Ferry",
+   "first": "6 AM",
+   "last": "7:15 PM"
+  },
+  {
+   "route": "Quincy Ferry",
+   "name": "Quincy Ferry",
+   "first": "6:15 AM",
+   "last": "7:40 PM"
+  },
+  {
+   "route": "Winthrop Ferry",
+   "name": "Winthrop Ferry",
+   "first": "6:40 AM",
+   "last": "7:50 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's published schedule data for this agency.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

@@ -80,7 +80,7 @@ export function useStopBackTarget({ searchParams, selectedRoute, selectedStop, s
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, []);
+  }, [agencyCardRef, setOnDemandStopAgencySlug]);
 
   // When a stop opens from nothing, read the note once. A stop opened while another stop's card is
   // showing keeps that card's target: back never chains from stop to stop.
@@ -131,7 +131,7 @@ export function useStopCardBack({ stopBackTargetState, agencies, layers, setSele
     if (target.kind === 'route') setSelectedRoute(target.route);
     else if (target.kind === 'onDemand') setOnDemandStopAgencySlug(target.selection);
     else if (target.kind === 'agency') setSelectedAgencySlug?.(target.agencySlug);
-  }, [stopBack.target, setSelectedAgencySlug]);
+  }, [stopBack.target, setSelectedAgencySlug, setOnDemandStopAgencySlug, setSelectedRoute, setSelectedStop]);
   const stopBackToAgency = stopBack.target?.kind === 'agency';
   const stopCardBack = useMemo(() => ({ to: stopBack.to, onClick: goBackFromStop, namesAgency: stopBackToAgency }), [stopBack.to, goBackFromStop, stopBackToAgency]);
   return stopCardBack;
@@ -183,9 +183,9 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
       clearMapSelection();
       setMissingRoute(missing);
     }
-  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected]);
+  }, [selectedRoute, layers, day, clearMapSelection, linkCatalog, onLiveRouteSelected, setSelectedRoute]);
   // The same for a stop (N36) or an on-demand service: the note shows and the value leaves the address bar (#1191).
-  const clearOnDemandLink = useCallback(() => setOnDemandStopAgencySlug(null), []);
+  const clearOnDemandLink = useCallback(() => setOnDemandStopAgencySlug(null), [setOnDemandStopAgencySlug]);
   const { missing: missingLinkCard, dismiss: dismissMissingLinkCard } = useMissingLinkCard({
     selectedStop,
     onDemandSelection: onDemandStopAgencySlug,
@@ -203,7 +203,7 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
     const fc = layers[slug];
     const resolvedRoute = fc ? resolveRouteSelectionForDay(missingRoute.key, slug, fc.features, day) : null;
     if (resolvedRoute) { setMissingRoute(null); setSelectedRoute(resolvedRoute); }
-  }, [missingRoute, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, layers, day]);
+  }, [missingRoute, selectedRoute, selectedStop, selectedAgencySlug, searchFocused, layers, day, setSelectedRoute]);
   return { missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard };
 }
 
@@ -225,12 +225,12 @@ export function useSelectionClearing({ setSelectedRoute, setSelectedStop, setDis
     setHoveredBranch(null);
     setOnDemandStopAgencySlug(null);
     onAgencyCardClose?.();
-  }, [onAgencyCardClose]);
+  }, [onAgencyCardClose, setDisambiguationRoutes, setHoveredBranch, setOnDemandStopAgencySlug, setSelectedRoute, setSelectedStop]);
   // An agency or on-demand card's "← Map" (CIV-929): closes the card, as a click on the map outside it does.
   const closeAgencyCard = useCallback(() => {
     setOnDemandStopAgencySlug(null);
     onAgencyCardClose?.();
-  }, [onAgencyCardClose]);
+  }, [onAgencyCardClose, setOnDemandStopAgencySlug]);
   // The user dismissing the map's selection (empty-map click, Escape): clears it and tells any other
   // view's panel over the map to close the same way (History, #1031). Data-driven clears don't.
   const dismissMapSelection = useCallback(() => {

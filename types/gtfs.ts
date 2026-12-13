@@ -234,6 +234,13 @@ export interface RawRouteDepartures {
   shapeId?: string;
   /** Optional feed-provided branch or variant identifier. */
   routeVariant?: string;
+  /**
+   * CIV-4537: a trip that runs alone on its pattern that day, in a route direction that has a timetable. It never sets a
+   * route's frequency (phase 1 keeps it out of its result), but still shows at its stops (loneTripStops.ts).
+   */
+  lone?: true;
+  /** CIV-4537: the trips of a lone group, so the stops they serve can be read from stop_times. */
+  loneTripIds?: string[];
 
     /** Every departure time in minutes from midnight, sorted ascending, deduplicated */
     departureTimes: number[];
@@ -317,6 +324,8 @@ export interface AnalysisResult {
     tripCount: number;
     gaps: number[];
     times: number[];
+    /** CIV-4820: a partial-weekday row's one trip, read only for its trip count and hours (its times stay empty). */
+    ownTripTimes?: number[];
     routeLongName?: string;
     reliabilityScore: number;
     consistencyScore: number;

@@ -43,8 +43,8 @@ describe('agencySummary on the good-days basis', () => {
   const day = (healthy: boolean, n: number, late: number, hour: number, tripMin: number) => ({ healthy, late: { share: late / n, n }, tripTime: { n: 10, scheduledMin: 30, typicalMin: tripMin, overMin: 0 }, extraWait: null, bunching: null, delivered: null, lateByHour: [{ hour, n, lateShare: late / n }] });
   const v3 = {
     directionLabels: {}, stops: [], buildup: [], bunching: [],
-    weekly: { minHealthyDays: 1, health: [], comparable: true, thisWeek: week({ dates: ['a', 'b', 'c'], healthyDates: ['a', 'b'] }), lastWeek: week({}) },
-    daily: { a: day(true, 100, 10, 8, 30), b: day(true, 100, 30, 8, 32), c: day(false, 100, 90, 8, 40) },
+    weekly: { minHealthyDays: 1, health: [], comparable: true, thisWeek: week({ dates: ['2026-10-08', '2026-10-09', '2026-10-10'], healthyDates: ['2026-10-08', '2026-10-09'] }), lastWeek: week({}) },
+    daily: { '2026-10-08': day(true, 100, 10, 8, 30), '2026-10-09': day(true, 100, 30, 8, 32), '2026-10-10': day(false, 100, 90, 8, 40) },
     bands: { all: { adherence: { timepoints: { all: { overall: c(300, 130), byHour: [{ hour: 8, ...c(300, 130) }], byDate: [], byDirection: {} } } } } },
   } as unknown as LiveV3;
   it('draws a route\'s late-by-hour from its good days only, and gives the network a spread for every measure', () => {
@@ -54,11 +54,11 @@ describe('agencySummary on the good-days basis', () => {
   });
   // CIV-910 Q2 (Ryan): the footer names only days every route left out; a day one route counted is not named.
   it('lists only the days every route left out', () => {
-    const other = { ...v3, weekly: { ...v3.weekly!, thisWeek: week({ dates: ['a', 'b', 'c'], healthyDates: ['a', 'c'] }) } } as unknown as LiveV3;
+    const other = { ...v3, weekly: { ...v3.weekly!, thisWeek: week({ dates: ['2026-10-08', '2026-10-09', '2026-10-10'], healthyDates: ['2026-10-08', '2026-10-10'] }) } } as unknown as LiveV3;
     const both = agencySummary({ agency: 'ttc', totalRoutes: 2, routes: [{ route: '1', label: '1', v3 }, { route: '2', label: '2', v3: other }] });
     expect(both.weekly?.leftOutEverywhere?.thisWeek).toEqual([]);
     const same = agencySummary({ agency: 'ttc', totalRoutes: 2, routes: [{ route: '1', label: '1', v3 }, { route: '2', label: '2', v3 }] });
-    expect(same.weekly?.leftOutEverywhere?.thisWeek).toEqual(['c']);
+    expect(same.weekly?.leftOutEverywhere?.thisWeek).toEqual(['2026-10-10']);
   });
   // CIV-1896: Hamilton's analysis files are keyed by the feed's route_id (5687); the rows show its number (01).
   it('keeps a route\'s own number where its key is another id, and shows the key otherwise', () => {

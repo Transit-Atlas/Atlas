@@ -8,10 +8,10 @@ import {
   MCP_HEALTH_TRIES,
   releaseFileExists,
   releasePublishError,
-  tileRulesFingerprint,
   type PublishEvidence,
   type ReleaseManifest,
 } from '../releaseGuard';
+import { TILE_RULES_PIN, tileRulesFingerprint } from './tileRulesBehaviour';
 
 const manifest: ReleaseManifest = {
   releaseId: 'release-b',
@@ -84,14 +84,13 @@ describe('releasePublishError', () => {
 });
 
 describe('tile rules fingerprint', () => {
-  // These files decide what build-pmtiles bakes into the map tiles, and the app
-  // re-applies them to agency JSON at load. If this hash changes:
-  //  - if the change can alter any tile property (for example the
-  //    worst-direction rule in #601), bump TILE_RULES_VERSION in
-  //    shared/artifactSchema.ts. The deployed app then shows no route data
-  //    until a release built with the new rules is published
-  //    (npm run refresh-release, or the "Feeds: download new feeds" workflow);
-  //  - if it cannot (comments, types, refactors), just update the hash here.
+  // CIV-5078: the fingerprint hashes what the tile rules produce over fixed inputs (tileRulesBehaviour.ts), so comments,
+  // types, refactors and file moves leave it alone. If it changes, a tile value would change:
+  //  - if older apps or older tiles would read it differently (for example the worst-direction rule in #601), bump
+  //    TILE_RULES_VERSION in shared/artifactSchema.ts. The deployed app then shows no route data until a release built
+  //    with the new rules is published (npm run refresh-release, or the "Feeds: download new feeds" workflow);
+  //  - if they wouldn't (a new key older apps ignore, as for #710), update the fingerprint in TILE_RULES_PIN only.
+  // The notes below are the history of the old source-text hash, kept for the version decisions they record.
   // #710 added pws_<period> (partial-weekday service) keys and the overview allowlist entry.
   // No version bump: older tiles lack pws and evaluate exactly as before, and older apps
   // ignore the new keys.
@@ -141,6 +140,8 @@ describe('tile rules fingerprint', () => {
   // for #899: older tiles lack the key and evaluate on their 30/60 flags, and older apps ignore it. Hash only.
   // CIV-1579 adds the tv_<period> keys (the trunk's filter value, shadow: nothing reads them yet). No version bump, as for
   // #710: older tiles lack the keys and older apps ignore them; rv_ and every other tile value are unchanged. Hash only.
+  // CIV-4437 makes build-pmtiles copy the per-stop edges file into the release (a sidecar the stop card fetches). No tile
+  // property changes: hash only.
   // CIV-1811 moves the daytime period list into shared/rules/periods.ts; worstDirection.ts now imports it instead of
   // typing it. Same four keys, no tile value changes (checked against the previous tree): hash only.
   // CIV-1822: the beta and dev filter reads tv_ (TRUNK_FILTER_ENABLED). No version bump: the tiles are unchanged, tiles
@@ -168,11 +169,13 @@ describe('tile rules fingerprint', () => {
   // CIV-3748 adds the srv_<period> keys (a steady card row's own number) and a filter clause that reads them first. No
   // version bump, as for CIV-238: no existing tile value changes, older tiles lack the keys and evaluate exactly as before,
   // and older apps ignore them. Hash only.
+  // CIV-4820 skips partial-weekday rows in clearTooFewNoStretchPeriods. No version bump: on today's releases those rows read
+  // 0 trips and never took part, so every tile value evaluates as before; the newer one-trip rows evaluate as main did. Hash only.
+  // CIV-5044 moves build-pmtiles' Feature/FeatureCollection types to pmtilesFeatures.ts (types only, no tile value). Hash only.
+  // CIV-4813 moves edgeWaits.ts and tierDeterminer.ts from pipeline/ to shared/ (file move, no tile value); only
+  // pmtilesProps.ts' comment naming edgeWaits' path changes here. Hash only.
   it('changes only together with a deliberate TILE_RULES_VERSION decision', () => {
-    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual({
-      version: 7,
-      fingerprint: '1034c079b0a7956f2e77e4b8b1cf6d417dbab8f9ca4637b634d1c65343244204',
-    });
+    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual(TILE_RULES_PIN);
   });
 });
 
@@ -183,7 +186,7 @@ describe('public agencies without a release file (#759)', () => {
     { slug: 'yrt', ...refreshed },
     { slug: 'fort-bend', ...refreshed, pmtilesPending: true },
     { slug: 'unregistered-city' },
-    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, shows: 'mac', issueUrl: 'https://github.com/Civic-Minds/Atlas/issues/492' },
+    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, shows: 'mac', issueUrl: 'https://github.com/Transit-Atlas/Atlas/issues/492' },
     { slug: 'new-feed', ...refreshed, staged: true },
   ];
 

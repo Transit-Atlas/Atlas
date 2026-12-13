@@ -4,10 +4,8 @@
  * (and a dev build with Live off) leave it off every list.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RECORDER_SLUGS } from '../../../../../shared/liveArchiveFeeds';
+import { RECORDER_SLUGS, liveCloudServes, LIVE_ARCHIVE_SLUGS } from '../../../../../shared/liveAccess';
 import { LIVE_AGENCY_SLUGS } from '../../../../../shared/livePollingConfig';
-import { liveCloudServes } from '../../../../../shared/liveCloud';
-import { LIVE_ARCHIVE_SLUGS } from '../../../../../shared/liveCoverage';
 import { agencyShows } from '../../../../../shared/agencyShows';
 
 // The recorder's agencies the Live map list doesn't carry but "mac" shows: the ones a dev build adds.

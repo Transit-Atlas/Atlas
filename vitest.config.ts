@@ -1,5 +1,12 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { searchForWorkspaceRoot } from 'vite';
+import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts';
+
+// CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
+const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
 
 // Only tests that use a page need a DOM. Running everything else under plain Node instead of
 // jsdom cuts its run time by about three quarters (CIV-1017).
@@ -11,7 +18,10 @@ import react from '@vitejs/plugin-react';
 // A Node test that touches the page fails loudly (document or window is not defined): rename it
 // to *.dom.test.ts.
 export default defineConfig({
-    plugins: [react()],
+    plugins: [editorialDrafts('serve'), react()],
+    // CIV-4558: a worktree's node_modules is a link to another checkout's, so its real path sits outside this root and
+    // Vite refused the MapLibre worker ("Denied ID ...maplibre-gl-worker.mjs?worker&url"). Allow node_modules where it really is.
+    server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), realpathSync(resolve(import.meta.dirname, 'node_modules'))] } },
     test: {
         globals: true,
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
@@ -33,8 +43,8 @@ export default defineConfig({
                     environment: 'node',
                     include: [
                         'src/**/*.test.ts',
-                        'pipeline/**/*.test.ts',
                         'shared/**/*.test.ts',
+                        'mcp/**/*.test.ts',
                         'scripts/**/*.test.ts',
                         'api/**/*.test.ts',
                         'local-api/**/*.test.ts',
@@ -44,6 +54,30 @@ export default defineConfig({
                     setupFiles: ['./src/test/clearRunClock.ts'],
                 },
             },
+            {
+                // CIV-5076: pipeline tests run whole GTFS fixtures through processGtfsBuffer (real feeds up to 6 MB of
+                // stop_times), which takes seconds on a loaded Mac or runner. Their own project gives them room instead
+                // of vitest's 5 s default, which timed out main's CI on the LA Metro 105 rush tests (2026-12-11).
+                extends: true,
+                test: {
+                    name: 'pipeline',
+                    environment: 'node',
+                    include: ['pipeline/**/*.test.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts'],
+                    testTimeout: 30_000,
+                    hookTimeout: 60_000,
+                },
+            },
+            ...(draftStories ? [{
+                extends: true,
+                test: {
+                    name: 'drafts',
+                    environment: 'jsdom',
+                    dir: resolve(editorialDir(), 'site'),
+                    include: ['**/*.test.{ts,tsx}'],
+                    setupFiles: [resolve(import.meta.dirname, 'src/test/clearRunClock.ts'), resolve(import.meta.dirname, 'src/test/setup.ts')],
+                },
+            }] : []),
         ],
     },
 });

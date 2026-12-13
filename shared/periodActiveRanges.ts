@@ -58,16 +58,6 @@ export function activeHourRanges(
 }
 
 /**
- * True when one active run spans every hour of the selected period (#995). The
- * part-period notice ("but not throughout the selected period") is only true when
- * this is false; a route that runs the whole period but misses the frequency
- * filter gets the outside-filter notice instead.
- */
-export function activeRangesCoverPeriod(ranges: Array<[number, number]>, startHour: number, endHour: number): boolean {
-  return ranges.some(([start, end]) => start <= startHour && end >= endHour);
-}
-
-/**
  * Whether a direction has service in the hour (#1137). `headwayByHour` needs three departures in a 60-90 minute
  * window, so an hourly route has none there; `maxGapByHour` is set for every hour with a departure except the day's
  * last one; the published departure counts (CIV-1010) cover that last hour. Any of the three counts, so the counts

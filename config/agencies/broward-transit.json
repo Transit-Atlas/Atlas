@@ -1,6 +1,7 @@
 {
   "slug": "broward-transit",
   "officialName": "Broward County Transit",
+  "displayArea": "Broward County",
   "websiteUrl": "http://www.broward.org/bct/Pages/default.aspx",
   "center": [
     26.1224,
@@ -23,7 +24,7 @@
     "Coconut Creek, Florida",
     "Miramar, Florida"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -51,7 +52,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270116",
   "lastServiceWeek": "22d72b8e6ecebc80",

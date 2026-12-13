@@ -20,7 +20,7 @@
  * is written to tmp/release-diff/<releaseId>.md and .json.
  */
 import fs from 'fs';
-import { spawnSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
 import { PMTiles } from 'pmtiles';
 import './loadEnv.js';
@@ -32,16 +32,19 @@ import { bumpPublicDataVersion } from './dataVersion.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
 import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters.js';
+import { MCP_WORKERS_DEV_ORIGIN } from '../shared/rules/paths.js';
 import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import {
   applyOverrides,
   buildGateReport,
   cachedSummaryReader,
+  acceptRecordedNewPeriod,
   acceptRecordedSameSeason,
+  acceptRecordedSameWeek,
   evaluateRun,
   formatGateSummary,
-  parseGateOverrides,
+  gateOverridesForRun,
   publicBucketGetter,
   readLiveSummary,
   summarizeArtifact,
@@ -55,6 +58,7 @@ import {
   manifestShapeError,
   MCP_HEALTH_RETRY_MS,
   readMcpHealth,
+  askMcpHealth,
   publicAgenciesMissingFromRelease,
   releaseFileExists,
   publicCatalogSlugs,
@@ -68,7 +72,8 @@ import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
-const overrides = parseGateOverrides(process.argv.slice(2));
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+const overrides = gateOverridesForRun(process.argv.slice(2));
 const indexAgencies = (JSON.parse(fs.readFileSync('public/data/index.json', 'utf8')) as { agencies?: Array<Record<string, unknown>> }).agencies ?? [];
 const overrideErrors = [...overrides.errors, ...unknownOverrideSlugs(overrides, indexAgencies.map(a => String(a.slug)))];
 if (overrideErrors.length) throw new Error(overrideErrors.join('\n'));
@@ -117,6 +122,9 @@ for (const slug of sampleAgencySlugs()) {
   // CIV-321: the beta sections file is optional, but one copied into the release must be this release's.
   const sections = await fetchJson(`${manifest.agencyPrefix}/${slug}-sections.json`);
   if (sections) agencyStamps[`${slug}-sections`] = sections[RELEASE_STAMP_FIELD];
+  // CIV-4437: the per-stop edges file, likewise this release's when copied in.
+  const stopEdges = await fetchJson(`${manifest.agencyPrefix}/${slug}-stop-edges.json`);
+  if (stopEdges) agencyStamps[`${slug}-stop-edges`] = stopEdges[RELEASE_STAMP_FIELD];
 }
 
 const error = releasePublishError({
@@ -132,18 +140,15 @@ if (error) throw new Error(`Refusing to publish data release: ${error}`);
 
 // CIV-3988 (#2163): the live code must read this release and its MCP files must be up, or the map and the hosted MCP
 // go dark the moment the pointer moves (a tile-rules-6 release went live while the deployed code read only 4 and 5).
+const healthUnreachable: string[] = [];
 async function mcpHealthOnce(): Promise<unknown> {
-  try {
-    const response = await fetch(`${MCP_PILOT_ORIGIN}/health?${bust}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
-    return response.ok ? await response.json() : null;
-  } catch {
-    return null;
-  }
+  healthUnreachable.length = 0;
+  return askMcpHealth([MCP_PILOT_ORIGIN, MCP_WORKERS_DEV_ORIGIN], healthUnreachable);
 }
 // Tests set ATLAS_MCP_HEALTH_RETRY_MS=0 so a refused answer doesn't wait a minute.
 const healthRetryMs = Number(process.env.ATLAS_MCP_HEALTH_RETRY_MS ?? MCP_HEALTH_RETRY_MS);
 const health = await readMcpHealth(mcpHealthOnce, undefined, healthRetryMs);
-const liveCodeError = liveCodePublishError(manifest, health, await fetchJson(`${releasePrefixOf(manifest)}/mcp/manifest.json`));
+const liveCodeError = liveCodePublishError(manifest, health, await fetchJson(`${releasePrefixOf(manifest)}/mcp/manifest.json`), healthUnreachable);
 if (liveCodeError) throw new Error(`Refusing to publish data release: ${liveCodeError}`);
 
 // Every agency in the public catalog must have a route file in this release,
@@ -172,16 +177,36 @@ const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinne
   feedVersion: (a.lastFeedVersion as string | undefined) ?? null,
   feedExpiry: (a.lastFeedExpiry as string | undefined) ?? null,
 })]));
+// CIV-4307 at publish: the refresh's gate passes a line that ended with the live feed (Sonoma 66X) from this feed's start
+// and the live feed's expiry. Publish reads the same two: the start from the refreshed config, the live expiry from the
+// config at the commit the release was built from (the refresh's checkout, before it rewrote the configs). Either one
+// unknown leaves the line held, as before.
+function configField(slug: string, field: string, rev?: string): string | null {
+  try {
+    const text = rev
+      ? execFileSync('git', ['show', `${rev}:config/agencies/${slug}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      : fs.readFileSync(`config/agencies/${slug}.json`, 'utf8');
+    const value = (JSON.parse(text) as Record<string, unknown>)[field];
+    return typeof value === 'string' && /^\d{8}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
 console.log(`Release diff gate: comparing ${includedSlugs.length} agencies in ${manifest.releaseId} with ${currentRelease?.releaseId ?? 'atlas/<slug>.json'}...`);
 const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
   slug,
   // A snapshot missing from the new release counts as empty output.
   next: await readLiveSummary(slug, getPublic, [newPrefix]) ?? summarizeArtifact('{"features":[]}', null),
-  service: { end: expiryBySlug.get(slug) ?? null, pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null },
+  service: {
+    start: configField(slug, 'lastFeedStart'),
+    end: expiryBySlug.get(slug) ?? null,
+    liveFeedExpiry: configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
+    pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
+  },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
   home: { center: indexAgencies.find(a => a.slug === slug)?.center },
 })), 6);
-const gateFlags = acceptRecordedSameSeason(await evaluateRun({
+const gateFlags = acceptRecordedSameWeek(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
   candidates,
   getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes)),
   // Visible peers are the release's own agencies; hidden and staged agencies
@@ -190,7 +215,12 @@ const gateFlags = acceptRecordedSameSeason(await evaluateRun({
   getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, ['atlas'])),
   todayYmd: slug => agencyTodayYmd(indexAgencies.find(a => a.slug === slug) as { timezone?: string } ?? {}),
   allowMissingLive: true,
-}), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>);
+}), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>),
+  // CIV-5219: a headway-shift the refresh let through as the agency's new schedule.
+  indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>),
+  // CIV-4814: a day-count drop the refresh answered by reading the live feed on the same week.
+  indexAgencies as Array<{ slug: string; sameWeekDrop?: unknown }>,
+  slug => candidates.find(c => c.slug === slug)?.next.counts ?? null);
 const gateReport = buildGateReport(manifest.releaseId, 'publish-data-release', includedSlugs, overrides, applyOverrides(gateFlags, overrides));
 console.log(formatGateSummary(gateReport, writeGateReport(gateReport)));
 if (gateReport.blocked.length) {

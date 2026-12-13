@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 // The router applies navigations inside a React transition, so the page can keep showing the old
 // mode for seconds after the address changed (leaving Live re-renders the whole frequency map).
@@ -31,5 +32,5 @@ function subscribe(onChange: () => void) {
 
 /** The address bar's pathname, updated as soon as it changes (not inside the router's transition). */
 export function useUrlPathname(): string {
-  return useSyncExternalStore(subscribe, () => window.location.pathname, () => '/');
+  return useSyncExternalStore(subscribe, () => window.location.pathname, () => HOME_PATH);
 }

@@ -5,6 +5,7 @@ import { readWeekOf } from '../../pipeline/readWeek';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { medianHeadwayInWindow } from '../../pipeline/headway-utils';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
+import { seededRandom } from '../../shared/seededRandom';
 
 interface AgencyConfig {
   slug: string;
@@ -21,16 +22,6 @@ const AGENCIES: AgencyConfig[] = [
 ];
 
 const GTFS_DIR = process.env.GTFS_DIR ?? process.argv.find(arg => !arg.startsWith('--') && arg !== process.argv[0] && arg !== process.argv[1]);
-
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let t = Math.imul(state ^ state >>> 15, 1 | state);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
 
 interface RouteDirectionCombo {
   agencySlug: string;

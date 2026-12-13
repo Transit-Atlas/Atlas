@@ -1,0 +1,213 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id
+15,WK,116039205,Billings via E Colfax Ave,0,  15 28,1341822
+15,WK,116039206,Billings via E Colfax Ave,0,  15  9,1341822
+15,WK,116039207,Billings via E Colfax Ave,0,  15 29,1341822
+15,WK,116039208,Picadilly,0,  15  9,1341832
+15,WK,116039209,Tower Rd,0,  15 28,1341817
+15,WK,116039210,Billings via E Colfax Ave,0,  15 11,1341822
+15,WK,116039211,Tower Rd,0,  15 28,1341818
+15,WK,116039212,Billings via E Colfax Ave,0,  15 14,1341822
+15,WK,116039213,Billings via E Colfax Ave,0,  15  3,1341822
+15,WK,116039214,Billings via E Colfax Ave,0,  15  8,1341822
+15,WK,116039215,Billings via E Colfax Ave,0,  15 11,1341822
+15,WK,116039216,Billings via E Colfax Ave,0,  15 12,1341822
+15,WK,116039217,Billings via E Colfax Ave,0,  15 28,1341822
+15,WK,116039218,Billings via E Colfax Ave,0,  15 15,1341822
+15,WK,116039219,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039220,Billings via E Colfax Ave,0,  15  8,1341822
+15,WK,116039221,Billings via E Colfax Ave,0,  15  4,1341822
+15,WK,116039222,Billings via E Colfax Ave,0,  15 15,1341822
+15,WK,116039223,Tower Rd,0,  15  4,1341818
+15,WK,116039224,Billings via E Colfax Ave,0,  15 14,1341822
+15,WK,116039225,Tower Rd,0,  15  2,1341818
+15,WK,116039226,Picadilly,0,  15  3,1341832
+15,WK,116039227,Tower Rd,0,  15  4,1341817
+15,WK,116039228,Billings via E Colfax Ave,0,  15 10,1341822
+15,WK,116039229,Billings via E Colfax Ave,0,  15  8,1341822
+15,WK,116039230,Picadilly,0,  15  5,1341832
+15,WK,116039231,Billings via E Colfax Ave,0,  15  7,1341822
+15,WK,116039232,Billings via E Colfax Ave,0,  15 28,1341822
+15,WK,116039233,Tower Rd,0,  15  5,1341817
+15,WK,116039234,Tower Rd,0,  15  7,1341818
+15,WK,116039235,Billings via E Colfax Ave,0,  15  5,1341822
+15,WK,116039236,Billings via E Colfax Ave,0,  15  3,1341822
+15,WK,116039237,Tower Rd,0,  15 12,1341817
+15,WK,116039238,Billings via E Colfax Ave,0,  15  9,1341822
+15,WK,116039239,Tower Rd,0,  15 28,1341818
+15,WK,116039240,Tower Rd,0,  15 16,1341818
+15,WK,116039241,Tower Rd,0,  15  4,1341818
+15,WK,116039242,Tower Rd,0,  15 14,1341818
+15,WK,116039243,Billings via E Colfax Ave,0,  15 14,1341822
+15,WK,116039244,Billings via E Colfax Ave,0,  15  3,1341822
+15,WK,116039245,Tower Rd,0,  15 15,1341817
+15,WK,116039246,Tower Rd,0,  15 11,1341817
+15,WK,116039247,Tower Rd,0,  15  9,1341818
+15,WK,116039248,Picadilly,0,  15 14,1341832
+15,WK,116039249,Tower Rd,0,  15  8,1341817
+15,WK,116039250,Billings via E Colfax Ave,0, 15L 13,1341822
+15,WK,116039251,Billings via E Colfax Ave,0,  15 11,1341822
+15,WK,116039252,Tower Rd,0,  15  3,1341817
+15,WK,116039253,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039254,Picadilly,0,  15  6,1341832
+15,WK,116039255,Billings via E Colfax Ave,0,  15  3,1341822
+15,WK,116039256,Billings via E Colfax Ave,0,  15 11,1341822
+15,WK,116039257,Billings via E Colfax Ave,0,  15  3,1341823
+15,WK,116039258,Tower Rd,0,  15  7,1341817
+15,WK,116039259,Billings via E Colfax Ave,0,  15 10,1341822
+15,WK,116039260,Tower Rd,0,  15 16,1341818
+15,WK,116039261,Billings via E Colfax Ave,0,  15  1,1341822
+15,WK,116039262,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039263,Billings via E Colfax Ave,0,  15  4,1341822
+15,WK,116039264,Tower Rd,0,  15 17,1341818
+15,WK,116039265,Tower Rd,0,  15  7,1341818
+15,WK,116039266,Tower Rd,0,  15 10,1341818
+15,WK,116039267,Billings via E Colfax Ave,0,  15  6,1341822
+15,WK,116039268,Billings via E Colfax Ave,0,  15  5,1341822
+15,WK,116039269,Billings via E Colfax Ave,0,  15 15,1341822
+15,WK,116039270,Billings via E Colfax Ave,0,  15 12,1341822
+15,WK,116039271,Billings via E Colfax Ave,0,  15  8,1341822
+15,WK,116039272,Billings via E Colfax Ave,0,  15 16,1341822
+15,WK,116039273,Billings via E Colfax Ave,0,  15  1,1341822
+15,WK,116039274,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039275,Billings via E Colfax Ave,0,  15  4,1341822
+15,WK,116039276,Billings via E Colfax Ave,0,  15  7,1341822
+15,WK,116039277,Billings via E Colfax Ave,0,  15 10,1341822
+15,WK,116039278,Billings via E Colfax Ave,0,  15  1,1341822
+15,WK,116039279,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039280,Billings via E Colfax Ave,0,  15 12,1341822
+15,WK,116039281,Billings via E Colfax Ave,0,  15  8,1341822
+15,WK,116039282,Billings via E Colfax Ave,0,  15 11,1341820
+15,WK,116039283,Billings via E Colfax Ave,0,  15  1,1341820
+15,WK,116039284,Billings via E Colfax Ave,0,  15  1,1341820
+15,WK,116039285,Billings via E Colfax Ave,0,  15  2,1341820
+15,WK,116039286,Tower Rd,0,  15 14,1341817
+15,WK,116039287,Billings via E Colfax Ave,0,  15  5,1341822
+15,WK,116039288,Tower Rd,0,  15  9,1341817
+15,WK,116039289,Billings via E Colfax Ave,0,  15  1,1341822
+15,WK,116039290,Billings via E Colfax Ave,0,  15  6,1341822
+15,WK,116039291,Billings via E Colfax Ave,0,  15 28,1341822
+15,WK,116039292,Billings via E Colfax Ave,0,  15  4,1341822
+15,WK,116039293,Tower Rd,0,  15  2,1341818
+15,WK,116039294,Tower Rd,0,  15  1,1341818
+15,WK,116039295,Tower Rd,0,  15 16,1341818
+15,WK,116039296,Billings via E Colfax Ave,0,  15  1,1341822
+15,WK,116039297,Billings via E Colfax Ave,0,  15 10,1341822
+15,WK,116039298,Billings via E Colfax Ave,0,  15 12,1341822
+15,WK,116039299,Tower Rd,0,  15  6,1341818
+15,WK,116039300,Tower Rd,0,  15  3,1341818
+15,WK,116039301,Billings via E Colfax Ave,0,  15 11,1341822
+15,WK,116039302,Billings via E Colfax Ave,0,  15  9,1341822
+15,WK,116039303,Tower Rd,0,  15 10,1341818
+15,WK,116039304,Tower Rd,0,  15  1,1341818
+15,WK,116039305,Billings via E Colfax Ave,0,  15  6,1341822
+15,WK,116039306,Billings via E Colfax Ave,0,  15  4,1341822
+15,WK,116039307,Billings via E Colfax Ave,0,  15  9,1341822
+15,WK,116039308,Billings via E Colfax Ave,0,  15  2,1341822
+15,WK,116039309,Tower Rd,0,  15 11,1341818
+15,WK,116039310,Billings via E Colfax Ave,0,  15 16,1341822
+15,WK,116039311,Tower Rd,0,  15 10,1341818
+15,WK,116039312,Union Station Downtown,1,  15 11,1341836
+15,WK,116039313,Union Station Downtown,1,  15 11,1341846
+15,WK,116039314,Union Station Downtown,1,  15  1,1341846
+15,WK,116039315,Union Station Downtown,1,  15  2,1341836
+15,WK,116039316,Union Station Downtown,1,  15  8,1341849
+15,WK,116039317,Union Station Downtown,1,  15 17,1341834
+15,WK,116039318,Union Station Downtown,1,  15 15,1341836
+15,WK,116039319,Union Station Downtown,1,  15 14,1341849
+15,WK,116039320,Union Station Downtown,1,  15  1,1341836
+15,WK,116039321,Union Station Downtown,1,  15  4,1341834
+15,WK,116039322,Union Station Downtown,1,  15  5,1341836
+15,WK,116039323,Union Station Downtown,1,  15  2,1341834
+15,WK,116039324,Union Station Downtown,1,  15  6,1341836
+15,WK,116039325,Union Station Downtown,1,  15  1,1341836
+15,WK,116039326,Union Station Downtown,1,  15  3,1341844
+15,WK,116039327,Union Station Downtown,1,  15  4,1341836
+15,WK,116039328,Union Station Downtown,1,  15  1,1341846
+15,WK,116039329,Union Station Downtown,1,  15  1,1341836
+15,WK,116039330,Union Station Downtown,1,  15  1,1341834
+15,WK,116039331,Union Station Downtown,1,  15  9,1341844
+15,WK,116039332,Union Station Downtown,1,  15  3,1341836
+15,WK,116039333,Union Station Downtown,1,  15 14,1341844
+15,WK,116039334,Union Station Downtown,1,  15 10,1341834
+15,WK,116039335,Union Station Downtown,1,  15 12,1341849
+15,WK,116039336,Union Station Downtown,1,  15 28,1341849
+15,WK,116039337,Union Station Downtown,1,  15  2,1341834
+15,WK,116039338,Union Station Downtown,1,  15 11,1341836
+15,WK,116039339,Union Station Downtown,1,  15 11,1341849
+15,WK,116039340,Union Station Downtown,1,  15  4,1341834
+15,WK,116039341,Union Station Downtown,1,  15  9,1341836
+15,WK,116039342,Union Station Downtown,1,  15  2,1341836
+15,WK,116039343,Union Station Downtown,1,  15 11,1341836
+15,WK,116039344,Union Station Downtown,1,  15  5,1341849
+15,WK,116039345,Union Station Downtown,1,  15  5,1341836
+15,WK,116039346,Union Station Downtown,1,  15  4,1341836
+15,WK,116039347,Union Station Downtown,1,  15  8,1341836
+15,WK,116039348,Union Station Downtown,1,  15  7,1341834
+15,WK,116039349,Union Station Downtown,1,  15  7,1341836
+15,WK,116039350,Union Station Downtown,1,  15  6,1341844
+15,WK,116039351,Union Station Downtown,1,  15 28,1341836
+15,WK,116039352,Union Station Downtown,1,  15  7,1341834
+15,WK,116039353,Union Station Downtown,1,  15  3,1341836
+15,WK,116039354,Union Station Downtown,1,  15  1,1341834
+15,WK,116039355,Union Station Downtown,1,  15 16,1341836
+15,WK,116039356,Union Station Downtown,1,  15 10,1341834
+15,WK,116039357,Union Station Downtown,1,  15 10,1341849
+15,WK,116039358,Union Station Downtown,1,  15  4,1341836
+15,WK,116039359,Union Station Downtown,1,  15 16,1341834
+15,WK,116039360,Union Station Downtown,1,  15  2,1341836
+15,WK,116039361,Union Station Downtown,1,  15 16,1341834
+15,WK,116039362,Union Station Downtown,1,  15 10,1341834
+15,WK,116039363,Union Station Downtown,1,  15  9,1341835
+15,WK,116039364,Union Station Downtown,1,  15 14,1341836
+15,WK,116039365,Union Station Downtown,1,  15  2,1341836
+15,WK,116039366,Union Station Downtown,1,  15  5,1341844
+15,WK,116039367,Union Station Downtown,1,  15  1,1341836
+15,WK,116039368,Union Station Downtown,1,  15  6,1341844
+15,WK,116039369,Union Station Downtown,1,  15 10,1341836
+15,WK,116039370,Union Station Downtown,1,  15  8,1341836
+15,WK,116039371,Union Station Downtown,1,  15  3,1341849
+15,WK,116039372,Union Station Downtown,1,  15  4,1341836
+15,WK,116039373,Union Station Downtown,1,  15  2,1341836
+15,WK,116039374,Union Station Downtown,1,  15 15,1341849
+15,WK,116039375,Union Station Downtown,1,  15  2,1341836
+15,WK,116039376,Union Station Downtown,1,  15 16,1341836
+15,WK,116039377,Union Station Downtown,1,  15 29,1341836
+15,WK,116039378,Union Station Downtown,1,  15  9,1341849
+15,WK,116039379,Union Station Downtown,1,  15 10,1341836
+15,WK,116039380,Union Station Downtown,1,  15  9,1341844
+15,WK,116039381,Union Station Downtown,1,  15 12,1341836
+15,WK,116039382,Union Station Downtown,1,  15 28,1341836
+15,WK,116039383,Union Station Downtown,1,  15  3,1341837
+15,WK,116039384,Union Station Downtown,1,  15  7,1341849
+15,WK,116039385,Union Station Downtown,1,  15 12,1341836
+15,WK,116039386,Union Station Downtown,1,  15  4,1341849
+15,WK,116039387,Union Station Downtown,1,  15  1,1341836
+15,WK,116039388,Union Station Downtown,1,  15  6,1341834
+15,WK,116039389,Union Station Downtown,1,  15 14,1341834
+15,WK,116039390,Union Station Downtown,1,  15  4,1341836
+15,WK,116039391,Union Station Downtown,1,  15 11,1341834
+15,WK,116039392,Union Station Downtown,1,  15 10,1341836
+15,WK,116039393,Union Station Downtown,1,  15 28,1341834
+15,WK,116039394,Union Station Downtown,1,  15  7,1341836
+15,WK,116039395,Union Station Downtown,1,  15 15,1341836
+15,WK,116039396,Union Station Downtown,1,  15 12,1341836
+15,WK,116039397,Union Station Downtown,1,  15  8,1341836
+15,WK,116039398,Union Station Downtown,1,  15  3,1341836
+15,WK,116039399,Union Station Downtown,1,  15  9,1341836
+15,WK,116039400,Union Station Downtown,1,  15 14,1341836
+15,WK,116039401,Union Station Downtown,1,  15 28,1341836
+15,WK,116039402,Union Station Downtown,1,  15 11,1341836
+15,WK,116039403,Union Station Downtown,1,  15  3,1341836
+15,WK,116039404,Union Station Downtown,1,  15  9,1341836
+15,WK,116039405,Union Station Downtown,1,  15 14,1341836
+15,WK,116039406,Union Station Downtown,1,  15 28,1341836
+15,WK,116039407,Union Station Downtown,1,  15 11,1341836
+15,WK,116039408,Union Station Downtown,1,  15  3,1341836
+15,WK,116039409,Union Station Downtown,1,  15  6,1341836
+15,WK,116039410,Union Station Downtown,1,  15  5,1341836
+15,WK,116039411,Union Station Downtown,1,  15 15,1341836
+15,WK,116039412,Union Station Downtown,1,  15 12,1341836
+15,WK,116039413,Union Station Downtown,1,  15  8,1341836
+15,WK,116039414,Union Station Downtown,1,  15  9,1341836
+15,WK,116039415,Union Station Downtown,1,  15 14,1341836
+15,WK,116039416,Union Station Downtown,1,  15 28,1341836

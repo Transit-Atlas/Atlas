@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
-import { mergeIntoCardRows, orderAlongRoute } from '../../../utils/liveGrouping';
+import { mergeIntoCardRows, orderAlongRoute } from '../../../../shared/liveGrouping';
 import type { RouteGroup, RouteLayerFn } from './types';
 
 interface Args {
@@ -33,6 +33,8 @@ export function useVehicleListFit({ destination, vehiclesByDirection, listVehicl
     window.addEventListener('resize', reset);
     return () => window.removeEventListener('resize', reset);
   }, []);
+  // Measured after every render on purpose (rows can change height any time); it only ever lowers fitCount, so it settles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const list = vehicleListRef.current;
     if (!list) return;

@@ -59,3 +59,17 @@ describe('DataTable alignTop (CIV-3522)', () => {
     expect(screen.getByRole('cell', { name: '210' }).className).not.toContain('align-top');
   });
 });
+
+describe('DataTable rowHover (CIV-4890)', () => {
+  it('lights the row under the pointer with the shared hover tint only when asked, without making it a link', () => {
+    const { unmount } = render(<DataTable layout="page" rows={rows} rowKey={r => r.id} columns={columns} rowHover />);
+    const row = screen.getByRole('row', { name: /TTC/ });
+    expect(row.className).toContain('hover:bg-[var(--bg-btn-hover)]');
+    expect(row.className).not.toContain('cursor-pointer');
+    expect(screen.getByRole('rowheader', { name: 'TTC' }).className).toContain('pl-2');
+    unmount();
+    // Off by default: no other table changes.
+    render(<DataTable layout="page" rows={rows} rowKey={r => r.id} columns={columns} />);
+    expect(screen.getByRole('row', { name: /TTC/ }).className).not.toContain('hover:');
+  });
+});

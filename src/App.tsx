@@ -8,6 +8,7 @@ import { R2_PUBLIC_URL, FEATURES, FEATURE_ROUTES, ATLAS_MODE } from '../shared/c
 import { loadAgencyCatalog, withArtifactUrls } from './hooks/useAgencies';
 import { useGroupSqueezed } from './hooks/useGroupSqueezed';
 import { isAgencyVisibleInBrowser } from '../shared/agencyVisibility';
+import { withoutLongEnded } from '../shared/feedAvailability';
 import { LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../shared/livePollingConfig';
 import { findSeoRoute } from '../shared/seo';
 import { PageTitle } from './components/ui/PageTitle';
@@ -15,15 +16,17 @@ const Interval = React.lazy(() => import('./apps/Interval'));
 import { useTopBarPanels } from './hooks/useTopBarPanels';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from './hooks/useMediaQuery';
-const NightService = React.lazy(() => import('./apps/NightService'));
-const BustangConnections = React.lazy(() => import('./apps/BustangConnections'));
+// CIV-5082: the Overnight and Bustang connections panels are drafts in Atlas-Editorial, drawn only on the dev server.
+const NightService = draftMapPanel('night');
+const BustangConnections = draftMapPanel('bustang');
 // Lazy-loaded and rendered only when their flag is on (shared/config.ts) -- keeps this code out
 // of what main's build actually fetches, not just hidden behind a runtime check.
 const History = React.lazy(() => import('./apps/History'));
 const LiveVehicles = React.lazy(() => import('./apps/live/LiveVehicles'));
 // Atlas Studio is local only (FEATURES.studio is the dev server); the DEV check keeps it out of deployed bundles entirely.
 const Studio = import.meta.env.DEV ? React.lazy(() => import('./apps/studio/Studio')) : () => null;
-import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from './utils/appGate';
+import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from '../shared/appGate';
+import { DRAFT_MAP_VIEWS, draftMapPanel } from './apps/researchDrafts';
 import { studioPageOwnsMap } from '../shared/studioAgencies';
 import { getSavedStudioAgency } from './utils/studioAgency';
 import { useSidebarAnchor } from './hooks/useSidebarAnchor';
@@ -33,7 +36,7 @@ import type { HistoryAgencyList } from '../shared/historyEligibility';
 import { preloadHistory } from './utils/historyConfig';
 import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/historyOpen';
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
-import { type HistoryView } from './utils/historyYearMap';
+import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
 import { NOW_PERIOD, useNowPeriod } from './utils/nowPeriod';
 import type { TimePeriod } from './hooks/useIntervalStats';
@@ -42,11 +45,11 @@ import historyAgencyList from '../shared/data/history-agencies.json';
 import ErrorBoundary from './components/ErrorBoundary';
 import LiveOffNotice from './components/LiveOffNotice';
 import ResearchInfo, { ResearchZoomInCard } from './components/ResearchInfo';
-import { FREQUENT_INFO_HEADING, frequentRuleText } from './content/researchRules';
+import { FREQUENT_INFO_HEADING, frequentRuleText } from '../shared/researchRules';
 import { type DayType } from '../shared/dayTypes';
-import { syncUrlParams } from './utils/syncUrlParams';
-import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from './utils/urlSchema';
-import { AGENCY_CARD_PARAM, parseAgencyCardParam } from './utils/shareUrlState';
+import { syncUrlParams } from '../shared/syncUrlParams';
+import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
+import { AGENCY_CARD_PARAM, parseAgencyCardParam } from '../shared/shareUrlState';
 import AppUpdateBanner from './components/AppUpdateBanner';
 import { readSlowPromptAnswered, rememberSlowPromptAnswered, type SlowPromptChoice } from './components/SlowConnectionPrompt';
 import { useSlowConnection } from './utils/slowConnection';
@@ -62,7 +65,7 @@ import { SEARCH_BUSTANG_PLACEHOLDER, SEARCH_NIGHT_PLACEHOLDER, SEARCH_VEHICLES_P
 import ViewLoadingPanel, { ViewLoadingPill } from './components/ViewLoadingPanel';
 import { PAGE_NAMES } from '../shared/pageNames';
 import { BUSTANG_MAP_BOUNDS } from './utils/bustangConnections';
-import { HISTORY_PATH } from '../shared/rules/paths';
+import { HISTORY_PATH, HOME_PATH, dataPath } from '../shared/rules/paths';
 
 import type { Agency } from './appView/agencyType';
 import { APP_TO_PATH, appForPath } from './appView/appRoutes';
@@ -103,7 +106,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // Direct URL access (e.g. /apps/live) would otherwise bypass the LIVE_ENABLED / HISTORY_ENABLED
   // gate below -- fall back to the frequency map, and correct the URL so it
   // doesn't lie about what's actually showing.
-  const gated = isAppGated(routedApp, { ...FEATURES, history: historyOn, studio: studioOn })
+  const gated = isAppGated(routedApp, { ...FEATURES, history: historyOn, studio: studioOn, draftViews: DRAFT_MAP_VIEWS })
     || isCompareGated(pathname, compareOn)
     || (isFrequentServiceMapRoute && !FEATURES.frequentService);
   const activeApp: AppId = gated ? 'frequency' : routedApp;
@@ -115,7 +118,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // In a local copy, a switched-off Live says so instead of silently redirecting. Deployments keep the redirect.
   const liveOffHere = gated && routedApp === 'live' && import.meta.env.DEV;
   useEffect(() => {
-    if (gated && !liveOffHere) navigate('/', { replace: true });
+    if (gated && !liveOffHere) navigate(HOME_PATH, { replace: true });
   }, [gated, liveOffHere, navigate]);
 
   // Stable (CIV-4184): the memoised map gets it through compareTabElsewhere.
@@ -124,6 +127,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     // The map's open route carries into History (useHistoryRouteLink); the switch drops the URL's params.
     if (app === 'history') noteHistorySwitch();
     navigate(path);
+    // CIV-5032/5033: noteHistorySwitch is stable (useCallback with no deps) but declared further down, where its hook's inputs are, so it can't be listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   const [catalogAgencies, setAgencies] = useState<Agency[]>([]);
@@ -192,7 +197,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     closeInfo();
   }, [activeApp, closeInfo]);
   // The Live route card's agency name opens that agency's page, which lives in the main map.
-  const handleLiveAgencyClick = useCallback((slug: string) => { setActiveApp('frequency'); handleAgencySelect(slug); }, [handleAgencySelect]);
+  const handleLiveAgencyClick = useCallback((slug: string) => { setActiveApp('frequency'); handleAgencySelect(slug); }, [handleAgencySelect, setActiveApp]);
   // In Live mode a route picked on the map (or deep-linked) opens Live's own card.
   const [liveRouteRequest, setLiveRouteRequest] = useState<{ slug: string; routeShortName: string; ts: number } | null>(null);
   const handleLiveRouteSelected = useCallback((slug: string, routeShortName: string) => setLiveRouteRequest({ slug, routeShortName, ts: Date.now() }), []);
@@ -228,11 +233,18 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
       : agencies,
     [agencies, hideLowQuality],
   );
+  // CIV-4830 (accuracy first, 2026-12-12; Ryan: "Like history it makes sense but ormal map not"): an agency whose schedule
+  // has been over 90 days ended (CIV-4443's cut-off) leaves the map, its search and the lists; History keeps it. The map
+  // gets one list in every mode (a new list object reloads its data, #888), so an ended agency that History has stays in it.
+  const listedAgencies = useMemo(() => {
+    const listed = new Set(withoutLongEnded(visibleAgencies).map(a => a.slug));
+    return visibleAgencies.filter(a => listed.has(a.slug) || historyAgencySlugs?.has(a.slug));
+  }, [visibleAgencies, historyAgencySlugs]);
 
   // CIV-4186: the search results and the Live/History note are one open state, so they never show together.
   const { searchFocused, setSearchFocused, searchBlurTimer, modeNote, noteFor, closeModeNote } = useTopBarPanels();
   // CIV-2001: Studio reads the same search box (StudioSearch.tsx).
-  const studioSearch = useMemo(() => ({ query, focused: searchFocused, setQuery, setFocused: setSearchFocused }), [query, searchFocused]);
+  const studioSearch = useMemo(() => ({ query, focused: searchFocused, setQuery, setFocused: setSearchFocused }), [query, searchFocused, setSearchFocused]);
   // On phones the search box is too narrow to read what you type (#698), so while it is
   // focused it takes the whole top bar and the other header buttons step aside.
   const phoneSearchExpanded = isPhone && searchFocused;
@@ -315,7 +327,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // Atlas Studio (CIV-1828): its pages draw on the map through PageMapOverlay; the map's own routes, tabs and chips step aside.
   const inStudio = activeApp === 'studio';
   // Leaving Studio fades its page out the way it came in, as the main map's modes do (CIV-1921).
-  const studioLeaving = useModeLeaving(inStudio, FEATURES.modeTransitions);
+  const studioLeaving = useModeLeaving(inStudio, true);
   // #1744 (Ryan: "In Studio when I'm not inside any of the 'apps' the map is just... blank"): with no Studio page open
   // (CIV-1894), the map's own route lines show, the remembered agency's in focus and the rest dimmed, as History's open
   // agency is (CIV-1731's Studio map showed the agency's lines with nothing picked). A page draws its own lines instead.
@@ -324,8 +336,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const studioFocusSlugs = useMemo(() => (studioFocusAgency ? [studioFocusAgency] : null), [studioFocusAgency]);
   // CIV-1567 (beta): History's agency filter reaches the map once the top bar has finished folding (about 0.35 s):
   // the map re-lays out its route tiles for the filter in one long frame, which would otherwise freeze the fold midway.
-  const historyEntering = useModeEntering(inHistory, FEATURES.modeTransitions);
-  const historyEasing = useModeEasing(inHistory, FEATURES.modeTransitions, historyEntering);
+  const historyEntering = useModeEntering(inHistory, true);
+  const historyEasing = useModeEasing(inHistory, true, historyEntering);
   const historyMapFilterOn = inHistory && !historyEasing;
   // History's Frequency and Time live in the link as the map's h/p while History is open (historyViewUrl).
   useEffect(() => {
@@ -340,7 +352,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // array until its contents change (a fresh filter() every render looped History at phone width).
   // The map's agency list stays the same object across modes, so switching to History doesn't
   // reload the map's data (#888). History narrows what's drawn with a filter instead.
-  const intervalAgencies = visibleAgencies;
+  const intervalAgencies = listedAgencies;
   const historyFilterSlugs = useMemo(
     () => (historyAgencySlugs ? [...historyAgencySlugs] : null),
     [historyAgencySlugs],
@@ -451,7 +463,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     if (!inFrequency && !inFrequentService) return;
     syncUrlParams({
       ...urlParamUpdate(MAP_URL.day, day),
-      ...urlParamUpdate(APP_URL.hideLowQuality, FEATURES.persistedSettings && hideLowQuality),
+      ...urlParamUpdate(APP_URL.hideLowQuality, hideLowQuality),
       [AGENCY_CARD_PARAM]: selectedAgencySlug,
       ...(inFrequentService ? linkUpdate(FREQUENT_URL, { days: frequentServiceDays, frequency: frequentServiceFrequency, window: frequentServiceWindow }) : {}),
     });
@@ -476,7 +488,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   useEffect(() => {
     if (!infoOpen || feedRefreshMeta) return;
     Promise.all([
-      fetch('/data/feed-refresh.json').then(r => (r.ok ? (r.json() as Promise<FeedRefreshMeta>) : null)),
+      fetch(dataPath('feed-refresh.json')).then(r => (r.ok ? (r.json() as Promise<FeedRefreshMeta>) : null)),
       fetch(`${R2_PUBLIC_URL}/atlas/feed-refresh-meta.json`).then(r => (r.ok ? (r.json() as Promise<{ lastCompletedAt?: string; lastScopedAt?: string }>) : null)),
     ])
       .then(([schedule, run]: [FeedRefreshMeta | null, { lastCompletedAt?: string; lastScopedAt?: string } | null]) => {
@@ -489,7 +501,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         }
       })
       .catch(() => {});
-  }, [feedRefreshMeta, infoOpen]);
+  }, [feedRefreshMeta, infoOpen, setFeedRefreshMeta]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', lightMode ? 'light' : 'dark');
@@ -542,7 +554,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         appLinksOpen={appLinksOpen} setAppLinksOpen={setAppLinksOpen} moreMenuPortalRef={moreMenuPortalRef}
         headerPortalRef={headerPortalRef} toggleInfo={toggleInfo}
       />
-      {FEATURES.updateBanner && !showSlowPrompt && <AppUpdateBanner />}
+      {!showSlowPrompt && <AppUpdateBanner />}
 
       <main className="absolute inset-0 overflow-hidden">
         <ErrorBoundary label={MAP_ERROR_TEXT}>
@@ -616,7 +628,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onSelectionActiveChange={setIntervalSelectionActive}
               onLiveRouteSelected={inLive ? handleLiveRouteSelected : undefined}
               onCompareActiveChange={setCompareActive}
-              compareTabElsewhere={FEATURES.modeTransitions && compareOn && (inLive || inHistory) ? openCompare : undefined}
+              compareTabElsewhere={compareOn && (inLive || inHistory) ? openCompare : undefined}
               // Studio puts its own chips and tabs in these slots (CIV-1828).
               headerPortalContainer={inStudio && !studioNoPage ? null : headerPortalEl}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
@@ -628,7 +640,6 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               analyticsApp={activeApp}
               hideLowQuality={hideLowQuality}
               setHideLowQuality={setHideLowQuality}
-              feedQualityEnabled={FEATURES.feedQuality}
               showMapLegend={showMapLegend}
               setShowMapLegend={setShowMapLegend}
               dataSaver={dataSaver}
@@ -648,12 +659,12 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                 <Studio active={inStudio} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
               </React.Suspense>
             )}
-            {FEATURES.beta && (nightOpened || inNight) && (
+            {NightService && (nightOpened || inNight) && (
               <React.Suspense fallback={null}>
                 <NightService active={inNight} layers={layers} query={deferredQuery} frequency={nightServiceFrequency} onRouteSelect={handleNightRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} agencyCatalog={agencies} />
               </React.Suspense>
             )}
-            {FEATURES.researchApps && inBustang && (
+            {BustangConnections && inBustang && (
               <React.Suspense fallback={null}>
                 <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDay} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
               </React.Suspense>
@@ -684,15 +695,11 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
           </>}
           </React.Suspense>
           </ErrorBoundary>
-        {/* CIV-4419 (Ryan: "why did the 'loading studio' pill show in the middle of the screen instead of where the normal
-            map pill loading shows up"): Studio's loading words show only in the map's own loading pill (CIV-3216), so this
-            mid-screen one stays out of Studio, and Studio's agency list loading shows in that same pill instead. */}
-        {inStudio && agenciesLoadState === 'loading' && <ViewLoadingPill what="map" />}
-        {!inStudio && (agenciesLoadState === 'loading' || modeCatchingUp) && (
-          <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} rounded-full bg-[var(--bg-panel)]/90 px-3 py-1.5 text-xs font-semibold text-[var(--text-dim)] pointer-events-none`} data-map-overlay="status">
-            {loadingText('map')}
-          </div>
-        )}
+        {/* CIV-4419, CIV-4705 (Ryan: "IN STUDIO THE FUCKING LOADING PILL IS STILL NOT IN THE RIGHT PLACR"): every map's
+            loading words show only in the map's own loading pill, bottom right. The mid-screen pill this replaced was kept out
+            of Studio by the routed mode, which lags the address while the next mode renders, so switching into Studio still
+            showed "Loading map…" mid-screen. */}
+        {(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}
         {agenciesLoadState === 'error' && (
           <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} flex items-center gap-3 rounded-full bg-[var(--bg-panel)]/95 px-3 py-1.5 text-xs text-[var(--text-dim)]`} data-map-overlay="status">
             <span>{loadErrorText('the list of agencies')}</span>
@@ -706,7 +713,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
           </div>
         )}
       </main>
-      <InfoPanel open={infoOpen} onClose={closeInfo} agencies={visibleAgencies} defaultTab={infoTab} featureFilter={infoFeatureFilter} helpContext={infoHelpContext} feedRefreshMeta={feedRefreshMeta} onAgencySelect={handleAgencySelect} onLiveRouteClick={handleLiveRouteClick} layers={layers} inStudio={inStudio} scrollToLive={aboutLiveAsk} />
+      <InfoPanel open={infoOpen} onClose={closeInfo} agencies={listedAgencies} defaultTab={infoTab} featureFilter={infoFeatureFilter} helpContext={infoHelpContext} feedRefreshMeta={feedRefreshMeta} onAgencySelect={handleAgencySelect} onLiveRouteClick={handleLiveRouteClick} layers={layers} inStudio={inStudio} scrollToLive={aboutLiveAsk} />
     </div>
     </AppProviders>
   );

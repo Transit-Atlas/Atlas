@@ -9,7 +9,7 @@ import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import ViewLoadingPanel from '../../components/ViewLoadingPanel';
+import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { MapLegendCard } from '../../components/ui/MapLegendCard';
 import { CardBodyText, CardSectionLabel, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell } from '../../components/Interval/cardUi';
 import CardRouteList from '../../components/Interval/CardRouteList';
@@ -46,8 +46,10 @@ import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
 import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, agencyRouteCount, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
-import { agencyNow } from '../../../scripts/mcp/nowClock';
+import { agencyNow } from '../../../mcp/nowClock';
 import { useNetworkInService, type NetworkCount } from './useNetworkInService';
+import FleetModePanel from './FleetModeTable';
+import { fleetByMode, fleetModes } from './fleetModes';
 
 /**
  * Fleet (CIV-1828, a placeholder name) and Schedules, two pages of Atlas Studio on the main map (CIV-1922: Fleet
@@ -216,6 +218,15 @@ function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick:
         key: k, value: groups[k].length, fill: colour[k], sentence: R.summary[k](groups[k].length), legend: R.summary[k](groups[k].length),
       }))} />
       {file.unchanged.length > 0 && <CardBodyText>{C.unchangedCount(file.unchanged.length)}</CardBodyText>}
+      {/* CIV-4612 (Ryan picked 2: "Studio builds a real before-and-after for one agency on /studio/schedules"): every changed
+          route listed under the bar, one list per kind of change with both schedules' figures (the MCP's schedule_changes
+          reads the same file and pairing); the bar's parts still open one list on its own. */}
+      {keys.map(k => (
+        <section key={k} aria-label={R.summary[k](groups[k].length)} className="mt-4 -mx-4">
+          <RouteListHeader label={R.summary[k](groups[k].length)} columns={['', dateRange(file.before.date, file.before.date), dateRange(file.after.date, file.after.date)]} />
+          <CardRouteList onSelect={onPick} rows={groups[k].map(r => impactRow(file, r))} />
+        </section>
+      ))}
     </div>
   );
 }
@@ -283,8 +294,8 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, a
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} />
-      {/* The shared loading panel while the file comes in, then the shared empty line if there is none (CIV-1925 phase 4). */}
-      {file == null && <ViewLoadingPanel what={agency} />}
+      {/* The map's own loading pill while the file comes in (CIV-4705), then the shared empty line if there is none (CIV-1925 phase 4). */}
+      {file == null && <ViewLoadingPill what={agency} />}
       {file === 'missing' && <StudioPanel style={frameStyle}><PanelEmpty>{C.noData}</PanelEmpty></StudioPanel>}
       {ready && <Body view={view} slug={slug} file={ready} vehicles={vehicles} agency={agency} period={period} setPeriod={setPeriod} route={route} setRoute={setRoute} frameStyle={frameStyle} />}
     </>
@@ -308,12 +319,14 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
   const { agencies } = useAgencies();
   // CIV-4420 (Editorial): the heading names the agency it shows ("York Region Transit buses — 86 routes").
   const headingName = useMemo(() => { const a = agencies.find(x => x.slug === slug); return a ? fleetAgencyName(a) : agency; }, [agencies, slug, agency]);
-  // The agency's own "now", as the MCP reads it (scripts/mcp/nowClock.ts): its service day and time of day.
+  // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day.
   const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
   // "Scheduled now" is left out rather than shown as today's.
   const nowFleet = useMemo(() => (now?.day === 'Weekday' && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [now, vehicles, nowPeriod]);
+  // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
+  const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Fleet's agency panel shows.
   const runningNow = useNetworkInService(slug, view === 'fleet');
   // CIV-3763: the counts through the agency's last complete service day of today's day type, for the chart's row hover.
@@ -380,8 +393,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
           </PanelBody>
         </StudioPanel>
       ) : view === 'fleet' && vehicles == null ? (
-        // CIV-2003: while the vehicles file loads, the one shared loading panel, in the mode word the no-service line uses.
-        <ViewLoadingPanel what={vehiclesWord(agencyModes)} />
+        // CIV-2003: while the vehicles file loads, the map's own loading pill (CIV-4705), in the mode word the no-service line uses.
+        <ViewLoadingPill what={vehiclesWord(agencyModes)} />
       ) : view === 'fleet' ? (
         // CIV-1922: Fleet opens on the fleet itself, the vehicles the whole agency needs at the time of day. CIV-2002 (Ryan:
         // "This panel looks different than any other panel in Atlas"): Live's agency panel, a plain body and one Widget card.
@@ -396,7 +409,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
                       in place of the route-count caption (CIV-2182, no date), "Vehicles needed" and the chart's heading. */}
                   <PanelSectionsProvider atTop>
                     <Widget title={fleetHeading(headingName, agencyModes, agencyRouteCount(vehicles, period))}>
-                      <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />
+                      {splitModes.length ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduledNow={nowFleet ? fleetByMode(vehicles, nowPeriod) : null} />
+                        : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />}
                     </Widget>
                   </PanelSectionsProvider>
                 </>

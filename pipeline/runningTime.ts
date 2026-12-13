@@ -13,6 +13,7 @@ import { SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from '../shared/config.
 import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { WEEKDAYS, type DayType } from '../shared/rules/days.js';
+import { median } from '../shared/segmentStats.js';
 
 export type RunningTimeDayType = DayType;
 
@@ -52,11 +53,6 @@ interface TripRun {
   minutes: number;
 }
 
-function median(sorted: readonly number[]): number {
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
 /** Minutes as Atlas gives a running time: whole minutes. Every running-time figure rounds here (CIV-3632). */
 export function wholeMinutes(minutes: number): number {
   return Math.round(minutes);
@@ -88,12 +84,12 @@ function summarize(runs: readonly TripRun[], loop: boolean): RunningTimeSummary 
   const byHour: Record<string, number> = {};
   for (const hour of SPARKLINE_HOURS) {
     const mins = deps.filter(([start]) => Math.floor(start / 60) === hour).map(([, m]) => m).sort((a, b) => a - b);
-    if (mins.length >= MIN_TRIPS) byHour[String(hour)] = wholeMinutes(median(mins));
+    if (mins.length >= MIN_TRIPS) byHour[String(hour)] = wholeMinutes(median(mins) ?? NaN);
   }
   const byPeriod: Partial<Record<PeriodKey, RunningTimeRange>> = {};
   for (const { key, startHour, endHour } of TIME_PERIODS) {
     const mins = deps.filter(([start]) => start >= startHour * 60 && start < endHour * 60).map(([, m]) => m).sort((a, b) => a - b);
-    if (mins.length >= MIN_TRIPS) byPeriod[key] = { median: wholeMinutes(median(mins)), min: mins[0], max: mins[mins.length - 1] };
+    if (mins.length >= MIN_TRIPS) byPeriod[key] = { median: wholeMinutes(median(mins) ?? NaN), min: mins[0], max: mins[mins.length - 1] };
   }
   if (Object.keys(byHour).length === 0 && Object.keys(byPeriod).length === 0) return null;
   return { byHour, byPeriod, ...(loop ? { loop: true as const } : {}) };
@@ -114,7 +110,7 @@ function dominant<T>(items: readonly T[], keyOf: (item: T) => string): string | 
 }
 
 function typicalStops(runs: readonly TripRun[]): number {
-  return median(runs.map(r => r.stops).sort((a, b) => a - b));
+  return median(runs.map(r => r.stops)) ?? NaN;
 }
 
 /**
@@ -351,7 +347,7 @@ function fillPatterns(gtfs: GtfsData, pending: readonly PendingPatterns[], place
   const stackTrips = new Map<string, { key: string; hour: number; ends: Map<string, number> }[]>();
   const built: { key: string; result: RunningTimePatterns; sharedFrom: boolean }[] = [];
   for (const { key, patterns } of pending) {
-    const reach = patterns.map(p => median(p.runs.map(r => r.minutes).sort((a, b) => a - b)));
+    const reach = patterns.map(p => median(p.runs.map(r => r.minutes)) ?? NaN);
     const sharedFrom = patterns.every(p => p.from === patterns[0].from);
     const result: RunningTimePatterns = {
       patterns: patterns.map(p => {
@@ -361,7 +357,7 @@ function fillPatterns(gtfs: GtfsData, pending: readonly PendingPatterns[], place
           const mins = p.runs.filter(r => Math.floor(r.start / 60) === hour).map(r => r.minutes).sort((a, b) => a - b);
           if (mins.length === 0) continue;
           departuresByHour[String(hour)] = mins.length;
-          minutesByHour[String(hour)] = wholeMinutes(median(mins));
+          minutesByHour[String(hour)] = wholeMinutes(median(mins) ?? NaN);
         }
         return { from: stopName.get(p.from) ?? p.from, to: stopName.get(p.to) ?? p.to, rank: p.rank, departuresByHour, minutesByHour };
       }),
@@ -374,7 +370,7 @@ function fillPatterns(gtfs: GtfsData, pending: readonly PendingPatterns[], place
       if (inHour.length === 0) continue;
       const far = inHour.sort((a, b) => reach[b.i] - reach[a.i])[0];
       const mins = far.runs.map(r => r.minutes).sort((a, b) => a - b);
-      const mid = median(mins);
+      const mid = median(mins) ?? NaN;
       const trip = [...far.runs].sort((a, b) => Math.abs(a.minutes - mid) - Math.abs(b.minutes - mid))[0];
       (stackTrips.get(trip.tripId) ?? stackTrips.set(trip.tripId, []).get(trip.tripId)!).push({ key, hour, ends });
     }

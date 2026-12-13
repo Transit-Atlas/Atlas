@@ -6,6 +6,7 @@ import {
   headwayAboutRange,
   headwayAmount,
   headwayBandLabel,
+  headwayFilterCaption,
   headwayEvery,
   headwayFilterLabel,
   headwayOrBetter,
@@ -27,6 +28,11 @@ describe('headwayText', () => {
   it('filter label: the pickers\' short wording, and no limit is All (#1011)', () => {
     expect(headwayFilterLabel(15)).toBe('≤15 min');
     expect(headwayFilterLabel(Infinity)).toBe('All');
+  });
+
+  it('filter caption: away from its picker, no limit is All frequencies (CIV-4611)', () => {
+    expect(headwayFilterCaption(15)).toBe('≤15 min');
+    expect(headwayFilterCaption(Infinity)).toBe('All frequencies');
   });
 
   it('about: a measured spacing', () => {

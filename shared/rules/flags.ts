@@ -4,7 +4,7 @@
  * The VITE_* reads stay literal import.meta.env reads so Vite can drop off features from each build. Flag docs:
  * docs/FEATURE_FLAGS.md.
  */
-import { ANALYTICS_PATH, INTERNAL_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH } from './paths.ts';
+import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
 // off by default until that's resolved. Env-driven rather than a hardcoded constant so production
@@ -33,9 +33,9 @@ export const UNEVEN_BANNER_ENABLED = envFlag('VITE_UNEVEN_BANNER_ENABLED');
 export const BRANCH_READINGS_ENABLED = true;
 // CIV-4166 (CIV-3534 Phase 4): a route row's hourly waits are read from its direction's main stretch (stretchMeta.main),
 // the Dec 7 rule ("every number Atlas gives... the hour-by-hour bars... read on the route's main shared stretch"), in
-// shared/routeReadingFields.ts. Off until Ryan's go for the Phase 4 batch. A constant, not an env switch, for the #1825
+// shared/routeReadingFields.ts. On since Ryan's go for the Phase 4 batch (2026-12-08, picked 1). A constant, not an env switch, for the #1825
 // reason above: the MCP and agency pages run in Node and must read what the cards read.
-export const MAIN_STRETCH_READINGS_ENABLED = false;
+export const MAIN_STRETCH_READINGS_ENABLED = true;
 export type AtlasMode = 'public' | 'preview' | 'beta' | 'dev';
 
 function getAtlasMode(): AtlasMode {
@@ -69,10 +69,6 @@ export const SHARE_UTM_ENABLED = ATLAS_MODE === 'beta' || ATLAS_MODE === 'dev';
 // While a mode (Live, History, Compare) is active, the other mode tabs shrink to icons. On in every build since Ryan's
 // OK for the public site (CIV-2214, 2026-11-24).
 export const COLLAPSE_MODE_TABS_ENABLED = true;
-// CIV-1567: one gentle transition for entering and leaving a mode (Compare, History): the new view fades in once its
-// map has drawn, and a map's label changes only when the map has redrawn. On in every mode since Ryan's OK on beta
-// (2026-11-17, "Looks pretty good yes ty"); Live stays without it.
-export const MODE_TRANSITIONS_ENABLED = true;
 // #690: route lines drawn in segments coloured by the pooled per-stop tier (every trip at each
 // stop), with the route-level tier still deciding the filter. Beta and dev only until the
 // segment colours have been looked at on real routes.
@@ -103,26 +99,18 @@ const devOnDemandUrl: unknown =
 export const ON_DEMAND_URL_OVERRIDE: string | undefined =
   typeof devOnDemandUrl === 'string' && devOnDemandUrl ? devOnDemandUrl : undefined;
 export function getAgencyCatalogUrl(mode: AtlasMode = ATLAS_MODE): string {
-  return `/data/catalog-${mode}.json`;
+  return dataPath(`catalog-${mode}.json`);
 }
 
 // Beta-only features that used to read FEATURES.beta ("any non-public build") because they had no flag
 // of their own. Each has its own name now so it can graduate alone; until one is changed on purpose,
 // every one of them is exactly BETA_BUILD, so what each build shows has not changed.
-// Saved Settings: hide-low-quality, persistent legend and data saver, remembered between visits. On in every build since
-// Ryan's OK for the public site (CIV-2213, 2026-11-24).
-export const PERSISTED_SETTINGS_ENABLED = true;
-// The "a new version is available" banner. On in every build since Ryan's OK for the public site (CIV-2180).
-export const UPDATE_BANNER_ENABLED = true;
 // CIV-98: on a slow connection the map loads fewer networks and offers to turn on Data saver for good, in the analytics
 // prompt's place (Ryan, 2026-11-20: "The same lace the analytics one goes right"). Beta, preview and dev; off on public.
 export const SLOW_CONNECTION_PROMPT_ENABLED = BETA_BUILD;
 // The map-context readout and the match percentage in the map's status badge.
 export const MAP_CONTEXT_ENABLED = BETA_BUILD;
 export const MATCH_PERCENTAGE_ENABLED = BETA_BUILD;
-// Feed-quality notes on the route and agency cards. On in every build since Ryan's OK for the public site (CIV-2215,
-// 2026-11-24).
-export const FEED_QUALITY_ENABLED = true;
 // The "Outdated" choice in the agency list filter.
 export const OUTDATED_FILTER_ENABLED = BETA_BUILD;
 // Entries marked beta-only in "What's new".
@@ -133,11 +121,11 @@ export const ROUTE_VARIANTS_ENABLED = BETA_BUILD;
 export const RUNNING_TIMES_ENABLED = BETA_BUILD;
 // The expand control on the route card's frequency chart.
 export const SPARKLINE_EXPAND_ENABLED = BETA_BUILD;
-// The "For Transit Planners" page (CIV-1320): its route, footer link, prerendered page and link preview. Local only
+// The "For Transit Planners" page (CIV-1320): its route, prerendered page and link preview (no footer link, CIV-4352). Local only
 // (Ryan, 2026-11-15, CIV-1704: "then make the for planners page local only"): on the Vite dev server, as the connections
 // bar is, never on beta or public builds.
 export const PLANNERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
-// The "For Researchers" page (CIV-1709): its route, footer link, prerendered page and link preview. Local only, like the
+// The "For Researchers" page (CIV-1709): its route, prerendered page and link preview (no footer link, CIV-4352). Local only, like the
 // planners page, until History goes public: on the Vite dev server, never on beta or public builds.
 export const RESEARCHERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // "Source" link to the agency's own website on the agency card (CIV-467; renamed in CIV-841).
@@ -161,6 +149,14 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 // The stop card's "Nearby routes" section: routes at other stops close by, with stop and distance (CIV-3338; Ryan,
 // 2026-11-30: "I thnk keep but local only for now"). Local only: on the Vite dev server, never on beta or public builds.
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
+// number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
+// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
+export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-1092 (Ryan, 2026-10-29, "1"): the corridors prototype, a Settings switch "Combine shared stretches" (off by default)
+// that colours shared stretches by their combined service. The dev server only: its lines are built into the local
+// public/data (scripts/corridors/build-local-stretches.ts), and showing it publicly is Ryan's call.
+export const CORRIDORS_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -180,19 +176,15 @@ export const FEATURES = {
   falloffStory: FALLOFF_STORY_ENABLED,
   shareUtm: SHARE_UTM_ENABLED,
   collapseModeTabs: COLLAPSE_MODE_TABS_ENABLED,
-  modeTransitions: MODE_TRANSITIONS_ENABLED,
   onDemand: ON_DEMAND_ENABLED,
   cardClickToFlag: CARD_CLICK_TO_FLAG_ENABLED,
   unevenBanner: UNEVEN_BANNER_ENABLED,
   segmentColours: SEGMENT_COLOURS_ENABLED,
   trunkFilter: TRUNK_FILTER_ENABLED,
   contextLayer: CONTEXT_LAYER_ENABLED,
-  persistedSettings: PERSISTED_SETTINGS_ENABLED,
-  updateBanner: UPDATE_BANNER_ENABLED,
   slowConnectionPrompt: SLOW_CONNECTION_PROMPT_ENABLED,
   mapContext: MAP_CONTEXT_ENABLED,
   matchPercentage: MATCH_PERCENTAGE_ENABLED,
-  feedQuality: FEED_QUALITY_ENABLED,
   outdatedFilter: OUTDATED_FILTER_ENABLED,
   whatsNewBetaItems: WHATS_NEW_BETA_ITEMS_ENABLED,
   routeVariants: ROUTE_VARIANTS_ENABLED,
@@ -208,6 +200,10 @@ export const FEATURES = {
   branchReadings: BRANCH_READINGS_ENABLED,
   /** CIV-3338: the stop card's "Nearby routes" section: the dev server only. */
   nearbyRoutes: NEARBY_ROUTES_ENABLED,
+  /** CIV-4269: faded lines, in no frequency colour, for card rows that read a number with start/stop words: the dev server only. */
+  partPeriodLines: PART_PERIOD_LINES_ENABLED,
+  /** CIV-1092: the corridors prototype's "Combine shared stretches" switch: the dev server only. */
+  corridors: CORRIDORS_ENABLED,
   /** CIV-1872: the /internal home page and the header's internal links: the dev server only. */
   internal: STUDIO_ENABLED,
 } as const;
@@ -230,26 +226,41 @@ export const FEATURE_ROUTES = {
   studioVehicles: STUDIO_VEHICLES_PATH,
   studioChanges: STUDIO_CHANGES_PATH,
   studioCoverage: STUDIO_COVERAGE_PATH,
-  /** CIV-3254: the AI assistant feature page (FEATURES.aiAssistant). */
+  /** CIV-3254: the MCP page's old address, redirecting to mcpProduct (CIV-4543). */
   studioAi: STUDIO_AI_PATH,
   /** CIV-4301: Live's product page (FEATURES.live). */
   liveProduct: LIVE_PRODUCT_PATH,
+  /** CIV-4301: Studio's product page (FEATURES.studio). */
+  studioProduct: STUDIO_PRODUCT_PATH,
+  /** CIV-4543: the hosted MCP's product page (FEATURES.aiAssistant). */
+  mcpProduct: MCP_PRODUCT_PATH,
   internal: INTERNAL_PATH,
   /** CIV-1900: the MCP's internal docs page, local only like /internal. */
   mcpDocs: MCP_DOCS_PATH,
   /** CIV-4287: each AI app's steps for adding the MCP, local only like /internal. */
   mcpSetup: MCP_SETUP_PATH,
+  /** CIV-4926: the MCP's Generate page (link-making), local only like the MCP page. */
+  mcpGenerate: MCP_GENERATE_PATH,
+  /** The MCP's Users and Analytics pages (Ryan: "Why not make a page for Users and Analytrics"), local only like the MCP page. */
+  mcpUsers: MCP_USERS_PATH,
+  mcpAnalytics: MCP_ANALYTICS_PATH,
+  /** CIV-4535: the MCP's tool list, local only like /internal. */
+  mcpTools: MCP_TOOLS_PATH,
   /** CIV-2068: site visits from Google Analytics, local only like /internal. */
   analytics: ANALYTICS_PATH,
-  nightService: '/research/night',
-  freeChildFares: '/research/free-child-fares',
+  /** CIV-5123: every study and dataset, local only like /internal. */
+  internalResearch: INTERNAL_RESEARCH_PATH,
+  /** CIV-5327: the feature inventory, local only like /internal. */
+  internalFeatures: INTERNAL_FEATURES_PATH,
+  nightService: researchPagePath('night'),
+  freeChildFares: researchPagePath('free-child-fares'),
   /** CIV-101: beta-only, not listed on /research yet. */
-  bustangConnections: '/research/bustang-connections',
+  bustangConnections: researchPagePath('bustang-connections'),
   /** #1074: on the Frequent service story's switch, not listed on /research yet. */
-  falloffStory: '/research/weekday-to-sunday',
+  falloffStory: researchPagePath('weekday-to-sunday'),
   frequentService: {
-    map: '/research/frequent-service',
-    story: '/research/frequent-service/story',
+    map: researchPagePath('frequent-service'),
+    story: researchStoryPath('frequent-service'),
   },
 } as const;
 
@@ -296,3 +307,19 @@ export function branchReadingsEnabled(envValue: string | undefined): boolean {
 export function piecesByTripsEnabled(envValue: string | undefined): boolean {
   return envValue === '1';
 }
+
+/**
+ * CIV-4537 (Ryan, 2026-12-09, picked 1: "A trip that runs alone on its pattern but serves exactly the stops of the route's
+ * regular pattern, in order, picking up and dropping off at each, counts as one more trip of that pattern."): such a trip folds
+ * into that pattern and counts as one of its trips (Kingston 602's 6:50 AM). A fold never removes or moves a trip and never
+ * opens a gap longer than the pattern already has (transit-phase1.ts); a trip that can't fold stays lone.
+ */
+export const FOLD_SAME_STOP_LONE_TRIPS = true;
+
+/**
+ * CIV-4853 and CIV-4817 (Ryan, 2026-12-10, OK'd word for word): "A "from" row shows only on a day where its start runs at
+ * least 8 trips in the day's hours; otherwise its trips join the nearest start's row. Rows Ryan set by name are kept."
+ * Every "from" row, new or existing, is held to OWN_ROW_MIN_DAY_TRIPS trips inside that day's hours on one calendar day;
+ * directions named in convergingOriginRows or originOwnTripRows (RIPTA 20, SFMTA 38) keep the CIV-4511 rule.
+ */
+export const FROM_ROWS_PER_DAY_IN_WINDOW = true;

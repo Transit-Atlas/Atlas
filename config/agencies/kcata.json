@@ -1,6 +1,7 @@
 {
   "slug": "kcata",
   "officialName": "Kansas City Area Transportation Authority",
+  "displayArea": "Greater Kansas City",
   "commonName": "KCATA",
   "websiteUrl": "http://www.kcata.org",
   "center": [
@@ -21,7 +22,7 @@
     "Lee's Summit, Missouri",
     "Shawnee, Kansas"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -49,12 +50,18 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b012dea50dea6c51",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20261004",
   "lastTimetableKey": "ba0928b13f310fe0",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "dataLicense": {
+    "url": "https://ridekc.org/open-data/",
+    "attribution": "none",
+    "checkedOn": "2026-12-09"
+  }
 }

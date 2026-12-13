@@ -4,11 +4,11 @@ import { NOW_PERIOD, useNowPeriod, type PeriodSetting } from '../../utils/nowPer
 import type { Agency } from '../../App';
 import { ON_DEMAND_MODE } from '../../../shared/modes';
 import { type CompareSide } from '../../components/Interval/CompareControl';
-import { MAP_URL, currentSearch, linkUpdate, readUrlParam, urlParamPresent, urlParamUpdate } from '../../utils/urlSchema';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { MAP_URL, currentSearch, linkUpdate, readUrlParam, urlParamPresent, urlParamUpdate } from '../../../shared/urlSchema';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { usePersistedFilterPref } from '../../hooks/usePersistedFilterPref';
 import { DAY_PREF_KEY } from '../../utils/openingDay';
-import { encodeCompareSideParams, encodeSelectionParams, encodeModesParam, isAgencyOff, parseAgencyUrlRule, parseModesParam, MODES_PARAM, settleAgencyUrlRule, shouldPersistAgencySelection, type AgencyUrlRule } from '../../utils/shareUrlState';
+import { encodeCompareSideParams, encodeSelectionParams, encodeModesParam, isAgencyOff, parseAgencyUrlRule, parseModesParam, MODES_PARAM, settleAgencyUrlRule, shouldPersistAgencySelection, type AgencyUrlRule } from '../../../shared/shareUrlState';
 import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
@@ -161,7 +161,7 @@ export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimited
       const off = agencies.filter(a => !selectedAgencies.has(a.slug)).map(a => a.slug);
       localStorage.setItem(AGENCY_PREF_STORAGE_KEY, JSON.stringify(off));
     } catch {}
-  }, [selectedAgencies, agencies]);
+  }, [selectedAgencies, agencies, agencySelectionUserChangedRef, agencyUrlRuleRef]);
   // Agency selection in the share URL. Wait for the catalog (an include list built from a
   // partial catalog would be wrong); keep an incoming shared link untouched until the viewer
   // changes the selection.
@@ -169,7 +169,7 @@ export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimited
     if (agencies.length === 0) return;
     if (agencyUrlRuleRef.current && !agencySelectionUserChangedRef.current) return;
     syncUrlParams(encodeSelectionParams(selectedAgencies, agencies.map(a => a.slug)));
-  }, [selectedAgencies, agencies]);
+  }, [selectedAgencies, agencies, agencySelectionUserChangedRef, agencyUrlRuleRef]);
   useEffect(() => {
     syncUrlParams({ [MODES_PARAM]: encodeModesParam(selectedModes) });
   }, [selectedModes]);

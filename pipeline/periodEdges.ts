@@ -4,7 +4,8 @@
  */
 import type { PeriodEdge } from '../shared/periodEdge.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from '../shared/periodEligibility.js';
-import { ROW_GAP_WORDS_RATIO, SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO } from '../shared/rules/frequency.js';
+import { namedLongWaits, oneLongWait } from '../shared/oneLongWait.js';
+import { ROW_GAP_WORDS_RATIO, SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO, SLOW_START_RAGGED_RATIO, SLOW_START_RAGGED_MIN_SHARE } from '../shared/rules/frequency.js';
 import {
   departuresInWindow,
   innerMaxGapInWindow,
@@ -99,6 +100,49 @@ export { SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO };
  * T is the earliest departure that passes, so the card names the first time it holds.
  */
 export function slowStartEdge(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
+  return slowStartEdgeStrict(t, start, end, value)
+    ?? slowStartRagged(t, start, end, value);
+}
+
+/**
+ * CIV-4372 (Ryan, 2026-12-11, picked 1: "When a part of the day starts slowly and then settles, the card reads 'every N from
+ * [time]': [time] is when buses start coming steadily, and N is the longest gap after it. The wait before the first bus or
+ * after the last bus is never counted as a gap."): fallback where no start passes the 1.5x test. A ragged but steady run (no gap over 2x its
+ * typical gap, the wait to the period's end too) reads "every N from T", N being its longest gap between buses (never
+ * the wait to the period's end). T is the earliest start giving the smallest N: where the steady run begins. No
+ * midpoint test. The value-set-before-T tests are slowStartEdge's.
+ */
+export function slowStartRagged(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
+  // Two passes, earliest start first in each: a strictly steady run (1.5x) covering a third of the period (the
+  // midpoint test, relaxed), then a ragged run (no gap over 2x its typical gap).
+  for (const [ratio, minShare] of [[SLOW_START_STEADY_RATIO, SLOW_START_RAGGED_MIN_SHARE], [SLOW_START_RAGGED_RATIO, 0]] as const) {
+    for (let k = 1; k < t.length; k++) {
+      const rest = t.slice(k);
+      if (rest.length < SLOW_START_MIN_DEPARTURES) break;
+      if (end - rest[0] < minShare * (end - start)) break;
+      const every = medianHeadwayInWindow([...rest], rest[0], end, HEADLINE_MIN_DEPARTURES, true);
+      if (every == null || every <= 0) continue;
+      const gaps = rest.slice(1).map((x, i) => x - rest[i]);
+      const inner = Math.max(...gaps);
+      // The run begins where it is steady: its first gap must be under 2x the typical gap, so a slow gap is never the start of the run (RTD 120X: 60, 30, 30, 30 starts at the 30s).
+      if (gaps[0] >= SLOW_START_RAGGED_RATIO * every) continue;
+      // No hole at the end: the last gap and the wait to the period's end are held to 1.5x, so N is never an end wait.
+      if (inner > ratio * every || Math.max(gaps[gaps.length - 1], end - rest[rest.length - 1]) > SLOW_START_STEADY_RATIO * every) continue;
+      const n = Math.ceil(inner);
+      const before = [t[0] - start, ...t.slice(1, k + 1).map((x, i) => x - t[i])];
+      const sorted = [...before].sort((a, b) => a - b);
+      if (value <= UNEVEN_GAP_RATIO * every || sorted[Math.floor(sorted.length / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
+      // Buses before T that already ran at this pace are not a slow start, only a hole (#934: 8, 8, 30, then 8s). The
+      // median above counts the wait to the first bus, which can tip it; the gaps between those buses decide alone.
+      const between = before.slice(1).sort((a, b) => a - b);
+      if (between.length >= 2 && between[Math.floor((between.length - 1) / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
+      return Math.ceil(Math.max(...before)) === value && n < value ? { from: t[k], every: n, before: value } : null;
+    }
+  }
+  return null;
+}
+
+export function slowStartEdgeStrict(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
   const mid = (start + end) / 2;
   for (let k = 1; k < t.length && t[k] <= mid; k++) {
     const rest = t.slice(k);
@@ -213,13 +257,35 @@ export interface StretchPeriodGap {
   gap: number;
 }
 
+/** CIV-5029: a row's D6 reading, with both long waits where there are two (`gap` is the longer). */
+export type RowPeriodGap = StretchPeriodGap & { gaps?: number[] };
+
 /**
  * The one-gap reading of a period at a stretch's reference stop, or null: departures on both sides
- * of the period's midpoint, the gaps between them unsteady by the shared gap test, and steady once
- * the longest is left out. The caller applies it only to periods that run (D8 and the dominant
+ * of the period's midpoint, exactly one of the gaps a long wait by the shared one-long-wait test (CIV-4837). The caller applies it only to periods that run (D8 and the dominant
  * hole check). `every` is the median gap, `gap` the longest.
  */
 export function periodOneGap(stretchTimes: readonly number[], start: number, end: number): StretchPeriodGap | null {
+  const steady = steadyPeriodGaps(stretchTimes, start, end);
+  return steady && oneLongWait(steady.gaps, steady.every);
+}
+
+/**
+ * CIV-5029 (Ryan, 2026-12-10, CIV-4831, picked 1: "A card names up to two long waits"): a row's own D6 reading with up to two
+ * long waits, on periodOneGap's steady-service checks. `gap` is the longest (the row's own wait), `gaps` both where there
+ * are two. Null with none, or with three or more (the card names none). Card wording only: the stretch's D6 reading
+ * (periodOneGap) still takes exactly one.
+ */
+export function periodLongGaps(times: readonly number[], start: number, end: number): RowPeriodGap | null {
+  const steady = steadyPeriodGaps(times, start, end);
+  const long = steady && namedLongWaits(steady.gaps, steady.every);
+  if (!steady || !long || long.length === 0) return null;
+  const gap = Math.max(...long);
+  return long.length === 2 ? { every: steady.every, gap, gaps: long } : { every: steady.every, gap };
+}
+
+/** D6's steady-service checks: a period's gaps and median wait, or null where it is not steady service with gaps in it. */
+function steadyPeriodGaps(stretchTimes: readonly number[], start: number, end: number): { every: number; gaps: number[] } | null {
   const t = departuresInWindow(stretchTimes, start, end, false);
   if (t.length < 4) return null;
   const mid = (start + end) / 2;
@@ -230,11 +296,8 @@ export function periodOneGap(stretchTimes: readonly number[], start: number, end
   // gap), which is not steady service with one gap, so no wording and the card keeps its wait.
   const every = medianHeadwayInWindow(t, start, end, 3, true);
   if (every !== medianHeadwayInWindow(t, start, end, 3)) return null;
-  if (every == null || every <= 0 || isSustainedHeadway(gaps, every)) return null;
-  const gap = Math.max(...gaps);
-  const rest = [...gaps];
-  rest.splice(rest.indexOf(gap), 1);
-  return isSustainedHeadway(rest, every) ? { every, gap } : null;
+  if (every == null || every <= 0) return null;
+  return { every, gaps };
 }
 
 /** #1749: a period reading set only by the wait to the window's edge: coverage over the cap with no gap inside over it. */

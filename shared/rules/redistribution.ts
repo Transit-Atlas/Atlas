@@ -22,7 +22,6 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   // such content or any part of the Site is prohibited"; Item 5: a licence "solely for your own personal use … not for
   // republication, distribution, assignment, sublicense, sale, preparation of derivative works, or other use."
   'nyc-ferry': 'NYC Ferry’s data terms don’t allow sharing its data with other tools.',
-  'beeline': 'Westchester County’s Bee-Line data terms don’t allow sharing its data with other tools.',
   // CIV-2124, group C: the terms need the agency's consent; out until it gives it in writing.
   'norta': 'New Orleans RTA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'cata-lansing': 'CATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
@@ -30,15 +29,14 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   'trimet': 'TriMet’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'vre': 'VRE’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'rtcwashoe': 'RTC Washoe’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'mta-flint': 'Flint MTA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'max-transit': 'MAX Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'citybus-lafayette': 'CityBus’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'cherriots': 'Cherriots’ data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  // CIV-3100: Embark, UTA and IndyGo use TriMet's terms template (site content usable only as displayed; any other use
+  // CIV-4845 (Strategy's re-check on CIV-4824, 2026-12-09): UTA, MTA Flint, Cherriots and Bee-Line have terms that allow
+  // use, so they are on the MCP with any credit line their terms ask for (config dataLicense).
+  // CIV-5049: IndyGo has no written terms (its terms page is gone), so rule 1 puts it on the MCP.
+  // CIV-3100: Embark uses TriMet's terms template (site content usable only as displayed; any other use
   // needs the agency's express written consent), so the TriMet ruling of 2026-11-22 applies: out until it gives it in writing.
   'embark': 'Embark’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'uta': 'UTA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'indygo': 'IndyGo’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   // CIV-2125, group C: the City of Whitehorse's open data terms limit use to internal and personal purposes without its written consent.
   'whitehorse': 'Whitehorse Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   // CIV-3245: Metro Bus's site terms (ridemetrobus.com/terms-of-use-privacy-policy, read 2026-11-28): "You also may not, without
@@ -57,6 +55,11 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   'broward-transit': 'Broward County Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'sun-tran': 'Sun Tran’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'flint-hills': 'Flint Hills ATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  // CIV-4687 (Strategy, 2026-12-10, rules-licence rule 3): the site terms bar distributing the data without the agency's
+  // consent; on the map and in History, out of the MCP until it gives written permission.
+  'quinte': 'Quinte Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'rtcsnv': 'RTC Southern Nevada’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'rochester-mn': 'Rochester Public Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
 };
 
 const GENERIC_REASON = 'Its data terms don’t allow sharing its data with other tools.';

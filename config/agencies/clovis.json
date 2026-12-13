@@ -1,12 +1,12 @@
 {
   "slug": "clovis",
   "officialName": "Clovis Transit",
-  "websiteUrl": "https://cityofclovis.com/general-services/transit/",
+  "displayArea": "Clovis",
+  "websiteUrl": "https://clovistransit.com",
   "dataLicense": {
-    "url": "https://cityofclovis.com/general-services/transit/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.clovisca.gov/services/transit/index.php",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [
@@ -17,7 +17,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2894/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,21 +40,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20261229-480618b4ddad08e5",
-  "lastFeedContentKey": "abe8388472d61cc0",
+  "lastRawArchiveKey": "20270109-f4decdfd44f6546f",
+  "lastFeedContentKey": "ac0e6bc7d9b8e388",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261128",
+  "lastFeedStart": "20261209",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "d47eb7318f2ff7db",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "1ad8ebd562ce396f",
   "timetableChangedAt": "20261127"
 }

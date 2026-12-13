@@ -2,6 +2,7 @@ import React from 'react';
 import { CARD_LIST_ROUTE } from './cardStyles';
 import { HeadwayBadge } from './badges';
 import { keyboardFocusHover } from '../RouteDirectionRow';
+import { TRANSITION_FAST } from '../../../styles';
 
 /** Route label + headway on one row (stop card groups). */
 export function CardSummaryRow({
@@ -34,7 +35,7 @@ export function CardSummaryRow({
   return (
     // The badge lines up with the label's first line, as on the route card's rows (CIV-918).
     <div
-      className={`flex justify-between gap-2 items-start transition-opacity duration-150 ${dimmed ? 'opacity-35' : ''}`}
+      className={`flex justify-between gap-2 items-start transition-opacity ${TRANSITION_FAST} ${dimmed ? 'opacity-35' : ''}`}
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
     >

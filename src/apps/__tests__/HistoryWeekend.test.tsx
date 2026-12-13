@@ -2,7 +2,7 @@ import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import History, { type AgencyHistory } from '../History';
 import { HistoryMapOverlayProvider } from '../../context/HistoryMapOverlay';
-import type { HistoryView } from '../../utils/historyYearMap';
+import type { HistoryView } from '../../../shared/historyYearMap';
 
 // CIV-1425: History's Saturday and Sunday read only the day's own stored values by time of day.
 const snap = (year: number, weekday: number, sat: Record<string, unknown> | undefined, trunk?: number) => ({

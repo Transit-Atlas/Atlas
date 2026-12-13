@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { needAgency } from '../mcp/toolHelpers';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { needAgency } from '../../mcp/toolHelpers';
 import type { AtlasStore } from '../../shared/mcpStore';
 import { closestByName, hasAllNameWords, nameWords } from '../../shared/agencyNameMatch';
 
@@ -55,10 +55,39 @@ describe('agency names read the same in every tool (CIV-4445)', () => {
 
   it('list_agencies finds a name the route tools resolve (#2297, CIV-4515)', async () => {
     data.useStore(store);
-    const { handlers } = await import('../mcp/tools');
+    const { handlers } = await import('../../mcp/tools');
     const res = await handlers.list_agencies({ query: 'NJ Transit Bus' }) as { matches: number; agencies: string[] };
     expect(res.matches).toBe(1);
     expect(res.agencies[0]).toMatch(/NJ Transit/);
+  });
+
+  it('list_agencies lists each agency the route tools would ask about, never "no match" (CIV-4523)', async () => {
+    data.useStore(store);
+    expect((await data.agenciesMatching('Valley Metro Bus')).agencies.map(a => a.slug).sort()).toEqual(['fr-vm-phoenix', 'fr-vm-roanoke']);
+    expect((await data.agenciesMatching('Nowhere Transit')).agencies).toEqual([]);
+    // A mode typed beyond the names keeps only agencies running it; the one agency found that runs none is named.
+    const modes: Record<string, string[]> = { 'fr-vm-phoenix': ['Bus', 'Light rail'], 'fr-vm-roanoke': ['Bus'], 'fr-njt': ['Bus', 'Commuter rail'], 'fr-rtd': ['Bus'] };
+    const modesOf = (slug: string) => new Set(modes[slug] ?? []);
+    expect((await data.agenciesMatching('Valley Metro Rail', undefined, modesOf)).agencies.map(a => a.slug)).toEqual(['fr-vm-phoenix']);
+    expect((await data.agenciesMatching('Valley Metro Ferry', undefined, modesOf)).agencies).toEqual([]);
+    expect((await data.agenciesMatching('NJ Transit Rail', undefined, modesOf)).agencies.map(a => a.slug)).toEqual(['fr-njt']);
+    const rtd = await data.agenciesMatching('Denver RTD Rail', undefined, modesOf);
+    expect(rtd.agencies).toEqual([]);
+    expect(rtd.otherMode?.slug).toBe('fr-rtd');
+    const { handlers } = await import('../../mcp/tools');
+    const res = await handlers.list_agencies({ query: 'Valley Metro Bus' }) as { matches: number; agencies: string[] };
+    expect(res.matches).toBe(2);
+  });
+
+  it('reads the modes an agency may run from its ranking row (CIV-4523)', () => {
+    const row = (railRoutes: number, weekdayRoutes: number, kind: 'bus' | 'rail' | 'ferry') => ({ slug: 'x', name: 'X', region: null, country: null, partOf: null, railRoutes, weekdayRoutes, kind });
+    const bus = data.modesMaybeRun(row(0, 12, 'bus'));
+    expect(bus.has('Bus')).toBe(true);
+    expect([...data.RAIL_MODE_LABELS].some(l => bus.has(l))).toBe(false);
+    const rail = data.modesMaybeRun(row(3, 3, 'rail'));
+    expect(rail.has('Bus')).toBe(false);
+    expect(rail.has('Commuter rail')).toBe(true);
+    expect(data.modesMaybeRun(row(0, 4, 'ferry')).has('Bus')).toBe(false);
   });
 
   it('settles a name that answers to several agencies by the route asked, when one runs it', async () => {

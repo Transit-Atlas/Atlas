@@ -519,6 +519,15 @@ describe('clearTooFewNoStretchPeriods (CIV-3892)', () => {
     }
   });
 
+  // CIV-4820: a row whose whole service is one trip on a partial-weekday day counts that trip in its trips by hour, but it keeps
+  // no timetable (Bangor O amPeak read 30 on main). It never sets a direction as too thin, so the sibling's figure stays.
+  it('ignores a partial-weekday one-trip row: it never empties the sibling direction\'s figure', () => {
+    const partial = { partialWeekdayServiceByPeriod: { amPeak: true, midday: false } };
+    const rows = [row(0, { 7: 3, 8: 3, 10: 2, 11: 2 }), row(1, { 7: 1 }, partial)];
+    clearTooFewNoStretchPeriods(rows);
+    for (const r of rows) expect(r.properties.worstDirectionHeadwayByPeriod).toEqual({ amPeak: 60, midday: 30 });
+  });
+
   it('leaves a route with stretch values alone: the map reads those instead', () => {
     const rows = [row(0, { 7: 1, 8: 1 }, { routeFilterHeadwayByPeriod: { amPeak: 60 } }), row(1, { 7: 2, 8: 2 })];
     clearTooFewNoStretchPeriods(rows);

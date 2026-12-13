@@ -1,6 +1,7 @@
 {
   "slug": "sct",
   "officialName": "Suffolk County Transit",
+  "displayArea": "Suffolk County",
   "commonName": "SCT",
   "websiteUrl": "https://sctbus.org/",
   "region": "New York",
@@ -16,16 +17,16 @@
   ],
   "feedUrl": "https://tracksctbus.org/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3115/latest.zip",
-  "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "272-10/31/2026,262-10/31/2026,265-11/19/2026",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedExpiry": "20281211",
+  "lastFeedVersion": "262-10/31/2026,265-11/19/2026,272-12/3/2026",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Brentwood, New York",
     "Levittown, New York",
     "Milford, Connecticut",
     "Stratford, Connecticut"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -38,15 +39,16 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 127,
-      "feedExpiry": "20281204",
+      "featureCount": 126,
+      "feedExpiry": "20281211",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -56,12 +58,24 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://tracksctbus.org/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "749e16956d345696",
-  "feedObtainedAt": "20261123",
+  "lastServiceWeek": "01b3b55495923173",
+  "feedObtainedAt": "20261211",
   "lastFeedStart": "20261030",
-  "lastRawArchiveKey": "unknown-0cd56c5078d0bd1e",
-  "lastFeedContentKey": "fdca89aac1b0d633",
+  "lastRawArchiveKey": "unknown-215bdaec48a8b107",
+  "lastFeedContentKey": "6d0e98c77c7c3f6f",
   "noFeedEnd": true,
-  "lastTimetableKey": "01412d5f345659d2",
-  "timetableChangedAt": "20261123"
+  "lastTimetableKey": "df574af9d732cd9a",
+  "timetableChangedAt": "20261208",
+  "dataLicense": {
+    "url": "https://www.suffolkcountyny.gov/Departments/Public-Works/Transportation/Terms-and-Conditions",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  },
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

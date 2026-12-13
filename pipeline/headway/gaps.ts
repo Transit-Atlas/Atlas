@@ -1,17 +1,8 @@
 import { headwayGradeOn, TIER_MAXES } from '../../shared/rules/frequency.js';
+import { medianOfSorted } from '../../shared/segmentStats.js';
 
-/**
- * Tier order for comparisons, best first: every numeric tier of the one grading scale
- * (TIER_MAXES: the public tiers of HEADWAY_TIERS plus the internal 5 and 8) by value,
- * then infrequent, then span. Built from the numbers, not HEADWAY_TIERS' positions: a streetcar
- * graded 8 ranked as unknown (worst), so TTC 504 read tier 8 beside 16 stops graded 15 (CIV-152).
- */
-const NUMERIC_TIERS = TIER_MAXES;
-export const TIER_RANK: Record<string, number> = Object.fromEntries([
-  ...NUMERIC_TIERS.map((max, i) => [String(max), i]),
-  ['infrequent', NUMERIC_TIERS.length],
-  ['span', NUMERIC_TIERS.length + 1],
-]);
+/** Tier order for comparisons, best first (now in shared/rules/frequency.ts, CIV-5027). */
+export { TIER_RANK } from '../../shared/rules/frequency.js';
 
 /** A headway's tier on a given tier scale. */
 export function headwayToTierOn(h: number, tiers: readonly number[]): string {
@@ -26,10 +17,6 @@ export function headwayToTier(h: number): string {
 
 /** True median of an already-sorted gap array: the middle value, or the average of the two
  * middle values for an even-length array (not the upper one -- see issue #280). */
-export function medianOfSortedGaps(sortedGaps: number[]): number {
-  const mid = Math.floor(sortedGaps.length / 2);
-  return sortedGaps.length % 2 === 0 ? (sortedGaps[mid - 1] + sortedGaps[mid]) / 2 : sortedGaps[mid];
-}
 
 // A gap at least this many times the median counts as a long gap for ALTERNATING_LONG_SHARE.
 export const ALTERNATING_LONG_GAP_RATIO = 1.5;
@@ -65,7 +52,7 @@ export const ALTERNATION_MIN_GAPS = 3;
  */
 export function typicalOfGaps(gapsInTimeOrder: readonly number[], wholeDay = false): number {
   const sorted = [...gapsInTimeOrder].sort((a, b) => a - b);
-  const median = medianOfSortedGaps(sorted);
+  const median = medianOfSorted(sorted);
   if (sorted.length < ALTERNATION_MIN_GAPS || median <= 0) return median;
   const inRange = gapsInTimeOrder.filter(g => g <= median * ALTERNATING_MAX_GAP_RATIO);
   if (inRange.length < ALTERNATION_MIN_GAPS) return median;
@@ -83,7 +70,7 @@ export function typicalOfGaps(gapsInTimeOrder: readonly number[], wholeDay = fal
   // two clear groups: short gaps (under 1.5x the lower half's median) and holes (at least 3x it),
   // each a third of the gaps or more, with at most one gap between them; mixed spacings (a bus
   // every 15-25 with a 40 or two) keep the median.
-  const lowerHalf = medianOfSortedGaps(sorted.slice(0, Math.ceil(sorted.length / 2)));
+  const lowerHalf = medianOfSorted(sorted.slice(0, Math.ceil(sorted.length / 2)));
   const shortCount = inRange.filter(g => g < lowerHalf * ALTERNATING_LONG_GAP_RATIO).length;
   const holeCount = inRange.filter(g => g >= lowerHalf * ALTERNATING_HOLE_RATIO).length;
   const twoGroups = shortCount >= inRange.length * ALTERNATING_LONG_SHARE && holeCount >= inRange.length * ALTERNATING_LONG_SHARE
@@ -123,9 +110,9 @@ function alternationReading(inRange: readonly number[], base: number): number | 
   const firstLong = isLong.indexOf(true);
   const oneBlock = isLong.slice(firstLong, isLong.lastIndexOf(true) + 1).every(Boolean);
   const holes = shortGaps.length > 0
-    && medianOfSortedGaps(longGaps) >= medianOfSortedGaps(shortGaps) * ALTERNATING_HOLE_RATIO;
+    && medianOfSorted(longGaps) >= medianOfSorted(shortGaps) * ALTERNATING_HOLE_RATIO;
   if (inRange.length >= 4 && longTime * 2 > total && (oneBlock || holes)) {
-    return Math.max(median, medianOfSortedGaps(longGaps));
+    return Math.max(median, medianOfSorted(longGaps));
   }
   return Math.max(median, total / inRange.length);
 }

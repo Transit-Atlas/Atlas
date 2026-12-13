@@ -3,7 +3,7 @@ name: "Ops: uptime check"
 # CIV-3834 (from CIV-3833, Ryan: "Is there more free tools we should be using for Atlas?"): every 15 minutes, one
 # read-only GET each to the site, the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice
 # running opens one GitHub issue (or updates the open one when what's down changes) and closes it on recovery.
-# No secrets beyond the run's own GITHUB_TOKEN; posts only to that one issue. GitHub can run schedules late (CIV-3277),
+# Secrets: ATLAS_INTERNAL_ISSUES_TOKEN, for the one uptime issue in the private issues repo (CIV-4572). GitHub can run schedules late (CIV-3277),
 # so this catches outages that last, not blips.
 # CIV-4015: no `schedule:` here. GitHub fired 2 of ~190 scheduled runs in two days, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this every 15 minutes through workflow_dispatch with dry_run false.
@@ -39,6 +39,7 @@ jobs:
       - name: Check each part answers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/uptime-check.ts --dry-run; else npx tsx scripts/ops/uptime-check.ts; fi

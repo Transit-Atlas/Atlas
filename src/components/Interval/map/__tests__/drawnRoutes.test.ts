@@ -8,6 +8,7 @@ const NOT_DRAWN_ROUTES: Record<string, string> = {
   'overview-routes-hit-layer': 'invisible click target', 'routes-hit-layer': 'invisible click target',
   'local-routes-hit-layer': 'invisible click target', 'night-service-routes-hit-layer': 'invisible click target',
   'frequent-service-routes-hit-layer': 'invisible click target', 'frequency-qualifying-segments-hit-layer': 'invisible click target',
+  'route-segments-hit-layer': 'invisible click target',
   'shared-hover-segments-layer': 'hover highlight over a route already drawn',
   'debug-highlight-layer': 'debug overlay',
   'history-routes-layer': 'History app, counted by its own view',

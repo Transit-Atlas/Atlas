@@ -25,6 +25,15 @@ export function clockTime(minutes: number): string {
   return `${clock} ${suffix}`;
 }
 
+/**
+ * Whole minutes from one moment to another (epoch seconds) as their clock times read, each cut to its minute (CIV-5098,
+ * Atlas-Internal#1571): "in N min" always equals the clock time shown minus the time asked, where rounding the seconds
+ * between them put it a minute off.
+ */
+export function clockMinutesBetween(fromSec: number, toSec: number): number {
+  return Math.floor(toSec / 60) - Math.floor(fromSec / 60);
+}
+
 /** A GTFS hour (26 = 2 AM the next morning) as a time: "6 AM", "12 PM". */
 export function hourTime(hour: number): string {
   return clockTime(hour * 60);

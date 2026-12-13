@@ -1,6 +1,7 @@
 {
   "slug": "cota",
   "officialName": "Central Ohio Transit Authority",
+  "displayArea": "Central Ohio",
   "commonName": "COTA",
   "websiteUrl": "http://www.cota.com",
   "region": "Ohio",
@@ -16,7 +17,7 @@
   "cities": [
     "Columbus, Ohio"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -38,7 +39,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,5 +53,11 @@
   "feedObtainedAt": "20260924",
   "lastFeedStart": "20260907",
   "lastTimetableKey": "a80514c0c86233f3",
-  "timetableChangedAt": "20260924"
+  "timetableChangedAt": "20260924",
+  "dataLicense": {
+    "url": "https://www.cota.com/data/",
+    "attribution": "none",
+    "name": "Terms of Agreement",
+    "checkedOn": "2026-12-09"
+  }
 }

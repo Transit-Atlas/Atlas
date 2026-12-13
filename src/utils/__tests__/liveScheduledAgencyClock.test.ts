@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { localDow, localHour } from '../../../shared/liveAgencyConfig';
-import { liveAgencyDayHour, liveCardModelNow, liveScheduledRows, liveScheduledRowsNow } from '../liveScheduledHeadway';
+import { liveAgencyDayHour, liveCardModelNow, liveScheduledRows, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
 import { periodKeyForHour } from '../../../shared/config';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 
@@ -59,7 +59,7 @@ describe('Live scheduled gap on the agency\'s clock (#2055)', () => {
 
   it('never reads the viewer\'s clock in the Live scheduled helpers', () => {
     // The runtime's zone can't be switched reliably inside a test worker, so guard the source too.
-    const src = readFileSync(new URL('../liveScheduledHeadway.ts', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../../../shared/liveScheduledHeadway.ts', import.meta.url), 'utf8');
     expect(src).not.toMatch(/getHours\(|getNowDay\(|getDay\(/);
   });
 

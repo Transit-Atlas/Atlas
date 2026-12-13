@@ -86,6 +86,21 @@ export function delivered(rows: readonly TripOutcome[]): Delivered {
   return { seen, notSeen, unknown, share: seen + notSeen ? seen / (seen + notSeen) : null };
 }
 
+/** One hour and direction of a week's trips (CIV-5242): seen and not seen, by the hour the trip is scheduled to start. */
+export interface DeliveredHourDirection { hour: number; directionId: number; seen: number; notSeen: number }
+
+/** A week's trips by start hour and direction, in hour then direction order; trips that can't be judged are left out. */
+export function deliveredByHourDirection(rows: readonly (TripOutcome & { startHour: number })[]): DeliveredHourDirection[] {
+  const cells = new Map<string, DeliveredHourDirection>();
+  for (const r of rows) {
+    if (r.outcome === 'unknown') continue;
+    const k = `${r.startHour}|${r.directionId}`;
+    const c = cells.get(k) ?? cells.set(k, { hour: r.startHour, directionId: r.directionId, seen: 0, notSeen: 0 }).get(k)!;
+    if (r.outcome === 'seen') c.seen++; else c.notSeen++;
+  }
+  return [...cells.values()].sort((a, b) => a.hour - b.hour || a.directionId - b.directionId);
+}
+
 /**
  * Minutes covered per service date for the health rule (CIV-3866): the distinct clock minutes (ts in seconds) holding a
  * snapshot that carries at least one vehicle. A day recorded once a minute and one recorded every 30 seconds both read about
@@ -118,7 +133,7 @@ export const MIN_SAME_TYPE_DAYS = LIVE_MIN_SAME_TYPE_DAYS;
  *   caller drops empty lines: a day written with empty lines and one written without must give the same count).
  * - `typeOf` names a day's type: the timetable it ran under (weekday, Saturday, Sunday; a statutory holiday that runs
  *   Sunday service is a Sunday). The typical day for a date is the median of the OTHER days of its type, so a Sunday
- *   is held to Sundays, not weekdays. With fewer than MIN_SAME_TYPE_DAYS other days of its type, the median of all
+ *   is held to Sundays, not weekdays. With fewer than MIN_SAME_TYPE_DAYS other days of its type (none), the median of all
  *   other days is used. A lone day is its own typical day. Without `typeOf` every day has one type.
  */
 export function dayHealth(snapshotsByDate: ReadonlyMap<string, number>, typeOf: (date: string) => string = () => 'all'): DayHealth[] {
@@ -132,14 +147,51 @@ export function dayHealth(snapshotsByDate: ReadonlyMap<string, number>, typeOf: 
   });
 }
 
-/** The last two weeks of dates (this week = the newest 7, last week = the 7 before), with their healthy days. */
-export function weekSplit(dates: readonly string[], health: readonly DayHealth[]): { thisWeek: string[]; lastWeek: string[]; thisHealthy: string[]; lastHealthy: string[] } {
-  const sorted = [...dates].sort();
-  // The rolling window ("Rolling 7 days only") and the one before it, so the week comparison and every figure use one length.
-  const thisWeek = sorted.slice(-LIVE_WINDOW_DAYS);
-  const lastWeek = sorted.slice(-2 * LIVE_WINDOW_DAYS, -LIVE_WINDOW_DAYS);
+/**
+ * The service dates a route's figures can use: dates with a schedule, up to the archive's last service date (#1858: a day
+ * the archive has not reached yet, with only its first early cars out, is not a day yet). The window and the weeks both
+ * read from this, so every route's weeks end on the same day and the network's weeks stay 7 days (CIV-5181).
+ */
+export function serviceDatesReached(runDates: Iterable<string>, lastServiceDate: string, hasSchedule: (date: string) => unknown): string[] {
+  return [...new Set(runDates)].filter(d => hasSchedule(d) && d <= lastServiceDate).sort();
+}
+
+/** The LIVE_WINDOW_DAYS calendar days ending on `lastDay` (YYYY-MM-DD), oldest first (CIV-5181). */
+export function weekEndingOn(lastDay: string): string[] {
+  return Array.from({ length: LIVE_WINDOW_DAYS }, (_, i) => daysAfter(lastDay, i - (LIVE_WINDOW_DAYS - 1)));
+}
+
+/** The date `n` days after `day` (negative: before), both YYYY-MM-DD. */
+export const daysAfter = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The last two weeks of dates with their healthy days: this week = the 7 calendar days ending on `lastDay` (the last service
+ * day the recordings reached, the same for every route), last week = the 7 before. A day a route has no runs is simply
+ * missing from its week, never replaced by an older one (CIV-5181), so every route's weeks are the same calendar days.
+ */
+export function weekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): { thisWeek: string[]; lastWeek: string[]; thisHealthy: string[]; lastHealthy: string[] } {
+  const has = new Set(dates);
+  const thisDays = lastDay ? weekEndingOn(lastDay) : [];
+  const thisWeek = thisDays.filter(d => has.has(d));
+  const lastWeek = lastDay ? weekEndingOn(daysAfter(lastDay, -LIVE_WINDOW_DAYS)).filter(d => has.has(d)) : [];
   const ok = new Set(health.filter(h => h.healthy).map(h => h.date));
   return { thisWeek, lastWeek, thisHealthy: thisWeek.filter(d => ok.has(d)), lastHealthy: lastWeek.filter(d => ok.has(d)) };
+}
+
+/**
+ * CIV-5237 (Ryan, "1": "a week-by-week trend"): every calendar week the dates reach, newest first, cut the way weekSplit
+ * cuts this week and last (each ends a whole week before the next), so the trend's newest two weeks are those two.
+ */
+export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): Array<{ dates: string[]; healthy: string[] }> {
+  if (!lastDay) return [];
+  const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
+  const first = [...dates].sort()[0];
+  const out: Array<{ dates: string[]; healthy: string[] }> = [];
+  for (let end = lastDay; first && end >= first; end = daysAfter(end, -LIVE_WINDOW_DAYS)) {
+    const week = weekEndingOn(end).filter(d => has.has(d));
+    if (week.length) out.push({ dates: week, healthy: week.filter(d => ok.has(d)) });
+  }
+  return out;
 }
 
 /** The window's dates that are healthy days: the days every Live section counts, in the window's order. Empty when none is healthy. */
@@ -165,9 +217,13 @@ export interface LimitCounts {
   noTimetableTrip: number;
   excluded: number;
   kept: number;
-  /** Runs off their own timetable slot: matched to another slot, or left out; rate = all of them over the runs plus the left-out ones. */
+  /** Runs off their own timetable slot that fit another slot (reassigned), or were left out (dropped, older runs only); rate = those over the runs plus the left-out ones. */
   reassigned: number;
   dropped: number;
+  /** CIV-5312: runs 15+ min off their own trip that fit no other trip, kept on their own trip (not swaps). */
+  farOff: number;
+  /** CIV-5312: runs that fit another service day's trip, left out as a timetable mismatch (a feed-quality flag). */
+  otherDay: number;
   swapRate: number;
   /** Share of trip-start departures within `withinMin` of an on-time limit. */
   nearCutoffShare: number;
@@ -177,11 +233,18 @@ export interface LimitCounts {
  * The Limits counts over `days` (CIV-910): the analysis writes them over the whole window and over the good days, and the
  * pages show the good-day ones, so a bad-recording day is left out of these shares as it is of every other figure.
  */
+/**
+ * What the swap check did with a run 15+ min off its own trip. CIV-5312: 'far_off' fits no other trip and stays on its own;
+ * 'other_day' fits a trip of another service day on a date where most runs do (CIV-5409), left out as a timetable
+ * mismatch (neither counts as a swap).
+ */
+export type SwapOutcome = 'reassigned' | 'dropped' | 'far_off' | 'other_day';
+
 export function limitCounts(
   input: {
     leftOut: ReadonlyArray<{ date: string; reason: 'excluded' | 'no_timetable_trip' }>;
     kept: readonly string[];
-    swaps: ReadonlyArray<{ date: string; outcome: 'reassigned' | 'dropped' }>;
+    swaps: ReadonlyArray<{ date: string; outcome: SwapOutcome }>;
     runs: ReadonlyArray<{ date: string; stops: ReadonlyArray<{ tripStart?: boolean; delaySec: number }> }>;
   },
   days: ReadonlySet<string>,
@@ -191,7 +254,9 @@ export function limitCounts(
   const swaps = input.swaps.filter(x => days.has(x.date));
   const runs = keepGoodDays(input.runs, days);
   const reassigned = swaps.filter(x => x.outcome === 'reassigned').length;
-  const dropped = swaps.length - reassigned;
+  const dropped = swaps.filter(x => x.outcome === 'dropped').length;
+  const farOff = swaps.filter(x => x.outcome === 'far_off').length;
+  const otherDay = swaps.filter(x => x.outcome === 'other_day').length;
   const starts = runs.flatMap(r => r.stops.filter(s => s.tripStart).map(s => s.delaySec / 60));
   const near = starts.filter(m => Math.abs(m - limits.earlyAtOrBelowMin) < limits.withinMin || Math.abs(m - limits.lateAtOrAboveMin) < limits.withinMin).length;
   return {
@@ -200,7 +265,10 @@ export function limitCounts(
     kept: input.kept.filter(d => days.has(d)).length,
     reassigned,
     dropped,
-    swapRate: runs.length + dropped ? swaps.length / (runs.length + dropped) : 0,
+    farOff,
+    otherDay,
+    // CIV-5312: only runs that fit another trip's slot (or older dropped ones) are swaps; far-off runs ran their own trip.
+    swapRate: runs.length + dropped ? (reassigned + dropped) / (runs.length + dropped) : 0,
     nearCutoffShare: starts.length ? near / starts.length : 0,
   };
 }

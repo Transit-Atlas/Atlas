@@ -165,6 +165,11 @@ export function runsAcrossNightMidpoint(nightTimes: readonly number[]): boolean 
  * - 'fail': neither.
  */
 export type NightVerdict = 'pass' | 'partial' | 'fail';
+/**
+ * The tails the night verdict reads. A by-trips tail never does; nor does a CIV-4405 thin part, which is split off by its daytime
+ * spacing only: the night is read along the line as before the split.
+ */
+const nightTail = (t: Stretch) => !t.byTrips && !t.thin;
 function fullNightVerdict(d: DirectionStretches, gap: number): boolean {
   if (!d.main) return false;
   const runsAtNight = (t: Stretch) => stretchRunsAtNight(t);
@@ -172,10 +177,10 @@ function fullNightVerdict(d: DirectionStretches, gap: number): boolean {
   if (d.disconnected) {
     // The main stretch is only one piece, so it drops out like a tail when it does not run at
     // night (NYC subway S's 42 St shuttle).
-    const running = [d.main, ...d.tails.filter(t => !t.byTrips)].filter(runsAtNight);
+    const running = [d.main, ...d.tails.filter(nightTail)].filter(runsAtNight);
     return running.length > 0 && running.every(passes);
   }
-  return passes(d.main) && d.tails.filter(t => !t.byTrips).filter(runsAtNight).every(passes);
+  return passes(d.main) && d.tails.filter(nightTail).filter(runsAtNight).every(passes);
 }
 export function directionNightVerdict(d: DirectionStretches, gap: number): NightVerdict {
   if (fullNightVerdict(d, gap)) return 'pass';
@@ -207,7 +212,7 @@ export function directionNightVerdict(d: DirectionStretches, gap: number): Night
 export const NIGHT_OVERNIGHT_MAX_VALUE: number = OVERNIGHT_NIGHT_GRADE;
 
 export function directionNightValue(d: DirectionStretches, wholeDirection = false): number | null {
-  const stretches = [d.main, ...d.tails.filter(t => !t.byTrips), ...(wholeDirection ? [] : [d.night?.main, ...(d.night?.tails ?? [])])];
+  const stretches = [d.main, ...d.tails.filter(nightTail), ...(wholeDirection ? [] : [d.night?.main, ...(d.night?.tails ?? [])])];
   if (!stretches.some(st => st != null && stretchRunsAtNight(st))) return null;
   const max = NIGHT_OVERNIGHT_MAX_VALUE;
   const passes = (gap: number) => (wholeDirection ? directionNightVerdict(d, gap) === 'pass' : directionNightVerdict(d, gap) !== 'fail');
@@ -230,7 +235,7 @@ export function directionNightValue(d: DirectionStretches, wholeDirection = fals
  * period reading stands as before.
  */
 export function stopNightWait(d: DirectionStretches): number | null | undefined {
-  if (![d.main, ...d.tails.filter(t => !t.byTrips)].some(st => st != null && stretchRunsAtNight(st))) return undefined;
+  if (![d.main, ...d.tails.filter(nightTail)].some(st => st != null && stretchRunsAtNight(st))) return undefined;
   const day = MINUTES_PER_DAY;
   const passes = (gap: number) => directionNightVerdict(d, gap) === 'pass';
   if (!passes(day)) return null;

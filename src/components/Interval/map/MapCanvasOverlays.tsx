@@ -3,13 +3,13 @@ import { LocateFixed, Link2, Flag, Download } from 'lucide-react';
 import MapZoomButtons from '../../MapZoomButtons';
 import Panel from '../../ui/Panel';
 import ListRow from '../../ui/ListRow';
-import { MAP_CONTROLS_SLOT, MAP_NOTICE_SLOT, MAP_NOTICE_SLOT_RAISED, Z_PANEL, MAP_BADGE } from '../../../styles';
+import { HOVER_TRANSITION, MAP_BADGE, MAP_PILL_HEIGHT, MAP_CONTROLS_SLOT, MAP_NOTICE_SLOT, MAP_NOTICE_SLOT_RAISED, Z_PANEL } from '../../../styles';
 import { REPORT_A_PROBLEM, ON_DEMAND_AREAS_FAILED, EXPORT_MAP_TITLE, LOCATE_ME_LABEL } from '../../../../shared/noticeCopy';
 
 function MapNoticePill({ children, className = '', raised = false }: { children: React.ReactNode; className?: string; raised?: boolean }) {
   return (
     <div className={`${raised ? MAP_NOTICE_SLOT_RAISED : MAP_NOTICE_SLOT} ${Z_PANEL} pointer-events-none`} data-map-overlay="notice">
-      <div className={`${MAP_BADGE} h-8 max-sm:h-[32px] max-w-full ${className}`}>
+      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-w-full ${className}`}>
         {children}
       </div>
     </div>
@@ -94,7 +94,7 @@ export function MapControls({ exportEnabled, onExport, onZoomIn, onZoomOut, onLo
         <button
           onClick={onExport}
           aria-label={EXPORT_MAP_TITLE}
-          className="box-border !h-8 !w-8 max-sm:!h-[32px] max-sm:!w-[32px] min-h-8 min-w-8 shrink-0 p-0 max-sm:hidden flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] transition-colors cursor-pointer"
+          className={`box-border !h-8 !w-8 max-sm:!h-[32px] max-sm:!w-[32px] min-h-8 min-w-8 shrink-0 p-0 max-sm:hidden flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION} cursor-pointer`}
         >
           <Download className="w-3.5 h-3.5" />
         </button>
@@ -104,7 +104,7 @@ export function MapControls({ exportEnabled, onExport, onZoomIn, onZoomOut, onLo
       <button
         onClick={onLocate}
         aria-label={LOCATE_ME_LABEL}
-        className="w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] transition-colors cursor-pointer"
+        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION} cursor-pointer`}
       >
         <LocateFixed className="w-3.5 h-3.5" />
       </button>

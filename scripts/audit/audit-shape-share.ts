@@ -27,6 +27,7 @@ import { readWeekOf } from '../../pipeline/readWeek.js';
 import { getActiveServiceIds } from '../../pipeline/activeServiceIds.js';
 import { serviceAnchor } from '../../pipeline/serviceDays.js';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
+import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
 import { WEEKDAYS, type DayName } from '../../shared/dayTypes.js';
 import {
   checkShapeShare,
@@ -77,7 +78,7 @@ async function main() {
   const pointer = await getJson(`${R2_PUBLIC_URL}/atlas/release.json`);
   const releaseId = one('--release') ?? pointer?.releaseId;
   if (!releaseId) throw new Error('No release id: pass --release or check atlas/release.json');
-  const prefix = `atlas/releases/${releaseId}/agencies`;
+  const prefix = releaseAgenciesPrefix(releaseId);
   const generatedAt: string = pointer?.releaseId === releaseId ? pointer.generatedAt : new Date().toISOString();
   const anchor = serviceAnchor(generatedAt.slice(0, 10).replace(/-/g, ''));
 

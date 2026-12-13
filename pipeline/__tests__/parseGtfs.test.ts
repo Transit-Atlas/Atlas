@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
-import { parseCsv, parseGtfsZip, truncateAtImplausibleJump, groupShapes, deinterleaveDuplicateSequences, detectClusteredJumps, repairClusteredJumps, synthesizeCalendarFromDates } from '../parseGtfs.js';
+import { Readable } from 'node:stream';
+import { parseCsv, parseCsvStream, parseGtfsZip, truncateAtImplausibleJump, groupShapes, deinterleaveDuplicateSequences, detectClusteredJumps, repairClusteredJumps, synthesizeCalendarFromDates } from '../parseGtfs.js';
 import type { GtfsCalendarDate } from '../../types/gtfs.js';
 
 /** YYYYMMDD for a date offset by `days` from 2025-01-05 (a Sunday), for building fixture date lists. */
@@ -518,5 +519,32 @@ describe('parseCsv blank lines (#835)', () => {
     ['a commas-only line', ',,,\r\n'],
   ])('ignores %s', (_name, tail) => {
     expect(parseCsv<{ trip_id: string }>(base + tail)).toEqual([{ route_id: '1', service_id: 'a', trip_id: 't1' }]);
+  });
+});
+
+describe('streaming parse for files too big for one string (CIV-114)', () => {
+  const csv = '\uFEFF"trip_id","stop_id",stop_headsign\r\nt1,s1,"Caf\u00e9, \u4e2d\u6587"\r\n  \r\nt2,s2,\r\nt3,s3,"two\nlines"\r\n';
+
+  it('gives the same rows as parseCsv, even when chunks split multi-byte characters', async () => {
+    const bytes = Buffer.from(csv, 'utf8');
+    const pieces = Array.from({ length: Math.ceil(bytes.length / 3) }, (_, i) => bytes.subarray(i * 3, i * 3 + 3));
+    const rows = await parseCsvStream<Record<string, string>>(Readable.from(pieces, { objectMode: false }));
+    expect(rows).toEqual(parseCsv(csv));
+    expect(rows).toHaveLength(3);
+  });
+
+  it('parseGtfsZip reads every file the same through the streaming path (forced by a 1-byte threshold)', async () => {
+    const zip = new JSZip();
+    zip.file('agency.txt', 'agency_id,agency_name\r\na,Alpha\r\n');
+    zip.file('routes.txt', 'route_id,agency_id,route_short_name\r\nr1,a,1\r\n');
+    zip.file('trips.txt', 'route_id,service_id,trip_id\r\nr1,wk,t1\r\n');
+    zip.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\r\ns1,Caf\u00e9,1,1\r\ns2,Two,2,2\r\n');
+    zip.file('stop_times.txt', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\r\nt1,08:00:00,08:00:00,s1,1\r\nt1,08:10:00,08:10:00,s2,2\r\n');
+    zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\r\nwk,1,1,1,1,1,0,0,20260101,20261231\r\n');
+    const buf = await zip.generateAsync({ type: 'arraybuffer' });
+    const normal = await parseGtfsZip(buf);
+    const streamed = await parseGtfsZip(buf, undefined, { streamMinBytes: 1 });
+    expect(streamed).toEqual(normal);
+    expect(streamed.stopTimes).toHaveLength(2);
   });
 });

@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { PERIOD_KEYS, type HeadwayByPeriod, type PeriodKey } from '../shared/config.js';
 import { NO_PERIOD_SERVICE_TILE_VALUE } from '../shared/pmtilesProps.js';
 import {
+  HISTORY_V2_READING_MAIN_STRETCH,
   historyFlagFor,
   type HistoryDayValue,
   type HistoryRep,
@@ -38,8 +39,8 @@ function listLowEnd(features: Props[], period: TimePeriod): number | null {
   if (features.length === 0) return null;
   const copies = features.map(f => ({ properties: { ...f } }));
   normalizeRouteFilterFeatures(copies);
-  // CIV-4165: History keeps the reading each week was published with (the rows as published), so stored weeks don't jump.
-  const low = routeListLowEnd(copies.map(c => c.properties) as unknown as ShapeProperties[], period, 'published');
+  // CIV-4165, CIV-4374: History reads the main stretch, like the list. Stored weeks are rebuilt under it (CIV-4374, Ryan 2026-12-09), superseding "keep the figure each week was published with".
+  const low = routeListLowEnd(copies.map(c => c.properties) as unknown as ShapeProperties[], period);
   return low != null && Number.isFinite(low) ? low : null;
 }
 
@@ -239,7 +240,7 @@ export function buildSidecar(
   slug: string, periodKey: string, refDate: string, routes: Record<string, HistoryV2SidecarRoute>,
   supplementalRoutes?: Record<string, string[]>,
 ): HistoryV2Sidecar {
-  const sc: HistoryV2Sidecar = { version: 2, slug, periodKey, refDate, routes };
+  const sc: HistoryV2Sidecar = { version: 2, slug, periodKey, refDate, routes, reading: HISTORY_V2_READING_MAIN_STRETCH };
   if (supplementalRoutes && Object.keys(supplementalRoutes).length > 0) sc.supplementalRoutes = supplementalRoutes;
   return sc;
 }

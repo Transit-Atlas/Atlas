@@ -2,13 +2,16 @@
  * CIV-4412 (Ryan, 2026-12-07, "You decide then"; option 1, step 1): look a rule, a shared value or one of Ryan's past
  * answers up before asking him or building a copy. A plain word search over the places those live: the decision log and
  * topic rules, the rules repo (~/Developer/Agents), every chat's memory folder, shared values (each exported constant with
- * the note above it), the GitHub issue titles and the nightly copy of Linear answers when present. Each hit gives the
+ * the note above it), the GitHub issue titles, the nightly copy of Linear answers and the local Atlas-Internal clone's
+ * studies (CIV-4855) when present. Each hit gives the
  * source file:line (or issue / item ID) and the line itself, so a chat quotes his words rather than paraphrasing them.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
+import { ISSUES_REPO } from '../agents/lib/github';
+import { ATLAS_INTERNAL_HOME_PATH, atlasInternalDir } from '../lib/atlasInternal';
 
 export type SourceKind = 'rules' | 'decisions' | 'docs' | 'agents' | 'memory' | 'shared' | 'issues' | 'linear';
 
@@ -100,18 +103,28 @@ export function refreshIssuesIfStale(now = Date.now()): boolean {
   if (!issuesStale(mtime, now)) return false;
   mkdirSync(FIND_RULE_CACHE, { recursive: true });
   const tmp = `${ISSUES_FILE}.tmp`;
-  const cmd = `gh issue list --repo Civic-Minds/Atlas --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}"`;
+  const cmd = `gh issue list --repo ${ISSUES_REPO} --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}"`;
   spawn('/bin/sh', ['-c', cmd], { detached: true, stdio: 'ignore' }).unref();
   return true;
 }
+
+/**
+ * CIV-4855: every test write-up (pipeline studies, decision reads, MCP rounds) lives in the private Transit-Atlas/Atlas-Internal repo; find-rule reads
+ * them from its clone here (`gh repo clone Transit-Atlas/Atlas-Internal` in ~/Developer/Code/Platforms). Skipped when absent.
+ */
+export const ATLAS_INTERNAL_DIR = ATLAS_INTERNAL_HOME_PATH;
+export const ATLAS_INTERNAL_STUDIES = ['studies'];
 
 /** Every source on this Mac, read fresh each run (a few MB of text; well under a second). */
 export function loadChunks(repo: string, home = homedir()): Chunk[] {
   const chunks: Chunk[] = [];
   const show = (p: string) => p.startsWith(repo) ? relative(repo, p) : p.replace(home, '~');
   const md = (p: string) => p.endsWith('.md');
-  for (const f of walk(join(repo, 'docs/product/decisions'), md)) chunks.push(...markdownChunks(/\/rules-[^/]+\.md$/.test(f) || f.endsWith('DECISIONS.md') ? 'rules' : 'decisions', show(f), readFileSync(f, 'utf8')));
-  for (const f of walk(join(repo, 'docs'), p => md(p) && !p.includes('/docs/product/decisions/'))) chunks.push(...markdownChunks('docs', show(f), readFileSync(f, 'utf8')));
+  // CIV-4572: DECISIONS and the docs live in Atlas-Internal; the few docs that stay here (legal, generated) are read too.
+  const internal = atlasInternalDir(home === homedir() ? undefined : home);
+  for (const f of walk(join(internal, 'docs/product/decisions'), md)) chunks.push(...markdownChunks(/\/rules-[^/]+\.md$/.test(f) || f.endsWith('DECISIONS.md') ? 'rules' : 'decisions', show(f), readFileSync(f, 'utf8')));
+  for (const root of [join(internal, 'docs'), join(repo, 'docs')]) for (const f of walk(root, p => md(p) && !p.includes('/docs/product/decisions/'))) chunks.push(...markdownChunks('docs', show(f), readFileSync(f, 'utf8')));
+  for (const dir of ATLAS_INTERNAL_STUDIES) for (const f of walk(join(internal, dir), md)) chunks.push(...markdownChunks('docs', show(f), readFileSync(f, 'utf8')));
   for (const f of walk(join(home, 'Developer/Agents'), md)) chunks.push(...markdownChunks(f.includes('/memory/') ? 'memory' : 'agents', show(f), readFileSync(f, 'utf8')));
   const projects = join(home, '.claude/projects');
   if (existsSync(projects)) for (const p of readdirSync(projects)) {

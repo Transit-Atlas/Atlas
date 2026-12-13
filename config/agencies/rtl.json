@@ -1,6 +1,7 @@
 {
   "slug": "rtl",
   "officialName": "RTL",
+  "displayArea": "Longueuil",
   "nameQualifier": "Longueuil",
   "websiteUrl": "http://www.rtl-longueuil.qc.ca",
   "dataLicense": {
@@ -37,7 +38,7 @@
     "Saint-Léonard, Quebec",
     "Verdun, Quebec"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270404",
@@ -62,7 +63,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

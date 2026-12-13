@@ -25,14 +25,19 @@ type StretchHours = { departuresByHour?: Record<string, number> | null; span?: R
 export function departuresInPeriod(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: string): number {
   const p = TIME_PERIODS.find(t => t.key === period);
   if (!p) return 0;
+  return departuresInHours(rows, h => h >= p.startHour && h < p.endHour);
+}
+
+/** CIV-4518: the one reader of departuresByHour's hour keys; each period count says only which hours it keeps. */
+function departuresInHours(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, keep: (hour: number) => boolean): number {
   return totalDepartures(rows.flatMap(row => Object.entries(row.departuresByHour ?? {})
-    .filter(([h]) => +h >= p.startHour && +h < p.endHour).map(([, c]) => c)));
+    .filter(([h]) => keep(+h)).map(([, c]) => c)));
 }
 
 /**
  * #2146: the same count with each hour read as isHourInPeriod reads it, so a row keying its early departures as clock hours
  * (5, not 29) counts them in Overnight (CTA Brown Line weekday at Kimball: 26:1, 28:2, 5:4 read 3, now 7). The MCP's period figure uses it;
- * departuresInPeriod keeps the literal reading for the card until the card side is reviewed.
+ * departuresInPeriod (no card caller) keeps the literal reading.
  */
 export function departuresInPeriodClockHours(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: string, lastBoarding?: number): number {
   if (!TIME_PERIODS.some(t => t.key === period)) return 0;
@@ -40,8 +45,7 @@ export function departuresInPeriodClockHours(rows: ReadonlyArray<{ departuresByH
   // service a rider can board, the same cut routeRuns makes for the bar (Caltrain Express weekday: last boarding 6:22 PM,
   // two end-stop arrivals at 7:2x read "some trips (2)" in Evening).
   const lastHour = lastBoarding != null ? Math.floor(lastBoarding / 60) : null;
-  return totalDepartures(rows.flatMap(row => Object.entries(row.departuresByHour ?? {})
-    .filter(([h]) => isHourInPeriod(+h, period) && (lastHour == null || +h <= lastHour)).map(([, c]) => c)));
+  return departuresInHours(rows, h => isHourInPeriod(h, period) && (lastHour == null || h <= lastHour));
 }
 
 /** The Night Service verdict: a route runs through the night when any of its rows runs its Overnight period (routeRunsByPeriod). */
@@ -146,6 +150,16 @@ export function routeRuns(
       // #1791: a bar ended at a last boarding no list counts: the break ends at that boarding.
       if (after === lastBoardingHour && ends.length === 0 && last != null) ends.push(last);
       gaps.push([Math.max(...starts), Math.min(...ends)]);
+    }
+    // CIV-4985 (Atlas-Internal #1540): a break's ends are read where trips start too, as first and last are. A row whose first
+    // boarding falls inside a break ends it there (West Coast Express: eastbound leaves Waterfront at 3:50 PM, first seen at
+    // the reference stops at 4:19, so the break read "8:40 AM-4:19 PM"), and a row's last boarding inside one starts it there.
+    const inGap = (t: number | null | undefined, g: [number, number]): t is number => t != null && t > g[0] && t < g[1];
+    for (const g of gaps) {
+      const restarts = firstBoardings.filter(t => inGap(t, g));
+      if (restarts.length) g[1] = Math.min(...restarts);
+      const stops = lastBoardings.filter(t => inGap(t, g));
+      if (stops.length) g[0] = Math.max(...stops);
     }
     // Each end must sit in the first or last hour with departures, or it isn't the same fact.
     return {

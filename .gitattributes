@@ -1,5 +1,2 @@
 # Keep both sides of concurrent [Unreleased] entries instead of conflicting.
 CHANGELOG.md merge=union
-# CIV-4424: branches each add a decision at the top of the month's log; keep both instead of conflicting.
-# decisionsSplit.test.ts checks each log stays newest first with no entry twice.
-docs/product/decisions/[0-9][0-9][0-9][0-9]-[0-9][0-9].md merge=union

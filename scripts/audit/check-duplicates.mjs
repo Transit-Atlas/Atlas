@@ -3,7 +3,8 @@
  * Copied code check: fails when src/, shared/, pipeline/ or scripts/ gains a block of code copied from another file (Ryan,
  * 2026-11-17, on MapApp's own top bar and a pill group copied from PillGroup: shared components are reused,
  * never copied). Copies that exist today are listed in scripts/duplicates-baseline.json, which may only shrink,
- * like the rules boundary allowlist: a new copied pair, or a listed pair that grows, fails.
+ * like the rules boundary allowlist: a new copied pair, or a listed pair that grows, fails; a pair that shrank or is
+ * gone passes, and the merge lowers the baseline (CIV-5077).
  *
  * How it matches: each file's code lines, with comments, blank lines, imports and lines of only brackets left
  * out, strings read as "s" and numbers as 0, so a copy with changed labels or sizes still matches. A copy is
@@ -12,22 +13,23 @@
  * Usage:
  *   node scripts/audit/check-duplicates.mjs            check against the baseline (CI, npm run check:duplicates)
  *   node scripts/audit/check-duplicates.mjs --top 10   also list the largest copied pairs
+ *   node scripts/audit/check-duplicates.mjs --seed-window  one-time (CIV-5217): list today's pairs at the new window
  *   node scripts/audit/check-duplicates.mjs --shrink   rewrite the baseline without pairs that are gone or smaller
  *                                                 (never adds or raises a pair)
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 // pipeline/ and scripts/ since CIV-4276: their copies (zip reading, audit options) were only found by hand.
-const DIRS = ['src', 'shared', 'pipeline', 'scripts'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
 /** Data tables (agency lists, service areas; shared/onDemand since CIV-3189): rows look alike by design. Test
  * fixtures and test folders are not product code. */
 const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__', 'scripts/research/coverage-grid/test']);
 const BASELINE = join(ROOT, 'scripts', 'duplicates-baseline.json');
-/** Code lines in a row that make a copy. */
-const WINDOW = 10;
+/** Code lines in a row that make a copy. CIV-5217: 6 (was 10), so a short helper copied whole is caught too. */
+const WINDOW = 6;
 
 const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
   const rel = join(dir, name);
@@ -40,20 +42,32 @@ const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
 function codeLines(file) {
   const text = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ''));
   const out = [];
+  // CIV-5217: inside a multi-line import or re-export list ("import {" ... "} from"), every line is a name, not code.
+  let inImportList = false;
   text.split('\n').forEach((raw, i) => {
     let line = raw.replace(/(^|[^:'"`])\/\/.*$/, '$1').trim();
+    if (inImportList) { if (/^\}.*\bfrom\b/.test(line)) inImportList = false; return; }
+    if (/^(import|export)( type)? \{[^}]*$/.test(line)) { inImportList = true; return; }
     if (!line || /^(import|export \* from|export \{[^}]*\} from)\b/.test(line) || /^[\s{}()[\];,<>/]*$/.test(line)) return;
+    // CIV-5217: a console line (a report's or a script's output) is wording, not logic: runs of them read alike in any two
+    // scripts (build-pmtiles-incremental's report and find-mdb-feed's matches).
+    if (/^console\.(log|error|warn|info)\(.*\);?$/.test(line)) return;
     line = line.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '"s"').replace(/-?\b\d+(\.\d+)?\b/g, '0').replace(/\s+/g, ' ');
+    // CIV-5217: a bare message string, one piece of a long error or note ("s" +, "s",), is wording, not code.
+    if (/^"s"( \+)?,?$/.test(line)) return;
     // Lines of only values (coordinates, number tables, string lists) are data, not code: a table is not a copy.
     if (/^[\s{}()[\];,0"s:.-]*$/.test(line)) return;
     // So are properties set to a value in a config record (slug: "s", routeIds: ["s"], "s": { "s": 0 }).
     if (/^"?[\w$]+"?\??: [\s{}()[\];,0"s:.-]*$/.test(line)) return;
+    // CIV-5217: and so is a row of keys set to literal values written inline ({ size: 0, row: 0 }, { file: "s", link: null }):
+    // a layout table or a list of entries, data like the one-key rows above.
+    if (/[\w$]+\??:/.test(line) && /^[\s{}()[\];,0"s:.-]*$/.test(line.replace(/[\w$]+\??:/g, ':').replace(/\b(null|true|false|undefined)\b/g, '0'))) return;
     out.push({ line, n: i + 1 });
   });
   return out;
 }
 
-const all = DIRS.flatMap(files).sort();
+const all = DIRS.filter(d => existsSync(join(ROOT, d))).flatMap(files).sort();
 const windows = new Map(); // hash -> [{ file, at }]
 const lines = new Map();
 for (const file of all) {
@@ -89,7 +103,7 @@ const found = Object.fromEntries([...pairs].map(([k, p]) => [k, p.covered.size])
 // name taken out, strings as "s", whitespace dropped; numbers are kept, so helpers that differ only by a limit don't
 // match. Plus the Live gap rule (bunched under the cut-off, gapped over the factor times the scheduled gap) written out
 // as a comparison instead of read from one function. Both are counts that may only shrink.
-const FUNCTION_DIRS = ['src', 'shared', 'pipeline', 'scripts', 'local-api', 'workers'];
+const FUNCTION_DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'local-api', 'workers'];
 const MIN_BODY_CHARS = 80;
 const sourceText = file => readFileSync(join(ROOT, file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, '')).replace(/(^|[^:'"`\w\\])\/\/.*$/gm, '$1');
@@ -154,6 +168,14 @@ if (args.includes('--seed-pipeline-scripts')) {
   process.exit(0);
 }
 
+if (args.includes('--seed-window')) {
+  // One-time (CIV-5217): the window went from 10 to 6 lines, so today's pairs are measured again at 6. Lists every pair
+  // found now; functions and gap-rule copies (not window-based) are kept as they are.
+  writeFileSync(BASELINE, JSON.stringify({ ...baseline, note: `${baseline.note} Pairs measured again at a 6-line window (2026-12-13, CIV-5217).`, pairs: found }, null, 2) + '\n');
+  console.log(`Seeded ${Object.keys(found).length} pairs at the ${WINDOW}-line window.`);
+  process.exit(0);
+}
+
 if (args.includes('--shrink')) {
   const kept = Object.fromEntries(Object.entries(listed).filter(([k]) => found[k] != null).map(([k, v]) => [k, Math.min(v, found[k])]));
   writeFileSync(BASELINE, JSON.stringify({ ...baseline, pairs: kept, functions: shrinkCounts(listedFunctions, sameFunctions), gapRule: shrinkCounts(listedGapRule, gapRule) }, null, 2) + '\n');
@@ -181,15 +203,12 @@ if (gapRuleProblems.length) {
   for (const [k, n] of gapRuleProblems) console.error(`  ${k}: ${n}${listedGapRule[k] != null ? ` (was ${listedGapRule[k]})` : ''}`);
 }
 const problems = Object.entries(found).filter(([k, n]) => listed[k] == null || n > listed[k]);
-// The baseline may only shrink (CIV-4276): a listed copy that shrank or is gone must be dropped in the same change,
-// or the room it leaves could be filled by a new copy unnoticed.
+// The baseline may only shrink (CIV-4276). One-way since CIV-5077: a listed copy that shrank or is gone passes, and the
+// merge lowers the baseline (scripts/ops/shrink-baselines.sh runs --shrink), so the room it leaves is never refilled.
 const stale = (was, now) => Object.keys(was).filter(k => now[k] == null || now[k] < was[k]);
 const shrinkable = [...stale(listed, found), ...stale(listedFunctions, sameFunctions), ...stale(listedGapRule, gapRule)];
-if (shrinkable.length) {
-  console.error(`${shrinkable.length} baseline entr${shrinkable.length === 1 ? 'y' : 'ies'} shrank or are gone: run node scripts/audit/check-duplicates.mjs --shrink and commit the baseline.`);
-  for (const k of shrinkable) console.error(`  ${k}`);
-}
-if (!problems.length && (functionProblems.length || gapRuleProblems.length || shrinkable.length)) process.exit(1);
+if (shrinkable.length) console.log(`${shrinkable.length} baseline entr${shrinkable.length === 1 ? 'y' : 'ies'} shrank or are gone; the merge lowers the baseline.`);
+if (!problems.length && (functionProblems.length || gapRuleProblems.length)) process.exit(1);
 if (problems.length) {
   console.error(`Copied code (${problems.length}): reuse the shared component or function instead of copying it.`);
   for (const [k, n] of problems) {

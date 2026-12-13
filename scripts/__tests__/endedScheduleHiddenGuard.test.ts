@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { endedScheduleHidden, longEndedSlugs, scheduleEndedLong, slugsWithFigures } from '../../shared/feedAvailability';
 import { ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
 import { addDaysYmd } from '../../shared/ymdDates';
-import { scheduleEndsSoon } from '../mcp/toolHelpers';
+import { scheduleEndsSoon } from '../../mcp/toolHelpers';
 import { routeCardFeedDates } from '../../shared/routeCardRoute';
 
 // CIV-4443 (Ryan picked 1: "Stop showing figures once a schedule has been over 90 days ended"): the map, the cards and the
@@ -74,8 +74,8 @@ describe('long-ended schedules show no figures (CIV-4443)', () => {
     expect(read('src/apps/Interval.tsx')).toContain('slugsWithFigures');
     expect(read('src/components/Interval/panels/RouteCardHeadway.tsx')).toContain('scheduleEndedLong');
     expect(read('src/pages/AgencyPage.tsx')).toContain('endedScheduleHidden');
-    expect(read('scripts/mcp/toolHelpers.ts')).toContain('endedScheduleHidden');
-    expect(read('scripts/mcp/tools.ts')).toContain('endedLongIso');
+    expect(read('mcp/toolHelpers.ts')).toContain('endedScheduleHidden');
+    expect(read('mcp/tools.ts')).toContain('endedLongIso');
     expect(read('shared/feedAvailability.ts')).toContain('ENDED_SCHEDULE_HIDE_DAYS');
   });
 
@@ -88,7 +88,7 @@ describe('long-ended schedules show no figures (CIV-4443)', () => {
     expect(read('src/apps/live/liveVehicles/useLiveRouteCard.ts')).toContain('scheduleEndedLong');
     expect(read('src/apps/live/liveVehicles/useSelectedRouteNotes.ts')).toContain('scheduleEndedLong');
     expect(read('src/pages/AgencyPage.tsx')).toMatch(/noMidday = !figuresHidden/);
-    expect(read('scripts/mcp/tools.ts')).toContain('endedSchedules');
+    expect(read('mcp/tools.ts')).toContain('endedSchedules');
     // The overlays' set is the one slugsWithFigures subtracts.
     const agencies = [agency('old', '20250115'), agency('new', addDaysYmd(TODAY, 100))];
     expect([...longEndedSlugs(agencies, now)]).toEqual(['old']);

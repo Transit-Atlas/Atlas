@@ -15,7 +15,6 @@ import PlannersPage from './pages/PlannersPage';
 import ResearchersPage from './pages/ResearchersPage';
 import LegalPage from './pages/LegalPage';
 import ResearchPage from './apps/ResearchPage';
-import FreeChildFaresPage from './apps/FreeChildFaresPage';
 import AgencyPage from './pages/AgencyPage';
 import AreaPage from './pages/AreaPage';
 import type { AreaPageData } from '../shared/areaPages';
@@ -35,7 +34,6 @@ const PAGES: Record<string, () => ReactElement> = {
   [PRIVACY_PATH]: () => <LegalPage document="privacy" />,
   [TERMS_PATH]: () => <LegalPage document="terms" />,
   [FEATURE_ROUTES.research]: () => <ResearchPage />,
-  [FEATURE_ROUTES.freeChildFares]: () => <FreeChildFaresPage />,
 };
 
 export const BUILD_MODE = ATLAS_MODE;

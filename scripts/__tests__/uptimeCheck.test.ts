@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../src/lib/internalTest';
-import { downMarker, downReason, issueAction, issueBody, markerNames, UPTIME_TARGETS } from '../ops/uptime-check';
+import { downMarker, downReason, issueBody, markerNames, UPTIME_TARGETS } from '../ops/uptime-check';
+import { oneIssueAction } from '../ops/oneIssue';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
 describe('the uptime check', () => {
@@ -24,10 +25,11 @@ describe('the uptime check', () => {
   });
   it('opens one issue, updates it only when what is down changes, and closes it on recovery', () => {
     const body = issueBody([{ name: 'Hosted MCP', url: 'u', reason: 'HTTP 502' }]);
-    expect(issueAction([], null)).toEqual({ kind: 'none' });
-    expect(issueAction(['Hosted MCP'], null)).toEqual({ kind: 'open', down: ['Hosted MCP'] });
-    expect(issueAction(['Hosted MCP'], body)).toEqual({ kind: 'none' });
-    expect(issueAction(['Site', 'Hosted MCP'], body)).toEqual({ kind: 'update', down: ['Hosted MCP', 'Site'] });
-    expect(issueAction([], body)).toEqual({ kind: 'close' });
+    const was = markerNames(body);
+    expect(oneIssueAction([], null)).toBe('none');
+    expect(oneIssueAction(['Hosted MCP'], null)).toBe('open');
+    expect(oneIssueAction(['Hosted MCP'], was)).toBe('none');
+    expect(oneIssueAction(['Site', 'Hosted MCP'], was)).toBe('update');
+    expect(oneIssueAction([], was)).toBe('close');
   });
 });

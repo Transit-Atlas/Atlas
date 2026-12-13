@@ -1,14 +1,16 @@
 # Atlas
 
-A unified regional transit atlas — multiple analytical map views on processed GTFS from many agencies.
+A unified regional transit atlas: multiple analytical map views on processed GTFS from many agencies.
 
 ## Problem
 
-Transit data is published agency by agency as GTFS feeds, so planners can't easily compare service across agencies or see how often a route really runs. Atlas puts any number of feeds on one continuous map, coloured by how often each route actually runs. Frequent service stands out. Everything else fades.
+Transit data is published agency by agency as GTFS feeds, so planners can't easily compare service across agencies or see how often a route is scheduled to run. Atlas puts any number of feeds on one continuous map, coloured by how often each route is scheduled to run. Frequent service stands out. Everything else fades.
 
 ## Features
 
-On the public site:
+### Public
+
+On [transitatlas.fyi](https://www.transitatlas.fyi).
 
 - **Frequency map**: Every route is coloured by a frequency tier worked out per direction from the feed's departure times. A route only earns a tier when every direction passes. Predictable part-time service stays separate from genuinely irregular routes.
 - **Filters**: By agency, mode (bus, rail, ferry and so on), frequency, day (weekday, Saturday, Sunday) and time of day. One setting hides one-off routes such as school runs.
@@ -20,16 +22,20 @@ On the public site:
 - **Compare mode**: Two synced maps side by side, each with its own day and time (desktop and tablet).
 - **Phone bottom sheet**: Route and stop cards open as a bottom sheet on phones.
 
-Only on the beta site, [beta.transitatlas.fyi](https://beta.transitatlas.fyi):
+### Beta
+
+On [beta.transitatlas.fyi](https://beta.transitatlas.fyi) only.
 
 - **History**: How a route's frequency changed across archived schedule periods, for a handful of agencies with usable archives.
 - **On-demand zones**: On-demand service areas and an On-demand filter.
 
-In development (not on either site yet):
+### Developer
+
+Not on either site yet.
 
 - **Live**: Pages showing how a route actually ran against its schedule, from recorded vehicle locations.
 - **Night**: A research view of overnight service.
-- **Atlas Studio**: Tools for transit agencies, plus an MCP server at [mcp.transitatlas.fyi](https://mcp.transitatlas.fyi) that lets AI assistants answer questions from Atlas's schedules. Open to invited testers only.
+- **Atlas Studio**: Tools for transit agencies, plus an MCP server at [mcp.transitatlas.fyi](https://mcp.transitatlas.fyi) that lets the AI tools people already use answer questions from Atlas's schedules. Open to invited testers only.
 
 ## Stack
 - **Frontend**: React 19, Vite, TypeScript, Tailwind CSS, React Router, IndexedDB caching

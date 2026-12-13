@@ -1,0 +1,73 @@
+name: "Feeds: weekly deprecated MobilityDatabase feed check"
+
+# CIV-4796: MobilityDatabase sometimes deprecates a feed id and moves the agency to a new one, while the old
+# latest.zip keeps answering with its last zip, so refresh sees no error (CIV-4785: TART's mdb-94 ended 2026-12-01
+# while mdb-3727 ran to 2027-04-09). Once a week this lists every configured MDB feed the catalog marks deprecated
+# and opens one issue per feed that has none yet (open or closed). Read-only on the data: no R2 keys, no config change.
+on:
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the list; open no issues.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mdb-deprecated-weekly
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # The index isn't committed (CIV-2975).
+      - run: npm run build:agency-data
+
+      - name: List deprecated MDB feeds
+        env:
+          MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx tsx scripts/audit/audit-feed-urls.ts --deprecated-json > "$RUNNER_TEMP/deprecated.json"
+          echo "### Deprecated MobilityDatabase feeds" >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'if length == 0 then "None." else .[] | "- \(.slug): \(.id) -> \(.redirects | join(", ") | if . == "" then "no redirect listed" else . end)" end' \
+            "$RUNNER_TEMP/deprecated.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open an issue per newly deprecated feed
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          jq -c '.[]' "$RUNNER_TEMP/deprecated.json" | while read -r row; do
+            slug=$(jq -r .slug <<< "$row"); id=$(jq -r .id <<< "$row")
+            targets=$(jq -r '.redirects | join(", ")' <<< "$row")
+            title="MobilityDatabase deprecated ${slug}'s feed ${id}"
+            if [ "$DRY_RUN" = "true" ]; then echo "would open: $title (-> ${targets:-no redirect listed})"; continue; fi
+            num=$(gh issue list --state all --search "\"$title\" in:title" --json number,title \
+              --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+            if [ -n "$num" ]; then echo "already filed: #$num $title"; continue; fi
+            body="$RUNNER_TEMP/body-$slug.md"
+            {
+              echo "MobilityDatabase marks \`${id}\` deprecated; \`config/agencies/${slug}.json\` still reads \`https://files.mobilitydatabase.org/${id}/latest.zip\`."
+              echo
+              echo "MDB redirects it to: ${targets:-no redirect listed}. Download the new feed, check its agency and calendar dates, then switch \`feedUrl\` and dry-run the switch (CIV-4785 did TART this way)."
+              echo
+              echo "Found by the weekly deprecated-feed check (CIV-4796), run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+            } > "$body"
+            gh issue create --title "$title" --body-file "$body" --label data-quality
+          done

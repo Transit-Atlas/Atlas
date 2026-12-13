@@ -1,0 +1,112 @@
+ok: true
+{
+ "agency": "The WAVE",
+ "from": [
+  "Francis Street/Union Street (Outbound)"
+ ],
+ "to": [
+  "Francis Street/Washington Street (Inbound)"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "routes": [
+  {
+   "route": "Mid Island Loop",
+   "trips": 29,
+   "typicalMinutes": 26,
+   "shortest": 26,
+   "longest": 26,
+   "byHour": [
+    {
+     "leaving": "7–8 AM",
+     "minutes": 26
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 26
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 26
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 26
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 26
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 26
+    }
+   ]
+  },
+  {
+   "route": "Miacomet Loop",
+   "trips": 20,
+   "typicalMinutes": 36,
+   "shortest": 36,
+   "longest": 36,
+   "byHour": [
+    {
+     "leaving": "7–8 AM",
+     "minutes": 36
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 36
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 36
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 36
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 36
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

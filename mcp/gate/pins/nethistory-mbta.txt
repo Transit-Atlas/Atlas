@@ -1,0 +1,731 @@
+ok: true
+{
+ "agency": "Massachusetts Bay Transportation Authority",
+ "day": "Weekday",
+ "period": "Midday (9 AM–3 PM)",
+ "every": 15,
+ "figure": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives.",
+ "yearsWithHistory": [
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017,
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "years": [
+  {
+   "year": 2011,
+   "routesMeeting": 28,
+   "routesRunning": 160,
+   "routes": [
+    "1",
+    "9",
+    "22",
+    "23",
+    "28",
+    "32",
+    "39",
+    "57",
+    "66",
+    "71",
+    "73",
+    "77",
+    "111",
+    "602",
+    "812_",
+    "831_",
+    "852_",
+    "881_",
+    "899_",
+    "903_",
+    "931_",
+    "933_",
+    "946_",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ]
+  },
+  {
+   "year": 2012,
+   "routesMeeting": 28,
+   "routesRunning": 153,
+   "routes": [
+    "1",
+    "9",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "71",
+    "73",
+    "77",
+    "111",
+    "812_",
+    "831_",
+    "852_",
+    "880_",
+    "899_",
+    "903_",
+    "931_",
+    "933_",
+    "946_",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "31"
+    ],
+    "noLongerMeeting": [],
+    "meetingButNoServiceYearBefore": [
+     "880_"
+    ],
+    "metYearBeforeButNoServiceThisYear": [
+     "602",
+     "881_"
+    ]
+   }
+  },
+  {
+   "year": 2013,
+   "routesMeeting": 27,
+   "routesRunning": 153,
+   "routes": [
+    "1",
+    "9",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "111",
+    "812_",
+    "831_",
+    "852_",
+    "880_",
+    "899_",
+    "903_",
+    "931_",
+    "933_",
+    "946_",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "66"
+    ]
+   }
+  },
+  {
+   "year": 2014,
+   "routesMeeting": 25,
+   "routesRunning": 166,
+   "routes": [
+    "1",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "111",
+    "813_",
+    "831_",
+    "880_",
+    "899_",
+    "903_",
+    "931_",
+    "933_",
+    "946_",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "9"
+    ],
+    "meetingButNoServiceYearBefore": [
+     "813_"
+    ],
+    "metYearBeforeButNoServiceThisYear": [
+     "812_",
+     "852_"
+    ]
+   }
+  },
+  {
+   "year": 2015,
+   "routesMeeting": 24,
+   "routesRunning": 170,
+   "routes": [
+    "1",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "111"
+    ],
+    "meetingButNoServiceYearBefore": [
+     "B",
+     "Blue",
+     "C",
+     "D",
+     "E",
+     "Mattapan",
+     "Orange",
+     "Red"
+    ],
+    "metYearBeforeButNoServiceThisYear": [
+     "813_",
+     "831_",
+     "880_",
+     "899_",
+     "903_",
+     "931_",
+     "933_",
+     "946_"
+    ]
+   }
+  },
+  {
+   "year": 2016,
+   "routesMeeting": 24,
+   "routesRunning": 169,
+   "routes": [
+    "1",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": []
+   }
+  },
+  {
+   "year": 2017,
+   "routesMeeting": 24,
+   "routesRunning": 168,
+   "routes": [
+    "1",
+    "9",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "Shuttle",
+    "SL1",
+    "SL2",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "9"
+    ],
+    "noLongerMeeting": [
+     "SL4"
+    ]
+   }
+  },
+  {
+   "year": 2018,
+   "routesMeeting": 25,
+   "routesRunning": 170,
+   "routes": [
+    "1",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "71",
+    "73",
+    "77",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "Shuttle",
+    "Shuttle005",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "9"
+    ],
+    "meetingButNoServiceYearBefore": [
+     "Shuttle005",
+     "SL3"
+    ]
+   }
+  },
+  {
+   "year": 2019,
+   "routesMeeting": 26,
+   "routesRunning": 164,
+   "routes": [
+    "1",
+    "15",
+    "21",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "71",
+    "73",
+    "77",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "15",
+     "21",
+     "66"
+    ],
+    "noLongerMeeting": [],
+    "metYearBeforeButNoServiceThisYear": [
+     "Shuttle",
+     "Shuttle005"
+    ]
+   }
+  },
+  {
+   "year": 2020,
+   "routesMeeting": 29,
+   "routesRunning": 153,
+   "routes": [
+    "1",
+    "15",
+    "21",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "71",
+    "73",
+    "77",
+    "111",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Green Line Shuttle",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "111",
+     "SL4"
+    ],
+    "noLongerMeeting": [],
+    "meetingButNoServiceYearBefore": [
+     "Green Line Shuttle"
+    ]
+   }
+  },
+  {
+   "year": 2021,
+   "routesMeeting": 26,
+   "routesRunning": 154,
+   "routes": [
+    "1",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "77",
+    "111",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Green Line Shuttle",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "21",
+     "71",
+     "73"
+    ]
+   }
+  },
+  {
+   "year": 2022,
+   "routesMeeting": 26,
+   "routesRunning": 152,
+   "routes": [
+    "1",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "77",
+    "111",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Green Line D Shuttle",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [],
+    "meetingButNoServiceYearBefore": [
+     "Green Line D Shuttle"
+    ],
+    "metYearBeforeButNoServiceThisYear": [
+     "Green Line Shuttle"
+    ]
+   }
+  },
+  {
+   "year": 2023,
+   "routesMeeting": 24,
+   "routesRunning": 155,
+   "routes": [
+    "1",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "77",
+    "111",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [],
+    "noLongerMeeting": [
+     "Red"
+    ],
+    "metYearBeforeButNoServiceThisYear": [
+     "Green Line D Shuttle"
+    ]
+   }
+  },
+  {
+   "year": 2024,
+   "routesMeeting": 25,
+   "routesRunning": 154,
+   "routes": [
+    "1",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "77",
+    "111",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "Red Line Shuttle",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "Red"
+    ],
+    "noLongerMeeting": [
+     "SL4"
+    ],
+    "meetingButNoServiceYearBefore": [
+     "Red Line Shuttle"
+    ]
+   }
+  },
+  {
+   "year": 2025,
+   "routesMeeting": 29,
+   "routesRunning": 152,
+   "routes": [
+    "1",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "77",
+    "104",
+    "109",
+    "110",
+    "111",
+    "116",
+    "216",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "104",
+     "109",
+     "110",
+     "116",
+     "216"
+    ],
+    "noLongerMeeting": [],
+    "metYearBeforeButNoServiceThisYear": [
+     "Red Line Shuttle"
+    ]
+   }
+  },
+  {
+   "year": 2026,
+   "routesMeeting": 33,
+   "routesRunning": 156,
+   "routes": [
+    "1",
+    "9",
+    "15",
+    "22",
+    "23",
+    "28",
+    "31",
+    "32",
+    "39",
+    "57",
+    "66",
+    "71",
+    "73",
+    "77",
+    "104",
+    "109",
+    "110",
+    "111",
+    "116",
+    "216",
+    "B",
+    "Blue",
+    "C",
+    "D",
+    "E",
+    "Mattapan",
+    "Orange",
+    "Red",
+    "SL1",
+    "SL2",
+    "SL3",
+    "SL4",
+    "SL5"
+   ],
+   "sincePreviousYear": {
+    "nowMeeting": [
+     "9",
+     "71",
+     "73",
+     "SL4"
+    ],
+    "noLongerMeeting": []
+   }
+  }
+ ],
+ "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesRunning counts the routes with service in this part of the day that year. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesRunning as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with routes that had no service in this part of the day in one of the two years named apart (History may hold no schedule for them that year); take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
+ "scheduleValidThrough": "2026-12-12",
+ "source": "Atlas's History data.",
+ "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
+ "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

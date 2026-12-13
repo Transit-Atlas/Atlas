@@ -11,9 +11,9 @@ import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
-import { stretchLabel } from '../../../../utils/stopLabel';
-import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT } from '../../../../../shared/liveWording';
-import { PERIOD_LABELS } from '../../../../../shared/config';
+import { stretchLabel } from '../../../../../shared/stopLabel';
+import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
+import { PERIOD_LABELS, periodWithHours } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
 import { delayHeatPoints } from '../delayHeatModel';
 import { stopCardGroups, type CardGroup } from '../stopCardModel';
@@ -40,7 +40,7 @@ import type { SpeedFile } from '../../../../../shared/liveSpeed';
 import { useSpeedData } from './useSpeedData';
 import SlowestStretchesWidget from './SlowestStretchesWidget';
 import { rankRouteStretches } from '../../../../../shared/liveSpeedRank';
-import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
+import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN, LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 import { SPEED_FILE_MEASURES } from '../routeMapModel';
 import FallsBehindWidget from './FallsBehindWidget';
 import { CardHelpNotice } from '../../../../components/Interval/cardUi';
@@ -150,6 +150,12 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   const hours = routeLateHours(v3);
   const hasRunTime = !!v3.runningTime?.bands[band]?.[String(dir)];
   const tiles = weekly(v3, band, inStudio);
+  // CIV-5237: weekdays only, and Late, through the same tiles as the week table.
+  const wdPair = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
+  const weekdayTiles = inStudio && v3.weekly && wdPair ? kpiTiles({ ...v3.weekly, ...wdPair }, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
+  const weekdaysThin = !!wdPair && ((wdPair.thisWeek.late?.n ?? 0) < LIVE_MIN_SAMPLE || (wdPair.thisWeek.bunching?.gaps ?? 0) < LIVE_MIN_SAMPLE);
+  const lateWeek = inStudio && band === 'all' ? weekForBand(v3.weekly, 'late') : null;
+  const lateTiles = lateWeek ? kpiTiles(lateWeek, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
   // CIV-3478: the diversion line carries a Learn more that opens the Service change explainer, filled in from the stored diversion.
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
@@ -160,6 +166,9 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
     ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
+    // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
+    ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
+    ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
     ...(!tiles.length && held ? [{ key: 'held', size: 'medium' as const, node: <CardHelpNotice message={held} actionLabel={onHeldLearnMore ? LEARN_MORE_LABEL : undefined} onLearnMore={onHeldLearnMore} /> }] : []),
     ...(hasRunTime ? [{ key: 'run-time', size: 'medium' as const, node: <RunTimeWidget v3={v3} dir={dir} band={band} /> }] : []),
     ...(hours.length ? [{ key: 'late-hours', size: 'medium' as const, node: <LateByHourSection chart="mini" hours={hours} band={band} overall={routeLateOverall(v3)} days={routeLateDays(v3)} leftOut={hourLeftShown} scope={inStudio ? undefined : BOTH_DIRECTIONS} period={inStudio ? studioScope(band) : undefined} height={40} /> }] : []),
@@ -320,7 +329,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // time of day (all day: each stretch's slowest part of the day), from the MCP's ranking; a row opens its stretch on the map.
   const routeSpeed = speedOn && route ? speedData.get(route) : undefined;
   const slowest = routeSpeed ? rankRouteStretches(routeSpeed.stretches, band === 'all' ? null : band).slowest.slice(0, SLOWEST_STRETCH_ROWS_PENDING) : [];
-  const slowestWidget: PanelWidget | null = slowest.length ? { key: 'slowest', size: 'medium', node: <SlowestStretchesWidget rows={slowest} onPick={x => { setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.fromStopId, toStopId: x.toStopId }); }} /> } : null;
+  const slowestWidget: PanelWidget | null = slowest.length ? { key: 'slowest', size: 'medium', node: <SlowestStretchesWidget rows={slowest} demoMinWeekdays={routeSpeed?.minWeekdays} onPick={x => { setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.fromStopId, toStopId: x.toStopId }); }} /> } : null;
   const backToNetwork = () => { setRoute(null); setDir(null); setPick(null); };
   // One panel, on the left: the network's overview with no route picked; the route's own figures once one is picked, with a way back.
   // CIV-1821: the main map's way back from a route (CardBackLink: small and muted, not a big link over the map).

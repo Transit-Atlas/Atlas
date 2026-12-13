@@ -52,6 +52,13 @@ describe('summarizeSpeed (CIV-2919)', () => {
     expect(s.totalTrips).toBe(42);
   });
 
+  // CIV-5053: Spokane 1's first and last stretches record no trip (dropLineEnds) and read "line end", never "too few weekdays".
+  it('a line-end stretch with no recorded trip says lineEnd; a middle one with none still says weekdays', () => {
+    const route = [stretch, { fromStopId: 'b', toStopId: 'c', directionId: 0, metres: 1000 }, { fromStopId: 'c', toStopId: 'd', directionId: 0, metres: 1000 }];
+    const out = summarizeSpeed(route, trips(weekdays7, 6, 7, 300), hourOf);
+    expect(out.map(x => x.notMeasured)).toEqual([undefined, 'weekdays', 'lineEnd']);
+  });
+
   it('shows nothing below the weekday, trip and per-slot minimums', () => {
     const six = summarizeSpeed([stretch], trips(weekdays7.slice(0, 6), 6, 7, 300), hourOf)[0];
     expect(six).toMatchObject({ notMeasured: 'weekdays', kmh: { amPeak: null } });

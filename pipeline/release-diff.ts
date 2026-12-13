@@ -22,6 +22,7 @@ import { peekFeedDates } from './archiveSelection.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
+import { releaseAgenciesPrefix } from '../shared/rules/paths.js';
 import {
   applyOverrides,
   buildGateReport,
@@ -29,7 +30,7 @@ import {
   evaluateRun,
   formatGateSummary,
   gateRunId,
-  parseGateOverrides,
+  gateOverridesForRun,
   publicBucketGetter,
   readLiveSummary,
   summarizeArtifact,
@@ -40,7 +41,8 @@ import {
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 const argv = process.argv.slice(2);
-const overrides = parseGateOverrides(argv);
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+const overrides = gateOverridesForRun(argv);
 const valueOf = (name: string) => overrides.rest.flatMap((arg, i, all) => (arg === name && all[i + 1] ? [all[i + 1]] : []));
 const newDir = valueOf('--new-dir')[0];
 const newRelease = valueOf('--new-release')[0];
@@ -64,7 +66,7 @@ async function main(): Promise<void> {
   const candidates: GateCandidate[] = [];
   if (newRelease) {
     // Same comparison as publish-data-release: release snapshots on both sides.
-    const newPrefix = `atlas/releases/${newRelease}/agencies`;
+    const newPrefix = releaseAgenciesPrefix(newRelease);
     console.log(`Comparing ${newPrefix} with ${R2_PUBLIC_URL} (${release?.releaseId ?? 'no public release'}).`);
     slugs = index.agencies.filter(a => isBuiltIntoTiles(a as TileInclusionAgency)).map(a => a.slug).filter(keep).sort();
     candidates.push(...await runWithConcurrency(slugs.map(slug => async () => ({

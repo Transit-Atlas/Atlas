@@ -20,6 +20,8 @@ export interface MapCanvasProps {
   mapFilteredLayers?: Record<string, GeoJSON.FeatureCollection>;
   maxHeadway: number;
   period: TimePeriod;
+  /** CIV-4798: Time is on Now, so the date is known; on a Friday, on-demand zones read their own Friday hours. */
+  periodFollowsNow?: boolean;
   q: string;
   selectedRoute: string | null;
   /** The route Live's card has open, in the map's key form: the map's selection while Interval has none of its own. */
@@ -119,6 +121,8 @@ export interface MapCanvasProps {
   agencyDataLoading?: boolean;
   /** Number of agencies whose route data failed to load. */
   agencyDataFailedCount?: number;
+  /** CIV-1092 corridor mode (the dev server only): shared stretches coloured by their combined service, off until switched on. */
+  corridorsOn?: boolean;
   /** Population / income shading under the routes; null is off (beta trial, CIV-482). */
   contextMetric?: ContextMetric | null;
   /** Tells the app which survey years the shading tiles carry (last year of the 5-year window), for the credit's hover text. */

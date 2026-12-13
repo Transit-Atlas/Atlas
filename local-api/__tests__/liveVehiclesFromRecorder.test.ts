@@ -10,7 +10,7 @@ import { liveAgencyStatus } from '../../shared/liveStatus.js';
 
 /** The pace slot the recorder took Hamilton's snapshot for, just before "now" (60 s pace). */
 const SLOT = slotOf(FIXTURE_NOW, 60);
-import { useNowSource } from '../../scripts/mcp/liveNowData.js';
+import { useNowSource } from '../../mcp/liveNowData.js';
 import { fixturePositions, fixtureTrips, FIXTURE_NOW } from '../../shared/__tests__/fixtures/liveFeeds.js';
 
 vi.mock('../stopNames.js', () => ({

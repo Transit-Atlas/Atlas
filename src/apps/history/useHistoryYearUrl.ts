@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { type RouteModeFilterKey } from '../../utils/routeModeFilters';
 import { yearsAvailable } from '../../../shared/historyV2Reader';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { encodeHistoryUrlState } from '../../utils/shareUrlState';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { encodeHistoryUrlState } from '../../../shared/shareUrlState';
 import type { OpenAgencyState } from './useOpenAgency';
 import type { AgencyHistory } from './types';
 
@@ -35,7 +35,7 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
       if (historyData !== null && agencyResolved) pendingUrlYearRef.current = 0;
       setSelectedYear(0);
     }
-  }, [selectedSlug, availableYears, historyData, openAgency]);
+  }, [selectedSlug, availableYears, historyData, openAgency, pendingUrlYearRef, setSelectedYear]);
 
   // Keep the URL in step so the page link reproduces this view. Waits for the data so the
   // linked values (and the default year, the newest one) are known before anything is rewritten.
@@ -51,6 +51,6 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
       routeQuery,
       routeMode: activeFilter,
     }, latestYear));
-  }, [active, historyData, selectedSlug, selectedRouteShortName, selectedYear, latestYear, regionList, routeQuery, activeFilter]);
+  }, [active, historyData, selectedSlug, selectedRouteShortName, selectedYear, latestYear, regionList, routeQuery, activeFilter, pendingUrlYearRef]);
   return availableYears;
 }

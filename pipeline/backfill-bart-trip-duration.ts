@@ -28,6 +28,7 @@ import { readFeedEvidence } from './historyWeekend.js';
 import { readQualityRows } from './historyRefQuality.js';
 import { firstFullWeekAnchor } from './serviceDays.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { sanitizeLabel } from './sanitizeLabel.js';
 
 const SLUG = 'bart';
 assertKnownFlags(process.argv.slice(2), { '--write': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -35,10 +36,6 @@ const write = process.argv.includes('--write');
 
 interface AgencyEntry extends GtfsTransformOptions {
   slug: string;
-}
-
-function sanitizeLabel(s: string | null | undefined): string {
-  return (s ?? 'unknown').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'unknown';
 }
 
 /** Best-effort period key when the feed itself has no usable expiry/version. */

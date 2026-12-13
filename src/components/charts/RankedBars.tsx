@@ -2,6 +2,7 @@ import { countText } from '../../../shared/numberText';
 import type { Key, ReactNode } from 'react';
 import { withCount } from './chartCategories';
 import { ACTIVE_BG, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** One bar of a research bar chart: its name, its count and its fill. */
 export interface RankedBar {
@@ -48,7 +49,7 @@ export default function RankedBars({ bars: allBars, max, label, details, default
           className={`grid w-full cursor-pointer items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT}`}
         >
           <span>
-            <span data-active={active === bar.key ? 'true' : undefined} className="-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 transition-colors"
+            <span data-active={active === bar.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 ${HOVER_TRANSITION}`}
               style={active === bar.key ? { background: ACTIVE_BG } : undefined}>{bar.label}</span>
           </span>
           <span className="block h-3 overflow-hidden rounded-full bg-[var(--bg-stat)]" aria-hidden="true">

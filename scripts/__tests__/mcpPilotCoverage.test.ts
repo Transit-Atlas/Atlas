@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { needAgency } from '../mcp/toolHelpers';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { needAgency } from '../../mcp/toolHelpers';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1687: the hosted pilot carries a few agencies; one outside them is named as such, not pointed to and then failed.

@@ -203,3 +203,44 @@ describe('lost lines that end on their own date (CIV-4398)', () => {
       .toEqual({ line: '9', text: '9 not in the feed' });
   });
 });
+
+// CIV-5041 (#1549): METS (Evansville) renamed every line in its 2026 feed, and the old feed's long names were garbled
+// ("Road Fulton Road"). The same-name match missed 6 lines that still run, so the refresh was held (run 48656020202).
+// One name's distinctive words within the other's, plus a shared end, now passes them; anything less holds.
+describe('lost lines renamed with a changed name (CIV-5041)', () => {
+  const downtown = '-87.5700,37.9740';
+  const ends: Record<string, string> = {
+    b186ad35: `${downtown}|-87.6200,37.9800`, '3': `${downtown}|-87.6201,37.9801`,
+    '84388c1f': `${downtown}|-87.4900,37.9700`, '15': `${downtown}|-87.4901,37.9701`,
+    f093bd8d: `${downtown}|-87.6700,37.9640`, '19': `${downtown}|-87.6701,37.9641`, '21': `${downtown}|-87.6702,37.9642`,
+    b245f4bb: `${downtown}|-87.5800,38.0000`, '7': `${downtown}|-87.5801,38.0001`,
+    farAway: '-87.0000,38.5000|-87.0100,38.5100', '30': '-87.3000,38.2000|-87.3100,38.2100',
+  };
+  const mets = (lines: string[], names: Record<string, string>) =>
+    summary(lines, { routeSignatures: lines.map(l => `${l}|${ends[l] ?? '0,0|1,1'}`), lineLongNames: names });
+  const filler = many(30).map(n => `F${n}`);
+  const live = mets([...filler, 'b186ad35', '84388c1f', 'f093bd8d', 'b245f4bb', 'farAway'],
+    { b186ad35: 'Road Fulton Road', '84388c1f': 'Connection East Connection', f093bd8d: 'USI', b245f4bb: '1st Ave', farAway: 'Fulton Express' });
+  const next = mets([...filler, '3', '15', '19', '21', '7', '30'],
+    { '3': '3 - Fulton Road', '15': 'East Connection', '19': 'USI BLUE', '21': 'USI Loop RED', '7': 'First', '30': 'Lynch' });
+  const lost = lostLines(live, next, { start: '20261005', end: '20271231' });
+  const byLine = Object.fromEntries(lost.map(l => [l.line, l]));
+
+  it('passes a renamed line whose distinctive words sit within the other name, with a shared end', () => {
+    expect(byLine.b186ad35).toEqual({ line: 'b186ad35', text: 'b186ad35 renamed 3 (similar name, same ends)', pass: 'renamed' });
+    expect(byLine['84388c1f'].text).toBe('84388c1f renamed 15 (similar name, same ends)');
+    expect(byLine.f093bd8d.pass).toBe('renamed');
+  });
+
+  it('holds a line with no distinctive word in common, or no end in common', () => {
+    // "1st Ave" and "First" share no word; "Fulton Express" shares "fulton" with 3, but no end.
+    expect(byLine.b245f4bb).toEqual({ line: 'b245f4bb', text: 'b245f4bb not in the feed' });
+    expect(byLine.farAway).toEqual({ line: 'farAway', text: 'farAway not in the feed' });
+  });
+
+  it('never ties lines on generic words alone', () => {
+    const a = mets([...filler, 'b186ad35'], { b186ad35: 'Route 2 Loop' });
+    const b = mets([...filler, '3'], { '3': 'Route 3 Loop' });
+    expect(lostLines(a, b, { start: '20261005', end: '20271231' })[0]).toEqual({ line: 'b186ad35', text: 'b186ad35 not in the feed' });
+  });
+});

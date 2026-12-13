@@ -76,6 +76,9 @@ describe('Data saver prompt placement guard', () => {
   });
   it('is rendered only inside the search-bar panel, never by the app shell', () => {
     expect(src('components/Interval/SidebarControls.tsx')).toContain('<SlowConnectionPanel');
+    // Phones: the same words in the phone's bottom sheet, where route and stop cards open (CIV-4467, the sheet Ryan
+    // picked), under the sheet's own grip bar: the body is the sheet's first content, nothing else between.
+    expect(src('components/Interval/SidebarControls.tsx')).toMatch(/bottomSheetBodyClass\(false, BOTTOM_SHEET_FIT_CONTENT\)\}>\s*(\{\/\*[^*]*\*\/\}\s*)?(<div className="[^"]*"><BottomSheetGrip \/><\/div>\s*)?<SlowConnectionBody/);
     expect(src('App.tsx')).not.toMatch(/<SlowConnection/);
     expect(src('components/AnalyticsConsent.tsx')).not.toContain('SLOW_CONNECTION_PROMPT');
   });

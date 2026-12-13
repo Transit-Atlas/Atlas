@@ -16,7 +16,7 @@
 
 import { clockTime } from './timeText.ts';
 
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** Year, month (1–12) and day of an ISO or yyyymmdd date, or null when it isn't one. */
@@ -37,6 +37,16 @@ export function shortDate(value: string | null | undefined): string | null {
 export function longDate(value: string | null | undefined): string | null {
   const p = dateParts(value);
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;
+}
+
+/**
+ * "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one.
+ * @public Read by the Atlas-Editorial research drafts (CIV-5082).
+ */
+export function monthYearText(value: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})/.exec(value ?? '');
+  const month = m ? Number(m[2]) : 0;
+  return m && month >= 1 && month <= 12 ? `${LONG_MONTHS[month - 1]} ${m[1]}` : null;
 }
 
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -76,4 +86,17 @@ export function dateTimeText(value: string | null | undefined): string | null {
   if (!day) return null;
   const d = new Date(value!);
   return `${day}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
+}
+
+/**
+ * "Dec 7, 6:03 AM": a timestamp in this computer's time zone, with no year when it falls in this year's; an earlier year
+ * reads as dateTimeText does. A compact column (CIV-4616).
+ */
+export function recentDateTimeText(value: string | null | undefined, now: Date = new Date()): string | null {
+  const day = localDayText(value);
+  if (!day) return null;
+  const d = new Date(value!);
+  if (d.getFullYear() !== now.getFullYear()) return dateTimeText(value);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${dateRange(iso, iso)}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
 }

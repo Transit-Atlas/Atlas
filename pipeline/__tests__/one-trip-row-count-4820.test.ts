@@ -1,0 +1,52 @@
+/**
+ * CIV-4820: a route direction whose every day runs single trips (#720 keeps them as one-off rows), with one 9:30 PM trip on two
+ * weekdays (Codiac 81 toward 1110 Main): the weekday row counts its trip, 1 trip in the 21 hour, as its first and last trip say.
+ * It read 0 trips beside a 9:30 PM first and last trip because a partial-weekday row keeps no timetable.
+ */
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { processGtfsBuffer } from '../process-core';
+
+const csv = (rows: string[][]) => rows.map(r => r.join(',')).join('\n');
+
+async function feed(): Promise<Buffer> {
+  const zip = new JSZip();
+  const stops = ['a', 'b', 'c'];
+  const trips: string[][] = [['route_id', 'service_id', 'trip_id', 'trip_headsign', 'direction_id']];
+  const times: string[][] = [['trip_id', 'arrival_time', 'departure_time', 'stop_id', 'stop_sequence']];
+  const add = (id: string, service: string, startMin: number) => {
+    trips.push(['81', service, id, '1110 Main', '0']);
+    stops.forEach((s, i) => {
+      const m = startMin + i * 5;
+      const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
+      times.push([id, t, t, s, String(i + 1)]);
+    });
+  };
+  add('wd1', 'late', 21 * 60 + 30);
+  add('sat0', 'sat', 12 * 60);
+  const day = (on: string[]) => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(d => (on.includes(d) ? '1' : '0'));
+  zip.file('agency.txt', csv([['agency_id', 'agency_name', 'agency_url', 'agency_timezone'], ['1', 'Test', 'http://x.test', 'America/Halifax']]));
+  zip.file('routes.txt', csv([['route_id', 'route_short_name', 'route_long_name', 'route_type'], ['81', '81', 'Eighty-one', '3']]));
+  zip.file('trips.txt', csv(trips));
+  zip.file('stop_times.txt', csv(times));
+  zip.file('stops.txt', csv([['stop_id', 'stop_name', 'stop_lat', 'stop_lon'], ...stops.map((s, i) => [s, s, String(46.09 + i * 0.01), '-64.78'])]));
+  zip.file('calendar.txt', csv([
+    ['service_id', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'start_date', 'end_date'],
+    ['late', ...day(['monday', 'tuesday']), '20260101', '20261231'],
+    ['sat', ...day(['saturday']), '20260101', '20261231'],
+  ]));
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+describe('a partial-weekday row of one trip counts it (CIV-4820)', () => {
+  it('counts its own trip: 1 trip, in the 21 hour, matching its first and last trip', async () => {
+    const result = await processGtfsBuffer(await feed(), undefined, { slug: 'codiac', serviceAnchor: '20260107' });
+    const rows = (JSON.parse(result.geojson).features as Array<{ properties: any }>).map(f => f.properties).filter(p => p.stopId == null && p.routeShortName === '81');
+    const weekday = rows.find(p => p.day === 'Weekday');
+    expect(weekday).toBeDefined();
+    expect(weekday.departuresInDay).toBe(1);
+    expect(weekday.departuresByHour).toEqual({ 21: 1 });
+    expect(weekday.departureSpan).toMatchObject({ first: 21 * 60 + 30, last: 21 * 60 + 30 });
+    expect(rows.find(p => p.day === 'Saturday')?.departuresInDay).toBe(1);
+  }, 60_000);
+});

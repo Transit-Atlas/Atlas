@@ -2,7 +2,8 @@ import DataTable from '../../components/ui/DataTable';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { useMemo, useState, type ReactNode } from 'react';
 import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods';
-import { PERIOD_WORD } from '../../../shared/periodWords';
+import { PERIOD_IN_SENTENCE } from '../../../shared/periodWords';
+import { joinList } from '../../../shared/overflowText';
 import { weekDailyValues, type DashboardBand, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../shared/liveDashboard';
 import { usePanelSectionHeadings } from './components/panelSections';
 import { bunchingIsSplit, kpiTiles, weekNotComparableLine, type Kpi, type KpiTone } from '../../utils/liveKpi';
@@ -12,7 +13,7 @@ import DevHint from './components/DevHint';
 import DirectionStrip, { StripsLegend } from './components/DirectionStrip';
 import { routeStripFromV3 } from './components/routeStripModel';
 import PillGroup, { PILL_ROW } from '../../components/ui/PillGroup';
-import { shortStopName } from '../../utils/stopLabel';
+import { shortStopName } from '../../../shared/stopLabel';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import Card from '../../components/ui/Card';
 import { KPI_TILE } from './components/kpiTileStyle';
@@ -165,7 +166,7 @@ export function KpiTiles({ tiles, caption }: { tiles: Kpi[]; caption?: string | 
 /** Run time against the schedule by the hour a trip starts, one chart per direction on one scale. */
 /** Each direction as a line of stops coloured by typical delay or by bunching, with where it starts marked. */
 /** The four daytime periods with their names in a sentence ("AM peak near King", "midday near Bay"), from the one list (CIV-3947). */
-const PERIODS: [DashboardBand, string][] = DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_WORD[k]]);
+const PERIODS: [DashboardBand, string][] = DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_IN_SENTENCE[k]]);
 /** A period's marked stretch counts as "elsewhere" when it ends this many stops or more from the all-day one. */
 const ELSEWHERE_STOPS = 3;
 
@@ -182,10 +183,10 @@ export function periodNote(v3: LiveV3, directionId: number, uncertain: Uncertain
     const p = routeStripFromV3(v3, directionId, band, uncertain)[kind];
     const end = at(p?.toStopId);
     if (end < 0 || (dayEnd >= 0 && Math.abs(end - dayEnd) < ELSEWHERE_STOPS)) return [];
-    return [`${label} near ${shortStopName(day.stops[end].name)}`];
+    return [`near ${shortStopName(day.stops[end].name)} ${label}`];
   });
   if (!parts.length) return null;
-  return `${kind === 'delaysStart' ? DELAY_STARTS_LABEL : BUNCHING_FORMS_LABEL} elsewhere at some times of day: ${parts.join(', ')}.`;
+  return `${kind === 'delaysStart' ? DELAY_STARTS_LABEL : BUNCHING_FORMS_LABEL} elsewhere at some times of day, ${joinList(parts)}.`;
 }
 
 /** Each direction as two lines of stops on the same positions: delay on top, bunching underneath. */

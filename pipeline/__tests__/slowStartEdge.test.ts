@@ -83,3 +83,35 @@ describe('slow start keeps the wait before it (CIV-3135)', () => {
     expect(periodEdge(late, PM.start, PM.end, at437 - PM.start)).not.toHaveProperty('before');
   });
 });
+
+// CIV-4372 tuning: a ragged but steady run (no gap over 2x its typical gap) reads "every N from <time>", where the steady
+// run begins, N never the wait to the period's end. Departures read at the measuring stop (GTFS, 2026-12-10).
+describe('slow start, ragged run fallback (CIV-4372)', () => {
+  const at = (v: { t: number[]; start: number; end: number }, value: number) => {
+    return slowStartEdge(v.t, v.start, v.end, value);
+  };
+  it('TransLink 99 weekday AM reads every 6 from 7:12', () => {
+    expect(at({"t": [383, 399, 405, 424, 432, 437, 442, 448, 450, 455, 460, 463, 464, 470, 473, 476, 482, 486, 489, 493, 496, 499, 502, 505, 509, 514, 517, 519, 522, 524, 527, 530, 533, 536], "start": 360, "end": 540}, 23)).toMatchObject({from: 432, every: 6});
+  });
+
+  it('OC Transpo 6 weekday PM reads every 14 from 16:34', () => {
+    expect(at({"t": [912, 950, 968, 994, 1006, 1018, 1023, 1031, 1045, 1052, 1062, 1068, 1075, 1084, 1089, 1095, 1102, 1114, 1121, 1129], "start": 900, "end": 1140}, 38)).toMatchObject({from: 994, every: 14});
+  });
+
+  it('OC Transpo 7 Saturday midday reads every 12 from 12:28, not the hidden faster half', () => {
+    expect(at({"t": [545, 575, 604, 628, 652, 676, 700, 724, 748, 760, 772, 784, 796, 808, 820, 832, 844, 855, 867, 879, 891], "start": 540, "end": 900}, 30)).toMatchObject({from: 748, every: 12});
+  });
+
+  it('TTC 51 Sunday AM reads every 12 from 7:52', () => {
+    expect(at({"t": [370, 400, 430, 451, 472, 483, 495, 507, 519, 531], "start": 360, "end": 540}, 30)).toMatchObject({from: 472, every: 12});
+  });
+
+  it('TriMet 47 weekday AM keeps no reading: its 31 is the wait to the period\'s end', () => {
+    expect(at({"t": [396, 409, 422, 438, 457, 469, 480, 497, 510], "start": 360, "end": 540}, 33)).toBeNull();
+  });
+
+  it('RTD 120X Saturday midday starts at its every-30 run (60, 30, 30, 30), not at the 60', () => {
+    const edge = at({ t: [666, 726, 786, 816, 846, 876], start: 540, end: 900 }, 126);
+    expect(edge).toMatchObject({ from: 786, every: 30 });
+  });
+});

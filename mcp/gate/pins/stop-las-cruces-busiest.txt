@@ -1,0 +1,165 @@
+ok: true
+{
+ "agency": "RoadRUNNER Transit (Las Cruces)",
+ "day": "Weekday",
+ "matched": "MVITT",
+ "stopsRead": 1,
+ "reads": "Departures at MVITT, toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to MVITT itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "5584",
+   "name": "5584 — Route 1",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 60 min",
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5585",
+   "name": "5585 — Route 2",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min until 9 PM"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5587",
+   "name": "5587 — Route 4",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5588",
+   "name": "5588 — Route 5",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 30 min",
+      "Midday (9 AM–3 PM)": "every 30 min",
+      "PM peak (3–7 PM)": "every 30 min",
+      "Evening (7–11 PM)": "every 30 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5589",
+   "name": "5589 — Route 6",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5590",
+   "name": "5590 — Route 7",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "5591",
+   "name": "5591 — Route 8",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "Midday (9 AM–3 PM)": "every 60 min",
+      "PM peak (3–7 PM)": "every 60 min",
+      "Evening (7–11 PM)": "every 60 min"
+     }
+    }
+   ]
+  }
+ ],
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Mvitt",
+     "Missouri across from Wok-N-World",
+     "Telshor & Fairway",
+     "Lohman across from Mtn View Hospital (M-F)"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 31,
+      "departures": 5,
+      "every": "every 30 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 96,
+      "departures": 12,
+      "every": "every 30 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 45,
+      "departures": 8,
+      "every": "every 30 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 29,
+      "departures": 7,
+      "every": "every 30 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=las-cruces&day=Weekday",
+ "scheduleValidThrough": "2027-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

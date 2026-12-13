@@ -6,12 +6,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TOOLS } from '../mcp/toolDefs';
-import * as data from '../mcp/atlasData';
+import { TOOLS } from '../../mcp/toolDefs';
+import * as data from '../../mcp/atlasData';
 import { memoryStore } from '../../shared/mcpMemoryStore';
-import { withScheduleWarning } from '../mcp/toolHelpers';
+import { withScheduleWarning } from '../../mcp/toolHelpers';
 
-const DIR = join(import.meta.dirname, '../mcp');
+const DIR = join(import.meta.dirname, '../../mcp');
 const SOURCES = readdirSync(DIR).filter(f => f === 'tools.ts' || /^[a-zA-Z]+Tools\.ts$/.test(f)).map(f => readFileSync(join(DIR, f), 'utf8'));
 
 /** Tools whose answers carry no one agency's schedule end date, and why. */
@@ -48,14 +48,14 @@ describe('every tool gives the schedule end date (#2246)', () => {
     for (const name of Object.keys(NO_SCHEDULE)) expect(takesAgency(TOOLS.find(t => t.name === name)!), name).toBe(false);
   });
   it('withScheduleWarning dates an agency answer that gives no date, and leaves others alone (CIV-4391)', async () => {
-    const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20991231', center: [43.7, -79.4] as [number, number] };
+    const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] };
     data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: [] } }));
     const h = withScheduleWarning({
       live: async () => ({ agency: 'Fixture Transit', live: null }),
       own: async () => ({ scheduleValidThrough: '2099-01-01' }),
       none: async () => ({ text: 'no agency' }),
     });
-    expect(await h.live({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2099-12-31' });
+    expect(await h.live({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2027-12-31' });
     expect(await h.own({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2099-01-01' });
     expect(await h.none({})).not.toHaveProperty('scheduleValidThrough');
     expect(await h.live({ agency: 'Nowhere At All' })).not.toHaveProperty('scheduleValidThrough');

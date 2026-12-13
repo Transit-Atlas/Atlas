@@ -14,9 +14,7 @@
  * Restoring does not touch shared/data/history-agencies.json: revert that with git.
  */
 import {
-  HISTORY_CONFIG_KEY, assertWriteGate, backupKeyFor, byteLength, currentGitCommit, describePlan, hasR2Credentials,
-  isEntryPoint, manifestKeyFor, parseFlags, planBackup, publicBucketIO, readAgencyListSummary, sha256, writeBackup,
-  type BackupDeps, type BackupManifest, type BucketIO, type Env,
+  HISTORY_CONFIG_KEY, backupKeyFor, byteLength, describePlan, isEntryPoint, manifestKeyFor, planBackup, sha256, writeBackup, startHistoryRun, type BackupManifest, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
 } from './historyPublishLib.js';
 
 /** Resolve --from to a backup key, or throw for a name that is not one. */
@@ -54,36 +52,26 @@ export function diffConfigs(currentBody: string | null, backupBody: string): Con
   };
 }
 
-export interface RestoreRunOptions {
-  argv: string[];
-  env: Env;
-  now?: Date;
-  log?: (line: string) => void;
-  makeIO?: () => Promise<BucketIO>;
-  gitCommit?: () => string;
-  agencyList?: BackupDeps['agencyList'];
-}
+export type RestoreRunOptions = HistoryRunOptions;
 
 export async function runRestore(opts: RestoreRunOptions): Promise<number> {
-  const log = opts.log ?? (l => console.log(l));
-  const now = opts.now ?? new Date();
-  const { values, bools } = parseFlags(opts.argv, ['--from'], ['--write']);
-  const write = bools.has('--write');
-  assertWriteGate(write, opts.env);
+  const { log, now, values, write, remoteUnknown } = startHistoryRun(opts, ['--from']);
   if (!values['--from']) throw new Error('Usage: history-config-restore.ts --from <backup stamp or key> [--write]');
   const backupKey = resolveBackupKey(values['--from']);
   const manifestKey = manifestKeyFor(backupKey);
 
-  if (!write && !opts.makeIO && !hasR2Credentials(opts.env, 'R2_BUCKET_NAME')) {
-    log('DRY RUN (remote state unknown: no credentials; dry-run reads skipped)');
-    log(`  would read   ${backupKey} and ${manifestKey} (checked against each other)`);
-    log(`  would read   ${HISTORY_CONFIG_KEY} (current) and print a diff summary`);
-    log(`  would write  atlas/history-config.pre-restore-<stamp>.json + .manifest.json (automatic backup of the current file)`);
-    log(`  would write  ${HISTORY_CONFIG_KEY}  (OVERWRITE with the backup)`);
+  if (remoteUnknown) {
+    logPlanWithoutRemote(log, [
+      `  would read   ${backupKey} and ${manifestKey} (checked against each other)`,
+      `  would read   ${HISTORY_CONFIG_KEY} (current) and print a diff summary`,
+      `  would write  atlas/history-config.pre-restore-<stamp>.json + .manifest.json (automatic backup of the current file)`,
+      `  would write  ${HISTORY_CONFIG_KEY}  (OVERWRITE with the backup)`,
+    ]);
     return 0;
   }
 
-  const io = await (opts.makeIO ?? publicBucketIO)();
+  const deps = await backupDepsFor(opts, now, { kind: 'pre-restore' });
+  const { io } = deps;
   const [bak, man] = [await io.get(backupKey), await io.get(manifestKey)];
   if (!bak) { log(`unknown backup: ${backupKey} does not exist in the public bucket.`); return 1; }
   if (!man) { log(`refusing: ${manifestKey} is missing, so ${backupKey} cannot be verified.`); return 1; }
@@ -96,11 +84,6 @@ export async function runRestore(opts: RestoreRunOptions): Promise<number> {
     return 1;
   }
 
-  const deps: BackupDeps = {
-    io, now, kind: 'pre-restore',
-    gitCommit: (opts.gitCommit ?? currentGitCommit)(),
-    agencyList: opts.agencyList !== undefined ? opts.agencyList : readAgencyListSummary(),
-  };
   const planned = await planBackup(deps); // reads the current file
   const currentBody = planned ? planned.body : null;
   const diff = diffConfigs(currentBody, bak.body);

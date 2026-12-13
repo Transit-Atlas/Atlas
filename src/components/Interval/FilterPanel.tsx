@@ -7,12 +7,13 @@ import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODA
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
-import { AVAILABLE_FILTER_MODES } from '../../utils/shareUrlState';
+import { CORRIDOR_MODE_TEXT } from './corridorModeText';
+import { AVAILABLE_FILTER_MODES } from '../../../shared/shareUrlState';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { DayPicker, FrequencyPicker, PeriodPicker, PickerSection } from './pickers';
 import type { MapFilterControls } from './mapFilterControls';
-import { FEATURES, R2_PUBLIC_URL } from '../../../shared/config';
+import { R2_PUBLIC_URL } from '../../../shared/config';
 import { plural } from '../../../shared/overflowText';
 import type { Agency } from '../../App';
 import { routeLabels } from '../../../shared/format';
@@ -68,9 +69,11 @@ interface FilterPanelProps extends Partial<MapFilterControls> {
   bounds?: any;
   hideLowQuality?: boolean;
   setHideLowQuality?: (v: boolean | ((prev: boolean) => boolean)) => void;
-  feedQualityEnabled?: boolean;
   showMapLegend: boolean;
   setShowMapLegend: (v: boolean | ((prev: boolean) => boolean)) => void;
+  /** CIV-1092 corridor mode (the dev server only), in Settings: the switch shows only when the setter is given. */
+  corridorsOn?: boolean;
+  setCorridorsOn?: (on: boolean) => void;
   dataSaver: boolean;
   setDataSaver: (v: boolean | ((prev: boolean) => boolean)) => void;
   /** Population / income shading under the routes (beta only; null is off). */
@@ -147,9 +150,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   allAgencies,
   hideLowQuality = false,
   setHideLowQuality,
-  feedQualityEnabled = false,
   showMapLegend,
   setShowMapLegend,
+  corridorsOn,
+  setCorridorsOn,
   dataSaver,
   contextMetric = null,
   setContextMetric,
@@ -168,6 +172,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const [hiddenRoutesQuery, setHiddenRoutesQuery] = useState('');
   const [hiddenRegionFilter, setHiddenRegionFilter] = useState<Set<string>>(new Set());
   const [degradedFeedsQuery, setDegradedFeedsQuery] = useState('');
+  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
+  const routesShown = !!setHideSpan;
 
   useEffect(() => {
     if (!open || hiddenRoutesLoaded || isFilters || !routesShown) return;
@@ -191,7 +197,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         if (!cancelled) setHiddenRoutesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [hiddenRoutesLoaded, open]);
+  }, [hiddenRoutesLoaded, open, isFilters, routesShown]);
 
   const close = () => {
     setOpen(false);
@@ -240,7 +246,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const hiddenRoutesByAgency = useMemo(() => groupHiddenRoutesByAgency(filteredHiddenRoutes), [filteredHiddenRoutes]);
 
-  const agencyCatalog = allAgencies ?? filters.agencies ?? [];
+  // One list across renders, so the memos below don't rebuild when neither list is given (CIV-5033).
+  const agencyCatalog = useMemo(() => allAgencies ?? filters.agencies ?? [], [allAgencies, filters.agencies]);
   const hiddenFeedAgencies = useMemo(() => getHiddenFeedAgencies(agencyCatalog), [agencyCatalog]);
 
   const filteredDegradedFeeds = useMemo(
@@ -261,9 +268,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const activeFilterCount = filterBadgeCount(filters.maxHeadway, filters.selectedModes, !!compare?.side);
   const extraSections: readonly SettingsSection[] = !extraSection ? [] : Array.isArray(extraSection) ? extraSection : [extraSection as SettingsSection];
   const hasActiveFilters = hideSpan || hideLimitedService || livePollingOnly || hasActiveCoreFilter || hideLowQuality || extraSections.some(s => s.active);
-  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
-  const routesShown = !!setHideSpan;
-
   const values: Record<string, boolean> = {
     live: livePollingOnly,
     span: hideSpan,
@@ -286,10 +290,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       id: 'limited',
       ...HIDE_PART_TIME_SETTING,
     },
-    ...(feedQualityEnabled ? [{
+    {
       id: 'quality',
       ...HIDE_DEGRADED_FEEDS_SETTING,
-    }] : []),
+    },
   ];
 
   return (
@@ -479,8 +483,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               </div>
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_MAP}</p>
                   </div>
@@ -495,8 +498,19 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       <Toggle on={showMapLegend} onToggle={() => setShowMapLegend(v => !v)} label={TOGGLE_LEGEND_LABEL} className="mt-0.5 shrink-0" />
                     </div>
                   </div>
+                  {/* CIV-1092 corridor mode (the dev server only). Label approved by Ryan, 2026-10-28. */}
+                  {setCorridorsOn && (
+                    <div className="px-5 pb-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[var(--text-primary)] leading-tight">{CORRIDOR_MODE_TEXT.label}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{CORRIDOR_MODE_TEXT.description}</p>
+                        </div>
+                        <Toggle on={!!corridorsOn} onToggle={() => setCorridorsOn(!corridorsOn)} label={CORRIDOR_MODE_TEXT.toggleLabel} className="mt-0.5 shrink-0" />
+                      </div>
+                    </div>
+                  )}
                 </>
-              )}
 
               {contextLayerAvailable() && setContextMetric && (
                 <div className="px-5 pb-3">
@@ -518,8 +532,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               )}
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_DATA}</p>
                   </div>
@@ -535,7 +548,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     </div>
                   </div>
                 </>
-              )}
 
               {/* Filters */}
               {routesShown && (<>

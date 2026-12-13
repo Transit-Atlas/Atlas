@@ -49,41 +49,11 @@ export function pointInGeometry(point, geometry) {
   return false;
 }
 
-function distance(a, b) {
+export function distance(a, b) {
   const lat1 = a[1] * Math.PI / 180; const lat2 = b[1] * Math.PI / 180;
   const dLat = lat2 - lat1; const dLon = (b[0] - a[0]) * Math.PI / 180;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
-}
-
-function centroid(geometry) {
-  if (geometry.type === 'Point') return geometry.coordinates;
-  const rings = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-  for (const polygon of rings) {
-    const ring = polygon[0]; let area = 0; let x = 0; let y = 0;
-    for (let i = 0; i < ring.length - 1; i++) {
-      const a = ring[i]; const b = ring[i + 1]; const cross = a[0] * b[1] - b[0] * a[1];
-      area += cross; x += (a[0] + b[0]) * cross; y += (a[1] + b[1]) * cross;
-    }
-    const point = Math.abs(area) < 1e-12 ? ring[0] : [x / (3 * area), y / (3 * area)];
-    if (pointInGeometry(point, geometry)) return point;
-  }
-  const first = rings?.[0]?.[0]?.[0];
-  return first ?? null;
-}
-
-export function populationAreas(collection, populationProperty) {
-  const keys = populationProperty ? [populationProperty] : ['population', 'POP2021', 'POP100', 'Population', 'pop2021'];
-  return collection.features.flatMap((feature, index) => {
-    const props = feature.properties ?? {};
-    const population = keys.map(key => num(props[key])).find(value => value != null);
-    const point = centroid(feature.geometry);
-    if (population == null || population < 0 || !point) return [];
-    return [{
-      id: String(props.DAUID ?? props.DGUID ?? props.GEOID ?? props.GEOID20 ?? props.id ?? props.ID ?? `area-${index + 1}`),
-      population, point, geometry: feature.geometry, properties: props,
-    }];
-  });
 }
 
 export function metros(collection) {
@@ -125,8 +95,6 @@ export function coverageRule() {
   if (!RULES.includes(rule)) throw new Error(`COVERAGE_RULE must be one of ${RULES.join(', ')}`);
   return rule;
 }
-
-export const MAP_FILTER_PERIODS = PERIODS;
 
 // The map's own code (TypeScript, loaded through tsx from the repository's node_modules), so this study and the map
 // make one decision per route (CIV-1179): the frequency filter and the route grouping the map's lists use.
@@ -434,73 +402,6 @@ export function nearest(g, point) {
     if (best && radius >= 2 && best.metres < (radius - 1) * 1000) break;
   }
   return best;
-}
-
-function distancesFromStops(g, stops, limit) {
-  const distances = new Array(g.nodes.length).fill(Infinity); const queue = [];
-  const push = item => {
-    queue.push(item);
-    let index = queue.length - 1;
-    while (index > 0) {
-      const parent = Math.floor((index - 1) / 2);
-      if (queue[parent][1] <= queue[index][1]) break;
-      [queue[parent], queue[index]] = [queue[index], queue[parent]];
-      index = parent;
-    }
-  };
-  const pop = () => {
-    const first = queue[0]; const last = queue.pop();
-    if (queue.length && last) {
-      queue[0] = last;
-      let index = 0;
-      while (true) {
-        const left = index * 2 + 1; const right = left + 1; let smallest = index;
-        if (left < queue.length && queue[left][1] < queue[smallest][1]) smallest = left;
-        if (right < queue.length && queue[right][1] < queue[smallest][1]) smallest = right;
-        if (smallest === index) break;
-        [queue[index], queue[smallest]] = [queue[smallest], queue[index]];
-        index = smallest;
-      }
-    }
-    return first;
-  };
-  for (const stop of stops) { const snap = nearest(g, [stop.lon, stop.lat]); if (snap && snap.metres < distances[snap.id]) { distances[snap.id] = snap.metres; push([snap.id, snap.metres]); } }
-  while (queue.length) {
-    const [id, current] = pop(); if (current !== distances[id] || current > limit) continue;
-    for (const [to, edge] of g.nodes[id].edges) { const next = current + edge; if (next <= limit && next < distances[to]) { distances[to] = next; push([to, next]); } }
-  }
-  return distances;
-}
-
-export function calculateReport({ agencies, coverage, population, metroBoundaries, network, metroStops = null, walkMinutes = 10, walkingSpeedMps = 1.4, maxHeadwayMinutes = 15, populationVintage = '2021', populationGeography = 'Statistics Canada dissemination area', populationAssignment = 'Dissemination-area representative point' }) {
-  const stops = coverage.flatMap(item => item.stops);
-  // #1723: a part of a split bundle picks its metros by the whole bundle's stops (metroStops), so the parts' reports
-  // hold the same block groups and merge to the unsplit result.
-  const selected = metroBoundaries.filter(metro => (metroStops ?? stops).some(stop => pointInGeometry([stop.lon, stop.lat], metro.geometry)));
-  const selectedIds = new Set(selected.map(metro => metro.id));
-  const areas = population.flatMap(area => {
-    const metro = selected.find(candidate => pointInGeometry(area.point, candidate.geometry));
-    return metro ? [{ ...area, metro }] : [];
-  });
-  const metroBounds = selected.map(metro => geometryBounds(metro.geometry));
-  const bounds = metroBounds.length ? [Math.min(...metroBounds.map(row => row[0])) - 0.05, Math.min(...metroBounds.map(row => row[1])) - 0.05, Math.max(...metroBounds.map(row => row[2])) + 0.05, Math.max(...metroBounds.map(row => row[3])) + 0.05] : null;
-  const g = graph(network, bounds); const max = walkMinutes * 60 * walkingSpeedMps; const distances = distancesFromStops(g, stops, max);
-  const results = areas.map(area => { const snap = nearest(g, area.point); return { id: area.id, population: area.population, covered: Boolean(snap && distances[snap.id] + snap.metres <= max), cmaId: area.metro.id, cmaName: area.metro.name, geometry: area.geometry, properties: area.properties }; });
-  const byCma = selected.filter(metro => selectedIds.has(metro.id)).map(metro => {
-    const rows = results.filter(row => row.cmaId === metro.id); const total = rows.reduce((sum, row) => sum + row.population, 0); const coveredPopulation = rows.filter(row => row.covered).reduce((sum, row) => sum + row.population, 0);
-    return { id: metro.id, name: metro.name, population: total, coveredPopulation, uncoveredPopulation: total - coveredPopulation, coveredPercent: total ? coveredPopulation / total * 100 : 0 };
-  });
-  const total = byCma.reduce((sum, row) => sum + row.population, 0); const coveredPopulation = byCma.reduce((sum, row) => sum + row.coveredPopulation, 0);
-  return {
-    generatedAt: new Date().toISOString(),
-    definition: { walkMinutes, walkingSpeedMps, frequentHeadwayMinutes: maxHeadwayMinutes, frequentWindow: '07:00–19:00', day: 'Weekday', populationVintage, populationGeography, populationAssignment },
-    scope: { agencyCount: agencies.length, selectedCmaCount: selected.length, selectedCmas: selected.map(({ id, name }) => ({ id, name })), atlasCoveragePopulation: total, coveredPopulation, uncoveredPopulation: total - coveredPopulation, coveredPercent: total ? coveredPopulation / total * 100 : 0 },
-    byCma,
-    agencies: coverage.map(item => ({ slug: item.slug, name: item.name, routeCount: item.routes, qualifyingRouteCount: item.qualifyingRoutes, stopCount: item.stops.length, lastRefreshedAt: item.lastRefreshedAt })),
-    diagnostics: { networkNodeCount: g.nodes.length, networkEdgeCount: g.edges, populationAreaCount: results.length, populationAreasOutsideAtlasCmas: population.length - areas.length },
-    areas: results.map(({ geometry, properties, ...row }) => row),
-    map: { type: 'FeatureCollection', features: results.map(row => ({ type: 'Feature', geometry: row.geometry, properties: { ...row.properties, population: row.population, covered: row.covered, cmaId: row.cmaId, cmaName: row.cmaName } })) },
-  };
 }
 
 export async function readJson(path) { return JSON.parse(await readFile(path, 'utf8')); }

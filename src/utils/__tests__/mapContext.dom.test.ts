@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dedupeMapContextByDisplay, drawnAgencySlugs, getMapContextAgencies, getMapContextAgenciesFromFeatures, isMapContextOutsideClick } from '../mapContext';
-import { agencyCredits } from '../agencyCredits';
+import { agencyCredits } from '../../../shared/agencyCredits';
 import { routeLabels } from '../../../shared/format';
 
 const agencies = [

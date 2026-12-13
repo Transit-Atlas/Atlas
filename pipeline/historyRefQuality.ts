@@ -13,6 +13,7 @@ import { parseCsv } from './parseGtfs.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import type { HistoryV2Sidecar, RefDateQuality } from '../shared/historyV2.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST, dayTypeOfDow } from '../shared/rules/days.js';
+import { median } from '../shared/segmentStats.js';
 
 export type { RefDateQuality };
 
@@ -30,12 +31,6 @@ export interface QualityRows {
 const day = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))) / 86400000;
 const ymdOf = (n: number) => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
 const dowOf = (n: number) => new Date(n * 86400000).getUTCDay();
-
-function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
 
 /** Trips per calendar date across the feed's window (calendar.txt rows + calendar_dates adds/removes). */
 export function tripsByDate(rows: QualityRows): Map<string, number> {
@@ -83,7 +78,7 @@ export function refDayTrips(rows: QualityRows, refDate: string): { tripsOnRef: n
     const kept = others.filter(n => n >= floor);
     if (kept.length >= MIN_COMPARISON_DAYS) full = kept;
   }
-  return { tripsOnRef: byDate.get(refDate) ?? 0, medianTrips: full.length >= MIN_COMPARISON_DAYS ? median(full) : 0 };
+  return { tripsOnRef: byDate.get(refDate) ?? 0, medianTrips: full.length >= MIN_COMPARISON_DAYS ? median(full) ?? 0 : 0 };
 }
 
 /**

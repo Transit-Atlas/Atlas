@@ -11,9 +11,10 @@
   "displayArea": "New Jersey",
   "websiteUrl": "http://www.njtransit.com/",
   "dataLicense": {
-    "url": "https://www.njtransit.com/developer-tools",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://developer.njtransit.com/terms/",
+    "attribution": "none",
+    "name": "NJ TRANSIT Agreement for Access to Data Feeds",
+    "checkedOn": "2026-12-10"
   },
   "region": "New Jersey",
   "center": [
@@ -73,10 +74,10 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-508/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270516",
+  "expiredFeedCheckExpiry": "20270604",
   "feedQuality": {
     "status": "review",
     "score": 96,
@@ -88,15 +89,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 19,
-      "featureCount": 2055,
-      "feedExpiry": "20270516",
-      "routeCount": 263,
+      "featureCount": 2056,
+      "feedExpiry": "20270604",
+      "routeCount": 261,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 11,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11"
   },
   "stopValuesOwnDestination": true,
   "exceptionNotes": {
@@ -106,31 +107,31 @@
       "date": "2026-12-05"
     }
   },
-  "lastFeedExpiry": "20270516",
-  "lastPeekedExpiry": "20270516",
+  "lastFeedExpiry": "20270604",
+  "lastPeekedExpiry": "20270604",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "527664ee42b3855b",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "d86dfb04dad986b0",
+  "feedObtainedAt": "20261211",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20270524",
+      "feedExpiry": "20270530",
       "feedVersion": null,
-      "rawArchiveKey": "20270524-11ba8a68e333eafa"
+      "rawArchiveKey": "20270530-3ed51691474674eb"
     }
   ],
-  "lastFeedStart": "20261118",
+  "lastFeedStart": "20261207",
   "branchReadCorrections": [
     {
       "routeShortName": "MNBN",
       "directionId": 0,
       "day": "Weekday",
       "period": "pmPeak",
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/1514",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/813",
       "reason": "Main/Bergen County Line to Hoboken: the Main Line (Paterson 15:29, 16:00, 16:48, 17:37, 18:29) and the Bergen County Line (15:48, 17:05, 17:53) each run about hourly between Ridgewood and Secaucus; the route read the combined trunk."
     }
   ],
@@ -138,12 +139,12 @@
     {
       "routeShortName": "126",
       "directionId": 1,
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/2112",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1286",
       "reason": "126 toward Hoboken: the Hoboken-Path trips from Port Authority (via Washington St, every 7-10 min in the evening) and the morning local up Willow Ave share only Hoboken Terminal Lane 6, a drop-off-only stop, so the one-stop main stretch read two buses and the evening and late read Irregular."
     }
   ],
-  "lastRawArchiveKey": "20270516-8537cef9584e7119",
-  "lastFeedContentKey": "b95e656a1acbf8b3",
-  "lastTimetableKey": "ba367b76a88f5337",
-  "timetableChangedAt": "20261123"
+  "lastRawArchiveKey": "20270604-3e52d8974e4a27cc",
+  "lastFeedContentKey": "598fcbf78fe4f5ba",
+  "lastTimetableKey": "b26571b9439e863e",
+  "timetableChangedAt": "20261211"
 }

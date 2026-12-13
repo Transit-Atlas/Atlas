@@ -10,6 +10,9 @@ export const NIGHT_GRADE_WIDEST: NightServiceFrequency = NIGHT_GRADES[NIGHT_GRAD
 /** The grade the Night Service page and its map open at, and the one a link leaves out (60). */
 export const DEFAULT_NIGHT_GRADE: NightServiceFrequency = 60;
 /** The night hours the grades read, "2–5 AM" (docs/style/TEXT.md's time format), from the pipeline's own window. */
+/** The Overnight map view's name: its map key, back links and list title read it (its story's words are in Atlas-Editorial, CIV-5082). */
+export const OVERNIGHT_TITLE = 'Overnight service';
+
 export const NIGHT_HOURS_LABEL = hourRange(STRETCH_NIGHT_START_MIN / 60 - 24, STRETCH_NIGHT_END_MIN / 60 - 24);
 
 /** CIV-1329: the loosest grade the Overnight mode counts; 90 is the Night Service page's alone. */

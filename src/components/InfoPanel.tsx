@@ -5,7 +5,7 @@ import { shortDate } from '../../shared/dateText';
 import { mailto } from '../../shared/contact';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { LiveIcon } from '../apps/live/components/LiveIcon';
-import { DROPDOWN_PANEL, dropdownAnim, AGENCY_LIST_FILTERS, PILL_SCROLL_ROW, Z_MODAL_BG } from '../styles';
+import { DROPDOWN_PANEL, dropdownAnim, AGENCY_LIST_FILTERS, PILL_SCROLL_ROW, Z_MODAL_BG, TRANSITION_SLOW } from '../styles';
 import Pill from './ui/Pill';
 import LinkCard from './ui/LinkCard';
 import Tag from './ui/Tag';
@@ -23,7 +23,7 @@ import type { Agency } from '../App';
 import { isAgencyFeedExpired } from '../../shared/feedAvailability';
 import { trackEvent } from '../lib/analytics';
 import { OutboundLink } from './OutboundLink';
-import { SEARCH_AGENCIES_PLACEHOLDER, routeRatingLead, DOCS_PAGE_TITLE, CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, EXPLAINERS, type ExplainerLayoutKey, type ExplainerLink, type HelpTopic, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_AGENCIES_MATCH, NO_ROUTE_SHAPE_LEAD, pieceText, PRIVACY_SETTINGS_TITLE, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After, VIEW_ON_MAP, HISTORY_TAG, LIVE_TAG, FEEDBACK_LABEL, clearAgencyFiltersTitle, SOURCES_LEAD, SOURCES_FALLBACK, SOURCES_CREDITS_HEADING, SOURCES_ON_SCREEN_CHIP, STUDIO_ABOUT_LEAD, MEASUREMENTS_TITLE } from '../../shared/noticeCopy';
+import { AGENCY_NO_LIVE_OR_HISTORY, historyCoversText, SEARCH_AGENCIES_PLACEHOLDER, routeRatingLead, DOCS_PAGE_TITLE, CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, EXPLAINERS, type ExplainerLayoutKey, type ExplainerLink, type HelpTopic, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_AGENCIES_MATCH, NO_ROUTE_SHAPE_LEAD, pieceText, PRIVACY_SETTINGS_TITLE, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After, VIEW_ON_MAP, HISTORY_TAG, LIVE_TAG, FEEDBACK_LABEL, clearAgencyFiltersTitle, SOURCES_LEAD, SOURCES_FALLBACK, SOURCES_CREDITS_HEADING, SOURCES_ON_SCREEN_CHIP, STUDIO_ABOUT_LEAD, MEASUREMENTS_TITLE } from '../../shared/noticeCopy';
 import { BUNCHING_LABEL, LATE_LABEL, STUDIO_ROUTE_PANEL_PENDING, lateOwnLimitSentence, onTimeWindowWords } from '../../shared/liveWording';
 import LiveMapKey from '../apps/live/components/LiveMapKey';
 import { getSavedStudioAgency } from '../utils/studioAgency';
@@ -34,7 +34,7 @@ import SourceCredits, { SourceCreditPage, useSourceCredits } from './SourceCredi
 import { sourceCreditId, useSourcesFocus } from '../utils/sourcesFocus';
 import { AgencyList, AgencyListRow, AgencyRegionSection } from './ui/AgencyList';
 import { compareAgencyName, compareRegion } from '../utils/sortCompare';
-import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
+import { PANEL_HEADER_BAR, PANEL_HEADER_TITLE, PANEL_PARAGRAPH_GAP, PanelBackButton, PanelCloseButton } from './ui/PanelHeader';
 import SearchBox from './ui/SearchBox';
 import { agencyMatchesQuery } from '../utils/agencySearch';
 import { DOCS_PATH, PRIVACY_PATH, TERMS_PATH } from '../../shared/pagePaths';
@@ -67,6 +67,8 @@ type HelpDetails = {
   expiredFeedCheckSince?: string;
   websiteUrl?: string;
   overrideNote?: string;
+  /** CIV-4175: the agency's GitHub issue for its corrected data, the panel's Technical details link. */
+  issueUrl?: string;
   /** E9 (CIV-1199): N12's full sentence, with its live values, as paragraph 1 (CIV-2896: never the card's short line). */
   filterNotice?: string;
   rolloutNotice?: string;
@@ -117,6 +119,12 @@ function ExplainerBody({ layout, lead, p2After = '', p3After = '', helpContext }
     if (kind === 'agency-website') return helpContext?.websiteUrl
       ? <LinkCard key={kind} as={OutboundLink} href={helpContext.websiteUrl} kind="agency_website" icon="external">Check current schedules</LinkCard>
       : null;
+    // CIV-4175: under "report it below", the agency's own issue, where it has one (only the corrected-data panel is given one).
+    // CIV-4648 (Ryan picked 1): issues are private now (Atlas-Internal), so only the dev build shows the link; visitors
+    // keep the correction notice itself.
+    if (kind === 'technical-details') return import.meta.env.DEV && helpContext?.issueUrl
+      ? <LinkCard key={kind} as={OutboundLink} href={helpContext.issueUrl} kind="data_issue" icon="external">{TECHNICAL_DETAILS_LABEL}</LinkCard>
+      : null;
     const data = kind === 'report-data';
     return (
       <LinkCard key={kind} href={mailto(`Atlas ${data ? 'data' : 'schedule'} feedback`)}
@@ -124,7 +132,7 @@ function ExplainerBody({ layout, lead, p2After = '', p3After = '', helpContext }
     );
   };
   return (
-    <div className="h-full overflow-y-auto px-5 py-4 space-y-4">
+    <div className={`h-full overflow-y-auto px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
       {lead && <p className="text-xs text-[var(--text-primary)] leading-relaxed">{lead}</p>}
       <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[...p2.map(pieceText), p2After].filter(Boolean).join(' ')}</p>
       {showLast && <p className="text-xs text-[var(--text-dim)] leading-relaxed">{[last.text, p3After].filter(Boolean).join(' ')}</p>}
@@ -163,7 +171,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
     loadHistoryConfig()
       .then((d: HistoryAgencySummary[]) => setHistoryAgencies(d))
       .catch(() => setHistoryAgencies([]));
-  }, [historyAgencies, open]);
+  }, [historyAgencies, open, FEATURES.history]);
 
   // Close on click outside the panel (allows background elements to receive hover/clicks)
   useEffect(() => {
@@ -364,7 +372,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
         <div className={`${PANEL_HEADER_BAR} relative overflow-hidden`}>
           {/* Home title */}
           <div 
-            className={`absolute inset-y-0 left-5 right-12 flex items-center transition-all duration-300 ease-out ${
+            className={`absolute inset-y-0 left-5 right-12 flex items-center transition-all ${TRANSITION_SLOW} ${
               view === 'home' ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
             }`}
           >
@@ -374,7 +382,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
 
           {/* Back (arrow only) + current page title */}
           <div 
-            className={`absolute inset-y-0 left-5 right-12 flex items-center gap-1.5 transition-all duration-300 ease-out ${
+            className={`absolute inset-y-0 left-5 right-12 flex items-center gap-1.5 transition-all ${TRANSITION_SLOW} ${
               view !== 'home' ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
             }`}
           >
@@ -562,7 +570,13 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
           )}
 
           {view === 'sources' && (
-            <div className="h-full overflow-y-auto px-5 py-4 space-y-4">
+            <div className="flex flex-col h-full min-h-0 overflow-hidden">
+              {/* CIV-4680 (Ryan): the search stays pinned at the top, in the Agencies list's own filter bar. */}
+              <div className={AGENCY_LIST_FILTERS}>
+                <SearchBox value={sourcesQuery} onChange={setSourcesQuery} placeholder={SEARCH_AGENCIES_PLACEHOLDER}
+                  chip={onMapSlugs ? { label: SOURCES_ON_SCREEN_CHIP, onClear: () => setOnMapSlugs(null) } : undefined} />
+              </div>
+              <div className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 ${PANEL_PARAGRAPH_GAP}`}>
               <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                 {SOURCES_LEAD}
               </p>
@@ -573,22 +587,17 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
               <p className="text-xs text-[var(--text-dim)] leading-relaxed">
                 {SOURCES_FALLBACK}
               </p>
-              <div className="space-y-2">
-                <LinkCard href="https://mobilitydatabase.org/"
-                  target="_blank"
-                  rel="noopener noreferrer" icon="external">Mobility Database</LinkCard>
-                <LinkCard href="https://www.transit.land/"
-                  target="_blank"
-                  rel="noopener noreferrer" icon="external">Transitland</LinkCard>
-              </div>
+              {/* CIV-4679 (Ryan picked 1): Transitland's link is gone; no agency's schedule comes from it. */}
+              <LinkCard href="https://mobilitydatabase.org/"
+                target="_blank"
+                rel="noopener noreferrer" icon="external">Mobility Database</LinkCard>
               {/* CIV-461: each agency whose data licence requires credit, and MBTA's MassDOT credit where Live is on: one pill each. */}
               <p className="text-xs text-[var(--text-primary)] leading-relaxed">{SOURCES_CREDITS_HEADING}</p>
-              <SearchBox value={sourcesQuery} onChange={setSourcesQuery} placeholder={SEARCH_AGENCIES_PLACEHOLDER}
-                chip={onMapSlugs ? { label: SOURCES_ON_SCREEN_CHIP, onClear: () => setOnMapSlugs(null) } : undefined} />
               {shownCredits.length === 0
                 ? <PanelEmpty>{NO_AGENCIES_MATCH}</PanelEmpty>
                 : <SourceCredits credits={shownCredits} onOpen={slug => { setCreditSlug(slug); setView('source-credit'); }} />}
               {/* CIV-2084: when Live's figures were built is in the Live status pill's hover now, not here. */}
+              </div>
             </div>
           )}
 
@@ -672,13 +681,13 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
                         <Tag className="inline-block">{HISTORY_TAG}</Tag>
                       </div>
                       <p className="text-xs text-[var(--text-dim)]">
-                        Historical frequency data available for {countOf(selectedHistory.routes.length, 'route')} {historyYearsText}.
+                        {historyCoversText(countOf(selectedHistory.routes.length, 'route'), historyYearsText)}
                       </p>
                     </div>
                   )}
 
                   {selectedLiveRoutes.length === 0 && !selectedHistory && (
-                    <p className="text-xs text-[var(--text-dim)]">No live or history data available for this agency yet.</p>
+                    <p className="text-xs text-[var(--text-dim)]">{AGENCY_NO_LIVE_OR_HISTORY}</p>
                   )}
                 </>
               )}

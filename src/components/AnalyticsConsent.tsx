@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getAnalyticsConsent, initAnalytics, setAnalyticsConsent, type AnalyticsConsent } from '../lib/analytics';
 import { privacyRegionCountry } from '../lib/privacyRegion';
 import { isLocalHost } from '../lib/internalTest';
-import { MAP_PROMPT_SLOT, DROPDOWN_PANEL, dropdownAnim, MAP_BADGE, Z_HEADER, Z_MODAL_TOP } from '../styles';
+import { DROPDOWN_PANEL, HOVER_TRANSITION, MAP_BADGE, MAP_PROMPT_SLOT, Z_HEADER, Z_MODAL_TOP, dropdownAnim } from '../styles';
 import Toggle from './ui/Toggle';
 import { usePromptFlag } from '../hooks/usePromptFlag';
 import ArrowLink from './ui/ArrowLink';
@@ -60,7 +60,7 @@ export default function AnalyticsConsent() {
   return <>{showPrompt && <ConsentPill className={`${MAP_PROMPT_SLOT} ${Z_HEADER}`} choose={choose} />}{showSettings && <Controls onClose={() => setShowSettings(false)} />}</>;
 }
 
-export const PROMPT_BUTTON ='shrink-0 text-[var(--text-primary)] transition-colors hover:text-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)]';
+export const PROMPT_BUTTON =`shrink-0 text-[var(--text-primary)] ${HOVER_TRANSITION} hover:text-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)]`;
 
 /** A map prompt as one pill: its sentence, then its buttons. The analytics prompt and Data saver (CIV-98) share it, in MAP_PROMPT_SLOT. */
 export function MapPromptPill({ className = '', label, message, actions, role = 'dialog', wrapOnPhones = false }: { className?: string; label: string; message: string; actions: ReadonlyArray<{ label: string; onClick: () => void }>; role?: 'dialog' | 'status'; /** A sentence too long for one line on a phone wraps there, its buttons on the last line. */ wrapOnPhones?: boolean }) {

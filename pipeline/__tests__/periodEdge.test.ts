@@ -84,6 +84,10 @@ describe('periodOneGap (narrow D6)', () => {
   it('steady but for one gap inside: the median and the gap', () => {
     expect(periodOneGap(T504, 1560, 1800)).toEqual({ every: 5, gap: 169 });
   });
+  it('one long wait by the shared bar (1.5x and 10 min more): 30 against 11, not 18 against 10', () => {
+    expect(periodOneGap([540, 551, 562, 573, 603, 614], 540, 660)).toEqual({ every: 11, gap: 30 });
+    expect(periodOneGap([540, 550, 560, 578, 588, 598], 540, 660)).toBeNull();
+  });
   it('none for steady service, two big gaps, or service on one side of the midpoint', () => {
     expect(periodOneGap([540, 550, 560, 570, 580, 590], 540, 900)).toBeNull();
     expect(periodOneGap([540, 545, 550, 650, 655, 660, 760, 765, 770], 540, 900)).toBeNull();

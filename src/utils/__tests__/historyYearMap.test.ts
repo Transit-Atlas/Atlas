@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPropertyExpression, latest, type StylePropertySpecification } from '@maplibre/maplibre-gl-style-spec';
-import { historyDayHasPeriods, historyDayPeriodValue, historyDayTrunk, historyFeatureKey, historyPeriodValue, historyTileKeyExpression, historyYearColorExpression, historyYearRoutes, onTodaysLines, passesHistoryLimit } from '../historyYearMap';
+import { historyDayHasPeriods, historyDayPeriodValue, historyDayTrunk, historyFeatureKey, historyPeriodValue, historyTileKeyExpression, historyYearColorExpression, historyYearRoutes, onTodaysLines, passesHistoryLimit } from '../../../shared/historyYearMap';
 import { localRouteHeadwayColor } from '../../components/Interval/map/routeStyle';
 
 const snap = (year: number, v2: Record<string, unknown> | undefined, extra: Record<string, unknown> = {}) =>

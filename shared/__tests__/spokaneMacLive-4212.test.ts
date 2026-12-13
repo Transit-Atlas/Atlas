@@ -14,9 +14,9 @@ async function asRunning(where: 'public' | 'mac') {
   shows.setShowsWhere(where);
   return {
     polling: await import('../livePollingConfig'),
-    feeds: await import('../liveArchiveFeeds'),
-    coverage: await import('../liveCoverage'),
-    cloud: await import('../liveCloud'),
+    feeds: await import('../liveAccess'),
+    coverage: await import('../liveAccess'),
+    cloud: await import('../liveAccess'),
   };
 }
 
@@ -46,9 +46,10 @@ describe('Spokane Live on the Mac only (CIV-4212)', () => {
     expect(feeds.MAC_ONLY_ANALYSIS_SLUGS).toEqual(['spokane']);
   });
 
-  it('another recorder-only agency with a route filter is unchanged (DRT)', async () => {
+  it('another recorder-only agency with a route filter follows only its Live routes (DRT, CIV-5308)', async () => {
     const { polling } = await asRunning('mac');
-    expect(polling.liveFollowsRoute('drt', '900')).toBe(false);
+    expect(polling.liveFollowsRoute('drt', '900')).toBe(true);
+    expect(polling.liveFollowsRoute('drt', '920')).toBe(false);
   });
 });
 
@@ -67,7 +68,7 @@ describe('the Live pointer names Spokane files only where its analysis shows (CI
 describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)", () => {
   it('the hosted path (no local reader) asks the cloud reader, which refuses Spokane', async () => {
     vi.resetModules();
-    const data = await import('../../scripts/mcp/liveStopData');
+    const data = await import('../../mcp/liveStopData');
     const fetched: string[] = [];
     data.useLiveStopFetch(async url => { fetched.push(url); return new Response('{}', { status: 404 }); });
     expect(await data.readLiveVehicles('spokane')).toBeNull();
@@ -76,7 +77,7 @@ describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)
 
   it("the Mac's reader answers for Spokane; an agency the cloud serves still reads the cloud", async () => {
     vi.resetModules();
-    const data = await import('../../scripts/mcp/liveStopData');
+    const data = await import('../../mcp/liveStopData');
     const fetched: string[] = [];
     data.useLiveStopFetch(async url => { fetched.push(url); return new Response(JSON.stringify({ vehicles: [{ id: 'cloud' }] }), { status: 200 }); });
     data.useLocalVehicles(async slug => [{ id: `local-${slug}` }]);
@@ -84,5 +85,18 @@ describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)
     expect(await data.readLiveVehicles('yrt')).toEqual([{ id: 'cloud' }]);
     expect(fetched).toHaveLength(1);
     data.useLocalVehicles(null);
+  });
+});
+
+// CIV-4559 (#2301): Spokane stays out of every public tool until it gives written permission, Studio included, so a public
+// reader that starts reading a place later can't show it by default.
+describe('Spokane is Mac-only in every tool (CIV-4559)', () => {
+  it('shows on the Mac, and nowhere public, for the MCP, Live analysis, Live map and Studio', async () => {
+    vi.resetModules();
+    const { agencyShows } = await import('../agencyShows');
+    for (const place of ['mcp', 'liveAnalysis', 'liveMap', 'studio'] as const) {
+      expect(agencyShows('spokane', place, 'public'), place).toBe(false);
+      expect(agencyShows('spokane', place, 'mac'), place).toBe(true);
+    }
   });
 });

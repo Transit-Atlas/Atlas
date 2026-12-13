@@ -5,8 +5,8 @@ import {
   parseFullDayUrlState,
   parseHistoryUrlState,
   type HistoryUrlState,
-} from '../shareUrlState';
-import { mergeUrlSearchParams } from '../syncUrlParams';
+} from '../../../shared/shareUrlState';
+import { mergeUrlSearchParams } from '../../../shared/syncUrlParams';
 
 // The frequency map stays mounted under History and writes its own params into the same URL.
 // The map's own params, in the one written order (CIV-2179): place, route, day.

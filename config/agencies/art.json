@@ -1,6 +1,7 @@
 {
   "slug": "art",
   "officialName": "Arlington Transit",
+  "displayArea": "Arlington County",
   "commonName": "ART",
   "websiteUrl": "http://www.arlingtontransit.com",
   "region": "Virginia",
@@ -23,7 +24,7 @@
     "Washington, District of Columbia",
     "Alexandria, Virginia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -47,7 +48,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

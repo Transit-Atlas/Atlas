@@ -4,8 +4,9 @@ import { LIVE_PATH } from './pagePaths';
 
 /**
  * The exact addresses of the published Live report pages: each agency page and each route page live:publish writes
- * (analysed routes and held ones), with and without a trailing slash. vercel.json rewrites exactly these to the app,
- * never a pattern, so any other /apps/live/... address still gets a real 404 (shared/seoFiles.test.ts).
+ * (analysed routes and held ones), with and without a trailing slash. vercel.json sends /apps/live/<agency>[/<route>] to
+ * each page's prerendered file through one pattern (seo.ts LIVE_ROUTE_SOURCES, CIV-4895), so an address with no
+ * published page still gets a real 404 (shared/seoFiles.test.ts).
  */
 export function liveReportPaths(): string[] {
   const keys = [...new Set([...LIVE_ANALYSIS_ROUTES, ...Object.keys(LIVE_DASHBOARD_HOLD)])];

@@ -11,7 +11,6 @@ const SURFACES = [
   { name: 'map', path: '/' },
   { name: 'history', path: '/', click: 'button[aria-label="Back to frequency map"], button[aria-label="History"]', logo: 'button[aria-label="Atlas home"], button[aria-label="Back to frequency map"]' },
   { name: 'research', path: '/research/frequent-service' },
-  { name: 'diag-uneven', path: '/dev/diagnostics/uneven-headway' },
   { name: 'diag-perf', path: '/dev/diagnostics/performance' },
   { name: 'content-about', path: '/about' },
   { name: 'content-research-index', path: '/research' },

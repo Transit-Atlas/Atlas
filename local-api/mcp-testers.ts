@@ -9,10 +9,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fillDays, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
+import { fillDays, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
 
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
-import { localCallGroups } from '../scripts/mcp/localCallLog.js';
+import { localCallGroups } from '../mcp/localCallLog.js';
 import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
@@ -34,10 +34,9 @@ function adminToken(): string | null {
  * MCP_USAGE_LOG_LIMIT calls each, so a busier log is missing its oldest calls and the answer says it isn't complete).
  */
 export async function usage(get: (path: string) => Promise<Response>, today: Date = new Date()): Promise<McpUsageResponse> {
-  // Every day of the chart, from MCP_USAGE_DAYS - 1 days ago to today (UTC), a day with no calls as 0.
-  const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const since = new Date(midnight - (MCP_USAGE_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
-  const until = new Date(midnight).toISOString().slice(0, 10);
+  // Every day of the chart, from MCP_USAGE_DAYS - 1 days ago to today (Toronto time), a day with no calls as 0.
+  const until = usageDay(today);
+  const since = shiftDay(until, -(MCP_USAGE_DAYS - 1));
   const daily = await get('/admin/usage');
   if (daily.ok) return { available: true, days: fillDays((await daily.json() as { days: McpUsageDay[] }).days, since, until), complete: true };
   if (daily.status !== 404) return { available: false };
@@ -69,7 +68,7 @@ export async function change(request: Request, send: (path: string, body?: unkno
   let answer: (body: Record<string, unknown>) => unknown;
   switch (c.action) {
     case 'make':
-      res = await send('/admin/testers', { name: c.name, kind: c.kind, dailyCap: c.dailyCap ?? null });
+      res = await send('/admin/testers', { name: c.name, kind: c.kind, dailyCap: c.dailyCap ?? null, ...(c.expiresDays !== undefined ? { expiresDays: c.expiresDays } : {}) });
       answer = b => ({ name: b.name, link: b.link });
       break;
     case 'stop':
@@ -82,6 +81,7 @@ export async function change(request: Request, send: (path: string, body?: unkno
       if (c.kind !== undefined) body.kind = c.kind;
       if (c.dailyCap !== undefined) body.dailyCap = c.dailyCap;
       if (c.link !== undefined) body.link = c.link;
+      if (c.automated !== undefined) body.automated = c.automated;
       res = await send(`${at}/settings`, body);
       answer = b => ({ updated: b.updated === true });
       break;
@@ -137,7 +137,7 @@ export default {
     }
     const name = params.get('name');
     // CIV-4237: the Agency links' latest calls (GET /admin/agency-calls).
-    const path = params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers';
+    const path = params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers?links=1'; // the MCP page shows Internal links' full links
     try {
       const res = await fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) return json({ available: false, status: res.status });

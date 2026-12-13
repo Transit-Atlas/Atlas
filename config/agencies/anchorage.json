@@ -1,6 +1,7 @@
 {
   "slug": "anchorage",
   "officialName": "Anchorage People Mover",
+  "displayArea": "Anchorage",
   "websiteUrl": "http://www.muni.org/Departments/transit/PeopleMover/Pages/default.aspx",
   "center": [
     61.22,
@@ -15,7 +16,7 @@
   "cities": [
     "Anchorage, Alaska"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -41,7 +42,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270425",
   "lastFeedStart": "20261102",

@@ -3,7 +3,7 @@
   "officialName": "Sistema de Transporte Colectivo Metro",
   "nameQualifier": "Mexico City",
   "shows": "mac",
-  "issueUrl": "https://github.com/Civic-Minds/Atlas/issues/757",
+  "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/434",
   "region": "Ciudad de México",
   "country": "Mexico",
   "center": [19.4271, -99.1419],

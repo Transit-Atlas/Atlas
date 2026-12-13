@@ -54,13 +54,12 @@
  * expired notice read the right date (#837). Commit those files after the run.
  */
 import { logGateRun } from './gateHoldLog.js';
-import type { AgencyIdPick } from './filterGtfs.js';
-import { futureFeedHoldUntil, startedArchiveInstead } from './futureFeedHold.js';
+import { reprocessArchivePick } from './archivePick.js';
+import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import './loadEnv.js';
-import { type GtfsPreprocessSetting } from './process-core.js';
-import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem } from './agencyFeeds.js';
+import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put } from './r2.js';
 import { feedPeriodStart, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -83,10 +82,8 @@ import {
   peekFeedDates,
   zipFileDate,
   reprocessCountryLaunchSkip,
-  selectArchiveForAgency,
-  selectByFeedDates,
+  outputDropRefusal,
   liveExpiryToCompare,
-  type PeekedArchive,
   type ArtifactCounts,
 } from './archiveSelection.js';
 import {
@@ -94,17 +91,23 @@ import {
   blockReason,
   buildGateReport,
   cachedSummaryReader,
+  acceptSameWeekDrop,
+  dropIsDayCountsOnly,
   evaluateRun,
   formatGateSummary,
   gateRunId,
-  parseGateOverrides,
+  gateOverridesForRun,
   releaseBaselineReader,
   summarizeArtifact,
   unknownOverrideSlugs,
   writeGateReport,
   type ArtifactSummary,
   type GateCandidate,
+  type RecordedSameWeek,
+  type SameWeekLive,
 } from './releaseDiff.js';
+import { sameWeekLiveCounts } from './refresh/sameWeekDrop.js';
+import type { AgencyEntry } from './refresh/types.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import { assessByCounts, type FeedQuality } from '../shared/feedQuality.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
@@ -116,39 +119,21 @@ import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } f
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
 
-interface Agency {
+interface Agency extends AgencyProcessingOptions {
   slug: string;
   name?: string;
   /** [lat, lon], for the gate's wrong-place check (CIV-3282). */
   center?: number[];
   timezone?: string | null;
-  agencyId?: AgencyIdPick;
   agencyName?: string;
-  supplementalFeedUrls?: string[];
   lastSupplementalFeeds?: Array<{ rawArchiveKey: string | null }>;
-  routeTypes?: number[];
-  preprocess?: GtfsPreprocessSetting;
-  excludeRouteShortNames?: string[];
-  excludeTripHeadsigns?: string[];
-  skipLetterSuffixMerge?: boolean;
-  mergeEquivalentShapeVariants?: boolean;
-  mergeEquivalentShapeVariantsAllModes?: boolean;
-  mergeEquivalentShapeVariantsRouteTypes?: string[];
-  keepLongShapeJumps?: boolean;
-  skipClusteredJumpRepair?: boolean;
-  poolSingleTripShapes?: boolean;
-  mergeIdenticalShapeIds?: boolean;
-  referenceDateFromRunDate?: boolean;
-  skipBlockTripHeadways?: boolean;
-  nextServiceDatesFeedUrls?: string[];
-  nextServiceDatesSkipWeekendEvents?: boolean;
-  fare?: number;
   feedUrl?: string | null;
   expiredFeedPin?: ExpiredFeedPin;
   lastFeedExpiry?: string | null;
   lastPeekedExpiry?: string | null;
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
+  sameWeekDrop?: RecordedSameWeek | null;
   lastRefreshedAt?: string | null;
   /** When Atlas first obtained the current main feed file (YYYYMMDD). */
   feedObtainedAt?: string | null;
@@ -185,7 +170,8 @@ interface ReportRow {
 class Refusal extends Error {}
 
 /** Gate inputs per processed agency, kept out of the JSON report. */
-const gateInputs = new Map<string, { candidate: GateCandidate; live: ArtifactSummary | null }>();
+// sameWeek (CIV-4814): the live feed read on this run's week, where the live output's week made a day-count drop.
+const gateInputs = new Map<string, { candidate: GateCandidate; live: ArtifactSummary | null; sameWeek?: SameWeekLive | null }>();
 // Live data for the drop and gate checks: the public release first (CIV-522).
 const readBaseline = releaseBaselineReader(r2Get);
 /**
@@ -208,7 +194,8 @@ const writeToR2 = process.argv.includes('--write');
 // CIV-522: with --run-prefix atlas/runs/<run id>, --write puts each agency's files under that prefix
 // and leaves the top-level files alone; promote-run-artifacts copies them up once the release is public.
 const runPrefix = parseRunPrefixArg(process.argv.slice(2), '--run-prefix');
-const overrides = parseGateOverrides(process.argv.slice(2));
+// CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
+const overrides = gateOverridesForRun(process.argv.slice(2));
 const todayYmd = pipelineRunDateYmd(); // #1523/#1537: the run's one Toronto date (ATLAS_RUN_AT pins it), not UTC
 const onlySlugs = process.argv.flatMap((arg, i, all) => (arg === '--only-slug' && all[i + 1] ? [all[i + 1]] : []));
 const concurrency = Math.max(1, Number(process.env.REPROCESS_CONCURRENCY ?? 2));
@@ -225,45 +212,16 @@ function shouldProcess(agency: Agency): boolean {
   return isReprocessTarget(agency, { includeHidden, includeUnrefreshed });
 }
 
+// CIV-5172: a dry run's sides pick from the plan job's one listing (ATLAS_ARCHIVE_LISTING), not the live archive.
+const archiveListing = archiveLister(r2ListArchiveObjects);
+if (archiveListing.pinnedAt) console.log(`Archive listing pinned at ${archiveListing.pinnedAt} (ATLAS_ARCHIVE_LISTING)`);
+
 async function selectArchiveKey(agency: Agency): Promise<{ key: string; reason: string; uploaded?: string | null } | null> {
-  const objects = await r2ListArchiveObjects(`gtfs/archive/${agency.slug}/`);
-  // When the picked zip was archived: Atlas's first copy of that file (the listing-end safeguard).
-  const withUploaded = (p: { key: string; reason: string }) => {
-    const at = objects.find(o => o.key === p.key)?.lastModified;
-    return { ...p, uploaded: at ? at.toISOString().slice(0, 10).replace(/-/g, '') : null };
-  };
-  const selection = selectArchiveForAgency(objects, agency, agencyTodayYmd(agency));
-  if (!selection.ok && selection.noArchive) return null;
-  const zips = objects.filter(obj => obj.key.endsWith('.zip'));
-  const peekAll = () => Promise.all(zips.map(async obj => {
-    const buf = await r2GetArchiveBuffer(obj.key);
-    return { obj, dates: buf ? await peekFeedDates(buf, agency.excludeRouteShortNames) : { feedStart: null, feedExpiry: null, feedVersion: null, feedInfoEnd: null } };
-  }));
-  let picked: { key: string; reason: string };
-  let peeked: PeekedArchive[] | null = null;
-  if (selection.ok) {
-    picked = { key: selection.key, reason: selection.reason };
-  } else {
-    // Key dates and upload order disagree: read each zip's own service dates instead (#859).
-    const prior = selection.reason.replace(/^cannot tell which archived zip is newest: /, '');
-    peeked = await peekAll();
-    const byDates = selectByFeedDates(peeked, agencyTodayYmd(agency), prior, agency.lastFeedExpiry);
-    if (!byDates.ok) throw new Refusal(byDates.reason);
-    picked = { key: byDates.key, reason: byDates.reason };
-  }
-  // #1144: a zip whose timetable hasn't started never replaces one still in service.
-  if (zips.length > 1) {
-    const pickedBuf = peeked ? null : await r2GetArchiveBuffer(picked.key);
-    const pickedStart = peeked
-      ? peeked.find(p => p.obj.key === picked.key)?.dates.feedStart
-      : pickedBuf ? (await peekFeedDates(pickedBuf, agency.excludeRouteShortNames)).feedStart : null;
-    if (futureFeedHoldUntil({ feedStart: pickedStart, todayYmd: agencyTodayYmd(agency), liveFeedExpiry: agency.lastFeedExpiry })) {
-      const instead = startedArchiveInstead({ pickedKey: picked.key, peeked: peeked ?? await peekAll(), todayYmd: agencyTodayYmd(agency), liveFeedExpiry: agency.lastFeedExpiry });
-      if (instead && 'refuse' in instead) throw new Refusal(instead.refuse);
-      if (instead) return withUploaded(instead);
-    }
-  }
-  return withUploaded(picked);
+  // CIV-4870: the pick itself is in archivePick.ts, written once (the read-only probe uses it too).
+  const objects = await archiveListing.list(`gtfs/archive/${agency.slug}/`);
+  const pick = await reprocessArchivePick(objects, agency, agencyTodayYmd(agency), r2GetArchiveBuffer);
+  if (pick && 'refuse' in pick) throw new Refusal(pick.refuse);
+  return pick;
 }
 
 function localArchivePath(fileStem: string): string | null {
@@ -343,7 +301,12 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const live = await readBaseline(agency.slug);
     row.outputCounts = next.counts;
     row.liveCounts = live?.counts ?? null;
-    gateInputs.set(agency.slug, { candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
+    // CIV-4814: a drop only in a day's departures or stops served may be the live output's week, not the feed: read the
+    // zip the live output came from on this run's week, so the gate refuses only a drop that holds there.
+    const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
+      ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
+      : null;
+    gateInputs.set(agency.slug, { sameWeek, candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
@@ -359,6 +322,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     writeFileSync(resolve(agencyDir, `${agency.slug}-trips.json`), result.tripsJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-stops-meta.json`), result.stopsMetaJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-sections.json`), result.sectionsJson);
+    writeFileSync(resolve(agencyDir, `${agency.slug}-stop-edges.json`), result.stopEdgesJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-timetable.json`), result.timetableJson);
     row.studioVehicles = writeStudioVehicles(agency.slug, serviceDays.value, basename(row.sourceKey!));
 
@@ -391,7 +355,7 @@ function writeStudioVehicles(slug: string, days: ServiceDays | null, feed: strin
     if (studioFailTest.has(slug)) throw new Error('failed on purpose by the dry run\'s studio_fail_test input');
     const file = buildStudioVehiclesFile(days, slug, feed);
     mkdirSync(studioVehiclesDir, { recursive: true });
-    writeFileSync(resolve(studioVehiclesDir, studioVehiclesFileName(slug)), `${JSON.stringify(file, null, 1)}\n`);
+    writeFileSync(resolve(studioVehiclesDir, studioVehiclesFileName(slug)), `${JSON.stringify(file)}\n`);
     return { status: 'built', ms: Math.round(performance.now() - started) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -415,7 +379,12 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
     todayYmd: slug => agencyTodayYmd(registry.find(a => a.slug === slug) ?? {}),
     allowMissingLive: reprocessAllowsMissingLive(includeUnrefreshed, writeToR2),
   });
-  const result = applyOverrides(flags, overrides);
+  let sameWeekFlags = flags;
+  for (const row of processed) {
+    const input = gateInputs.get(row.slug)!;
+    if (input.sameWeek) sameWeekFlags = acceptSameWeekDrop(sameWeekFlags, row.slug, input.sameWeek, input.candidate.next.counts);
+  }
+  const result = applyOverrides(sameWeekFlags, overrides);
   const report = buildGateReport(gateRunId(writeToR2 ? 'reprocess' : 'reprocess-dry'), 'reprocess-derived-artifacts', processed.map(row => row.slug), overrides, result);
   console.log(`\n${formatGateSummary(report, writeGateReport(report))}`);
   // CIV-2312: a publish's holds go in the committed log its metadata pull request carries; a dry run's never do.
@@ -452,12 +421,20 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   if (!dates) return;
   const expiryChanged = stampReprocessedFeedExpiry(agency, { ...dates, todayYmd });
   agency.feedQuality = dates.feedQuality;
+  // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
+  const input = gateInputs.get(row.slug);
+  const sameWeek = input?.sameWeek && !outputDropRefusal(input.sameWeek.counts, input.candidate.next.counts)
+    ? { ...input.sameWeek, forCounts: input.candidate.next.counts }
+    : null;
+  const recordSameWeek = (target: Agency) => { if (sameWeek) target.sameWeekDrop = sameWeek; else delete target.sameWeekDrop; };
+  recordSameWeek(agency);
   qualityUpdates++;
   const configPath = resolve('config/agencies', `${agency.slug}.json`);
   if (existsSync(configPath)) {
     const source = JSON.parse(readFileSync(configPath, 'utf8')) as Agency;
     if (expiryChanged) stampReprocessedFeedExpiry(source, { ...dates, todayYmd });
     source.feedQuality = dates.feedQuality;
+    recordSameWeek(source);
     writeFileSync(configPath, `${JSON.stringify(source, null, 2)}\n`);
   }
   if (expiryChanged) expiryUpdates.push(`${agency.slug} ${row.liveFeedExpiry ?? 'none'} -> ${agency.lastFeedExpiry}`);

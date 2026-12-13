@@ -1,6 +1,7 @@
 {
   "slug": "saint-john",
   "officialName": "Saint John Transit",
+  "displayArea": "Saint John",
   "websiteUrl": "https://saintjohn.ca/en/transit",
   "dataLicense": {
     "url": "https://catalogue-saintjohn.opendata.arcgis.com/datasets/d6f4783521364429a2e51a64c60ae234/about",
@@ -27,7 +28,7 @@
   "cities": [
     "Saint John, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -52,7 +53,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

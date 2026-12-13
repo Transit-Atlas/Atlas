@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hitLine, issuesStale, markdownChunks, search, sharedChunks, stem, termsOf } from '../ops/findRule';
+import { ATLAS_INTERNAL_DIR, hitLine, issuesStale, loadChunks, markdownChunks, search, sharedChunks, stem, termsOf } from '../ops/findRule';
 
 // CIV-4412: the plain look-up chats run before asking Ryan or building a copy.
 describe('find-rule', () => {
@@ -37,5 +40,16 @@ describe('find-rule', () => {
     expect(issuesStale(null, now)).toBe(true);
     expect(issuesStale(now - 23 * 3600_000, now)).toBe(false);
     expect(issuesStale(now - 25 * 3600_000, now)).toBe(true);
+  });
+
+  it('reads the studies from the Atlas-Internal clone (CIV-4855)', () => {
+    const home = mkdtempSync(join(tmpdir(), 'find-rule-home-'));
+    const repo = mkdtempSync(join(tmpdir(), 'find-rule-repo-'));
+    const dir = join(home, ATLAS_INTERNAL_DIR, 'studies', 'civ-1');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'README.md'), '# Study\n\nThe zebra crossing headway study.\n');
+    const [hit] = search(loadChunks(repo, home), 'zebra crossing headway', 8);
+    expect(hit.file).toBe(`~/${ATLAS_INTERNAL_DIR}/studies/civ-1/README.md`);
+    expect(hit.line).toBe(3);
   });
 });

@@ -28,7 +28,7 @@ function file(route: string, stretches: SpeedFileStretch[]): SpeedFile {
 
 let reads = 0;
 async function setup(files: SpeedFile[], { network = true, titles = {} as Record<string, string> } = {}) {
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario', lastFeedExpiry: '20271231' }, { slug: 'kingston', name: 'Kingston Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null } }, files: {} }));
   const texts = new Map(files.map(f => [speedFileName(f.agency, f.route), JSON.stringify(f)]));
@@ -36,7 +36,7 @@ async function setup(files: SpeedFile[], { network = true, titles = {} as Record
   if (network && files.length) texts.set(speedNetworkFileName('ttc'), JSON.stringify(speedNetworkFile('ttc', files, r => titles[r])));
   reads = 0;
   setLiveFilesSource({ list: async () => [...texts.keys()], read: async n => { reads++; return texts.get(n) ?? null; }, stamp: async () => 'run1' });
-  return (await import('../mcp/tools')).handlers;
+  return (await import('../../mcp/tools')).handlers;
 }
 beforeEach(() => { delete process.env.LIVE_SEGMENTS_DIR; });
 afterEach(() => setLiveFilesSource(null));
@@ -145,7 +145,7 @@ describe('network_slow_spots (CIV-4073)', () => {
 // the tools take and give the rider-facing route, as every other tool does, and still take the id.
 describe('speed tools name routes as riders do (#2239)', () => {
   async function hamilton() {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'hsr', name: 'Hamilton Street Railway', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { hsr: { shortName: 'HSR', parentAgency: null } }, files: {} });
     data.useStore({ ...base, routeNames: async (slug: string) => (slug === 'hsr' ? [['5789', '11', 'Parkdale', 'bus'], ['5780', '10', 'B-Line', 'bus']] : null) } as never);
@@ -153,7 +153,7 @@ describe('speed tools name routes as riders do (#2239)', () => {
     const texts = new Map<string, string>(files.map(f => [speedFileName('hsr', f.route), JSON.stringify(f)]));
     texts.set(speedNetworkFileName('hsr'), JSON.stringify(speedNetworkFile('hsr', files)));
     setLiveFilesSource({ list: async () => [...texts.keys()], read: async n => texts.get(n) ?? null, stamp: async () => 'run1' });
-    return (await import('../mcp/tools')).handlers;
+    return (await import('../../mcp/tools')).handlers;
   }
 
   it('route_speed takes route 10 and gives its name; the id still works', async () => {
@@ -166,14 +166,14 @@ describe('speed tools name routes as riders do (#2239)', () => {
   });
 
   it('a route with no figures is never answered with another route whose number contains it (#2322: 29 is not the 929)', async () => {
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     const base = memoryStore({ catalog: [{ slug: 'hsr', name: 'Hamilton Street Railway', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { hsr: { shortName: 'HSR', parentAgency: null } }, files: {} });
     data.useStore({ ...base, routeNames: async (slug: string) => (slug === 'hsr' ? [['r29', '29', 'Dufferin', 'bus'], ['r929', '929', 'Dufferin Express', 'bus']] : null) } as never);
     const f = { ...file('r929', [stretch('A', 'B', kmh(18, 15, 14, 20))]), agency: 'hsr' };
     const texts = new Map<string, string>([[speedFileName('hsr', 'r929'), JSON.stringify(f)], [speedNetworkFileName('hsr'), JSON.stringify(speedNetworkFile('hsr', [f]))]]);
     setLiveFilesSource({ list: async () => [...texts.keys()], read: async n => texts.get(n) ?? null, stamp: async () => 'run1' });
-    const h = (await import('../mcp/tools')).handlers;
+    const h = (await import('../../mcp/tools')).handlers;
     expect(await h.route_speed({ agency: 'Hamilton Street Railway', route: '29' })).toMatchObject({ speed: null });
     expect(await h.route_speed({ agency: 'Hamilton Street Railway', route: '929' })).toMatchObject({ route: '929' });
   });

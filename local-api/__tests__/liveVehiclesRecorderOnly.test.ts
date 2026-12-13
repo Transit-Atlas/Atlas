@@ -5,7 +5,7 @@ import { snapshotFor } from '../../workers/gtfs-rt-archiver/src/v2.js';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds.js';
 import { liveSlotKey, slotOf } from '../../shared/liveSlots.js';
 import { livePaceSec } from '../../shared/rules/live.js';
-import { useNowSource } from '../../scripts/mcp/liveNowData.js';
+import { useNowSource } from '../../mcp/liveNowData.js';
 import { fixturePositions, fixtureTrips, FIXTURE_NOW } from '../../shared/__tests__/fixtures/liveFeeds.js';
 
 vi.mock('../stopNames.js', () => ({ stopPlaces: async () => new Map() }));

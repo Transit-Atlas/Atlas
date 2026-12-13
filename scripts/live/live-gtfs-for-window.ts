@@ -29,12 +29,11 @@ import { basename, join, resolve } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 import { torontoDate, torontoServiceStart } from './live-fetch-archive.js';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig.js';
+import { daysAfter } from '../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { describeFeeds, feedForDate, readFeedCoverage, type FeedCoverage } from './live-gtfs-feeds.js';
 import { matchShare, surfaceKeyForDate, tripsTxtIds, unzipTxt } from './live-gtfs-for-date.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
-
-const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
 /** Where an agency's service date ends (TTC: 4 a.m. Toronto). */
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
@@ -44,7 +43,7 @@ export interface WindowClock { timeZone: string; serviceDayEndHour: number; unsc
 export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock): string[] {
   const today = clock ? localDate(nowMs, clock.timeZone) : torontoDate(nowMs);
   const out: string[] = [];
-  for (let i = n; i >= 1; i--) out.push(addDays(today, -i));
+  for (let i = n; i >= 1; i--) out.push(daysAfter(today, -i));
   return out;
 }
 
@@ -55,9 +54,9 @@ export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock
  */
 export function serviceDateTripIds(files: readonly string[], read: (file: string) => string, date: string, clock?: WindowClock): Set<string> {
   const start = (d: string) => clock ? localServiceStart(d, clock.timeZone, clock.serviceDayEndHour) : torontoServiceStart(d);
-  const from = start(date), to = start(addDays(date, 1));
+  const from = start(date), to = start(daysAfter(date, 1));
   const ids = new Set<string>();
-  for (const day of [date, addDays(date, 1)]) {
+  for (const day of [date, daysAfter(date, 1)]) {
     for (const f of files) {
       if (!f.endsWith(`-${day}.jsonl`)) continue;
       for (const line of read(f).split('\n')) {
@@ -123,6 +122,9 @@ export async function agencyFeedsForWindow(
   return { feeds, read, uncovered };
 }
 
+/** The longest window this script reads, in days (a command-line limit, not a sample minimum). */
+const MAX_WINDOW_DAYS = 30;
+
 async function main() {
   await import('../../pipeline/loadEnv.js');
   const argv = process.argv.slice(2);
@@ -130,7 +132,7 @@ async function main() {
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[++i] ?? '';
   const days = Number(args.days ?? 15);
   const minShare = Number(args['min-share'] ?? 0.9);
-  if (!Number.isInteger(days) || days < 1 || days > 30) { console.error('live-gtfs-window: --days must be a whole number from 1 to 30'); process.exit(2); }
+  if (!Number.isInteger(days) || days < 1 || days > MAX_WINDOW_DAYS) { console.error(`live-gtfs-window: --days must be a whole number from 1 to ${MAX_WINDOW_DAYS}`); process.exit(2); }
   const agency = args.agency ?? 'ttc';
   if (agency !== 'ttc') return otherAgency(agency, days, minShare, args);
   if (!args['feeds-dir'] || !args.surface) { console.error('live-gtfs-window: give --feeds-dir <dir> and --surface <dir>'); process.exit(2); }

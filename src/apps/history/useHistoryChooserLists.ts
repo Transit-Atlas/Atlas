@@ -28,7 +28,7 @@ export function useHistoryChooserLists({ query, historyAgencies, regionFilter, s
     if (regionFilter.size === 0 || historyData === null) return;
     const next = new Set([...regionFilter].filter(region => historyRegions.includes(region)));
     if (next.size !== regionFilter.size) setRegionFilter(next);
-  }, [historyRegions, regionFilter, historyData]);
+  }, [historyRegions, regionFilter, historyData, setRegionFilter]);
 
   /** Match the main agency browser: region sections, then alphabetical agencies. */
   const agenciesByRegion = useMemo(() => {

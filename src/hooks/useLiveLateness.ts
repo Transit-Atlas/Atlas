@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { liveCloudFetch } from '../lib/liveCloudFetch';
-import type { MeasuredStatus } from '../apps/live/components/vehicleCardModel';
+import type { MeasuredStatus } from '../../shared/vehicleCardModel';
 
 /**
  * CIV-2033: how late or early the open card's vehicle left its last stop, measured like History by the cloud reader

@@ -7,10 +7,10 @@ const fx = JSON.parse(readFileSync(join(import.meta.dirname, '../../src/utils/__
 const features = fx.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
 
 async function handlers() {
-  const data = await import('../mcp/atlasData');
+  const data = await import('../../mcp/atlasData');
   const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: features as never } }));
-  return (await import('../mcp/tools')).handlers;
+  return (await import('../../mcp/tools')).handlers;
 }
 type Row = { routesOnDay: number; routesRunningInPeriod: number; routesMeeting: number; vs?: { routesOnDay: number; routesRunningInPeriod: number; routesMeeting: number; change: number } };
 
@@ -24,7 +24,8 @@ describe('compare_agencies vs_day (CIV-3208)', () => {
     expect(both.vs.period).toMatch(/^Evening/);
     const row = both.agencies[0];
     expect([row.routesOnDay, row.routesRunningInPeriod, row.routesMeeting]).toEqual([first.routesOnDay, first.routesRunningInPeriod, first.routesMeeting]);
-    expect(row.vs).toEqual({ routesOnDay: second.routesOnDay, routesRunningInPeriod: second.routesRunningInPeriod, routesMeeting: second.routesMeeting, change: second.routesMeeting - first.routesMeeting });
+    // CIV-4538: the vs block also names the routes kept, dropped and added (mcpCompareVsRoutes.test.ts).
+    expect(row.vs).toMatchObject({ routesOnDay: second.routesOnDay, routesRunningInPeriod: second.routesRunningInPeriod, routesMeeting: second.routesMeeting, change: second.routesMeeting - first.routesMeeting });
     expect(first.routesMeeting).toBeGreaterThan(0);
   });
   it('compares the same part of the day when vs_period is left out, and adds nothing without vs_day', async () => {

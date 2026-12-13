@@ -5,6 +5,7 @@
  * retention in releasePrune.ts. Pure selection logic; pruneSearchIndex does the R2 calls.
  */
 import { compareReleaseIds, releaseIdOfKey } from './releasePrune.js';
+import { releasePrefixOf } from '../shared/rules/paths.js';
 import {
   SEARCH_CONTENT_PREFIX,
   searchIndexKey,
@@ -101,7 +102,7 @@ export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPrun
   const referenced = new Set<string>();
   const withIndex: string[] = [];
   for (const id of [...releaseIds].sort(compareReleaseIds)) {
-    const indexText = await io.getText(searchIndexKey(`atlas/releases/${id}`));
+    const indexText = await io.getText(searchIndexKey(releasePrefixOf({ releaseId: id })));
     if (!indexText) {
       if (id === liveId) throw new Error(`Live release ${liveId} has no search index; not pruning search files.`);
       continue; // a release from before the search index

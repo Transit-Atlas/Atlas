@@ -2,16 +2,15 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { PERIOD_KEYS } from '../../hooks/useIntervalStats';
 import type { TimePeriod, DayType } from '../../hooks/useIntervalStats';
-import { FEATURES } from '../../../shared/config';
 import type * as maplibregl from 'maplibre-gl';
 import { defaultCompareSide, type CompareSide } from '../../components/Interval/CompareControl';
 import { linkCompareMaps } from '../../utils/compareMapSync';
 import { modeFadeIn, useChangedSince, useMapDrawn, useReadyOrTimeout, useModeEasing, useModeEntering, useModeLeaving, useShownWhenDrawn, useShownWithCount } from '../../components/ModeTransition';
-import { COMPARE_PATH, compareStepForPathChange } from '../../utils/appGate';
+import { COMPARE_PATH, compareStepForPathChange } from '../../../shared/appGate';
 import { DAY_TYPES, type DayType as DayTypeName } from '../../../shared/dayTypes';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { NOW_PERIOD, useNowPeriod } from '../../utils/nowPeriod';
-import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../utils/shareUrlState';
+import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../../shared/shareUrlState';
 import type { IntervalProps } from './intervalProps';
 
 export function useCompareState({ searchParams, pathname, compareAvailable, day, period, maxHeadway }: {
@@ -106,13 +105,13 @@ export function useCompareView({ compareActive, compareLinked, setCompareLinked,
   useEffect(() => { onCompareActiveChange?.(compareActive); }, [compareActive, onCompareActiveChange]);
 
   // CIV-1567 (beta): map B fades in once it has drawn instead of sitting blank, and each map's label changes
-  // when its map has redrawn, not before. Off: both are pass-throughs.
-  const compareTransitions = FEATURES.modeTransitions && compareActive;
+  // when its map has redrawn, not before.
+  const compareTransitions = compareActive;
   // The first frame of Compare: map B's half starts at zero width and its controls transparent, then ease in.
-  const compareEntering = useModeEntering(compareActive, FEATURES.modeTransitions);
-  const compareEasing = useModeEasing(compareActive, FEATURES.modeTransitions, compareEntering);
+  const compareEntering = useModeEntering(compareActive, true);
+  const compareEasing = useModeEasing(compareActive, true, compareEntering);
   // CIV-1567: closing Compare runs the split's slide backwards.
-  const compareLeaving = useModeLeaving(compareActive, FEATURES.modeTransitions);
+  const compareLeaving = useModeLeaving(compareActive, true);
   const compareFadeIn = modeFadeIn(compareTransitions, compareEntering);
   const compareBDrawn = useMapDrawn(mapB, compareTransitions);
   const compareLabelA = useShownWhenDrawn(compareA, mapA, compareTransitions);
@@ -125,13 +124,13 @@ export function useCompareView({ compareActive, compareLinked, setCompareLinked,
     setCompareSide(defaultCompareSide(compareA));
     const to = compareAddress(window.location.pathname, window.location.search, true);
     if (to) navigate(to);
-  }, [compareA, navigate]);
+  }, [compareA, navigate, setCompareLinked, setCompareSide]);
   const exitCompare = useCallback(() => {
     setCompareLinked(true);
     setCompareSide(null);
     const to = compareAddress(window.location.pathname, window.location.search, false);
     if (to) navigate(to);
-  }, [navigate]);
+  }, [navigate, setCompareLinked, setCompareSide]);
   // An old map link carrying side B's settings opens Compare; its address becomes /apps/compare in place.
   useEffect(() => {
     if (!compareActive) return;

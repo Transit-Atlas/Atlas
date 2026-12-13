@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MEASURE_LABEL } from '../../../shared/noticeCopy';
-import ViewLoadingPanel from '../../components/ViewLoadingPanel';
+import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
@@ -33,6 +33,8 @@ import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
+import StudioWeekTrend from './StudioWeekTrend';
+import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 
 /**
@@ -75,8 +77,9 @@ function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPorta
     return (
       <>
         <StudioChips container={headerPortal} menus={[agencyMenu]} />
-        {/* One loading panel and one way of saying why there's nothing (CIV-1925 phase 4). */}
-        {state.kind === 'loading' ? <ViewLoadingPanel what={agencyName} />
+        {/* CIV-4705 (Ryan: "IN STUDIO THE FUCKING LOADING PILL IS STILL NOT IN THE RIGHT PLACR"): loading shows only in the map's
+            own loading pill (CIV-3216, CIV-4419), never a card; one way of saying why there's nothing (CIV-1925 phase 4). */}
+        {state.kind === 'loading' ? <ViewLoadingPill what={agencyName} />
           : <StudioPanel style={frameStyle}><PanelEmpty kind={state.kind === 'error' ? 'error' : 'empty'}>{state.kind === 'error' ? state.reason : state.data.status !== 'ready' ? state.data.reason : null}</PanelEmpty></StudioPanel>}
       </>
     );
@@ -140,7 +143,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   // Ryan, 2026-11-27 ("Should the sparkline be at the top instead … similar to how live on main map is"): late departures
   // by hour first, where the map's card has its chart, then the destination rows, then the rest.
   const topWidgets = byKey(['late-hours']);
-  const routeWidgets = byKey(['loading', 'held', 'week', 'falls-behind', 'slowest', 'problems']);
+  const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
   const searchOpen = useStudioSearchOpen();
@@ -158,16 +161,21 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
-              <SidebarCardHeaderBlock>
-                <SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} />
-              </SidebarCardHeaderBlock>
               {/* CIV-2021: one panel of sections (no boxes inside it), each with the shared route card's section heading. */}
               <PanelSectionsProvider>
-                {/* CIV-2021: main Live's own right-now card, over the same live vehicles, steered by the Direction chip. */}
-                <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
-                <RouteRightNow slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} />
-                <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
-                {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
+                {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
+                    panel's own header only while the card can't be built. */}
+                <RouteRightNow slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                  back: { to: agencyName, onClick: m.backToNetwork },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                  extra: <>
+                    <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
+                    <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
+                    {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
+                    {m.v3 && <StudioWeekTrend v3={m.v3} band={band} />}
+                    {m.v3 && <StudioNotSeenByHour v3={m.v3} band={band} dir={m.shown} />}
+                  </>,
+                }} />
               </PanelSectionsProvider>
             </SidebarCardShell>
           </PanelBody>

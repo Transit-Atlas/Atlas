@@ -7,11 +7,11 @@
 #
 #   scripts/ci/refresh-last-success.sh <workflow file> <job name> [run title mark]
 #
-# In GitHub Actions it uses GH_TOKEN (actions: read) and GITHUB_REPOSITORY; on this Mac, gh's own login and Civic-Minds/Atlas.
+# In GitHub Actions it uses GH_TOKEN (actions: read) and GITHUB_REPOSITORY; on this Mac, gh's own login and Transit-Atlas/Atlas.
 # The manager's check-in uses it to flag a refresh whose last success is over 30 hours old (Linux and macOS date both work).
 set -euo pipefail
 WF="$1"; JOB="$2"; MARK="${3:-}"
-REPO="${GITHUB_REPOSITORY:-Civic-Minds/Atlas}"
+REPO="${GITHUB_REPOSITORY:-Transit-Atlas/Atlas}"
 since="$(date -u -d '3 days ago' +%FT%TZ 2>/dev/null || date -u -v-3d +%FT%TZ)"
 # Only runs on main (a branch never publishes), and with a mark, only runs whose title carries it.
 runs="$(gh api "repos/$REPO/actions/workflows/$WF/runs?status=completed&branch=main&created=>=$since&per_page=50" \

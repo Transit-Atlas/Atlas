@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { APP_URL, currentSearch, readUrlParam } from './urlSchema';
+import { APP_URL, currentSearch, readUrlParam } from '../../shared/urlSchema';
 
 /** The parts of the browser's Network Information API that Atlas reads (Chromium only; other browsers report none). */
 export interface ConnectionHints {

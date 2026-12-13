@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // on_demand_zones (CIV-2078): the map's zone wording, zones covering or near a place, beta marked, a zone in pieces once.
-vi.mock('../mcp/atlasData', () => {
+vi.mock('../../mcp/atlasData', () => {
   const hamilton = { slug: 'hamilton', name: 'Hamilton Street Railway' };
   return {
     publicAgencies: async () => [hamilton, { slug: 'ttc', name: 'Toronto Transit Commission' }],
@@ -10,7 +10,7 @@ vi.mock('../mcp/atlasData', () => {
     findAgency: async (q: string, list: Array<{ slug: string; name: string }>) => list.find(a => a.name.toLowerCase().includes(q.toLowerCase()) || a.slug === q) ?? null,
     placeStops: async (_a: unknown, place: string) => ({
       stops: [],
-      seeds: place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : [],
+      seeds: place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
       corner: null,
     }),
   };
@@ -41,10 +41,40 @@ describe('on_demand_zones', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const call = async (args: Record<string, unknown>) => {
-    const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', true);
     return onDemandHandlers.on_demand_zones(args) as Promise<Record<string, any>>;
   };
+
+  // Atlas-Internal#1401 (CIV-4504): a zone with virtual stops keeps both lines a rider needs, how pickups work and where trips
+  // may go (King County Metro Flex, Tukwila). A model once left both out; the tool must keep giving them.
+  it('gives a virtual-stops zone its pickup line and its trip rules together', async () => {
+    const { onDemandPickupSentence } = await import('../../shared/noticeCopy');
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const east = index.services[0].area.zoneMetadata.East;
+    east.pickup = { method: 'virtual-stops' };
+    try {
+      const zone = (await call({ agency: 'Hamilton' })).zones[0];
+      expect(zone.pickup).toBe(onDemandPickupSentence({ pickup: { method: 'virtual-stops' } } as never, undefined));
+      expect(zone.pickup).toMatch(/virtual stops, not door to door/);
+      expect(zone.tripRules).toBe('Trips can start and end anywhere in the zone.');
+    } finally {
+      delete east.pickup;
+    }
+  });
+  // #2344 (CIV-4973): a zone with a known last day gives the date (RTS On Demand's Brockport ends 2027-01-22).
+  it('gives a zone’s last day when it has one', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const east = index.services[0].area.zoneMetadata.East;
+    east.validUntil = '2099-01-22';
+    try {
+      const r = await call({ agency: 'Hamilton' });
+      expect(r.zones[0].lastDay).toBe('2099-01-22');
+    } finally {
+      delete east.validUntil;
+    }
+    expect((await call({ agency: 'Hamilton' })).zones[0]).not.toHaveProperty('lastDay');
+  });
 
   it('lists every zone once, in the map card’s words, marked as beta', async () => {
     const r = await call({ agency: 'Hamilton' });
@@ -69,12 +99,48 @@ describe('on_demand_zones', () => {
     expect((await call({ agency: 'Hamilton', place: 'Far' })).zones).toEqual([]);
   });
 
+  it('counts a zone named for the place, and the zones beside it, from either name (#2327)', async () => {
+    const geometry = files['v/v1/agencies/hamilton.json'];
+    files['v/v1/agencies/hamilton.json'] = { slug: 'hamilton', features: [
+      { type: 'Feature', properties: { areaName: 'Keswick' }, geometry: { type: 'Polygon', coordinates: square(0) } },
+      // About 330 m east of Keswick's zone, but over 500 m from its stop.
+      { type: 'Feature', properties: { areaName: 'Ravine' }, geometry: { type: 'Polygon', coordinates: [[[1.003, 0], [2, 0], [2, 1], [1.003, 1], [1.003, 0]]] } },
+    ] };
+    try {
+      const zones = (await call({ agency: 'Hamilton', place: 'Keswick' })).zones;
+      expect(zones.map((z: { zone: string }) => z.zone)).toEqual(['Keswick', 'Ravine']);
+      expect(zones[1].metresAway).toBeGreaterThan(300);
+      expect(zones[1].metresAway).toBeLessThan(500);
+    } finally {
+      files['v/v1/agencies/hamilton.json'] = geometry;
+    }
+  });
+
+  // CIV-4737 (M4): a place answer named one zone, and the assistant guessed at the other zones' weekend service.
+  it('names the zones a place answer leaves out, with a note not to describe them', async () => {
+    const geometry = files['v/v1/agencies/hamilton.json'];
+    files['v/v1/agencies/hamilton.json'] = { slug: 'hamilton', features: [
+      ...(geometry as { features: unknown[] }).features,
+      { type: 'Feature', properties: { areaName: 'Far West' }, geometry: { type: 'Polygon', coordinates: [[[-9, 0], [-8, 0], [-8, 1], [-9, 1], [-9, 0]]] } },
+    ] };
+    try {
+      const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+      const r = await call({ agency: 'Hamilton', place: 'Inside' });
+      expect(r.zones.map((z: { zone: string }) => z.zone)).toEqual(['East']);
+      expect(r.otherZones).toEqual(['Far West']);
+      expect(r.otherZonesNote).toBe(MCP_ANSWER_NOTES.otherZonesNotListed(1));
+      expect(await call({ agency: 'Hamilton' })).not.toHaveProperty('otherZones');
+    } finally {
+      files['v/v1/agencies/hamilton.json'] = geometry;
+    }
+  });
+
   it('says plainly when an agency has no zones', async () => {
     expect((await call({ agency: 'Toronto' })).note).toMatch(/no on-demand zones/);
   });
 
   it('hides beta-only services when told to read promoted ones only', async () => {
-    const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', false);
     expect(((await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' })) as { zones: unknown[] }).zones).toEqual([]);
   });
@@ -83,7 +149,7 @@ describe('on_demand_zones', () => {
 describe('on_demand_zones finds an on-demand-only agency by the city it serves (#2073)', () => {
   const svc = (slug: string, name: string, cities: string[], displayArea?: string) => ({ slug, geometryKey: '', area: {} as never, agency: { slug, name, cities, ...(displayArea ? { displayArea } : {}) } });
   it('"Twin Falls" finds Ride TFT; a city two agencies serve is asked about; no match is undefined', async () => {
-    const { onDemandOnlyInPlace } = await import('../mcp/onDemandTools');
+    const { onDemandOnlyInPlace } = await import('../../mcp/onDemandTools');
     const services = [svc('ride-tft', 'Ride TFT', ['Twin Falls, Idaho'], 'Twin Falls'), svc('a', 'Alpha', ['Springfield, Ohio']), svc('b', 'Beta', ['Springfield, Ohio'])];
     expect(onDemandOnlyInPlace(services, 'Twin Falls')?.slug).toBe('ride-tft');
     expect(onDemandOnlyInPlace(services, 'twin')?.slug).toBe('ride-tft');
@@ -97,7 +163,7 @@ describe('on_demand_zones finds an on-demand-only agency by the city it serves (
 // the answer lists at most ON_DEMAND_ZONES_MAX entries, and a zone with no hours says Atlas has none.
 describe('on_demand_zones with many zones (#2247)', () => {
   it('lists zones that read the same once, with all their names', async () => {
-    const { groupedZones } = await import('../mcp/onDemandTools');
+    const { groupedZones } = await import('../../mcp/onDemandTools');
     const same = { service: 'On Demand', serviceHours: ['Mon–Fri 5 AM–1 AM'] };
     const r = groupedZones([{ zone: 'A', ...same }, { zone: 'B', ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
     expect(r.zoneCount).toBe(3);
@@ -106,7 +172,7 @@ describe('on_demand_zones with many zones (#2247)', () => {
   });
 
   it('lists at most ON_DEMAND_ZONES_MAX entries and counts the zones left', async () => {
-    const { groupedZones } = await import('../mcp/onDemandTools');
+    const { groupedZones } = await import('../../mcp/onDemandTools');
     const { ON_DEMAND_ZONES_MAX } = await import('../../shared/rules/limits');
     const list = Array.from({ length: ON_DEMAND_ZONES_MAX + 5 }, (_, i) => ({ zone: `Z${i}`, serviceHours: [`${i}`] }));
     const r = groupedZones(list);
@@ -124,7 +190,7 @@ describe('on_demand_zones with many zones (#2247)', () => {
       return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
     });
     try {
-      const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
       useOnDemandBase('https://od.test', true);
       const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { zones: Array<Record<string, unknown>> };
       const west = r.zones.find(z => z.zone === 'West')!;
@@ -140,7 +206,7 @@ describe('on_demand_zones with many zones (#2247)', () => {
 
 // #2240 (CIV-4378): Ride CK has no zone outline, only stops, and answered an empty list with no word why.
 describe('on_demand_zones for a service with no zone outline (#2240)', () => {
-  async function withGeometry(features: unknown[], stopFeatures: unknown[]) {
+  async function withGeometry(features: unknown[], stopFeatures: unknown[], place?: string) {
     const geo = files['v/v1/agencies/hamilton.json'] as Record<string, unknown>;
     const saved = JSON.stringify(geo);
     files['v/v1/agencies/hamilton.json'] = { slug: 'hamilton', features, stopFeatures };
@@ -149,9 +215,9 @@ describe('on_demand_zones for a service with no zone outline (#2240)', () => {
       return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
     });
     try {
-      const { onDemandHandlers, useOnDemandBase } = await import('../mcp/onDemandTools');
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
       useOnDemandBase('https://od.test', true);
-      return await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as Record<string, any>;
+      return await onDemandHandlers.on_demand_zones({ agency: 'Hamilton', ...(place ? { place } : {}) }) as Record<string, any>;
     } finally {
       vi.unstubAllGlobals();
       files['v/v1/agencies/hamilton.json'] = JSON.parse(saved);
@@ -164,6 +230,20 @@ describe('on_demand_zones for a service with no zone outline (#2240)', () => {
     expect(r.zones).toHaveLength(1);
     expect(r.zones[0]).toMatchObject({ service: 'Trans-Cab' });
     expect(r.note).toMatch(/no zone outline/);
+  });
+
+  // #1400 (CIV-4499): Ride CK's stops each belong to an area, so the service as a whole counted none of them.
+  it('drawn only as stops in named areas: each area is listed with its own stops counted', async () => {
+    const at = (id: string, areaName?: string) => ({ type: 'Feature', properties: { stopId: id, stopName: id, ...(areaName ? { areaName } : {}) }, geometry: { type: 'Point', coordinates: [0.5, 0.5] } });
+    const r = await withGeometry([], [at('a', 'East'), at('b', 'East'), at('c')]);
+    expect(r.zones.map((z: { zone?: string }) => z.zone ?? null)).toEqual(['East', 'Trans-Cab']);
+    expect(r.zones[0].pickup).toMatch(/\b2 stops\b/);
+    expect(r.zones[1].pickup).toMatch(/\b1 stop\b/);
+  });
+  it('a place that names one of those areas gets that area alone', async () => {
+    const at = (id: string, areaName?: string) => ({ type: 'Feature', properties: { stopId: id, stopName: id, ...(areaName ? { areaName } : {}) }, geometry: { type: 'Point', coordinates: [0.5, 0.5] } });
+    const r = await withGeometry([], [at('a', 'East'), at('c')], 'east');
+    expect(r.zones.map((z: { zone?: string }) => z.zone ?? null)).toEqual(['East']);
   });
 
   it('neither outline nor stops: says it is not on the map yet, in the map card\'s words', async () => {

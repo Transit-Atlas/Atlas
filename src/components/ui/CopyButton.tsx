@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { COPY_BUTTON } from '../../../shared/noticeCopy';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** How long the button reads "Copied" (or the failure) after a click. */
 export const COPY_FEEDBACK_MS = 2000;
@@ -28,7 +29,7 @@ export default function CopyButton({ text, className = '' }: { text: string; cla
     <button
       type="button"
       onClick={copy}
-      className={`inline-flex items-center gap-1 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] ${className}`.trim()}
+      className={`inline-flex items-center gap-1 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] ${HOVER_TRANSITION} hover:text-[var(--text-primary)] ${className}`.trim()}
     >
       {state === 'copied' ? <Check className="h-3 w-3" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
       <span aria-live="polite">{label}</span>

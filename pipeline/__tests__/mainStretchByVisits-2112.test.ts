@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 // CIV-3812 (#2112): NJT 126 toward Hoboken. The Port Authority trips via Washington St and the morning local up Willow Ave
 // are both regular and share only the drop-off-only terminal, so the shared-stops rule made that one stop the main stretch.
-const njt126: MainStretchByVisits = { routeShortName: '126', directionId: 1, reason: 'test', issue: 'https://github.com/Civic-Minds/Atlas/issues/2112' };
+const njt126: MainStretchByVisits = { routeShortName: '126', directionId: 1, reason: 'test', issue: 'https://github.com/Transit-Atlas/Atlas-Internal/issues/1286' };
 
 const trip = (id: string, stops: string[], start: number): DirectionTrip => ({
   tripId: id,

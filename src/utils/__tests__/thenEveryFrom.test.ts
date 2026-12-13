@@ -31,7 +31,7 @@ describe('"every N min, then every M from <time>" (CIV-3135)', () => {
 // Guard (CIV-3186, replacing CIV-3135's per-copy check): an edge is copied field by field in one place only,
 // copyPeriodEdge in shared/periodEdge.ts, and its type is written out only there, so a new edge field ("before") is added once
 // and no card, list, agency page or Studio comparison can drop it.
-const ROOTS = ['src', 'shared', 'pipeline', 'scripts'];
+const ROOTS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
 const EDGE_HOME = join('shared', 'periodEdge.ts');
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {

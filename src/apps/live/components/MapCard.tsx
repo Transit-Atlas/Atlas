@@ -31,6 +31,8 @@ export function FloatingMapCard({ at, padding, children }: { at: MapCardAt; padd
   // The card's own height, so it is placed wholly inside the map (#1151: on a phone it ran off the bottom).
   const [cardH, setCardH] = useState(0);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  // Measured after every render on purpose (its content can change height any time); it sets state only when the height changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { const h = cardRef.current?.offsetHeight ?? 0; if (h !== cardH) setCardH(h); });
   return (
     <div ref={cardRef} className="absolute z-20 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-header)]"

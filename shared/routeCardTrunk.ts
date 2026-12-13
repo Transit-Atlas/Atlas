@@ -2,12 +2,13 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
 import { hasDirectionPeriodService } from './effectiveHeadway';
-import { MIN_SHARED_STOPS_FOR_TRUNK, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
+import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
+import { medianHeadway } from './segmentStats';
 import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
@@ -15,17 +16,8 @@ import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
 import { mainStretchTripsInHour } from './routeReading';
 import { minutesPerTrip } from './hourWait';
 
-/** Headsign-scoped trunk minimum for route-card range display (not route-wide combined deps). */
-export function headsignTrunkHeadway(d: ShapeProperties, period: string): number | null {
-  const shared = buildRouteServiceSummary(d).shared;
-  if (period === 'all') return shared.value;
-  return shared.byHeadsignPeriod?.[period] ?? null;
-}
-
-export function dirIdNum(dirId: number | string | undefined | null): number {
-  const n = Number(dirId);
-  return Number.isFinite(n) ? n : 0;
-}
+// dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
+export { dirIdNum };
 
 function hourlyNonNullCount(d: ShapeProperties): number {
   const hh = buildRouteServiceSummary(d).branch.byHour;
@@ -102,12 +94,8 @@ export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] 
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
 }
 
-/** The middle value, rounded to a whole minute when it falls between two. */
-export function medianHeadway(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
-}
+// CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
+export { medianHeadway } from './segmentStats';
 
 export function medianTerminalHeadway(branches: ShapeProperties[], period: TimePeriod): number | null {
   const vals = branches
@@ -206,10 +194,14 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number } | undefined {
+): { every: number; gap: number; gaps?: readonly number[] } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
-  const gap = stretchMetaFeature(group.directionFeatures)?.stretchPeriodGap?.[period];
-  return gap && gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  const meta = stretchMetaFeature(group.directionFeatures);
+  const gap = meta?.stretchPeriodGap?.[period];
+  if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
+  // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  const two = meta?.stretchPeriodTwoGaps?.[period];
+  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
 }
 
 /**

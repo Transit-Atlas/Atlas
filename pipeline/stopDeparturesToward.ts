@@ -8,6 +8,10 @@
  */
 import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
 import { periodHeadwayInWindow } from './headway-utils.js';
+import { departuresInWindow } from './headway/windows.js';
+import type { PeriodEdge } from '../shared/periodEdge.js';
+import type { StopEdgesByPeriod, StopPeriodEdge } from '../shared/stopEdges.js';
+import { ownEdgesAtStop } from './stretchPeriods.js';
 import type { TripVisit } from './tripSets.js';
 
 type Visit = TripVisit & { seq: number };
@@ -82,4 +86,66 @@ export function createStopDeparturesToward(
     }
     return Object.keys(out).length > 0 ? out : null;
   };
+}
+
+export type { StopPeriodEdge };
+
+function periodSpans(departures: readonly number[]): Partial<Record<PeriodKey, StopPeriodEdge>> {
+  const out: Partial<Record<PeriodKey, StopPeriodEdge>> = {};
+  for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
+    const t = departuresInWindow([...departures].sort((a, b) => a - b), PERIODS[pk].start, PERIODS[pk].end, false);
+    if (t.length > 0) out[pk] = [t[0], t[t.length - 1], t.length];
+  }
+  return out;
+}
+
+/** Whether the stop card's words at a stop would differ from the measuring stop's: the trip count, the hours the trips run in, or a plain late start's first bus or early end's last bus. */
+function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge: PeriodEdge | undefined): boolean {
+  if (!ref || span[2] !== ref[2]) return true;
+  const hour = (minutes: number) => Math.floor(minutes / 60);
+  if (hour(span[0]) !== hour(ref[0]) || hour(span[1]) !== hour(ref[1])) return true;
+  if (!edge || edge.then != null || edge.before != null) return false;
+  return (edge.from != null && span[0] !== ref[0]) || (edge.until != null && span[1] !== ref[1]);
+}
+
+/**
+ * CIV-4437 (#2272): per stop and period, the row's own departures there (first, last, count), for the stop card's and the
+ * MCP's from / until words and trip counts at any stop, which otherwise read the row's measuring stop. Display only: no
+ * figure reads it. Sparse: written only where the stop's words would differ from the measuring stop's (wordsDiffer: Metro
+ * Transit Gold line toward Woodbury, Late, "every 30 until": its last bus leaves Etna St at 12:26 AM, Tamarack Rd at 12:40 AM).
+ * CIV-4841: a stop the row leaves from on other periods but not in this one, while its measuring stop has trips then, gets
+ * [0, 0, 0], so the stop card never borrows the measuring stop's count (CyRide 2 toward Ontario / California, Late: no bus at
+ * 5102268, one at 23:01 at the measuring stop, and the card read "1 trip"). A stop with no departures of its own at all (a
+ * parent station whose platforms hold them) gets none. CIV-5413: a period whose measuring-stop edge is a slowdown or slow
+ * start gets the stop's own such edge (ownEdge), read from its own trips.
+ */
+export function stopPeriodEdges(
+  depsAtStop: ReadonlyMap<string, readonly number[]>,
+  measuringStop: string,
+  measuringEdges: Partial<Record<PeriodKey, PeriodEdge>>,
+  stopIds: readonly string[],
+): Record<string, StopEdgesByPeriod> | null {
+  const atMeasuring = periodSpans(depsAtStop.get(measuringStop) ?? []);
+  const out: Record<string, StopEdgesByPeriod> = {};
+  for (const stopId of stopIds) {
+    if (stopId === measuringStop) continue;
+    const deps = depsAtStop.get(stopId);
+    if (!deps || deps.length === 0) continue;
+    const spans = periodSpans(deps);
+    let own: ReturnType<typeof ownEdgesAtStop> | undefined;
+    for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
+      if (wordsDiffer(span, atMeasuring[pk], measuringEdges[pk])) (out[stopId] ??= {})[pk] = span;
+      // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
+      // CIV-5413 (#1647): the measuring stop's edge is a slowdown or a slow start ("every 31 min until 8:54 PM, then every 60
+      // min"), whose time is that stop's clock, not this one's; read this stop's own by the same rule, so the stop card and the
+      // MCP keep the slowdown with this stop's time (OC Transpo 19 at Hurdman read a bare "every 31").
+      const slowEdge = measuringEdges[pk]?.then != null || measuringEdges[pk]?.before != null;
+      if (!atMeasuring[pk] || slowEdge) {
+        const edge = (own ??= ownEdgesAtStop(deps))[pk];
+        if (edge && (!atMeasuring[pk] || edge.then != null || edge.before != null)) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
+      }
+    }
+    for (const pk of Object.keys(atMeasuring) as PeriodKey[]) if (!spans[pk]) (out[stopId] ??= {})[pk] = [0, 0, 0];
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }

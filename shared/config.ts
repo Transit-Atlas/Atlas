@@ -61,11 +61,13 @@ export function getAgencyArtifactUrls(slug: string, options?: { previewOnly?: bo
     stopsMetaUrl: `${base}/atlas/${slug}-stops-meta.json`,
     /** CIV-321: beta section colours only (FEATURES.segmentColours); the public build never fetches it. */
     sectionsUrl: `${base}/atlas/${slug}-sections.json`,
+    /** CIV-4437: each row's per-stop first / last / count, fetched when a stop card opens (shared/stopEdges.ts). */
+    stopEdgesUrl: `${base}/atlas/${slug}-stop-edges.json`,
     livePollingUrl: `${base}/atlas/live-polling/${slug}.json`,
   };
 }
 
-export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' = '') {
+export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' | '-stop-edges' = '') {
   return `${R2_PUBLIC_URL}/atlas/${slug}${variant}.json`;
 }
 

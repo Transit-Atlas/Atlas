@@ -1,5 +1,6 @@
 import { HEADLINE_WINDOWS } from '../../shared/rules/periods.js';
 import { ALTERNATING_HOLE_RATIO } from './gaps.js';
+import { medianOfSorted } from '../../shared/segmentStats.js';
 import { clockMinute, headlineWindowValue, oncePerClockMinute } from './windows.js';
 
 // Step 4's terminal override can fall back to the raw all-day (6-22h) window when the terminal
@@ -128,9 +129,8 @@ export function headsignOverlapMinHeadway(vals: number[], baseline: number | nul
   if (vals.length === 0) return null;
   const overlapVals = baseline != null ? vals.filter(v => v < baseline * 0.85) : [];
   if (overlapVals.length < MIN_OVERLAP_STOPS_FOR_MEDIAN) return Math.min(...vals);
-  const sorted = [...overlapVals].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+  const median = medianOfSorted([...overlapVals].sort((a, b) => a - b));
+  return overlapVals.length % 2 === 1 ? median : Math.round(median);
 }
 
 // route-report's own threshold for flagging a headway mismatch worth a second look — reused
@@ -183,10 +183,6 @@ export function hasGenuineBranchPattern(
   ratioThreshold: number = BRANCH_MISMATCH_RATIO,
 ): boolean {
   if (nonTerminalStopHeadways.length === 0 || terminalComputedHw <= 0) return true;
-  const sorted = [...nonTerminalStopHeadways].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  const median = sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid];
+  const median = medianOfSorted([...nonTerminalStopHeadways].sort((a, b) => a - b));
   return median / terminalComputedHw >= ratioThreshold;
 }

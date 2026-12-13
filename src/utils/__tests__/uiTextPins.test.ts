@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { agencyIntroSentence, agencyLeadSentence, introLead, namesList } from '../../../shared/agencyPages';
 import { agencyIndexDescription } from '../../../shared/agencyIndex';
 import { feedQualityReasonForValidationWarnings, feedQualityReasonForShapeAnomalies, feedQualityReasonForHeadwayMismatches } from '../../../shared/feedQuality';
-import { frequentRuleText } from '../../content/researchRules';
+import { frequentRuleText } from '../../../shared/researchRules';
 import { describeMapExport, type MapExportState } from '../mapExportDetails';
 
 // Pins the exact wording of list and count text that step 1 of the UI consolidation moved onto

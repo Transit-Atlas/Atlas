@@ -11,6 +11,6 @@ export function useLiveRouteSeo(agency: string, route: string, agencyName: strin
   useEffect(() => {
     if (!agency || !route) return;
     applySeoToDocument(document, { title: liveReportTitle(routeTitle || `${agencyName} ${route}`, true), description: '', canonicalUrl: `${ATLAS_MODE === 'public' ? SITE_URL : window.location.origin}${window.location.pathname}`, noindex: true, matchedPath: window.location.pathname });
-  }, [agencyName, route, routeTitle]);
+  }, [agency, agencyName, route, routeTitle]);
   return routeTitle;
 }

@@ -1,6 +1,7 @@
 {
   "slug": "cambus",
   "officialName": "CAMBUS",
+  "displayArea": "Iowa City",
   "nameQualifier": "University of Iowa",
   "websiteUrl": "https://transportation.uiowa.edu/cambus",
   "center": [
@@ -22,7 +23,7 @@
   "cities": [
     "Iowa City, Iowa"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -45,7 +46,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",

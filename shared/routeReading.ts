@@ -33,7 +33,7 @@ export interface RouteReading {
 
 /**
  * A route's reading for a period, from its direction and branch rows (one route, one day). `fieldReading` (CIV-4166) says
- * where the rows' hourly waits are read; its default follows MAIN_STRETCH_READINGS_ENABLED, off until Ryan's go.
+ * where the rows' hourly waits are read; its default follows MAIN_STRETCH_READINGS_ENABLED, on since Ryan's go (2026-12-08).
  */
 export function routeReading(rows: readonly ShapeProperties[], period: TimePeriod, fieldReading?: FieldReading): RouteReading {
   // Each part is worked out when first read (CIV-2976 F9): the app's lists read only `list`, row by row, and must not

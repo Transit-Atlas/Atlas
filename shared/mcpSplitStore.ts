@@ -13,6 +13,7 @@ import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
 import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex, TimetableShard } from './timetable';
+import type { AgencyStopEdges } from './stopEdges';
 import type { AtlasStore, McpAgency, McpAgencyMeta, McpHistoryRoute, McpStop, RankAgency, RankWait, RouteLabel, RouteSummary } from './mcpStore';
 import { agencyShows } from './agencyShows';
 
@@ -26,6 +27,9 @@ export type SplitStop = [string, string, number, number, string[], string?];
 export interface SplitRows { rows: Array<Record<string, unknown>>; names: Record<string, string>; parents?: Record<string, string> }
 
 /** Where each file sits under the release's mcp folder. One place, used by the build and the store. */
+/** The files the MCP release build stages beside each agency's route file (<slug>-<name>.json), for the disk store to read:
+ * the timetable (CIV-3205) and the stop edges (CIV-4437; staged since CIV-5390, when stop_frequency was found without them). */
+export const MCP_ROUTE_SIDECARS = ['timetable', 'stop-edges'] as const;
 export const splitPaths = {
   manifest: 'manifest.json',
   catalog: 'catalog.json',
@@ -33,17 +37,20 @@ export const splitPaths = {
   rankAgencies: 'rank/agencies.json',
   rankWaits: (day: DayType) => `rank/waits-${day}.json`,
   rankLabels: (slug: string) => `rank/labels/${slug}.json`,
+  rankLabelsDay: (day: DayType) => `rank/labels-${day}.json`,
   routeNameText: 'rank/route-names.json',
   places: 'places.json',
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
+  historyYears: 'history/years.json',
   summary: (slug: string, day: DayType) => `agencies/${slug}/summary-${day}.json`,
   stops: (slug: string) => `agencies/${slug}/stops.json`,
   routeNames: (slug: string) => `agencies/${slug}/routes.json`,
   rows: (slug: string, day: DayType, key: string) => `agencies/${slug}/rows/${day}/${encodeURIComponent(key)}.json`,
   comparison: (slug: string) => `agencies/${slug}/comparison.json`,
   vehicles: (slug: string) => `agencies/${slug}/vehicles.json`,
+  stopEdges: (slug: string) => `agencies/${slug}/stop-edges.json`,
   timetableIndex: (slug: string) => `agencies/${slug}/timetable/index.json`,
   timetableShard: (slug: string, n: number) => `agencies/${slug}/timetable/${n}.json`,
 };
@@ -72,7 +79,18 @@ export function urlReader(base: string, init?: RequestInit, get: typeof fetch = 
 
 /** The store over a reader. Each file is read once per store; a new release is a new store. */
 export function splitStore(read: SplitRead): AtlasStore {
-  const once = <T>(fn: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= fn()); };
+  // A one-time read (the manifest) is kept once it succeeds. One that failed, or that an ended request started and so
+  // can't be awaited in a Worker, is read again: before, a failed manifest read stayed failed for the store's whole life
+  // (round 5 call log, 2026-12-09: rank_agencies answered "promise created by a request that has since ended" 7 times).
+  const once = <T>(fn: () => Promise<T>) => {
+    let p: Promise<T> | null = null;
+    const begin = () => { const q = fn(); p = q; q.catch(() => { if (p === q) p = null; }); return q; };
+    return async (): Promise<T> => {
+      const q = p;
+      if (!q) return begin();
+      try { return await q; } catch { if (p === q) p = null; return begin(); }
+    };
+  };
   const memo = new Map<string, Promise<unknown | null>>();
   // A failed read is forgotten, so the next call reads again. A read started by an earlier request that has since ended
   // can't be awaited in a Worker ("This promise was created by a request that has since ended"), so one that fails
@@ -105,8 +123,10 @@ export function splitStore(read: SplitRead): AtlasStore {
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
     async historyRoute(slug, i) { return get<McpHistoryRoute>(splitPaths.historyRoute(slug, i)); },
     async historyNetwork(slug) { return get<HistoryNetwork>(splitPaths.historyNetwork(slug)); },
+    async historyYears() { return get<Record<string, number[]>>(splitPaths.historyYears); },
     async comparison(slug) { return get<StudioBeforeAfterFile>(splitPaths.comparison(slug)); },
     async vehicles(slug) { return get<StudioVehiclesFile>(splitPaths.vehicles(slug)); },
+    async stopEdges(slug) { return get<AgencyStopEdges>(splitPaths.stopEdges(slug)); },
     async timetableIndex(slug) { return get<TimetableIndex>(splitPaths.timetableIndex(slug)); },
     async timetableShard(slug, n) { return (await get<TimetableShard>(splitPaths.timetableShard(slug, n)))?.places ?? null; },
     async summaries(slug, day) { return get<RouteSummary[]>(splitPaths.summary(slug, day)); },
@@ -117,6 +137,7 @@ export function splitStore(read: SplitRead): AtlasStore {
     async rankAgencies() { return get<RankAgency[]>(splitPaths.rankAgencies); },
     async rankWaits(day) { return get<Record<string, Array<Array<RankWait>>>>(splitPaths.rankWaits(day)); },
     async rankLabels(slug) { return get<Partial<Record<DayType, RouteLabel[]>>>(splitPaths.rankLabels(slug)); },
+    async rankLabelsDay(day) { return get<Record<string, RouteLabel[]>>(splitPaths.rankLabelsDay(day)); },
     async routeNameText() { return get<Record<string, string>>(splitPaths.routeNameText); },
     async agencyPlaces() { return get<Record<string, Array<[number, number]>>>(splitPaths.places); },
     evict(slug) { for (const k of [...memo.keys()]) if (k.startsWith(`agencies/${slug}/`)) memo.delete(k); },

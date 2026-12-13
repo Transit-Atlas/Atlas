@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TIME_PERIODS } from '../../../shared/config';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { sparklineSourceDirections } from '../../../shared/routeCardTrunk';
-import { activeHourRanges, activeRangesCoverPeriod, hourHasService, partPeriodNoticeApplies, partPeriodNoticeHeadway, partPeriodOutside, periodTripRanges } from '../../../shared/periodActiveRanges';
+import { activeHourRanges, hourHasService, partPeriodNoticeApplies, partPeriodNoticeHeadway, partPeriodOutside, periodTripRanges } from '../../../shared/periodActiveRanges';
 
 // TTC 51 Leslie, published data (2026-10-20): the drawn patterns' hourly headways per day type.
 const TTC_51: Record<'Weekday' | 'Saturday' | 'Sunday', Array<{ directionId: number; headsign: string; headwayByHour: Record<number, number> }>> = {
@@ -65,7 +65,6 @@ describe('part-period notice (#995)', () => {
     expect(partPeriodNoticeApplies(lateStart, pm.startHour, pm.endHour, 15, 22)).toBe(true);
     // A missing hour inside the period is not "throughout".
     const hole = asDirections([{ directionId: 0, headsign: 'x', headwayByHour: { 15: 20, 16: 20, 18: 20 } }]);
-    expect(activeRangesCoverPeriod(activeHourRanges(hole, pm.startHour, pm.endHour), pm.startHour, pm.endHour)).toBe(false);
     expect(partPeriodNoticeApplies(hole, pm.startHour, pm.endHour, 15, 22)).toBe(true);
   });
 

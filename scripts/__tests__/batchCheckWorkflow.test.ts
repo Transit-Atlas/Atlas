@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// CIV-4414: the full suite and the pre-push checks run in Actions on a check/<sha> branch, and a pass is recorded as a
+// CIV-4414: the full suite and the pre-push checks run in Actions on a batch/<sha> tag (CIV-4856: never a branch), and a pass is recorded as a
 // "Batch check" commit status that the (git-excluded) pre-push hook reads before main goes up.
 const wf = readFileSync('.github/workflows/batch-check.yml', 'utf8');
 const code = wf.split('\n').filter(line => !line.trim().startsWith('#')).join('\n');
 
 describe('batch check workflow (CIV-4414)', () => {
-  it('runs only on check branches', () => {
-    expect(code).toMatch(/push:\n\s+branches: \['check\/\*\*'\]/);
-    expect(code).not.toMatch(/pull_request|schedule|tags:/);
+  it('runs only on batch/ tags, never a branch (CIV-4856)', () => {
+    expect(code).toMatch(/push:\n\s+tags: \['batch\/\*\*'\]/);
+    expect(code).not.toMatch(/pull_request|schedule|branches:/);
   });
 
   it('runs every part of the full suite, split across machines', () => {
@@ -37,7 +37,9 @@ describe('batch check workflow (CIV-4414)', () => {
     expect(code).toContain('-f context="Batch check"');
   });
 
-  it('writes nothing but the status and the check branch removal', () => {
+  it('writes nothing but the status and the batch/ tag removal', () => {
+    expect(code).toContain('git/refs/tags/');
+    expect(code).not.toContain('git/refs/heads/');
     expect(code).not.toMatch(/git (commit|push)/);
     expect(code.match(/contents: write/g)).toHaveLength(1);
   });

@@ -66,3 +66,4 @@ workers/gtfs-rt-archiver/burlington/
 workers/gtfs-rt-archiver/hamilton/
 .prerender
 workers/atlas-mcp/test-data/
+_atlas-internal/

@@ -2,7 +2,7 @@
   "slug": "gwinnett-transit",
   "officialName": "Gwinnett County Transit",
   "displayArea": "Gwinnett County",
-  "websiteUrl": "https://www.ridegwinnett.com/",
+  "websiteUrl": "https://www.gwinnettcounty.gov/government/departments/transportation/gwinnett-county-transit",
   "center": [
     33.96,
     -84.02
@@ -17,7 +17,7 @@
     "Brookhaven, Georgia",
     "Stonecrest, Georgia"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261226",
@@ -42,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -1,8 +1,8 @@
-import { BUNCHED_DEPARTURE_MINUTES } from '../../shared/combinedService.js';
-import type { HeadwayByHour, RouteDepartureSpan } from '../../shared/routeProperties.js';
+import type { HeadwayByHour, PeriodGapSpread, PeriodTopGaps, RouteDepartureSpan } from '../../shared/routeProperties.js';
+import { median } from '../../shared/segmentStats.js';
 import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodRange, type PeriodKey } from '../../shared/config.js';
-import { MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
-import { adaptiveMedianHeadwayInWindow, clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow } from './windows.js';
+import { LONE_PAIR_MAX_MINUTES, MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
+import { adaptiveMedianHeadwayInWindow, clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow, oncePerClockMinute, withNextMorning } from './windows.js';
 import { isSteadyPeriodGaps, isSustainedHeadway, periodHeadwayInWindow } from './sustained.js';
 
 /** A window the period readers read: a period, or a CIV-2013 chart window read the same way (pipeline/tripSets.ts). */
@@ -52,13 +52,12 @@ export function computePeriodCoverageHeadways(departureTimes: number[], windows:
  * the wait inside the period. This keeps the value useful to riders while ensuring the gap is not
  * silently dropped from both adjacent periods (#281).
  */
-// BUNCHED_DEPARTURE_MINUTES lives in shared/combinedService.ts (CIV-1092), with every other combining rule.
-
 export function computePeriodMaxGaps(departureTimes: number[]): HeadwayByPeriodMaxGap {
   const result: HeadwayByPeriodMaxGap = {};
   for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
-    const times = [...new Set(forCrossMidnightWindow(departureTimes, end))]
-      .sort((a, b) => a - b);
+    // CIV-4876: the shared cleaning step (one departure per clock minute, as departuresInWindow). The Overnight
+    // start-up rule stays out: a night gap ends when the first morning bus comes (accuracy first, 2026-12-09).
+    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow(departureTimes, end))].sort((a, b) => a - b));
     let maxGap: number | null = null;
     let gaps = 0;
     let onlyGapInside = false;
@@ -75,11 +74,11 @@ export function computePeriodMaxGaps(departureTimes: number[]): HeadwayByPeriodM
       }
     }
     // CIV-1721 (#1548): a period whose only gap lies between two departures both inside it, at most
-    // BUNCHED_DEPARTURE_MINUTES apart, has one bus to a rider, so no gap: LA Metro 217's doubled school
+    // LONE_PAIR_MAX_MINUTES apart, has one bus to a rider, so no gap: LA Metro 217's doubled school
     // trip to Washington Fairfax Hub (15:32 and 15:33) read a PM peak longest gap of 1. A pair further
     // apart keeps its gap, a real wait (St-Lévis 200 at 14:22 and 14:51 keeps 29). Coverage still shows
     // the wait across the period.
-    result[key] = gaps === 1 && onlyGapInside && pairGap <= BUNCHED_DEPARTURE_MINUTES ? null : maxGap;
+    result[key] = gaps === 1 && onlyGapInside && pairGap <= LONE_PAIR_MAX_MINUTES ? null : maxGap;
   }
   return result;
 }
@@ -96,6 +95,54 @@ export function innerMaxGapInWindow(departureTimes: readonly number[], start: nu
   return longest;
 }
 
+/**
+ * CIV-4831 (Ryan, 2026-12-10, picked 1): a period's three longest gaps, longest first (0 where there are fewer), from the same
+ * gaps its published longest gap reads: `clipped` as computePeriodMaxGaps has them (the runs to the window's edges count,
+ * clipped to it), else as innerMaxGapInWindow (between two departures inside the window only). Null where the period has no
+ * gap. The card names up to two long waits and none with three or more, so the third tells two from more.
+ */
+export function periodTopGaps(departureTimes: readonly number[], start: number, end: number, clipped: boolean): PeriodTopGaps | null {
+  const gaps: number[] = [];
+  if (clipped) {
+    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow([...departureTimes], end))].sort((a, b) => a - b));
+    for (let i = 1; i < times.length; i++) {
+      const overlap = Math.min(end, times[i]) - Math.max(start, times[i - 1]);
+      if (overlap > 0) gaps.push(overlap);
+    }
+  } else {
+    const t = departuresInWindow(departureTimes, start, end, true);
+    for (let i = 1; i < t.length; i++) gaps.push(t[i] - t[i - 1]);
+  }
+  if (gaps.length === 0) return null;
+  gaps.sort((a, b) => b - a);
+  return [gaps[0], gaps[1] ?? 0, gaps[2] ?? 0];
+}
+
+/** CIV-4831: periodTopGaps for each period. */
+export function computePeriodTopGaps(departureTimes: readonly number[], clipped: boolean): Partial<Record<PeriodKey, PeriodTopGaps>> {
+  const result: Partial<Record<PeriodKey, PeriodTopGaps>> = {};
+  for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
+    const top = periodTopGaps(departureTimes, start, end, clipped);
+    if (top) result[key] = top;
+  }
+  return result;
+}
+
+/**
+ * CIV-4731: each period's gap spread (shared PeriodGapSpread) on the same departures innerMaxGapInWindow reads: the shortest,
+ * median (segmentStats' median) and longest gap between them, without the clipped edges, and how many there are. None under two.
+ */
+export function computePeriodGapSpread(departureTimes: readonly number[]): Partial<Record<PeriodKey, PeriodGapSpread>> {
+  const result: Partial<Record<PeriodKey, PeriodGapSpread>> = {};
+  for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
+    const t = departuresInWindow(departureTimes, start, end, true);
+    const gaps = t.slice(1).map((x, i) => x - t[i]);
+    const typical = median(gaps);
+    if (typical != null) result[key] = { low: Math.min(...gaps), typical, high: Math.max(...gaps), buses: t.length };
+  }
+  return result;
+}
+
 /** CIV-995: innerMaxGapInWindow for each period. */
 export function computePeriodInnerMaxGaps(departureTimes: readonly number[]): HeadwayByPeriodMaxGap {
   const result: HeadwayByPeriodMaxGap = {};
@@ -106,26 +153,30 @@ export function computePeriodInnerMaxGaps(departureTimes: readonly number[]): He
 }
 
 /**
- * The sparkline hour headways: per hour, the median over at least three departures, widening past the strict hour
- * only when it has fewer than three on its own (#282; two departures can be an accidental cluster, HRT 967). One
- * calculation for a feature's headwayByHour, the per-stop hours, the headsign terminal's hours and a stretch's rows.
+ * The one hour-by-hour reader (CIV-4878): a feature's headwayByHour, the per-stop hours, the headsign terminal's hours and
+ * a stretch's rows.hourly (the card's hour chart and the MCP's hourly column). Per hour, over at least three departures,
+ * widening past the strict hour only when it has fewer on its own (#282; two departures can be an accidental cluster,
+ * HRT 967), by Ryan's CIV-4252 rule (2026-12-06): "An hour's figure is the middle gap between that hour's departures, or
+ * its average gap if that is longer. Departures in the same minute count as one." hourReaderGuard.test.ts keeps it the
+ * only one.
  */
-export function computeHourHeadways(departureTimes: number[], hours: readonly number[]): HeadwayByHour {
+export function computeHourFigures(departureTimes: number[], hours: readonly number[]): HeadwayByHour {
   const byHour: HeadwayByHour = {};
-  for (const h of hours) byHour[h] = adaptiveMedianHeadwayInWindow(departureTimes, h * 60, MIN_SCHEDULE_DEPARTURES);
+  for (const h of hours) byHour[h] = adaptiveMedianHeadwayInWindow(departureTimes, h * 60, MIN_SCHEDULE_DEPARTURES, undefined, undefined, true);
   return byHour;
 }
 
 /** Return the largest gap that starts during each 60-minute sparkline hour. */
 export function computeHourMaxGaps(departureTimes: number[], hours: readonly number[]): HeadwayByHourMaxGap {
-  const times = [...new Set(departureTimes)].sort((a, b) => a - b);
+  // CIV-4877: departures as the shared reader takes them (departuresInWindow): one per clock minute, the hour by clock minute.
+  const times = oncePerClockMinute([...new Set(departureTimes)].sort((a, b) => a - b));
   const result: HeadwayByHourMaxGap = {};
   for (const hour of hours) {
     const start = hour * 60;
     const end = start + 60;
     let maxGap: number | null = null;
     for (let i = 0; i < times.length - 1; i++) {
-      if (times[i] < start || times[i] >= end) continue;
+      if (clockMinute(times[i]) < start || clockMinute(times[i]) >= end) continue;
       const gap = times[i + 1] - times[i];
       maxGap = maxGap == null ? gap : Math.max(maxGap, gap);
     }
@@ -147,6 +198,18 @@ export function computeHourDepartureCounts(departureTimes: number[], hours: read
     if (n > 0) result[hour] = n;
   }
   return result;
+}
+
+/**
+ * CIV-4514 (#2316): a day's departures at one stop read the way the hour bars and the last trip read them, run on into the
+ * next morning's night trips (withNextMorning, CIV-3934): the hour counts and the span, from the one list. A row's own list
+ * (rowHeadline, rowPeriodValues) and a stretch's reference-stop list (stretchMetaPeriods) both read through this, so a row and
+ * its stretch never disagree on the after-midnight hours (CTA Brown's 4 AM trips were counted on its rows, not its stretch,
+ * so the card read "runs only from 5-6 AM"). `times` is the list the counts were taken from.
+ */
+export function hourReadingWithNextMorning(own: readonly number[], nextMorning: readonly number[] = []): { times: number[]; byHour: Record<number, number>; span: DepartureSpan | undefined } {
+  const times = withNextMorning(own, nextMorning);
+  return { times, byHour: computeHourDepartureCounts(times, SPARKLINE_HOURS), span: computeDepartureSpan(times, SPARKLINE_HOURS) };
 }
 
 /**

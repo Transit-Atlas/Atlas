@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REGION_TILES } from '../regionTileGrid';
+import { REGION_TILES } from '../../../shared/regionTileGrid';
 
 const byAbbr = new Map(Object.values(REGION_TILES).map(t => [t.abbr, t]));
 const touch = (a: string, b: string) => {

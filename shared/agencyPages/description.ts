@@ -26,7 +26,7 @@ export function agencyPageDescription(a: AgencyPageSummary, intro?: string, size
     : shown.slice(Math.max(at, 0)).find(c => c.length <= DESCRIPTION_MAX) ?? truncateAtWord(picked, DESCRIPTION_MAX);
   const sizedBase = at >= 0 ? sized[at] : truncateAtWord(sized[sized.length - 1], DESCRIPTION_MAX);
   if (sizedBase.length >= DESCRIPTION_MIN || !sizedBase.endsWith('.')) return base;
-  const tail = [' Weekday route frequency by time of day, from the published schedule.', ' Weekday waits by time of day.']
+  const tail = [' Weekday route frequency by time of day, from the published schedule.', ' Weekday frequency by time of day.']
     .find(t => sizedBase.length + t.length <= DESCRIPTION_MAX && base.length + t.length <= DESCRIPTION_MAX);
   return tail ? `${base}${tail}` : base;
 }

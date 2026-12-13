@@ -80,6 +80,14 @@ export async function buildMergedV2Routes(
   return { evidence, built };
 }
 
+/**
+ * The feed set hash a History sidecar records: the main zip, then each supplemental zip, in order. The refresh and the
+ * backfill both write it (#2356), so a later rebuild can find the rail zip that went with a merged period.
+ */
+export function historyFeedSha256(input: Pick<HistoryV2Input, 'buf' | 'supplemental'>): string {
+  return feedSetSha256([input.buf, ...(input.supplemental ?? []).map(f => f.buf)]);
+}
+
 export async function writeRefreshSidecar(
   slug: string,
   periodKey: string,
@@ -101,7 +109,7 @@ export async function writeRefreshSidecar(
   const sidecar = buildSidecar(slug, periodKey, evidence.refDate, built.routes, built.supplementalRoutes);
   // The week was picked by vote (a holiday is a day that loses it), so no holiday flag is computed.
   sidecar.refDateQuality = await readPickedWeekQuality(v2Input.buf, evidence.refDate, v2Input.serviceWeekStart);
-  sidecar.feedSha256 = feedSetSha256([v2Input.buf, ...(v2Input.supplemental ?? []).map(f => f.buf)]);
+  sidecar.feedSha256 = historyFeedSha256(v2Input);
   let routes = built.routes;
   if (await writeSidecar(store.sink, sidecar) === 'conflict') {
     const raw = await store.peek(sidecarKey(slug, periodKey));

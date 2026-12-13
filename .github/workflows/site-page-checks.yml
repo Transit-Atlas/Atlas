@@ -2,7 +2,7 @@ name: "Site page checks: Lighthouse and axe (report only)"
 
 # CIV-4473: Lighthouse (performance, accessibility, best practices) and axe on five pages, phone and desktop, from a
 # local build served inside the job. Report-only: the scores and top issues go to the job summary and never block a
-# merge (thresholds come later as their own item). Main pushes and hand dispatch only; it never deploys or starts a
+# merge (thresholds come later as their own item). The one exception is the map key layout step (CIV-4908), which fails the job. Main pushes and hand dispatch only; it never deploys or starts a
 # Vercel build (it builds and serves the site locally, with no Vercel step or token).
 
 on:
@@ -39,7 +39,10 @@ jobs:
       - name: Build
         env:
           PRERENDER_SKIP_LIVE_SUMMARY: '1'
-        run: npm run build
+        # CIV-5051 (#1551): vite.config.ts builds for base /Atlas/ whenever GITHUB_ACTIONS is set (an old GitHub Pages
+        # setting), so the served site asked for /Atlas/assets/*.js, got index.html back and never started: the map key
+        # check timed out and Lighthouse scored a page with no app. This site is served at /, so build without it.
+        run: env -u GITHUB_ACTIONS npm run build
 
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
@@ -49,12 +52,22 @@ jobs:
           # serve -s answers every path with no file of its own from index.html, as the site's rewrites do; vite preview
           # gave 404 on every page but home (run 47972814247).
           npx --yes serve@14 -s dist -l tcp://127.0.0.1:4173 > preview.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/apps/frequency > /dev/null && exit 0; sleep 2; done
-          echo "The preview server did not start"; cat preview.log; exit 1
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/apps/frequency > /dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:4173/apps/frequency > /dev/null || { echo "The preview server did not start"; cat preview.log; exit 1; }
+          # CIV-5051: every script the page loads must come back as JavaScript, or every check below measures an app that never ran.
+          for src in $(curl -s http://127.0.0.1:4173/apps/frequency | grep -o '<script[^>]*src="[^"]*"' | sed 's/.*src="\([^"]*\)"/\1/'); do
+            type="$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:4173$src")"
+            case "$type" in *javascript*) ;; *) echo "::error::$src is served as $type, not JavaScript: the build's base path doesn't match the server"; exit 1;; esac
+          done
 
       - name: Lighthouse and axe
         continue-on-error: true
         run: npx tsx scripts/ci/sitePageChecks.ts http://127.0.0.1:4173 lighthouse-out
+
+      # CIV-4908 / CIV-4909: the map key's numbers under their own colours and its card wrapping them, measured at a phone
+      # and a desktop width. Not report-only: a drift fails the job.
+      - name: Map key layout
+        run: npx tsx scripts/ci/mapLegendLayout.ts http://127.0.0.1:4173
 
       - name: Keep the reports
         if: always()

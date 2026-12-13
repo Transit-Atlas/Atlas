@@ -1,6 +1,7 @@
 {
   "slug": "indigo",
   "officialName": "IndiGO",
+  "displayArea": "Indiana County",
   "region": "Pennsylvania",
   "center": [
     40.6215,
@@ -28,12 +29,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "20260903",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",

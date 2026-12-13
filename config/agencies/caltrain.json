@@ -1,6 +1,7 @@
 {
   "slug": "caltrain",
   "officialName": "Caltrain",
+  "displayArea": "San Francisco Peninsula and San Jose",
   "labelPlace": "Bay Area",
   "websiteUrl": "http://www.caltrain.com",
   "center": [
@@ -32,7 +33,7 @@
     "Daly City, California"
   ],
   "lastRawArchiveKey": "20270131-a045808f6fecfd7d",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -57,7 +58,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -68,5 +70,11 @@
   "lastFeedStart": "20261113",
   "lastFeedContentKey": "54bbdc5b7eb594e3",
   "lastTimetableKey": "6cdb12d01be6c940",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "dataLicense": {
+    "url": "https://www.caltrain.com/developer-resources",
+    "attribution": "none",
+    "name": "Developer License Agreement",
+    "checkedOn": "2026-12-09"
+  }
 }

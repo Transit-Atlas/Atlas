@@ -1,13 +1,13 @@
 {
   "slug": "marthas-vineyard",
   "officialName": "Martha's Vineyard Transit Authority",
+  "displayArea": "Martha's Vineyard",
   "commonName": "VTA",
   "websiteUrl": "http://www.vineyardtransit.com",
   "dataLicense": {
-    "url": "http://www.vineyardtransit.com",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.vineyardtransit.com/website-disclaimer",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [
@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/marthasvineyard-ma-us/marthasvineyard-ma-us.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270415",
@@ -40,7 +40,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20270415-2f7284754ad1911a",
   "lastFeedContentKey": "6c75842feffb06a2",

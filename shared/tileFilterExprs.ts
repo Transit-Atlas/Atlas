@@ -4,6 +4,7 @@ import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility.js';
 import { PUBLIC_TIER_MAXES, edgeWaitBit } from './rules/frequency.js';
 import { buildEffectiveModeExpression } from './modes.js';
 import { tileNightServiceExpr } from './nightService.js';
+import { NO_HEADWAY_LIMIT } from './rules/limits.js';
 
 type PeriodFilter = PeriodKey | 'all';
 
@@ -54,6 +55,30 @@ export function tileRouteKeyExpr(): unknown[] {
  * Filter-safe: no to-number or numeric coalesce fallbacks — those break the
  * style-spec compiler when combined with direction/day clauses.
  */
+/** Whether a row itself runs in the period: its own wait or coverage there, or its steady-wait flag. */
+function tileRowRunsInPeriodExpr(period: PeriodKey): unknown[] {
+  const [, , hph] = periodHeadwayFlatKeys(period);
+  return ['any',
+    ...[hph, `pch_${period}`].map(key => ['all', ['has', key], ['<', ['get', key], NO_PERIOD_SERVICE_TILE_VALUE]]),
+    ['==', ['get', `pws_${period}`], true],
+  ];
+}
+
+/**
+ * CIV-4678 (#1500, Ryan on Calgary MAX Purple: "i dont have the setting to hide any irregular or infrequent routes turned on
+ * tho"): the headway the map's zoom gate reads for a line's opacity and click target. A limited or irregular (span) row has
+ * no frequency, so tileEffectiveHeadwayExpr never passes it, and with the hide setting off its line drew nothing and could
+ * not be clicked. Here it reads as the no-limit wait, so it draws whole once the zoom shows every route, where it runs in
+ * the period. Whether it shows at all stays with the map's filter (the hide setting, a frequency filter).
+ */
+export function tileDrawGateHeadwayExpr(period?: PeriodFilter, trunk: boolean = TRUNK_FILTER_ENABLED): unknown[] {
+  const headway = tileEffectiveHeadwayExpr(period, trunk);
+  const runs: unknown = !period || period === 'all' ? true
+    : period === 'overnight' ? ['all', tileRowRunsInPeriodExpr(period), tileNightServiceExpr()]
+    : tileRowRunsInPeriodExpr(period);
+  return ['case', ['all', ['==', ['get', 'tier'], 'span'], runs], NO_HEADWAY_LIMIT, headway];
+}
+
 export function tileEffectiveHeadwayExpr(period?: PeriodFilter, trunk: boolean = TRUNK_FILTER_ENABLED): unknown[] {
   // This expression is the single definition of the frequency-filter rule: in-memory surfaces
   // evaluate it via shared/routeHeadwayFilter.ts. Worst direction decides. minStopHeadway (the
@@ -114,10 +139,7 @@ export function tileEffectiveHeadwayExpr(period?: PeriodFilter, trunk: boolean =
     // judged on it, every direction's worst counting stretch, for each row that is not span and
     // runs in the period itself; a null value (no regular cadence) arrives as the sentinel. Routes
     // without rv_ (older releases, routes with no stretch data) keep the rule below.
-    const rowRuns = ['any',
-      ...[hph, `pch_${period}`].map(key => ['all', ['has', key], ['<', ['get', key], NO_PERIOD_SERVICE_TILE_VALUE]]),
-      ['==', ['get', `pws_${period}`], true],
-    ];
+    const rowRuns = tileRowRunsInPeriodExpr(period);
     const legacy = [
       'case',
       // New artifacts keep the active cadence for a properly sustained period that covers
@@ -200,7 +222,7 @@ export function buildTileHeadwayFilterClause(period: PeriodFilter | undefined, m
   if ((!period || period === 'all') && maxHeadway !== Infinity) {
     return ['all', ['<=', ['coalesce', ['get', 'routeMiddayCap'], ['get', 'worstDirectionMiddayCap'], 0], threshold], clause];
   }
-  // CIV-238 (Ryan, 2026-11-19): a period also fails a grade its first or last wait breaks (ewf_, pipeline/edgeWaits.ts).
+  // CIV-238 (Ryan, 2026-11-19): a period also fails a grade its first or last wait breaks (ewf_, shared/edgeWaits.ts).
   // Night Service keeps its own rule. A tile without the mask behaves as before.
   // CIV-3685 (Strategy, 2026-12-01): an edge wait that breaks a looser grade breaks every tighter one too ("counts like any
   // gap between buses" at every grade), so the grade fails when its own bit or any looser grade's bit is set. The bits

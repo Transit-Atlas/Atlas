@@ -1,0 +1,5 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+3,1,1,1,1,1,0,0,20261207,20270122
+5,0,0,0,1,0,0,0,20261224,20261224
+6,0,0,0,0,0,1,0,20261205,20270116
+7,0,0,0,0,1,0,1,20261206,20270117

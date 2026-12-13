@@ -180,4 +180,25 @@ describe('compare-dry-runs (CIV-3951)', () => {
     const md = renderSummary([], { compared: 0 });
     expect(md.split('\n')[2]).toBe(`> **${EMPTY_WARNING}**`);
   });
+
+  // CIV-4437: the stop-edges files ride in the agency JSON artifact's stop-edges/ folder; the compare counts the entries added,
+  // dropped and changed per stop, reports route-file and stop-edges sizes, and never reads a stop-edges file as a route file.
+  it('CIV-4437: counts stop-edges entries and reports the sizes of the route files and the stop-edges files', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cmp-dry-edges-'));
+    const side = (name: string, edges: Record<string, Record<string, Record<string, number[]>>>) => {
+      const dir = join(root, name);
+      mkdirSync(join(dir, 'agencies', 'stop-edges'), { recursive: true });
+      writeFileSync(join(dir, 'agencies', 'ripta.json'), JSON.stringify({ features: [row({ tier: '15' })] }));
+      writeFileSync(join(dir, 'agencies', 'stop-edges', 'ripta-stop-edges.json'), JSON.stringify({ version: 1, edges }));
+      return readSide(dir);
+    };
+    const base = side('base', { a: { r1: { late: [1, 2, 3] } }, b: { r1: { late: [5, 6, 2] } } });
+    const change = side('change', { a: { r1: { late: [1, 2, 3] } }, b: { r1: { late: [5, 7, 2] } }, c: { r1: { late: [9, 9, 1] } } });
+    expect([...base.agencies.keys()]).toEqual(['ripta']);
+    const { diffs, sizes } = compareSides(base, change);
+    expect(diffs.filter(d => d.kind === 'stop edges').map(d => [d.where, d.change])).toEqual([['stop b', '1 (1 changed)'], ['stop c', '1 (1 added)']]);
+    expect(sizes.some(l => l.startsWith('Route files (the map download): raw'))).toBe(true);
+    expect(sizes.some(l => l.startsWith('Stop-edges files') && l.includes('gzip'))).toBe(true);
+    expect(renderSummary(diffs, { compared: 1, sizes })).toContain('### Sizes (CIV-4437)');
+  });
 });

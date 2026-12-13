@@ -6,6 +6,7 @@ import { countArtifacts, lineKeyOf, type ArtifactCounts } from './archiveSelecti
 import { TIER_RANK } from './headway-utils.js';
 import { PERIOD_KEYS } from '../shared/config.js';
 import { routeFilterHeadway } from '../shared/routeHeadwayFilter.js';
+import { median } from '../shared/segmentStats.js';
 import { routeReading } from '../shared/routeReading.js';
 import type { ShapeProperties } from '../shared/cardTypes.js';
 import { stopsJsonPoints, type LatLon } from './agencyIdentity.js';
@@ -99,12 +100,6 @@ export interface ServiceWindow {
 interface LineFeature {
   geometry?: { type?: string; coordinates?: unknown } | null;
   properties?: Record<string, unknown> | null;
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 function lineEndpoints(geometry: LineFeature['geometry']): [number[], number[]] | null {
@@ -219,7 +214,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     ...(parsed.resumingRoutes && Object.keys(parsed.resumingRoutes).length ? { resumingRoutes: parsed.resumingRoutes } : {}),
     ...(parsed.endedRoutes && Object.keys(parsed.endedRoutes).length ? { endedRoutes: parsed.endedRoutes } : {}),
     ...(parsed.routeLastDates && Object.keys(parsed.routeLastDates).length ? { routeLastDates: parsed.routeLastDates } : {}),
-    weekdayHeadways: Object.fromEntries(Object.entries(headways).map(([id, values]) => [id, median(values)])),
+    weekdayHeadways: Object.fromEntries(Object.entries(headways).map(([id, values]) => [id, median(values) ?? NaN])),
     weekdayTiers: tiers,
     weekdayDirectionHeadway: directionHeadway,
     weekdaySpans: spans,

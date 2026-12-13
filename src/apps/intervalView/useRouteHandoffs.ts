@@ -6,9 +6,9 @@ import { splitRouteKey } from '../../../shared/routeKey';
 import { liveHandoffSettled, mapFocusRoute } from '../../utils/routeFocus';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { liveFollowsRoute } from '../../../shared/livePollingConfig';
-import { MAP_URL, urlParamUpdate } from '../../utils/urlSchema';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { encodeRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../utils/shareUrlState';
+import { MAP_URL, urlParamUpdate } from '../../../shared/urlSchema';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { encodeRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../../shared/shareUrlState';
 import { rowPassesNightGrade } from '../../../shared/nightService';
 import { encodeStopBackTarget, STOP_BACK_PARAM, type StopBackTarget } from '../../utils/stopBack';
 import { type ListOpenedRoute } from '../../utils/routeCardBack';
@@ -81,7 +81,7 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
       setSelectedRoute(routeKey({ ...p, agencySlug: p.agencySlug ?? p.agencyName ?? pendingLiveRoute.slug } as ShapeProperties));
     }
     onPendingLiveRouteHandled?.();
-  }, [pendingLiveRoute, layers, day]);
+  }, [pendingLiveRoute, layers, day, onPendingLiveRouteHandled, setSelectedRoute]);
 
   // If the agency never loads, give up on the handoff instead of waiting forever.
   useEffect(() => {
@@ -108,7 +108,7 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
       setSelectedRoute(key);
     }
     onPendingNightRouteHandled?.();
-  }, [pendingNightRoute, layers, onPendingNightRouteHandled, mapA]);
+  }, [pendingNightRoute, layers, onPendingNightRouteHandled, mapA, setNightListRoute, setSelectedRoute]);
 
   // A route opened from the Bustang list (CIV-101): the same handoff, and the same back link to the list.
   const prevPendingBustangRoute = useRef<typeof pendingBustangRoute>(null);
@@ -126,7 +126,7 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
       setSelectedRoute(key);
     }
     onPendingBustangRouteHandled?.();
-  }, [pendingBustangRoute, layers, onPendingBustangRouteHandled, mapA]);
+  }, [pendingBustangRoute, layers, onPendingBustangRouteHandled, mapA, setNightListRoute, setSelectedRoute]);
   useEffect(() => {
     if (!pendingBustangRoute) return;
     const timer = setTimeout(() => onPendingBustangRouteHandled?.(), PENDING_ROUTE_TIMEOUT_MS);
@@ -166,7 +166,7 @@ export function useLiveHandoff({ onLiveRouteSelected, selectedRoute, layers, set
     setLiveHandoff({ route: selectedRoute, liveRouteAtHandoff: mapFocusRoute(liveOverlayRef.current?.focus) });
     onLiveRouteSelected(agencySlug, rsn);
     setSelectedRoute(null);
-  }, [onLiveRouteSelected, selectedRoute, layers]);
+  }, [onLiveRouteSelected, selectedRoute, layers, setSelectedRoute]);
   const liveFocusRoute = mapFocusRoute(liveOverlay?.focus);
   const liveMapRouteKey = liveOverlay?.mapRouteKey ?? null;
   const liveOpen = !!liveOverlay;
@@ -201,11 +201,15 @@ export function useSelectionLinkSync({ selectedRoute, selectedStop, pageView, ha
     // A page on the map keeps ?route= for its own route (Studio's).
     if (pageView && !selectedRoute) return;
     syncUrlParams(urlParamUpdate(MAP_URL.route, selectedRoute));
-  }, [selectedRoute]);
+    // CIV-5034: written only when the selection changes; a pageView flip alone must not rewrite the ?route= / ?stop= a page (Studio) owns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRoute, handedToLiveRef]);
 
   useEffect(() => {
     if (pageView && !selectedStop) return;
     syncUrlParams(urlParamUpdate(MAP_URL.stop, selectedStop));
+    // CIV-5034: written only when the selection changes; a pageView flip alone must not rewrite the ?route= / ?stop= a page (Studio) owns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedStop]);
 
   // The stop card's back target and the route chooser in the link (CIV-919).
@@ -233,5 +237,5 @@ export function useSelectionLinkSync({ selectedRoute, selectedStop, pageView, ha
     }));
     setPendingRouteChooser(null);
     if (found.length > 1) setDisambiguationRoutes(found);
-  }, [pendingRouteChooser, layers, failedSlugs, selectedRoute, selectedStop, selectedAgencySlug, onDemandStopAgencySlug, disambiguationRoutes, showUi, showSelectionUi]);
+  }, [pendingRouteChooser, layers, failedSlugs, selectedRoute, selectedStop, selectedAgencySlug, onDemandStopAgencySlug, disambiguationRoutes, showUi, showSelectionUi, setDisambiguationRoutes, setPendingRouteChooser]);
 }

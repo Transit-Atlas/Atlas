@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { cleanRouteDisplayName, nameCase, routeShortLabel } from '../../../../shared/format';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
-import { compareLiveRoutes } from '../../../utils/liveGrouping';
+import { compareLiveRoutes } from '../../../../shared/liveGrouping';
 import type { RouteGroup } from './types';
 
 export function useLiveRouteGroups(

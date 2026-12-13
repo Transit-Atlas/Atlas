@@ -2,10 +2,10 @@ import { noDataText } from './noDataText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
 import { dateRange } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
-import { countText, percentText } from './numberText.ts';
+import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
 import { gapText, minutesText, tenth } from './liveFormat.ts';
-import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
 
 /**
  * Approved Live wording used in more than one place (tiles, page subtitles, link previews), kept here so the copies
@@ -78,11 +78,15 @@ export const NEXT_STOP_LABEL = 'Next stop';
 /** CIV-2034 (Ryan, "1"): while the vehicle stands at a stop, the card says "At <stop>" instead of hiding the row. */
 export const AT_STOP_LABEL = 'At';
 /**
- * CIV-2033 (Ryan, 2026-12-04, "1": separate rows, the stop row labelled "Left"): the stop the vehicle last left, where its
- * Status (how late or early) was measured.
+ * CIV-2033 (Ryan, 2026-12-04, "1": separate rows): the stop the vehicle last left, where its Status (how late or early)
+ * was measured. CIV-5298 (Editorial under CIV-4304, 2026-12-12): "Left" became "Last stop passed", since Ryan found "Left"
+ * could read as a direction ("the word "left" might be confusing"); the MCP's route_now already says "last stop passed".
  */
-export const LEFT_STOP_LABEL = 'Left';
+export const LEFT_STOP_LABEL = 'Last stop passed';
 export const UPDATED_LABEL = 'Updated';
+/** CIV-5301: the vehicle card's Follow button, an icon beside the flag (Ryan picked the icon only); these are its hover word and aria-label, "Following" while on. */
+export const LIVE_FOLLOW_LABEL = 'Follow';
+export const LIVE_FOLLOWING_LABEL = 'Following';
 /** How long ago the feed placed the vehicle: "25 sec ago" under a minute, then whole minutes, "2 min ago" (CIV-2024). */
 export const updatedAgoText = (ageSec: number): string => {
   const sec = Math.max(0, Math.round(ageSec));
@@ -388,6 +392,8 @@ export const STUDIO_LIVE_PENDING = {
   /** CIV-4074 (PENDING RYAN'S OK): a picked stretch's speed for the time of day, and its sample. */
   speedLine: (kmh: number): string => `Vehicles average ${speedText(Math.round(kmh))}`,
   speedSample: (trips: number, weekdays: number): string => `Based on ${countOf(trips, 'trip')} over ${countOf(weekdays, 'weekday')}`,
+  /** CIV-4488 (Ryan, 2026-12-08, his words): every figure under a demo weekdays minimum (SPEED_DEMO_MIN_WEEKDAYS) says how many weekdays it rests on. */
+  speedBasedOnWeekdays: (weekdays: number): string => `based on ${countOf(weekdays, 'weekday')}`,
   /** CIV-4074 (PENDING RYAN'S OK): the Stuck measure pill (each stretch coloured by minutes vehicles stood still between stops). */
   stuckPill: 'Stuck',
   /** CIV-4074 (PENDING RYAN'S OK): a stretch's stuck time for the time of day: minutes per trip, then the share of trips. */
@@ -454,3 +460,178 @@ export const STUDIO_ROUTE_PANEL_PENDING = {
 
 /** "Last 17 service days, Sep 30 – Oct 16": the days a route's figures cover (the method note's own words, CIV-910). */
 export const serviceDaysText = (days: number, first: string, last: string): string => `Last ${days} service days, ${dateRange(first, last)}`;
+
+// CIV-4774: Live's labels, captions and intros, moved here from shared/noticeCopy/learnMore.ts word for word.
+// CIV-1781: Live's labels, moved into noticeCopy word for word as CIV-1774 moved the rest ("Toggle light mode" now reads
+// TOGGLE_DARK_MODE_LABEL, CIV-1780). FILTERS_LABEL, DAY_LABEL, MAP_COLOURS_LABEL and ROUTE_COLUMN are shared.
+export const LAST_WEEK_COLUMN = 'Last week';
+
+/** The two-stop column on the Live agency page (Ryan, CIV-1795 question 10, option a; was "Stretch"). */
+export const STRETCH_COLUMN = 'Between stops';
+
+export const ROUTES_HEADING = 'Routes';
+
+export const DIRECTION_SHOWN_LABEL = 'Direction shown';
+
+export const MEASURE_LABEL = 'Views';
+
+/** The week table's screen-reader header for its measures column (Late, Trip time…); not the Views pill (CIV-3163). */
+export const MEASURES_COLUMN_LABEL = 'Measure';
+
+export const ROUTE_MENU_LABEL = 'Route';
+
+export const NOTE_COLUMN = 'Note';
+
+export const DELIVERED_BY_DAY_LABEL = 'Share of scheduled trips that ran, day by day';
+
+export const STOP_COLUMN = 'Stop';
+
+export const SCHEDULED_EVERY_COLUMN = 'Scheduled every';
+
+export const GAPS_COLUMN = 'Gaps';
+
+export const DEPARTURES_COLUMN = 'Departures';
+
+export const BY_HOUR_HEADING = 'By Hour of the Day';
+
+export const STOPS_MOST_OFTEN_LATE_LABEL = 'The stops most often late';
+
+export const HOUR_COLUMN = 'Hour';
+
+export const STARTS_AT_COLUMN = 'Starts at';
+
+export const SCHEDULED_COLUMN = 'Scheduled';
+
+export const USUALLY_COLUMN = 'Usually';
+
+export const TRIPS_COLUMN = 'Trips';
+
+/** A chart table's range column (the profile bars' thin line), unchanged wording moved out of ProfileBars (CIV-1986). */
+export const RANGE_COLUMN = 'Most trips between';
+
+/** A Live route page's in-depth view, linked from the Summary (CIV-1795: "Full report"; CIV-284: Explore, with the Dashboard's and Full analysis's content). */
+export const LIVE_FULL_REPORT_VIEW = 'Full report';
+
+export const LIVE_EVERY_STOP_LINK = `Every stop, in ${LIVE_FULL_REPORT_VIEW}`;
+
+/** The Live agency page's section intros (CIV-1795; Ryan, question 11, option a). */
+export const LIVE_AGENCY_ROUTES_INTRO = 'Every route Live covers, worst first.';
+
+export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between two stops and stays up, and the minutes it usually adds there.';
+
+export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between two stops and stay up.';
+
+/** The Live vehicle card's delay row (Ryan, CIV-1795 question 2, option a; was "Schedule"). */
+export const LIVE_STATUS_LABEL = 'Status';
+
+// CIV-1803: the rest of Live's labels, captions and intros, moved here word for word from the Live components.
+/** The week table's other column, beside LAST_WEEK_COLUMN. */
+export const THIS_WEEK_COLUMN = 'This week';
+
+/** The route pages' "Along the route" section intro. */
+export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late cars typically leave it and by how often the gaps between cars are too close or too far apart. Hover or tap a stop for its figures.';
+
+/** The Overview's line above the direction and time-of-day pills. */
+export const LIVE_DIRECTION_PICK_NOTE = 'The direction you pick changes everything below. The figures above are the whole week, both directions.';
+
+/** The Live agency page's two stretch tables. */
+export const LIVE_DELAY_STRETCHES_CAPTION = 'Stretches that add the most delay';
+
+export const LIVE_BUNCHING_STRETCHES_CAPTION = 'Stretches where bunching rises the most';
+
+export const INCREASE_COLUMN = 'Increase';
+
+/** The Full report's section intros. */
+export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the route, and where that delay jumps and stays up.';
+
+export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
+
+export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
+
+/** The Live charts' axis titles, marks and captions. */
+export const MINUTES_LATE_AXIS = 'Minutes late';
+
+export const LIVE_BUILDUP_CHART_CAPTION = 'How late vehicles usually leave each stop. Above the line is late, below is early.';
+
+export const SHARE_OF_GAPS_AXIS = 'Share of gaps';
+
+export const LIVE_BUNCHING_CHART_CAPTION = 'How often vehicles arrive too close together or too far apart, at each stop.';
+
+export const FORMS_HERE_MARK = 'Forms here';
+
+export const BIGGEST_RISE_MARK = 'Biggest rise';
+
+export const GAPS_THROUGH_DAY_HEADING = 'Gaps through the day';
+
+export const EXTRA_MINUTES_AXIS = 'Extra minutes';
+
+export const LIVE_EXTRA_WAIT_CHART_CAPTION = 'How much longer riders wait than the schedule says, at each stop.';
+
+export const LIVE_EXTRA_WAIT_STOPS_CAPTION = 'Stops where riders wait longest compared with the schedule';
+
+export const LIVE_LATE_STOPS_CAPTION = 'Stops ranked by the share of late departures';
+
+/** The short list's caption, from the number of stops it lists (the dashboard's five). */
+export const liveLateStopsTopCaption = (n: number): string => `The ${countWord(n)} stops with the highest share of late departures`;
+
+export const LATE_PERCENT_LEGEND = 'Late %';
+
+/** The Service delivered table and tile: trips that ran, by day. */
+export const RAN_COLUMN = 'Ran';
+
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
+
+/** Live's network view: the route menu's first choice and the week table's scope. */
+export const ALL_ROUTES_LABEL = 'All routes';
+
+/** Under the Live tool's left-panel tiles; the full rule is its hover text. */
+export const LIVE_NOISE_CAPTION = 'Grey = within normal day-to-day change';
+
+/** The Live route card's "Right now" figures. */
+export const RIGHT_NOW_LABEL = 'Right now';
+
+/** CIV-2901 (mock v2, Ryan): the Right now row for vehicles not matched to one of the card's destinations, so the rows add up. */
+export const LIVE_UNMATCHED_DESTINATION = 'No destination';
+
+export const VEHICLES_LABEL = 'Vehicles';
+
+/** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
+export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
+
+/**
+ * The public Live reader's answer when it doesn't serve an agency (workers/atlas-live-read). CIV-4089 (Editorial under
+ * CIV-4304, 2026-12-10): an agency on the recorder that Live never shows (Kingston, the MBTA, DRT and Brampton, kept for
+ * analysis since CIV-2914) said "no cloud recording", which was false; it now says what is true.
+ */
+export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
+export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
+
+/**
+ * CIV-5237 (Ryan, "1": "Build all four in the MCP and Studio's Live page ... Add a small-sample note where weekday figures
+ * are thin"): the extra week tables on Studio's Live route card.
+ */
+export const STUDIO_WEEK_EXTRA_TEXT = {
+  weekdaysLabel: 'Weekdays only, Monday to Friday',
+  thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
+  trendTitle: 'Week by week',
+  weekColumn: 'Week',
+  gapColumn: 'Typical gap',
+  /** A typical gap cell: the recorded gap, then the timetable's. */
+  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+} as const;
+
+/**
+ * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
+ * week's trips with no vehicle seen, by the hour they are scheduled to start, for the direction shown. Same words as the
+ * MCP's delivered.byHourDirection note; never "cancelled", "missed" or "didn't run" (glossary).
+ */
+export const NOT_SEEN_BY_HOUR_TEXT = {
+  title: 'Trips not seen, by hour',
+  /** A cell: not seen of the hour's scheduled trips that could be judged. */
+  cell: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)}`,
+  hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
+  noneNote: 'Every scheduled trip had a vehicle seen under its trip number this week.',
+} as const;

@@ -16,6 +16,7 @@
     -73.75
   ],
   "feedUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip",
+  "historyMdbFeedIds": ["mdb-516", "mdb-511"],
   "sameNameRoutes": [
     {
       "shortName": "S",
@@ -47,7 +48,7 @@
       "routeShortName": "J",
       "directionId": 1,
       "stopId": "J27S",
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/1292",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/750",
       "reason": "The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves."
     }
   ],
@@ -66,7 +67,7 @@
     "Chinatown, New York",
     "Cypress Hills, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270515",
@@ -87,7 +88,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -101,5 +103,12 @@
   "feedObtainedAt": "20261101",
   "lastFeedStart": "20261101",
   "lastTimetableKey": "500d55033923122b",
-  "timetableChangedAt": "20261101"
+  "timetableChangedAt": "20261101",
+  "dataLicense": {
+    "url": "https://www.mta.info/developers/terms-and-conditions",
+    "attribution": "optional",
+    "name": "Terms and conditions for MTA data feeds",
+    "credit": "You may however, state that you obtained the data from MTA and, through your own server, are redistributing it.",
+    "checkedOn": "2026-12-09"
+  }
 }

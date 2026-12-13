@@ -86,9 +86,7 @@ export const NO_ROUTE_SHAPE_SENTENCE = "This route’s line can’t be shown on 
 
 export const NO_ROUTE_SHAPE_NOTICE = NO_ROUTE_SHAPE_SENTENCE;
 
-// N16 booked-ahead
-/** CIV-1006: a route riders must book ahead (Ryan's wording). */
-export const BOOKING_REQUIRED_NOTICE = 'Rides on this route must be booked ahead.';
+// N16 retired (CIV-1784: Atlas shows no booking info; CIV-4684). The code is not reused.
 
 // N11 not-in-period, N12 misses-filter
 /** Notices name the chosen time of day, never "the selected period" (Ryan); `periodRange` is "6–9 AM", or null for no chosen time ("across the day"). */

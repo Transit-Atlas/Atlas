@@ -1,0 +1,30 @@
+name: Check out Atlas-Internal
+description: >-
+  CIV-4572: the docs, DECISIONS, the MCP test log and the question bank live in the private Transit-Atlas/Atlas-Internal
+  repo. This checks it out read-only next to the code and sets ATLAS_INTERNAL_DIR, so the guard tests, find-rule and
+  the question bank read it. A missing token fails the job: the guards never skip in CI.
+inputs:
+  token:
+    description: ATLAS_INTERNAL_READ_TOKEN (fine-grained, contents read on Atlas-Internal only)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Need the read token
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error::ATLAS_INTERNAL_READ_TOKEN is not set, so Atlas-Internal (docs, DECISIONS, question bank) can't be read and its guard tests can't run."
+          exit 1
+        fi
+    - uses: actions/checkout@v4
+      with:
+        repository: Transit-Atlas/Atlas-Internal
+        token: ${{ inputs.token }}
+        path: _atlas-internal
+        persist-credentials: false
+    - name: Point the readers at it
+      shell: bash
+      run: echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"

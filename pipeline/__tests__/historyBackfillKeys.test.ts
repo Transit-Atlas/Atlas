@@ -22,14 +22,19 @@ describe('history route keys', () => {
 
   it('the legacy backfills take their key from backfillRouteKey (flag-gated, default = old skip)', () => {
     // CIV-3683: the CDTA/GCRTA writer and the MBTA/NORTA dry-run snapshots moved into historyBackfillSnapshot.ts, which
-    // holds their backfillRouteKey calls now; those four scripts only call the shared functions.
+    // holds their backfillRouteKey calls now; those scripts only call the shared functions. CIV-4866: CDTA and GCRTA run
+    // through the one local-zip backfill (backfill-zip-history.ts).
     const shared = readFileSync(resolve(__dirname, '..', 'historyBackfillSnapshot.ts'), 'utf8');
     expect(shared).toMatch(/backfillRouteKey\(/);
     expect(shared).not.toMatch(/historyRouteKey\(/);
-    for (const slug of ['mdb', 'gcrta', 'cdta', 'mbta', 'norta']) {
+    // CIV-5023: the MBTA/NORTA per-year loop (and its snapshotRoutes call) moved into historyBackfillDryRun.ts; they call runYearlyDryRun.
+    const dryRun = readFileSync(resolve(__dirname, '..', 'historyBackfillDryRun.ts'), 'utf8');
+    expect(dryRun).toMatch(/snapshotRoutes\(/);
+    expect(dryRun).not.toMatch(/historyRouteKey\(/);
+    for (const slug of ['mdb', 'zip', 'mbta', 'norta']) {
       const src = readFileSync(resolve(__dirname, '..', `backfill-${slug}-history.ts`), 'utf8');
       expect(src, slug).not.toMatch(/historyRouteKey\(/);
-      expect(src, slug).toMatch(slug === 'mdb' ? /backfillRouteKey\(/ : /writeSnapshot\(|writeBackfillSnapshot\(|snapshotRoutes\(/);
+      expect(src, slug).toMatch(slug === 'mdb' ? /backfillRouteKey\(/ : slug === 'zip' ? /writeSnapshot\(|writeBackfillSnapshot\(|snapshotRoutes\(/ : /runYearlyDryRun\(/);
     }
   });
 });

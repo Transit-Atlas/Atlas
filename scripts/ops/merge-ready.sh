@@ -2,8 +2,8 @@
 # Merge finished branches into local main, the manager's way, in one command (CIV-3950, CIV-3948 d; batches CIV-4423).
 #
 #   scripts/ops/merge-ready.sh <branch> <CIV-ID> [--summary "what it does"] [--area "path/ other/path"]
-#                            [--validated "TTC, Rennes"] [--yes] [--check-only]
-#   scripts/ops/merge-ready.sh --batch <file> [--yes] [--check-only]
+#                            [--validated "TTC, Rennes"] [--yes] [--check-only] [--cloud]
+#   scripts/ops/merge-ready.sh --batch <file> [--yes] [--check-only] [--cloud]
 #
 # A batch file has one branch per line: branch|CIV-ID|summary|area|validated (the last three may be empty; blank lines
 # and lines starting with # are skipped). Run it from the main checkout (on main, nothing uncommitted). In order:
@@ -16,20 +16,26 @@
 #      "Validated: n/a - merge of <branch>; its commits carry the validation". A conflict stops before any check and
 #      names the two branches (or main) that clash.
 #   4. Runs the MANAGER.md §5 merge checks once on the whole batch: the UI guard suites when it touches src/, the
-#      source-reading guard tests (names with Guard, rulesBoundary, Parity or Copies) when it touches workers/ or shared/,
+#      guard tests listed in scripts/ops/guard-tests.txt (CIV-5074),
 #      and the tests related to its files, through run-checks.sh / run-heavy.sh (vitest runs with CI=true there, so a
 #      missing snapshot fails). Merges and checks run on a detached HEAD: main moves only once all pass (CIV-4404), with
 #      a compare-and-swap. If a batch fails, it bisects for the first branch that makes it fail, leaves that one out,
 #      and checks the rest again; main gets every branch that passes, and the failing ones are named (exit 5).
+#      The list and the bisect are scripts/ops/merge-batch-lib.sh, shared with the cloud run.
+#      --cloud (CIV-4856): the same checks, the .vercelignore build and the bisect run in GitHub Actions instead of on the
+#      Mac. It pushes a check/<name> tag at the batch's merge (no branch, nothing Vercel builds), waits without output for
+#      merge-check-tag.yml, then merges the branches that passed again here and moves main only when that merge's files
+#      match the ones the cloud checked (exit 8 if not). The tag deletes itself; MERGE_CLOUD_WAIT_MIN caps the wait (120).
 #   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named).
 #   6. Brings the review bundle (worktree `bundle`) up to main.
 #   7. Prints each merge SHA and the Linear line to post (Ready to Ship). Linear stays out of the script.
-# It never pushes. --check-only stops after step 2.
+# It never pushes main or any branch (--cloud pushes only its own check/ tag). --check-only stops after step 2.
 set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-usage() { sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
-branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file=""
+branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file="" cloud=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --summary) summary="${2:-}"; shift 2 ;;
@@ -38,6 +44,7 @@ while [ $# -gt 0 ]; do
     --batch) batch_file="${2:-}"; shift 2 ;;
     --yes) yes=1; shift ;;
     --check-only) check_only=1; shift ;;
+    --cloud) cloud=1; shift ;;
     -h|--help) usage ;;
     -*) echo "Unknown option: $1" >&2; usage ;;
     *) if [ -z "$branch" ]; then branch="$1"; elif [ -z "$civ" ]; then civ="$1"; else echo "Too many arguments: $1" >&2; usage; fi; shift ;;
@@ -85,8 +92,12 @@ echo $$ > "$MERGE_LOCK/pid"
 what=""; for i in "${!B[@]}"; do what+="${what:+, }${B[$i]} (${C[$i]})"; done
 echo "$what$([ "$check_only" = 1 ] && echo ', --check-only')" > "$MERGE_LOCK/what"
 # CIV-4404: merges are checked on a detached HEAD; a run stopped part-way goes back to main, which never moved.
-detached=0
-cleanup() { [ "$detached" = 1 ] && { git merge --abort 2>/dev/null; git switch --quiet main 2>/dev/null; }; rm -rf "$MERGE_LOCK"; }
+detached=0 cloud_tag="" REF=()
+cleanup() {
+  [ "$detached" = 1 ] && { git merge --abort 2>/dev/null; git switch --quiet main 2>/dev/null; }
+  [ -n "$cloud_tag" ] && git tag -d "$cloud_tag" >/dev/null 2>&1
+  rm -rf "$MERGE_LOCK"
+}
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
@@ -172,133 +183,66 @@ Validated: $v"
   printf '%s' "$m"
 }
 back_to_main() { git switch --quiet main && detached=0; }
+# shellcheck source=merge-batch-lib.sh
+. "$here/merge-batch-lib.sh"
 
-# build <index>...: merge those branches, in order, onto a detached HEAD at main's starting point. On a conflict, names
-# the clash (another branch in this build that touches the same files, or main itself), goes back to main, and returns 4;
-# a refused merge commit (the pipeline gate) returns 4 too. SHA[i] is each merge's short SHA.
-SHA=()
-build() {
-  git switch --quiet --detach "$before" || { echo "Could not detach HEAD to check the merge. main is unchanged." >&2; return 2; }
-  detached=1
-  local done_=() i
-  for i in "$@"; do
-    if ! git merge --no-ff --no-edit -m "$(msg_of "$i")" "${B[$i]}"; then
-      local conflicts; conflicts="$(git diff --name-only --diff-filter=U)"
-      git merge --abort 2>/dev/null; back_to_main
-      if [ -z "$conflicts" ]; then
-        echo "The merge commit for ${B[$i]} was refused (see the hook message above; the pipeline gate wants a validated field). main is unchanged." >&2
-        return 4
-      fi
-      local other="" j f
-      for j in ${done_[@]+"${done_[@]}"}; do
-        for f in $conflicts; do
-          git diff --name-only "$before...${B[$j]}" | grep -qxF "$f" && { other="${B[$j]}"; break 2; }
-        done
-      done
-      if [ -n "$other" ]; then
-        echo "Merge conflict between ${B[$i]} and $other in: $conflicts. main is unchanged; nothing was checked. Send one back to be rebased on the other, or merge them in separate batches." >&2
-      else
-        echo "Merge conflict in: $conflicts. main is unchanged. Send ${B[$i]} back to be rebased on main." >&2
-      fi
-      return 4
-    fi
-    # CIV-4424: the union driver keeps both branches' decision entries in branch order; put the month logs back newest first.
-    if [ -f scripts/docs/sortDecisions.mjs ] && ! node scripts/docs/sortDecisions.mjs --check >/dev/null 2>&1; then
-      node scripts/docs/sortDecisions.mjs >/dev/null && git add -- 'docs/product/decisions/[0-9][0-9][0-9][0-9]-[0-9][0-9].md' && git commit --quiet --amend --no-edit
-    fi
-    SHA[$i]="$(git rev-parse --short=7 HEAD)"
-    done_+=("$i")
+# cloud_checks (--cloud): the whole batch merged here, pushed as a check/ tag, checked and bisected by
+# merge-check-tag.yml; then the branches that passed are merged again here (HEAD holds them, as after merge_batch) and
+# their files compared with what the cloud checked. Sets todo, bad and WHY like merge_batch.
+cloud_checks() {
+  local rc tip name msg i url="" dir tree=""
+  build "${!B[@]}"; rc=$?
+  [ "$rc" = 0 ] || return "$rc"
+  tip="$(git rev-parse HEAD)"
+  back_to_main
+  name="check/$(printf '%s' "${C[0]}" | tr 'A-Z' 'a-z')-$(git rev-parse --short=7 "$before")-$(date +%s)"
+  msg="base=$before"
+  # CIV-4856: the tips as tagged are what the cloud checks and what main gets, even if a branch moves during the wait.
+  for i in "${!B[@]}"; do REF[$i]="$(git rev-parse "${B[$i]}")"; msg+=$'\n'"merge=${REF[$i]} ${B[$i]} ${C[$i]}"; done
+  cloud_tag="$name"
+  cloud_run_tag "$name" "$msg" "$tip" || { rc=$?; echo "main is unchanged." >&2; return "$rc"; }
+  url="$CLOUD_URL" dir="$(dirname "$CLOUD_RESULT")"
+  todo=() bad=() WHY=()
+  while read -r kind i rest; do
+    case "$kind" in
+      pass) todo+=("$i") ;;
+      fail) bad+=("$i"); WHY[$i]="$rest" ;;
+      tree) tree="$i" ;;
+      stop) echo "The cloud run stopped: $i $rest ($url). main is unchanged." >&2; rm -rf "$dir"; return 4 ;;
+    esac
+  done < "$dir/result.txt"
+  rm -rf "$dir"
+  echo "Cloud result ($url): ${#todo[@]} passed, ${#bad[@]} left out."
+  [ ${#todo[@]} -gt 0 ] || return 0
+  for i in "${todo[@]}"; do
+    [ "$(git rev-parse "${B[$i]}")" = "${REF[$i]}" ] \
+      || echo "${B[$i]} moved during the cloud check: merging the tip it checked ($(git rev-parse --short "${REF[$i]}")); the newer commits stay on the branch."
   done
-  return 0
+  build "${todo[@]}"; rc=$?
+  [ "$rc" = 0 ] || return "$rc"
+  if [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ]; then
+    back_to_main
+    echo "The merge made here has different files from the one the cloud checked ($tree). main is unchanged." >&2
+    return 8
+  fi
 }
 
-# ---- Step 4: checks ------------------------------------------------------------------------------
-tools="${ATLAS_TOOLS_DIR:-$root/../Atlas-worktrees/_tools}"
-[ -x "$tools/run-checks.sh" ] || tools="$root/../_tools"
-checks="$tools/run-checks.sh"; heavy="$tools/run-heavy.sh"
-if [ ! -x "$checks" ] || [ ! -x "$heavy" ]; then
-  echo "FAILED: run-checks.sh / run-heavy.sh not found in $tools (set ATLAS_TOOLS_DIR). main is unchanged." >&2; exit 5
+# ---- Step 4: checks (on the Mac, or with --cloud in GitHub Actions) ------------------------------
+if [ "$cloud" = 1 ]; then
+  cloud_checks || exit $?
+else
+  tools="${ATLAS_TOOLS_DIR:-$root/../Atlas-worktrees/_tools}"
+  [ -x "$tools/run-checks.sh" ] || tools="$root/../_tools"
+  checks="$tools/run-checks.sh"; heavy="$tools/run-heavy.sh"
+  if [ ! -x "$checks" ] || [ ! -x "$heavy" ]; then
+    echo "FAILED: run-checks.sh / run-heavy.sh not found in $tools (set ATLAS_TOOLS_DIR). main is unchanged." >&2; exit 5
+  fi
+  merge_batch; rc=$?
+  [ "$rc" = 0 ] || exit "$rc"
 fi
 
-# check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
-FAILED=""
-run() { echo; echo "-- $*"; "$@" || { FAILED="$*"; return 1; }; }
-check_head() {
-  local changed=() code=() guards=() f out rc
-  while IFS= read -r f; do [ -n "$f" ] && [ -e "$f" ] && changed+=("$f"); done < <(git diff --name-only "$before" HEAD)
-  run "$heavy" npm run -s typecheck || return 1
-  run "$heavy" npm run typecheck:workers || return 1
-  run "$heavy" npm run check:unused || return 1
-  run "$heavy" npm run check:agency-index || return 1
-  run "$heavy" npm run check:agency-exceptions || return 1
-  run "$heavy" npm run check:line-counts || return 1
-  run "$heavy" node scripts/audit/check-duplicates.mjs || return 1
-  if printf '%s\n' ${changed[@]+"${changed[@]}"} | grep -q '^src/'; then
-    run "$checks" vitest run src/components/ui/__tests__ src/content/__tests__ || return 1
-  fi
-  # Source-reading guard tests (CIV-4361): they read files as text, so `vitest related` never finds them. Any change
-  # under workers/ or shared/ runs every test file named as a guard (…Guard, …guard, rulesBoundary, …Parity, …Copies).
-  if printf '%s\n' ${changed[@]+"${changed[@]}"} | grep -qE '^(workers|shared)/'; then
-    while IFS= read -r f; do guards+=("$f"); done \
-      < <(git ls-files | grep -E '(^|/)[^/]*([Gg]uards?|rulesBoundary|[Pp]arity|Copies)[^/]*\.test\.tsx?$')
-    if [ ${#guards[@]} -gt 0 ]; then run "$checks" vitest run "${guards[@]}" || return 1; fi
-  fi
-  for f in ${changed[@]+"${changed[@]}"}; do
-    case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac
-  done
-  if [ ${#code[@]} -eq 0 ]; then echo; echo "-- no code files changed: no related tests to run"; return 0; fi
-  echo; echo "-- vitest related (${#code[@]} files)"
-  out="$(mktemp -t merge-ready)"
-  "$checks" vitest related "${code[@]}" --run 2>&1 | tee "$out"
-  rc=${PIPESTATUS[0]}
-  # run-checks.sh fails a run that found no test files; for related tests that only means none cover these files.
-  if [ "$rc" != 0 ] && grep -q "found no test files" "$out" && ! grep -qE "^ *Test Files " "$out"; then
-    echo "No tests cover the merged code files: nothing related to run."; rc=0
-  fi
-  rm -f "$out"
-  [ "$rc" = 0 ] || { FAILED="the related tests"; return 1; }
-}
-
-# build_and_check <index>...: returns 0 (all pass, HEAD holds the merges), 1 (a check failed) or 4 (conflict, on main).
-build_and_check() {
-  build "$@"; local rc=$?
-  [ "$rc" = 0 ] || return "$rc"
-  echo "Merged $(for i in "$@"; do printf '%s ' "${B[$i]}"; done)as $(git rev-parse --short=7 HEAD) (checked before main moves to it)."
-  check_head && return 0
-  echo "FAILED: $FAILED." >&2
-  back_to_main
-  return 1
-}
-
-todo=(); for i in "${!B[@]}"; do todo+=("$i"); done
-bad=()
-while :; do
-  build_and_check "${todo[@]}"; rc=$?
-  [ "$rc" = 4 ] && exit 4
-  [ "$rc" = 2 ] && exit 2
-  [ "$rc" = 0 ] && break
-  if [ ${#todo[@]} -eq 1 ]; then
-    bad+=("${todo[0]}"); todo=()
-    break
-  fi
-  # Bisect: the shortest leading run of the batch that fails ends with the culprit (the run before it passed).
-  echo; echo "== The batch failed: bisecting for the branch that breaks it."
-  lo=0 hi=$(( ${#todo[@]} - 1 ))   # todo[0..hi] fails; find the smallest k with todo[0..k] failing
-  while [ "$lo" -lt "$hi" ]; do
-    mid=$(( (lo + hi) / 2 ))
-    build_and_check "${todo[@]:0:$((mid + 1))}"; rc=$?
-    [ "$rc" = 4 ] && exit 4
-    [ "$rc" = 2 ] && exit 2
-    if [ "$rc" = 0 ]; then back_to_main; lo=$((mid + 1)); else hi=$mid; fi
-  done
-  echo "== ${B[${todo[$lo]}]} (${C[${todo[$lo]}]}) breaks the batch: leaving it out and checking the rest."
-  bad+=("${todo[$lo]}")
-  todo=("${todo[@]:0:$lo}" "${todo[@]:$((lo + 1))}")
-  [ ${#todo[@]} -gt 0 ] || break
-done
-
 if [ ${#todo[@]} -eq 0 ]; then
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; done
   echo "Undoing the merge: main stays at $(git rev-parse --short "$before"), where it was." >&2
   exit 5
 fi
@@ -317,21 +261,41 @@ fi
 
 # ---- Step 5: delete the branches -----------------------------------------------------------------
 # Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
-# plus this built-in list in case the file is missing or a name is added there later than here.
+# plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
+# is removed only when it was made for the branch (named after it, or carrying its item number, as admin2-2121 for
+# fix/gh-2121-... or rev4165 for review/civ-4165-...); any other worktree is a home (admin2, admin-b, ux-new ...)
+# whatever the list says, and a clean home is switched to a fresh branch from main so the merged branch can go.
 chats_file="${ATLAS_CHATS_FILE:-$HOME/Developer/Agents/on-demand/atlas/chats-linear.md}"
 homes=" live live2 history studio data data2 ux admin mcp bundle "
 if [ -r "$chats_file" ]; then
   while IFS= read -r h; do homes+="$h "; done \
     < <(grep -oE 'worktree `[A-Za-z0-9._-]+`' "$chats_file" | sed -E 's/^worktree `(.*)`$/\1/')
 fi
+# CIV-4568: a worktree made for this branch: its name is the branch's last part or the branch with / as -, or it
+# carries one of the branch's item numbers (3+ digits).
+made_for_branch() {
+  local name="$1" b="$2" n
+  [ "$name" = "${b##*/}" ] || [ "$name" = "${b//\//-}" ] && return 0
+  for n in $(grep -oE '[0-9]{3,}' <<<"$b"); do [[ "$name" == *"$n"* ]] && return 0; done
+  return 1
+}
 for i in "${todo[@]}"; do
   b="${B[$i]}"; wt_left=""
+  if [ -n "${REF[$i]:-}" ] && [ "$(git rev-parse "$b")" != "${REF[$i]}" ]; then
+    echo "Kept $b: it moved during the cloud check, and its newer commits are not in main."; continue
+  fi
   wt="$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=substr($0,10)} $0=="branch "b{print p}')"
   if [ -n "$wt" ]; then
     name="$(basename "$wt")"
-    if [[ "$homes" == *" $name "* ]]; then
-      echo "Branch $b is checked out in chat home $name: that chat switches to a fresh branch, then: git branch -d $b"
-      wt_left="$name"
+    if [[ "$homes" == *" $name "* ]] || ! made_for_branch "$name" "$b"; then
+      fresh="$name/next-$(git rev-parse --short main)"
+      if [ -z "$(git -C "$wt" status --porcelain)" ] && ! git show-ref -q --verify "refs/heads/$fresh" \
+        && git -C "$wt" switch -q -c "$fresh" main; then
+        echo "Chat home $name had $b checked out: switched it to $fresh (from main)."
+      else
+        echo "Branch $b is checked out in chat home $name: that chat switches to a fresh branch, then: git branch -d $b"
+        wt_left="$name"
+      fi
     elif git worktree remove "$wt"; then
       echo "Removed short-lived worktree $wt."
     else
@@ -365,6 +329,6 @@ echo
 echo "Done: merged into local main as $sha. Not pushed."
 for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
 if [ ${#bad[@]} -gt 0 ]; then
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks: left out, branch kept. Send it back." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; done
   exit 5
 fi

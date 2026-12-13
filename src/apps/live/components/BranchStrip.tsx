@@ -2,8 +2,8 @@ import { useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { isMajorStop, shortStopName, stripStopName } from '../../../utils/stopLabel';
-import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, stopN, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
+import { isMajorStop, shortStopName, stripStopName } from '../../../../shared/stopLabel';
+import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, isFadedStop, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
 import { COL_X, NAME_LEFT, StretchBracketPiece, StretchNote, phoneDotSize, phoneRowHeight, PHONE_TAP_ROW, StripFrame, StripLegend, Tooltip, swatchStyle } from './RouteStrip';
 import { allBranchStops, columnsOf, phoneSections, phoneStretchRows, type BranchModel } from './branchStripModel';
 import { countOf } from '../../../../shared/overflowText';
@@ -96,7 +96,7 @@ export default function BranchStrip({ model, selected = null, onSelect, modes = 
   const phone = useMediaQuery('(max-width: 479px)');
   const vertical = phone || (width > 0 && width < verticalBelow);
   const stops = useMemo(() => allBranchStops(model), [model]);
-  const faded = (s: RouteStripStop, mode: RouteStripMode) => stopN(s, mode) > 0 && stopN(s, mode) < minN;
+  const faded = (s: RouteStripStop, mode: RouteStripMode) => isFadedStop(s, mode, minN);
   const flags = stripLegendFlags(stops, modes, minN);
   const activeStop = stops.find(s => s.stopId === active) ?? null;
   const announce = activeStop ? `${activeStop.name}. ${stopDetail(activeStop).lines.join('. ')}.` : '';
@@ -351,7 +351,7 @@ function VerticalBranches({ model, modes, minN, allStops, phone, active, setActi
                 })}
                 {modes.map((m, k) => {
                   const size = phoneDotSize(named, !!s.uncertain);
-                  return <span key={m} className="absolute rounded-full" style={{ ...swatchStyle(m, stopStep(s, m), !!s.uncertain), width: size, height: size, left: COL_X[k] - size / 2, top: `calc(50% - ${size / 2}px)`, opacity: stopN(s, m) > 0 && stopN(s, m) < minN ? 0.35 : 1, outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: 1 }} />;
+                  return <span key={m} className="absolute rounded-full" style={{ ...swatchStyle(m, stopStep(s, m), !!s.uncertain), width: size, height: size, left: COL_X[k] - size / 2, top: `calc(50% - ${size / 2}px)`, opacity: isFadedStop(s, m, minN) ? 0.35 : 1, outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: 1 }} />;
                 })}
                 {/* The branch bar runs from the branch's first stop to its last, so two branches one after another read as two. */}
                 {sec.branch && <span className="pointer-events-none absolute" style={{ ...BRANCH_BAR, left: NAME_LEFT - 10, top: i === 0 ? '50%' : 0, bottom: i === sec.stops.length - 1 ? 'calc(50% + 5px)' : 0 }} />}

@@ -1,12 +1,12 @@
 {
   "slug": "danville-il",
   "officialName": "Danville Mass Transit",
+  "displayArea": "Danville, IL",
   "websiteUrl": "https://danvillemasstransit.tripshot.com/",
   "dataLicense": {
     "url": "https://danvillemasstransit.tripshot.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Illinois",
   "center": [
@@ -23,7 +23,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://danvillemasstransit.tripshot.com/v1/gtfs.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271103",
@@ -46,7 +46,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "unknown-bae92a551dcc50ee",
   "lastFeedContentKey": "9e5334602109f10e",

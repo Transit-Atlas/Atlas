@@ -1,6 +1,7 @@
 {
   "slug": "telluride",
   "officialName": "Town of Telluride",
+  "displayArea": "Telluride",
   "commonName": "Galloping Goose",
   "center": [
     37.9375,
@@ -40,9 +41,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280503",
@@ -60,5 +62,10 @@
   "lastServiceWeek": "e75dd60f4d38e6f0",
   "feedObtainedAt": "20261123",
   "lastTimetableKey": "7d49e901f3bd9763",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "dataLicense": {
+    "url": "https://colorado-gtfs.trilliumtransit.com/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

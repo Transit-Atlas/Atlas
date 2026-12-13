@@ -22,14 +22,8 @@ describe('rule values live in shared/rules/ (rules audit 4.2)', () => {
     expect(extra).toEqual([]);
   });
 
-  it('has no stale allowance: a file that lost a copy lowers its count here', () => {
-    const stale: string[] = [];
-    for (const [file, kinds] of Object.entries(KNOWN_COPIES)) for (const [kind, n] of Object.entries(kinds) as [RuleKind, number][]) {
-      const now = found[file]?.[kind] ?? 0;
-      if (now < n) stale.push(`${file}: ${kind} allowed ${n}, found ${now}`);
-    }
-    expect(stale).toEqual([]);
-  });
+  // CIV-5077: a file that lost a copy passes; the merge lowers its count in rulesBoundaryAllowlist.ts
+  // (scripts/audit/shrink-rules-boundary.ts), so branches don't edit the allowlist and don't conflict over it.
 
   it('every origin in the files that cannot import (index.html, vercel.json) is one from shared/rules/paths.ts', () => {
     const known = new Set([SITE_URL, BETA_SITE_URL, PREVIEW_SITE_URL, DEFAULT_R2_PUBLIC_URL, DEFAULT_BETA_R2_PUBLIC_URL].map(u => new URL(u).host));

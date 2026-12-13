@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { dailyOf, moreRequests, readWindow, windowRequests } from '../analytics';
-import { actionName, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analytics';
+import { actionName, analyticsFailureReason, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -82,6 +85,34 @@ describe('Analytics through the local API', () => {
     process.env.GA4_KEY_FILE = '/nonexistent/key.json';
     const { default: handler } = await import('../analytics');
     expect(await (await handler.fetch()).json()).toEqual({ available: false });
+  });
+
+  it('says why Google failed, in a few words, and logs the error (CIV-4931)', () => {
+    const timeout = Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+    expect(analyticsFailureReason(timeout)).toBe('Google Analytics timed out');
+    expect(analyticsFailureReason(new Error('token 401'))).toBe('Google sign-in failed (401)');
+    expect(analyticsFailureReason(new Error('report 429'))).toBe('Google Analytics answered with an error (429)');
+    expect(analyticsFailureReason(new TypeError('fetch failed'))).toBe('Google Analytics couldn’t be reached');
+    expect(ANALYTICS_COPY.unavailableBecause('Google Analytics timed out')).toBe('Analytics can’t be read: Google Analytics timed out.');
+  });
+
+  it('a failed read answers not available with its reason, and logs the error without the key (CIV-4931)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ga4-'));
+    writeFileSync(join(dir, 'key.json'), JSON.stringify({ client_email: 'x@example.com', private_key: 'not-a-real-key' }));
+    process.env.GA4_KEY_FILE = join(dir, 'key.json');
+    process.env.GA4_PROPERTY_ID = '123';
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { default: handler } = await import('../analytics');
+      expect(await (await handler.fetch()).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(String(log.mock.calls[0][0])).toMatch(/^\[analytics\] Google Analytics read failed: /);
+      expect(String(log.mock.calls[0][0])).not.toContain('not-a-real-key');
+    } finally {
+      log.mockRestore();
+      delete process.env.GA4_PROPERTY_ID;
+      process.env.GA4_KEY_FILE = '/nonexistent/key.json';
+    }
   });
 
   it('names sources in words and adds up a site’s several addresses', () => {

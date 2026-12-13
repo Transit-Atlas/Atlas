@@ -1,6 +1,7 @@
 {
   "slug": "jfk-airtrain",
   "officialName": "JFK AirTrain",
+  "displayArea": "New York City",
   "websiteUrl": "https://www.jfkairport.com/to-from-airport/air-train",
   "region": "New York",
   "center": [
@@ -20,7 +21,7 @@
   "lastRefreshedAt": "2026-11-16",
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261231-ca109e9e65708d5f",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -41,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -74,5 +76,11 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
+  },
+  "dataLicense": {
+    "url": "https://511ny.org/developers/daa",
+    "attribution": "optional",
+    "credit": "powered by 511NY",
+    "checkedOn": "2026-12-09"
   }
 }

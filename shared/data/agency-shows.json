@@ -1,19 +1,19 @@
 {
   "byAgency": {
-    "brampton": {
-      "liveMap": "nowhere"
+    "quinte": {
+      "default": "public",
+      "mcp": "nowhere"
     },
-    "drt": {
+    "grt": {
       "liveMap": "nowhere"
     },
     "kingston": {
       "liveMap": "mac"
     },
-    "gost": "mac",
-    "mta-flint": {
-      "default": "public",
-      "mcp": "nowhere"
+    "miway": {
+      "liveMap": "nowhere"
     },
+    "gost": "mac",
     "cata-lansing": {
       "default": "public",
       "mcp": "nowhere"
@@ -21,9 +21,7 @@
     "mbta": {
       "liveMap": "mac"
     },
-    "southportlandme": "mac",
     "hocts": "mac",
-    "glensfallstransit": "mac",
     "hudsonlink": {
       "default": "public",
       "mcp": "nowhere"
@@ -36,15 +34,17 @@
       "default": "public",
       "liveMap": "mac",
       "liveAnalysis": "mac",
-      "mcp": "mac"
-    },
-    "cherriots": {
-      "default": "public",
-      "mcp": "nowhere"
+      "mcp": "mac",
+      "studio": "mac"
     },
     "columbia-county-rider": "mac",
     "siskiyou": "mac",
+    "lax-flyaway": "mac",
     "start": "mac",
+    "rtcsnv": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
     "rtcwashoe": {
       "default": "public",
       "mcp": "nowhere"
@@ -70,10 +70,6 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "beeline": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "tor": {
       "default": "public",
       "mcp": "nowhere"
@@ -90,15 +86,6 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "uta": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "indygo": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "dc-streetcar": "mac",
     "max-transit": {
       "default": "public",
       "mcp": "nowhere"
@@ -280,6 +267,10 @@
     "thiers": "mac",
     "vendome": "mac",
     "vesoul": "mac",
+    "rochester-mn": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
     "gatra": "mac",
     "flint-hills": {
       "default": "public",

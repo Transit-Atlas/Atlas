@@ -2,7 +2,7 @@
   "slug": "capmetro",
   "officialName": "Capital Metro",
   "nameQualifier": "Austin",
-  "displayArea": "Austin",
+  "displayArea": "Greater Austin",
   "websiteUrl": "http://www.capmetro.org",
   "dataLicense": {
     "url": "https://www.capmetro.org/metrolabs/",
@@ -30,7 +30,7 @@
     "Round Rock, Texas",
     "Leander, Texas"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -53,7 +53,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isAppGated } from '../appGate';
+import { isAppGated } from '../../../shared/appGate';
 import { phoneModeFlags } from '../../hooks/useMediaQuery';
 
 const on = { live: true, history: true, researchApps: true };

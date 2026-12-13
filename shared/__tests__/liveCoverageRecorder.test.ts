@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_ARCHIVE_SLUGS, liveCoverage, routeIsRecorded } from '../liveCoverage';
+import { LIVE_ARCHIVE_SLUGS } from '../liveAccess';
+import { liveCoverage, routeIsRecorded } from '../liveCoverage';
 
 // #1801: agencies only on the cloud recorder (YRT Viva, DRT 9XX, Brampton 5XX) are recorded, not "not recorded".
 describe('cloud-recorder-only agencies count as recorded', () => {
@@ -17,8 +18,8 @@ describe('cloud-recorder-only agencies count as recorded', () => {
 // CIV-4071 (Ryan, 2026-12-04): Spokane is recorded privately until STA agrees; nothing public lists or answers for it.
 describe('a privately recorded agency stays off every public list', () => {
   it('is recorded by the cloud recorder but never listed, served or counted as recorded', async () => {
-    const { RECORDER_SLUGS, RECORDING_SLUGS, isRecordingNow, liveFeedStatus } = await import('../liveArchiveFeeds');
-    const { liveCloudServes, liveCloudServesVehicles } = await import('../liveCloud');
+    const { RECORDER_SLUGS, RECORDING_SLUGS, isRecordingNow, liveFeedStatus } = await import('../liveAccess');
+    const { liveCloudServes, liveCloudServesVehicles } = await import('../liveAccess');
     const { PRODUCT_FOCUS } = await import('../rules/focus');
     const { agencyShows } = await import('../agencyShows');
     const privatelyRecorded = RECORDER_SLUGS.filter(s => !agencyShows(s, 'liveAnalysis', 'public'));

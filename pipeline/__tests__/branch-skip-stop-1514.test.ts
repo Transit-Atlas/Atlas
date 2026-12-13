@@ -52,6 +52,8 @@ describe('a branch split by stop-skipping trains is read (#1514)', () => {
 
   it('off unless asked for: without poolBranchSkippers the same shape keeps its trunk reading', () => {
     const d = directionStretches('bus', [...trunkTrains, ...branchTrains], coord);
-    expect(d.tails.length).toBe(0);
+    // CIV-4405: the branch's stops are on the main stretch and run less often than the trunk, so the thin end is split off as a
+    // thin part (no regular branch tail is read, which is what this test is about).
+    expect(d.tails.filter(t => !t.thin).length).toBe(0);
   });
 });

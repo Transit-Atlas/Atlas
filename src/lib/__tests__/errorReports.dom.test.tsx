@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ErrorEvent as SentryEvent } from '@sentry/browser';
-import { reportError, resetErrorReports, scrubEvent, shouldLoadErrorReports, withoutQuery } from '../errorReports';
+
+const sdk = vi.hoisted(() => ({ init: vi.fn(), captureException: vi.fn() }));
+vi.mock('../sentryClient', () => sdk);
+import { loadErrorReports, reportError, resetErrorReports, scrubEvent, shouldLoadErrorReports, withoutQuery } from '../errorReports';
 
 // CIV-3836 (Ryan: "I see - then sure, Sentry"): errors only, no personal data, addresses without their query string.
 describe('browser error reports (CIV-3836)', () => {
-  afterEach(() => { resetErrorReports(); vi.restoreAllMocks(); });
+  afterEach(() => { resetErrorReports(); vi.restoreAllMocks(); vi.unstubAllEnvs(); sdk.init.mockClear(); sdk.captureException.mockClear(); });
 
   it('load only in a production build with a DSN (never in dev, previews without one, or tests)', () => {
     expect(shouldLoadErrorReports(true, 'https://key@o1.ingest.sentry.io/1')).toBe(true);
@@ -40,4 +43,24 @@ describe('browser error reports (CIV-3836)', () => {
     expect(src).not.toMatch(/tracesSampleRate|replayIntegration|browserTracingIntegration|replaysSessionSampleRate/);
   });
 
+  // CIV-4934: the SDK arrives after load; errors thrown before that are held from the start and sent when it does.
+  it('send window errors, rejections and caught errors from before the SDK arrives', async () => {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://key@o1.ingest.sentry.io/1');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    loadErrorReports();
+    expect(sdk.init).not.toHaveBeenCalled();
+    const early = new Error('start-up');
+    window.dispatchEvent(new ErrorEvent('error', { error: early, message: 'start-up' }));
+    const rejected = new Error('rejected');
+    const rejection = new Event('unhandledrejection') as Event & { reason?: unknown };
+    rejection.reason = rejected;
+    window.dispatchEvent(rejection);
+    reportError(new Error('boundary'), 'Route card');
+    await vi.waitFor(() => expect(sdk.init).toHaveBeenCalledTimes(1));
+    expect(sdk.captureException.mock.calls.map(c => (c[0] as Error).message)).toEqual(['start-up', 'rejected', 'boundary']);
+    expect(sdk.captureException).toHaveBeenLastCalledWith(expect.any(Error), { tags: { view: 'Route card' } });
+    // Sentry's own handlers take over: the holding listeners are removed, so later errors aren't sent twice.
+    expect(removed.mock.calls.map(c => c[0])).toEqual(expect.arrayContaining(['error', 'unhandledrejection']));
+  });
 });

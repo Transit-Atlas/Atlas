@@ -1,12 +1,12 @@
 {
   "slug": "benton-area",
   "officialName": "Benton Area Transit",
+  "displayArea": "Benton County",
   "websiteUrl": "https://www.co.benton.or.us/ridethebat",
   "dataLicense": {
-    "url": "https://www.co.benton.or.us/ridethebat",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "http://www.bentoncountyor.gov/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Oregon",
   "center": [
@@ -24,7 +24,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/benton-or-us/benton-or-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280401",
@@ -47,7 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20271001-95800f4e975097e2",
   "lastFeedContentKey": "525f2440012c3eac",

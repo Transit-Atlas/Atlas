@@ -14,10 +14,11 @@ export function dailyCapFor(own: number | null | undefined, env: CapEnv): number
 
 /**
  * Whether a link has used up its calls for the day. CIV-4347 (Ryan, 2026-12-06, picked "letting Internal links skip the
- * daily limit"): Internal links (the kind set on the MCP page) skip both the shared and their own daily cap; they keep
- * the 30-a-minute limit, which is checked before this.
+ * daily limit"): Internal links skip the shared daily cap. Ryan, 2026-12-10: "Then for internal we should be able to change
+ * limits if needed": an Internal link with its own cap set keeps to it; with none it stays unlimited. Every link keeps the
+ * 30-a-minute limit, which is checked before this.
  */
 export function overDailyCap(link: { kind: string | null | undefined; dailyCap: number | null | undefined; used: number }, env: CapEnv): boolean {
-  if (link.kind === MCP_LINK_KIND_KEPT) return false;
+  if (link.kind === MCP_LINK_KIND_KEPT && !(Number(link.dailyCap) > 0)) return false;
   return link.used >= dailyCapFor(link.dailyCap, env);
 }

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Stretch } from '../tripSets';
 import { periodEdgeWithEdgeWaits, stretchMetaPeriods } from '../stretchPeriods';
-import { edgeWaitFailMask } from '../edgeWaits';
+import { edgeWaitFailMask } from '../../shared/edgeWaits';
 
 const hm = (h: number, m: number) => h * 60 + m;
 const every = (from: number, to: number, step: number) => { const out: number[] = []; for (let t = from; t <= to; t += step) out.push(t); return out; };

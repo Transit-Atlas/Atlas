@@ -62,7 +62,7 @@ describe('the route card reads the map\'s stop (CIV-3676)', () => {
   });
 
   // CIV-4165 (Ryan, 2026-12-07, picked 1): the lists read the card's range at the map's stop too (routeListRange.ts); the map's
-  // filter and colour, a stop's destination rows (CIV-3852, CIV-4280) and History's stored weeks keep the published rows.
+  // filter and colour, a stop's destination rows (CIV-3852, CIV-4280) and History's stored weeks keep the published rows (History itself reads the main stretch, CIV-4374).
   it('is applied by the route card\'s route and the lists\' card range, from rowStretch, never by reading stretchMeta itself', () => {
     for (const reader of ['routeCardRoute.ts', 'routeListRange.ts']) {
       expect(readFileSync(`${__dirname}/../../../shared/${reader}`, 'utf8')).toMatch(/readCardAtMapStop/);
@@ -73,6 +73,9 @@ describe('the route card reads the map\'s stop (CIV-3676)', () => {
     for (const other of ['effectiveHeadway.ts', 'stopRoutes.ts', 'routeHeadwayFilter.ts', 'tileFilterExprs.ts', 'worstDirection.ts', '../pipeline/historyV2.ts']) {
       expect(readFileSync(`${__dirname}/../../../shared/${other}`, 'utf8')).not.toMatch(/readCardAtMapStop/);
     }
-    expect(readFileSync(`${__dirname}/../../../pipeline/historyV2.ts`, 'utf8')).toMatch(/routeListLowEnd\(.*'published'\)/);
+    // CIV-4374: History's stored weeks are rebuilt under the main-stretch rule, so its low end no longer asks for the published rows.
+    const historySrc = readFileSync(`${__dirname}/../../../pipeline/historyV2.ts`, 'utf8');
+    expect(historySrc).toMatch(/routeListLowEnd\(/);
+    expect(historySrc).not.toMatch(/routeListLowEnd\(.*'published'\)/);
   });
 });

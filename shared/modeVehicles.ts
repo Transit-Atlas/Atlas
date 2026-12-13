@@ -1,4 +1,5 @@
 import { PEOPLE_MOVER_MODE, ROUTE_TYPE, VIRTUAL_LRT_MODE } from './rules/modes';
+import { modeLabel } from './modes';
 
 /**
  * The vehicle word for each mode, plural and lower case: one list for History's "No {period} {vehicles}" (N127, CIV-471)
@@ -23,4 +24,10 @@ export const MODE_VEHICLES: Record<number, string> = {
 export function vehiclesWord(modes: readonly number[] | undefined): string {
   const unique = [...new Set(modes ?? [])];
   return (unique.length === 1 && MODE_VEHICLES[unique[0]]) || 'vehicles';
+}
+
+/** CIV-4497 (#2302): the vehicle word for routes known by their mode's name (modeLabel), as the MCP's route lists carry them. */
+export function vehiclesWordForLabels(labels: readonly string[]): string {
+  const ids = Object.keys(MODE_VEHICLES).map(Number);
+  return vehiclesWord(labels.map(label => ids.find(id => modeLabel(id) === label) ?? Number.NaN));
 }

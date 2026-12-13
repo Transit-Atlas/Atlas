@@ -9,6 +9,7 @@ import './loadEnv.js';
 import { r2DeleteKeys, r2Get, r2ListObjects } from './r2.js';
 import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
 import { planReleasePrune } from './releasePrune.js';
+import { releasePrefixOf } from './releaseGuard.js';
 import { RUN_PREFIX, assertDeletableRunKeys, planRunsPrune, runIdOfKey, type KeptRelease } from './runsPrune.js';
 import { assertKnownFlags } from './cliFlags.js';
 
@@ -25,7 +26,7 @@ const history = historyText ? parseReleaseHistory(JSON.parse(historyText)) : [];
 // The releases prune-releases keeps, read from their own manifests.
 const manifests = new Map<string, { generatedAt?: string; sourcePrefix?: string }>();
 for (const id of new Set([liveId, ...history.map(h => h.releaseId)])) {
-  const text = await r2Get(`atlas/releases/${id}/manifest.json`);
+  const text = await r2Get(`${releasePrefixOf({ releaseId: id })}/manifest.json`);
   if (text) manifests.set(id, JSON.parse(text));
 }
 const releasePlan = planReleasePrune({ existingIds: [...manifests.keys()], liveId, history });

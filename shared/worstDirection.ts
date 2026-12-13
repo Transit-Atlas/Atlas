@@ -395,7 +395,10 @@ export function clearTooFewNoStretchPeriods(features: WorstDirectionFeature[]): 
     const directions = new Set(group.map(f => f.properties.directionId as number));
     const cleared = PERIOD_KEYS.filter(period => [...directions].some(direction => {
       const counts = group
-        .filter(f => f.properties.directionId === direction && f.properties.departuresByHour != null)
+        // CIV-4820: a partial-weekday row (service on fewer than 3 weekdays) keeps no timetable, so it never took part in this
+        // count; its one trip, now counted in its trips by hour, must not read as a direction too thin to have a cadence and
+        // empty the sibling direction's figure (Bangor O, Broome 3, Yakima 9).
+        .filter(f => f.properties.directionId === direction && f.properties.departuresByHour != null && f.properties.partialWeekdayServiceByPeriod == null)
         .map(f => ownDeparturesInPeriod(f.properties.departuresByHour as Record<string, number>, period))
         .filter(n => n > 0);
       return counts.length > 0 && counts.every(n => n < MIN_SCHEDULE_DEPARTURES);

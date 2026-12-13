@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCEPTED_RELEASE_VERSIONS, ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/artifactSchema';
 import { R2_PUBLIC_URL } from '../../shared/config';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters';
+import { MCP_WORKERS_DEV_ORIGIN } from '../../shared/rules/paths';
 
 // CIV-43: publish-data-release.ts is a top-level script, so these tests run it for real
 // (dynamic import) against an in-memory bucket behind a fake fetch. Nothing touches R2:
@@ -91,7 +92,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { method?: string }) => {
-    if (String(input).startsWith(`${MCP_PILOT_ORIGIN}/health`)) return mcpHealth === null ? new Response(null, { status: 503 }) : new Response(JSON.stringify(mcpHealth), { status: 200 });
+    if (String(input).startsWith(`${MCP_PILOT_ORIGIN}/health`) || String(input).startsWith(`${MCP_WORKERS_DEV_ORIGIN}/health`)) return mcpHealth === null ? new Response(null, { status: 503 }) : new Response(JSON.stringify(mcpHealth), { status: 200 });
     const key = String(input).replace(`${base}/`, '').split('?')[0];
     const body = bucket.get(key);
     if (body === undefined) return new Response(null, { status: 404 });
@@ -171,8 +172,9 @@ describe('publish-data-release', () => {
   it('refuses when the hosted MCP does not say what it reads (older code) or does not answer', async () => {
     mcpHealth = { ok: true };
     await expect(runScript()).rejects.toThrow(/did not say which releases it reads/);
+    // CIV-4641: no answer from either address is named as unreachable, with each status, not as an old build.
     mcpHealth = null;
-    await expect(runScript()).rejects.toThrow(/did not say which releases it reads/);
+    await expect(runScript()).rejects.toThrow(/\/health was unreachable \(mcp\.transitatlas\.fyi: HTTP 503; atlas-studio-mcp\.rhanna-334\.workers\.dev: HTTP 503\)/);
     expect(r2Put).not.toHaveBeenCalled();
   });
 

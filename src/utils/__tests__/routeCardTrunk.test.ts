@@ -4,13 +4,14 @@ import {
   groupTrunkHeadway,
   shouldShowTrunkSummary,
   trunkSparklineByHour,
-  headsignTrunkHeadway,
   sparklineSourceDirections,
   sharedStopIdsForBranches,
   stretchSharedGap,
   stretchSharedHeadway,
   thinHourHeadway,
 } from '../../../shared/routeCardTrunk';
+import { buildRouteServiceSummary } from '../../../shared/routeFacts';
+import { headwayPeriodShape } from '../../../shared/headwayText';
 import { headwayRangeShown } from '../headwayText';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
@@ -206,7 +207,7 @@ describe('routeCardTrunk', () => {
       ...hsrWestBranches[0],
       headsignMinStopHeadwayByPeriod: { pmPeak: 12, evening: 15 },
     };
-    expect(headsignTrunkHeadway(branch, 'pmPeak')).toBe(12);
+    expect(buildRouteServiceSummary(branch).shared.byHeadsignPeriod?.pmPeak).toBe(12);
     // CIV-4165: one branch with no main stretch has no trunk value (was 30, its own wait); never the headsign minimum.
     expect(groupTrunkHeadway([branch], 'pmPeak')).toBeNull();
   });
@@ -376,6 +377,17 @@ describe('stretchSharedHeadway: the Shared stretch line where the chart shows it
     // The line keeps the gap in its words, so it never reads steadier than the stretch runs.
     expect(stretchSharedGap(group, 'pmPeak', 15)).toEqual({ every: 15, gap: 32 });
     expect(stretchSharedGap(group, 'pmPeak', 32)).toBeUndefined();
+  });
+
+  it('names both of a stretch\'s two long waits on the line\'s own number, which stays (CIV-5037)', () => {
+    const meta = { main: { stops: 7, refStop: '347', trips: 63, period: { pmPeak: 40 }, noRegular: [] }, tails: [{ refStop: '6932', period: { pmPeak: 30 }, noRegular: [] }] };
+    const rows = [row('Greenboro', 'tail', 30, meta), row('Elmvale', 'main', 31, meta, { stretchPeriodTwoGaps: { pmPeak: { every: 15, gaps: [32, 40] } } })];
+    const group = { realTier: rows, directionFeatures: rows };
+    const plain = [rows[0], { ...rows[1], stretchPeriodTwoGaps: undefined }];
+    expect(stretchSharedHeadway(group, 'pmPeak')).toBe(stretchSharedHeadway({ realTier: plain, directionFeatures: plain }, 'pmPeak'));
+    const words = stretchSharedGap(group, 'pmPeak', 15);
+    expect(words && headwayPeriodShape(words)).toBe('every 15 min, with gaps of 32 and 40 min');
+    expect(stretchSharedGap(group, 'pmPeak', 40)).toBeUndefined();
   });
 
   it('leaves a row with no number of its own out of the comparison (TTC 927 weekday AM peak)', () => {

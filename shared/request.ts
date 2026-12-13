@@ -15,3 +15,8 @@ export function requestHeader(
   const value = (headers as Record<string, string | string[] | undefined>)[name.toLowerCase()];
   return Array.isArray(value) ? value[0] ?? null : value ?? null;
 }
+
+/** The request's URL (path and query) as a URL object; the host is a placeholder, since a function sees only the path. */
+export function requestUrl(req: Pick<ApiRequest, 'url'>): URL {
+  return new URL(req.url ?? '/', 'https://atlas.invalid');
+}

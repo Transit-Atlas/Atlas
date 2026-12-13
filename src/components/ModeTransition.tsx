@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import type * as maplibregl from 'maplibre-gl';
-import { TRANSITION_SLOW } from '../styles';
+import { TRANSITION_SLOW, TRANSITION_FAST, TRANSITION_BASE } from '../styles';
 
 /**
  * One shared transition for entering a mode or app (CIV-1567). Compare uses it first; Live, History and
@@ -305,7 +305,7 @@ export function ModeEnter({ enabled, ready, label, children }: {
     <>
       {!coverGone && (
         <div className="absolute inset-0 bg-[var(--bg-app)] flex items-center justify-center pointer-events-none" aria-hidden={shown} data-mode-enter="cover">
-          <div className={shown ? 'opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none' : 'opacity-100'}>
+          <div className={shown ? `opacity-0 transition-opacity ${TRANSITION_FAST} motion-reduce:transition-none` : 'opacity-100'}>
             <ModeLoadingLabel label={label} />
           </div>
         </div>
@@ -552,5 +552,5 @@ export function ModeFadeInOnMount({ enabled, children }: { enabled: boolean; chi
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [shown]);
   if (!enabled) return <>{children('')}</>;
-  return <>{children(shown ? 'opacity-100 transition-opacity duration-200 ease-out motion-reduce:transition-none' : 'opacity-0')}</>;
+  return <>{children(shown ? `opacity-100 transition-opacity ${TRANSITION_BASE} motion-reduce:transition-none` : 'opacity-0')}</>;
 }

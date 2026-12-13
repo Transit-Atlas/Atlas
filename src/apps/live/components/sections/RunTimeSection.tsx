@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useElementWidth } from '../../../../hooks/useElementWidth';
 import { periodKeyForHour } from '../../../../../shared/config';
 import { runTimeStretchLabel, runTimeTakeaway, runningTimeSentence, type DashboardBand, type LiveV3 } from '../../../../../shared/liveDashboard';
-import { liveStopName } from '../../../../utils/stopLabel';
+import { liveStopName } from '../../../../../shared/stopLabel';
 import { liveChartHours } from '../../../../../shared/sparklinePeriods';
 import RunTimeChart, { runTimeScale } from '../../../../components/charts/RunTimeChart';
 import Section from './Section';

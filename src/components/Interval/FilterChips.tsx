@@ -348,6 +348,22 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     );
   }
 
+  // CIV-5046: the "More filters" chip and the "Both maps" label, each shared by the full row and its other layouts.
+  const moreFiltersChip = (className: string) => (
+    <div className={className}>
+      <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
+        {MORE_FILTERS_LABEL}
+        <Dot show={hasActiveCoreFilter} />
+      </button>
+      {openChip === 'compact' && compactFiltersPanel}
+    </div>
+  );
+  const bothMapsLabel = (padRight: string) => (
+    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none`}>
+      <SideBadge side="A+B" />
+      {!compactTopBar && 'Both maps'}
+    </span>
+  );
   const frequencyChip = (className: string) => (
     <ChipMenu className={className} label={FREQUENCY_LABEL} active={maxHeadway !== Infinity} open={openChip === 'frequency'} onToggle={() => toggle('frequency')} panelClassName="w-36">
           <ChipOptions value={String(maxHeadway)} onPick={k => { setMaxHeadway(Number(k)); setOpenChip(null); }}
@@ -362,11 +378,11 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   );
 
   const periodChip = (className: string) => (
-    // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now and its hint.
+    // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
+    // under it, only while Now is hovered or picked.
     <ChipMenu className={className} label={timeChipLabel(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
-            options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label }))} />
-          {periodNow && <NowPeriodHint className="px-3 pt-1 pb-2" />}
+            options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> } : {}) }))} />
     </ChipMenu>
   );
 
@@ -438,41 +454,21 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
 
-  if (variant === 'history' && !FEATURES.modeTransitions) {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {historyDayPickerOn && dayChip('')}
-        {periodChip('')}
-      </div>
-    );
-  }
+  /** The chip row's own frame, the same for every compact variant. */
+  const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
 
   if (variant === 'side') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
   }
 
   if (variant === 'studio') {
-    return (
-      <div ref={rowRef} className="flex items-center gap-2">
-        {frequencyChip('')}
-        {dayChip('')}
-        {periodChip('')}
-        {modeChip('')}
-      </div>
-    );
+    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}{modeChip('')}</>);
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group and History's row are one row, so switching between them
   // cross-fades: controls a mode doesn't use fade and fold away ("Both maps" and the group outline fade in for
   // Compare), and the ones it keeps stay put (same elements) instead of blinking out and back.
-  if (FEATURES.modeTransitions && (variant === 'full' || variant === 'shared' || variant === 'history')) {
+  if (variant === 'full' || variant === 'shared' || variant === 'history') {
     const shared = variant === 'shared';
     const history = variant === 'history';
     const full = variant === 'full';
@@ -481,14 +477,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     return (
       <div ref={rowRef} className="flex items-center">
         <ModeCollapse open={full}>
-          <div className="relative lg:hidden pr-2">
-            {/* Compact "More filters" panel — only below lg */}
-            <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
-              {MORE_FILTERS_LABEL}
-              <Dot show={hasActiveCoreFilter} />
-            </button>
-            {openChip === 'compact' && compactFiltersPanel}
-          </div>
+          {/* Compact "More filters" panel — only below lg */}
+          {moreFiltersChip('relative lg:hidden pr-2')}
         </ModeCollapse>
         <ModeCollapse open={!shared}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
         <ModeCollapse open={full || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
@@ -500,10 +490,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           aria-label={shared ? FILTERS_BOTH_MAPS_LABEL : undefined}
         >
           <ModeCollapse open={shared}>
-            <span title={compactTopBar ? 'Both maps' : undefined} className="flex items-center gap-1.5 pl-1.5 pr-2.5 text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none">
-              <SideBadge side="A+B" />
-              {!compactTopBar && 'Both maps'}
-            </span>
+            {bothMapsLabel('pr-2.5')}
           </ModeCollapse>
           <ModeCollapse open={!history}><div className="pr-2">{modeChip(shared ? '' : 'hidden lg:block')}</div></ModeCollapse>
           <ModeCollapse open={!history}>{agenciesChip}</ModeCollapse>
@@ -515,10 +502,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   if (variant === 'shared') {
     return (
       <div ref={rowRef} className={COMPARE_GROUP} role="group" aria-label={FILTERS_BOTH_MAPS_LABEL}>
-        <span title={compactTopBar ? 'Both maps' : undefined} className="flex items-center gap-1.5 pl-1.5 pr-0.5 text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none">
-          <SideBadge side="A+B" />
-          {!compactTopBar && 'Both maps'}
-        </span>
+        {bothMapsLabel('pr-0.5')}
         {modeChip('')}
         {agenciesChip}
       </div>
@@ -529,13 +513,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     <div ref={rowRef} className="flex items-center gap-2">
 
       {/* Compact "More filters" panel — only below lg */}
-      <div className="relative lg:hidden">
-        <button onClick={() => toggle('compact')} className={chipClass(hasActiveCoreFilter)}>
-          {MORE_FILTERS_LABEL}
-          <Dot show={hasActiveCoreFilter} />
-        </button>
-        {openChip === 'compact' && compactFiltersPanel}
-      </div>
+      {moreFiltersChip('relative lg:hidden')}
 
       {/* Frequency, day and time */}
       {frequencyChip('hidden lg:block')}

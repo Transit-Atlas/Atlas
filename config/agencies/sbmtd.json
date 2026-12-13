@@ -1,6 +1,7 @@
 {
   "slug": "sbmtd",
   "officialName": "Santa Barbara Metropolitan Transit District",
+  "displayArea": "Santa Barbara South Coast",
   "commonName": "MTD",
   "websiteUrl": "https://sbmtd.gov",
   "center": [
@@ -11,11 +12,11 @@
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "S1000264",
   "region": "California",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Santa Barbara, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -36,7 +37,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -47,7 +49,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "95882cce5b87ca07",
+  "lastServiceWeek": "cef7bcabcc23eab8",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261130",
   "lastTimetableKey": "26fb60e54586cf30",
@@ -60,5 +62,10 @@
       "issue": "https://linear.app/civic-minds/issue/CIV-4022",
       "date": "2026-12-06"
     }
+  },
+  "dataLicense": {
+    "url": "https://sbmtd.gov/?p=72858",
+    "attribution": "none",
+    "checkedOn": "2026-12-09"
   }
 }

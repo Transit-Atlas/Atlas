@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import { setSourceData } from './setSourceData';
+import { FEATURES } from '../../../../shared/config';
+import { PART_PERIOD_ROUTES_LAYER } from './routeStyle';
 
 /**
  * Route line visibility: the loaded-GeoJSON route layer (fed `localRouteData`) and the PMTiles
@@ -21,11 +24,11 @@ export function useRouteLayerVisibility(
     if (!map || !mapLoaded) return;
     const source = map.getSource('local-routes') as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData(localRouteData);
+    setSourceData(source, localRouteData);
     const visibility = showRouteLayers && !nightServiceView && !frequentServiceView ? 'visible' : 'none';
     if (map.getLayer('local-routes-layer')) map.setLayoutProperty('local-routes-layer', 'visibility', visibility);
     if (map.getLayer('local-routes-hit-layer')) map.setLayoutProperty('local-routes-hit-layer', 'visibility', visibility);
-  }, [frequentServiceView, localRouteData, mapLoaded, nightServiceView, showRouteLayers]);
+  }, [frequentServiceView, localRouteData, mapLoaded, nightServiceView, showRouteLayers, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -35,5 +38,7 @@ export function useRouteLayerVisibility(
     if (map.getLayer('overview-routes-hit-layer')) map.setLayoutProperty('overview-routes-hit-layer', 'visibility', visibility);
     if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', visibility);
     if (map.getLayer('routes-hit-layer')) map.setLayoutProperty('routes-hit-layer', 'visibility', visibility);
-  }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers]);
+    // CIV-4269: the faded part-period lines follow the route lines, on the dev server only (FEATURES.partPeriodLines).
+    if (map.getLayer(PART_PERIOD_ROUTES_LAYER)) map.setLayoutProperty(PART_PERIOD_ROUTES_LAYER, 'visibility', FEATURES.partPeriodLines ? visibility : 'none');
+  }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers, mapRef]);
 }

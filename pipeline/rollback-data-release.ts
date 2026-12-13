@@ -49,7 +49,7 @@ async function fetchJson(key: string): Promise<unknown> {
 const target = (fromFile
   ? JSON.parse(fs.readFileSync(fromFile, 'utf8'))
   : await fetchJson(`${releasePrefixOf({ releaseId: toId! })}/manifest.json`)) as Partial<ReleaseManifest> | null;
-const targetSource = fromFile ? fromFile : `atlas/releases/${toId}/manifest.json`;
+const targetSource = fromFile ? fromFile : `${releasePrefixOf({ releaseId: toId! })}/manifest.json`;
 const current = await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null;
 const history = await fetchJson(RELEASE_HISTORY_KEY).catch(() => null);
 

@@ -5,7 +5,7 @@ import {
 } from '../feedCompare';
 import { processGtfsBuffer } from '../process-core';
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
-import { periodFigure } from '../../scripts/mcp/atlasData';
+import { periodFigure } from '../../mcp/atlasData';
 import { PERIOD_KEYS } from '../../shared/config';
 
 // CIV-1684: a before/after schedule comparison. Before: A every 30, B, D taking 20 min.

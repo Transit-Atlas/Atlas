@@ -9,8 +9,13 @@ export function labelOriginRowVariants(
   gtfs: Parameters<typeof labelConvergingOrigins>[0],
   activeServiceIdsByCalendarDay: Parameters<typeof labelConvergingOrigins>[1],
   convergingOriginRows: ConvergingOriginRow[] | undefined,
+  shapeFilter?: ReadonlyMap<string, ReadonlySet<string>>,
+  originOwnTripRows?: OriginOwnTripRow[],
 ): void {
-  labelConvergingOrigins(gtfs, activeServiceIdsByCalendarDay, { waiveStopShare: convergingOriginKeys(convergingOriginRows) });
+  const named = convergingOriginKeys(convergingOriginRows);
+  // CIV-4853: "Rows Ryan set by name are kept": both named lists stay out of the per-day floor.
+  const keepNamed = new Set([...named, ...convergingOriginKeys(originOwnTripRows)]);
+  labelConvergingOrigins(gtfs, activeServiceIdsByCalendarDay, { waiveStopShare: named, shapeFilter, keepNamed });
 }
 
 export interface MetricHeadsignContext {

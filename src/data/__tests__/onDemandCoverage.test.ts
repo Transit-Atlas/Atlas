@@ -1,27 +1,23 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ON_DEMAND_NOT_MAPPED, ON_DEMAND_PARTLY_MAPPED, onDemandCoverageNote } from '../onDemandCoverage';
-import * as Services from '../../../shared/onDemand/onDemandServiceAreas';
+import { ON_DEMAND_NOT_MAPPED, ON_DEMAND_PARTLY_MAPPED, onDemandCoverageNote } from '../../../shared/onDemandCoverage';
+import { ATTACHED_ON_DEMAND_SERVICES, STANDALONE_ON_DEMAND_AGENCIES } from '../../../shared/onDemand/onDemandRegistry';
 import { loadOnDemandSources } from '../../../shared/onDemand/onDemandSources';
 
 // Every slug with a drawn zone, standalone agencies included (App.tsx attaches the rest).
+// CIV-4918: read from the registry itself, not a hand list (the hand list missed RTD FlexRide).
 const MAPPED_SLUGS = [
-  'all-points-transit', 'bay-transit', 'columbia-area-transit', 'ctran', 'cobourg', 'cyride',
-  'durango-transit', 'edmonton', 'gltc', 'goraleigh', 'grt', 'hamilton', 'islandtransit',
-  'metro-transit', 'mountainline', 'mvta', 'rfta', 'sam', 'snoqualmie-valley', 'tillamook', 'uta',
-  'valley-metro-roanoke',
-  Services.BWG_ON_DEMAND_AGENCY.slug,
-  Services.CALEDON_ON_DEMAND_AGENCY.slug,
-  Services.BRAMPTON_ON_DEMAND_AGENCY.slug,
-  Services.MUSKOKA_DRT_ON_DEMAND_AGENCY.slug,
-  Services.ST_ALBERT_ON_DEMAND_AGENCY.slug,
-  Services.LEAMINGTON_LT_GO_ON_DEMAND_AGENCY.slug,
-  Services.WINKLER_ON_DEMAND_AGENCY.slug,
+  ...Object.keys(ATTACHED_ON_DEMAND_SERVICES),
+  ...STANDALONE_ON_DEMAND_AGENCIES.map(agency => agency.slug),
   // Services kept as source JSON (config/on-demand).
   ...loadOnDemandSources().map(source => source.slug),
 ];
 
 describe('on-demand coverage notes (CIV-23)', () => {
+  it('holds no agency page link: for on-demand service that page is the booking page (CIV-1784, CIV-4918)', () => {
+    for (const [slug, entry] of Object.entries(ON_DEMAND_NOT_MAPPED)) expect(Object.keys(entry), slug).toEqual(['serviceName']);
+  });
+
   it('never lists a mapped agency as "not mapped yet"', () => {
     for (const slug of MAPPED_SLUGS) expect(ON_DEMAND_NOT_MAPPED[slug], slug).toBeUndefined();
   });

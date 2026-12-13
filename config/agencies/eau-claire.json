@@ -1,12 +1,12 @@
 {
   "slug": "eau-claire",
   "officialName": "Eau Claire Transit",
-  "websiteUrl": "https://www.eauclairewi.gov/government/our-divisions/transit",
+  "displayArea": "Eau Claire",
+  "websiteUrl": "https://www.eauclairewi.gov/transit",
   "dataLicense": {
-    "url": "https://www.eauclairewi.gov/government/our-divisions/transit",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.eauclairewi.gov/transit",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Wisconsin",
   "center": [
@@ -17,7 +17,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.ect.cadavl.com/ECT/GTFS/GTFS_ECT.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -38,21 +38,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20261231-592a555a7e4533db",
-  "lastFeedContentKey": "e80704f233c42733",
+  "lastRawArchiveKey": "20261231-ac1e8ccf422ff92e",
+  "lastFeedContentKey": "976275e11372b388",
   "lastFeedExpiry": "20261231",
   "lastPeekedExpiry": "20261231",
-  "lastFeedStart": "20261130",
+  "lastFeedStart": "20261211",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "ab6933a197b7f939",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "c22faf3a1281544e",
   "timetableChangedAt": "20261127"
 }

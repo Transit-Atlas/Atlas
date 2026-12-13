@@ -8,12 +8,13 @@
  * local API, and Studio said "Live doesn't cover any Kingston Transit routes" while offering Kingston.
  */
 import { LIVE_CLOUD_ORIGIN, liveCloudUrl, type LiveCloudRead } from '../../shared/liveCloud';
+import { apiPath, LIVE_READ_PATH } from '../../shared/rules/paths';
 
 /** The local API's address for a cloud reader address (`…/live/agency?agency=kingston` → `/api/live-agency?agency=kingston`), else null. */
 export function localLiveUrl(url: string): string | null {
-  if (!url.startsWith(`${LIVE_CLOUD_ORIGIN}/live/`)) return null;
+  if (!url.startsWith(`${LIVE_CLOUD_ORIGIN}${LIVE_READ_PATH}/`)) return null;
   const u = new URL(url);
-  return `/api/live-${u.pathname.slice('/live/'.length)}${u.search}`;
+  return `${apiPath('live-')}${u.pathname.slice(`${LIVE_READ_PATH}/`.length)}${u.search}`;
 }
 
 /** Fetch a Live read; in a dev build, a cloud 404 (an agency the public reader never serves) is asked of the local API. */

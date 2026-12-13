@@ -1,9 +1,10 @@
 import { FOCUS_AGENCY_SLUGS, isFocusAgency } from './rules/focus.js';
+import { liveFeedStatus } from './liveAccess.js';
 import { earliestFiguresDay, type LiveCoverage } from './liveCoverage.js';
 import { LIVE_MIN_DAYS_TO_SHOW } from './rules/live.js';
 import { shortDate } from './dateText.js';
-import { liveFeedStatus } from './liveArchiveFeeds.js';
 import { agencyGroupName, groupAgencies } from './agencyGroups.js';
+import { apiPath } from './rules/paths.js';
 
 /**
  * The local coverage page's rows (CIV-1871): one per agency that has more than the map, focus agencies first, each column read from
@@ -11,8 +12,8 @@ import { agencyGroupName, groupAgencies } from './agencyGroups.js';
  * the Live coverage files). Nothing here is typed per agency. Pure, so a test can check it.
  */
 
-/** Where the dev API serves the private bucket's coverage files, and the key prefix inside it (scripts/mcp/liveData.ts liveSplitPaths.coverage). */
-export const MCP_COVERAGE_API_URL = '/api/mcp-coverage';
+/** Where the dev API serves the private bucket's coverage files, and the key prefix inside it (mcp/liveData.ts liveSplitPaths.coverage). */
+export const MCP_COVERAGE_API_URL = apiPath('mcp-coverage');
 export const MCP_COVERAGE_PREFIX = 'live';
 
 export interface CoverageSources {

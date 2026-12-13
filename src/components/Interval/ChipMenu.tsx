@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FLOATING_CARD, PANEL_ENTER_TOP } from '../../styles';
+import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
+import Reveal from '../ui/Reveal';
 import ActiveDot from '../ui/ActiveDot';
-import { FEATURES } from '../../../shared/config';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
@@ -19,12 +19,9 @@ export const CHIP_PANEL = `absolute top-10 right-0 ${FLOATING_CARD} p-2 ${PANEL_
 /** A row in a chip's dropdown: the shared option style, kept with Pill (sharedUiGuard). */
 export { chipRowClass } from '../ui/Pill';
 
-/**
- * The chip's set dot: mounted only while shown, except under mode transitions, where it fades instead of being remounted
- * (CIV-1567, beta).
- */
+/** The chip's set dot: it fades instead of being remounted (CIV-1567). */
 export function ChipDot({ show }: { show: boolean }) {
-  return FEATURES.modeTransitions ? <ActiveDot className={`transition-opacity duration-300 ease-out ${show ? 'opacity-100' : 'opacity-0'}`} /> : show ? <ActiveDot /> : null;
+  return <ActiveDot className={`transition-opacity ${TRANSITION_SLOW} ${show ? 'opacity-100' : 'opacity-0'}`} />;
 }
 
 /** Which chip of a row is open, and the row's box: a click outside it closes the open one. */
@@ -78,7 +75,8 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
 }
 
 /** One choice in a chip's dropdown: its key, what its row shows, and its spoken name where the row isn't plain text. */
-export interface ChipOption { key: string; label: ReactNode; ariaLabel?: string }
+/** `below`: a line shown directly under the row, only while the row is hovered, focused or picked (CIV-4570: Now's hint). */
+export interface ChipOption { key: string; label: ReactNode; ariaLabel?: string; below?: ReactNode }
 
 /**
  * CIV-2003: a chip's dropdown rows, one for the main map's Frequency, Day and Time chips and Studio's menus: the shared row
@@ -92,11 +90,24 @@ export function ChipOptions({ options, value, onPick, search }: {
   search?: { placeholder: string; text: (o: ChipOption) => string };
 }) {
   const [query, setQuery] = useState('');
-  const rows = (list: readonly ChipOption[]) => list.map(o => (
-    <button key={o.key} type="button" onClick={() => onPick(o.key)} className={chipRowClass(o.key === value)} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
-      {o.label}
-    </button>
-  ));
+  const [pointed, setPointed] = useState<string | null>(null);
+  const rows = (list: readonly ChipOption[]) => list.map(o => {
+    const row = (
+      <button key={o.key} type="button" onClick={() => onPick(o.key)} className={chipRowClass(o.key === value)} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
+        {o.label}
+      </button>
+    );
+    if (!o.below) return <Fragment key={o.key}>{row}</Fragment>;
+    // CIV-4920: the line under the row eases open and shut, and the pointer stays "on" the row while over its line, so
+    // moving down onto it no longer shuts it and jumps the rows below (Ryan: "The hover on here is not smmooth at all too").
+    const open = o.key === value || o.key === pointed;
+    return (
+      <div key={o.key} className="flex flex-col" onMouseEnter={() => setPointed(o.key)} onMouseLeave={() => setPointed(null)} onFocus={() => setPointed(o.key)} onBlur={() => setPointed(null)}>
+        {row}
+        <Reveal open={open}>{o.below}</Reveal>
+      </div>
+    );
+  });
   if (!search) return <>{rows(options)}</>;
   const q = query.trim().toLowerCase();
   return (

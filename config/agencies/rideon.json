@@ -1,6 +1,7 @@
 {
   "slug": "rideon",
   "officialName": "Ride On",
+  "displayArea": "Montgomery County",
   "nameQualifier": "Montgomery County",
   "websiteUrl": "https://www.montgomerycountymd.gov/dot-transit/index.html",
   "region": "Maryland",
@@ -28,7 +29,7 @@
     "Reston, Virginia"
   ],
   "timezone": "America/New_York",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -51,7 +52,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mcg.montgomerycountymd.gov/DOT-Transit/Resources/Files/GTFS/RideOnGTFS.zip",

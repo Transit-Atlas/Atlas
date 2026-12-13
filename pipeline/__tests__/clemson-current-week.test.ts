@@ -32,8 +32,9 @@ describe('Clemson reads the current week (CIV-846)', () => {
       'TL-17|Saturday', 'TL-17|Sunday', 'TL-17|Weekday', 'TL-23|Weekday',
       'TL-24|Saturday', 'TL-24|Sunday', 'TL-24|Weekday', 'TL-26|Saturday', 'TL-27|Saturday',
       'TL-3|Saturday', 'TL-3|Sunday', 'TL-3|Weekday', 'TL-64|Weekday', 'TL-68|Weekday',
-      'TL-69|Weekday', 'TL-70|Weekday', 'TL-8|Sunday', 'TL-8|Weekday',
+      'TL-69|Weekday', 'TL-70|Weekday', 'TL-8|Saturday', 'TL-8|Sunday', 'TL-8|Weekday',
     ]);
+    // CIV-4762: TL-8's one Saturday trip is Saturday's only service, so it keeps its own row (no row it could show on).
     // The older pick (kept behind the kill switch) missed seven of them: the case this guards.
     const legacy = routeDays((await processAgencyFeeds(buf, [], agency, { legacyReferenceDate: true })).geojson);
     expect(current.filter(r => !legacy.includes(r))).toEqual([

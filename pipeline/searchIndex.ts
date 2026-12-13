@@ -203,7 +203,7 @@ export function readReleaseAgencies(releaseAgencyDir: string): SearchAgencyInput
   const out: SearchAgencyInput[] = [];
   for (const file of fs.readdirSync(releaseAgencyDir).sort()) {
     const m = /^(.+)\.json$/.exec(file);
-    if (!m || /-(stops|corridors|sections)$/.test(m[1])) continue;
+    if (!m || /-(stops|corridors|sections|stop-edges)$/.test(m[1])) continue;
     const slug = m[1];
     const stopsPath = path.join(releaseAgencyDir, `${slug}-stops.json`);
     out.push({

@@ -1,7 +1,7 @@
 import type { Agency } from '../App';
 import { roundTo } from '../../shared/numberText';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../../shared/config';
-import { MAP_URL, readLink } from './urlSchema';
+import { MAP_URL, readLink } from '../../shared/urlSchema';
 const VIEW_KEY = 'atlas_view';
 
 export interface SavedView { lat: number; lon: number; zoom: number }

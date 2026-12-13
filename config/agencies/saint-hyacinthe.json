@@ -1,6 +1,7 @@
 {
   "slug": "saint-hyacinthe",
   "officialName": "Ville de Saint-Hyacinthe",
+  "displayArea": "Saint-Hyacinthe",
   "websiteUrl": "https://www.st-hyacinthe.ca/services-aux-citoyens/transport-collectif",
   "region": "Quebec",
   "center": [
@@ -22,14 +23,14 @@
   ],
   "timezone": "America/Toronto",
   "lastRawArchiveKey": "20241231-ab9230a3408482f5",
-  "lastFeedCheckAt": "20261130",
-  "expiredFeedCheckCount": 11,
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 14,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20241231",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20241231)",
-  "feedRefreshErrorAt": "20261130",
-  "feedRefreshRetryCount": 9,
+  "feedRefreshErrorAt": "20261211",
+  "feedRefreshRetryCount": 12,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-rt.infra-hubup.fr/lpdlestd/current/revision/gtfs"
 }

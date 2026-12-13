@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import type { Agency } from '../App';
-import { AgencyFileNotFoundError, fetchAgencyGeo, getCachedAgencyGeo, fetchAgencyCorridors, getCachedAgencyCorridors } from '../lib/agencyGeo';
+import { AgencyFileNotFoundError, agencyGeoDayOnly, fetchAgencyGeo, fetchAgencyGeoForDay, fetchAgencyGeoOtherDays, getCachedAgencyGeo, fetchAgencyCorridors, getCachedAgencyCorridors } from '../lib/agencyGeo';
+import type { DayType } from '../../shared/rules/days';
 import { getAgencyArtifactUrls, DEFAULT_MAP_CENTER, AGENCY_BBOX_PAD, VIEWPORT_BBOX_PAD } from '../../shared/config';
 import { DETAIL_GEOJSON_MIN_ZOOM } from '../../shared/rules/limits';
 import type { HeadwayByHour, RouteProperties } from '../../shared/routeProperties';
 import type { AgencyLayers } from '../../shared/cardTypes';
 import type { ViewportBounds } from './useIntervalStats';
 import { getSavedView } from '../utils/regionView';
-import { agencySlugsToPrefetchForSearch } from '../utils/agencySearch';
+import { agencySlugsToPrefetchForSearch, viewportCenter } from '../utils/agencySearch';
+import { bboxIntersects } from '../../shared/onDemandData';
 import { pruneAgencyLayers, MAX_AGENCY_LAYERS_IN_REACT } from './agencyLayerPrune';
 import { agencyPreviewOnly, agencyShowsValueOf } from '../../shared/agencyShows';
 export type { HeadwayByHour, RouteProperties };
@@ -53,6 +55,14 @@ interface AgencyLoadSession {
   /** Set once any fetch has settled, which lets the low-priority queue widen. */
   anySettled: boolean;
   activeFetches: number;
+  /** CIV-5061: agencies read for one day only, waiting for their other days (read only once needed). */
+  dayOnly: Map<string, { agency: Agency; day: DayType }>;
+  /** Agencies queued for the viewport alone (nothing on screen waits for them), so one day of them is enough at first. */
+  viewportOnly: Set<string>;
+  /** Other days on their way, by agency, so a view that needs one in the meantime waits for it as loading. */
+  otherDaysInflight: Map<string, Promise<GeoJSON.FeatureCollection | null>>;
+  /** Agencies whose other days the view is waiting for, counted as loading once. */
+  counting: Set<string>;
 }
 
 /**
@@ -85,6 +95,17 @@ export function getAgencyBbox(agency: Agency): [number, number, number, number] 
   ];
 }
 
+/**
+ * #1618 (CIV-5250): where choosing an agency frames the map, [west, south, east, north]: its routes' extent from the agency
+ * index (getAgencyBbox), else `fallback`. Live and Studio framed the Live polling area instead, which for Burlington
+ * reaches Milton and Toronto's edge, so the pick opened zoomed out with Burlington in a corner.
+ */
+export function agencyFrameBounds(agencies: readonly Agency[], slug: string, fallback?: readonly [number, number, number, number]): [number, number, number, number] | null {
+  const agency = agencies.find(a => a.slug === slug);
+  if (agency) { const [s, w, n, e] = getAgencyBbox(agency); return [w, s, e, n]; }
+  return fallback ? [...fallback] as [number, number, number, number] : null;
+}
+
 /** Slugs of the agencies the map is currently showing in detail (what the data hook would load). */
 export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null, zoom: number | undefined): string[] {
   if (!shouldLoadAgencyDetails(zoom, '')) return [];
@@ -99,20 +120,11 @@ export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds |
  */
 export function centreAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null): string[] {
   const vp = bounds ?? INITIAL_BOUNDS;
-  const lat = (vp.s + vp.n) / 2;
-  const lon = (vp.w + vp.e) / 2;
+  const [lat, lon] = viewportCenter(vp);
   return agencies.filter(a => {
     const [s, w, n, e] = getAgencyBbox(a);
     return lat >= s && lat <= n && lon >= w && lon <= e;
   }).map(a => a.slug);
-}
-
-function bboxIntersects(
-  bbox: [number, number, number, number],
-  vp: ViewportBounds
-): boolean {
-  const [s, w, n, e] = bbox;
-  return !(n < vp.s || s > vp.n || e < vp.w || w > vp.e);
 }
 
 export function useAgencyData(
@@ -130,6 +142,11 @@ export function useAgencyData(
     urgentViewport?: boolean;
     /** Opens once the map tiles have settled; until then viewport agencies wait in the low-priority queue. */
     viewportLoadOpen?: boolean;
+    /**
+     * CIV-5061: the day types the view reads now. With one, the viewport's agencies are read for that day first (their
+     * stops and that day's routes), and their other days only once needed; anything else reads whole agencies.
+     */
+    days?: readonly DayType[];
   },
 ) {
   const showCorridorBand = options?.showCorridorBand ?? false;
@@ -142,6 +159,10 @@ export function useAgencyData(
   const viewportLoadOpen = options?.viewportLoadOpen ?? true;
   const viewportLoadOpenRef = useRef(viewportLoadOpen);
   viewportLoadOpenRef.current = viewportLoadOpen;
+  const daysKey = (options?.days ?? []).join('|');
+  /** The one day the view reads, when it reads one; null reads whole agencies. */
+  const oneDayRef = useRef<DayType | null>(null);
+  oneDayRef.current = options?.days?.length === 1 ? options.days[0] : null;
   const [layers, setLayers] = useState<AgencyLayers>({});
   const [loadedCount, setLoadedCount] = useState(0);
   const [requestedCount, setRequestedCount] = useState(0);
@@ -199,6 +220,10 @@ export function useAgencyData(
       lowEnabled: viewportLoadOpenRef.current,
       anySettled: false,
       activeFetches: 0,
+      dayOnly: new Map(),
+      viewportOnly: new Set(),
+      otherDaysInflight: new Map(),
+      counting: new Set(),
     };
     loadSession.current = session;
     loadedCorridorSlugs.current = new Set();
@@ -212,15 +237,18 @@ export function useAgencyData(
       session.cancelled = true;
       if (loadSession.current === session) loadSession.current = null;
     };
-  }, [agencies]);
+  }, [agencies, clearPendingLayers]);
 
   // Fetches an agency, with one automatic retry (e.g. a dropped connection) before
   // giving up. Resolves only once fully settled so the caller's activeFetches/loadedCount
   // bookkeeping counts one agency load, not one per attempt.
-  const attemptFetchAgency = useCallback((agency: Agency, isRetry: boolean, session: AgencyLoadSession): Promise<void> =>
-    fetchAgencyGeo(agency)
+  // CIV-5061: an agency only the viewport needs is read for the view's one day; one something waits for is read whole.
+  const attemptFetchAgency = useCallback((agency: Agency, isRetry: boolean, session: AgencyLoadSession, viewportOnly = false): Promise<void> =>
+    (viewportOnly && oneDayRef.current ? fetchAgencyGeoForDay(agency, oneDayRef.current) : fetchAgencyGeo(agency))
       .then(data => {
         if (session.cancelled) return;
+        const day = agencyGeoDayOnly(data);
+        if (day) session.dayOnly.set(agency.slug, { agency, day });
         addAgencyLayer(agency.slug, stampAgencySlug(data, agency.slug));
         if (isRetry) {
           setFailedSlugs(prev => {
@@ -238,10 +266,38 @@ export function useAgencyData(
           return;
         }
         console.error(`Failed to load ${agency.slug}${isRetry ? ' (retry)' : ''}`, err);
-        if (!isRetry) return attemptFetchAgency(agency, true, session);
+        if (!isRetry) return attemptFetchAgency(agency, true, session, viewportOnly);
         setFailedSlugs(prev => new Set(prev).add(agency.slug));
       }),
-    []);
+    [addAgencyLayer]);
+
+  // CIV-5061 (Ryan, picked 1): an agency read for one day gets its other days only when they're needed (another day, compare,
+  // a card or search waiting for the agency), counted as loading so the view shows the loading state, never a short list.
+  const fetchOtherDays = (session: AgencyLoadSession, slug: string): Promise<GeoJSON.FeatureCollection | null> => {
+    const inflight = session.otherDaysInflight.get(slug);
+    if (inflight) return inflight;
+    const held = session.dayOnly.get(slug);
+    if (!held) return Promise.resolve(null);
+    const read = fetchAgencyGeoOtherDays(held.agency).catch(err => {
+      console.error(`Failed to load the other days of ${slug}`, err);
+      return null;
+    }).finally(() => {
+      session.dayOnly.delete(slug);
+      session.otherDaysInflight.delete(slug);
+    });
+    session.otherDaysInflight.set(slug, read);
+    return read;
+  };
+  const readOtherDays = useCallback((session: AgencyLoadSession, slug: string): Promise<void> => {
+    if (session.counting.has(slug)) return Promise.resolve();
+    session.counting.add(slug);
+    setRequestedCount(n => n + 1);
+    return fetchOtherDays(session, slug).then(data => {
+      if (session.cancelled) return;
+      if (data) addAgencyLayer(slug, stampAgencySlug(data, slug));
+      countAgencyLoaded(slug);
+    });
+  }, [addAgencyLayer, countAgencyLoaded]);
 
   const pumpFetchQueue = useCallback((session: AgencyLoadSession) => {
     while (!session.cancelled) {
@@ -253,7 +309,7 @@ export function useAgencyData(
       session.queuedSlugs.delete(agency.slug);
       session.activeFetches++;
 
-      attemptFetchAgency(agency, false, session).finally(() => {
+      attemptFetchAgency(agency, false, session, session.viewportOnly.has(agency.slug)).finally(() => {
         session.activeFetches--;
         if (session.cancelled) return;
         session.anySettled = true;
@@ -261,9 +317,9 @@ export function useAgencyData(
         pumpFetchQueue(session);
       });
     }
-  }, [attemptFetchAgency]);
+  }, [attemptFetchAgency, countAgencyLoaded]);
 
-  const queueAgency = useCallback((agency: Agency, low = false) => {
+  const queueAgency = useCallback((agency: Agency, low = false, viewportOnly = false) => {
     // Some agencies publish only a service-area boundary (for example,
     // demand-responsive transit) and have no route GeoJSON artifact to fetch.
     if (agency.onDemandOnly) return;
@@ -279,8 +335,10 @@ export function useAgencyData(
         return;
       }
     }
+    if (!viewportOnly) session.viewportOnly.delete(agency.slug);
     if (session.loadedSlugs.has(agency.slug) || session.queuedSlugs.has(agency.slug)) return;
     session.loadedSlugs.add(agency.slug);
+    if (viewportOnly) session.viewportOnly.add(agency.slug);
 
     const cached = getCachedAgencyGeo(agency.slug);
     if (cached) {
@@ -292,7 +350,7 @@ export function useAgencyData(
     (low ? session.lowQueue : session.fetchQueue).push(agency);
     setRequestedCount(n => n + 1);
     pumpFetchQueue(session);
-  }, [pumpFetchQueue]);
+  }, [pumpFetchQueue, addAgencyLayer]);
 
   // Fetch order: agencies something on screen is waiting for first (the selected agency, selected
   // route/stop, search matches), then the viewport's agencies. Viewport agencies only feed the
@@ -316,8 +374,7 @@ export function useAgencyData(
       }
     }
 
-    const centerLat = (vp.s + vp.n) / 2;
-    const centerLon = (vp.w + vp.e) / 2;
+    const [centerLat, centerLon] = viewportCenter(vp);
     const byDistance = (list: Agency[]) => [...list].sort((a, b) => {
       const aDistance = Math.hypot(a.center[0] - centerLat, a.center[1] - centerLon);
       const bDistance = Math.hypot(b.center[0] - centerLat, b.center[1] - centerLon);
@@ -356,8 +413,20 @@ export function useAgencyData(
       session.lowQueue.sort((a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0));
     }
     priority.forEach(a => queueAgency(a));
-    viewportLimited.forEach(a => queueAgency(a, !urgentViewport && !(agencyPreviewOnly(a) && a.pmtilesPending)));
+    viewportLimited.forEach(a => queueAgency(a, !urgentViewport && !(agencyPreviewOnly(a) && a.pmtilesPending), true));
   }, [agencies, bounds, dataSaver, priorityKey, queueAgency, searchQuery, selectedAgencySlug, urgentViewport, zoom]);
+
+  // CIV-5061: a view that needs another day (the day picker, compare, several days), or an agency something now waits for
+  // (a selected route or stop, a search), reads that agency's other days now.
+  useEffect(() => {
+    const session = loadSession.current;
+    if (!session || session.cancelled || session.dayOnly.size === 0) return;
+    const oneDay = daysKey && !daysKey.includes('|') ? daysKey as DayType : null;
+    const waiting = new Set([...(priorityKey ? priorityKey.split('|') : []), ...(selectedAgencySlug ? [selectedAgencySlug] : []), ...(searchQuery.trim() ? agencySlugsToPrefetchForSearch(agencies, searchQuery.trim(), bounds) : [])]);
+    for (const [slug, { day }] of [...session.dayOnly]) {
+      if (day !== oneDay || waiting.has(slug)) void readOtherDays(session, slug);
+    }
+  }, [daysKey, priorityKey, selectedAgencySlug, searchQuery, agencies, bounds, readOtherDays, layers]);
 
   // Start the low-priority queue once the tiles have settled.
   useEffect(() => {
@@ -415,6 +484,7 @@ export function useAgencyData(
       const session = loadSession.current;
       for (const slug of result.dropped) {
         session?.loadedSlugs.delete(slug);
+        session?.dayOnly.delete(slug);
         loadedCorridorSlugs.current.delete(slug);
       }
       return result.layers;

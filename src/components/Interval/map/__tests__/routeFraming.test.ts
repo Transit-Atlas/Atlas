@@ -27,27 +27,27 @@ describe('routeFramePadding', () => {
 describe('frameRoute', () => {
   it('does nothing without points', () => {
     const map = fakeMap();
-    expect(frameRoute(map, [])).toBe(false);
+    expect(frameRoute(map, 'user-pick', [])).toBe(false);
     expect(map.fitBounds).not.toHaveBeenCalled();
     expect(map.flyTo).not.toHaveBeenCalled();
   });
 
   it('fits the bounds with the default padding and max zoom', () => {
     const map = fakeMap();
-    expect(frameRoute(map, [[-79.5, 43.6], [-79.3, 43.7], [-79.4, 43.65]])).toBe(true);
+    expect(frameRoute(map, 'user-pick', [[-79.5, 43.6], [-79.3, 43.7], [-79.4, 43.65]])).toBe(true);
     expect(map.fitBounds).toHaveBeenCalledWith([[-79.5, 43.6], [-79.3, 43.7]], { padding: { top: 80, bottom: 80, left: 320, right: 80 }, maxZoom: 14 });
     expect(map.flyTo).not.toHaveBeenCalled();
   });
 
   it('honours the side, max zoom and phone sheet options', () => {
     const map = fakeMap(390, 800);
-    frameRoute(map, [[0, 0], [1, 1]], { side: 'right', maxZoom: 16, phoneSheet: true });
+    frameRoute(map, 'user-pick', [[0, 0], [1, 1]], { side: 'right', maxZoom: 16, phoneSheet: true });
     expect(map.fitBounds).toHaveBeenCalledWith([[0, 0], [1, 1]], { padding: { top: 75, bottom: 360, left: 45, right: 45 }, maxZoom: 16 });
   });
 
   it('flies to a single point without zooming out', () => {
     const map = fakeMap(1200, 800, 15);
-    frameRoute(map, [[-79.4, 43.65], [-79.4, 43.65]]);
+    frameRoute(map, 'user-pick', [[-79.4, 43.65], [-79.4, 43.65]]);
     const padding = { top: 80, bottom: 80, left: 320, right: 80 };
     expect(map.flyTo).toHaveBeenCalledWith({ center: paddedCenter([-79.4, 43.65], 15, padding), zoom: 15, duration: 900 });
     expect(map.fitBounds).not.toHaveBeenCalled();
@@ -56,9 +56,9 @@ describe('frameRoute', () => {
   it('takes custom padding, duration and max zoom (Live analysis map)', () => {
     const map = fakeMap();
     const padding = { top: 72, bottom: 72, left: 72, right: 72 };
-    frameRoute(map, [[0, 0], [1, 1]], { padding, maxZoom: 15, duration: 0 });
+    frameRoute(map, 'user-pick', [[0, 0], [1, 1]], { padding, maxZoom: 15, duration: 0 });
     expect(map.fitBounds).toHaveBeenCalledWith([[0, 0], [1, 1]], { padding, maxZoom: 15, duration: 0 });
-    frameRoute(map, [[2, 2]], { padding, maxZoom: 15, duration: 0 });
+    frameRoute(map, 'user-pick', [[2, 2]], { padding, maxZoom: 15, duration: 0 });
     expect(map.flyTo).toHaveBeenCalledWith({ center: paddedCenter([2, 2], 15, padding), zoom: 15, duration: 0 });
   });
 
@@ -66,7 +66,7 @@ describe('frameRoute', () => {
   // fit into the map less the card's width twice and zoomed out to the region (CIV-1088).
   it('never hands its padding to the camera when it flies to a point', () => {
     const map = fakeMap(1000, 680, 12);
-    frameRoute(map, [[-79.4, 43.65]], { maxZoom: 15, padding: { top: 80, bottom: 80, left: 409, right: 80 } });
+    frameRoute(map, 'user-pick', [[-79.4, 43.65]], { maxZoom: 15, padding: { top: 80, bottom: 80, left: 409, right: 80 } });
     expect(map.flyTo.mock.calls[0][0]).not.toHaveProperty('padding');
     const [lon] = map.flyTo.mock.calls[0][0].center;
     expect(lon).toBeLessThan(-79.4);
@@ -150,7 +150,7 @@ describe('frameRoute with a minimum zoom (Live place list)', () => {
     const map = fakeMap() as ReturnType<typeof fakeMap> & { cameraForBounds: ReturnType<typeof vi.fn> };
     map.cameraForBounds = vi.fn(() => ({ center: [-79.4, 43.7] as [number, number], zoom: 8.1 }));
     const padding = { top: 10, bottom: 10, left: 10, right: 10 };
-    expect(frameRoute(map, [[-79.6, 43.5], [-79.2, 43.9]], { minZoom: 9.2, padding })).toBe(true);
+    expect(frameRoute(map, 'user-pick', [[-79.6, 43.5], [-79.2, 43.9]], { minZoom: 9.2, padding })).toBe(true);
     expect(map.cameraForBounds).toHaveBeenCalledWith([[-79.6, 43.5], [-79.2, 43.9]], { padding, maxZoom: 14 });
     // The place's middle sits in the middle of the padded area (equal padding: the plain middle).
     const [{ center, zoom }] = map.flyTo.mock.calls[0] as [{ center: [number, number]; zoom: number }];

@@ -64,6 +64,15 @@ describe('on-demand zone gate (CIV-50)', () => {
     }
   });
 
+  it('blocks a who-may-ride rule on the service or a zone (CIV-5097)', () => {
+    const base = { sourceUrl: 'x', sourceLabel: 'x', sourceRetrievedAt: '2026-10-01', availability: {} };
+    const onService = snapshot([{ area: { ...base, eligibility: 'Riders must be 12 or older to ride alone.' } }], [{ slug: 'test', features: [square('z')] }]);
+    expect(flags(onService)).toContain('red:rider-rule');
+    const onZone = snapshot([{ area: { ...base, zoneMetadata: { z: { eligibility: 'Children under 5 ride with an adult.' } } } }], [{ slug: 'test', features: [square('z')] }]);
+    expect(flags(onZone)).toContain('red:rider-rule');
+    expect(flags(snapshot([{ area: base }], [{ slug: 'test', features: [square('z')] }]))).not.toContain('red:rider-rule');
+  });
+
   it('blocks dropped zones, a shrunken area, lost hours and a removed service', () => {
     const live = snapshot([{}, { slug: 'gone' }], [
       { slug: 'test', features: [square('a'), square('b')] },

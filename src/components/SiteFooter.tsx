@@ -1,4 +1,5 @@
 import { ATLAS_MODE, FEATURE_ROUTES, FEATURES } from '../../shared/config';
+import { showResearchLinks } from '../data/research';
 import AppLink from './ui/AppLink';
 import { BETA_SITE_URL } from '../../shared/seo';
 import AtlasLogo from './AtlasLogo';
@@ -6,7 +7,7 @@ import { ATLAS_BYLINE, FOOTER_LINKS_LABEL, LEGAL_LINKS_LABEL, SITE_FOOTER_LABEL 
 import { FOOTER_HEADINGS, PAGE_NAMES } from '../../shared/pageNames';
 import { ABOUT_HOME_PATH } from './SiteHeader';
 import { ABOUT_PATH, AGENCY_INDEX_PATH, CHANGELOG_PATH, DOCS_PATH, PRIVACY_PATH, TERMS_PATH } from '../../shared/pagePaths';
-import { LIVE_PRODUCT_PATH, STUDIO_PATH } from '../../shared/rules/paths';
+import { LIVE_PRODUCT_PATH, MCP_PRODUCT_PATH, STUDIO_PRODUCT_PATH, HOME_PATH } from '../../shared/rules/paths';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 
 type FooterLink = { href: string; label: string };
@@ -27,25 +28,30 @@ const SPAN_COLS: Record<number, string> = { 3: 'sm:col-span-3', 4: 'sm:col-span-
 // researchers under it bc those arent the product lol Live/Studio etc are. then under atlas can have about and Agencies."
 // Learn stays as it was (Ryan left it untouched); What's New moved to the bottom row beside Terms and Privacy (Ryan picked 1);
 // For Planners and For Researchers stay out (CIV-4352 decides later).
+/** Learn's place among the link columns: Explore (always shown, it holds the map) then Learn (always shown, it holds Docs). */
+const LEARN_COLUMN = 1;
+
 export function footerGroups(): { title: string; links: FooterLink[] }[] {
   const groups = [
     {
       title: FOOTER_HEADINGS.explore,
-      links: [{ href: '/', label: PAGE_NAMES.map }],
+      links: [{ href: HOME_PATH, label: PAGE_NAMES.map }],
     },
     {
       title: FOOTER_HEADINGS.learn,
       links: [
         { href: DOCS_PATH, label: PAGE_NAMES.docs },
-        ...(FEATURES.researchApps ? [{ href: FEATURE_ROUTES.research, label: PAGE_NAMES.research }] : []),
+        ...(showResearchLinks() ? [{ href: FEATURE_ROUTES.research, label: PAGE_NAMES.research }] : []),
       ],
     },
     {
       // Each shows where its own feature shows (local only today).
       title: FOOTER_HEADINGS.product,
       links: [
-        ...(FEATURES.studio ? [{ href: STUDIO_PATH, label: PAGE_NAMES.studio }] : []),
+        ...(FEATURES.studio ? [{ href: STUDIO_PRODUCT_PATH, label: PAGE_NAMES.studio }] : []),
         ...(FEATURES.live ? [{ href: LIVE_PRODUCT_PATH, label: LIVE_MAP_TITLE }] : []),
+        // CIV-4898: the MCP's product page, by its short name (CIV-5373; the page itself is titled PAGE_NAMES.aiAssistant), where its page shows (FEATURES.aiAssistant: local now, public when the MCP opens).
+        ...(FEATURES.aiAssistant ? [{ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.mcp }] : []),
       ],
     },
     {
@@ -61,14 +67,13 @@ export function footerGroups(): { title: string; links: FooterLink[] }[] {
 
 /**
  * CIV-4495: the bottom row's links, one cell per link column so each sits under its column. CIV-1630 (Ryan, option 1):
- * "Beta" on the public site only; beta doesn't link to itself. CIV-4300 (Ryan, picked 1): What's New sits in this row.
+ * "Beta" on the public site only; beta doesn't link to itself. CIV-4300 (Ryan, picked 1): What's New sits in this row,
+ * under Learn (Ryan, 2026-12-08: "i asked for the whats new to be underneath learn not explore"). Learn is the second column.
  */
 export function legalCells(columnCount: number): { href: string; label: string; external?: boolean }[][] {
   const cells: { href: string; label: string; external?: boolean }[][] = Array.from({ length: columnCount }, () => []);
-  cells[0].push(
-    ...(ATLAS_MODE === 'public' ? [{ href: BETA_SITE_URL, label: PAGE_NAMES.betaLink, external: true }] : []),
-    { href: CHANGELOG_PATH, label: PAGE_NAMES.whatsNew },
-  );
+  if (ATLAS_MODE === 'public') cells[0].push({ href: BETA_SITE_URL, label: PAGE_NAMES.betaLink, external: true });
+  cells[LEARN_COLUMN].push({ href: CHANGELOG_PATH, label: PAGE_NAMES.whatsNew });
   cells[Math.max(1, columnCount - 2)].push({ href: TERMS_PATH, label: PAGE_NAMES.termsLink });
   cells[columnCount - 1].push({ href: PRIVACY_PATH, label: PAGE_NAMES.privacyLink });
   return cells;
@@ -99,7 +104,7 @@ export default function SiteFooter() {
           ))}
         </nav>
         <span className="order-1 col-span-3 -mt-4 sm:order-none sm:col-span-1 sm:mt-0">© {new Date().getFullYear()} Civic Minds.</span>
-        {/* CIV-4495: the bottom row lines up with the link columns: What's New (and Beta) under the first column, Terms
+        {/* CIV-4495: the bottom row lines up with the link columns: Beta under the first column, What's New under Learn, Terms
             under the column before Atlas (Product, or Learn where Product isn't shown) and Privacy under Atlas. */}
         <nav className={`col-span-3 ${SPAN_COLS[columns]} grid grid-cols-subgrid gap-y-1`} aria-label={LEGAL_LINKS_LABEL}>
           {legalCells(groups.length).map((cell, i) => (

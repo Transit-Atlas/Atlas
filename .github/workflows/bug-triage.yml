@@ -51,6 +51,7 @@ jobs:
       - name: Triage the issue
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           ANTHROPIC_API_KEY_BUG_TRIAGE: ${{ secrets.ANTHROPIC_API_KEY_BUG_TRIAGE }}
           LINEAR_API_KEY_BUG_TRIAGE: ${{ secrets.LINEAR_API_KEY_BUG_TRIAGE }}
           ATLAS_MCP_URL_BUG_TRIAGE: ${{ secrets.ATLAS_MCP_URL_BUG_TRIAGE }}

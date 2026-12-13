@@ -67,8 +67,8 @@ describe('Docs page in the public build (CIV-1440)', () => {
     return container.textContent ?? '';
   }
 
-  it('with the public build\'s switches (modeTransitions only, rules-flagRules.test.ts) never names Studio, shows picks 5, 7 and 8, and leaves out the beta-only picks 3 and 6', async () => {
-    const text = await renderWith(['modeTransitions']);
+  it('with the public build\'s switches (none of the switches this page reads, rules-flagRules.test.ts) never names Studio, shows picks 5, 7 and 8, and leaves out the beta-only picks 3 and 6', async () => {
+    const text = await renderWith([]);
     expect(text).not.toMatch(/Studio/);
     for (const pick of [PICK5, PICK7, PICK8]) expect(text).toContain(pick);
     expect(text).not.toContain(PICK3);
@@ -77,40 +77,42 @@ describe('Docs page in the public build (CIV-1440)', () => {
 
   // Docs audit before 3.5.0: the headline reads the shared stretch, branches by trips, edge waits count (CIV-1959, CIV-238).
   it('rates a route from its shared stretch and never says a branch decides, on every site', async () => {
-    for (const on of [['modeTransitions'], ['segmentColours']]) {
+    for (const on of [[], ['segmentColours']]) {
       const text = await renderWith(on);
       expect(text).not.toMatch(/never makes the whole route pass|and each branch are checked on their own/);
       expect(text).toContain('The wait from the start of a time period to its first trip, and from its last trip to the period’s end, counts like any other gap.');
     }
-    // CIV-3574 (#2046): public keeps the slower steady branch deciding (FREQUENCY_RULES rule 3, D1), so the public text says so.
-    const pub = await renderWith(['modeTransitions']);
-    expect(pub).toContain('the shared stretch, where all of its branches run, and each branch that runs steadily through the time period, and the slowest of them sets the result');
-    expect(pub).not.toContain('does not set the route’s result');
-    expect(pub).toContain('It and each steadily running branch set the route’s colour and filter result');
+    // CIV-4905: since CIV-4247 (every map) a shared stretch sets its direction's figure; the slowest steady branch decides only at a hub.
+    const pub = await renderWith([]);
+    expect(pub).toContain('Atlas reads that stretch as one, and its figure is the direction’s. Each branch gets its own figure on the route card but doesn’t set the route’s.');
+    expect(pub).toContain('as at a hub, Atlas reads each branch that runs consistently through the time period, and the slowest one sets the result');
+    expect(pub).not.toMatch(/It and each steadily running branch set|A route’s rating is its slower branch’s/);
+    expect(pub).toContain('It sets the route’s colour and filter result, and each branch is read on its own.');
   });
 
   it('describes the card’s branch lines and History’s day chip only where those are on', async () => {
-    const off = await renderWith(['modeTransitions']);
+    const off = await renderWith([]);
     expect(off).not.toContain('each branch is its own');
     expect(off).not.toContain('History shows Weekday, Saturday or Sunday');
-    const on = await renderWith(['modeTransitions', 'branchReadings', 'history', 'historyDayPicker']);
+    const on = await renderWith(['branchReadings', 'history', 'historyDayPicker']);
     expect(on).toContain('each branch is its own');
     expect(on).toContain('History shows Weekday, Saturday or Sunday');
   });
 
   it('words rush-hour routes and Night Service levels from the rules, with no train window (CIV-2025)', async () => {
-    const text = await renderWith(['modeTransitions', 'researchApps']);
+    const text = await renderWith(['researchApps']);
     expect(text).not.toContain('Trains are graded on their midday trips');
     expect(text).toContain('passes the filter for a time period only when its trips run the whole period');
     expect(text).toContain('grades routes at every 30, 60 and 90 min or better, 2–5 AM. The main map’s Overnight mode stops at every 60 min.');
   });
 
-  it('has a Studio section and contents link only where the studio switch is on', async () => {
-    const on = await renderWith(['modeTransitions', 'studio']);
-    expect(on).toContain('Studio is Atlas’s workspace for planners');
-    expect(on).toContain('Fleet. How many vehicles a route needs.');
-    const off = await renderWith(['modeTransitions']);
-    expect(off).not.toMatch(/Studio/);
+  // CIV-4904 (Ryan picked 1: "Docs covers method only"): no Studio section, even where the studio switch is on.
+  it('has no Studio section, whether the studio switch is on or off', async () => {
+    for (const flags of [['studio'], []]) {
+      const text = await renderWith(flags);
+      expect(text).not.toContain('Studio is Atlas’s workspace for planners');
+      expect(text).not.toContain('Fleet. How many vehicles a route needs.');
+    }
   });
 
   it('shows picks 3 and 6 where section colours and History are on', async () => {

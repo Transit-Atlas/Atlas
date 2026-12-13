@@ -1,7 +1,7 @@
 import { useMemo, type MouseEvent, type ReactNode } from 'react';
 import { rankStops, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../../../shared/liveDashboard';
 import { DELAY_LEGEND_TITLE, DIRECTION_LABEL, LATE_LABEL, lateStopsIntro, stopsRankedLateText } from '../../../../../shared/liveWording';
-import { liveStopName } from '../../../../utils/stopLabel';
+import { liveStopName } from '../../../../../shared/stopLabel';
 import ErrorBoundary from '../../../../components/ErrorBoundary';
 import ArrowLink from '../../../../components/ui/ArrowLink';
 import { SectionTitle } from '../../../../components/ui/PageTitle';

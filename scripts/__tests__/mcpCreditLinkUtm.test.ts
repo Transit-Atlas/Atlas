@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CREDIT_NOTE, creditMarkdown, mcpClientFrom, withMapLinkTags } from '../mcp/toolHelpers';
+import { CREDIT_NOTE, creditMarkdown, mcpClientFrom, withMapLinkTags } from '../../mcp/toolHelpers';
 import { SITE_URL } from '../../shared/rules/paths';
 
 // CIV-3192: credits are markdown links on the licence's name (never a bare address), and every Atlas link in an MCP
@@ -18,7 +18,7 @@ describe('MCP credit links (CIV-3192)', () => {
     expect(CREDIT_NOTE).toMatch(/markdown link/);
   });
   it('no credit is written as words followed by a bare address in brackets', () => {
-    const src = readFileSync('scripts/mcp/toolHelpers.ts', 'utf8');
+    const src = readFileSync('mcp/toolHelpers.ts', 'utf8');
     expect(src).not.toMatch(/\$\{c\.label\} \(\$\{c\.href\}\)/);
   });
 });
@@ -44,6 +44,6 @@ describe('MCP map links are tagged (CIV-3192)', () => {
     expect(out.licence).toBe('https://open.toronto.ca/x');
   });
   it('both servers tag every tool answer', () => {
-    for (const f of ['workers/atlas-mcp/src/index.ts', 'scripts/mcp/atlas-mcp.ts']) expect(readFileSync(f, 'utf8'), f).toMatch(/withMapLinkTags\(await handler\(a\), client\)/);
+    for (const f of ['workers/atlas-mcp/src/index.ts', 'mcp/atlas-mcp.ts']) expect(readFileSync(f, 'utf8'), f).toMatch(/withMapLinkTags\(await handler\(a\), client\)/);
   });
 });

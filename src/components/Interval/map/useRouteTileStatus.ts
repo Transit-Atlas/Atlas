@@ -114,7 +114,7 @@ export function useRouteTileStatus(
       map.off('idle', checkRouteTilesWhenFree);
       map.off('moveend', checkRouteTiles);
     };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, onTileLoadingChangeRef]);
 
   // Keep processed local GeoJSON visible while PMTiles is still being checked.
   // This avoids a blank map during a stalled tile request; healthy PMTiles takes

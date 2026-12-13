@@ -117,21 +117,3 @@ export function countryForRegion(region: string | null | undefined): string | nu
   if (!region) return null;
   return REGION_TO_COUNTRY[region] ?? null;
 }
-
-/** Canonical display order — North America first (the established base), then newer countries by addition order. */
-const COUNTRY_DISPLAY_ORDER = ['Canada', 'United States', 'Mexico', 'France'];
-
-/**
- * Distinct countries represented across a set of agencies, in a stable display
- * order. Pass the caller's already-visibility-filtered agency list (e.g. the
- * frontend's visibility-filtered array) so a country with only
- * hidden agencies doesn't get listed before it's actually live.
- */
-export function countriesForAgencies(agencies: Array<{ region?: string | null }>): string[] {
-  const present = new Set<string>();
-  for (const a of agencies) {
-    const country = countryForRegion(a.region);
-    if (country) present.add(country);
-  }
-  return COUNTRY_DISPLAY_ORDER.filter(c => present.has(c));
-}

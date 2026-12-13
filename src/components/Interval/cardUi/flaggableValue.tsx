@@ -2,6 +2,7 @@ import React from 'react';
 import { Flag } from 'lucide-react';
 import { FEATURES } from '../../../../shared/config';
 import { REPORT_MODE_EVENT, type CardReportButtonHandle, type ReportReason } from './reportButton';
+import { HOVER_TRANSITION } from '../../../styles';
 
 /** The attribute that marks a row's name inside a FlaggableValue, so a click there uses its labelReason (#1844). */
 export const FLAG_LABEL_PART = 'data-flag-label';
@@ -41,7 +42,7 @@ export function FlaggableValue({ reason, labelReason, reportRef, children, class
         reportRef.current?.openWithReason(onLabel ? labelReason : reason);
       }}
       title={`Flag: ${reason}`}
-      className={`group/flag rounded hover:bg-[var(--bg-btn-hover)] transition-colors ${className}`}
+      className={`group/flag rounded hover:bg-[var(--bg-btn-hover)] ${HOVER_TRANSITION} ${className}`}
     >
       {children}
       <Flag className="w-2.5 h-2.5 text-[var(--text-dim)] opacity-0 group-hover/flag:opacity-100 group-hover/flag:text-[var(--accent)] transition-opacity shrink-0" />

@@ -1,5 +1,4 @@
 import React from 'react';
-import { FEATURES } from '../../shared/config';
 import { FOLD_OPEN, FOLD_SHUT } from './ModeTransition';
 
 /** A folded tab opening on hover or focus unfolds before it fades in, as `FOLD_OPEN` (written out: Tailwind reads whole class names). */
@@ -15,9 +14,7 @@ export function ModeTabLabel({ collapsed, children }: { collapsed: boolean; chil
   // width both ways. A max-width transition to a guessed ceiling (the old 10rem) spends most of its
   // time above the text's width when opening, so opening looked like a jump while closing looked smooth.
   // CIV-1567 (beta): the text fades before it folds (and unfolds before it fades in), so it is never seen cut off.
-  const timing = FEATURES.modeTransitions
-    ? (collapsed ? `${FOLD_SHUT} ${FOLD_PEEK}` : FOLD_OPEN)
-    : 'transition-[grid-template-columns,opacity] duration-200 ease-out motion-reduce:transition-none';
+  const timing = collapsed ? `${FOLD_SHUT} ${FOLD_PEEK}` : FOLD_OPEN;
   return (
     <span
       className={`grid ${timing} ${

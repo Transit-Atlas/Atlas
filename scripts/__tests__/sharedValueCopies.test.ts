@@ -5,7 +5,7 @@ import { expectOnlyShrinks, stripComments } from '../../shared/__tests__/onlyShr
 
 // CIV-1814 (copies sweep, 2026-11-28): shared values that were hand-typed in code no other guard scans. Each rule names
 // the one source to import; comments don't count (issue numbers such as #1440 are fine there).
-const tracked = execSync('git ls-files src shared pipeline scripts local-api workers', { encoding: 'utf8' })
+const tracked = execSync('git ls-files src shared pipeline mcp scripts local-api workers', { encoding: 'utf8' })
   .split('\n').filter(f => /\.(ts|tsx|mts)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f));
 const sources = tracked.map(f => [f, stripComments(readFileSync(f, 'utf8')).split('\n')] as const);
 

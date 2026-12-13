@@ -79,4 +79,6 @@ jobs:
           done
           [ "$busy" -eq 1 ] && exit 0
           echo "Refreshing: $SLUGS"
-          gh workflow run refresh-feeds.yml -f agencies="$SLUGS"
+          # A dispatched refresh defaults to no-write (CIV-4139), so the daily check names write mode: without it, from
+          # 2026-12-05 its refreshes published nothing (MARTA's new timetable sat unpublished on its start date).
+          gh workflow run refresh-feeds.yml -f agencies="$SLUGS" -f mode=write

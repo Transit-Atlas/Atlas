@@ -34,10 +34,10 @@ fi
 
 git -C "$main_checkout" fetch origin
 git -C "$main_checkout" worktree add -b "$branch" "$target" origin/main
-ln -s "$dev_env" "$target/.env.local"
+# The post-checkout hook runs setup-worktree.sh (CIV-4724); run it again in case hooks are off.
+"$(dirname "$0")/setup-worktree.sh" "$target"
 
 echo
 echo "Worktree: $target"
 echo "Branch:   $branch"
 echo ".env.local -> $dev_env"
-echo "Next: cd \"$target\" && npm ci"

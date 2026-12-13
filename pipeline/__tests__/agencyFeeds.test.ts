@@ -117,7 +117,7 @@ describe('every artifact-writing path uses the shared agency feed loader', () =>
 
   it('no other pipeline or script publishes agency artifacts straight from processGtfsBuffer', () => {
     const offenders: string[] = [];
-    for (const dir of ['pipeline', 'scripts']) {
+    for (const dir of ['pipeline', 'mcp', 'scripts']) {
       for (const name of readdirSync(resolve(root, dir))) {
         if (!/\.(ts|mjs)$/.test(name)) continue;
         const source = readFileSync(resolve(root, dir, name), 'utf8');

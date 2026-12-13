@@ -14,6 +14,7 @@ import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap } from '../..
 import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
 import { STUDIO_LEGACY_PARAMS, STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioLegacyLocation, studioPageFor, studioPath, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
+import { agencyFrameBounds } from '../../hooks/useAgencyData';
 import { LIVE_AGENCY_BBOXES, LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../../../shared/livePollingConfig';
 import { LIVE_STUDIO_AGENCIES_URL, liveStudioMenu, liveStudioVehiclesOnly, type LiveStudioCoverage } from '../../../shared/liveStudioAgencies';
 import { STUDIO_PAGE_NAMES } from '../../../shared/studioWording';
@@ -28,8 +29,9 @@ import { useDevFile } from './useDevFile';
 import { MODE_EASE, useModeLeaving } from '../../components/ModeTransition';
 import { FEATURES } from '../../../shared/config';
 import { StudioMapFrameProvider, studioFrameKey } from '../../context/StudioMapFrame';
-import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../utils/urlSchema';
-import { syncUrlParams } from '../../utils/syncUrlParams';
+import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
+import { takeFirstVisit } from '../../components/Interval/map/mapView';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { NOW_PERIOD, type PeriodSetting } from '../../utils/nowPeriod';
 
 /**
@@ -71,7 +73,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     navigate({ pathname: studioPath({ page: n.page, agency: n.page ? n.agency ?? slug : null, route: n.route }), search: window.location.search }, { replace: true });
   };
   // The old query addresses (?page=live&agency=ttc&route=504, ?panel=closed) open their path (CIV-1924).
-  const legacy = studioLegacyLocation(search);
+  const legacy = studioLegacyLocation(search, loc.page);
   useEffect(() => {
     if (!legacy) return;
     if (legacy.agency) saveStudioAgency(legacy.agency);
@@ -115,21 +117,28 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const withData = page === 'live' ? liveWithData : pageAgencies;
   const slug = noData ? wantedAgency! : studioAgencyFrom(wantedAgency, pageAgencies);
   const route = loc.route;
-  const setRoute = (r: string | null) => go({ route: r });
+  // CIV-4911 (Ryan: "in studio opening live mode still lfuckng moves the viewpoint of the map omfg"): Studio's frame moves the
+  // map only for something the user picked here (an agency, a route) or a first visit with no view of its own. Opening a page
+  // (Live, Fleet, Schedules) never does, whatever agency it opens on (mapView.ts has no reason for it).
+  const userPicked = useRef<boolean | null>(null);
+  if (userPicked.current === null) userPicked.current = takeFirstVisit();
+  const pick = (next: Partial<StudioLocation>) => { userPicked.current = true; go(next); };
+  const setRoute = (r: string | null) => pick({ route: r });
   const nameOf = (s: string) => { const a = agencyCatalog.find(x => x.slug === s); return a ? agencyNames(a).name : s; };
   // CIV-2054 (Ryan: names used consistently): the chip and the no-data note give each agency's full name (agencyNames().full).
   const fullNameOf = (s: string) => { const a = agencyCatalog.find(x => x.slug === s); return a ? agencyNames(a).full : s; };
   const cardNameOf = (s: string) => { const a = agencyCatalog.find(x => x.slug === s); return a ? agencyNames(a).card : { primary: s }; };
   const agency = nameOf(slug);
-  // The agency's Live answer, read here so every page has it (#1764); the Live page gets this same answer. The Live tab's
-  // number is the agencies Live covers, as on the main map (#1926).
-  const liveState = useLiveAgency(active && slug ? slug : '');
+  // The agency's Live answer, read here and handed to the Live page (#1764). The Live tab's number is the agencies Live covers,
+  // as on the main map (#1926), so only the Live page reads it (CIV-4612: Schedules asked the cloud reader for Kingston's,
+  // which has no recording, and logged a 404 on every open).
+  const liveState = useLiveAgency(active && slug && page === 'live' ? slug : '');
   const agencyOptions = useMemo(() => (pageAgencies ?? [slug]).filter(Boolean).map(s => [s, fullNameOf(s)] as const), [agencyCatalog, pageAgencies, slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const noDataRows = useMemo(() => (withData ?? []).map(s => ({ slug: s, ...cardNameOf(s) })), [agencyCatalog, withData]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new page or agency starts with no route open.
   const selected = useMemo(() => agencyCatalog.find(a => a.slug === slug) ?? null, [agencyCatalog, slug]);
   // The agency choice and its own source (the agency card's Source link, CIV-1890) sit in Studio's Settings menu (CIV-3179).
-  const agencyMenu: StudioMenu | null = page && slug ? { key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: s => go({ agency: s, route: null }), inSettings: true, after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null } : null;
+  const agencyMenu: StudioMenu | null = page && slug ? { key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: s => pick({ agency: s, route: null }), inSettings: true, after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null } : null;
   // The active page's tab toggles its panel off, like the main map's mode tabs (#1588): Studio stays open on its own map with the
   // agency still chosen and no panel (?panel=closed); any tab opens its page again.
   // Opening Studio with no page in the address is the same state: its map, the remembered agency, no panel (Ryan: Live and Fleet open only when clicked).
@@ -145,20 +154,22 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const [timeShown, setTimeShown] = useState(false);
   const showTime = useCallback(() => { setTimeShown(true); return () => setTimeShown(false); }, []);
   useEffect(() => { if (timeShown) syncUrlParams(urlParamUpdate(MAP_URL.period, time as PeriodSetting)); }, [timeShown, time]);
-  const leaving = useModeLeaving(open, FEATURES.modeTransitions);
-  // CIV-2054: where the no-data note moves the map: the city's Live bounds ([west, south, east, north]), else its catalog area.
+  const leaving = useModeLeaving(open, true);
+  // CIV-2054, #1618: where the no-data note moves the map: the agency's routes' extent (agencyFrameBounds), else its Live area.
   const noDataFrame = useMemo((): [number, number][] | null => {
-    const live = LIVE_AGENCY_BBOXES[slug];
-    if (live) return [[live[0], live[1]], [live[2], live[3]]];
-    const b = agencyCatalog.find(a => a.slug === slug)?.bbox;
-    return b ? [[b[1], b[0]], [b[3], b[2]]] : null;
+    const b = agencyFrameBounds(agencyCatalog, slug, LIVE_AGENCY_BBOXES[slug]);
+    return b ? [[b[0], b[1]], [b[2], b[3]]] : null;
   }, [slug, agencyCatalog]);
   const now = { page, slug, route, noData, agency, fullAgency: fullNameOf(slug), noDataRows, noDataFrame };
   const held = useRef(now);
   if (open) held.current = now;
   const v = open ? now : held.current;
-  const mapFrame = useMemo(() => ({ frameKey: studioFrameKey(v.slug, v.route), framedMemory }), [v.slug, v.route]);
+  const frameKey = studioFrameKey(v.slug, v.route);
+  // A key the user didn't pick for (a page opening on the map's or the remembered agency) counts as framed: the map stays put.
+  if (!userPicked.current && framedMemory.current !== frameKey) framedMemory.current = frameKey;
+  const mapFrame = useMemo(() => ({ frameKey, framedMemory }), [frameKey]);
   const pickPage = (k: StudioPageKey) => {
+    userPicked.current = false;
     // Closing keeps the agency: /studio opens on the one Studio was last on (CIV-1883).
     // CIV-4420: only an agency the page lists is remembered, as below; a no-data agency (Calgary) is not.
     if (k === page && !closed) { if (pageAgencies?.includes(slug)) saveStudioAgency(slug); go({ page: null, route: null }); return; }
@@ -204,7 +215,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
       {(open || leaving) && (
         <div className={open ? '' : `opacity-0 transition-opacity ${MODE_EASE} pointer-events-none`}>
           {v.noData && (
-            <StudioNoData pageName={v.page ? STUDIO_PAGE_NAMES[v.page] : STUDIO_PAGE_NAMES.live} agencyName={v.fullAgency} rows={v.noDataRows} frameTo={v.noDataFrame} liveCities={v.page === 'live' || !v.page ? agencyCatalog : undefined} onPick={s => go({ agency: s, route: null })} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} />
+            <StudioNoData pageName={v.page ? STUDIO_PAGE_NAMES[v.page] : STUDIO_PAGE_NAMES.live} agencyName={v.fullAgency} rows={v.noDataRows} frameTo={v.noDataFrame} liveCities={v.page === 'live' || !v.page ? agencyCatalog : undefined} onPick={s => pick({ agency: s, route: null })} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} />
           )}
           {!v.noData && v.page === 'fleet' && v.slug && (
             <Fleet key={v.slug} slug={v.slug} agency={v.agency} route={v.route} setRoute={setRoute} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />

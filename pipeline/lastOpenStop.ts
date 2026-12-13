@@ -19,12 +19,9 @@ export function lastOpenStopByTrip(stopTimes: readonly StopTimeLike[], skipClose
 
 type StopNameLike = { stop_id: string; stop_name?: string };
 
-/**
- * CIV-4022: a stop named as a layover ("Cahuenga / Yucca Layover", "Marlton / King Layover"). LA Metro marks many of these
- * open to riders in its feed, so the closed-stop test alone kept naming trips after them; with the agency setting they are
- * skipped the same way.
- */
-export const isLayoverName = (name: string | undefined): boolean => /\blayover\b/i.test(name ?? '');
+// CIV-4954: one layover-name test for the pipeline and the MCP (shared/layoverStop.ts).
+export { isLayoverName } from '../shared/layoverStop.js';
+import { isLayoverName } from '../shared/layoverStop.js';
 
 /**
  * Stops that never name a trip or a row with the agency setting: closed to riders on every trip that serves them, or named

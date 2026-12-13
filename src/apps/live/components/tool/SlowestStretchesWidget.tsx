@@ -1,6 +1,6 @@
 import Widget from './Widget';
 import { STUDIO_LIVE_PENDING as W } from '../../../../../shared/liveWording';
-import { stretchLabel } from '../../../../utils/stopLabel';
+import { stretchLabel } from '../../../../../shared/stopLabel';
 import { nameCase } from '../../../../../shared/format';
 import type { SlowStretch } from '../../../../../shared/liveSpeedRank';
 import { STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
@@ -11,9 +11,11 @@ import { STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
  * button that opens the stretch on the map; its lines are its average speed and, where the file has it and STUCK_VIEW_SHOWN is on, its stuck time.
  * Words pending Ryan's OK (STUDIO_LIVE_PENDING).
  */
-export default function SlowestStretchesWidget({ rows, onPick }: {
+export default function SlowestStretchesWidget({ rows, onPick, demoMinWeekdays }: {
   rows: readonly SlowStretch[];
   onPick: (s: SlowStretch) => void;
+  /** CIV-4488: the Speed file's demo weekdays minimum (Spokane, Mac only); each row then says how many weekdays it rests on. */
+  demoMinWeekdays?: number;
 }) {
   return (
     <Widget title={W.slowestTitle} size="medium">
@@ -23,6 +25,7 @@ export default function SlowestStretchesWidget({ rows, onPick }: {
             <button type="button" onClick={() => onPick(s)} className="w-full rounded-lg px-1.5 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] max-sm:min-h-[44px]">
               <span className="block font-bold">{stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop'))}</span>
               <span className="block text-[var(--text-secondary)]">{W.speedLine(s.kmh)}</span>
+              {demoMinWeekdays != null && <span className="block text-xs text-[var(--text-dim)]">{W.speedBasedOnWeekdays(s.weekdays)}</span>}
               {STUCK_VIEW_SHOWN && s.stuck && s.stuck.minPerTrip > 0 && <span className="block text-[var(--text-secondary)]">{W.stuckLine(s.stuck.minPerTrip)}</span>}
             </button>
           </li>

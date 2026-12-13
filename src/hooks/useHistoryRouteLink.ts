@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { historyRouteFromRouteKey } from '../utils/historyOpen';
 import { splitRouteKey } from '../../shared/routeKey';
-import { HISTORY_AGENCY_PARAM } from '../utils/shareUrlState';
-import { MAP_URL, currentSearch, readUrlParam } from '../utils/urlSchema';
+import { HISTORY_AGENCY_PARAM } from '../../shared/shareUrlState';
+import { MAP_URL, currentSearch, readUrlParam } from '../../shared/urlSchema';
 
 type Layers = Record<string, { features: readonly { properties?: { routeId?: unknown; routeShortName?: unknown } | null }[] }>;
 

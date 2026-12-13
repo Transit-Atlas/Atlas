@@ -59,10 +59,15 @@ export interface Stretch {
   endSection?: true;
   /** CIV-4083: a side stretch an agency names in quietTails (pipeline/quietTails.ts): it never counts for the direction's figure. */
   quiet?: true;
+  /** CIV-4405: an end part of the main stretch that runs clearly less often than its busier part (THIN_PART in pieceParams.ts). It keeps its own row and section but never counts for the direction's figure. */
+  thin?: true;
   /** CIV-4198: an endSectionRows section ('ending') reads this tail's run, so it is no card line of its own. It still counts toward the direction's figures. */
   coveredByEndSection?: true;
   /** CIV-1959 #1636: where a tail sits against the main stretch in its pattern's travel order (a tail that follows it, comes before it, or neither). Read only to name a piece; nothing published changes with it. */
   position?: 'after' | 'before' | 'between';
+  /** CIV-4956: on a tail before the main stretch, whether any regular pattern starts on it. Where none does, its trips all come in from
+   * another origin leg (RTD 31 toward Evans: the stretch from Federal Blvd & W 104th Ave carries the Front Range CC buses), so it names no row. */
+  originStarts?: boolean;
   /** Travel order. */
   stops: readonly string[];
   /** D2: the middle of the stops most of the stretch's trips serve. */
@@ -120,6 +125,8 @@ export interface DirectionStretches {
    * only the pieces that run at night must pass.
    */
   disconnected?: boolean;
+  /** CIV-4405: how many thin runs sit in the middle of the main stretch and were left as they are. Set only when above 0. */
+  thinMiddleRuns?: number;
   /**
    * CIV-1959 B1 (ATLAS_HEADLINE_FROM_TRUNK=1, set by the caller; off = today): the direction's value, coverage and filter
    * value are read from the trunk alone, never a branch or tail, where headlineTrunk finds a real shared core.
@@ -177,20 +184,34 @@ export interface DirectionStretches {
  * 64-minute gap while the plain reading says 40).
  */
 export function stopPeriodValues(stops: readonly string[], throughTimesAlong: NonNullable<DirectionStretches['throughTimesAlong']>, handoverAt?: (stopId: string) => NightHandover | undefined, nextDaysAt?: (stopId: string) => ReadonlyArray<NextMorning>): Record<PeriodKey, string> {
+  const perStop = stopPeriodReads(stops, throughTimesAlong, PERIOD_WINDOWS.map(w => w.key), handoverAt, nextDaysAt);
+  return Object.fromEntries(PERIOD_WINDOWS.map(({ key }) => [key, encodeStopRuns(perStop.map(p => p[key]))])) as Record<PeriodKey, string>;
+}
+
+/**
+ * The numbers stopPeriodValues encodes: per stop, per requested period, the stop's section colour value (null where no
+ * trip passes); with `spacing`, the stop's typical spacing instead (CIV-4405). Exported for CIV-4405's thin-part split, which reads daytime keys only (asking for 'overnight' adds the
+ * night verdict per stop, which is the costly part).
+ */
+export function stopPeriodReads(stops: readonly string[], throughTimesAlong: NonNullable<DirectionStretches['throughTimesAlong']>, keys: readonly PeriodKey[], handoverAt?: (stopId: string) => NightHandover | undefined, nextDaysAt?: (stopId: string) => ReadonlyArray<NextMorning>, spacing = false): Array<Record<PeriodKey, number | null>> {
   const reads = throughTimesAlong(stops);
+  const wantNight = keys.includes('overnight');
   const perStop = stops.map((stop, i) => {
     const read = reads[i];
     if (read.times.length === 0) return null;
     const stretch: Stretch = { kind: 'main', stops: [stop], refStop: stop, lengthKm: 0, ...read, handover: handoverAt?.(stop), nextDays: nextDaysAt?.(stop) };
     const alone: DirectionStretches = { key: stop, main: stretch, tails: [], regularPatternCount: 1, variantTripCount: 0 };
-    const night = directionNightValue(alone, true);
-    return { periods: stretchPeriods(stretch), night, wait: night == null ? stopNightWait(alone) : undefined };
+    const night = wantNight ? directionNightValue(alone, true) : null;
+    return { periods: stretchPeriods(stretch), night, wait: wantNight && night == null ? stopNightWait(alone) : undefined };
   });
   const value = (p: (typeof perStop)[number], key: PeriodKey) => {
     if (!p) return null;
+    // CIV-4405: the thin-part rule compares how far apart buses come ("1.5 times further apart"): the stop's typical spacing,
+    // never a wait to the window's edge, which makes stops later along the line look thin when service starts inside a period.
+    if (spacing && key !== 'overnight') return p.periods[key].counts ? p.periods[key].headway ?? null : null;
     if (key !== 'overnight') return stretchFilterValue(p.periods[key]);
     if (p.night != null) return p.night;
     return p.wait === undefined ? stretchFilterValue(p.periods[key]) : p.wait;
   };
-  return Object.fromEntries(PERIOD_WINDOWS.map(({ key }) => [key, encodeStopRuns(perStop.map(p => value(p, key)))])) as Record<PeriodKey, string>;
+  return perStop.map(p => Object.fromEntries(keys.map(key => [key, value(p, key)])) as Record<PeriodKey, number | null>);
 }

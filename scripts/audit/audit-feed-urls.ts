@@ -5,10 +5,13 @@
  *  - the retired Google-hosted MobilityDatabase mirror (frozen since 2026-06-04, #627)
  *  - dated MobilityDatabase snapshots (pinned to one publish, #629)
  * and lists agencies on direct (non-MDB) URLs. With MDB_REFRESH_TOKEN set it
- * also lists exact provider-name matches in the MDB catalog as leads to verify
- * by hand. It never suggests the frozen mirror and never auto-picks a match.
+ * also lists MDB feeds the catalog marks deprecated, with the feed it redirects
+ * to (CIV-4785: TART's mdb-94 kept serving a schedule ending 2026-12-01 after
+ * MDB moved TART to mdb-3727), and exact provider-name matches in the MDB
+ * catalog as leads to verify by hand. It never suggests the frozen mirror and never auto-picks a match.
  *
  * Run: npx tsx scripts/audit/audit-feed-urls.ts
+ *      npx tsx scripts/audit/audit-feed-urls.ts --deprecated-json   (deprecated MDB feeds only, as JSON; CIV-4796)
  */
 
 import { readFileSync } from 'fs';
@@ -29,6 +32,7 @@ interface MdbFeed {
   id: string;
   provider: string;
   status?: string;
+  redirects?: { target_id?: string }[];
 }
 
 export type FeedUrlKind = 'retired-mirror' | 'dated-snapshot' | 'mdb-stable' | 'direct';
@@ -43,6 +47,22 @@ export function classifyFeedUrl(url: string): FeedUrlKind {
     // Unparseable URLs are treated as direct so they still get a look.
   }
   return 'direct';
+}
+
+/** The MobilityDatabase feed id (mdb-94) in a files.mobilitydatabase.org URL, or null. */
+export function mdbFeedId(url: string): string | null {
+  return /\.mobilitydatabase\.org\/(mdb-\d+)\//i.exec(url)?.[1]?.toLowerCase() ?? null;
+}
+
+/** Agencies whose configured MDB feed the catalog marks deprecated, with the ids it redirects to (CIV-4785). */
+export function deprecatedMdbFeeds(agencies: readonly Agency[], feeds: readonly MdbFeed[]): Array<{ slug: string; id: string; redirects: string[] }> {
+  const byId = new Map(feeds.map(feed => [feed.id.toLowerCase(), feed]));
+  return agencies.flatMap(agency => {
+    const id = agency.feedUrl ? mdbFeedId(agency.feedUrl) : null;
+    const feed = id ? byId.get(id) : undefined;
+    if (!id || feed?.status !== 'deprecated') return [];
+    return [{ slug: agency.slug, id, redirects: (feed.redirects ?? []).map(r => r.target_id).filter((r): r is string => !!r) }];
+  });
 }
 
 export function normalizeProviderName(name: string): string {
@@ -75,6 +95,14 @@ async function fetchAllMdbFeeds(token: string): Promise<MdbFeed[]> {
 async function main() {
   const raw = JSON.parse(readFileSync(resolve(process.cwd(), 'public/data/index.json'), 'utf8'));
   const agencies: Agency[] = Array.isArray(raw) ? raw : raw.agencies ?? [];
+
+  // CIV-4796: the weekly workflow (mdb-deprecated-weekly.yml) reads only the deprecated list, as JSON.
+  if (process.argv.includes('--deprecated-json')) {
+    const refreshToken = process.env.MDB_REFRESH_TOKEN;
+    if (!refreshToken) throw new Error('MDB_REFRESH_TOKEN is not set');
+    console.log(JSON.stringify(deprecatedMdbFeeds(agencies, await fetchAllMdbFeeds(await getMdbToken(refreshToken)))));
+    return;
+  }
 
   const flagged: Array<{ slug: string; field: string; kind: FeedUrlKind; url: string }> = [];
   const direct: Agency[] = [];
@@ -112,6 +140,9 @@ async function main() {
     const lead = matches.length ? `  [exact name match, verify: ${matches.map(feed => `${feed.id}${feed.status ? ` (${feed.status})` : ''}`).join(', ')}]` : '';
     console.log(`  ${agency.slug}: ${agency.feedUrl}${lead}`);
   }
+  const deprecated = deprecatedMdbFeeds(agencies, feeds);
+  console.log(`\n=== DEPRECATED MDB FEEDS (${deprecated.length}) ===`);
+  for (const row of deprecated) console.log(`  ${row.slug}: ${row.id} -> ${row.redirects.join(', ') || 'no redirect listed'}`);
 }
 
 if (process.argv[1]?.endsWith('audit-feed-urls.ts')) {

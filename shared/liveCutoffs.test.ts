@@ -60,7 +60,15 @@ describe('planners’ own cut-offs (CIV-1869)', () => {
 
   it('says plainly when a route file has no counts yet', () => {
     const f = figuresAtCutoffs(undefined, DEFAULT_CUTOFFS, ['lateAfterMin']);
-    expect(f.late).toMatchObject({ share: null, count: null });
+    expect(f.late).toMatchObject({ share: null, count: null, outOf: null });
     expect(f.late!.note).toMatch(/no figure at this cut-off/);
+  });
+
+  // #1574: bunched.count on TTC 510 was 23,561, every gap counted, read as the number bunched.
+  it('counts the departures or gaps meeting each cut-off, apart from how many were counted', () => {
+    const c = counts([0, 0, 600, 600], [[60, 600], [120, 600], [600, 600], [1500, 600]]);
+    const f = figuresAtCutoffs(c, { ...DEFAULT_CUTOFFS, bunchedWithinMin: 3, lateAfterMin: 5 }, ['bunchedWithinMin', 'lateAfterMin']);
+    expect(f.bunched).toMatchObject({ count: 2, outOf: 4, share: 0.5 });
+    expect(f.late).toMatchObject({ count: 2, outOf: 4, share: 0.5 });
   });
 });

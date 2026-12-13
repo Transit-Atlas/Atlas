@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { NOW_PERIOD, NOW_PERIOD_CHECK_MS, resolvePeriodSetting, useNowPeriod, type PeriodSetting } from '../nowPeriod';
-import { HISTORY_VIEW_URL, MAP_URL, readUrlParam, urlParamUpdate } from '../urlSchema';
+import { HISTORY_VIEW_URL, MAP_URL, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
 import { NOW_PERIOD_HINT, NOW_PERIOD_LABEL, nowPeriodChipLabel } from '../../../shared/noticeCopy';
 import { PERIOD_LABELS } from '../../../shared/rules/periods';
 
@@ -63,7 +63,7 @@ describe('the Time pickers\' Now (CIV-4422)', () => {
 
   it('uses Editorial\'s words', () => {
     expect(NOW_PERIOD_LABEL).toBe('Now');
-    expect(NOW_PERIOD_HINT).toBe('Follows the clock, using the published schedule.');
+    expect(NOW_PERIOD_HINT).toBe('Follows the clock and updates the map’s time of day on its own.');
     expect(nowPeriodChipLabel(PERIOD_LABELS.midday)).toBe('Now · Midday');
   });
 });

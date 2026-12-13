@@ -101,6 +101,23 @@ export function generateAgencyShows(agencies: Array<Record<string, unknown>>): {
   return { contents: `${JSON.stringify({ byAgency }, null, 2)}\n`, count: Object.keys(byAgency).length };
 }
 
+/**
+ * The time zone of every agency Live knows (CIV-4526), from the agency index (its config's timezoneOverride, else its
+ * timezone), into shared/data/agency-timezones.json, the file shared/livePollingConfig.ts reads (the Workers cannot
+ * read config files). `slugs` is LIVE_ZONE_SLUGS; an agency with no zone, or no config, is an error.
+ */
+export function generateAgencyTimezones(agencies: Array<Record<string, unknown>>, slugs: readonly string[]): { contents: string; count: number } {
+  const bySlug: Record<string, string> = {};
+  for (const slug of [...slugs].sort()) {
+    const agency = agencies.find(a => a.slug === slug);
+    if (!agency) throw new Error(`${slug}: Live lists it but config/agencies has no such agency`);
+    const zone = agency.timezoneOverride || agency.timezone;
+    if (typeof zone !== 'string' || !zone) throw new Error(`${slug}: Live needs its time zone (timezone or timezoneOverride)`);
+    bySlug[slug] = zone;
+  }
+  return { contents: `${JSON.stringify({ bySlug }, null, 2)}\n`, count: Object.keys(bySlug).length };
+}
+
 /** Route modes a config modeOverrides entry may assign (100 = light rail). */
 export const OVERRIDE_MODES = [0, 1, 2, 3, 4, 5, 6, 11, 12, 100, 101] as const;
 

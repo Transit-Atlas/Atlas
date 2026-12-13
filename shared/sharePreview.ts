@@ -7,8 +7,9 @@
  * Pure (no DOM, no import.meta), so the function, the prerender and the tests share it.
  */
 import { SHARE_CITIES, type ShareCity } from './shareCities.js';
-import { SITE_NAME, SITE_URL, imageMimeType, resolveSeo, type SeoMode } from './seo.js';
+import { SITE_NAME, SITE_URL, escapeAttr, imageMimeType, resolveSeo, type SeoMode } from './seo.js';
 import { metresBetween } from './geoDistance';
+import { HOME_PATH, apiPath } from './rules/paths.js';
 
 export type { ShareCity };
 
@@ -81,11 +82,7 @@ export function sharePointFromQuery(params: URLSearchParams): { lat: string; lon
 
 /** The drawn picture for a spot (api/share-image.ts): a PNG of the lines around it. */
 export function shareImagePathForPoint(point: { lat: string; lon: string }): string {
-  return `/api/share-image?lat=${point.lat}&lon=${point.lon}`;
-}
-
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `${apiPath('share-image')}?lat=${point.lat}&lon=${point.lon}`;
 }
 
 /**
@@ -103,7 +100,7 @@ export function sharePreviewHtml(opts: { search: string; mode: SeoMode; origin?:
   const image = point
     ? { path: shareImagePathForPoint(point), alt: city ? `Atlas frequency map of the area around this spot in ${city.name}` : 'Atlas frequency map of the area around this spot' }
     : city ? shareImageForCity(city) : DEFAULT_SHARE_IMAGE;
-  const seo = resolveSeo('/', { mode: opts.mode, flags: {}, origin });
+  const seo = resolveSeo(HOME_PATH, { mode: opts.mode, flags: {}, origin });
   const query = params.toString();
   const url = `${origin}/${query ? `?${query}` : ''}`;
   const t = escapeAttr(seo.title);

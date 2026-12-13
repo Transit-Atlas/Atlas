@@ -1,5 +1,6 @@
 import { AGENCY_COLUMN } from './learnMore';
 import { plural } from '../overflowText';
+import { PAGE_NAMES } from '../pageNames';
 
 // ---- Coverage page (CIV-1871, local only; new UI text, waiting on Ryan's OK) ----
 
@@ -20,6 +21,13 @@ export const COVERAGE_COLUMNS = {
 export const COVERAGE_HISTORY = {
   public: '10+ years',
   years: (n: number) => (n === 1 ? '1 year' : `${n} years`),
+  /**
+   * CIV-5352: an agency whose History has a reading at every schedule change (the MBTA pilot), not one a year. Editorial's
+   * words under the CIV-4304 rule, from Ryan's own for the pilot (2026-12-11: "every single schedule u know").
+   */
+  everySchedule: 'Every schedule',
+  /** The pilot keeps every schedule only from its start year (HISTORY_EVERY_SCHEDULE_CHANGE.sinceYear); earlier years are one a year. */
+  everyScheduleHover: (sinceYear: number) => `History has a reading for every schedule since ${sinceYear}, not one a year.`,
 } as const;
 
 /** What a Live cell lists, as small tags in the agencies-page style. */
@@ -28,18 +36,15 @@ export const COVERAGE_LIVE_TAGS = { recorded: 'Recorded', realtime: 'Real-time',
 
 /**
  * CIV-2173: the Live column's recording progress, days recorded against the minimum to be listed on Studio's Live page.
- * PENDING RYAN'S OK.
+ * The label is Ryan's pick for its own column (CIV-4536, 2026-12-08: "1 but Live Days recorded or smth"), in sentence case.
  */
 export const COVERAGE_LIVE_PROGRESS = {
-  label: 'Days recorded',
+  label: 'Live days recorded',
   days: (days: number, minDays: number) => (days < minDays ? `${days} of ${minDays} days` : `${days} ${plural(days, 'day')}`),
 } as const;
 
-/**
- * Studio's apps in the Studio column. Studio's settled menu names (CIV-1834, CIV-1807) are Schedule and Vehicles; the
- * menu doesn't carry them on main yet, so they are named here until it does, and then this reads them from there.
- */
-export const COVERAGE_STUDIO_TAGS = { schedule: 'Schedule', vehicles: 'Vehicles' } as const;
+/** Studio's apps in the Studio column, by their page names (CIV-4778: the tools are Schedules and Fleet, shared/pageNames.ts). */
+export const COVERAGE_STUDIO_TAGS = { schedule: PAGE_NAMES.studioSchedules, vehicles: PAGE_NAMES.studioVehicles } as const;
 
 /** What an MCP cell lists: Live, once the MCP answers Live questions (CIV-1993: nothing before then). Schedule answers are universal, so they aren't listed. */
 export const COVERAGE_MCP_TAGS = {

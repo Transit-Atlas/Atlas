@@ -19,6 +19,8 @@ export const HOURLY_FIELD = 'headwayByHour' as const;
 export type WithHours = {
   headwayByHour?: HeadwayByHour | null;
   stretchMeta?: { main?: Pick<MainStretch, 'rows' | 'hourly'> | null } | null;
+  /** CIV-4561: the same main-stretch hours as their own field, on data built after Phase 4's pipeline change. */
+  mainStretchHourly?: HeadwayByHour | null;
 };
 
 /** A row that may carry stretch readings, typed by its readers' own main and tail shapes. */
@@ -27,14 +29,15 @@ export type WithStretches<M, T = M> = { stretchMeta?: { main?: M | null; tails?:
 /**
  * CIV-4166 (CIV-3534 Phase 4): where a row's hourly waits are read. 'row': the row's own published waits (today).
  * 'mainStretch': its direction's main-stretch waits (measuringStop's directionHourly), falling back to the row's own on
- * data without stretches. The default follows MAIN_STRETCH_READINGS_ENABLED (shared/rules/flags.ts), off until Ryan's go.
+ * data without stretches. It reads the row's own main-stretch field where the data has one (CIV-4566), else works it out
+ * from stretchMeta: the same hours either way. The default follows MAIN_STRETCH_READINGS_ENABLED (shared/rules/flags.ts), on since Ryan's go (2026-12-08).
  */
 export type FieldReading = 'row' | 'mainStretch';
 const DEFAULT_FIELD_READING: FieldReading = MAIN_STRETCH_READINGS_ENABLED ? 'mainStretch' : 'row';
 
 /** The row's typical wait in each clock hour, as published (undefined when the row has none). */
 export function hourlyHeadways(row: WithHours, reading: FieldReading = DEFAULT_FIELD_READING): HeadwayByHour | undefined {
-  if (reading === 'mainStretch') return directionHourly(row) ?? row.headwayByHour ?? undefined;
+  if (reading === 'mainStretch') return row[MAIN_STRETCH_HOURLY_FIELD] ?? directionHourly(row) ?? row.headwayByHour ?? undefined;
   return row.headwayByHour ?? undefined;
 }
 
@@ -90,3 +93,29 @@ export function boardingLast(row: WithBoardings, reading: BoardingReading = 'ful
 
 /** The filter's number for a row in a period (the map's frequency filter and colour): shared/routeHeadwayFilter.ts. */
 export { routeFilterHeadway as filterHeadway } from './routeHeadwayFilter.js';
+
+/**
+ * CIV-4561 (CIV-3534 Phase 4, for CIV-4167): the main stretch's hourly series as its own row field, beside headwayByHour and
+ * stretchMeta, so a reader that moves onto it needs no stretch slot. hourlyHeadways' 'mainStretch' reading reads it first (CIV-4566).
+ */
+export const MAIN_STRETCH_HOURLY_FIELD = 'mainStretchHourly' as const;
+
+/** The value the pipeline writes in MAIN_STRETCH_HOURLY_FIELD: the direction's main-stretch hours (directionHourly), or null. */
+export function mainStretchHourlyValue(row: WithHours): HeadwayByHour | null {
+  return directionHourly(row);
+}
+
+/**
+ * CIV-4562 (CIV-3534 Phase 4, for CIV-4168): the main stretch's first and last departure at its reference stop
+ * (stretchMeta.main.span, CIV-1611) as their own row fields, beside tripStartFirst/Last and fullTripFirst/Last. Added only;
+ * nothing reads them yet.
+ */
+export const MAIN_STRETCH_FIRST_FIELD = 'mainStretchFirst' as const;
+export const MAIN_STRETCH_LAST_FIELD = 'mainStretchLast' as const;
+
+/** The values the pipeline writes in MAIN_STRETCH_FIRST_FIELD/MAIN_STRETCH_LAST_FIELD; null where the main stretch has no span. */
+export function mainStretchSpanValues(row: { stretchMeta?: { main?: Pick<MainStretch, 'span'> | null } | null }): { first: number | null; last: number | null } | null {
+  const main = directionStretch(row);
+  if (!main) return null;
+  return { first: main.span?.first ?? null, last: main.span?.last ?? null };
+}

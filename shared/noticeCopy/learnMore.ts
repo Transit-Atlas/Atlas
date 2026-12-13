@@ -6,7 +6,7 @@ import { type OnDemandPickupStop, type OnDemandServiceDetails, onDemandStopZoneN
 import { agencyNames } from '../agencyName';
 import { agencyPossessive } from '../agencyArticle';
 import { countOf, joinList, plural } from '../overflowText';
-import { countText, countWord } from '../numberText';
+import { countText } from '../numberText';
 import { headwayOrBetter } from '../headwayText';
 import { listingEndedNotice } from '../agencyPages';
 import { FEATURE_NAMES } from '../pageNames';
@@ -78,6 +78,10 @@ export function onDemandPickupSentence(service: OnDemandServiceDetails, areaName
   const allTransferPoints = count > 0 && stops.every(stop => (stop.properties as OnDemandPickupStop | undefined)?.serviceType === 'on-demand-transfer-point');
   const scope = areaName ? 'This zone' : 'This service';
   const pickup = resolved.pickup;
+  // Set and virtual stops read the same way (CIV-5216: one copy of the sentence).
+  const atStops = (stop: 'set stop' | 'virtual stop'): string => count > 0
+    ? `Pickups and drop-offs are at ${countOf(count, stop, `${stop}s`)}, shown on the map.`
+    : `Pickups and drop-offs are at ${stop}s, not door to door.`;
   let sentence: string | null = null;
   switch (pickup?.method) {
     case 'door-to-door':
@@ -87,14 +91,10 @@ export function onDemandPickupSentence(service: OnDemandServiceDetails, areaName
       sentence = 'Pickups and drop-offs are curb to curb within the shaded area.';
       break;
     case 'fixed-stops':
-      sentence = count > 0
-        ? `Pickups and drop-offs are at ${countOf(count, 'set stop', 'set stops')}, shown on the map.`
-        : 'Pickups and drop-offs are at set stops, not door to door.';
+      sentence = atStops('set stop');
       break;
     case 'virtual-stops':
-      sentence = count > 0
-        ? `Pickups and drop-offs are at ${countOf(count, 'virtual stop', 'virtual stops')}, shown on the map.`
-        : 'Pickups and drop-offs are at virtual stops, not door to door.';
+      sentence = atStops('virtual stop');
       break;
     case 'connection-points':
       sentence = 'This area is a connection point.';
@@ -192,7 +192,7 @@ export const SETTINGS_SECTION_APPEARANCE = 'Appearance';
 
 export const SETTINGS_SECTION_MAP = 'Map';
 
-export const SETTINGS_SECTION_DATA = 'Data & performance';
+export const SETTINGS_SECTION_DATA = 'Data and performance';
 
 export const SETTINGS_SECTION_ROUTES_SHOWN = 'Routes shown';
 
@@ -266,8 +266,11 @@ export const clearAgencyFiltersTitle = (pills: readonly string[]): string => `Cl
 /** The agency list's Sources view (CIV-1795: no "GTFS feed" jargon, as About Atlas says "published agency schedules"). */
 export const SOURCES_LEAD = 'We use the schedules transit agencies publish, usually downloaded directly from each agency.';
 
-/** Ryan, 2026-11-27, word for word (CIV-3118): not blame-y. */
-export const SOURCES_FALLBACK = 'For some agencies, we use their schedule from one of these public sources:';
+/**
+ * Ryan, 2026-11-27 (CIV-3118): not blame-y. Singular since Transitland's link went (CIV-4679); Editorial's words
+ * (CIV-4304 rule), was "...from one of these public sources:".
+ */
+export const SOURCES_FALLBACK = 'For some agencies, we use their schedules from this public source.';
 
 /** Above the agency credits in Sources (CIV-3096, Ryan, 2026-11-26, word for word). */
 export const SOURCES_CREDITS_HEADING = 'Licences and attributions.';
@@ -354,142 +357,6 @@ export const ROUTES_FREQUENCY_HEADING = 'Routes and Weekday Frequency';
 export const ROUTE_COLUMN = 'Route';
 
 export const SERVICES_HEADING = 'Services';
-
-// CIV-1781: Live's labels, moved here word for word as CIV-1774 moved the rest ("Toggle light mode" now reads
-// TOGGLE_DARK_MODE_LABEL, CIV-1780). FILTERS_LABEL, DAY_LABEL, MAP_COLOURS_LABEL and ROUTE_COLUMN are shared.
-export const LAST_WEEK_COLUMN = 'Last week';
-
-/** The two-stop column on the Live agency page (Ryan, CIV-1795 question 10, option a; was "Stretch"). */
-export const STRETCH_COLUMN = 'Between stops';
-
-export const ROUTES_HEADING = 'Routes';
-
-export const DIRECTION_SHOWN_LABEL = 'Direction shown';
-
-export const MEASURE_LABEL = 'Views';
-
-/** The week table's screen-reader header for its measures column (Late, Trip time…); not the Views pill (CIV-3163). */
-export const MEASURES_COLUMN_LABEL = 'Measure';
-
-export const ROUTE_MENU_LABEL = 'Route';
-
-export const NOTE_COLUMN = 'Note';
-
-export const DELIVERED_BY_DAY_LABEL = 'Share of scheduled trips that ran, day by day';
-
-export const STOP_COLUMN = 'Stop';
-
-export const SCHEDULED_EVERY_COLUMN = 'Scheduled every';
-
-export const GAPS_COLUMN = 'Gaps';
-
-export const DEPARTURES_COLUMN = 'Departures';
-
-export const BY_HOUR_HEADING = 'By Hour of the Day';
-
-export const STOPS_MOST_OFTEN_LATE_LABEL = 'The stops most often late';
-
-export const HOUR_COLUMN = 'Hour';
-
-export const STARTS_AT_COLUMN = 'Starts at';
-
-export const SCHEDULED_COLUMN = 'Scheduled';
-
-export const USUALLY_COLUMN = 'Usually';
-
-export const TRIPS_COLUMN = 'Trips';
-
-/** A chart table's range column (the profile bars' thin line), unchanged wording moved out of ProfileBars (CIV-1986). */
-export const RANGE_COLUMN = 'Most trips between';
-
-/** A Live route page's in-depth view, linked from the Summary (CIV-1795: "Full report"; CIV-284: Explore, with the Dashboard's and Full analysis's content). */
-export const LIVE_FULL_REPORT_VIEW = 'Full report';
-
-export const LIVE_EVERY_STOP_LINK = `Every stop, in ${LIVE_FULL_REPORT_VIEW}`;
-
-/** The Live agency page's section intros (CIV-1795; Ryan, question 11, option a). */
-export const LIVE_AGENCY_ROUTES_INTRO = 'Every route Live covers, worst first.';
-
-export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between two stops and stays up, and the minutes it usually adds there.';
-
-export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between two stops and stay up.';
-
-/** The Live vehicle card's delay row (Ryan, CIV-1795 question 2, option a; was "Schedule"). */
-export const LIVE_STATUS_LABEL = 'Status';
-
-// CIV-1803: the rest of Live's labels, captions and intros, moved here word for word from the Live components.
-/** The week table's other column, beside LAST_WEEK_COLUMN. */
-export const THIS_WEEK_COLUMN = 'This week';
-
-/** The route pages' "Along the route" section intro. */
-export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late cars typically leave it and by how often the gaps between cars are too close or too far apart. Hover or tap a stop for its figures.';
-
-/** The Overview's line above the direction and time-of-day pills. */
-export const LIVE_DIRECTION_PICK_NOTE = 'The direction you pick changes everything below. The figures above are the whole week, both directions.';
-
-/** The Live agency page's two stretch tables. */
-export const LIVE_DELAY_STRETCHES_CAPTION = 'Stretches that add the most delay';
-
-export const LIVE_BUNCHING_STRETCHES_CAPTION = 'Stretches where bunching rises the most';
-
-export const INCREASE_COLUMN = 'Increase';
-
-/** The Full report's section intros. */
-export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the route, and where that delay jumps and stays up.';
-
-export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
-
-export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
-
-/** The Live charts' axis titles, marks and captions. */
-export const MINUTES_LATE_AXIS = 'Minutes late';
-
-export const LIVE_BUILDUP_CHART_CAPTION = 'How late vehicles usually leave each stop. Above the line is late, below is early.';
-
-export const SHARE_OF_GAPS_AXIS = 'Share of gaps';
-
-export const LIVE_BUNCHING_CHART_CAPTION = 'How often vehicles arrive too close together or too far apart, at each stop.';
-
-export const FORMS_HERE_MARK = 'Forms here';
-
-export const BIGGEST_RISE_MARK = 'Biggest rise';
-
-export const GAPS_THROUGH_DAY_HEADING = 'Gaps through the day';
-
-export const EXTRA_MINUTES_AXIS = 'Extra minutes';
-
-export const LIVE_EXTRA_WAIT_CHART_CAPTION = 'How much longer riders wait than the schedule says, at each stop.';
-
-export const LIVE_EXTRA_WAIT_STOPS_CAPTION = 'Stops where riders wait longest compared with the schedule';
-
-export const LIVE_LATE_STOPS_CAPTION = 'Stops ranked by the share of late departures';
-
-/** The short list's caption, from the number of stops it lists (the dashboard's five). */
-export const liveLateStopsTopCaption = (n: number): string => `The ${countWord(n)} stops with the highest share of late departures`;
-
-export const LATE_PERCENT_LEGEND = 'Late %';
-
-/** The Service delivered table and tile: trips that ran, by day. */
-export const RAN_COLUMN = 'Ran';
-
-export const LIVE_DELIVERED_CAPTION = 'How many of the scheduled trips ran, each day.';
-
-/** Live's network view: the route menu's first choice and the week table's scope. */
-export const ALL_ROUTES_LABEL = 'All routes';
-
-/** Under the Live tool's left-panel tiles; the full rule is its hover text. */
-export const LIVE_NOISE_CAPTION = 'Grey = within normal day-to-day change';
-
-/** The Live route card's "Right now" figures. */
-export const RIGHT_NOW_LABEL = 'Right now';
-
-/** CIV-2901 (mock v2, Ryan): the Right now row for vehicles not matched to one of the card's destinations, so the rows add up. */
-export const LIVE_UNMATCHED_DESTINATION = 'No destination';
-
-export const VEHICLES_LABEL = 'Vehicles';
-
-/** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
-export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
 
 /** CIV-1786 (Ryan picked 1): a region page's line under an agency that only partly serves it, "1 route in West Virginia · 68 total". */
 export const partOfAgencyRoutesNote = (here: number, place: string, total: number): string =>
