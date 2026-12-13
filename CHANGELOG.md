@@ -24,6 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 - **A route's direction words no longer flip on days with a rare branch**: GO Lakeshore West read Westbound on weekdays but Southbound on Sundays, when 4 Niagara Falls trips joined; each branch now counts by its trips.
 - **A change to an agency's settings reaches the map at the next refresh**: TTC 63's join at Ossington Station was set on December 9 but never drawn, because an unchanged feed wasn't reprocessed.
+- **Route lists say when a faster branch stops or starts**: YRT 85's weekday evening reads "every 16 min until 8:17 PM, then every 27–30 min", as its card does, not "every 16–30 min" as if the 16 held all evening.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
