@@ -289,7 +289,7 @@ function pooledOf(times: readonly number[]): { pooled?: Partial<Record<PeriodKey
   return Object.keys(pooled).length ? { pooled } : {};
 }
 
-export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = []): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan; pooled?: Partial<Record<PeriodKey, number>> } {
+export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = [], /** CIV-5368: departures at the stretch's first stop. */ firstStopTimes?: readonly number[]): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan; pooled?: Partial<Record<PeriodKey, number>> } {
   const own = stretchPeriods(s);
   const night = hourReadingWithNextMorning(s.times, nextMorning);
   // CIV-1069: the longest gap between the same departures the value reads, so a card row never pairs
@@ -316,10 +316,11 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
     noRegular: PERIOD_WINDOWS.filter(({ key, start, end }) => own[key].coverage != null && (own[key].oneGap || departures(start, end) < MIN_SCHEDULE_DEPARTURES)).map(w => w.key),
     maxGap: Object.fromEntries(PERIOD_WINDOWS.map(({ key }) => [key, own[key].value == null ? null : gaps[key] ?? null])) as Record<PeriodKey, number | null>,
     ...(Object.keys(edges).length > 0 ? { edge: edges } : {}),
-    // CIV-5368 (Ryan, 2026-12-13, picked 1): combined_frequency's reading of the same departures (pooledReadingInWindow, the
-    // one it calls), so a card Shared stretch line can read "about 3–5 min" exactly where that reading is below its figure
-    // (TTC 504 King, Midday: card every 5, combined every 3). Parts of the day with no reading are left out.
-    ...pooledOf(s.times),
+    // CIV-5368 (Ryan, 2026-12-13, picked 1): combined_frequency's reading of the stretch (pooledReadingInWindow, the one it
+    // calls) over the departures at its first stop, as combined_frequency reads a stretch from its first stop to its last, so a
+    // card Shared stretch line reads "about 3–5 min" exactly where that is below its figure (TTC 504 King, Midday: Spadina's
+    // gaps of 2.5, 2.5 then 5 read 3 beside the card's 5). Parts of the day with no reading are left out.
+    ...pooledOf(firstStopTimes ?? s.times),
     // #1343: the departures per clock hour at the reference stop, the stop whose times decide whether the direction runs
     // through a period (runsThroughPeriod). The card names a part-period's hours from these, not from the row's
     // end-of-line counts (Bustang South's last evening bus passes mid-route about 8:45 PM but reaches Colorado Springs
@@ -404,10 +405,13 @@ export function featureStretchMeta(
   rowsOf: (s: Stretch) => StretchRowValues = stretchRowValues,
   /** CIV-4514: the morning after the day at a stretch's reference stop, as a row reads it (nextMorningAt); none leaves the counts on the day's own times. */
   nextMorningAt?: (stopId: string, own: readonly number[]) => readonly number[],
+  /** CIV-5368: departures at any stop of the direction (DirectionStretches.timesAtStop), for the main stretch's first stop. */
+  timesAtStop?: (stop: string) => { times: readonly number[] },
 ) {
   const nightOf = (s: Stretch) => nextMorningAt?.(s.refStop, s.times) ?? [];
+  const firstOf = (s: Stretch) => (s.stops.length && timesAtStop ? timesAtStop(s.stops[0]).times : undefined);
   return {
-    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
+    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
     tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
   };
 }
