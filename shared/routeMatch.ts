@@ -34,3 +34,5 @@ export function routeTextMatchRank(r: RouteMatchFields, query: string): number {
 
 /** The best match's rank a route list keeps (number, ID or name; 7 and up are not route-text matches). */
 export const ROUTE_TEXT_MATCH_MAX = 6;
+/** The worst rank that is still a start of the route's number or visible ID (0-3); 4 and up only contain what was typed. */
+export const ROUTE_TEXT_STARTS_MAX = 3;
