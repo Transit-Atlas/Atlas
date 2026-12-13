@@ -6,6 +6,7 @@ import { addGapCounts, BUNCHED_GAP_SEC, stopBunching } from '../../../shared/bun
 import { delayStatus } from '../../../shared/liveDelayStatus.js';
 import { delivered, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
 import { regularPatterns } from '../../../shared/mainStretch.js';
+import { median } from '../../../shared/segmentStats.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
 import { delaysExcluded, runDelays, tripOutcomes } from './runs.js';
@@ -23,6 +24,7 @@ const extraWaitV3 = Object.fromEntries(BANDS.map(band => [band, [...headwayBySto
 }).sort((a, b) => a.directionId - b.directionId || a.order - b.order)]));
 // Which days of the archive are healthy, then the same measures for this week and last week.
 // CIV-5181: weeks are the calendar days ending on the archive's last service day, the same for every route.
+const minOf = (sec: number | null) => (sec == null ? null : r1(sec / 60));
 const weeks = weekSplit(reachedDates, healthV3, lastServiceDate);
 /**
  * The week's figures over `days`, for the whole day or one time of day (CIV-1459: the Live map's week tables follow the
@@ -35,8 +37,10 @@ function weekMetrics(days: readonly string[], band: TimeBand | 'all' = 'all', ke
   const tp = adherenceReport(runs, { tripStartsOnly: true, window: WINDOW }).overall;
   let ewtSum = 0, ewtW = 0, bad = 0, gaps = 0, close = 0, far = 0;
   const gapSteps = gapCounter(), ratioSteps = gapRatioCounter();
+  const recordedGaps: number[] = [], scheduledGaps: number[] = [];
   for (const [key, m] of headwayByStop) {
     const wins = (m.get(band) ?? []).filter(w => ds.has(w.date));
+    for (const w of wins) if (w.actualGaps.length) { recordedGaps.push(...w.actualGaps); scheduledGaps.push(...w.scheduledGaps); }
     if (keepCounts) addGapCounts(wins, gapSteps, ratioSteps);
     const stat = headwayBandStat(wins);
     if (stat && stat.excessWaitSec != null && stat.scheduledMedianGapSec <= EXTRA_WAIT_MAX_SCHEDULED_SEC && stat.gaps >= 10) { ewtSum += stat.excessWaitSec * stat.gaps; ewtW += stat.gaps; }
@@ -54,7 +58,8 @@ function weekMetrics(days: readonly string[], band: TimeBand | 'all' = 'all', ke
     mainPatternTrip: mp && { n: mp.n, scheduledMin: mp.scheduledMin, typicalMin: mp.typicalMin, overMin: mp.overMin },
     extraWait: ewtW ? { minutes: r1(ewtSum / ewtW / 60), gaps: ewtW } : null,
     // The two parts of the bunching share: gaps too close (under 2 min) and too far apart (over twice the timetable's).
-    bunching: gaps ? { share: r3(bad / gaps), gaps, bunched: r3(close / gaps), gapped: r3(far / gaps) } : null,
+    // CIV-5237 (Ryan, "1"): the typical recorded gap and the timetable's typical gap over the same stops and days, side by side.
+    bunching: gaps ? { share: r3(bad / gaps), gaps, bunched: r3(close / gaps), gapped: r3(far / gaps), typicalGapMin: minOf(median(recordedGaps)), scheduledGapMin: minOf(median(scheduledGaps)) } : null,
     delivered: dv.share == null ? null : { share: r3(dv.share), seen: dv.seen, notSeen: dv.notSeen, unknown: dv.unknown },
     // How late each departure was and how big each gap was, so a planner's own cut-off can be worked out (CIV-1869). Weeks only.
     ...(keepCounts ? { cutoffCounts: { lateness: tripStartLateness(runs), gaps: gapSteps.steps(), gapRatio: ratioSteps.steps() } } : {}),

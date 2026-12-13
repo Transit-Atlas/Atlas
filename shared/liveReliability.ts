@@ -56,7 +56,7 @@ export interface WeekFigures {
   /** Share of scheduled trips that were seen running. */
   delivered: { share: number; seen: number; notSeen: number } | null;
   /** Share of gaps between vehicles that were bunched (under BUNCHED_GAP_SEC) or gapped (over GAPPED_FACTOR × the scheduled gap). */
-  bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number } | null;
+  bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number; /** CIV-5237: typical recorded and scheduled gap, minutes; absent in older files. */ typicalGapMin?: number | null; scheduledGapMin?: number | null } | null;
   /** Average wait added at stops served every 15 minutes or better, in minutes. */
   extraWaitMin: number | null;
   /** How late each departure was and how big each gap was, for figures at a planner's own cut-offs (CIV-1869). Absent in older files. */
@@ -83,7 +83,7 @@ export interface RouteReliability {
 }
 
 export interface BunchingStretch { fromStopId: string; fromName: string; toStopId: string; toName: string; risePoints: number }
-export interface BunchingStop { stopId: string; name: string; badShare: number; bunchedShare: number; gappedShare: number; typicalGapMin: number | null; departures: number }
+export interface BunchingStop { stopId: string; name: string; badShare: number; bunchedShare: number; gappedShare: number; typicalGapMin: number | null; /** CIV-5237: the timetable's typical gap at the stop, beside the recorded one; absent in older files. */ scheduledGapMin?: number | null; departures: number }
 
 export interface DirectionBunching {
   directionId: number;
@@ -112,7 +112,7 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
     tripTime: w.tripTime ? { scheduledMin: roundTenth(w.tripTime.scheduledMin), typicalMin: roundTenth(w.tripTime.typicalMin), trips: w.tripTime.n } : null,
     delivered: w.delivered ? { share: round3(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen } : null,
     // bunched and gapped are already shares of the gaps (shared/liveAgency.ts reads them the same way).
-    bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps } : null,
+    bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps, ...(b.typicalGapMin !== undefined ? { typicalGapMin: b.typicalGapMin, scheduledGapMin: b.scheduledGapMin ?? null } : {}) } : null,
     extraWaitMin: w.extraWait ? roundTenth(w.extraWait.minutes) : null,
     ...(w.cutoffCounts ? { cutoffCounts: w.cutoffCounts } : {}),
   };
@@ -158,7 +158,8 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
         formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: roundTenth(at.rise * 100) } : null,
         worstStops: [...b.stops].sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
           stopId: s.stopId, name: s.name, badShare: round3(s.badShare), bunchedShare: round3(s.bunchedShare), gappedShare: round3(s.gappedShare),
-          typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null, departures: s.n,
+          typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null,
+          ...(s.scheduledMedianGapSec !== undefined ? { scheduledGapMin: s.scheduledMedianGapSec != null ? roundTenth(s.scheduledMedianGapSec / 60) : null } : {}), departures: s.n,
         })),
       });
     }
