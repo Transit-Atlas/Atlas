@@ -53,6 +53,12 @@ shared/worstDirection.ts
 shared/routeHeadwayFilter.ts
 shared/tileFilterExprs.ts'
 
+# CIV-5321: bugs live in Transit-Atlas/Atlas-Internal; a bare "Fixes #N" here points GitHub at the public repo's #N, so the
+# Internal issue stays open. Warn only (the push backstop, scripts/ops/close-internal-fixes.ts, still closes it).
+if grep -iqE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+#[0-9]+' "$msg_file"; then
+  echo "commit-msg: warning: write \"Fixes Transit-Atlas/Atlas-Internal#N\" for an Atlas-Internal bug; a bare #N names the public repo's issue (CIV-5321)." >&2
+fi
+
 staged=$(git diff --cached --name-only)
 
 # CIV-3199: the MCP answer gate's pins move only through npm run mcp-gate:update (or :roll), and the commit says why, so a
