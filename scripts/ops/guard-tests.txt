@@ -142,6 +142,7 @@ shared/__tests__/agencyShows.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
 shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
@@ -298,6 +299,7 @@ src/utils/__tests__/urlSchema.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
+workers/atlas-mcp/src/linkAutomated.test.ts
 workers/atlas-mcp/src/linkExpiry.test.ts
 workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts

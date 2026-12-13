@@ -50,6 +50,7 @@ import { shortDate } from '../../shared/dateText';
 import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, NO_FREQUENCY_PAGE_BODY, IRREGULAR_PERIOD_SHORT_LABEL, MAP_LINK, VIEW_ON_MAP, SEE_ALL_AGENCIES, ROUTES_FREQUENCY_HEADING, ROUTE_COLUMN, SERVICES_HEADING } from '../../shared/noticeCopy';
 import { periodShapeParts } from '../utils/headwayText';
 import { HOME_PATH } from '../../shared/rules/paths';
+import { edgeHasTimes } from '../../shared/periodEdge';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): AgencyPageData | null {
@@ -133,7 +134,7 @@ function cell(col: 'am' | 'midday' | 'pm' | 'evening' | 'overnight', r: AgencyPa
   if (shown) return shown;
   const edge = r.edge?.[col];
   if (v != null && edge) {
-    return edge.from != null || edge.until != null ? periodEdgeText(edge) : routeListHeadwayText(edge.every);
+    return edgeHasTimes(edge) ? periodEdgeText(edge) : routeListHeadwayText(edge.every);
   }
   if (v != null) return routeListHeadwayText(v, r.shared?.[col], true);
   if (Array.isArray(r.noRegular) && r.noRegular.includes(col)) return IRREGULAR_PERIOD_SHORT_LABEL;

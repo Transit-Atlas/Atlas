@@ -15,6 +15,11 @@ ok: true
   "3 — Eastside Clockwise",
   "33 — Eastside Counter-Clock"
  ],
+ "modes": {
+  "3 — Eastside Clockwise": "Bus",
+  "33 — Eastside Counter-Clock": "Bus"
+ },
+ "pairsNote": "The combined figure pairs 3 — Eastside Clockwise (Bus) and 33 — Eastside Counter-Clock (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",

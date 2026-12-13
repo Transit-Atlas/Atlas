@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
 
 - **Atlas Studio's AI tools explain when a combined stretch reads differently from the route card**: asked how often the 504 runs from Spadina to Sumach, the tool's "every 3 min" now comes with the card's "every 5 min" and how far apart the trips really come, instead of two unexplained figures
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
@@ -12,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.
 - **New schedules found by the daily feed check go live again**: since Dec 5 the check found them but published none, so they waited for the weekly refresh (MARTA's new timetable among them)
 - **The Live vehicle card shows how the trip has gone, stop by stop**: the plain list is now a header with the vehicle, its direction and status, a strip of the stops it has left, each coloured on time, early or late, up to its next stop, and speed and update time in small print; on each update new stops slide in and figures fade, so the card no longer jumps
+- **Studio's Status page marks agencies History reads at every schedule**: MBTA's History has a reading for every schedule since 2023, not one a year, and the History column now says so.
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
