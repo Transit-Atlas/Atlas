@@ -22,6 +22,7 @@ mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
 mcp/liveGaps-1594.test.ts
+mcp/liveWeekdaysDays-5492.test.ts
 mcp/mcpCopies-5339.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
