@@ -30,7 +30,7 @@ import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote } from './toolHelpers';
-import { isNow } from './nowClock';
+import { isNow, timeZoneText } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
@@ -199,7 +199,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // when it last refreshed an agency, not when the schedule changed, so an old schedule read as new.
     // CIV-4523: a tie from findAgency's matcher is a short list, as find_route's closest matches are, with how many more.
     const tieMore = resolved.length ? Math.max(0, hitGroups.length - FIND_ROUTE_SHOWN) : 0;
-    const hits = (resolved.length ? hitGroups.slice(0, FIND_ROUTE_SHOWN) : hitGroups).map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region, end: earliest(g.members.map(m => validThrough(m))), parts: g.parent ? g.members : null }));
+    const hits = (resolved.length ? hitGroups.slice(0, FIND_ROUTE_SHOWN) : hitGroups).map(g => ({ name: agencyGroupName(g, a => a.name), slug: groupHome(g).slug, region: groupHome(g).region, end: earliest(g.members.map(m => validThrough(m))), parts: g.parent ? g.members : null }));
     // include_parts (#1625): a parent agency's feeds too, each with its own schedule end, as rank_agencies lists them.
     const parts = include_parts === true ? Object.fromEntries(hits.slice(0, 40).filter(h => h.parts).map(h => [h.name, h.parts!.map(m => `${m.name} | ${validThrough(m) ?? ''}`)])) : null;
     // #1192: on-demand-only services (no fixed-route schedule) the name or place matches, from the on-demand release.
@@ -251,7 +251,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
     const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
     const inRoutesNote = inRouteNames.length ? { alsoInRouteNames: inRouteNames.slice(0, ROUTE_NAME_AGENCIES_SHOWN), alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {};
-    return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more agencies also match "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldNote, ...endedNote, agencies: hits.slice(0, 40).map(a => [a.name, a.region ?? '', a.end ?? ''].join(' | ')), columns: 'name | region | schedule valid through', ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
+    return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more agencies also match "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldNote, ...endedNote, agencies: await Promise.all(hits.slice(0, 40).map(async a => [a.name, a.region ?? '', a.end ?? '', timeZoneText(await data.timeZoneOf(a.slug))].join(' | '))), columns: 'name | region | schedule valid through | time zone (UTC offset now)', ...(hits.length ? { timeZoneNote: MCP_ANSWER_NOTES.agencyTimeZone } : {}), ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(hits.length > 40 ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
   },
   rank_agencies: async (args) => {
     const feeds = await data.rankAgencies();

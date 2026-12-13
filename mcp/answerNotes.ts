@@ -158,6 +158,7 @@ export const MCP_ANSWER_NOTES = {
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
   // #1671 (CIV-5360): every not-found answer lists the closest names the same way, so the next call can use one.
+  agencyTimeZone: 'Each row\'s time zone and its UTC offset right now come from the time zone database. Give the zone and offset as listed; never name a zone or offset from memory (a region\'s rules change, as British Columbia\'s did).',
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
