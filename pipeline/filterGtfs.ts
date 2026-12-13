@@ -112,6 +112,16 @@ export function filterGtfsByAgencyName(gtfs: GtfsData, agencyName: string): Gtfs
 }
 
 /** Remove specific routes by short name (and their trips/shapes/stop_times/calendar_dates). */
+/**
+ * CIV-5450: keep only the routes with these short names (History's own pass over the routes the map excludes, so a
+ * flagged agency's new History period keeps them). Every other route goes, as filterGtfsByExcludedShortNames drops them.
+ */
+export function filterGtfsToShortNames(gtfs: GtfsData, onlyShortNames: readonly string[]): GtfsData {
+  const keep = new Set(onlyShortNames);
+  const others = [...new Set((gtfs.routes ?? []).map(r => r.route_short_name ?? '').filter(n => !keep.has(n)))];
+  return others.length ? filterGtfsByExcludedShortNames(gtfs, others) : gtfs;
+}
+
 export function filterGtfsByExcludedShortNames(gtfs: GtfsData, excludeShortNames: string[]): GtfsData {
   const excluded = new Set(excludeShortNames);
   const routeIds = new Set(
