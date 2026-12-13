@@ -30,11 +30,13 @@ interface Props {
   measuredLateness: ReturnType<typeof useLiveLateness>;
   colorMode: ColorMode;
   onBack: () => void;
+  /** CIV-5302: the screen the back link returns to (vehicleCardBack); Live when left out. */
+  backTo?: string;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL,
 }: Props) {
   return (
     <SidebarCardShell>
@@ -44,7 +46,7 @@ export function LiveVehicleCard({
           <div className="flex-1 min-w-0">
             {/* CIV-2041: back to the list, titled "Live" whatever agencies are on screen. */}
             <CardBackLink onClick={onBack}>
-              {LIVE_TAB_LABEL}
+              {backTo}
             </CardBackLink>
             {routeCardTitle}
           </div>

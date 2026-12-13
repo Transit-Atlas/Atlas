@@ -4,7 +4,7 @@ import { pairFigures } from '../../shared/studioFigureText';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 import { pairChanges } from '../../shared/scheduleChangePairing';
 import { TIME_PERIODS } from '../../shared/rules/periods';
-import type { StudioVehicleGroup } from '../../shared/studioVehicles';
+import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
 import { findRoute } from './routes';
 import { store } from './state';
 
@@ -47,7 +47,7 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
 
 export type BusesNeeded =
   | { cached: false }
-  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[] };
+  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true };
 
 /** A route number without leading zeros: Studio's file names Hamilton's routes "01", "02" (#1617). */
 const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
@@ -57,21 +57,25 @@ const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
  * It never runs the calculation itself: on a large agency that takes minutes (manager, 2026-11-17: "buses_needed must
  * not spawn an 8-minute calculation per question"). Where no file exists it says so, with no build command (#1613).
  */
-export async function busesNeeded(slug: string, route: string, period: PeriodKey): Promise<BusesNeeded> {
+export async function busesNeeded(slug: string, route: string, period: PeriodKey, day: StudioDay = 'Weekday'): Promise<BusesNeeded> {
   const v = await store.vehicles(slug);
   if (!v) return { cached: false };
   const newest = store.newestFeedName ? await store.newestFeedName(slug) : null;
   // CIV-3172: the route is found with the same matcher every other tool uses (findRoute), over the file's route names.
-  const names = [...new Set(Object.values(v.periods).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
+  // CIV-5234: a Saturday or Sunday the file was built without (before this) has no figure: said so, never read from the weekday.
+  if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
+  const dayRows = day === 'Weekday' ? v.periods : v.days![day]!;
+  const names = [...new Set(Object.values(dayRows).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
   const picked = findRoute(names.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
-  const groups = picked ? (v.periods[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
+  const groups = picked ? (dayRows[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
   return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups };
 }
 
 /** CIV-4790: every group in Studio's file for a period, for the agency total (the groups share no routes: shared/studioVehicles.ts agencyFleet adds them up). */
-export async function agencyBusesNeeded(slug: string, period: PeriodKey): Promise<BusesNeeded> {
+export async function agencyBusesNeeded(slug: string, period: PeriodKey, day: StudioDay = 'Weekday'): Promise<BusesNeeded> {
   const v = await store.vehicles(slug);
   if (!v) return { cached: false };
   const newest = store.newestFeedName ? await store.newestFeedName(slug) : null;
-  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: v.periods[period] ?? [] };
+  if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
+  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: studioGroups(v, day, period) ?? [] };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_POLLING_ROUTES, liveFollowsRoute, liveRouteIdNames } from '../livePollingConfig';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { LIVE_POLLING_ROUTES, liveFollowsRoute, livePublishedRoutes, liveRouteIdNames } from '../livePollingConfig';
 import { LIVE_TTC_ANALYSED_ROUTES } from '../rules/live';
 
 /** CIV-3146 (Ryan, "1"): Live shows every analysed TTC route; the one list is LIVE_TTC_ANALYSED_ROUTES, never a copy. */
@@ -21,5 +23,20 @@ describe('Live follows every analysed TTC route', () => {
 
   it('without a route file only the polled routes are named (the archiver is unchanged)', () => {
     expect(new Set([...liveRouteIdNames('ttc').values()].map(r => r.shortName)).has('7')).toBe(false);
+  });
+});
+
+/** CIV-5246 (Atlas-Internal#1560): Live publishes a route file for every analysed TTC route, so the MCP answers for them. */
+describe('Live publishes every analysed TTC route', () => {
+  it('the published routes are the polled routes plus the analysed list', () => {
+    const polled = LIVE_POLLING_ROUTES.filter(r => r.slug === 'ttc').map(r => r.displayRouteShortName);
+    expect(new Set(livePublishedRoutes('ttc'))).toEqual(new Set([...polled, ...LIVE_TTC_ANALYSED_ROUTES]));
+    expect(livePublishedRoutes('ttc')).toContain('7');
+  });
+
+  it('live-publish.ts reads the shared list, not its own copy', () => {
+    const src = readFileSync(resolve(__dirname, '../../scripts/live/live-publish.ts'), 'utf8');
+    expect(src).toMatch(/livePublishedRoutes\(agency\)/);
+    expect(src).not.toMatch(/LIVE_POLLING_ROUTES/);
   });
 });

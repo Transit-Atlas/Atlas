@@ -364,3 +364,6 @@ export const STUCK_TIME = {
    */
   redLight: { mode: 'tag', beforeSignalM: 75, stopPastSignalM: 60, signalOnRouteM: 30 },
 } as const;
+
+/** CIV-5304: least distance a Live vehicle must move between two positions for the move to give its marker a heading. */
+export const MOVED_HEADING_MIN_M = 20;

@@ -31,7 +31,19 @@ const DIRECTION_COLON_AT_START = new RegExp(String.raw`^(?:North|South|East|West
  */
 export function towardHeadsignLabel(headsign: string): string {
   const h = headsign.trim();
-  return DIRECTION_AT_START.test(h) || DIRECTION_COLON_AT_START.test(h) || /^(?:to|towards?)\s/i.test(h) ? h : `To ${h}`;
+  return DIRECTION_AT_START.test(h) || DIRECTION_COLON_AT_START.test(h) || /^(?:to|towards?)\s/i.test(h) || COMPASS_TO.test(h) ? h : `To ${h}`;
+}
+
+/** #1619: a headsign that already says where it goes ("East to Appleby GO", Burlington), which "To" would only double. */
+const COMPASS_TO = /^(?:North|South|East|West)\s+(?:to|towards?)\s/i;
+
+/**
+ * #1619: a direction label as Live shows it. Labels stored before the fix above read "To East to Appleby GO"; the extra
+ * "To" is dropped on display, so the card never says "to" twice.
+ */
+export function liveDirectionLabel(label: string): string {
+  const m = /^To\s+(.*)$/i.exec(label.trim());
+  return m && COMPASS_TO.test(m[1]) ? m[1] : label;
 }
 
 /**

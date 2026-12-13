@@ -1,4 +1,5 @@
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
+import type { PeriodKey } from '../../shared/config';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from '../../shared/routeCardRows';
 import { labelDirectionGroups } from '../../shared/directionLabel';
@@ -8,6 +9,7 @@ import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { directionStretch } from '../../shared/measuringStop';
+import { directionOrigins } from '../../shared/rowOriginLabel';
 import { PERIOD_KEYS } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
@@ -34,7 +36,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at. */ readAt?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at. */ readAt?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -54,7 +56,16 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
   };
   return model.groups
     .map((g, gi) => {
-      const lines = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      // CIV-5240 (Ryan, 2026-12-12, picked 1): each row line's longest scheduled wait beside its typical one, from the gap
+      // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
+      // part of the day, never the wait before its first or after its last), so no new measure. The shared stretch line has
+      // no spread of its own and gets none. Row lines follow the shared line, in the group's row order (cardGroupLines).
+      const rowStart = g.shared ? 1 : 0;
+      g.rows.forEach((row, i) => {
+        const high = row.night ? undefined : row.feature.periodGapSpread?.[period as PeriodKey]?.high;
+        if (high != null && high > 0 && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = Math.round(high);
+      });
       const at = lines.some(l => CLOCK_IN_LINE.test(l.value)) ? readAtOf(g.dirId) : null;
       return { direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}) };
     })
@@ -104,8 +115,10 @@ export interface DirectionSpan {
   first: string | null;
   last: string | null;
   breaks: string[];
-  /** Where trips of this direction start: its first stop, the place first and last are read at. */
+  /** Where trips of this direction start: its first stop, the place first and last are read at. Null where they start at different stops (see origins). */
   from: string | null;
+  /** CIV-5285: where a direction's trips start at more than one stop, each of them (GO Barrie southbound). */
+  origins?: string[];
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -161,7 +174,11 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const rowSpan = serviceSpan({ ...(r as RouteRows), rows });
     // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
     const span = starts.length ? withTimetableLast(withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
-    const origin = rows.map(p => p.stopOrder?.[0]).find((s): s is string => !!s);
+    // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
+    // Allandale Waterfront, Aurora and Bradford) are named as several, never as whichever row came first.
+    const firstStops = directionOrigins(rows);
+    const origin = firstStops.length === 1 ? firstStops[0] : null;
+    const originNames = firstStops.length > 1 ? firstStops.map(nameOf).filter((n): n is string => !!n) : [];
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
@@ -169,6 +186,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
       breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
+      ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };
   });

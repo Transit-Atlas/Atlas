@@ -3,13 +3,15 @@
  *
  *  - join legacy per-route change files and v2 sidecar entries by period key
  *  - drop invalid snapshots (empty/unparseable label, bad refDate/year, dated after the build month)
- *  - order by real date, then keep one snapshot per route per year
+ *  - order by real date, then keep one snapshot per route per year (CIV-5110: an opted-in agency also keeps the
+ *    year's other schedule changes, marked scheduleChange)
  */
 import type { HeadwayByPeriod, PeriodKey } from '../shared/config.js';
 import { yearOfRefDate, type HistorySnapshotV2, type HistoryV2SidecarRoute } from '../shared/historyV2.js';
 import type { HolidayPeriodDrop, RepickedPeriod } from './historyRefQuality.js';
 import { afterBuildMonth, getPeriodKeySortValue, labelFromRefDate, parsePeriodKey } from './historyPeriods.js';
 import type { ShapeGap } from './historyShapes.js';
+import { anchorDistance, type ScheduleChangeHistory } from '../shared/historyScheduleChanges.js';
 
 export interface ArchiveChange {
   periodKey: string;
@@ -42,6 +44,8 @@ export interface BuiltSnapshot {
   /** CIV-4851: read the older way (a pre-v2 change file, or a sidecar without `reading`); History says so. */
   olderReading?: true;
   processedAt?: string;
+  /** CIV-5110: an extra reading at a schedule change (not the year's main reading); published as scheduleChanges. */
+  scheduleChange?: true;
 }
 
 export type DropReason =
@@ -218,12 +222,19 @@ export interface BuildOptions {
    * (the default) drops a candidate with no weekday number exactly as before.
    */
   weekendOnlyRoute?: boolean;
+  /**
+   * CIV-5110: the agency keeps a reading at every schedule change (shared/historyScheduleChanges.ts). From sinceYear, a
+   * year's main reading is the sidecar period nearest anchorMmdd and the year's other sidecar periods are returned too,
+   * marked scheduleChange, instead of being superseded. Absent (every other agency): one snapshot per year as before.
+   */
+  everyScheduleChange?: ScheduleChangeHistory;
   /** CIV-1124: the build's year and month (YYYYMM); a snapshot dated after it is left out. Default: December of buildYear. */
   buildYm?: number;
 }
 
 /**
- * Candidates -> published snapshots, ascending by real date, one per year. Winner of a
+ * Candidates -> published snapshots, ascending by real date, one per year (plus, for an agency in
+ * HISTORY_EVERY_SCHEDULE_CHANGE, its other sidecar periods marked scheduleChange; CIV-5110). Winner of a
  * year is a sidecar snapshot over an old change file (CIV-1962), then the latest refDate
  * (when both have one), else the latest period key, then processedAt.
  */
@@ -291,15 +302,33 @@ export function buildRouteSnapshots(
     if (ka !== kb) return ka > kb;
     return (a.processedAt ?? '') >= (b.processedAt ?? '');
   };
+  const dense = opts.everyScheduleChange;
+  const isDense = (s: BuiltSnapshot) => !!dense && !!s.v2 && s.year >= dense.sinceYear;
+  // CIV-5110: within a dense year the main reading is the sidecar period nearest the anchor date, so a winter rating
+  // read in December never takes over the year from the fall one.
+  const main = (a: BuiltSnapshot, b: BuiltSnapshot): boolean => {
+    if (dense && isDense(a) && isDense(b)) {
+      const da = anchorDistance(a.v2!.refDate, dense.anchorMmdd), db = anchorDistance(b.v2!.refDate, dense.anchorMmdd);
+      if (da !== db) return da < db;
+    }
+    return later(a, b);
+  };
   const winners = new Map<number, BuiltSnapshot>();
+  const extras = new Map<number, BuiltSnapshot[]>();
   for (const s of valid) {
     const cur = winners.get(s.year);
     if (!cur) { winners.set(s.year, s); continue; }
+    const [won, lost] = main(s, cur) ? [s, cur] : [cur, s];
+    winners.set(s.year, won);
+    if (isDense(won) && isDense(lost)) { (extras.get(s.year) ?? extras.set(s.year, []).get(s.year)!).push(lost); continue; }
     report.superseded++;
     if (disagree(cur.weekdayHeadwayMin, s.weekdayHeadwayMin)) report.yearDisagreements.push({ slug, route, year: s.year });
-    if (later(s, cur)) winners.set(s.year, s);
   }
-  return [...winners.values()].sort((a, b) => rank(a) - rank(b) || a.year - b.year);
+  const changes = [...extras.values()].flat()
+    // one reading per refDate: two period files read on the same day are the same schedule
+    .filter((s, i, all) => s.v2!.refDate !== winners.get(s.year)!.v2?.refDate && all.findIndex(o => o.v2!.refDate === s.v2!.refDate) === i)
+    .map(s => ({ ...s, scheduleChange: true as const }));
+  return [...winners.values(), ...changes].sort((a, b) => rank(a) - rank(b) || a.year - b.year);
 }
 
 /**
