@@ -1,26 +1,38 @@
 import { useEffect } from 'react';
 /**
- * CIV-5327: the temporary features page Ryan asked for, to decide where each feature appears. Every row comes from
- * shared/featureInventory.ts, the one list product pages are to read their lines from later. Dev server only.
+ * CIV-5327: the one place to see and check how Atlas talks about each feature (Ryan, 2026-12-12: "have a sinlge page where we
+ * have for example the title for each feature then can have either one (or even multiple different ways) we speak/describe
+ * each feature"). Every feature with its short and long versions and every wording the site shows today side by side, each
+ * marked with the pages that show it, then each page's cards in order. Everything comes from shared/featureInventory.ts,
+ * the list the pages render from. Dev server only.
  */
 import DocsPageLayout from '../components/ui/DocsPageLayout';
-import SortableDataTable, { type SortableColumn } from '../components/ui/SortableDataTable';
-import ScrollX from '../components/ui/ScrollX';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import { FEATURE_INVENTORY_COPY as C, FEATURES_INVENTORY, featurePageName, type Feature, type FeaturePage } from '../../shared/featureInventory';
+import {
+  FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
+  type FeatureCardCopy, type FeaturePage, type PageCard,
+} from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
 
 const pages = (list: readonly FeaturePage[]) => (list.length ? list.map(featurePageName).join(', ') : C.noPage);
+const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
+  const s = PAGE_CARD_SIZE[page];
+  return s.size === 'mini' ? `${C.sizes.mini}, ${C.sizes[s.picture]}` : C.sizes.full;
+};
+const MUTED = 'text-[var(--text-muted)]';
+const BOX = 'rounded-lg border border-[var(--border)] p-3';
 
-const COLUMNS: SortableColumn<Feature>[] = [
-  { key: 'feature', header: C.columns.feature, width: 14, rowHeader: true, className: 'font-normal', align: 'left', cell: f => f.name },
-  { key: 'state', header: C.columns.state, align: 'left', className: 'whitespace-nowrap', cell: f => C.states[f.state] },
-  { key: 'today', header: C.columns.today, align: 'left', cell: f => pages(f.today) },
-  { key: 'home', header: C.columns.home, align: 'left', cell: f => (f.home ? featurePageName(f.home) : C.noPage) + (f.homeNote ? ` (${f.homeNote})` : '') },
-  { key: 'also', header: C.columns.also, align: 'left', cell: f => pages(f.also) },
-  { key: 'benefit', header: C.columns.benefit, align: 'left', grow: true, narrowHide: true, cell: f => f.benefit ?? <span className="text-[var(--text-muted)]">{C.noBenefit}</span> },
-];
+function Wording({ label, title, text, shownOn }: { label: string; title?: string; text: string | null; shownOn?: string }) {
+  return (
+    <div className={BOX}>
+      <p className={`text-xs ${MUTED}`}>{label}</p>
+      {title && <p className="mt-1 font-semibold">{title}</p>}
+      <p className={`mt-1 text-sm leading-6 ${text ? '' : MUTED}`}>{text ?? C.notWritten}</p>
+      {shownOn && <p className={`mt-2 text-xs ${MUTED}`}>{C.usedOn}: {shownOn}</p>}
+    </div>
+  );
+}
 
 export default function InternalFeaturesPage() {
   useEffect(() => { document.title = tabTitle(C.title); }, []);
@@ -28,9 +40,35 @@ export default function InternalFeaturesPage() {
     <DocsPageLayout width="wide">
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      <ScrollX className="mt-6">
-        <SortableDataTable columns={COLUMNS} rows={FEATURES_INVENTORY} rowKey={f => f.key} />
-      </ScrollX>
+      {FEATURES_INVENTORY.map(f => {
+        const ways = Object.entries((FEATURE_WAYS as Record<string, Record<string, FeatureCardCopy> | undefined>)[f.key] ?? {});
+        return (
+          <section key={f.key} className="mt-10">
+            <h2 className="text-xl font-semibold">{f.name}</h2>
+            <p className={`mt-1 text-sm ${MUTED}`}>
+              {C.columns.state}: {C.states[f.state]} · {C.columns.today}: {pages(f.today)} · {C.columns.home}: {f.home ? featurePageName(f.home) : C.noPage}{f.homeNote ? ` (${f.homeNote})` : ''} · {C.columns.also}: {pages(f.also)}
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Wording label={C.short} text={f.short} />
+              <Wording label={C.long} text={f.long} />
+              {ways.map(([key, w]) => <Wording key={key} label={C.ways} title={w.title} text={w.text} shownOn={pages(pagesShowingWay(f.key, key))} />)}
+            </div>
+            {ways.length === 0 && <p className={`mt-2 text-sm ${MUTED}`}>{C.noWays}</p>}
+          </section>
+        );
+      })}
+      <h2 className="mt-14 text-2xl font-semibold">{C.pageCards}</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {(Object.entries(PAGE_CARDS) as [FeaturePage, readonly PageCard[]][]).map(([page, cards]) => (
+          <div key={page} className={BOX}>
+            <p className="font-semibold">{featurePageName(page)}</p>
+            <p className={`text-xs ${MUTED}`}>{sizeText(page as keyof typeof PAGE_CARD_SIZE)}</p>
+            <ol className="mt-1 list-decimal pl-5 text-sm leading-6">
+              {cards.map(c => <li key={`${c.feature}.${c.way}`}>{cardWords(c).title}</li>)}
+            </ol>
+          </div>
+        ))}
+      </div>
     </DocsPageLayout>
   );
 }
