@@ -319,7 +319,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // Atlas Studio (CIV-1828): its pages draw on the map through PageMapOverlay; the map's own routes, tabs and chips step aside.
   const inStudio = activeApp === 'studio';
   // Leaving Studio fades its page out the way it came in, as the main map's modes do (CIV-1921).
-  const studioLeaving = useModeLeaving(inStudio, FEATURES.modeTransitions);
+  const studioLeaving = useModeLeaving(inStudio, true);
   // #1744 (Ryan: "In Studio when I'm not inside any of the 'apps' the map is just... blank"): with no Studio page open
   // (CIV-1894), the map's own route lines show, the remembered agency's in focus and the rest dimmed, as History's open
   // agency is (CIV-1731's Studio map showed the agency's lines with nothing picked). A page draws its own lines instead.
@@ -328,8 +328,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const studioFocusSlugs = useMemo(() => (studioFocusAgency ? [studioFocusAgency] : null), [studioFocusAgency]);
   // CIV-1567 (beta): History's agency filter reaches the map once the top bar has finished folding (about 0.35 s):
   // the map re-lays out its route tiles for the filter in one long frame, which would otherwise freeze the fold midway.
-  const historyEntering = useModeEntering(inHistory, FEATURES.modeTransitions);
-  const historyEasing = useModeEasing(inHistory, FEATURES.modeTransitions, historyEntering);
+  const historyEntering = useModeEntering(inHistory, true);
+  const historyEasing = useModeEasing(inHistory, true, historyEntering);
   const historyMapFilterOn = inHistory && !historyEasing;
   // History's Frequency and Time live in the link as the map's h/p while History is open (historyViewUrl).
   useEffect(() => {
@@ -620,7 +620,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onSelectionActiveChange={setIntervalSelectionActive}
               onLiveRouteSelected={inLive ? handleLiveRouteSelected : undefined}
               onCompareActiveChange={setCompareActive}
-              compareTabElsewhere={FEATURES.modeTransitions && compareOn && (inLive || inHistory) ? openCompare : undefined}
+              compareTabElsewhere={compareOn && (inLive || inHistory) ? openCompare : undefined}
               // Studio puts its own chips and tabs in these slots (CIV-1828).
               headerPortalContainer={inStudio && !studioNoPage ? null : headerPortalEl}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
