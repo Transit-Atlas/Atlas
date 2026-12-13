@@ -24,6 +24,7 @@ import { feedSetSha256 } from './feedPeek.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { historyRouteKey } from './historyRouteKey.js';
+import { exchangeMdbToken, fetchMdbDatasets } from './mdbApi.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -298,23 +299,10 @@ export function pickZipSource(
   return { source: null, reason: `no archived zip for period ${periodKey}${index ? ' and no MBTA archive feed in force on ' + refDate : ''}`, candidates: [] };
 }
 
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
-
 /** Every stored dataset of one MDB feed (read-only API calls). */
-async function fetchMdbDatasets(feedId: string, refreshToken: string): Promise<MdbDataset[]> {
-  const tok = await fetch(`${MDB_API}/tokens`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }) });
-  if (!tok.ok) throw new Error(`token exchange: HTTP ${tok.status}`);
-  const { access_token } = await tok.json() as { access_token: string };
-  const all: MdbDataset[] = [];
-  for (let offset = 0; ; offset += 100) {
-    const res = await fetch(`${MDB_API}/gtfs_feeds/${feedId}/datasets?limit=100&offset=${offset}`, { headers: { Authorization: `Bearer ${access_token}` } });
-    if (!res.ok) throw new Error(`datasets: HTTP ${res.status}`);
-    const page = await res.json() as MdbDataset[];
-    if (!Array.isArray(page) || page.length === 0) break;
-    all.push(...page);
-    if (page.length < 100) break;
-  }
-  return all;
+async function fetchMdbDatasetsOf(feedId: string, refreshToken: string): Promise<MdbDataset[]> {
+  const accessToken = await exchangeMdbToken(refreshToken, res => `token exchange: HTTP ${res.status}`);
+  return fetchMdbDatasets<MdbDataset>(feedId, accessToken, res => `datasets: HTTP ${res.status}`);
 }
 
 async function main(): Promise<void> {
@@ -381,7 +369,7 @@ async function main(): Promise<void> {
     const failed: string[] = [];
     for (const mdbId of mdbIds) {
       try {
-        const feeds = mdbDatasetsAsArchive(await fetchMdbDatasets(mdbId, process.env.MDB_REFRESH_TOKEN));
+        const feeds = mdbDatasetsAsArchive(await fetchMdbDatasetsOf(mdbId, process.env.MDB_REFRESH_TOKEN));
         read.push({ id: mdbId, feeds });
         const years = [...new Set(feeds.flatMap(f => [f.startDate.slice(0, 4), f.endDate.slice(0, 4)]))].sort();
         console.log(`Mobility Database ${mdbId}: ${feeds.length} distinct dataset(s) with a service window (${feeds.filter(f => f.datedBy === 'download').length} dated by download)${feeds.length ? `, service ${years[0]}-${years[years.length - 1]}` : ''}`);

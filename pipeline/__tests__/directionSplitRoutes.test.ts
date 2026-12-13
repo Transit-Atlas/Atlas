@@ -108,3 +108,50 @@ describe('direction-split routes (#1285)', () => {
     expect(mergeDirectionSplitRoutes(gtfs).merged).toEqual([]);
   });
 });
+
+describe('unnumbered routes named by their two ends in opposite order (CIV-5284, #1643)', () => {
+  // WSF: route 37 "Bainbridge Island - Seattle" and 73 "Seattle - Bainbridge Island", no short name, no direction_id
+  // (synthesis gives both direction 0), each sailing one way between the same two terminals.
+  const ferry = (route_id: string, route_long_name: string, route_short_name = '') => ({ route_id, route_short_name, route_long_name, route_type: '4', agency_id: '95' });
+  const terminals = [
+    { stop_id: 'bain', stop_name: 'Bainbridge Island', stop_lat: '0', stop_lon: '0' },
+    { stop_id: 'sea', stop_name: 'Seattle', stop_lat: '0', stop_lon: '0' },
+    { stop_id: 'kin', stop_name: 'Kingston', stop_lat: '0', stop_lon: '0' },
+  ];
+  const sail = (routeId: string, n: number, from: string, to: string) => Array.from({ length: n }, (_, i) => ({ trip_id: `${routeId}-${i}`, route_id: routeId, service_id: 'wk', direction_id: '0', from, to }));
+  const ferryFeed = (routes: ReturnType<typeof ferry>[], runs: ReturnType<typeof sail>[], synthesized: string[] = []) => {
+    const all = runs.flat();
+    return {
+      routes, stops: terminals,
+      trips: all.map(({ from: _f, to: _t, ...t }) => t),
+      stopTimes: all.flatMap(t => [{ trip_id: t.trip_id, stop_id: t.from, stop_sequence: '1' }, { trip_id: t.trip_id, stop_id: t.to, stop_sequence: '2' }]),
+      synthesizedDirectionRouteIds: new Set(synthesized),
+    } as never;
+  };
+
+  it('WSF Seattle-Bainbridge: the two one-way routes become one route with both directions', () => {
+    const gtfs = ferryFeed([ferry('37', 'Bainbridge Island - Seattle'), ferry('73', 'Seattle - Bainbridge Island')],
+      [sail('37', 23, 'bain', 'sea'), sail('73', 23, 'sea', 'bain')], ['37', '73']);
+    const { gtfs: out, merged } = mergeDirectionSplitRoutes(gtfs) as { gtfs: any; merged: any[] };
+    expect(merged).toEqual([{ base: '37', keptRouteId: '37', mergedRouteId: '73', overlap: 1, keptShortName: '37', mergedShortName: '73' }]);
+    expect(out.routes).toEqual([expect.objectContaining({ route_id: '37', route_short_name: '', route_long_name: 'Bainbridge Island ↔ Seattle' })]);
+    expect(out.trips.filter((t: any) => t.trip_id.startsWith('37-')).every((t: any) => t.route_id === '37' && t.direction_id === '0')).toBe(true);
+    expect(out.trips.filter((t: any) => t.trip_id.startsWith('73-')).every((t: any) => t.route_id === '37' && t.direction_id === '1')).toBe(true);
+    expect(out.synthesizedDirectionRouteIds).toEqual(new Set());
+  });
+
+  it('keeps numbered reversed-name pairs apart: two route numbers are two routes (NYCT B43/B48)', () => {
+    const gtfs = ferryFeed([ferry('37', 'Bainbridge Island - Seattle', 'B43'), ferry('73', 'Seattle - Bainbridge Island', 'B48')],
+      [sail('37', 5, 'bain', 'sea'), sail('73', 5, 'sea', 'bain')]);
+    expect(mergeDirectionSplitRoutes(gtfs).merged).toEqual([]);
+  });
+
+  it('keeps a route that already runs both ways, and routes on different terminals, apart', () => {
+    const both = ferryFeed([ferry('37', 'Bainbridge Island - Seattle'), ferry('73', 'Seattle - Bainbridge Island')],
+      [sail('37', 5, 'bain', 'sea'), sail('37', 5, 'sea', 'bain').map(t => ({ ...t, trip_id: `${t.trip_id}b`, direction_id: '1' })), sail('73', 5, 'sea', 'bain')]);
+    expect(mergeDirectionSplitRoutes(both).merged).toEqual([]);
+    const elsewhere = ferryFeed([ferry('37', 'Bainbridge Island - Seattle'), ferry('73', 'Seattle - Bainbridge Island')],
+      [sail('37', 5, 'bain', 'sea'), sail('73', 5, 'kin', 'bain')]);
+    expect(mergeDirectionSplitRoutes(elsewhere).merged).toEqual([]);
+  });
+});

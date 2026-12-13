@@ -41,8 +41,15 @@ import { fleetNetworkText } from '../shared/studioWording';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 import { PRODUCT_NAMES } from '../shared/pageNames';
+import { livePaceSec } from '../shared/rules/live';
 import { inputError } from '../shared/mcpInputError';
-const NOW_SOURCE = `${PRODUCT_NAMES.live}'s recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.`;
+/**
+ * Where route_now's and vehicles_now's figures come from. CIV-5437 (#1690): each agency's reading pace, from the recorder's
+ * own setting (livePaceSec: the TTC every 30 s, Hamilton every minute, SF every 90 s), never one fixed "one a minute".
+ */
+export const nowSourceText = (slug: string) => `${PRODUCT_NAMES.live}'s recordings of where each vehicle was, one reading ${paceWords(livePaceSec(slug))}, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.`;
+// The recorder's pace, not a headway, so it is worded here rather than by frequencyDisplay.
+const paceWords = (sec: number) => (sec === 60 ? 'every minute' : 'every ' + (sec % 60 === 0 ? `${sec / 60} minutes` : `${sec} seconds`));
 /** What each part of a route_now answer means. */
 const WENT_PAST_MEANING = "Stops a vehicle was seen before and after, but not passing, since the last vehicle seen there (#1573): it went another way (a diversion) or its readings there were lost. Atlas can't tell which; don't call these a gap or say no vehicle came. Each stretch lists its stops in stopNames. They are left out of gappedNow, noneSeen and longestWait.";
 const NOW_MEANING = {
@@ -279,7 +286,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
         ...(count.atGarage != null ? { ofThemAtGarages: 'Of the vehicles not on a trip, those standing in a group at one spot, as at a garage.' } : {}),
       },
       note: MCP_ANSWER_NOTES.vehiclesNowReading,
-      source: NOW_SOURCE,
+      source: nowSourceText(a.slug),
     };
   },
   route_now: async ({ agency: q, route, bunched_within_min, gapped_factor }) => {
@@ -377,7 +384,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       };
     });
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
-    const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: NOW_SOURCE };
+    const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
       return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }

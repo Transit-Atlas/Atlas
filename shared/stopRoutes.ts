@@ -562,7 +562,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     const existing = routeMap.get(facts.shortName);
     // Only a row with trips here counts: a served-0 row is dropped below, which took the lone trips with it (Kingston 2's
     // 4:42 AM at St. Lawrence College read "Irregular" overnight).
-    if (existing && [...existing.branches.values()].some(b => b.directionId === dirId && b.served > 0)) continue;
+    // CIV-5486 (#1700): by destination, not direction: another destination's row at the stop doesn't carry these trips (TTC 320 weekday
+    // at 11902: Eglinton's 4:53 and 5:08 AM lone trips vanished once the Steeles row reached the stop).
+    const own = existing?.branches.get(`${dirId}::${p.headsign ?? ''}`);
+    if (own && own.served > 0) continue;
     const words = loneTripWords([...minutes], period, noNumberRowLabel({ nightView: false }));
     if (words === noNumberRowLabel({ nightView: false })) continue;
     const entry = existing ?? routeEntry(slug, facts);

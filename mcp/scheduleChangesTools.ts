@@ -57,6 +57,11 @@ export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNot
   return { staleNote: MCP_ANSWER_NOTES.staleComparison };
 }
 
+type Change = ReturnType<typeof data.frequencyChanges>[number];
+// CIV-5441 (Atlas-Internal#1692): a part-period row's before and after are the card's words; its waits include the
+// period's start or end (YRT 320 evening "every 11 min until 9:39 PM" read "typical wait 81 → 11"), so they're left out.
+export const changeRow = (c: Change) => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGradeNote: MCP_ANSWER_NOTES.changesPartPeriodGrade } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), ...(betterKnown(c) ? { better: c.better } : {}), ...(!c.cardWords && (c.before != null || c.after != null) ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...(c.tripsBefore != null && c.tripsAfter != null ? { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}` } : {}), ...(c.publicChange ? {} : { sameOnTheMap: true }) });
+
 export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   schedule_changes: async ({ agency: q, offset, limit, route: routeQuery }) => {
     const a = await needPublicAgency(q);
@@ -67,8 +72,6 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     if (!file) return { agency: a.name, comparison: null, note: history ? MCP_ANSWER_NOTES.noComparison : MCP_ANSWER_NOTES.changesNoPast(a.name) };
     const historyNote = history ? {} : { historyNote: MCP_ANSWER_NOTES.changesNoHistory(a.name) };
     const changes = data.frequencyChanges(file);
-    type Change = (typeof changes)[number];
-    const changeRow = (c: Change) => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGradeNote: MCP_ANSWER_NOTES.changesPartPeriodGrade } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), ...(betterKnown(c) ? { better: c.better } : {}), ...(c.before != null || c.after != null ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...(c.tripsBefore != null && c.tripsAfter != null ? { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}` } : {}), ...(c.publicChange ? {} : { sameOnTheMap: true }) });
     const date = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
     const compares = `${file.day ?? 'one day'} service on ${date(file.before.date)} (before) with ${date(file.after.date)} (after)`;
     // CIV-5243: one route's answer (and each other route of the same name), so a planner can confirm theirs without paging.

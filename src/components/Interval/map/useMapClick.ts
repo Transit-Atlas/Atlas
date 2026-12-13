@@ -4,7 +4,7 @@ import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
-import { topMapHit } from './mapHitTargets';
+import { mapCursorAt, topMapHit } from './mapHitTargets';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
 import { moveMapView } from './mapView';
@@ -182,7 +182,7 @@ export function useMapClickEvents(
     if (!map || !mapLoaded) return;
     const onMouseMove = (e: maplibregl.MapMouseEvent) => {
       if (pageViewRef.current) return;
-      map.getCanvas().style.cursor = topMapHit(map, e.point) ? 'pointer' : '';
+      map.getCanvas().style.cursor = mapCursorAt(map, e.point);
     };
     map.on('mousemove', onMouseMove);
     return () => {
