@@ -76,3 +76,12 @@ export function topMapHit<K extends string = MapHitKind>(
   }
   return null;
 }
+
+/**
+ * The map's hover cursor at a point: the pointer wherever a click picks something (topMapHit), else the map's own hand.
+ * CIV-5458: every hover handler on the map sets the cursor through this, so one handler (Live's vehicle tips) can't clear
+ * the pointer another set over a route or stop (Ryan: "the mouse pointer doesn't change from the hand").
+ */
+export function mapCursorAt(map: HitMap, point: { x: number; y: number }): '' | 'pointer' {
+  return topMapHit(map, point) ? 'pointer' : '';
+}
