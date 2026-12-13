@@ -8,7 +8,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
-import { directionStretch } from '../../shared/measuringStop';
+import { directionStretch, rowReadStop } from '../../shared/measuringStop';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { PERIOD_KEYS } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
@@ -54,7 +54,7 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
   // #1558 (West Coast Express: "every 35 min from 4:19 PM", though the first train leaves Waterfront at 3:50 PM): a line with a
   // clock time names the stop it is read at (the direction's measuring stop), as directionSpans' lastAtLineStop does.
   const readAtOf = (dirId: string | number) => {
-    const stop = cardRows(r.rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => directionStretch(p)?.refStop).find((s): s is string => !!s);
+    const stop = cardRows(r.rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => rowReadStop(p as never)).find((s): s is string => !!s);
     return stop && nameOf ? nameOf(stop) : null;
   };
   return model.groups
