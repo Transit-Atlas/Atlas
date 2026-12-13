@@ -12,6 +12,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 -- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
 - **Atlas Studio's AI tools list routes by their hours as the answer shows them**: a route shown ending 10:15 PM was listed as ending before 10 PM, and night routes were listed as starting after 5 AM.
 
+- **Atlas Studio says which line a slow grade comes from**: TTC 504's morning was graded every 13 beside card lines every 4 and 10, with no word why; the answer now names the line the grade comes from (the 504C to Roncesvalles).
+
 - **Atlas Studio no longer reads a few late trips as no service**: asked which routes run at a frequency overnight, GO Transit read 0 routes running while route 21 has 12 trips. Routes with some trips but no regular frequency are now counted and named beside the routes running.
 - **Atlas Studio's transfer waits read one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes, the next train either way, from every platform of the station read together. Each pair of directions (the first route arriving one way, the second leaving one way) now has its own row, with a line's branches and short turns one way read as one direction.
 - **A stop keeps a route's evening slowdown**: OC Transpo 19 at Hurdman read a plain "every 31 min" where the route slows to every 60 after 8:54 PM; stop cards and Atlas Studio now give the slowdown at that stop's own time.

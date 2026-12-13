@@ -156,6 +156,21 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
 }
 
 /**
+ * CIV-5287 (Atlas-Internal#1646): where the grade is slower than every direction's first card line (TTC 504 weekday AM peak:
+ * graded every 13 beside the card's "every 4" westbound and "every 10, then every 4 from 7:17 AM" eastbound) and nothing else
+ * says why, the meaning names the card line the grade comes from, so a model neither drops it nor reads it as the whole route.
+ * Null where the grade appears first on some direction's first line, or no line holds it. No figure changes.
+ */
+export function gradeSlowerThanCardLines(waitMinutes: number | null, directions: ReadonlyArray<{ direction?: string | null; lines: ReadonlyArray<{ label: string; value: string }> }>): string | null {
+  if (waitMinutes == null || directions.length === 0) return null;
+  const firsts = directions.map(d => minutesInShownText(d.lines[0]?.value ?? '')[0]);
+  if (firsts.some(n => n == null || n >= waitMinutes)) return null;
+  const from = directions.flatMap(d => d.lines.filter(l => minutesInShownText(l.value)[0] === waitMinutes).map(l => ({ dir: d.direction, l })))[0];
+  if (!from) return null;
+  return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
+}
+
+/**
  * CIV-3695 (#2069): a period figure as route_frequency gives it: the filter's wait and the frequency tier the map's filter
  * keeps the route at (readingKeptAt), in place of the edge-wait bitmask a model can't read. The summary keeps the reading
  * whole, for figurePasses.
