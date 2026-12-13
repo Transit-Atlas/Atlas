@@ -1,5 +1,6 @@
 import type { McpAgency } from '../../shared/mcpStore';
 import { todayIso as clockToday } from '../nowClock';
+import { givesNoEndDate } from '../../shared/feedAvailability';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
 import { compareRouteNumber } from '../../shared/sortCompare';
@@ -52,6 +53,20 @@ export async function historyNetwork(slug: string): Promise<HistoryNetwork | nul
  */
 /** Whether History has any route for the agency (its route list), for when the network file isn't there. */
 export async function hasHistory(slug: string): Promise<boolean> { return !!(await store.historyIndex(slug))?.length; }
+
+/**
+ * CIV-5382 (#1655): the years History has for each of `slugs` that it has at all (network_history's yearsWithHistory), from
+ * the store's one list where it has it, else each agency's network.
+ */
+export async function historyYearsOf(slugs: readonly string[]): Promise<Map<string, number[]>> {
+  const all = store.historyYears ? await store.historyYears() : null;
+  const out = new Map<string, number[]>();
+  for (const slug of slugs) {
+    const years = all ? all[slug] : (await hasHistory(slug)) ? (await historyNetwork(slug))?.years : undefined;
+    if (years?.length) out.set(slug, years);
+  }
+  return out;
+}
 
 export function networkYears(net: HistoryNetwork, day: DayType, key: PeriodKey, minutes: number) {
   const k = PERIOD_KEYS.indexOf(key);
@@ -202,7 +217,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       const today = findRoute(await routeList(agency, day), route.routeShortName);
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
-        const through = agency.lastFeedExpiry && !agency.noFeedEnd ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
+        const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, clockToday().replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
         todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: todayHistoryMinutes(f), trunk: todayTrunk(f), none: f.waitMinutes == null, doubtful: false }]] : []; }));
         todayWait = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const w = todayHistoryMinutes(today.figures[k]); return w != null ? [[k, w]] : []; }));
         current = { schedule: `Today's schedule on Atlas's map (History's newest is ${newest.label}${through})`, ...Object.fromEntries(cells) };

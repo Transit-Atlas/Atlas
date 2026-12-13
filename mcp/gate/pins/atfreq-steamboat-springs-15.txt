@@ -7,6 +7,20 @@ ok: true
  "figure": "waitMinutes is the typical wait",
  "routesOnDay": 11,
  "routesRunningInPeriod": 5,
+ "routesWithSomeTripsOnly": 2,
+ "someTripsOnly": [
+  {
+   "route": "Yellow Zone",
+   "name": "Yellow Zone",
+   "shown": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "Regional",
+   "name": "Regional",
+   "shown": "some trips (1), but no regular frequency"
+  }
+ ],
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
  "meeting": [
   {
    "route": "Blue Line",

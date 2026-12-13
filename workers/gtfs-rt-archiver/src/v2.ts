@@ -8,7 +8,7 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import { SITE_URL } from '../../../shared/rules/paths';
 import { joinLiveFeed } from '../../../shared/liveJoin';
-import { liveSlotKey, slotsInRun } from '../../../shared/liveSlots';
+import { liveSlotKey, PACK_FIRST_MINUTE, slotsInRun } from '../../../shared/liveSlots';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION, type LiveSnapshotV2 } from '../../../shared/liveContract';
 import { liveRouteIdNames } from '../../../shared/livePollingConfig';
 import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
@@ -128,8 +128,7 @@ export async function recordRun(feeds: readonly LiveRecorderFeed[], env: V2Env, 
   }));
 }
 
-/** #1815: the minute past each UTC hour the first agency's pack of the hour before is written; the next agency's a minute later. */
-export const PACK_FIRST_MINUTE = 3;
+export { PACK_FIRST_MINUTE };
 
 /**
  * #1815: packs the hour before for one agency a run, from minute PACK_FIRST_MINUTE (so at most one hour of GETs, up to
