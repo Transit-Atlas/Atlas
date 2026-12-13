@@ -115,6 +115,10 @@ async function liveNameFor(a: Parameters<typeof data.routeList>[0], route: unkno
   }
   return null;
 }
+async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknown): Promise<boolean> {
+  for (const day of DAY_TYPES) if (data.findRoute(await data.routeList(a, day).catch(() => []), String(route ?? '').trim())) return true;
+  return false;
+}
 async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: string[] }, route: unknown, limits?: string[]) {
   const q = String(route ?? '').trim().toLowerCase();
   const id = m.routes.find(r => r.toLowerCase() === q) ?? m.routes.find(r => q.startsWith(`${r.toLowerCase()} `)) ?? await liveNameFor(a, route, m.routes);
@@ -125,7 +129,8 @@ async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: s
     const heldName = heldRoutes.some(h => h.route.toLowerCase() === q) ? null : await liveNameFor(a, route, heldRoutes.map(h => h.route));
     const held = heldRoutes.find(h => h.route.toLowerCase() === q) ?? heldRoutes.find(h => h.route === heldName);
     if (held) return { none: { agency: a.name, route: held.route, live: null, held: true, ...(held.reason ? { note: held.reason } : {}), ...(limits ? { limits } : {}) } };
-    if (q && routeIsRecorded(a.slug, [String(route).trim()])) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
+    // CIV-5248: a recorder that keeps every route (the TTC's) matches any name, so the route must also be in the schedule.
+    if (q && routeIsRecorded(a.slug, [String(route).trim()]) && await inSchedule(a, route)) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
     return { none: { agency: a.name, live: null, routesWithFigures: m.routes, note: MCP_ANSWER_NOTES.liveRoutesOnly(a, route), ...(limits ? { limits } : {}) } };
   }
   const file = await liveReader().route(a.slug, id);

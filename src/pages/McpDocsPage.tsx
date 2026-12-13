@@ -22,12 +22,13 @@ import ExpandDialog from '../components/ui/ExpandDialog';
 import Pill from '../components/ui/Pill';
 import ArrowLink from '../components/ui/ArrowLink';
 import Toggle from '../components/ui/Toggle';
+import Tag from '../components/ui/Tag';
 import { CardDivider, CardSectionLabel } from '../components/Interval/cardUi';
 import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
 import { closeLabel, LIVE_FEED_STATE_LABEL } from '../../shared/noticeCopy';
 import { LiveStatusDot } from '../apps/live/components/LiveStatusPill';
 import { useMcpDataFreshness, type McpDataFreshness } from '../hooks/useMcpDataFreshness';
-import { SERVER_VERSION } from '../../mcp/toolDefs';
+import { SERVER_VERSION, TOOL_SUMMARIES } from '../../mcp/toolDefs';
 import { MCP_DOCS as C, MCP_TESTERS_SECTION_ID } from '../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_DATA_KINDS, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_ROW_CITY_MAX, type McpAgencyCall, type McpDataKind, type McpLinkChange, type McpLinkKind } from '../../shared/mcpLinks';
 import { tabTitle } from '../../shared/pageNames';
@@ -125,6 +126,15 @@ function LinkSettings({ tester, onSaved }: { tester: McpTester; onSaved: () => v
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const capValue = cap.trim() ? Number(cap) : null;
   const capOk = capValue === null || (Number.isInteger(capValue) && capValue > 0);
+  // CIV-5323: Automated saves as soon as it is switched, like a setting, not with the cap's Save.
+  const [automated, setAutomated] = useState(tester.automated === true);
+  const saveAutomated = async (next: boolean) => {
+    setAutomated(next); setState('busy');
+    const r = await changeLink({ action: 'settings', name: tester.name, automated: next });
+    if (!r.ok) setAutomated(!next);
+    setState(r.ok ? 'idle' : 'failed');
+    if (r.ok) onSaved();
+  };
   const save = async () => {
     setState('busy');
     const r = await changeLink({ action: 'settings', name: tester.name, kind, dailyCap: capValue });
@@ -137,6 +147,9 @@ function LinkSettings({ tester, onSaved }: { tester: McpTester; onSaved: () => v
     <form onSubmit={e => { e.preventDefault(); void save(); }}>
       <CardSection label={T.kind}>
         <PillGroup tone="outline" label={T.kind} value={kind} onChange={setKind} options={KIND_OPTIONS} />
+      </CardSection>
+      <CardSection label={T.automated}>
+        <Toggle on={automated} label={T.automated} onToggle={() => void saveAutomated(!automated)} />
       </CardSection>
       <CardSection label={S.dailyCap}>
         <div className="flex flex-wrap items-center gap-3">
@@ -289,7 +302,7 @@ export function Testers() {
   // CIV-4618 (Ryan: "bc we have the card open then we dont need *all* this shown in this table"): the table keeps Name, the
   // last 7 days (calls, and questions: CIV-5324) and Status; the other figures are at the top of the link's card.
   const testerColumns: DataTableColumn<McpTester>[] = [
-    { key: 'name', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <button type="button" className="whitespace-nowrap text-left underline" aria-haspopup="dialog" onClick={() => { setOpen(t.name); setCardTab('permissions'); }}>{t.name}</button> },
+    { key: 'name', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <span className="whitespace-nowrap"><button type="button" className="whitespace-nowrap text-left underline" aria-haspopup="dialog" onClick={() => { setOpen(t.name); setCardTab('permissions'); }}>{t.name}</button>{t.automated && <Tag className="ml-2">{T.automated}</Tag>}</span> },
     { key: 'lastWeek', header: T.lastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.calls_7d ?? MISSING_VALUE },
     // CIV-5324 (Ryan: "should this also say the number of questions too besides calls"): distinct question_id, the card's own figure.
     { key: 'questionsLastWeek', header: T.questionsLastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.questions_7d ?? MISSING_VALUE },
@@ -498,7 +511,7 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
         labelDots
         xLog
         height={380}
-        points={top.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)) }))}
+        points={top.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)), note: TOOL_SUMMARIES[t.key ?? ''] }))}
       />
       {open && (
         <ExpandDialog title={CL.allTools(tools.length)} ariaLabel={CL.allTools(tools.length)} closeLabel={closeLabel(CL.allTools(tools.length))} onClose={close} width={EXPAND_DIALOG_WIDTH}>

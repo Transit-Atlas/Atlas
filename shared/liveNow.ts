@@ -19,7 +19,7 @@ import { isLongGap, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_NOW_WINDOW_MIN, LI
 import type { PeriodKey } from './rules/periods.js';
 import { directionBranchFallback } from './headsignDisplay.js';
 import { mostCommonPattern } from './mainStretch.js';
-import { roundTenth } from './liveFormat.js';
+import { round3, roundTenth } from './liveFormat.js';
 
 /** How far back a "right now" answer looks for vehicles passing stops. */
 export const NOW_WINDOW_MIN = LIVE_NOW_WINDOW_MIN;
@@ -112,7 +112,6 @@ export interface RouteNow {
   directions: NowDirectionFigures[];
 }
 
-const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /** A gap's kind at the cut-offs: bunched under the bunched cut-off, gapped over the factor times the scheduled gap. */
 export function gapKind(gapSec: number, scheduledGapMin: number | null, c: Cutoffs): GapKind {
@@ -381,7 +380,7 @@ export function routeNow(input: {
       noneSeen,
       wentPastNow,
       longestWait: longest ? { stop: stopInfo.get(longest[0])!.name, minutes: longest[1].waitMin, scheduledGapMin: longest[1].scheduledGapMin } : null,
-      lastHalfHour: n ? { gaps: n, bunchedShare: r3(bunched / n), gappedShare: r3(gapped / n) } : null,
+      lastHalfHour: n ? { gaps: n, bunchedShare: round3(bunched / n), gappedShare: round3(gapped / n) } : null,
     };
   });
   return { ...base, directions };

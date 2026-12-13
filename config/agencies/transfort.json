@@ -7,6 +7,7 @@
     -105.0936
   ],
   "feedUrl": "https://ridetransfort.com/wp-content/uploads/transfort_gtfs.zip",
+  "historyMdbFeedIds": ["mdb-3521", "mdb-179"],
   "mdbFeedUrl": null,
   "lastFeedExpiry": "20270116",
   "lastFeedVersion": "S1000234",

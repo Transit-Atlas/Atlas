@@ -22,8 +22,29 @@ export const STUDIO_TARGETS: readonly number[] = PUBLIC_TIER_MAXES;
  */
 export const STUDIO_MINUTE_RANGE = { min: 1, max: 60 } as const;
 export const STUDIO_MINUTES: readonly number[] = Array.from({ length: STUDIO_MINUTE_RANGE.max - STUDIO_MINUTE_RANGE.min + 1 }, (_, i) => STUDIO_MINUTE_RANGE.min + i);
-/** Whether a target is a whole minute Studio prices. */
-export const isStudioMinute = (n: number): boolean => Number.isInteger(n) && n >= STUDIO_MINUTE_RANGE.min && n <= STUDIO_MINUTE_RANGE.max;
+/**
+ * CIV-5334 (Ryan, 2026-12-12: "do planners schedule 7.5 mins etc"; settled under accuracy first): a target in minutes and
+ * seconds, typed as 7.5 or 7:30, to the second, inside STUDIO_MINUTE_RANGE. Null when it is neither, or out of range.
+ */
+export function parseStudioTarget(input: unknown): number | null {
+  const text = String(input ?? '').trim();
+  const clock = /^(\d{1,3}):([0-5]\d)$/.exec(text);
+  const minutes = clock ? Number(clock[1]) + Number(clock[2]) / 60 : /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
+  if (!Number.isFinite(minutes)) return null;
+  const toSecond = Math.round(minutes * 60) / 60;
+  return toSecond >= STUDIO_MINUTE_RANGE.min && toSecond <= STUDIO_MINUTE_RANGE.max ? toSecond : null;
+}
+/** Vehicles at a target from a group's vehicle-minutes (CIV-5334): over the target's minutes, rounded up once. */
+export const vehiclesAtMinutes = (vehicleMinutes: number, minutes: number): number => Math.ceil(vehicleMinutes / minutes - 1e-9);
+/**
+ * The group's vehicles at a target, for a branch split: from its vehicle-minutes where the file has them (any target,
+ * fractional too), else the file's whole-minute figure. Undefined when the file has no figure for it (built before).
+ */
+export function groupVehiclesAt(g: StudioVehicleGroup, minutes: number, split: StudioBranchSplit = 'current'): number | undefined {
+  const vm = split === 'even' && g.vehicleMinutesEven != null ? g.vehicleMinutesEven : g.vehicleMinutes;
+  if (vm != null) return vehiclesAtMinutes(vm, minutes);
+  return Number.isInteger(minutes) ? groupAtTarget(g, split)[minutes] : undefined;
+}
 /**
  * The map tier (minutes) a target falls in when a simulated change is drawn on a frequency map: the map's own rule
  * (publicTierOf, shared/rules/frequency.ts), so every 9 is drawn as every 10. Only the drawing uses it; the figure stays the typed target's.
@@ -63,6 +84,13 @@ export interface StudioVehicleGroup {
    * Only on a group with branches that share a middle (and absent from files written before it).
    */
   atTargetEven?: Partial<Record<number, number>>;
+  /**
+   * CIV-5334: vehicles at a target of 1 minute, not rounded (each regular pattern's cycle times its share of the trips);
+   * vehicles at any target are this over its minutes, rounded up once (vehiclesAtMinutes). Absent from files built before.
+   */
+  vehicleMinutes?: number;
+  /** The same with the middle's trips split evenly (beside atTargetEven). */
+  vehicleMinutesEven?: number;
 }
 
 /** How a target for the shared middle is shared among the branches: their current shares of trips, or evenly. */
@@ -83,12 +111,18 @@ export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey, day
   if (!groups?.length) return null;
   const atTarget: StudioVehicleGroup['atTarget'] = {};
   for (const hw of STUDIO_MINUTES) {
-    const figures = groups.map(g => g.atTarget[hw]);
-    if (figures.every((n): n is number => typeof n === 'number')) atTarget[hw] = figures.reduce((x, n) => x + n, 0);
+    const total = groupsVehiclesAt(groups, hw);
+    if (total != null) atTarget[hw] = total;
   }
   // CIV-2002: every mode the groups run, so the page says trains, streetcars or buses, and vehicles when mixed.
   const modes = [...new Set(groups.flatMap(g => g.modes ?? []))].sort((x, y) => x - y);
   return { routes: [], ...(groups.every(g => g.modes) ? { modes } : {}), scheduled: groups.reduce((x, g) => x + g.scheduled, 0), implied: groups.reduce((x, g) => x + g.implied, 0), runningMin: 0, layoverMin: null, atTarget };
+}
+
+/** The groups' vehicles at a target added up (any target, CIV-5334); undefined when any group has no figure for it. */
+export function groupsVehiclesAt(groups: readonly StudioVehicleGroup[], minutes: number, split: StudioBranchSplit = 'current'): number | undefined {
+  const figures = groups.map(g => groupVehiclesAt(g, minutes, split));
+  return figures.every((n): n is number => typeof n === 'number') ? figures.reduce((x, n) => x + n, 0) : undefined;
 }
 
 /** The groups for a day and period: Weekday is `periods`; Saturday and Sunday are `days` (absent from files built before CIV-5234, so undefined: no figure, never an estimate). */
