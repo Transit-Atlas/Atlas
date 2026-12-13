@@ -5,6 +5,7 @@ import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
+import { isHourInPeriod } from '../../shared/rules/periods';
 import { standardEdgeMisses } from './standardEdges';
 import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
@@ -474,6 +475,11 @@ function periodOfWindow(w: { start: number; end: number }, span: { start: number
   return k ? periodWithHours(k) : 'the span';
 }
 
+/** CIV-5272: whether any of a route's trip starts (timetable minutes) leaves in one of the periods, by its hour, as
+ *  route_frequency's "some trips, from the timetable" reads a period (a 4:14 AM start is in Overnight, 2–6 AM). */
+export const hasTripIn = (starts: readonly number[] | null, periods: readonly PeriodKey[]): boolean =>
+  (starts ?? []).some(t => periods.some(k => isHourInPeriod(Math.floor(t / 60), k)));
+
 /**
  * CIV-4787 (route_standards): each route on a day against "every N min or better" in the tested periods. A period passes
  * exactly as routes_at_frequency's does (the map's filter, figurePasses, and the shown figure, shownMeets), so the two
@@ -497,9 +503,12 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   for (const r of list) {
     const figs = periods.map(k => ({ k, f: r.figures[k] }));
     if (!figs.some(({ f }) => hasPeriodWait(f))) {
-      notRunning.push(r.name);
       // A route with some trips but no figure in the span is not running by the map's count; it is named apart, not dropped.
-      if (figs.some(({ f }) => f.shown && f.shown !== 'no service')) someTripsOnly.push(r.name);
+      // CIV-5272 (Atlas-Internal#1631): its trips are read from the timetable too, as route_frequency reads a period's
+      // "some trips, from the timetable" (TTC 505's 4:14 AM trip in Overnight, Belleville N's 10:30 PM on Sunday), and the
+      // two lists never share a route: notRunning is only the routes with no trip in the tested periods.
+      const shownTrips = figs.some(({ f }) => f.shown && f.shown !== 'no service');
+      (shownTrips || hasTripIn(await startsOf(r), periods) ? someTripsOnly : notRunning).push(r.name);
       continue;
     }
     const sp = await spanOf(r);

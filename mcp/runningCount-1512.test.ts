@@ -38,7 +38,7 @@ describe('one running count (#1512)', () => {
         expect(std.tested, `${period} every ${every}: route_standards`).toBe(freq.routesRunningInPeriod);
         expect(mine.routesRunningInPeriod, `${period} every ${every}: rank_agencies`).toBe(freq.routesRunningInPeriod);
         expect(mine.routesMeeting).toBe(freq.meeting.length);
-        expect(std.tested + std.notRunningInSpan).toBe(std.routesOnDay);
+        expect(std.tested + std.notRunningInSpan + (std.someTripsOnlyRoutes?.length ?? 0)).toBe(std.routesOnDay);
       }
     }
   });
@@ -48,7 +48,8 @@ describe('one running count (#1512)', () => {
     expect(runs({ waitMinutes: 12 })).toBe(true);
     const std = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Late'] });
     const apart = (std.someTripsOnlyRoutes ?? []) as string[];
-    for (const r of apart) expect(std.notRunningRoutes).toContain(r);
+    // CIV-5272: named apart from the routes with no trip, never in both lists.
+    for (const r of apart) expect(std.notRunningRoutes ?? []).not.toContain(r);
     expect(apart.length > 0).toBe(std.someTripsOnlyNote != null);
   });
 });
