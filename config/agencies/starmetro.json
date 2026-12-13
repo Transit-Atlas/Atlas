@@ -13,6 +13,7 @@
     -84.2
   ],
   "feedUrl": "https://www.talgov.com/Uploads/Public/documents/starmetro/GTFS.zip",
+  "historyMdbFeedIds": ["mdb-344"],
   "region": "Florida",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "26-08-15 FALL BACK- UP PLAN _20261120",
