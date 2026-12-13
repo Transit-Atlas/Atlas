@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
-import { HOVER_TRANSITION } from '../../../styles';
+import Pill from '../../../components/ui/Pill';
 import { LocateFixed } from 'lucide-react';
 import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL, LIVE_FOLLOW_TITLE } from '../../../../shared/liveWording';
 import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
@@ -61,17 +61,18 @@ export function LiveVehicleCard({
           </div>
           {onFollow && (
             // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.
-            <button
-              type="button"
+            // On reads as Atlas's selected control (the shared Pill's selected tint), not a colour: the accent is a grey.
+            <Pill
+              tone="outline"
+              selected={following}
               onClick={onFollow}
-              aria-pressed={following}
               title={LIVE_FOLLOW_TITLE}
               data-testid="live-follow"
-              className={`shrink-0 inline-flex items-center gap-1 p-1 text-xs ${following ? 'font-bold text-[var(--accent)]' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
+              className="shrink-0 inline-flex items-center gap-1"
             >
               <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
               {following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
-            </button>
+            </Pill>
           )}
           <CardReportButton
             title={liveReportFlagTitle(reportAgencyName, hasAgencies, selectedGroup.routeShortName, vehicleRowName(cardVehicle, Math.max(0, allListed.findIndex(v => v.id === cardVehicle.id)), selectedRouteModeWord))}
