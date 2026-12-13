@@ -108,6 +108,7 @@ scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
+scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
