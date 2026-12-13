@@ -4,7 +4,7 @@ import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText, decimalText, percentText } from '../../shared/numberText';
 import { dateRange } from '../../shared/dateText';
-import type { TallyModelRow, TallyRow, TallyVersionRow } from '../../shared/mcpTestTally';
+import type { TallyModelRow, TallyQuestionRow, TallyRow, TallyVersionRow } from '../../shared/mcpTestTally';
 
 const TT = C.tests;
 type Counts = { questions: number; scored: number; passed: number; failed: number };
@@ -47,4 +47,27 @@ export const modelColumns: DataTableColumn<TallyModelRow>[] = [
 export const versionColumns: DataTableColumn<TallyVersionRow>[] = [
   { key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: r => r.version ?? notRecorded },
   ...coreTestColumns<TallyVersionRow>(),
+];
+
+/**
+ * CIV-5500: per bank question. Its Passed, Failed and Pass rate cells are the core ones (coreTestColumns), read from the
+ * row as asked / scored; Times asked takes the place of Questions, and Scored is not shown. Cost and calls show the shared
+ * missing value where no round saved them.
+ */
+export type QuestionTableRow = TallyQuestionRow & Counts;
+/** Most failed first (the tally's own order), with the core columns' counts added. */
+export const questionTableRows = (rows: readonly TallyQuestionRow[]): QuestionTableRow[] =>
+  rows.map(r => ({ ...r, questions: r.asked, scored: r.passed + r.failed }))
+    .sort((a, b) => b.failed - a.failed || b.asked - a.asked || a.id.localeCompare(b.id, undefined, { numeric: true }));
+const QC = C.questions;
+const core = (key: string) => coreTestColumns<QuestionTableRow>().find(c => c.key === key)!;
+export const questionColumns: DataTableColumn<QuestionTableRow>[] = [
+  { key: 'question', header: QC.question, rowHeader: true, className: 'font-normal', cell: r => <>{r.text}<span className="block text-xs text-[var(--text-muted)]">{r.area}</span></> },
+  { ...core('questions'), header: QC.asked },
+  core('passed'),
+  core('failed'),
+  core('rate'),
+  figureColumn({ key: 'calls', header: QC.calls, cell: r => (r.avgCalls === null ? MISSING_VALUE : decimalText(r.avgCalls, 1)) }),
+  figureColumn({ key: 'cost', header: QC.cost, cell: r => (r.avgCostUsd === null ? MISSING_VALUE : `$${decimalText(r.avgCostUsd, 2)}`) }),
+  figureColumn({ key: 'last', header: QC.lastAsked, cell: r => dateRange(r.lastAsked, r.lastAsked) }),
 ];

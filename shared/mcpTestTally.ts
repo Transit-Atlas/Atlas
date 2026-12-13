@@ -31,7 +31,12 @@ export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankG
 export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
 /** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
 export interface TallyVersionRow { version: string | null; questions: number; scored: number; passed: number; failed: number }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
+/**
+ * CIV-5500: one bank question's askings across every round and AI. `avgCalls` and `avgCostUsd` average only the askings whose
+ * chat recorded them (null when none did).
+ */
+export interface TallyQuestionRow { id: string; text: string; area: string; asked: number; passed: number; failed: number; avgCalls: number | null; avgCostUsd: number | null; lastAsked: string }
+export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[]; questions: TallyQuestionRow[] }
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 

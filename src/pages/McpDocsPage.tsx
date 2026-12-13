@@ -48,6 +48,7 @@ export const SECTIONS = [
   { id: MCP_TESTERS_SECTION_ID, label: C.contents.testers },
   { id: 'mcp-usage', label: C.contents.usage },
   { id: 'mcp-rounds', label: C.contents.tests },
+  { id: 'mcp-questions', label: C.contents.questions },
   { id: 'mcp-calls', label: C.contents.calls },
 ] as const;
 
