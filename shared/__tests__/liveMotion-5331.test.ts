@@ -38,6 +38,9 @@ describe('LiveMotion', () => {
     expect(m.moving(1000 + LIVE_GLIDE_MS / 2)).toBe(true);
     expect(m.at('a', 1000 + LIVE_GLIDE_MS * 5)).toEqual([-79.79, 43.305]);
     expect(m.moving(1000 + LIVE_GLIDE_MS * 5)).toBe(false);
+    // Follow eases the map to the newest report over what is left of the glide.
+    expect(m.target('a', 1000 + LIVE_GLIDE_MS / 4)).toEqual({ at: [-79.79, 43.305], leftMs: LIVE_GLIDE_MS * 3 / 4 });
+    expect(m.target('a', 1000 + LIVE_GLIDE_MS * 2)?.leftMs).toBe(0);
   });
   it('snaps a long jump and, with no motion (reduced motion), draws each report at once', () => {
     const m = new LiveMotion();

@@ -70,8 +70,8 @@ export function useLiveVehiclesLayer(
   const motionRef = useRef<LiveMotion | null>(null);
   motionRef.current ??= new LiveMotion(prefersReducedMotion() ? 0 : undefined);
   const frameRef = useRef(0);
-  const onFrameRef = useRef<((nowMs: number) => void) | null>(null);
-  onFrameRef.current = useLiveFollow(mapRef, mapLoaded, liveOverlay, motionRef);
+  const onUpdateRef = useRef<((nowMs: number) => void) | null>(null);
+  onUpdateRef.current = useLiveFollow(mapRef, mapLoaded, liveOverlay, motionRef);
 
   // Lazily attach MapboxOverlay the first time Live has vehicles to show.
   async function ensureDeckOverlay(): Promise<MapboxOverlay | null> {
@@ -193,11 +193,11 @@ export function useLiveVehiclesLayer(
       const draw = () => {
         const now = performance.now();
         deck.setProps({ layers: layersAt(now) });
-        onFrameRef.current?.(now);
         if (!cancelled && motion.moving(now)) frameRef.current = requestAnimationFrame(draw);
       };
       cancelAnimationFrame(frameRef.current);
       draw();
+      onUpdateRef.current?.(performance.now());
     })();
 
     return () => {

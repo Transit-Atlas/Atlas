@@ -86,6 +86,13 @@ export class LiveMotion {
     return glidePointAlong(g.path, (nowMs - g.startMs) / this.durationMs);
   }
 
+  /** The newest report for a key and how long until the vehicle is drawn there (0 once it has arrived); null if never reported. */
+  target(key: string, nowMs: number): { at: LonLat; leftMs: number } | null {
+    const g = this.glides.get(key);
+    if (!g) return null;
+    return { at: g.target, leftMs: g.path.length > 1 ? Math.max(0, this.durationMs - (nowMs - g.startMs)) : 0 };
+  }
+
   /** Whether any vehicle is still on its way to its newest report. */
   moving(nowMs: number): boolean {
     for (const g of this.glides.values()) if (g.path.length > 1 && this.durationMs > 0 && nowMs - g.startMs < this.durationMs) return true;
