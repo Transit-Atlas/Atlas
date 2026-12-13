@@ -1,5 +1,5 @@
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey, periodWithHours } from '../../shared/config';
-import { MINUTES_PER_DAY } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 
 // ---- Hours, trip times and combined frequency (CIV-1650 follow-up) ----
 
