@@ -5,7 +5,8 @@
  * else, on another agency, stops within SAME_PLACE_METRES of the stops matched elsewhere.
  */
 import type { DayType } from '../shared/rules/days';
-import { stopMatchText } from '../shared/stopNameText';
+import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
+import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
@@ -90,7 +91,14 @@ const placeText = (name: string) => ` ${stopMatchText(name).replace(/ towards? .
 export const named: StopMatch = (stops, query) => {
   const want = stopMatchText(query), q = ` ${want} `;
   const exact = stops.filter(s => stopMatchText(s.name) === want);
-  return exact.length ? exact : stops.filter(s => placeText(s.name).includes(q));
+  if (!exact.length) return stops.filter(s => placeText(s.name).includes(q));
+  // #1624 (CIV-5427): a station's name is all of it: TTC "Lawrence West Station" matched one stop of that name (2 early
+  // trips on the 52) and left out "Lawrence West Station at Bus Bay 5" (74). Its bays and platforms, named for it and within
+  // a station's spread of the stop named exactly, are read with it.
+  if (!STATION_KIND_WORDS.has(want.split(' ').pop() ?? '')) return exact;
+  const bays = stops.filter(s => !exact.includes(s) && stopMatchText(s.name).startsWith(`${want} `)
+    && exact.some(e => metresBetween({ lat: s.lat, lon: s.lon }, { lat: e.lat, lon: e.lon }) <= STATION_STOPS_MAX_APART_M));
+  return [...exact, ...bays];
 };
 // CIV-4379: every word of the query as a whole word, in any order: Calgary "Brentwood Station" reads "Brentwood LRT
 // Station", which the phrase match misses (it found only a bus stop "S. of Brentwood Station", with no CTrain trip).
