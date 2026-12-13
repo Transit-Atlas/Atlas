@@ -576,7 +576,10 @@ export const LATE_PERCENT_LEGEND = 'Late %';
 /** The Service delivered table and tile: trips that ran, by day. */
 export const RAN_COLUMN = 'Ran';
 
-export const LIVE_DELIVERED_CAPTION = 'How many of the scheduled trips ran, each day.';
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
 
 /** Live's network view: the route menu's first choice and the week table's scope. */
 export const ALL_ROUTES_LABEL = 'All routes';
