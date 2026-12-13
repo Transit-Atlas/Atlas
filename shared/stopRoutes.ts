@@ -735,15 +735,21 @@ function stopPeriodEdge(p: ShapeProperties, stopId: string, period: TimePeriod):
  * 12:26 AM, its last at the measuring stop. Only words equal to the measuring stop's plain edge move; a slow start or end
  * (before / then) keeps them, as its time is not a first or last bus. Undefined: no change at this stop.
  */
-function rowOwnEdgeTextAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, shown: string, loneMinutes?: ReadonlySet<number>): string | undefined {
+export function rowOwnEdgeTextAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, shown: string, loneMinutes?: ReadonlySet<number>): string | undefined {
   // CIV-4659: p is the row with its edges widened to the lone trips (withLoneEdges); the stop's own first / last bus counts them too.
   const loneRange = loneEdgeRange(period, loneMinutes);
   const stopEdge = stopPeriodEdge(p, stopId, period);
   const atStop: [number, number, number] | undefined = stopEdge && loneRange
     ? [Math.min(stopEdge[0], loneRange.first), Math.max(stopEdge[1], loneRange.last), stopEdge[2]]
     : stopEdge;
-  const own = atStop && period !== 'all' ? measuringStopEdges(p)?.[period] : undefined;
-  if (!atStop || atStop[2] === 0 || !own || own.then != null || own.before != null || (own.from == null) === (own.until == null)) return undefined;
+  const own = period !== 'all' ? measuringStopEdges(p)?.[period] : undefined;
+  // CIV-5413 (#1647): a slowdown or slow start ("every 31 min until 8:54 PM, then every 60 min") reads this stop's own such
+  // edge, from its own trips (stopPeriodEdges' ownEdge), where the pipeline wrote one: OC Transpo 19 at Hurdman, weekday Evening.
+  if (own && (own.then != null || own.before != null)) {
+    const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
+    return here && (here.then != null || here.before != null) && shown === periodEdgeText(own) ? periodEdgeText(here) : undefined;
+  }
+  if (!atStop || atStop[2] === 0 || !own || (own.from == null) === (own.until == null)) return undefined;
   if (shown !== periodEdgeText(own)) return undefined;
   return periodEdgeText(own.from != null ? { ...own, from: atStop[0] } : { ...own, until: atStop[1] });
 }
