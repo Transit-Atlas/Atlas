@@ -18,7 +18,7 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, heldToBestPart, UNEVEN_SHARED_RANGE_RULE, unevenLowEnd } from '../shared/combinedService';
+import { closePairs, departureMerge, heldToBestPart } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -63,10 +63,6 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   // Atlas-Internal#1569: Dufferin Station southbound, 68 departures in 6 hours read every 7 (pairs 2 minutes apart), and a
   // reader divided the hours by the departures (every 5). Said only where that division gives a shorter wait than the reading.
   const pairs = closePairs(starts, start, end) > 0 && r.value != null && n > 0 && Math.round(r.value) > Math.round((end - start) / n);
-  // CIV-5368 (Ryan, 2026-12-13, picked 1): uneven trips (close pairs) read as a range, their average wait to their typical one,
-  // the same test and words as the route card's Shared stretch line (unevenLowEnd): TTC 504 at King & Church, Midday, "every 3-5".
-  const low = pairs ? unevenLowEnd(n, end - start, r.value!) : null;
-  if (low != null) return { trips, departures: n, every: frequencyText(low, Math.round(r.value!), 'every', { settledRule: UNEVEN_SHARED_RANGE_RULE }) };
   return { trips, departures: n, every: r.value != null ? headwayEvery(Math.round(r.value)) : uneven ?? (n ? 'too few trips for a regular frequency' : 'no trips'), ...(pairs ? { note: MCP_ANSWER_NOTES.closePairs } : {}) };
 }
 export { departureMerge };

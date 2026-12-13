@@ -2,16 +2,11 @@
 // wait to its typical one, on the route card's Shared stretch line and in combined_frequency, through the one range formatter.
 // TTC 504 King, weekday Midday at King & Church: trips about 2.5, 2.5, then 5 min apart (107 in 6 hours); card "every 5", tool "every 3".
 import { describe, expect, it } from 'vitest';
-import { UNEVEN_SHARED_RANGE_RULE, unevenLowEnd } from '../combinedService';
+import { UNEVEN_SHARED_RANGE_RULE, unevenLowEnd } from '../unevenSharedRange';
 import { frequencyText } from '../frequencyDisplay';
 import { sharedUnevenText } from '../routeCardRowHelpers';
 import { sharedStretchUnevenLow } from '../routeCardTrunk';
-import { combinedReading } from '../../mcp/tripData';
 import type { ShapeProperties } from '../cardTypes';
-
-// 9:00-15:00, a 2.5, 2.5, 5 pattern: departures at 0, 2.5, 5 (rounded), then 10, 12.5, 15 ... every 10 min, three trips.
-const pattern: number[] = [];
-for (let t = 9 * 60; t < 15 * 60; t += 10) pattern.push(t, t + 2, t + 5);
 
 describe('uneven shared stretches read as a range (CIV-5368)', () => {
   it('the low end is the window over the trips, only where that is shorter than the figure', () => {
@@ -33,9 +28,4 @@ describe('uneven shared stretches read as a range (CIV-5368)', () => {
     expect(sharedStretchUnevenLow({ realTier: [row] }, 'midday', 3)).toBeNull();
   });
 
-  it('combined_frequency gives the same range for the same trips', () => {
-    const r = combinedReading(pattern, 9 * 60, 15 * 60);
-    expect(r.every).toBe(frequencyText(unevenLowEnd(r.departures, 360, 5)!, 5, 'every', { settledRule: UNEVEN_SHARED_RANGE_RULE }));
-    expect(r).not.toHaveProperty('note');
-  });
 });

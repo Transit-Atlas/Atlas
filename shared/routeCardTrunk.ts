@@ -9,7 +9,8 @@ import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from '.
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
 import { medianHeadway } from './segmentStats';
-import { totalDepartures, unevenLowEnd } from './combinedService';
+import { totalDepartures } from './combinedService';
+import { unevenLowEnd } from './unevenSharedRange';
 import { PERIOD_MINUTES } from './rules/periods';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
@@ -390,7 +391,7 @@ export function routePartMeetsFilter(
 export function sharedStretchUnevenLow(group: { realTier: readonly ShapeProperties[] }, period: TimePeriod, headway: number): number | null {
   if (period === 'all' || period === 'overnight') return null;
   const { start, end } = PERIOD_MINUTES[period as PeriodKey];
-  let trips = 0;
-  for (let h = Math.floor(start / 60); h < Math.ceil(end / 60); h++) trips += mainStretchTripsInHour(group.realTier, h);
+  const hours = Array.from({ length: Math.ceil(end / 60) - Math.floor(start / 60) }, (_, i) => Math.floor(start / 60) + i);
+  const trips = totalDepartures(hours.map(h => mainStretchTripsInHour(group.realTier, h)));
   return unevenLowEnd(trips, end - start, headway);
 }

@@ -5,7 +5,7 @@ import { branchCodeOf } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
-import { UNEVEN_SHARED_RANGE_RULE } from './combinedService';
+import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
 import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
