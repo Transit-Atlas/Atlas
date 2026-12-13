@@ -4,7 +4,6 @@
     "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 29,
     "pipeline/history-config-backup.ts <> pipeline/history-config-restore.ts": 8,
     "shared/liveRecorderRouteConfigs.ts <> shared/liveRecorderRouteConfigs.ts": 8,
-    "scripts/build/build-share-cities.ts <> shared/shareCities.ts": 7,
     "shared/liveScheduledHeadway.ts <> shared/liveScheduledHeadway.ts": 7,
     "src/components/Interval/agencyCard/onDemandHours.tsx <> src/components/Interval/agencyCard/onDemandHours.tsx": 7,
     "pipeline/sharedStretch.ts <> pipeline/sharedStretch.ts": 6,
