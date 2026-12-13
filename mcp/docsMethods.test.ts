@@ -36,3 +36,15 @@ describe('explain_method', () => {
     expect(docsHandlers.explain_method({ topic: 'frequency' })).not.toHaveProperty('pastService');
   });
 });
+
+// CIV-5273 (Atlas-Internal#1632): explain_method's Live answer defines bunched and gapped apart, in the Live tools' own words.
+describe('explain_method live gives bunched and gapped as the tools do (CIV-5273)', () => {
+  it('uses the shared definitions route_now and route_reliability give', async () => {
+    const { docsHandlers } = await import('./docsTools');
+    const { DEFAULT_CUTOFFS, bunchedText, gappedText } = await import('../shared/liveCutoffs');
+    const out = docsHandlers.explain_method({ topic: 'live' }) as { bunchedAndGapped: { bunched: string; gapped: string } };
+    expect(out.bunchedAndGapped.bunched).toBe(bunchedText(DEFAULT_CUTOFFS.bunchedWithinMin));
+    expect(out.bunchedAndGapped.gapped).toBe(gappedText(DEFAULT_CUTOFFS.gappedFactor));
+    expect(docsHandlers.explain_method({ topic: 'service' })).not.toHaveProperty('bunchedAndGapped');
+  });
+});
