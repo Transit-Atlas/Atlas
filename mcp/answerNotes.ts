@@ -163,6 +163,7 @@ export const MCP_ANSWER_NOTES = {
   noPlaceMatchClosest: 'No stop name matches every part of that place. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
   // #1671 (CIV-5360): every not-found answer lists the closest names the same way, so the next call can use one.
+  agencyTimeZone: 'Each row\'s time zone and its UTC offset right now come from the time zone database. Give the zone and offset as listed; never name a zone or offset from memory (a region\'s rules change, as British Columbia\'s did).',
   routeIsAskedAgency: (route: string, agency: string, routes: readonly string[], count: number) => `"${route}" is the agency's own name, not one of its routes. ${agency} runs ${count} ${count === 1 ? 'route' : 'routes'}${routes.length ? `: ${routes.join(', ')}` : ''}. Call again with one of them as route${routes.length ? '' : ' (find_route lists them by name)'}.`,
   findRouteNoneMatch: (route: string, agency: string) => `None of ${agency}'s routes matches "${route}". The routes listed are all of its routes: call again with one of them.`,
   findRouteNoneClose: (route: string, agency: string, count: number) => `None of ${agency}'s ${count} routes matches "${route}" or comes close: ask for a route by its number or name.`,
