@@ -4,6 +4,7 @@
  * (shared/livePollingConfig.ts). Its pace is shared/rules/live.ts's. No URL, filter or pace is typed here.
  */
 import { DEFAULT_API_KEY_PARAM } from './rtFeed.js';
+import { escapeRegExp } from './escapeRegExp.js';
 import { LIVE_ARCHIVE_POSITION_FEEDS, LIVE_ARCHIVE_TRIP_FEEDS, LIVE_RECORDER_ONLY_FEEDS } from './liveArchiveFeeds.js';
 import { LIVE_POLLING_ROUTES } from './livePollingConfig.js';
 import { LIVE_POSITIONS_ONLY_SLUGS, LIVE_RECORDER_ALL_ROUTES, LIVE_RECORDER_ROUTE_IDS, livePaceSec } from './rules/live.js';
@@ -20,8 +21,7 @@ export interface LiveRecorderFeed {
   apiKey?: { env: string; param?: string; header?: true };
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const idsFilter = (ids: readonly string[]) => `^(${ids.map(escapeRe).join('|')})$`;
+const idsFilter = (ids: readonly string[]) => `^(${ids.map(escapeRegExp).join('|')})$`;
 /** CIV-2939: every vehicle on a route (any route_id). */
 const ALL_ROUTES_FILTER = '.+';
 

@@ -1,3 +1,5 @@
+import { escapeRegExp } from './escapeRegExp.js';
+
 /**
  * MiWay express routes encode direction + route name in trip_headsign, not a terminal.
  * e.g. "135 E Express Eglinton Exp", "101 W Express Dundas Exp"
@@ -77,7 +79,7 @@ export function cleanHeadsign(
   h = h.replace(/^A[0-9]+\s*-\s*/i, '');
 
   if (shortName) {
-    const escaped = shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(shortName);
     // Strip route short name repeated at the start of the headsign (common in many feeds). A numbered route may carry a
     // one- or two-letter variant ("54S Lawrence East Short Turn"); the prefix must end the word, so a destination that only
     // starts with the route's number or letter keeps it ("12th Street", "AMERICAN CENTER", "211", #1139).
@@ -88,7 +90,7 @@ export function cleanHeadsign(
     const unpadded = /^0+\d+$/.test(shortName) ? shortName.replace(/^0+/, '') : '';
     if (unpadded) h = h.replace(new RegExp(`^${unpadded}(?:\\s+|\\s*-\\s*)(?=\\S)`), '');
     if (longName) {
-      const escapedL = longName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escapedL = escapeRegExp(longName);
       // "1 Main St towards Downtown" → "Downtown"
       h = h.replace(new RegExp(`^${escaped}\\s+${escapedL}\\s+(?:towards|to)\\s+`, 'i'), '');
       h = h.replace(new RegExp(`^${escapedL}\\s+(?:towards|to)\\s+`, 'i'), '');
@@ -101,7 +103,7 @@ export function cleanHeadsign(
   // two-word brand, so keep only the actual terminal.
   const maxBrand = longName?.match(/^(MAX\s+\w+)/i)?.[1];
   if (maxBrand) {
-    const escapedBrand = maxBrand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedBrand = escapeRegExp(maxBrand);
     h = h.replace(new RegExp(`^${escapedBrand}\\s+`, 'i'), '');
   }
 
@@ -215,7 +217,7 @@ export function cleanHeadsign(
   // #2101: a headsign that is only the route's own name, in any case or after "Route"/"Line", names no place either:
   // Calgary 809 "ROUTE 809", MATBUS 5 "Route 5", Valley Express "SANTA PAULA A". A direction word with it was kept above.
   if (shortName?.trim()) {
-    const own = shortName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const own = escapeRegExp(shortName.trim());
     if (new RegExp(`^(?:(?:route|rt\\.?|line)\\s*)?${own}$`, 'i').test(h.trim())) return '';
   }
 

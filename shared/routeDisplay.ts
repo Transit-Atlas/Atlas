@@ -6,7 +6,7 @@
  * The card title, list rows, search, Nearby and agency pages all show this: bold `primary`, lighter `secondary`, or `text` on one line.
  * Returns plain strings; the caller applies title case (`routeLabels` in shared/format.ts does).
  */
-import { effectiveMode } from './modes.js';
+import { escapeRegExp } from './escapeRegExp.js';
 
 // The card title's naming rules (moved here from cleanHeadsign.ts, CIV-984 #3), so every route-name rule lives in this file.
 
@@ -118,7 +118,7 @@ export function routeLabelParts(shortName: string | null | undefined, longName: 
   if (lowerLong === `route ${lowerShort}` || lowerLong === lowerShort || normLong.startsWith(normShort + ' ') || lowerLong.includes(lowerShort + ' ')) {
     // "10 Bathurst" on route "10": the title is just the number, but the words after it are the route's name.
     const exactRepeat = lowerLong === `route ${lowerShort}` || lowerLong === lowerShort;
-    const prefixed = cleanedLong.match(new RegExp(`^\\s*(?:route\\s+)?${cleanShort.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s+[-–—]\\s+|:\\s*|\\s+)(.+)$`, 'i'))?.[1]?.trim();
+    const prefixed = cleanedLong.match(new RegExp(`^\\s*(?:route\\s+)?${escapeRegExp(cleanShort)}(?:\\s+[-–—]\\s+|:\\s*|\\s+)(.+)$`, 'i'))?.[1]?.trim();
     // Otherwise the long name only mentions the short one ("Green Line E" on route "E"): a list shows all of it.
     const after = exactRepeat ? undefined : prefixed ?? cleanedLong;
     return { primary: cleanShort, ...(after ? { afterShortName: after } : {}) };
@@ -183,7 +183,6 @@ export function splitDesignator(name: string): { designator: string; rest: strin
 
 const DESIGNATOR_WORD = '(?:line|ligne|route|rte|rt|bus)\\.?\\s*';
 const GENERIC_NAME = /^(?:route|routes|line|bus|shuttle|service|local)$/i;
-const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * A short name that is the long name cut off mid-word, not a code of its own: "Route22: E. Harr" for "Route22: E. Harry", "12:
@@ -205,9 +204,9 @@ export function isCutOffLongName(shortName: string | null | undefined, longName:
 export function withoutRepeatedShortName(primary: string, secondary: string | undefined): { primary: string; secondary?: string } {
   if (!secondary) return { primary };
   // A number repeats with or without leading zeros ("1" and "Route 01", "3" and "03 - Mason").
-  const short = /^\d+$/.test(primary.trim()) ? `0*${escapeRe(primary.trim().replace(/^0+(?=\d)/, ''))}` : escapeRe(primary.trim());
+  const short = /^\d+$/.test(primary.trim()) ? `0*${escapeRegExp(primary.trim().replace(/^0+(?=\d)/, ''))}` : escapeRegExp(primary.trim());
   // "Route 01" on route 1 says nothing more than the number ("Line 2" on route 2 stays the name, as before).
-  if (/^\d+$/.test(primary.trim()) && new RegExp(`^${DESIGNATOR_WORD}0+${escapeRe(primary.trim().replace(/^0+(?=\d)/, ''))}$`, 'i').test(secondary.trim())) return { primary };
+  if (/^\d+$/.test(primary.trim()) && new RegExp(`^${DESIGNATOR_WORD}0+${escapeRegExp(primary.trim().replace(/^0+(?=\d)/, ''))}$`, 'i').test(secondary.trim())) return { primary };
   if (new RegExp(`${DESIGNATOR_WORD}${short}$`, 'i').test(secondary.trim())) return { primary: secondary.trim() };
   // A name that ends with a word short name already holds it: "Viva Blue" on route "blue" (YRT, #1990) reads once. A number
   // short name keeps the rules above.
@@ -234,7 +233,7 @@ export function lineNamedByShortName(
 ): string | null {
   const short = shortName?.trim();
   if (!short || !longName || /^\d+$/.test(short)) return null;
-  const m = longName.trim().match(new RegExp(`^(?:(.*\\S)\\s+)?(${escapeRe(short)}\\s+line)$`, 'iu'));
+  const m = longName.trim().match(new RegExp(`^(?:(.*\\S)\\s+)?(${escapeRegExp(short)}\\s+line)$`, 'iu'));
   if (!m) return null;
   if (!m[1] || /[-–—:]$/.test(m[1])) return m[2];
   const names = agencyNameKeys(agency);
@@ -273,9 +272,9 @@ export function withoutAgencyName(shortName: string | null | undefined, longName
 export function routeDisplay(input: {
   shortName: string | null | undefined;
   longName: string | null | undefined;
-  /** The feed's raw route_type. With `agencySlug` it gives the effective mode (the same one the agency pages use). */
+  /** The feed's raw route_type. Kept for callers: the label no longer depends on the mode (CIV-2025). */
   routeType?: number | string | null;
-  /** An effective mode already worked out (agency pages store it). Wins over routeType. */
+  /** An effective mode already worked out (agency pages store it). Kept for callers; it does not change the label. */
   mode?: number;
   agencySlug?: string;
   agencyName?: string | null;
@@ -284,8 +283,6 @@ export function routeDisplay(input: {
   // The agency-specific name rules (SMART's "Main Line", STM's "Ligne") key on the agency; a site that has only the slug
   // (agency card, single-agency stop rows) must name the route the same way as one that has the agency's name.
   const agencyName = input.agencyName ?? input.agencySlug ?? null;
-  const mode = input.mode ?? (input.routeType == null || input.routeType === '' ? undefined
-    : effectiveMode({ routeType: input.routeType, routeShortName: shortName, routeLongName: longName, agencySlug: input.agencySlug }));
   // A short name that is only the long name cut off (#2148) reads as no short name: the long name alone, not both.
   const blankShort = !shortName || !shortName.trim() || isCutOffLongName(shortName, longName);
   // "1" with "Line 1 (Yonge-University)": the long name already names the line, so the number is not shown twice (any mode).
@@ -293,7 +290,7 @@ export function routeDisplay(input: {
     const d = splitDesignator(longName);
     return !!d && /^(?:Line|Ligne)\s+/i.test(d.designator) && d.designator.replace(/^\S+\s+/, '').toLowerCase() === shortName.trim().replace(/^0+(?=\d)/, '').toLowerCase();
   })();
-  if (longName && (blankShort || lineNamedByLongName || shouldHideNumericRouteShortName(shortName, longName, mode))) {
+  if (longName && (blankShort || lineNamedByLongName || shouldHideNumericRouteShortName(shortName, longName))) {
     // With no short name, "via ..." is what tells two routes apart (Orillia "West Ridge Via Old Barrie Road" and "... Via
     // Coldwater Road"), so it stays; a hidden id has a short name to fall back on.
     const named = routeLabelParts(null, longName, agencyName).primary;
