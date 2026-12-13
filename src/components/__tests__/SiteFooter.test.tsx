@@ -13,6 +13,13 @@ vi.mock('../../../shared/config', async importOriginal => {
   return { ...actual, FEATURES: { ...actual.FEATURES } };
 });
 
+// CIV-5333: the Research link follows showResearchLinks (the flag and a story to list); here a story is listed whenever
+// the flag is on, so these cases read the columns as before. The no-story case is in src/data/__tests__/researchLinks-5333.
+vi.mock('../../data/research', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../data/research')>();
+  const config = await import('../../../shared/config');
+  return { ...actual, showResearchLinks: () => config.FEATURES.researchApps };
+});
 const flags = FEATURES as { studio: boolean; live: boolean; researchApps: boolean; aiAssistant: boolean };
 const original = { studio: flags.studio, live: flags.live, researchApps: flags.researchApps, aiAssistant: flags.aiAssistant };
 afterEach(() => { flags.studio = original.studio; flags.live = original.live; flags.researchApps = original.researchApps; flags.aiAssistant = original.aiAssistant; });

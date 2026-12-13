@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Clock } from 'lucide-react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { liveLocationsUpdatedAt } from '../../../../shared/noticeCopy';
 import { RIGHT_NOW_STALE_SEC, agencyTime } from './LiveRoutePerformance';
+import { CARD_NOTE } from '../../../styles';
 
 /**
  * CIV-3047 B: when the route's vehicles last reported (epoch seconds), once that is more than RIGHT_NOW_STALE_SEC ago;
@@ -17,10 +17,11 @@ export function staleReportSec(vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoc
 }
 
 /**
- * CIV-3047 B (Ryan, 2026-11-27, picked 1): a clock beside the Live route card's flag, only while the route's vehicles
- * haven't reported recently; its hover says when they last did, on the agency's clock. Checked every 30 s, as "Right now" is.
+ * CIV-5253 (Ryan, 2026-12-12, on the clock icon: "I dont like this icon its ugly"; picked 1, "1"): a grey line under the
+ * Live route card's name, "Locations last updated at 2:04 PM", only while the route's vehicles haven't reported recently,
+ * on the agency's clock. It replaced CIV-3047 B's clock icon. Checked every 30 s, as "Right now" is.
  */
-export default function LiveStaleClock({ slug, vehicles }: { slug: string; vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoch'>> }) {
+export default function LiveStaleNote({ slug, vehicles }: { slug: string; vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoch'>> }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     setNow(Date.now());
@@ -29,10 +30,5 @@ export default function LiveStaleClock({ slug, vehicles }: { slug: string; vehic
   }, [vehicles]);
   const at = staleReportSec(vehicles, now);
   if (at == null) return null;
-  const text = liveLocationsUpdatedAt(agencyTime(slug, new Date(at * 1000)));
-  return (
-    <span role="img" title={text} aria-label={text} className="shrink-0 p-1 inline-flex text-[var(--status-caution-text)]">
-      <Clock className="w-4 h-4" aria-hidden />
-    </span>
-  );
+  return <p className={`${CARD_NOTE} mt-0.5`} data-testid="live-stale-note">{liveLocationsUpdatedAt(agencyTime(slug, new Date(at * 1000)))}</p>;
 }

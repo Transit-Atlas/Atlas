@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AGENCY_ROUTE_SOURCES, AREA_ROUTE_SOURCES, LIVE_ROUTE_SOURCES, REGION_ROUTE_SOURCES, SEO_ROUTES, SITE_URL, buildSitemapXml, knownRouteSources, sitemapRoutes } from './seo';
 import { liveReportPaths } from './liveReportPaths';
-import { AGENCY_PATH_PREFIX, CORRIDORS_APP_PATH, DOCS_OLD_PATH, DOCS_PATH, FARES_APP_PATH, HOME_PATH, INTERNAL_PATH, NIGHT_APP_PATH, OLD_AGENCY_PATH_PREFIX, STUDIO_PATH, STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH, researchPagePath } from './rules/paths';
+import { AGENCY_PATH_PREFIX, CORRIDORS_APP_PATH, DOCS_OLD_PATH, DOCS_PATH, FARES_APP_PATH, HOME_PATH, INTERNAL_PATH, NIGHT_APP_PATH, OLD_AGENCY_PATH_PREFIX, STUDIO_PATH, STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH } from './rules/paths';
 
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
   rewrites: { source: string; destination: string }[];
@@ -19,7 +19,7 @@ describe('old addresses still land, permanently (CIV-4895)', () => {
     expect(AGENCY_PATH_PREFIX).toBe('/agencies/');
   });
   it('sends every retired page to a live one on the server', () => {
-    for (const [old, now] of [[CORRIDORS_APP_PATH, HOME_PATH], [FARES_APP_PATH, HOME_PATH], [STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH], [DOCS_OLD_PATH, DOCS_PATH], [NIGHT_APP_PATH, researchPagePath('night')]] as const) {
+    for (const [old, now] of [[CORRIDORS_APP_PATH, HOME_PATH], [FARES_APP_PATH, HOME_PATH], [STUDIO_SCHEDULE_TYPO_PATH, STUDIO_SCHEDULES_PATH], [DOCS_OLD_PATH, DOCS_PATH], [NIGHT_APP_PATH, HOME_PATH]] as const) {
       for (const source of [old, `${old}/`]) expect(permanentTo(source), source).toBe(now);
     }
   });
@@ -116,8 +116,9 @@ describe('vercel.json routing', () => {
 
 describe('#1521 SEO fixes', () => {
   const full = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: Array<{ source: string; destination: string; statusCode?: number }>; rewrites: Array<{ source: string }>; headers: Array<{ has?: Array<{ value: string }>; headers: Array<{ key: string; value: string }> }> };
+  // CIV-5332 (#1665): the research stories are local-only, so deployed sites send /apps/night home, as the other retired apps.
   it('/docs and /apps/night are server 301s, not the app with a 200', () => {
-    for (const [from, to] of [['/docs', '/about/docs'], ['/apps/night', '/research/night']]) {
+    for (const [from, to] of [['/docs', '/about/docs'], ['/apps/night', '/']]) {
       for (const source of [from, `${from}/`]) {
         expect(full.redirects.find(r => r.source === source), source).toMatchObject({ destination: to, statusCode: 301 });
         expect(full.rewrites.some(r => r.source === source), source).toBe(false);

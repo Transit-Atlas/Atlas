@@ -5,7 +5,7 @@ import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 import { pairChanges } from '../../shared/scheduleChangePairing';
 import { TIME_PERIODS } from '../../shared/rules/periods';
 import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
-import { findRoute } from './routes';
+import { findRoute, otherExactMatches } from './routes';
 import { store } from './state';
 
 /** Studio's schedule comparison for an agency, if one was built (tmp/studio/<slug>-before-after.json). */
@@ -41,6 +41,22 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
     if (change) out.push({ cardWords, route: c.route, name: c.name, period: PERIOD_LABELS[period], hours: formatPeriodRange(period), before, after, beforeRuns: runsInPeriod(c.before, period), afterRuns: runsInPeriod(c.after, period), steps: change.steps, better: change.better, publicChange: change.publicChange, tripsBefore: c.before?.trips ?? null, tripsAfter: c.after?.trips ?? null });
   }
   return out.sort((a, b) => b.steps - a.steps || Number(b.publicChange) - Number(a.publicChange));
+}
+
+/**
+ * CIV-5243: one route's place in a comparison, for a planner checking whether their route changed ("confirming the TTC 29
+ * and 929 didn't change took paging through 92 rows"). Matched by findRoute and otherExactMatches, as route_frequency
+ * matches, over every route the comparison names (changed, added, removed and unchanged); each exact match is its own entry.
+ */
+export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' }> {
+  const paired = pairedChanges(file);
+  const entries = [
+    ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (!c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'added' | 'removed' | 'changed' })),
+    ...(Array.isArray(file.unchanged) ? file.unchanged : []).filter(r => !paired.some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
+  ];
+  const picked = findRoute(entries, query);
+  if (!picked) return [];
+  return [picked, ...otherExactMatches(entries, query, picked)].map(e => ({ route: e.route, name: e.longName, kind: e.kind }));
 }
 
 // ---- Buses needed (CIV-1693; read through the store since CIV-1977, so the hosted server has it too) ----

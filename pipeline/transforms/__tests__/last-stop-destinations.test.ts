@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../../types/gtfs.js';
 import { headsignsFromLastStop, lastStopDestination } from '../last-stop-destinations.js';
+import { TWO_ENDS_JOINER } from '../../../shared/cleanHeadsign.js';
 import { buildStopsMeta } from '../../stopsMeta.js';
 
 describe('lastStopDestination (CIV-2999)', () => {
@@ -20,6 +21,9 @@ describe('lastStopDestination (CIV-2999)', () => {
     expect(lastStopDestination('Argyle & Hollywood Arrive')).toBe('Argyle & Hollywood');
     // A real name keeps its brackets and words: only a bare number, a direction or an arrival note goes.
     expect(lastStopDestination('Union Station (Patsaouras Plaza)')).toBe('Union Station (Patsaouras Plaza)');
+    // CIV-5134 (#1528): UTA 223's last stops name their bay in brackets, by letter.
+    expect(lastStopDestination('North Temple Station (Bay B)')).toBe('North Temple Station');
+    expect(lastStopDestination('Layton Station (Bay C)')).toBe('Layton Station');
     expect(lastStopDestination('Route 66 Plaza')).toBe('Route 66 Plaza');
   });
 });
@@ -142,5 +146,66 @@ describe('headsignsFromLastStop (CIV-4020, LADOT DASH D)', () => {
     const dirOf = (g: GtfsData) => buildStopsMeta(g).stops.find(st => st.id === 'bw1')?.direction;
     expect(dirOf(gtfs)).toBe('Southbound');
     expect(dirOf(out)).toBe('Southbound');
+  });
+});
+
+describe('headsignsFromLastStop: the no-join guard compares only headsigns sharing a day (CIV-5142, Ulster KS-SB)', () => {
+  const cal = (id: string, days: string) => ({ service_id: id, monday: days[0], tuesday: days[1], wednesday: days[2], thursday: days[3], friday: days[4], saturday: days[5], sunday: days[6], start_date: '20260101', end_date: '20271231' });
+  const st = (trip: string, stop: string, seq: string) => ({ trip_id: trip, stop_id: stop, stop_sequence: seq, arrival_time: '08:00:00', departure_time: '08:00:00' });
+  // Weekday trips headed "KS_2025" and Saturday trips headed "Kingston Plaza", both ending at Kingston Plaza.
+  const make = (codeService: string) => ({
+    routes: [{ route_id: 'KS-SB', route_short_name: 'KS-SB', route_long_name: 'Kingston Saugerties', route_type: '3' }],
+    trips: [
+      { trip_id: 'w1', route_id: 'KS-SB', service_id: codeService, direction_id: '1', trip_headsign: 'KS_2025' },
+      { trip_id: 'w2', route_id: 'KS-SB', service_id: codeService, direction_id: '1', trip_headsign: 'KS_2025' },
+      { trip_id: 's1', route_id: 'KS-SB', service_id: 'sat', direction_id: '1', trip_headsign: 'Kingston Plaza' },
+    ],
+    stops: [
+      { stop_id: 'sau', stop_name: 'Saugerties Post Office', stop_lat: '0', stop_lon: '0' },
+      { stop_id: 'kp', stop_name: 'Kingston Plaza', stop_lat: '0', stop_lon: '0' },
+    ],
+    stopTimes: ['w1', 'w2', 's1'].flatMap(t => [st(t, 'sau', '1'), st(t, 'kp', '2')]),
+    calendar: [cal('wk', '1111100'), cal('sat', '0000010')],
+    // 'extra' runs only by date (a Saturday); 'sat' also runs on one Wednesday, a holiday swap (Ulster's 964).
+    calendarDates: [{ service_id: 'extra', date: '20261212', exception_type: '1' }, { service_id: 'sat', date: '20261223', exception_type: '1' }],
+  } as unknown as GtfsData);
+  const names = (g: GtfsData) => Object.fromEntries((headsignsFromLastStop(g).gtfs.trips ?? []).map(t => [t.trip_id, t.trip_headsign]));
+
+  it('renames a weekday code headsign to a name only a Saturday headsign has, a holiday-swap date aside: the two never share a day', () => {
+    expect(names(make('wk'))).toEqual({ w1: 'Kingston Plaza', w2: 'Kingston Plaza', s1: 'Kingston Plaza' });
+  });
+
+  it('still keeps the code where the named headsign runs on the same day, read from calendar_dates too', () => {
+    expect(names(make('sat'))).toMatchObject({ w1: 'KS_2025', w2: 'KS_2025' });
+    expect(names(make('extra'))).toMatchObject({ w1: 'KS_2025', w2: 'KS_2025' });
+  });
+
+  // CIV-5142 (Ryan, 2026-12-11, "1"): Ulster KPL-NB Saturday "Weekend_K/UPL_2025", two trips, one ending at each of two
+  // stops whose Saturday rows exist, names both ends; no row is joined.
+  const kplNb = (codeEnds: string[], namedEnds: string[]) => ({
+    routes: [{ route_id: 'KPL-NB', route_short_name: 'KPL-NB', route_long_name: 'Kingston Poughkeepsie', route_type: '3' }],
+    trips: [
+      ...codeEnds.map((_, i) => ({ trip_id: `c${i}`, route_id: 'KPL-NB', service_id: 'sat', direction_id: '0', trip_headsign: 'Weekend_K/UPL_2025' })),
+      ...namedEnds.map((n, i) => ({ trip_id: `n${i}`, route_id: 'KPL-NB', service_id: 'sat', direction_id: '0', trip_headsign: n })),
+    ],
+    stops: [
+      { stop_id: 'ptn', stop_name: 'Poughkeepsie Train Station', stop_lat: '0', stop_lon: '0' },
+      { stop_id: 'kp', stop_name: 'Kingston Plaza', stop_lat: '0', stop_lon: '0' },
+      { stop_id: 'gh', stop_name: 'UCAT Golden Hill', stop_lat: '0', stop_lon: '0' },
+    ],
+    stopTimes: [
+      ...codeEnds.flatMap((end, i) => [st(`c${i}`, 'ptn', '1'), st(`c${i}`, end, '2')]),
+      ...namedEnds.flatMap((n, i) => [st(`n${i}`, 'ptn', '1'), st(`n${i}`, n === 'Kingston Plaza' ? 'kp' : 'gh', '2')]),
+    ],
+    calendar: [cal('sat', '0000010')],
+  } as unknown as GtfsData);
+
+  it('names both ends of a code headsign whose trips end at two stops that each have their own same-day row', () => {
+    expect(names(kplNb(['kp', 'gh'], ['Kingston Plaza', 'UCAT Golden Hill']))).toMatchObject({ c0: `Kingston Plaza${TWO_ENDS_JOINER}UCAT Golden Hill`, c1: `Kingston Plaza${TWO_ENDS_JOINER}UCAT Golden Hill` });
+  });
+
+  it('keeps the code where only one of the two ends has its own row, or the trips all end at one taken stop', () => {
+    expect(names(kplNb(['kp', 'gh'], ['Kingston Plaza']))).toMatchObject({ c0: 'Weekend_K/UPL_2025', c1: 'Weekend_K/UPL_2025' });
+    expect(names(kplNb(['kp', 'kp'], ['Kingston Plaza']))).toMatchObject({ c0: 'Weekend_K/UPL_2025', c1: 'Weekend_K/UPL_2025' });
   });
 });

@@ -159,16 +159,19 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
-              <SidebarCardHeaderBlock>
-                <SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} />
-              </SidebarCardHeaderBlock>
               {/* CIV-2021: one panel of sections (no boxes inside it), each with the shared route card's section heading. */}
               <PanelSectionsProvider>
-                {/* CIV-2021: main Live's own right-now card, over the same live vehicles, steered by the Direction chip. */}
-                <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
-                <RouteRightNow slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} />
-                <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
-                {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
+                {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
+                    panel's own header only while the card can't be built. */}
+                <RouteRightNow slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                  back: { to: agencyName, onClick: m.backToNetwork },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                  extra: <>
+                    <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
+                    <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
+                    {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
+                  </>,
+                }} />
               </PanelSectionsProvider>
             </SidebarCardShell>
           </PanelBody>

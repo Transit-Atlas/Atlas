@@ -30,6 +30,12 @@ const bandLabel = (k: string) => (k === 'all' ? ALL_DAY_LABEL : periodWithHours(
  * CIV-5166 (Atlas-Internal#1597): the days a route's late stops are counted over (every good recorded day of both weeks), where
  * any part of the day lists them, so their departures aren't read against one week's route count.
  */
+/** CIV-5311: no part of the day, this week or last, has a delivered figure, while the route has other figures (its trips all too short). */
+export function noDeliveredAnywhere(bands: Record<string, { thisWeek?: { delivered?: unknown; lateShare?: unknown } | null; lastWeek?: { delivered?: unknown } | null } | null | undefined>): boolean {
+  const weeks = Object.values(bands).flatMap(b => (b ? [b.thisWeek, b.lastWeek] : [])).filter(w => w != null);
+  return weeks.length > 0 && weeks.every(w => w!.delivered == null);
+}
+
 export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
   if (!dates?.length || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
   const sorted = [...dates].sort();
@@ -85,13 +91,39 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   }
   return { manifest, limits, recorded };
 }
-async function liveRoute(a: { slug: string; name: string }, m: { routes: string[] }, route: unknown, limits?: string[]) {
+/**
+ * CIV-5320 (Atlas-Internal#1662): Live names a route as the ranking does (the GTFS short name, else the route id; shortOf in
+ * scripts/live/liveArchiveAnalysis.ts). A route's own short name, then its route ids, is the name Live has for it; null where
+ * none matches, or where one tier matches more than one of Live's names (never a guess).
+ */
+function liveNameOf(found: { shortName: string; routeIds?: readonly string[] }, live: readonly string[]): string | null {
+  for (const tier of [[found.shortName], found.routeIds ?? []]) {
+    const wanted = new Set(tier.filter(Boolean).map(n => n.toLowerCase()));
+    const hits = [...new Set(live.filter(r => wanted.has(r.toLowerCase())))];
+    if (hits.length) return hits.length === 1 ? hits[0] : null;
+  }
+  return null;
+}
+/** The one of Live's route names a route typed by its full name ("Viva Yellow") is, found with route_frequency's matcher (data.findRoute) over the schedule's routes. */
+async function liveNameFor(a: Parameters<typeof data.routeList>[0], route: unknown, live: readonly string[]): Promise<string | null> {
+  const q = String(route ?? '').trim();
+  if (!q || !live.length) return null;
+  for (const day of DAY_TYPES) {
+    const found = data.findRoute(await data.routeList(a, day).catch(() => []), q);
+    const name = found && liveNameOf(found, live);
+    if (name) return name;
+  }
+  return null;
+}
+async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: string[] }, route: unknown, limits?: string[]) {
   const q = String(route ?? '').trim().toLowerCase();
-  const id = m.routes.find(r => r.toLowerCase() === q) ?? m.routes.find(r => q.startsWith(`${r.toLowerCase()} `));
+  const id = m.routes.find(r => r.toLowerCase() === q) ?? m.routes.find(r => q.startsWith(`${r.toLowerCase()} `)) ?? await liveNameFor(a, route, m.routes);
   if (!id) {
     // CIV-4555: a route Live records but has no figures for is held back by the quality check, or has none yet; only a
     // route it doesn't record at all is "not one of them" (the limits line lists what it records).
-    const held = (await liveReader().ranking(a.slug))?.held.find(h => h.route.toLowerCase() === q);
+    const heldRoutes = (await liveReader().ranking(a.slug))?.held ?? [];
+    const heldName = heldRoutes.some(h => h.route.toLowerCase() === q) ? null : await liveNameFor(a, route, heldRoutes.map(h => h.route));
+    const held = heldRoutes.find(h => h.route.toLowerCase() === q) ?? heldRoutes.find(h => h.route === heldName);
     if (held) return { none: { agency: a.name, route: held.route, live: null, held: true, ...(held.reason ? { note: held.reason } : {}), ...(limits ? { limits } : {}) } };
     if (q && routeIsRecorded(a.slug, [String(route).trim()])) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
     return { none: { agency: a.name, live: null, routesWithFigures: m.routes, note: MCP_ANSWER_NOTES.liveRoutesOnly(a, route), ...(limits ? { limits } : {}) } };
@@ -155,7 +187,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin, deliveredByHourDirection: MCP_ANSWER_NOTES.deliveredByHourDirection }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin, deliveredByHourDirection: MCP_ANSWER_NOTES.deliveredByHourDirection }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), ...(noDeliveredAnywhere(f.file.reliability.bands) ? { deliveredNote: MCP_ANSWER_NOTES.noDelivered } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
