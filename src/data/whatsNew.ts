@@ -77,7 +77,6 @@ export interface WhatsNewRelease {
 
 /** App releases, newest first. */
 export const RELEASES: { version: string; date: string }[] = [
-  // TODO(CIV-5393): MANGO sets the real release date, matching the CHANGELOG header.
   { version: '3.6.0', date: '2026-12-13' },
   { version: '3.5.0', date: '2026-11-21' },
   { version: '3.4.0', date: '2026-11-09' },
