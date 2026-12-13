@@ -83,17 +83,16 @@ ok: true
      "lines": [
       {
        "label": "to Quandary",
-       "value": "every 53 min from 4:33 PM"
+       "value": "Irregular"
       }
-     ],
-     "readAt": "Main & Broken Lance"
+     ]
     },
     {
      "direction": "Northbound",
      "lines": [
       {
        "label": "to Breckenridge",
-       "value": "every 115 min"
+       "value": "Irregular"
       }
      ]
     }

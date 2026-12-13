@@ -175,7 +175,7 @@ ok: true
    "route": "43",
    "name": "43",
    "why": [
-    "Midday: every 153 min (every 129–153 min), not every 15 min or better",
+    "Midday: every 153 min (every 129 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:36 AM",
@@ -186,8 +186,8 @@ ok: true
    "route": "51",
    "name": "51",
    "why": [
-    "Midday: every 70 min (every 70 min), not every 15 min or better",
-    "Evening: every 70 min (every 70 min), not every 15 min or better"
+    "Midday: every 70 min (Irregular), not every 15 min or better",
+    "Evening: every 70 min (Irregular), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "11:30 PM"
