@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stopPeriodEdges } from '../stopDeparturesToward';
 import { ownEdgesAtStop } from '../stretchPeriods';
-import { rowOwnEdgeTextAtStop } from '../../shared/stopRoutes';
+import { rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
 import { periodEdgeText } from '../../shared/periodEdgeWords';
 import type { ShapeProperties } from '../../shared/cardTypes';
 

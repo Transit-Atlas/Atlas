@@ -61,9 +61,9 @@ describe('paging and the 60 km default (limits.ts)', () => {
 
 describe('the schedule-end map and the ended-long test (toolHelpers)', () => {
   it('scheduleEnds is each public agency\'s end date by slug; endedLongEntry needs every feed over ninety days ended', async () => {
-    data.useStore(memoryStore({ catalog: [{ slug: 'old', name: 'Old Transit', region: 'Ontario', lastFeedExpiry: '20200101' }, { slug: 'new', name: 'New Transit', region: 'Ontario', lastFeedExpiry: '20991231' }] as never, meta: {}, files: { old: [], new: [] } as never }));
+    data.useStore(memoryStore({ catalog: [{ slug: 'old', name: 'Old Transit', region: 'Ontario', lastFeedExpiry: '20200101' }, { slug: 'new', name: 'New Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: {}, files: { old: [], new: [] } as never }));
     const ends = await scheduleEnds();
-    expect([...ends]).toEqual([['old', '2020-01-01'], ['new', '2099-12-31']]);
+    expect([...ends]).toEqual([['old', '2020-01-01'], ['new', '2027-12-31']]);
     expect(endedLongEntry([{ slug: 'old' }], ends)).toBe(true);
     expect(endedLongEntry([{ slug: 'old' }, { slug: 'new' }], ends)).toBe(false);
     expect(endedLongEntry([{ slug: 'new' }], ends)).toBe(false);
