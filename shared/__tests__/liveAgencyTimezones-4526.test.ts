@@ -17,6 +17,8 @@ describe('Live time zones from the agency index (CIV-4526)', () => {
       yrt: 'America/Toronto', drt: 'America/Toronto', brampton: 'America/Toronto', translink: 'America/Vancouver',
       spokane: 'America/Los_Angeles', stm: 'America/Montreal', sfmta: 'America/Los_Angeles', lacmta: 'America/Los_Angeles',
       edmonton: 'America/Edmonton', halifax: 'America/Halifax', mbta: 'America/New_York',
+      // CIV-5313: added with the recorder, from the agency index.
+      grt: 'America/Toronto', miway: 'America/Toronto',
     };
     expect(LIVE_AGENCY_TIMEZONES).toEqual(before);
   });

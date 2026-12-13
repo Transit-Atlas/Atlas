@@ -14,8 +14,6 @@ import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
-import { IRREGULAR_PERIOD_SHORT_LABEL } from '../shared/noticeCopy';
-import { publicTierOf } from '../shared/rules/frequency';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { closestByName } from '../shared/agencyNameMatch';
 import { DAY_TYPES } from '../shared/rules/days';
@@ -24,13 +22,14 @@ import { routeIsRecorded } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { docsHandlers } from './docsTools';
 import { speedHandlers } from './speedTools';
+import { scheduleChangesHandlers } from './scheduleChangesTools';
 import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
-import { isNow, todayIso } from './nowClock';
+import { isNow } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
@@ -52,27 +51,6 @@ export * from './toolHelpers';
 export { LIVE_TOOLS };
 
 /** Days after which a schedule comparison may no longer be the agency's latest change (#1624: Hamilton's compared two spring 2026 schedules in November). */
-export const COMPARISON_STALE_DAYS = 45;
-/** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
-/**
- * #1674: one side of a schedule_changes period. No grade while the route still runs then (Kingston 2 after November:
- * every 30 one way, 2 trips the other, so the map has no grade) reads Atlas's one no-number word, never "no service".
- */
-/**
- * #2278: a side's map grade, from the route's wait in the period: Hamilton 01's AM peak at 15 and then 16 minutes moved from
- * every 15 to every 20, the change the tool lists, not "every 15 to every 16". Past the slowest grade the wait itself is given.
- */
-export const mapGradeOf = (wait: number | null): number | null => (wait == null ? null : publicTierOf(wait) ?? wait);
-
-export const scheduleSideText = (grade: number | null, runs: boolean): string =>
-  grade != null ? headwayEvery(grade) : runs ? IRREGULAR_PERIOD_SHORT_LABEL : 'no service';
-
-export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
-  const after = Date.parse(`${afterYmd.slice(0, 4)}-${afterYmd.slice(4, 6)}-${afterYmd.slice(6, 8)}T12:00:00Z`);
-  if (Number.isNaN(after) || (nowMs - after) / 86_400_000 <= COMPARISON_STALE_DAYS) return {};
-  return { staleNote: MCP_ANSWER_NOTES.staleComparison };
-}
-
 /**
  * CIV-4464: a route's first and last trips with the timetable's first departure (withTimetableFirst, CIV-3571). The one
  * path route_frequency and routes_by_hours both read, so they give the same first trip.
@@ -92,10 +70,13 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
 export const historyShowsRange = (h: object): boolean =>
   'schedules' in h && Array.isArray(h.schedules) && h.schedules.some(r => Object.values(r as Record<string, unknown>).some(v => typeof v === 'string' && /^every \d+–\d+ min/.test(v)));
 
+export { COMPARISON_STALE_DAYS, mapGradeOf, scheduleSideText, staleComparisonNote } from './scheduleChangesTools';
+
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   ...liveHandlers,
   // CIV-4073: route_speed and network_slow_spots, from Live's Speed files.
   ...speedHandlers,
+  ...scheduleChangesHandlers,
   ...docsHandlers,
   // CIV-3205: trip_time and combined_frequency from the published timetable, on both servers.
   ...tripHandlers,
@@ -770,31 +751,5 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
     return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: clockTime(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
-  },
-  schedule_changes: async ({ agency: q, offset, limit }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
-    const file = await data.scheduleComparison(a.slug);
-    // CIV-4986: say when History has nothing for the agency, so no answer offers a history Atlas can't give.
-    const history = await data.hasHistory(a.slug);
-    // #1567 (CIV-5094): with no comparison, the history note can't call one "the only past one".
-    if (!file) return { agency: a.name, comparison: null, note: history ? MCP_ANSWER_NOTES.noComparison : MCP_ANSWER_NOTES.changesNoPast(a.name) };
-    const historyNote = history ? {} : { historyNote: MCP_ANSWER_NOTES.changesNoHistory(a.name) };
-    const changes = data.frequencyChanges(file);
-    const from = offset != null ? Math.max(0, Number(offset)) : 0, size = limit != null ? Math.max(1, Math.min(200, Number(limit))) : 40;
-    const paired = data.pairedChanges(file);
-    const date = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-    return {
-      compares: `${file.day ?? 'one day'} service on ${date(file.before.date)} (before) with ${date(file.after.date)} (after)`,
-      agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
-      figure: gradeFigure('before and after are each', 'route_frequency'),
-      routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
-      frequencyChanges: changes.slice(from, from + size).map(c => ({ route: c.route, name: c.name, period: `${c.period} (${c.hours})`, ...(c.cardWords ? { before: c.cardWords.before, after: c.cardWords.after, mapGrade: `${scheduleSideText(mapGradeOf(c.before), c.beforeRuns)} → ${scheduleSideText(mapGradeOf(c.after), c.afterRuns)}` } : { before: scheduleSideText(mapGradeOf(c.before), c.beforeRuns), after: scheduleSideText(mapGradeOf(c.after), c.afterRuns) }), better: c.better, ...(c.before != null || c.after != null ? { waitMinutes: MCP_ANSWER_NOTES.changeTypicalWait(c.before ?? '–', c.after ?? '–') } : {}), ...(c.tripsBefore != null && c.tripsAfter != null ? { tripsPerDay: `${c.tripsBefore} → ${c.tripsAfter}` } : {}), ...(c.publicChange ? {} : { sameOnTheMap: true }) })),
-      frequencyChangeCount: changes.length, shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
-      ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
-      howToRead: MCP_ANSWER_NOTES.changesHowToRead,
-      ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
-      ...(from + size < changes.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
-    };
   },
 };

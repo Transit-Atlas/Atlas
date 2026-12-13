@@ -18,6 +18,7 @@ mcp/docsMethods.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/liveGaps-1594.test.ts
+mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
@@ -32,6 +33,7 @@ mcp/stopFrequencyRouteNotHere-2330.test.ts
 mcp/stopNowCardGap-4975.test.ts
 mcp/stopNowTowards-5102.test.ts
 mcp/store.test.ts
+mcp/testTally.test.ts
 mcp/tripTimeOutsidePeriods-4988.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
@@ -195,6 +197,7 @@ src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
 src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
+src/apps/history/__tests__/historyScheduleChanges-5227.test.ts
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
@@ -252,6 +255,7 @@ src/content/__tests__/xHandle.test.ts
 src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
+src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts

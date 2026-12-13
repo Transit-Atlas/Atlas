@@ -22,3 +22,19 @@ export const HISTORY_EVERY_SCHEDULE_CHANGE: Readonly<Record<string, ScheduleChan
 export function anchorDistance(refDate: string, anchorMmdd: number): number {
   return Math.abs(Number(refDate.slice(4, 8)) - anchorMmdd);
 }
+
+/** The day History read a reading (YYYYMMDD as a number; 0 when it has none). */
+const readOn = (s: { v2?: { refDate?: string } }): number => Number(s.v2?.refDate ?? 0);
+
+/**
+ * CIV-5110, CIV-5227: a route's yearly readings plus its extra schedule-change readings (agencies in
+ * HISTORY_EVERY_SCHEDULE_CHANGE), oldest first: by year, then the day History read each one, so a year's readings sit in
+ * date order. The one reader of `scheduleChanges`: the MCP's route_history and the History page both read through it.
+ */
+export function withScheduleChanges<S extends { year: number }>(route: { snapshots: S[]; scheduleChanges?: S[] }): S[] {
+  if (!route.scheduleChanges?.length) return route.snapshots;
+  return [...route.snapshots, ...route.scheduleChanges]
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => a.s.year - b.s.year || readOn(a.s as { v2?: { refDate?: string } }) - readOn(b.s as { v2?: { refDate?: string } }) || a.i - b.i)
+    .map(({ s }) => s);
+}
