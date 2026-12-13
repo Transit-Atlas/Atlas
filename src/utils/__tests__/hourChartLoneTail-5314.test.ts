@@ -37,4 +37,16 @@ describe('a lone row that covers the main stretch reads the Shared stretch by th
     expect([series[15], series[16]]).not.toEqual([30, 33]);
     expect([series[15], series[16]]).toEqual([15, 15]);
   });
+
+  // Follow-up: 5 PM has one Centennial Circle trip of its own (no gap) but four trips on the shared stretch (5:02, 5:17, 5:32,
+  // 5:47), so the bar reads the card's every 15 too, not nothing.
+  it('an hour with one trip of the row\'s own but trips on the shared stretch still reads the Shared stretch', () => {
+    const main = { ...meta.main, departuresByHour: { 15: 4, 16: 4, 17: 4, 18: 4 } };
+    const oneTrip = { ...lone, headwayByHour: { 15: 30, 16: 33, 18: 27 }, departuresByHour: { 15: 2, 16: 2, 17: 1, 18: 3 }, stretchMeta: { ...meta, main } } as unknown as ShapeProperties;
+    const r = { routeShortName: '900', routeLongName: 'Pulse Highway 2', directions: [oneTrip] };
+    const gf = (p: TimePeriod) => buildDirectionGroups(r, p);
+    const si = directionReadings({ directions: [oneTrip], maxHeadway: Infinity, nightView: false, groupsFor: gf }).headlineIn;
+    const series = directionHourSeries(gf('pmPeak').find(g => g.dirId === 0)!, 'pmPeak', [15, 16, 17, 18], si);
+    expect(series[17]).toBe(15);
+  });
 });
