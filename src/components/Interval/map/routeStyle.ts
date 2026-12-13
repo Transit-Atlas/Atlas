@@ -10,6 +10,9 @@ import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rul
 import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
 
+/** A CSS variable's colour for the current theme, read from the page (`--token`); the fallback grey when it is not set. */
+export const cssVarColour = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || FALLBACK_GREY;
+
 /** Base route line width by zoom, shared by the regular map and the Live context lines. */
 // CIV-4919: the detailed lines start at the overview's width where they take over (zoom 8, ROUTE_DETAIL_MIN_ZOOM), so a
 // line keeps its width through the swap; they began at 1.5 px under an overview at 1.8 px.

@@ -195,6 +195,7 @@ src/__tests__/retiredLiveTool.test.ts
 src/__tests__/selfHostedFonts.test.ts
 src/__tests__/siteMode.test.ts
 src/__tests__/sparklineWordingGuard.test.ts
+src/__tests__/srcCopies-5346.test.ts
 src/__tests__/studio.test.tsx
 src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
