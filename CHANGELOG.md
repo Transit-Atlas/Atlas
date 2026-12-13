@@ -25,6 +25,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools list routes by their hours as the answer shows them**: a route shown ending 10:15 PM was listed as ending before 10 PM, and night routes were listed as starting after 5 AM.
 - **Atlas Studio's AI tools list REM Montréal's lines when asked for "REM"**: the REM read as an agency with no routes, and "REM" as a route as one that had ended; asking by an agency's own name now lists its routes (A1, A3-A1, A4-A1).
 
+- **Live rates a bus run the timetable splits in two as one run**: TTC 47's buses keep one trip number past Lansdowne Station, so most of its runs read 15+ minutes off their trip and the route was held.
 - **Atlas Studio says which line a slow grade comes from**: TTC 504's morning was graded every 13 beside card lines every 4 and 10, with no word why; the answer now names the line the grade comes from (the 504C to Roncesvalles).
 
 - **Atlas Studio's stop tool reads every bay of a station**: at TTC Kipling and Vaughan Metropolitan Centre it said Atlas had no departure times, because the station's bays have their own names; it now counts their departures.

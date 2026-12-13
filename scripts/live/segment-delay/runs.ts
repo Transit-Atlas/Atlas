@@ -10,7 +10,7 @@ import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
 import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
-import { activeServices, excludedTripIds, patternFor, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
+import { activeServices, excludedTripIds, patternFor, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
 // --- archived positions ---
@@ -24,8 +24,9 @@ for (const f of files) {
     const snap = JSON.parse(line) as { ts: number; v: [string, string, number, number, number | null][] };
     snapshotTimes.push(snap.ts);
     snapshotQuality.push({ ts: snap.ts, vehicles: snap.v.length, newest: snap.v.reduce((m, v) => Math.max(m, v[4] ?? 0), 0) });
-    for (const [id, tripId, lat, lon, t] of snap.v) {
-      const k = `${id}|${tripId}`;
+    for (const [id, rawTrip, lat, lon, t] of snap.v) {
+      // CIV-5412: reports on a later piece of a split run belong to the run's first piece (gtfs.ts joins the pieces).
+      const k = `${id}|${pieceHeadRaw.get(rawTrip) ?? rawTrip}`;
       const l = runs.get(k) ?? [];
       l.push({ t: t ?? snap.ts, lat, lon });
       runs.set(k, l);
