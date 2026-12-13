@@ -4,9 +4,6 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "brampton": {
-      "liveMap": "nowhere"
-    },
     "drt": {
       "liveMap": "nowhere"
     },

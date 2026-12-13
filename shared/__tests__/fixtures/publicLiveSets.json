@@ -47,6 +47,7 @@
   "hamilton",
   "edmonton",
   "yrt",
+  "brampton",
   "halifax",
   "kingston",
   "mbta"
@@ -67,6 +68,7 @@
   "mbta"
  ],
  "cloudServes": [
+  "brampton",
   "burlington",
   "edmonton",
   "halifax",
@@ -76,6 +78,7 @@
   "yrt"
  ],
  "cloudServesVehicles": [
+  "brampton",
   "burlington",
   "edmonton",
   "halifax",
