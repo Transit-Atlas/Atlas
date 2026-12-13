@@ -18,6 +18,14 @@ export interface PeriodEdge {
 }
 
 /**
+ * CIV-5343: whether an edge holds a late start or an early end (a `from` or an `until`), the one test every card, list and
+ * pipeline file asks; an edge with only `every` (or none) doesn't. Null-safe; narrows the edge to a non-null one with a time, and leaves the false branch its own type.
+ */
+export function edgeHasTimes<E extends { from?: number | null; until?: number | null }>(e: E | null | undefined): e is E & ({ from: number } | { until: number }) {
+  return e != null && (e.from != null || e.until != null);
+}
+
+/**
  * The one field-by-field copy of an edge: each field it has, none it lacks (no `key: undefined` in written files), and nothing
  * else it carries (a stretch index, partOfRoute). A new edge field is added here and in PeriodEdge, nowhere else.
  */

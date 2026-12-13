@@ -7,6 +7,7 @@ ok: true
  ],
  "within": 500,
  "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.",
+ "weekdayServiceNote": "Each weekdayService is the whole route's first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.",
  "routes": [
   {
    "route": "4",

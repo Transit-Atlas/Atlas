@@ -31,6 +31,7 @@ describe("a station's platforms are read as one station (CIV-4982)", () => {
     const src = readFileSync(new URL('./atlasData/stopsNear.ts', import.meta.url), 'utf8');
     expect(src).toMatch(/const station = oneStationName\(seeds, names\);\s*if \(station\) return \{ matched: station, at: seeds \};/);
     const transfer = readFileSync(new URL('./transferTools.ts', import.meta.url), 'utf8');
-    expect(transfer).toContain('note: m.choices.length ? N.severalStops : N.noStopMatch');
+    expect(transfer).toContain('if (m.choices.length) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: N.severalStops };');
+    expect(transfer).toContain('note: closest.length ? N.noStopMatchClosest : N.noStopMatch');
   });
 });

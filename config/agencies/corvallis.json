@@ -1,6 +1,7 @@
 {
   "slug": "corvallis",
   "officialName": "Corvallis Transit System",
+  "displayArea": "Corvallis",
   "websiteUrl": "https://www.corvallisoregon.gov/cts",
   "center": [
     44.5746,

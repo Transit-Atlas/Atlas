@@ -1,6 +1,7 @@
 {
   "slug": "nash-county",
   "officialName": "Tar River Transit",
+  "displayArea": "Nash County",
   "websiteUrl": "http://www.tarrivertransit.org",
   "center": [
     35.99,

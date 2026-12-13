@@ -21,7 +21,7 @@ import { closePairs, departureMerge } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { currentStore, routeLongNames, findRoute } from './atlasData';
+import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
 
@@ -273,11 +273,15 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
   const toPts = loaded.flatMap(l => named(l.stops, toQuery));
   const names = agencies.map(a => a.label).join(', ');
-  if (!fromPts.length) throw inputError(`No stop matching "${fromQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
-  if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  // #1671 (CIV-5360): the closest stop names to try, from the stops already loaded.
+  const closest = (q: string) => MCP_ANSWER_NOTES.closestNames(closestNamesIn(loaded.flatMap(l => l.stops.map(s => s.name)), q));
+  if (!fromPts.length) throw inputError(`No stop matching "${fromQuery}" in ${names}.${closest(fromQuery) || ' Try a station or stop name as the agency writes it.'}`);
+  if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}.${closest(toQuery) || ' Try a station or stop name as the agency writes it.'}`);
   const many = agencies.length > 1;
   const want = new Set(routes.map(r => r.trim().toLowerCase()));
   const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
+  /** CIV-153: each answer route's agency and feed route ids, so combined_frequency can name its mode. */
+  const routeIdsOf = new Map<string, { slug: string; ids: Set<string> }>();
   const from: string[] = [], to: string[] = [], ends: string[] = [], noTimetable: string[] = [];
   // #2244 (CIV-4382): the stops matched, kept even where no trip joins them, so an answer with no direct trip still says
   // which stops it read (Calgary's Brentwood to City Hall gave two empty lists).
@@ -310,10 +314,10 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     if (a.scheduleEnds) ends.push(a.scheduleEnds);
     // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
     const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
-    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
+    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const listed = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)].slice(0, 8);
-  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, routeIdsOf, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
 }
 
 /**

@@ -17,6 +17,13 @@ ok: true
   "Blue Line",
   "Night Line"
  ],
+ "modes": {
+  "Main Line": "Bus",
+  "Purple Line": "Bus",
+  "Blue Line": "Bus",
+  "Night Line": "Bus"
+ },
+ "pairsNote": "The combined figure pairs Main Line (Bus), Purple Line (Bus), Blue Line (Bus) and Night Line (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",

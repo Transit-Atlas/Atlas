@@ -2,7 +2,7 @@
   "slug": "mbta",
   "officialName": "Massachusetts Bay Transportation Authority",
   "shortName": "MBTA",
-  "displayArea": "Boston",
+  "displayArea": "Greater Boston",
   "websiteUrl": "https://www.mbta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
@@ -60,17 +60,18 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
-    "status": "review",
-    "score": 86,
+    "status": "degraded",
+    "score": 51,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "6 route shapes needed adjustment before display.",
-      "6 route have stops whose frequency differs from the overall route schedule."
+      "6 route have stops whose frequency differs from the overall route schedule.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -86,7 +87,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-13"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -155,5 +156,5 @@
       "date": "2026-12-05"
     }
   },
-  "refusedFeedSha256": "514381bc2be0bf47ddc9fcf6151a588029285ce84883447dae23dc383f2527bc"
+  "refusedFeedSha256": "0d00996ac5ec6f71fb4e64ede700aa198c78aae0382e6b037d424b6e77f733a1"
 }

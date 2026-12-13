@@ -1,6 +1,7 @@
 {
   "slug": "lacmta",
   "officialName": "Los Angeles County Metropolitan Transportation Authority",
+  "displayArea": "Los Angeles County",
   "commonName": "LA Metro",
   "websiteUrl": "https://www.metro.net",
   "dataLicense": {

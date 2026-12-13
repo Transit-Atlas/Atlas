@@ -16,6 +16,12 @@ ok: true
   "WVG — West Vail Green",
   "WVR — West Vail Red"
  ],
+ "modes": {
+  "WVE — West Vail Express": "Bus",
+  "WVG — West Vail Green": "Bus",
+  "WVR — West Vail Red": "Bus"
+ },
+ "pairsNote": "The combined figure pairs WVE — West Vail Express (Bus), WVG — West Vail Green (Bus) and WVR — West Vail Red (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",

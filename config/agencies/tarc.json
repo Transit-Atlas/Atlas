@@ -1,6 +1,7 @@
 {
   "slug": "tarc",
   "officialName": "Transit Authority of River City",
+  "displayArea": "Louisville",
   "nameQualifier": "Louisville",
   "websiteUrl": "https://www.ridetarc.org/",
   "center": [

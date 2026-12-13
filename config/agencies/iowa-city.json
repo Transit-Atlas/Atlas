@@ -1,6 +1,7 @@
 {
   "slug": "iowa-city",
   "officialName": "Iowa City Transit",
+  "displayArea": "Iowa City",
   "websiteUrl": "https://www.icgov.org/government/departments-and-divisions/transportation/transit",
   "center": [
     41.66,

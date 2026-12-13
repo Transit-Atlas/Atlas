@@ -1,6 +1,7 @@
 {
   "slug": "pocatello",
   "officialName": "Pocatello Regional Transit",
+  "displayArea": "Pocatello",
   "websiteUrl": "https://pocatellotransit.com/",
   "center": [
     42.87,

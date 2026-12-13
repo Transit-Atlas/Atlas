@@ -1,6 +1,7 @@
 {
   "slug": "brownsville",
   "officialName": "Brownsville Metro",
+  "displayArea": "Brownsville",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1386",
   "websiteUrl": "BrownsvilleMetro.transloc.com",
   "region": "Texas",

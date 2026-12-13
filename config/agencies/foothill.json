@@ -1,6 +1,7 @@
 {
   "slug": "foothill",
   "officialName": "Foothill Transit",
+  "displayArea": "San Gabriel Valley",
   "labelPlace": "San Gabriel Valley",
   "websiteUrl": "https://www.foothilltransit.org",
   "center": [

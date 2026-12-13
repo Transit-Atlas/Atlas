@@ -44,6 +44,15 @@ export function slugsWithFigures<A extends SupplementalFeedExpiryEntry & { slug:
   return hidden.size === 0 ? new Set(selected) : new Set([...selected].filter(slug => !hidden.has(slug)));
 }
 
+/**
+ * CIV-4830 (accuracy first, 2026-12-12): the agencies that still belong on the map, its search, the lists and the agency
+ * pages: every one but those over ENDED_SCHEDULE_HIDE_DAYS days ended (scheduleEndedLong, CIV-4443's cut-off). History
+ * keeps them; an agency returns by itself once a renewed feed moves its end date.
+ */
+export function withoutLongEnded<A extends SupplementalFeedExpiryEntry & { timezone?: string | null }>(agencies: readonly A[], now: Date = runNow()): A[] {
+  return agencies.filter(a => !scheduleEndedLong(a, now));
+}
+
 /** Whether a value is a GTFS date (YYYYMMDD). */
 export function isYmd(value: unknown): value is string {
   return typeof value === 'string' && /^\d{8}$/.test(value);

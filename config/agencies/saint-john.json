@@ -1,6 +1,7 @@
 {
   "slug": "saint-john",
   "officialName": "Saint John Transit",
+  "displayArea": "Saint John",
   "websiteUrl": "https://saintjohn.ca/en/transit",
   "dataLicense": {
     "url": "https://catalogue-saintjohn.opendata.arcgis.com/datasets/d6f4783521364429a2e51a64c60ae234/about",
