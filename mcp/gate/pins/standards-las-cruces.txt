@@ -101,7 +101,7 @@ ok: true
    "name": "Route 3",
    "why": [
     "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min until 9:30 PM), not every 15 min or better"
+    "Evening: every 60 min (every 60 min until 9:10 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:45 PM",

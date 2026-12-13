@@ -57,19 +57,7 @@ ok: true
    "filter": {
     "wait": null,
     "keptAt": null
-   },
-   "cardLines": [
-    {
-     "direction": "Eastbound",
-     "lines": [
-      {
-       "label": "to Design Center via South Station",
-       "value": "every 29 min from 4:18 PM"
-      }
-     ],
-     "readAt": "Seaport Blvd @ Sleeper St"
-    }
-   ]
+   }
   },
   {
    "period": "Evening",

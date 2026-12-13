@@ -104,7 +104,7 @@ ok: true
    "name": "WVG — West Vail Green",
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: every 25 min (every 30 min until 9:11 PM, then every 40 min), not every 15 min or better"
+    "Evening: every 25 min (every 25 min), not every 15 min or better"
    ],
    "first": "6:10 AM",
    "last": "2 AM (after midnight)"
@@ -114,7 +114,7 @@ ok: true
    "name": "WVR — West Vail Red",
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: every 40 min (every 20 min until 8:14 PM, then every 40 min), not every 15 min or better"
+    "Evening: every 40 min (every 40 min), not every 15 min or better"
    ],
    "first": "6 AM",
    "last": "2 AM (after midnight)"

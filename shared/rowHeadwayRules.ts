@@ -19,6 +19,7 @@ import { rowReadsPeriodEdge, routeCardPeriodShapeText } from './periodEdgeWords'
 import { isOneGapRow } from './routeContract';
 import { hasRegularServiceInPeriod } from './regularService';
 import { edgeHasTimes } from './periodEdge';
+import { rowCardPeriodEdge } from './measuringStop';
 
 /**
  * A handful of trips bunched into a small part of the period (school trips, a short-turn
@@ -111,7 +112,7 @@ export function rowIrregularInPeriod(p: ShapeProperties, period: TimePeriod): bo
  * STM 12 Late and TTC 960 Sunday AM keep their number.
  */
 function rowSteadyToPeriodEdge(p: ShapeProperties, period: PeriodKey): boolean {
-  const own = p.rowPeriodEdge?.[period];
+  const own = rowCardPeriodEdge(p, period);
   if (edgeHasTimes(own)) return true;
   // A main or tail row that carries its stretch's edge words (#934, #1276: rowReadsPeriodEdge).
   const stretch = p.stretchPeriodEdge?.[period];
