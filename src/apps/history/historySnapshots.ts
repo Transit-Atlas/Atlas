@@ -8,6 +8,7 @@ import { FREQUENCY_LABEL, HISTORY_FREQUENCY_CHANGE_NOTE, historyWeekendFrequency
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { effectiveMode } from '../../../shared/modes';
 import { frequencyChange } from '../../../shared/frequencyChange';
+import { withScheduleChanges } from '../../../shared/historyScheduleChanges';
 import type { AgencyHistory, RouteHistoryEntry, RouteSnapshot } from './types';
 
 /** A snapshot's minutes on the day in the chosen period, or null when it has no value there (never guessed). */
@@ -59,7 +60,7 @@ export function changeHeadline(label: typeof FREQUENCY_LABEL | typeof TRIP_TIME_
 
 export function changeSummary(entry: RouteHistoryEntry, period: TimePeriod = 'all', day: DayType = 'Weekday'): { text: string; subtext: string; worse: boolean } | null {
   // Only snapshots with a value on the day in the period take part (CIV-389, CIV-1425).
-  const snaps = sortSnapshotsNewestFirst(entry.snapshots).filter(s => periodMinutes(s, period, day) != null);
+  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null);
   if (snaps.length < 2) return null;
   const first = snaps[snaps.length - 1];
   const last = snaps[0];
@@ -116,7 +117,7 @@ export function tripTimeChange(entry: RouteHistoryEntry, day: DayType = 'Weekday
 
 /** The agency with only the snapshots History shows (#1030). */
 export function withUsableSnapshots(agency: AgencyHistory): AgencyHistory {
-  return { ...agency, routes: agency.routes.map(r => ({ ...r, snapshots: usableSnapshots(r.snapshots) })) };
+  return { ...agency, routes: agency.routes.map(r => ({ ...r, snapshots: usableSnapshots(r.snapshots), ...(r.scheduleChanges ? { scheduleChanges: usableSnapshots(r.scheduleChanges) } : {}) })) };
 }
 
 function sortSnapshotsNewestFirst(snapshots: RouteSnapshot[]): RouteSnapshot[] {
@@ -127,7 +128,9 @@ export function routeHistorySnapshots(entry: RouteHistoryEntry): {
   newestFirst: RouteSnapshot[];
   oldestFirst: RouteSnapshot[];
 } {
-  const newestFirst = sortSnapshotsNewestFirst(entry.snapshots);
+  // CIV-5227 (Ryan: "thought MCP History and History on web were supposed to be essentially the same thing"): the year's
+  // readings plus each schedule change, through the MCP's own reader.
+  const newestFirst = sortSnapshotsNewestFirst(withScheduleChanges(entry));
   return { newestFirst, oldestFirst: [...newestFirst].reverse() };
 }
 

@@ -21,6 +21,7 @@ import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDeparture
 import { keptRowWords, loneTripWords } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
+import { edgeHasTimes } from './periodEdge';
 
 /**
  * The stop card's routes and destination rows, and the rule for the frequency each row shows (CIV-997). One
@@ -474,7 +475,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // times are CIV-4437.
       const refStop = rowStretch(p)?.refStop;
       const msEdge = period === 'all' ? undefined : measuringStopEdges(p)?.[period as PeriodKey];
-      const measuringStopTime = periodText != null && msEdge != null && (msEdge.from != null || msEdge.until != null);
+      const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       const words = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
@@ -689,7 +690,7 @@ export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string |
   const atMeasuringStop = measuringStopEdges(p);
   if (atMeasuringStop) {
     const own = atMeasuringStop[period];
-    return own && (own.from != null || own.until != null) ? periodEdgeText(own) : undefined;
+    return edgeHasTimes(own) ? periodEdgeText(own) : undefined;
   }
   return lastStopEdgeText(p, period);
 }
@@ -739,7 +740,7 @@ export function withLoneEdges(p: ShapeProperties, period: TimePeriod, loneMinute
   type Edges = NonNullable<ShapeProperties['rowPeriodEdge']>;
   const widen = (edges: Edges | undefined): Edges | undefined => {
     const edge = edges?.[period as PeriodKey];
-    if (!edges || !edge || (edge.from == null && edge.until == null)) return edges;
+    if (!edges || !edgeHasTimes(edge)) return edges;
     return { ...edges, [period]: { ...edge, ...(edge.from != null && first < edge.from ? { from: first } : {}), ...(edge.until != null && last > edge.until ? { until: last } : {}) } };
   };
   const own = widen(p.rowPeriodEdge);
@@ -762,7 +763,7 @@ export function keepsLineWithoutWords(p: ShapeProperties, period: TimePeriod): b
 function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string | undefined {
   if (period === 'all') return undefined;
   const edge = p.rowPeriodEdge?.[period];
-  if (!edge || (edge.from == null && edge.until == null)) return undefined;
+  if (!edgeHasTimes(edge)) return undefined;
   const card = rowTrips(p, period, { stretch: false, branchReadings: true });
   if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
   const own = rowOwnTreatment(p, period);

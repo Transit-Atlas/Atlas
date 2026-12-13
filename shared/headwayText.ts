@@ -72,6 +72,15 @@ export function headwayEvery(minutes: number | null | undefined): string {
   return isUsable(minutes) ? `every ${amount(minutes)}` : MISSING;
 }
 
+/**
+ * CIV-5334: a planner's typed target to the second: "every 7.5 min" where a tenth of a minute is exact, else minutes and
+ * seconds ("every 7:20 min"), so 7:20 is never shown as 7.3.
+ */
+export function headwayEveryToSecond(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  return seconds % 6 === 0 ? headwayEvery(seconds / 60) : `every ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
+}
+
 /** "every 10 min or better": what a frequency filter or threshold means. */
 export function headwayOrBetter(minutes: number | null | undefined): string {
   return isUsable(minutes) ? `every ${amount(minutes)} or better` : MISSING;

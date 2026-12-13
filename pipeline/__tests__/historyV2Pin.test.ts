@@ -51,15 +51,16 @@ describe('pinned History v2 rebuild (CIV-1430)', () => {
       ds('a1', '2019-09-01', 'h1', '2019-09-01', '2019-12-31'),
       ds('a2', '2019-09-02', 'h1', '2019-09-01', '2019-12-31'), // same file again: kept once
       ds('b', '2019-11-01', 'h2', '2019-11-01', '2020-03-01'),
-      { id: 'c', downloaded_at: '2019-10-01T00:00:00Z', hosted_url: 'https://x/c.zip', hash: 'h3' }, // no window: left out
+      { id: 'c', downloaded_at: '2019-10-01T00:00:00Z', hosted_url: 'https://x/c.zip', hash: 'h3' }, // no window: dated by download (CIV-5292)
     ]);
-    expect(feeds.map(f => f.url)).toEqual(['https://files.mobilitydatabase.org/mdb-1/a1.zip', 'https://files.mobilitydatabase.org/mdb-1/b.zip']);
+    expect(feeds.map(f => f.url)).toEqual(['https://files.mobilitydatabase.org/mdb-1/a1.zip', 'https://x/c.zip', 'https://files.mobilitydatabase.org/mdb-1/b.zip']);
+    expect(feeds[1]).toMatchObject({ startDate: '20191001', endDate: '20191031', datedBy: 'download' });
     // Both in force on 2019-11-20; b was downloaded last before it.
     expect(pickMdbSource('20191120', feeds).source).toMatchObject({ kind: 'url', url: 'https://files.mobilitydatabase.org/mdb-1/b.zip' });
-    // Only a1 in force on 2019-10-15.
+    // Only a1 states a window covering 2019-10-15; c, dated only by its download, gives way to it.
     expect(pickMdbSource('20191015', feeds).source).toMatchObject({ url: 'https://files.mobilitydatabase.org/mdb-1/a1.zip' });
     // A dataset downloaded on refDate itself counts as on or before it.
-    expect(pickMdbSource('20190901', [feeds[1], feeds[0]]).source).toMatchObject({ url: 'https://files.mobilitydatabase.org/mdb-1/a1.zip' });
+    expect(pickMdbSource('20190901', [feeds[2], feeds[0]]).source).toMatchObject({ url: 'https://files.mobilitydatabase.org/mdb-1/a1.zip' });
     expect(pickMdbSource('20210101', feeds)).toMatchObject({ source: null });
   });
 

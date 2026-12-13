@@ -7,6 +7,8 @@
 import { MIN_DAYS, MIN_SEGMENT_TRIPS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
 import { lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
 import { liveCloudServesVehicles } from './liveAccess.js';
+import { median } from './segmentStats.js';
+import { SEGMENT_DEFAULTS } from './segmentProjection.js';
 import { routeNow, type NowDirection, type NowSnapshot } from './liveNow.js';
 import { analysisTripDirections, liveTripDirections, type RecentSnapshot } from './liveSnapshots.js';
 export { type RecentSnapshot, RECENT_WINDOW_SEC, positionsSnapshot, addSnapshot, analysisTripDirections, mapDirectionPairing, liveTripDirections, type CoreSnapshot, recentFromSnapshots } from './liveSnapshots.js';
@@ -146,13 +148,6 @@ export function stripStops(stops: LineStop[], rows = STRIP_ROWS): LineStop[] {
   return [...pick].sort((a, b) => a - b).map(i => measured[i]);
 }
 
-const med = (xs: number[]) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
 /** Header figures for the shared section: the analysis pools every gap at its stops (not a median of stop ranges). */
 export function sharedSummary(data: SegmentDelayData & { sharedSection?: Record<string, { bands: Record<string, GapStat | null> }> }, line: LineModel, band: SegmentBand): GapStat | null {
   const section = data.sharedSection?.[String(line.directionId)];
@@ -219,7 +214,7 @@ export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MA
 }
 
 /** The passing time is interpolated only between reports at most this far apart (as in the analysis). */
-export const MAX_BRACKET_SEC = 150;
+export const MAX_BRACKET_SEC = SEGMENT_DEFAULTS.maxBracketGapSec;
 
 export interface LiveGaps {
   /** The feed is behind, too few cars are placed for the schedule, or a car on the line can't be placed. */
@@ -312,8 +307,8 @@ export function liveGaps(data: SegmentDelayData & { tripDirections?: Record<stri
   const schedBand = (i: number) => stops[i]?.headway?.bands[band] ?? stops[i]?.headway?.bands.all ?? null;
   const schedAt = (i: number) => schedBand(i)?.scheduledMedianGapSec ?? null;
   const sched = whole
-    ? med(stops.map((_, i) => schedAt(i)).filter((x): x is number => x != null))
-    : med(stops.filter(s => s.shared && s.stat).map(s => s.stat!.scheduledMedianGapSec));
+    ? median(stops.map((_, i) => schedAt(i)).filter((x): x is number => x != null))
+    : median(stops.filter(s => s.shared && s.stat).map(s => s.stat!.scheduledMedianGapSec));
   const scheduledRangeSec = (() => {
     if (!whole) return undefined;
     const bs = stops.map((_, i) => schedBand(i)).filter((b): b is HeadwayBandStat => !!b);

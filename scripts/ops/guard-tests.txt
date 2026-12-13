@@ -33,6 +33,7 @@ mcp/stopFrequencyRouteNotHere-2330.test.ts
 mcp/stopNowCardGap-4975.test.ts
 mcp/stopNowTowards-5102.test.ts
 mcp/store.test.ts
+mcp/testTally.test.ts
 mcp/tripTimeOutsidePeriods-4988.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
@@ -81,6 +82,7 @@ scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
+scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
@@ -140,6 +142,7 @@ shared/__tests__/agencyShows.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
 shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
@@ -148,13 +151,14 @@ shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
-shared/__tests__/liveTtcAnalysedRoutes.test.ts
+shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
+shared/__tests__/sharedCopies-5341.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
 shared/__tests__/viewLayers.test.ts
@@ -196,6 +200,7 @@ src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
 src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
+src/apps/history/__tests__/historyScheduleChanges-5227.test.ts
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
@@ -294,6 +299,7 @@ src/utils/__tests__/urlSchema.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
+workers/atlas-mcp/src/linkAutomated.test.ts
 workers/atlas-mcp/src/linkExpiry.test.ts
 workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts

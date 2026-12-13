@@ -35,6 +35,7 @@ const FS_ALLOWED: Record<string, string> = {
   'local-api/agencyName.ts': 'the committed agency registry (config/agencies)',
   'local-api/live-studio-agencies.ts': 'the committed agency registry (config/agencies)',
   'local-api/researchIndex.ts': 'the Atlas-Internal and Atlas-Editorial study indexes (CIV-5123), not Live or MCP data',
+  'local-api/mcpTestTallyLive.ts': 'the saved MCP test rounds and the test log (CIV-5229), no Live or MCP data',
   'mcp/liveNowData.ts': 'ATLAS_MCP_NOW_DIR, an opt-in test folder, and the read-only credentials file',
   'mcp/folderReader.ts': 'ATLAS_MCP_STORE=split:<folder> and ATLAS_MCP_LIVE_DIR, opt-in test folders',
   'mcp/diskStore.ts': 'ATLAS_MCP_DATA_DIR, an opt-in test folder',

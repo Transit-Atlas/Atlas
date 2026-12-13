@@ -81,6 +81,7 @@ export async function change(request: Request, send: (path: string, body?: unkno
       if (c.kind !== undefined) body.kind = c.kind;
       if (c.dailyCap !== undefined) body.dailyCap = c.dailyCap;
       if (c.link !== undefined) body.link = c.link;
+      if (c.automated !== undefined) body.automated = c.automated;
       res = await send(`${at}/settings`, body);
       answer = b => ({ updated: b.updated === true });
       break;

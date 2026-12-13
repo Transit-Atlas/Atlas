@@ -34,7 +34,7 @@ import { localDate, localServiceStart } from '../../shared/liveAgencyConfig';
 import { loadLiveAgencyConfig } from './live-agency-config';
 import { mapArchiveDay } from '../../shared/liveArchiveDay';
 import { s3ArchiveDayStore } from './liveArchiveStore';
-import { LIVE_TTC_ANALYSED_ROUTES } from '../../shared/rules/live';
+import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 
 /** Toronto calendar date (YYYY-MM-DD) at an instant (the TTC default of localDate). */
 export function torontoDate(ms: number): string {
@@ -138,7 +138,7 @@ async function main() {
   if (!days.length) { console.error('live-fetch-archive: give --days d1,d2 or --from d --to d'); process.exit(1); }
   // CIV-2939: the recorder keeps every TTC route now; with no --routes the TTC still fetches only the routes Live analyses, so
   // the folder (and the outage check that reads all of it) holds what it held before. --routes all asks for every route.
-  const only = args.routes === 'all' ? null : args.routes ? new Set(args.routes.split(',')) : agency === 'ttc' ? new Set(LIVE_TTC_ANALYSED_ROUTES) : null;
+  const only = args.routes === 'all' ? null : args.routes ? new Set(args.routes.split(',')) : agency === 'ttc' ? new Set(LIVE_TTC_FOLLOWED_ROUTES) : null;
   const keep = (r: string) => !only || only.has(r);
   const concurrency = Number(args.concurrency ?? 12);
   const client = liveArchiveClient();

@@ -19,10 +19,12 @@ const useRoute = (id: string, slug = 'ttc', name = 'Toronto Transit Commission')
 
 describe('route_frequency says when Atlas Live has no recordings of the route (#1561)', () => {
   it('names the schedule as the only figures for a route Live doesn\'t record', async () => {
-    expect(LIVE_ARCHIVE_SLUGS).toContain('ttc');
-    expect(routeIsRecorded('ttc', ['29'])).toBe(false);
-    useRoute('29');
-    const res = await handlers.route_frequency({ agency: 'TTC', route: '29' }) as Record<string, unknown>;
+    // CIV-5248: the recorder keeps every TTC route now, so a York Region route outside its Viva filter stands in.
+    expect(LIVE_ARCHIVE_SLUGS).toContain('yrt');
+    expect(routeIsRecorded('ttc', ['29'])).toBe(true);
+    expect(routeIsRecorded('yrt', ['29'])).toBe(false);
+    useRoute('29', 'yrt', 'York Region Transit');
+    const res = await handlers.route_frequency({ agency: 'York Region Transit', route: '29' }) as Record<string, unknown>;
     expect(res.liveNote).toBe(MCP_ANSWER_NOTES.scheduleNotRecorded('29'));
   });
 

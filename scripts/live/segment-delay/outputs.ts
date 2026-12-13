@@ -162,8 +162,9 @@ writeFileSync(OUT.replace(/-segments\.json$/, '-gaps.json'), JSON.stringify({ sc
 console.log(`dates ${usedDates.length} (${usedDates[0]}..${usedDates[usedDates.length - 1]}), runs matched ${runsMatched}/${runsTotal} (no timetable trip: ${runsUnmatched}${runsExcluded ? `, left out on purpose: ${runsExcluded}` : ""}), passes ${observations.length}, segments ${stats.length}, headway windows ${windowsKept}/${windowsTotal}, outages ${outages.length}`);
 
 // The agency page reads one summary of every route's analysis. Any run of this script rebuilds it, and drops it if the
-// rebuild fails, so a summary can never be older than the route files beside it (CIV-305).
-{
+// rebuild fails, so a summary can never be older than the route files beside it (CIV-305). live-analyze.sh's parallel TTC
+// run sets LIVE_SKIP_AGENCY_SUMMARY=1 and builds it once after every route (CIV-5248).
+if (process.env.LIVE_SKIP_AGENCY_SUMMARY !== '1') {
   const dir = dirname(OUT);
   try {
     const { writeAgencySummary } = await import('../live-agency-summary');

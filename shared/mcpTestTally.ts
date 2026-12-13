@@ -27,9 +27,21 @@ export const MCP_APP_NAMING_BAR = { questions: 300, rightShare: 0.9 } as const;
  */
 export interface TallyRow { app: TallyApp; /** Test rounds in TEST-LOG.md that name the app (CIV-4494). */ rounds: number; questions: number; scored: number; passed: number; failed: number; lastRound: string; bankGraded: number; bankRight: number; meetsBar: boolean }
 export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankGraded' | 'bankRight' | 'meetsBar'> { date: string }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[] }
+/** CIV-5230: one AI model's rounds together; `model` null = rounds that recorded none. `costUsd` sums the rounds that logged one (null when none did). */
+export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
+/** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
+export interface TallyVersionRow { version: string | null; scored: number; passed: number; failed: number }
+export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
+
+/**
+ * CIV-5229 (Ryan, 2026-12-12: "should it auto update then would that not be easier/better"): the dev server builds the
+ * tally from the saved rounds with the same builder (mcp/testTally.ts) and serves it here. Only the internal MCP
+ * Analytics page reads it; the public pages (Studio's AI page, the app-naming bar) read the committed MCP_TEST_TALLY,
+ * since a public build has no dev server and no saved rounds (_reports is git-excluded).
+ */
+export const MCP_TEST_TALLY_DEV_URL = '/dev-mcp-test-tally.json';
 
 /**
  * CIV-4287 (Ryan, 2026-12-06: "Whichever ones have reached a certain amount of testing", "300 with 9 in 10 right"): an AI
