@@ -22,7 +22,7 @@ describe('a period with no trips at the measuring stop reads its from / until wh
     const out = substituteMeasuringEdges(deps, MEASURING, order, () => 4);
     expect(out.evening?.stop).toBe('3068');
     expect(out.evening?.until).toBe(at(19, 48));
-    expect(substituteEdgeText({ rowSubstituteEdge: out }, 'evening')).toMatch(/until 7:48 PM/);
+    expect(substituteEdgeText({ rowSubstituteEdge: out }, 'evening', true)).toMatch(/until 7:48 PM/);
     // The measuring stop has its own morning trips, so the AM peak is never substituted.
     expect(out.amPeak).toBeUndefined();
   });
@@ -39,6 +39,6 @@ describe('a period with no trips at the measuring stop reads its from / until wh
   });
 
   it('is words only: nothing for a period the measuring stop has trips in', () => {
-    expect(substituteEdgeText({ rowSubstituteEdge: undefined }, 'evening')).toBeUndefined();
+    expect(substituteEdgeText({ rowSubstituteEdge: undefined }, 'evening', true)).toBeUndefined();
   });
 });

@@ -41,7 +41,10 @@ export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, sto
  * trips in the period reads its from / until where most of its trips pass (rowSubstituteEdge): YRT 85 toward Leslie St via
  * Rutherford GO, weekday evening, "until 7:48 PM" read at stop 3068 (was "every 30 min" with no until). Words only, used last.
  */
-export function substituteEdgeText(p: Pick<ShapeProperties, 'rowSubstituteEdge'>, period: TimePeriod): string | undefined {
+export function substituteEdgeText(p: Pick<ShapeProperties, 'rowSubstituteEdge'>, period: TimePeriod, hasFigure: boolean): string | undefined {
+  // Only beside a figure: a row reading "Irregular" or "2 trips from 8–9 AM" has no cadence for "every 23 min until 7:58 PM" to
+  // continue (the 5405 dry run's AVTA 785 and CATA 08), and Ryan's pick was the until / from of a row that has one.
+  if (!hasFigure) return undefined;
   const edge = period === 'all' ? undefined : p.rowSubstituteEdge?.[period as PeriodKey];
   return edge && edgeHasTimes(edge) ? periodEdgeText(edge) : undefined;
 }
