@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 - **Atlas Studio says which line a slow grade comes from**: TTC 504's morning was graded every 13 beside card lines every 4 and 10, with no word why; the answer now names the line the grade comes from (the 504C to Roncesvalles).
 
+- **Atlas Studio's stop tool reads every bay of a station**: at TTC Kipling and Vaughan Metropolitan Centre it said Atlas had no departure times, because the station's bays have their own names; it now counts their departures.
 - **Atlas Studio no longer reads a few late trips as no service**: asked which routes run at a frequency overnight, GO Transit read 0 routes running while route 21 has 12 trips. Routes with some trips but no regular frequency are now counted and named beside the routes running.
 - **Atlas Studio's transfer waits read one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes, the next train either way, from every platform of the station read together. Each pair of directions (the first route arriving one way, the second leaving one way) now has its own row, with a line's branches and short turns one way read as one direction.
 - **A stop keeps a route's evening slowdown**: OC Transpo 19 at Hurdman read a plain "every 31 min" where the route slows to every 60 after 8:54 PM; stop cards and Atlas Studio now give the slowdown at that stop's own time.

@@ -675,8 +675,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if ('routeNotFound' in res) throw inputError(await data.routeNotFoundNote(a, String(route), dayType, validThrough(a)));
     // CIV-2089, CIV-3264 (#1971): how often any route leaves the stop, from the published timetable on both servers.
     // #2228: with a route asked for, the every-route reading is that route's alone; it's kept out of the answer itself.
-    const { routeIdsRead, ...shown } = res;
-    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead).catch(() => null);
+    const { routeIdsRead, stopIdsRead, ...shown } = res;
+    const departures = await trips.departuresAtStop(a.slug, res.matched, dayType, stopId, routeIdsRead, stopIdsRead).catch(() => null);
     const oneRoute = route != null && String(route).trim() !== '';
     // #2300 (CIV-4486): a one-route reading goes out as thisRoute, never under the every-route key.
     // #1558: with the card's own row for the route here, the reading gives counts only (the card's figure is the frequency).
