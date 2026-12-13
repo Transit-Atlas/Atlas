@@ -42,14 +42,26 @@ const files = dir => readdirSync(join(ROOT, dir)).flatMap(name => {
 function codeLines(file) {
   const text = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ''));
   const out = [];
+  // CIV-5217: inside a multi-line import or re-export list ("import {" ... "} from"), every line is a name, not code.
+  let inImportList = false;
   text.split('\n').forEach((raw, i) => {
     let line = raw.replace(/(^|[^:'"`])\/\/.*$/, '$1').trim();
+    if (inImportList) { if (/^\}.*\bfrom\b/.test(line)) inImportList = false; return; }
+    if (/^(import|export)( type)? \{[^}]*$/.test(line)) { inImportList = true; return; }
     if (!line || /^(import|export \* from|export \{[^}]*\} from)\b/.test(line) || /^[\s{}()[\];,<>/]*$/.test(line)) return;
+    // CIV-5217: a console line (a report's or a script's output) is wording, not logic: runs of them read alike in any two
+    // scripts (build-pmtiles-incremental's report and find-mdb-feed's matches).
+    if (/^console\.(log|error|warn|info)\(.*\);?$/.test(line)) return;
     line = line.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '"s"').replace(/-?\b\d+(\.\d+)?\b/g, '0').replace(/\s+/g, ' ');
+    // CIV-5217: a bare message string, one piece of a long error or note ("s" +, "s",), is wording, not code.
+    if (/^"s"( \+)?,?$/.test(line)) return;
     // Lines of only values (coordinates, number tables, string lists) are data, not code: a table is not a copy.
     if (/^[\s{}()[\];,0"s:.-]*$/.test(line)) return;
     // So are properties set to a value in a config record (slug: "s", routeIds: ["s"], "s": { "s": 0 }).
     if (/^"?[\w$]+"?\??: [\s{}()[\];,0"s:.-]*$/.test(line)) return;
+    // CIV-5217: and so is a row of keys set to literal values written inline ({ size: 0, row: 0 }, { file: "s", link: null }):
+    // a layout table or a list of entries, data like the one-key rows above.
+    if (/[\w$]+\??:/.test(line) && /^[\s{}()[\];,0"s:.-]*$/.test(line.replace(/[\w$]+\??:/g, ':').replace(/\b(null|true|false|undefined)\b/g, '0'))) return;
     out.push({ line, n: i + 1 });
   });
   return out;
