@@ -25,6 +25,13 @@ describe('oneLinePerStreet', () => {
     expect(out[0].wait).toBe(12);
   });
 
+  it('keeps a busy part inside a longer stretch as its own line at its own wait (CIV-1092 critic)', () => {
+    const long: [number, number][] = [[-79.40, 43.70], [-79.39, 43.70], [-79.38, 43.70], [-79.37, 43.70], [-79.36, 43.70]];
+    const part: [number, number][] = [[-79.39, 43.70], [-79.385, 43.70], [-79.38, 43.70]];
+    const out = oneLinePerStreet([{ line: long, wait: 30 }, { line: part, wait: 13 }]);
+    expect(out.map(o => o.wait).sort((a, b) => a - b)).toEqual([13, 30]);
+  });
+
   it('keeps streets apart', () => {
     expect(oneLinePerStreet([{ line: east, wait: 8 }, { line: elsewhere, wait: 12 }])).toHaveLength(2);
   });
