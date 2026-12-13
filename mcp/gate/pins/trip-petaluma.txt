@@ -9,8 +9,8 @@ ok: true
  ],
  "day": "Weekday",
  "scheduleRead": "Monday",
- "scheduleValidThrough": "2099-12-31",
- "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "scheduleValidThrough": "no end date",
+ "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
  "routes": [
   {
    "route": "3 — Eastside Clockwise",
