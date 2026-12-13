@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
+
+- **Atlas Studio names where a route goes when its schedule gives no destination**: MiWay 108 at Kipling Terminal had no destination in the stop tool's answer; it now names the route's last stop, as the route tool does.
 - **Atlas Studio's AI tools read a stop whose name is written two ways as one stop**: TTC's Dundas St West at McCaul St couldn't be read at all, because a copy spelled "Mccaul" made every request ask which was meant.
 -- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
 -- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
