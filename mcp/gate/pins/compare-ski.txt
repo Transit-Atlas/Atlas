@@ -8,6 +8,7 @@ ok: true
    "agency": "Summit Stage",
    "routesOnDay": 13,
    "routesRunningInPeriod": 10,
+   "routesWithSomeTripsOnly": 3,
    "routesMeeting": 8,
    "share": {
     "percent": 80,
@@ -32,6 +33,7 @@ ok: true
    "agency": "BC Transit (Whistler)",
    "routesOnDay": 13,
    "routesRunningInPeriod": 10,
+   "routesWithSomeTripsOnly": 1,
    "routesMeeting": 8,
    "share": {
     "percent": 80,
@@ -56,6 +58,7 @@ ok: true
    "agency": "Steamboat Springs Transit (SST)",
    "routesOnDay": 11,
    "routesRunningInPeriod": 5,
+   "routesWithSomeTripsOnly": 2,
    "routesMeeting": 5,
    "share": {
     "percent": 100,
