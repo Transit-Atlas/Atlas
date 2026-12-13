@@ -4,19 +4,13 @@ All notable changes to this project will be documented in this file.
 
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
-## [3.6.0] - 2026-12-13
 ## [Unreleased]
+
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
 - **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
-- **Atlas is smaller on a computer**: text, pills, buttons and panels open at the size they had at 80% browser zoom, so nobody has to zoom out to see the map; phones are unchanged.
-- **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
-- **Atlas Studio's AI tools read a cut-off like "ends before 1 AM" as that night**: it was read as 1 AM before any trip ran, so MiWay and Calgary listed no routes and SEPTA none of its 174.
-- **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
-- **Docs describe the stop card and Report a problem as they work today**: a stop's row reads its own destination's trips at that stop, and right-clicking the map opens the report form.
-- **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
-- **Atlas Studio's AI tools list the closest names when a route, stop or agency isn't found**: an AI tool can try again with one of them instead of giving up with no figures.
-- **Atlas Studio's AI tools say when they ignore part of a question**: an argument a tool doesn't take, or a part of the day the agency-wide lateness ranking can't apply, is named in the answer, and an empty agency name is asked for again instead of matching several agencies.
+
+## [3.6.0] - 2026-12-13
 
 ### Map and route behavior
 
