@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [3.6.0] - 2026-12-13
 ## [Unreleased]
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
+- **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas is smaller on a computer**: text, pills, buttons and panels open at the size they had at 80% browser zoom, so nobody has to zoom out to see the map; phones are unchanged.
 - **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
 - **Atlas Studio's AI tools read a cut-off like "ends before 1 AM" as that night**: it was read as 1 AM before any trip ran, so MiWay and Calgary listed no routes and SEPTA none of its 174.
