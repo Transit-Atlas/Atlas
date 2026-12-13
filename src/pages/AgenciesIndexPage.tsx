@@ -7,7 +7,7 @@ import {
   resolveAgencyIndexSeo,
   type AgencyIndexData,
 } from '../../shared/agencyIndex';
-import { agencyPagePath, parentAgencyPagePath, regionPagePath } from '../../shared/pagePaths';
+import { agencyPagePath, parentAgencyPagePath } from '../../shared/pagePaths';
 import { fitAgencyName } from '../../shared/agencyName';
 import { areaPagePath } from '../../shared/areas';
 import { ATLAS_MODE, FEATURES } from '../../shared/config';
@@ -92,9 +92,10 @@ export default function AgenciesIndexPage({ data: dataProp }: { data?: AgencyInd
           {groups.map(g => (
             <section key={g.country} className="mt-12" aria-labelledby={`index-${g.country}`}>
               <SectionTitle id={`index-${g.country}`}>{g.country}</SectionTitle>
+              {/* CIV-5397 (Ryan, 2026-12-13: "too many links on this page", picked 1): a province or state heading is plain text; its page stays, linked from every agency page and the sitemap. */}
               {g.regions.map(r => (
                 <div key={r.region} className="mt-5">
-                  {r.region !== g.country && <h3 id={agencyIndexRegionId(g.country, r.region)} className={`${SCROLL_BELOW_HEADER} text-base font-black`}>{r.href ? <AppLink className={UNDERLINED_LINK} to={regionPagePath(r.region)}>{r.region}</AppLink> : r.region}</h3>}
+                  {r.region !== g.country && <h3 id={agencyIndexRegionId(g.country, r.region)} className={`${SCROLL_BELOW_HEADER} text-base font-black`}>{r.region}</h3>}
                   <ul className={`mt-2 text-sm ${INDEX_COLUMNS}`}>
                     {r.agencies.map(a => {
                       const routes = <span className="text-[var(--text-muted)]">{'\u00A0'}·{'\u00A0'}{countText(a.routes)}{'\u00A0'}{plural(a.routes, 'route')}</span>;
