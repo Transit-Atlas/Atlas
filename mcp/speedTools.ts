@@ -13,7 +13,8 @@ import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../s
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
-import { liveAgencyFor, liveBand } from './liveTools';
+import { liveAgencyFor, liveBand, scheduleStopName } from './liveTools';
+import { withScheduleStopNames } from '../shared/liveStopIds';
 import { validThrough, type Args } from './toolHelpers';
 import * as data from './atlasData';
 import { routeName } from './routeName';
@@ -122,7 +123,9 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       : data.findRoute(named, want) ?? named.find(r => r.id.toLowerCase() === want) ?? named.find(r => want.startsWith(`${r.id.toLowerCase()} `));
     const id = hit?.id;
     if (!id) return { agency: a.name, speed: null, routesWithFiguresCount: named.length, routesWithFigures: named.map(r => speedLabel(a, r)), note: MCP_ANSWER_NOTES.speedRoutesOnly(a, route, named.length), scheduleValidThrough: validThrough(a) };
-    const f = await readSpeedFile(a.slug, id);
+    // CIV-5258: a file built with the map's stop IDs names its stops as the schedule does.
+    const read = await readSpeedFile(a.slug, id);
+    const f = read?.stopIdsOnMap ? withScheduleStopNames(read, await scheduleStopName(a)) : read;
     if (!f) return { agency: a.name, route: hit.shortName, speed: null, note: MCP_ANSWER_NOTES.noSpeedRoute(id), scheduleValidThrough: validThrough(a) };
     const { slowest, notMeasured, atLineEnds } = rankRouteStretches(f.stretches, band, f.minWeekdays);
     return {
@@ -141,7 +144,9 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const n = listLimit(limit);
     const a = await liveAgencyFor(q);
     // One read for the whole network (Live's network Speed file), within the hosted MCP's reads a call.
-    const net = await readNetworkFile(a.slug);
+    const read = await readNetworkFile(a.slug);
+    const nameOf = read?.routes.some(r => r.stopIdsOnMap) ? await scheduleStopName(a) : null;
+    const net = read && nameOf ? { ...read, routes: read.routes.map(r => (r.stopIdsOnMap ? withScheduleStopNames(r, nameOf) : r)) } : read;
     if (!net || !net.routes.length) {
       const got = await speedAgency(q, a);
       return 'none' in got ? got.none : { agency: a.name, speed: null, note: MCP_ANSWER_NOTES.noNetworkSpeed(a), scheduleValidThrough: validThrough(a) };

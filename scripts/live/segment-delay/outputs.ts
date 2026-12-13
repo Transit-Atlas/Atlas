@@ -60,7 +60,7 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
     const minWeekdays = speedMinWeekdays(AGENCY, weekdayDates.length);
     const file: SpeedFile = {
       schema: SPEED_FILE_SCHEMA, agency: AGENCY, route: ROUTE, generatedAt: new Date().toISOString(), timeZone: TZ,
-      dates: weekdayDates, directionLabels,
+      dates: weekdayDates, directionLabels, stopIdsOnMap: true,
       ...(minWeekdays < SPEED_MINIMUMS.weekdays ? { minWeekdays } : {}),
       stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf, undefined, minWeekdays)
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),
@@ -141,7 +141,7 @@ const result = {
     missed, shortTurns, standingStill: holdStats,
   },
   sharedSection: sharedSectionStats(terminalStops),
-  v3,
+  v3: { ...v3, stopIdsOnMap: true as const },
   headways: headways.map(h => {
     const to = nextStop.get(`${h.stopId}|${h.directionId}`);
     return { ...h, terminal: terminalStops.has(h.stopId), coordinates: to ? segGeom.get(segmentKey(h.stopId, to)) ?? [] : [] };

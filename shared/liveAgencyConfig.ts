@@ -71,10 +71,12 @@ export interface LiveAgencyConfig {
    * these headsigns (Kingston's "Not In Service" deadheads) are left out of Live's timetable, as the map's processing leaves them out.
    */
   excludedHeadsigns: ReadonlySet<string>;
+  /** CIV-5258: the Live timetable gives the map's stop IDs as stop_code (TTC's surface GTFS; config liveTimetableStopCodes). */
+  timetableStopCodes: boolean;
 }
 
 /** The settings read from config/agencies/<slug>.json besides the timezone. */
-export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: readonly string[] }
+export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: readonly string[]; liveTimetableStopCodes?: boolean }
 
 export function liveAgencyConfig(slug: string, timeZone: string | undefined, settings: LiveAgencyJsonSettings = {}): LiveAgencyConfig {
   if (!timeZone) throw new Error(`live agency ${slug}: no timezone (set "timezone" in config/agencies/${slug}.json)`);
@@ -95,6 +97,7 @@ export function liveAgencyConfig(slug: string, timeZone: string | undefined, set
     unscheduledTripId: x.unscheduledTripId ?? null,
     deliveredNeedsTimedStop: settings.liveDeliveredNeedsTimedStop === true,
     excludedHeadsigns: new Set((settings.excludeTripHeadsigns ?? []).map(h => h.trim().toLowerCase())),
+    timetableStopCodes: settings.liveTimetableStopCodes === true,
   };
 }
 
