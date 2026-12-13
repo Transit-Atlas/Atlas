@@ -605,3 +605,16 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
+
+/**
+ * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
+ * week's trips with no vehicle seen, by the hour they are scheduled to start, for the direction shown. Same words as the
+ * MCP's delivered.byHourDirection note; never "cancelled", "missed" or "didn't run" (glossary).
+ */
+export const NOT_SEEN_BY_HOUR_TEXT = {
+  title: 'Trips not seen, by hour',
+  /** A cell: not seen of the hour's scheduled trips that could be judged. */
+  cell: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)}`,
+  hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
+  noneNote: 'Every scheduled trip had a vehicle seen under its trip number this week.',
+} as const;
