@@ -87,17 +87,24 @@ export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 export const LIVE_WINDOW_DAYS = 7;
 
 /**
- * The TTC routes Live analyses: the streetcars and, since CIV-2174, the Ten-Minute Network routes.
- * The one list: the cloud's Studio build reads it (scripts/studio/studio-live-cloud.ts); live-analyze.sh and
- * live-report-refresh.yml keep shell copies, which liveRules.test.ts checks against it.
+ * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
+ * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the
+ * map follows (liveFollowsRoute), the cloud's Studio build (scripts/studio/studio-live-cloud.ts) and the v1 archive filter.
  */
-export const LIVE_TTC_ANALYSED_ROUTES: readonly string[] = [
+export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
   '501', '503', '504', '505', '506', '507', '509', '510', '511', '512',
   // CIV-2174 (Ryan, 2026-11-23, "Yes TTC approved"): the TTC's Ten-Minute Network routes, by its rule (10 min or better
   // all day on weekdays) applied to Atlas's schedule.
   '7', '16', '22', '25', '27', '36', '41', '44', '45', '47', '60', '63', '72', '87', '89', '95', '100', '116', '165', '900', '927', '929', '960',
 ];
+
+/**
+ * CIV-5248 (Ryan, 2026-12-12: "1", analyse every TTC route): agencies whose weekly Live analysis covers every route in its
+ * timetable that the recorder holds positions for (the recorder keeps them all, LIVE_RECORDER_ALL_ROUTES), not only the
+ * routes the map follows. The route files, ranking and MCP figures follow the analysis.
+ */
+export const LIVE_ANALYSE_ALL_ROUTES: readonly string[] = ['ttc'];
 
 /**
  * Two stop ids are one place when they are under this far apart: the Live analysis ranks a stop listed twice in a row
@@ -232,7 +239,7 @@ export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = MUNI_SETTING.positio
 /**
  * CIV-2073 step B (Ryan, 2026-11-24): the routes the cloud recorder (atlas.live.v2) keeps for an agency, where they differ
  * from its archive feed's route filter (shared/liveArchiveFeeds.ts). TTC: the routes Live analyses (the streetcars, and the
- * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_ANALYSED_ROUTES), not the whole fleet; with trip updates.
+ * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_FOLLOWED_ROUTES), not the whole fleet; with trip updates.
  */
 export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>> = {
   // YRT: every Viva route (CIV-2176), not only the Blue Live shows; route ids from YRT's GTFS routes.txt, 2026-11-24.
@@ -241,7 +248,7 @@ export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>
 /**
  * CIV-2939 option 2 (Ryan, 2026-11-25, "1": keep every TTC route's positions, 60 days like everything else): agencies the
  * cloud recorder keeps whole, every vehicle on a route. Live, the Live report and Studio Live still read only the routes
- * they analyse (LIVE_TTC_ANALYSED_ROUTES), so nothing anyone sees changes.
+ * they analyse (LIVE_TTC_FOLLOWED_ROUTES), so nothing anyone sees changes.
  */
 export const LIVE_RECORDER_ALL_ROUTES: readonly string[] = ['ttc'];
 export const livePaceSec = (slug: string): number => LIVE_FEED_PACE_SEC[slug] ?? LIVE_RECORDER_DEFAULT_PACE_SEC;

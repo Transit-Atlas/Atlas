@@ -63,7 +63,7 @@ describe('cloud recorder v2 (CIV-2073)', () => {
 describe('cloud recorder step B (CIV-2073)', () => {
   it('records every TTC route with its trip updates, Kingston, MBTA, YRT Viva, DRT 9XX and Brampton 5XX, not STM', async () => {
     const { LIVE_ARCHIVE_SHARDS } = await import('../../../shared/liveArchiveFeeds');
-    const { LIVE_TTC_ANALYSED_ROUTES } = await import('../../../shared/rules/live');
+    const { LIVE_TTC_FOLLOWED_ROUTES } = await import('../../../shared/rules/live');
     const v2 = LIVE_ARCHIVE_SHARDS.find(s => s.id === 'live-v2')!;
     // CIV-2897 (Ryan, 2026-11-24): Burlington joins, with its trip updates.
     // CIV-3173 (Ryan, 2026-11-28, "1"): Edmonton, Halifax and Muni join.
@@ -74,7 +74,7 @@ describe('cloud recorder step B (CIV-2073)', () => {
     expect(ttc.tripsUrl).not.toBeNull();
     // CIV-2939 option 2 (Ryan, 2026-11-25, "1"): every TTC route is kept now, the analysed ones among them; a vehicle with no route is not.
     const keeps = new RegExp(ttc.routeFilterSource);
-    expect(LIVE_TTC_ANALYSED_ROUTES.every(r => keeps.test(r))).toBe(true);
+    expect(LIVE_TTC_FOLLOWED_ROUTES.every(r => keeps.test(r))).toBe(true);
     expect(['502', '29', '1', '5011'].every(r => keeps.test(r))).toBe(true);
     expect(keeps.test('')).toBe(false);
     expect(liveRecorderFeed('mbta')!.tripsUrl).toBeNull();
