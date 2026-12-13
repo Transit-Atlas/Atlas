@@ -9,6 +9,7 @@
     -84.388
   ],
   "feedUrl": "https://www.itsmarta.com/google_transit_feed/google_transit.zip",
+  "historyMdbFeedIds": ["mdb-368"],
   "lastFeedExpiry": "20261211",
   "lastFeedVersion": null,
   "region": "Georgia",

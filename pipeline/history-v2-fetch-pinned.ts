@@ -128,6 +128,18 @@ export function mdbFeedIdsOf(agency: { historyMdbFeedIds?: string[]; mdbFeedUrl?
 }
 
 /**
+ * CIV-5107: a period's zip named in the agency config (historyZipUrls: period key -> public zip URL), for years no
+ * archive or Mobility Database dataset holds (TTC 2015-2020 from OpenMobilityData). Read after our own archive and
+ * before the Mobility Database; the fetch still checks the zip's calendar covers refDate. Public URLs can vanish:
+ * archiving them into R2 is a separate write for Ryan's go.
+ */
+export function configZipSource(periodKey: string, urls: Readonly<Record<string, string>> | undefined): { source: ZipSource | null; candidates: string[] } {
+  const url = urls?.[periodKey];
+  if (!url || !/^https:\/\//.test(url)) return { source: null, candidates: [] };
+  return { source: { kind: 'url', url, why: 'the agency config names this zip for the period (historyZipUrls)' }, candidates: [url] };
+}
+
+/**
  * CIV-5249: History's route key for each row of a zip's routes.txt (historyRouteKey's order: short name, route_id,
  * long name), so a candidate zip can be checked against the period's published routes.
  */
@@ -358,8 +370,9 @@ async function main(): Promise<void> {
   // CIV-1862: the Mobility Database's stored datasets, read when the archive (and MBTA's index) has no feed.
   let mdbFeeds: Array<{ id: string; feeds: ArchiveFeed[] }> | null = null;
   let mdbNote = '';
+  // CIV-5292/5107: zips whose own calendar must cover refDate before use (download-dated datasets, config URLs).
   const downloadDated = new Set<string>();
-  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { historyMdbFeedIds?: string[]; mdbFeedUrl?: string; feedUrl?: string };
+  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { historyMdbFeedIds?: string[]; historyZipUrls?: Record<string, string>; mdbFeedUrl?: string; feedUrl?: string };
   const mdbIds = mdbFeedIdsOf(agencyConfig);
   if (mdbIds.length === 0) mdbNote = 'no Mobility Database feed id in the agency config';
   else if (!process.env.MDB_REFRESH_TOKEN) mdbNote = 'MDB_REFRESH_TOKEN not set';
@@ -421,6 +434,10 @@ async function main(): Promise<void> {
       const indexJson = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null }> };
       const live = selectArchiveForAgency(await r2.r2ListArchiveObjects(`gtfs/archive/${slug}/`), indexJson.agencies.find(a => a.slug === slug) ?? {});
       if (live.ok) pick = { ...pick, source: { kind: 'r2', key: live.key, why: `no zip carries the period key; the live archived zip (${live.reason}), held to the published week by the pin` }, candidates: [live.key] };
+    }
+    if (!pick.source) {
+      const fromConfig = configZipSource(periodKey, agencyConfig.historyZipUrls);
+      if (fromConfig.source?.kind === 'url') { pick = fromConfig; downloadDated.add(fromConfig.source.url); }
     }
     if (!pick.source && mdbFeeds) {
       const mdb = pickMdbSourceAcross(sc.refDate, mdbFeeds);

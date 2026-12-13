@@ -7,6 +7,7 @@
     -79.99
   ],
   "feedUrl": "https://www.portauthority.org/developerresources/GTFS.zip",
+  "historyMdbFeedIds": ["mdb-409"],
   "lastFeedExpiry": "20270220",
   "lastFeedVersion": "S1000171",
   "region": "Pennsylvania",

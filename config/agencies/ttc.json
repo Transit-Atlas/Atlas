@@ -245,6 +245,7 @@
   "lastFeedVersion": "S1000544",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2253/latest.zip",
   "historyMdbFeedIds": ["mdb-732", "mdb-2253"],
+  "historyZipUrls": {"20151121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20151003/gtfs.zip", "20161119": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20161003/gtfs.zip", "20171125": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20171005/gtfs.zip", "20181117": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20180928/gtfs.zip", "20191123": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20190928/gtfs.zip", "20201121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20201001/gtfs.zip"},
   "lastRefreshedAt": "2026-11-13",
   "cities": [
     "Toronto, Ontario",
