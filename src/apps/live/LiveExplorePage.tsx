@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import { FEATURES } from '../../../shared/config';
 import {
-  LINK_LABELS, linkValueText,
+  LINK_LABELS, linkValueText, liveBandData,
   type DashboardBand, type DashboardBandData, type LiveV3, type UncertainStart,
 } from '../../../shared/liveDashboard';
 import { scheduledEveryText } from '../../../shared/headwayText';
@@ -37,7 +37,8 @@ import ExtraWaitSection from './components/sections/ExtraWaitSection';
 import BunchingSection from './components/sections/BunchingSection';
 import BuildupSection from './components/sections/BuildupSection';
 import { DAYS, dirsOf, mins } from './components/sections/figures';
-import { LIVE_BAND_KEYS, useLiveBand, type LiveBandSetting } from './components/liveBandNow';
+import { livePeriodChoices, useLiveBand, type LiveBandSetting } from './components/liveBandNow';
+import { busiestDayTrips } from '../../../shared/livePeriods';
 import { periodChoices } from '../../components/Interval/pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import { useAgencies } from '../../hooks/useAgencies';
@@ -174,7 +175,7 @@ function Panel({ title, sub, children }: { title: string; sub: string; children:
 function Main({ v3, band, dir, uncertain, sel, setSel }: {
   v3: LiveV3; band: DashboardBand; dir: number | null; uncertain: UncertainStart[]; sel: Selection; setSel: (s: Selection) => void;
 }) {
-  const data = v3.bands[band];
+  const data = liveBandData(v3, band);
   const dirs = dirsOf(v3, dir);
   const stops = useMemo(() => directionStopsById(v3, sel.dir, band, uncertain), [v3, sel.dir, band, uncertain]);
   return (
@@ -244,7 +245,7 @@ export default function LiveExplorePage() {
     return <EmptyPage title={title} body={data.status === 'no_analysis' ? devOnly(data.reason) : data.reason} action={back} above={toAgency} maxWidth="max-w-[1600px]" />;
   }
   const v3 = (() => { try { return withNiceNames(data.v3); } catch { return data.v3; } })();
-  const bandData = v3.bands?.[band] as DashboardBandData;
+  const bandData = liveBandData(v3, band);
   const uncertain = data.uncertainStart ?? [];
 
   // The strip opens on where delay builds up when the route has such a stretch, else on its first stop.
@@ -344,7 +345,7 @@ export default function LiveExplorePage() {
       <div className={`mt-6 ${PILL_ROW}`} role="group" aria-label={FILTERS_LABEL}>
         <Group label={DIRECTION_LABEL} value={dir == null ? 'both' : String(dir)} onChange={v => setDir(v === 'both' ? null : Number(v))}
           options={[['both', BOTH_DIRECTIONS_LABEL], ...dirsOf(v3, null).map(d => [String(d), v3.directionLabels[String(d)]] as const)]} />
-        <Group label={TIME_OF_DAY_LABEL} value={bandSetting} onChange={v => setBand(v as LiveBandSetting)} options={periodChoices(LIVE_BAND_KEYS, band).map(([key, , name]) => [key, name] as [string, string])} />
+        <Group label={TIME_OF_DAY_LABEL} value={bandSetting} onChange={v => setBand(v as LiveBandSetting)} options={periodChoices(livePeriodChoices(busiestDayTrips([v3.periodTrips]), band), band).map(([key, , name]) => [key, name] as [string, string])} />
       </div>
 
       <ReportTopicTabs topics={topics} open={openTopic} setOpen={setOpenTopic} label={routeTitle || title} />

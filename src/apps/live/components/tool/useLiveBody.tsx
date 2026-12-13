@@ -104,7 +104,7 @@ function speedLines(file: SpeedFile | undefined, band: DashboardBand, dir: numbe
   // CIV-4074: its stuck time there, where the file has it (STUCK_TIME, a trial): minutes per trip, then the share of trips.
   const stuck = s.stuck?.[band];
   const stuckLines = STUCK_VIEW_SHOWN && stuck && stuck.minPerTrip > 0 ? [STUDIO_LIVE_PENDING.stuckLine(stuck.minPerTrip), STUDIO_LIVE_PENDING.stuckShare(stuck.share), ...(stuck.redLightShare ? [STUDIO_LIVE_PENDING.stuckRedLight(stuck.redLightShare)] : [])] : [];
-  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band], s.weekdays)];
+  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band] ?? 0, s.weekdays)];
 }
 
 /** What the route's week figures cover (the Run time tile's own scope wording). */

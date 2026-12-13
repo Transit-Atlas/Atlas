@@ -4,11 +4,11 @@
  */
 import { shortStopName, tidyStopName } from './liveStopName.js';
 import { LIVE_MIN_EVIDENCE_DAYS, LIVE_MIN_SAMPLE } from './rules/live.js';
-import type { DaytimePeriodKey } from './rules/periods.js';
+import type { LivePeriodKey } from './rules/periods.js';
 import type { HeadwayBandStat as ComputedHeadwayBandStat } from './segmentHeadways.js';
 import type { SegmentBandStat } from './segmentStats.js';
 
-export type SegmentBand = 'all' | DaytimePeriodKey;
+export type SegmentBand = 'all' | LivePeriodKey;
 
 /** A stop pair needs at least this many observed trips, over this many days, to be shown. */
 export const MIN_SEGMENT_TRIPS = LIVE_MIN_SAMPLE;

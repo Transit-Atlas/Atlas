@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".

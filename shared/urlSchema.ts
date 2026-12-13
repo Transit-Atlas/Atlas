@@ -1,5 +1,5 @@
 import { PERIOD_KEYS } from './config';
-import { DAYTIME_PERIOD_KEYS } from './rules/periods';
+import { LIVE_PERIOD_KEYS } from './rules/periods';
 import type { DayType } from './rules/days';
 import { NOW_PERIOD, type PeriodSetting } from './nowPeriod';
 import { DAY_TYPES } from './dayTypes';
@@ -61,8 +61,8 @@ const direction: UrlParam<number> = {
   serialize: value => String(value),
 };
 
-/** Live's time bands in links: the four daytime periods (late night and overnight have too few trips). No All day (CIV-1097, CIV-1451). */
-export const LIVE_BAND_IDS: readonly DashboardBand[] = DAYTIME_PERIOD_KEYS;
+/** Live's time bands in links: its six periods (CIV-5478). No All day (CIV-1097, CIV-1451). */
+export const LIVE_BAND_IDS: readonly DashboardBand[] = LIVE_PERIOD_KEYS;
 export const LIVE_MEASURE_IDS: readonly MapMeasure[] = ['late', 'runTime', 'extraWait', 'bunching'];
 export const LIVE_SORT_IDS = ['late', 'runTime', 'bunching', 'delivered'] as const;
 export type LiveSort = typeof LIVE_SORT_IDS[number];

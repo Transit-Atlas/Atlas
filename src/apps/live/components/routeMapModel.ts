@@ -5,7 +5,7 @@
  * stop's bunching, an infrequent stop's extra wait) has no step and draws grey. Lines come from `v3.segmentLines` when the
  * analysis has them (street lines), else straight between stops.
  */
-import type { DashboardBand, LiveV3, UncertainStart } from '../../../../shared/liveDashboard';
+import { liveBandData, type DashboardBand, type LiveV3, type UncertainStart } from '../../../../shared/liveDashboard';
 import { nameCase } from '../../../../shared/format';
 import { stretchLabel } from '../../../../shared/stopLabel';
 import { delayHeatPoints } from './delayHeatModel';
@@ -85,7 +85,7 @@ function stopPairs(v3: LiveV3, directionId: number, mainOrder: string[]): Array<
  * `speed`: for `speed`, the route's Speed file; its stretches (several stops long, with their own lines) replace the stop pairs.
  */
 export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBand, measure: MapMeasure, uncertain: readonly UncertainStart[] = [], timeLoss?: ReadonlyMap<string, number>, speed?: SpeedFile): RouteMapModel {
-  const bandData = v3.bands[band];
+  const bandData = liveBandData(v3, band);
   const stopsHere = bandData.stops.filter(s => s.directionId === directionId);
   const byId = new Map(stopsHere.map(s => [s.stopId, s]));
   const mainOrder = stopsHere.filter(s => s.order >= 0).sort((a, b) => a.order - b.order).map(s => s.stopId);
@@ -140,7 +140,7 @@ export function speedSegments(file: SpeedFile, directionId: number, band: Dashbo
   for (const s of file.stretches) {
     if (s.directionId !== directionId || s.coordinates.length < 2) continue;
     // CIV-4074 Stuck: the minutes per trip stood still there (null where the file has no stuck figure for that part of the day).
-    const value = s.notMeasured || band === 'all' || (ends && touchesLineEnd(s, ends)) ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band];
+    const value = s.notMeasured || band === 'all' || (ends && touchesLineEnd(s, ends)) ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band] ?? null;
     out.push({ label: stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop')), fromStopId: s.fromStopId, toStopId: s.toStopId, coordinates: s.coordinates, value, step: mapStep(measure, value) });
   }
   return out;

@@ -12,7 +12,7 @@
  *
  * Timezone and service-day end come from the agency (shared/liveAgencyConfig.ts); the TTC's are used below as the example.
  * --days N (a bare number) means the last N Toronto service dates before today. Archive folders are UTC dates and a
- * service date runs to 4 a.m. Toronto the next morning (past midnight UTC), so this fetches the UTC folders from N
+ * service date runs to 6 a.m. Toronto the next morning (past midnight UTC), so this fetches the UTC folders from N
  * days ago up to today; today's folder is cut at the end of yesterday's service and never marked done, so the next
  * run fetches it again in full. --prune deletes day files outside that window (the nightly job's cache stays small).
  *
@@ -20,7 +20,7 @@
  * one line per snapshot, {"ts": capturedAt, "v": [[vehicleId, tripId, lat, lon, positionTime, bearing, speed], ...]}.
  * A day is skipped only when its marker (archive/.<agency>-<day>.all, or .<agency>-<day>.<routes hash> for a --routes
  * list) exists, unless --force; files without a marker are fetched again, because they may be a day that was cut at
- * 4 a.m. while it was still filling. A marker is written only for a complete UTC day with no failed snapshots.
+ * 6 a.m. while it was still filling. A marker is written only for a complete UTC day with no failed snapshots.
  * Snapshots that could not be read are counted per day; when any day loses more than --max-failed-share of its
  * snapshots (default 2%) the run exits 1 after every day is fetched. --report <file> writes the per-day counts.
  * Read-only on R2. Needs the R2
@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { createHash } from 'crypto';
 import { liveArchiveClient } from '../../shared/liveArchive';
-import { localDate, localServiceStart } from '../../shared/liveAgencyConfig';
+import { DEFAULT_SERVICE_DAY_END_HOUR, localDate, localServiceStart } from '../../shared/liveAgencyConfig';
 import { daysAfter } from '../../shared/routeMetrics';
 import { loadLiveAgencyConfig } from './live-agency-config';
 import { mapArchiveDay } from '../../shared/liveArchiveDay';
@@ -42,19 +42,19 @@ export function torontoDate(ms: number): string {
   return localDate(ms, 'America/Toronto');
 }
 
-/** Epoch seconds of 4 a.m. Toronto on a date, the end of the previous service date (the analysis's day boundary). */
+/** Epoch seconds of 6 a.m. Toronto on a date, the end of the previous service date (the analysis's day boundary, CIV-5478). */
 export function torontoServiceStart(day: string): number {
-  return localServiceStart(day, 'America/Toronto', 4);
+  return localServiceStart(day, 'America/Toronto', DEFAULT_SERVICE_DAY_END_HOUR);
 }
 
-/** Where a service date ends, in the agency's own time (TTC: 4 a.m. Toronto). */
+/** Where a service date ends, in the agency's own time (6 a.m. local, shared/serviceDay.ts). */
 export interface ServiceClock { timeZone: string; serviceDayEndHour: number }
-const TORONTO_CLOCK: ServiceClock = { timeZone: 'America/Toronto', serviceDayEndHour: 4 };
+const TORONTO_CLOCK: ServiceClock = { timeZone: 'America/Toronto', serviceDayEndHour: DEFAULT_SERVICE_DAY_END_HOUR };
 
 /**
  * The UTC archive folders that cover the last `n` local service dates before the local date of `nowMs`: from n days
  * back to today. The last one (today) is still filling, so it carries a cut: keep snapshots before the end of
- * yesterday's service (4 a.m. Toronto for the TTC).
+ * yesterday's service (6 a.m. local).
  */
 export function serviceWindowFolders(n: number, nowMs: number, clock: ServiceClock = TORONTO_CLOCK): { day: string; cutBefore: number | null }[] {
   const today = localDate(nowMs, clock.timeZone);
@@ -85,7 +85,7 @@ export function fileSafe(s: string): string {
 
 /**
  * A day is already fetched only when a completeness marker says so. The day files being there is not enough: today's
- * folder is cut at 4 a.m. Toronto and never marked, so the next run must fetch it again in full.
+ * folder is cut at 6 a.m. Toronto and never marked, so the next run must fetch it again in full.
  */
 export function dayIsDone(o: { force: boolean; cutBefore: number | null; markerExists: boolean }): boolean {
   return !o.force && o.cutBefore == null && o.markerExists;

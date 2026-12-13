@@ -3,7 +3,7 @@
  * written by Studio's Live run). One ranking for the MCP's route_speed and network_slow_spots and for Studio's slowest
  * stretches (M3), so both say the same thing. Weekday figures only: the Speed method counts weekdays.
  */
-import { DAYTIME_PERIOD_KEYS, type DaytimePeriodKey } from './rules/periods.js';
+import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods.js';
 import { SPEED_MINIMUMS } from './rules/live.js';
 import { metresText } from './unitText.js';
 import { STUDIO_LIVE_PENDING } from './liveWording.js';
@@ -20,7 +20,7 @@ export interface SlowStretch {
   toName: string;
   metres: number;
   /** The part of the day the figure is for. */
-  period: DaytimePeriodKey;
+  period: LivePeriodKey;
   kmh: number;
   trips: number;
   weekdays: number;
@@ -47,10 +47,10 @@ const nameOf = (s: RankableStretch, which: 'from' | 'to') => (which === 'from' ?
  * A stretch's figure for one part of the day, or, with none given, its slowest measured part of the day (ties go to the
  * earlier part). Null when it has no figure there.
  */
-export function stretchFigure(s: RankableStretch, period?: DaytimePeriodKey | null): SlowStretch | null {
+export function stretchFigure(s: RankableStretch, period?: LivePeriodKey | null): SlowStretch | null {
   if (s.notMeasured) return null;
-  const keys = period ? [period] : DAYTIME_PERIOD_KEYS;
-  let best: DaytimePeriodKey | null = null;
+  const keys = period ? [period] : LIVE_PERIOD_KEYS;
+  let best: LivePeriodKey | null = null;
   for (const k of keys) {
     const v = s.kmh[k];
     if (v == null) continue;
@@ -60,7 +60,7 @@ export function stretchFigure(s: RankableStretch, period?: DaytimePeriodKey | nu
   return {
     directionId: s.directionId, fromStopId: s.fromStopId, toStopId: s.toStopId,
     fromName: nameOf(s, 'from'), toName: nameOf(s, 'to'), metres: s.metres,
-    period: best, kmh: s.kmh[best] as number, trips: s.trips[best], weekdays: s.weekdays,
+    period: best, kmh: s.kmh[best] as number, trips: s.trips[best] ?? 0, weekdays: s.weekdays,
     ...(s.stuck?.[best] ? { stuck: { minPerTrip: s.stuck[best]!.minPerTrip, share: s.stuck[best]!.share, ...(s.stuck[best]!.redLightShare ? { redLightShare: s.stuck[best]!.redLightShare } : {}) } } : {}),
   };
 }
@@ -93,7 +93,7 @@ export function slowestFirst<T extends { kmh: number; trips: number }>(rows: rea
 }
 
 /** A route's measured stretches, slowest first, and the ones with no figure and why; stretches at a line end are left out (CIV-4234). */
-export function rankRouteStretches(stretches: readonly RankableStretch[], period?: DaytimePeriodKey | null, minWeekdays?: number): {
+export function rankRouteStretches(stretches: readonly RankableStretch[], period?: LivePeriodKey | null, minWeekdays?: number): {
   slowest: SlowStretch[];
   notMeasured: Array<{ directionId: number; fromName: string; toName: string; reason: string }>;
   atLineEnds: number;
@@ -113,7 +113,7 @@ export function rankRouteStretches(stretches: readonly RankableStretch[], period
 }
 
 /** Across routes: every measured stretch with its route, slowest first, leaving out stretches at a line end (CIV-4234). */
-export function rankNetworkStretches<R>(routes: ReadonlyArray<{ route: R; stretches: readonly RankableStretch[] }>, period?: DaytimePeriodKey | null): Array<SlowStretch & { route: R }> {
+export function rankNetworkStretches<R>(routes: ReadonlyArray<{ route: R; stretches: readonly RankableStretch[] }>, period?: LivePeriodKey | null): Array<SlowStretch & { route: R }> {
   const rows: Array<SlowStretch & { route: R }> = [];
   for (const { route, stretches } of routes) {
     for (const s of awayFromLineEnds(stretches)) {

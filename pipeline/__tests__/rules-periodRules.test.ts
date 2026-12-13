@@ -51,7 +51,7 @@ describe('period values (rules audit move 4)', () => {
     expect([RESEARCH_FREQUENT_SERVICE_START_MIN, RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN]).toEqual([420, 1140, 1440]);
   });
 
-  it('keeps the Live service day ending at 4 AM', () => {
-    expect(DEFAULT_SERVICE_DAY_END_HOUR).toBe(4);
+  it('ends the Live service day at 6 AM, where Overnight ends (CIV-5478)', () => {
+    expect(DEFAULT_SERVICE_DAY_END_HOUR).toBe(6);
   });
 });

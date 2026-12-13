@@ -47,9 +47,11 @@ describe('Now on pickers that list only some periods (CIV-4422)', () => {
     expect(periodWithin('midday', ['amPeak', 'midday'], 'amPeak')).toBe('midday');
     expect(periodWithin('late', ['amPeak', 'midday'], 'amPeak')).toBe('amPeak');
   });
-  it('Live: Late and Overnight read as Evening, as liveBandNow always has', () => {
-    expect(LIVE_BAND_KEYS).not.toContain('late');
-    expect(liveBandNow(null, at(23))).toBe('evening');
+  it('Live: Now is the real period, Late and Overnight included (CIV-5478)', () => {
+    expect(LIVE_BAND_KEYS).toContain('late');
+    expect(LIVE_BAND_KEYS).toContain('overnight');
+    expect(liveBandNow(null, at(23))).toBe('late');
+    expect(liveBandNow(null, at(3))).toBe('overnight');
     expect(liveBandNow(null, at(12))).toBe('midday');
   });
 });

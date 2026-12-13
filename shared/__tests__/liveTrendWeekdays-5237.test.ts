@@ -33,8 +33,8 @@ describe('CIV-5237: Live trend, weekdays, scheduled gap and Late', () => {
     expect(s.medianGapSec).toBe(300);
     expect(s.scheduledMedianGapSec).toBe(300);
   });
-  it('adds Late to the periods the weekly figures and the MCP cover, after the daytime four', () => {
-    expect(LIVE_PERIOD_KEYS).toEqual([...DAYTIME_PERIOD_KEYS, 'late']);
+  it('adds Late and Overnight to the periods the weekly figures and the MCP cover, after the daytime four (CIV-5478)', () => {
+    expect(LIVE_PERIOD_KEYS).toEqual([...DAYTIME_PERIOD_KEYS, 'late', 'overnight']);
     expect(RELIABILITY_BANDS).toEqual(['all', ...LIVE_PERIOD_KEYS]);
   });
 });

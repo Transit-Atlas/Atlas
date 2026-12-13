@@ -1,7 +1,7 @@
 /**
  * Every period rule Atlas uses, in one place (rules audit 4.1, move 4): the six map periods and their minutes, the four
  * daytime periods, the sparkline hours, the grading windows, the headline windows, both night windows, the
- * frequent-service windows and the Live service day's end. Imports nothing, so any bundle, the pipeline and the scripts
+ * frequent-service windows (the service day's end is shared/serviceDay.ts). Imports nothing, so any bundle, the pipeline and the scripts
  * can read it. A change to any value here is a methodology change and needs Ryan's word-for-word OK.
  */
 export interface PeriodConfig<K extends string = string> {
@@ -81,11 +81,12 @@ export const SPARKLINE_HOURS: readonly number[] = [
 export const DAYTIME_PERIOD_KEYS = ['amPeak', 'midday', 'pmPeak', 'evening'] as const satisfies readonly PeriodKey[];
 export type DaytimePeriodKey = (typeof DAYTIME_PERIOD_KEYS)[number];
 /**
- * CIV-5237 (Ryan, "1": "Build all four ... and Late (11 PM–2 AM)"): the periods Live's weekly figures cover, the daytime four
- * then Late. The Live map's own time menu stays on the daytime four.
+ * CIV-5478 (DECISIONS 2026-12, Atlas-Internal c5ec589): the periods Live measures, all six, Late (11 PM-2 AM) and Overnight
+ * (2-6 AM) included (CIV-5237 had added Late to the daytime four). The one list every Live surface reads: the analysis bands,
+ * the Time pickers, links, speed and the MCP. A period shows only where the agency has enough trips in it (shared/livePeriods.ts).
  */
-export const LIVE_PERIOD_KEYS = [...DAYTIME_PERIOD_KEYS, 'late'] as const satisfies readonly PeriodKey[];
-export type LivePeriodKey = (typeof LIVE_PERIOD_KEYS)[number];
+export const LIVE_PERIOD_KEYS: readonly PeriodKey[] = PERIOD_KEYS;
+export type LivePeriodKey = PeriodKey;
 
 /** The grading windows (DEFAULT_CRITERIA), in minutes after midnight: 07:00–22:00 weekdays and Saturdays, 09:00–21:00 Sundays. */
 export const WEEKDAY_GRADING_WINDOW = { start: 7 * 60, end: 22 * 60 } as const;
@@ -122,6 +123,3 @@ export const FREQUENT_SERVICE_WINDOW_END_MIN = 19 * 60;
 export const RESEARCH_FREQUENT_SERVICE_START_MIN = 7 * 60;
 export const RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN = 19 * 60;
 export const RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN = MINUTES_PER_DAY;
-
-/** A Live agency's service day ends at this local hour unless its config says otherwise. */
-export const DEFAULT_SERVICE_DAY_END_HOUR = 4;
