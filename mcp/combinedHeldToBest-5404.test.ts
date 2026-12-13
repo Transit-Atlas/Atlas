@@ -38,7 +38,7 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
     const all = [...r501, ...r510].sort((x, y) => x - y);
     const own = combinedReading(r501, 360, 540).every;
     const [stop] = allRoutesReading([{ towards: ['East'], starts: all, byRoute: new Map([['501', r501], ['510', r510]]) }]).stops;
-    const am = stop.periods[periodWithHours('amPeak')] as { every: string; heldToRoute?: string };
+    const am = stop.periods[periodWithHours('amPeak')] as unknown as { every: string; heldToRoute?: string };
     expect(own).toBe('every 10 min');
     expect(am.heldToRoute).toBeUndefined();
     expect(am.every).not.toBe('every 9 min');
