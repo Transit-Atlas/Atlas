@@ -48,6 +48,14 @@ export function useLiveFollow(
     return () => { map.off('moveend', rest); };    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, mapLoaded]);
 
+  // Follow ending (card closed, button off, drag) stops its camera move at once, so the map never carries on to the
+  // vehicle's next report after Follow is off.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || !key) return;
+    return () => { map.stop(); };
+  }, [key, mapLoaded, mapRef]);
+
   // A drag by the person (not the map's own easing) ends Follow.
   useEffect(() => {
     const map = mapRef.current;
