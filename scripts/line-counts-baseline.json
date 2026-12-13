@@ -1360,7 +1360,7 @@
     "workers/atlas-mcp/src/usage.ts": 20,
     "workers/daily-deploy-cron/src/index.ts": 67,
     "workers/gtfs-rt-archiver/src/fetchFeed.ts": 68,
-    "workers/gtfs-rt-archiver/src/index.ts": 534,
+    "workers/gtfs-rt-archiver/src/index.ts": 527,
     "workers/gtfs-rt-archiver/src/v2.ts": 138
   }
 }
