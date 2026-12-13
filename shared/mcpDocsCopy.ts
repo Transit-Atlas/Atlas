@@ -6,7 +6,7 @@ import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
 import { namedAiText, type TallyApp } from './mcpTestTally';
-import { MCP_APP_LABELS } from './mcpAppLabels';
+import { MCP_APP_LABELS, type McpAppLabelKey } from './mcpAppLabels';
 /**
  * CIV-1900: the words on the MCP docs page (/internal/mcp). New UI text, waiting on Ryan's word-for-word OK. The tool
  * list itself is not here: the page reads it from the tool definitions (mcp/toolDefs.ts).
@@ -189,7 +189,7 @@ export const MCP_DOCS = {
 export interface McpSetupApp {
   id: string;
   /** CIV-5527: the app's heading, "App · Platform", from the one label map (MCP_APP_LABELS). */
-  label: string;
+  label: (typeof MCP_APP_LABELS)[McpAppLabelKey];
   /** The app's name in the MCP test tally, where it has one (the web apps Ryan added by hand have none yet). */
   tallyApp?: TallyApp;
   who?: string;
