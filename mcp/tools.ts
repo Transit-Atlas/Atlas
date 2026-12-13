@@ -13,10 +13,9 @@ import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
 import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
-import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
-import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
-import { closestByName } from '../shared/agencyNameMatch';
+import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { findRouteList } from './findRouteList';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
@@ -123,13 +122,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const seen = new Map<string, data.RouteSummary>();
       for (const day of DAY_TYPES) for (const x of await data.routeList(a, day).catch(() => [])) if (!seen.has(x.key)) seen.set(x.key, x);
       const all = [...seen.values()];
-      const best = data.findRoute(all, r);
-      const near = closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, FIND_ROUTE_SHOWN);
-      // CIV-4980 (#1535): every route holding the words typed is listed (Brampton's five Zum routes), not only the first three.
-      const family = routesHoldingWords(all, r);
-      const routes = [...new Set([...(best ? [best] : []), ...family, ...near])].slice(0, Math.max(FIND_ROUTE_SHOWN, Math.min(family.length, FIND_ROUTE_FAMILY_MAX)))
-        .map(x => ({ route: x.shortName || x.name, name: mapLabel(a, x.shortName || x.name, x.longName), mode: x.mode }));
-      return { agency: a.name, region: a.region ?? null, routes };
+      return { agency: a.name, region: a.region ?? null, ...findRouteList(a, all, r) };
     }));
     // CIV-4987 (#1542): nothing close is said plainly, with how to ask for a route by its name, not as an empty closest list.
     if (!found.length) return { asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" matches no agency here.`, matches, note: MCP_ANSWER_NOTES.findRouteNoAgency };
@@ -634,7 +627,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         layoverMinutesAllPatterns: g.layoverMin,
         // The same figures Studio's buses-needed page shows for each branch split; any target from the group's vehicle-minutes (CIV-5334).
         neededAt: neededAt(g, 'current'),
-        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even') } : {}),
+        ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even'), neededAtNote: MCP_ANSWER_NOTES.busesTargetOnSharedStretch } : {}),
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
