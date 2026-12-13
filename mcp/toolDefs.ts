@@ -37,7 +37,8 @@ const livePeriod = { type: 'string', enum: [ALL_DAY_LABEL, ...RELIABILITY_BANDS.
 const cutoffArg = (k: keyof typeof CUTOFF_LIMITS, what: string) => ({ type: 'number',
   description: `Optional, only when the person sets their own cut-off: ${what} (standard ${DEFAULT_CUTOFFS[k]}; ${CUTOFF_LIMITS[k].min} to ${CUTOFF_LIMITS[k].max} in steps of ${CUTOFF_LIMITS[k].step}).` });
 const LATE_AFTER = cutoffArg('lateAfterMin', 'count a departure late when it is more than this many minutes after the scheduled time');
-const EARLY_BEFORE = cutoffArg('earlyBeforeMin', 'count a departure early when it is this many minutes or more before the scheduled time');
+// CIV-5443 (Atlas-Internal#1694): exactly the cut-off counts as early, as earlyShareAt counts it; planners ask "more than", so it says so.
+const EARLY_BEFORE = cutoffArg('earlyBeforeMin', 'count a departure early when it is this many minutes or more before the scheduled time (exactly this many counts as early)');
 const BUNCHED_WITHIN = cutoffArg('bunchedWithinMin', 'count a gap as bunched when it is under this many minutes');
 const GAPPED_FACTOR_ARG = cutoffArg('gappedFactor', 'count a gap as gapped when it is more than this many times the scheduled gap');
 const SPEED_LIMIT = { type: 'number', description: `How many stretches to list; ${SPEED_LIST_DEFAULT} when left out, ${SPEED_LIST_MAX} at most.` };
