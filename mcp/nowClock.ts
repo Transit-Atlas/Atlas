@@ -64,3 +64,17 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
     holidays: "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead.",
   };
 }
+
+/**
+ * CIV-5378 (Atlas-Internal#1651): an agency's time zone with its UTC offset at the server's "now" ("America/Vancouver,
+ * UTC-7 now"), read from the zone database, so an assistant never names a zone or offset from memory (BC has been on UTC-7
+ * all year since 2026-11-01). Empty when Atlas has no zone for the agency.
+ */
+export function timeZoneText(timeZone: string | null | undefined, ms = nowMs()): string {
+  if (!timeZone) return '';
+  const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(new Date(ms)).find(p => p.type === 'timeZoneName')?.value ?? '';
+  const m = /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(name);
+  if (!m) return timeZone;
+  const offset = m[1] ? `UTC${m[1]}${Number(m[2])}${m[3] !== '00' ? `:${m[3]}` : ''}` : 'UTC+0';
+  return `${timeZone}, ${offset} now`;
+}
