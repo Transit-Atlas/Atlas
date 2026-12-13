@@ -18,11 +18,11 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { PACK_FIRST_MINUTE } from '../../workers/gtfs-rt-archiver/src/v2';
+import { PACK_FIRST_MINUTE } from '../../shared/liveSlots';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET } from '../../shared/rules/live';
-// @ts-expect-error plain .mjs script, no types
+// @ts-ignore plain .mjs script, no types (an error in some configs, not others)
 import { recorderSources } from './recorder-sources.mjs';
 import { cloudflareClient, newestObject } from '../audit/audit-live-state';
 

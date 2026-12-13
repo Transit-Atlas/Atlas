@@ -27,12 +27,12 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const anyDay = new Set<string>();
   for (const ids of byDay.values()) for (const id of ids) anyDay.add(id);
   const trips = (gtfs.trips ?? []).filter(t => anyDay.has(t.service_id) && !duplicates.has(t.trip_id));
-  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null }>]));
+  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean }>]));
   for (const st of gtfs.stopTimes ?? []) {
     const list = byTrip.get(st.trip_id);
     const seq = parseInt(st.stop_sequence);
     if (!list || Number.isNaN(seq)) continue;
-    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time) });
+    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1' });
   }
   const windows = new Map<string, FrequencyWindow[]>();
   for (const f of gtfs.frequencies ?? []) {
@@ -77,6 +77,8 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const childrenOf = new Map<string, Set<string>>();
   for (const list of byTrip.values()) for (const v of list) if (v.stop !== v.place) (childrenOf.get(v.place) ?? childrenOf.set(v.place, new Set()).get(v.place)!).add(v.stop);
   const childStops: Record<string, number[]> = {};
+  // #1654 (CIV-5381): visits where riders can't board (pickup_type 1) and the trip goes on, as [trip, position] pairs.
+  const noPickup: number[] = [];
   for (const t of trips) {
     let mask = 0;
     for (const k of ['Weekday', 'Saturday', 'Sunday'] as const) if (days[k] && byDay.get(days[k]!)?.has(t.service_id)) mask |= DAY_BIT[k];
@@ -96,6 +98,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       for (const v of visits) flat.push(idx(placeIdx, v.place, () => places.push(v.place)), v.dep! + shift, v.arr! + shift);
       out.push(km == null ? [r, h, mask, flat] : [r, h, mask, flat, km]);
       visits.forEach((v, pos) => { if ((childrenOf.get(v.place)?.size ?? 0) > 1) (childStops[v.stop] ??= []).push(out.length - 1, pos); });
+      visits.forEach((v, pos) => { if (v.noPickup && pos < visits.length - 1) noPickup.push(out.length - 1, pos); });
       for (const l of legsByTrip.get(t.trip_id) ?? []) {
         const a = visits.findIndex(v => v.stop === l.fromStopId);
         const b = a < 0 ? -1 : visits.findIndex((v, i) => i > a && v.stop === l.toStopId);
@@ -103,5 +106,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}) };
 }

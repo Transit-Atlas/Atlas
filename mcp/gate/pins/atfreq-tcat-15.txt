@@ -7,6 +7,50 @@ ok: true
  "figure": "waitMinutes is the typical wait",
  "routesOnDay": 24,
  "routesRunningInPeriod": 14,
+ "routesWithSomeTripsOnly": 8,
+ "someTripsOnly": [
+  {
+   "route": "52",
+   "name": "52",
+   "shown": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "36",
+   "name": "36",
+   "shown": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "40",
+   "name": "40",
+   "shown": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "65",
+   "name": "65",
+   "shown": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "17",
+   "name": "17",
+   "shown": "Irregular"
+  },
+  {
+   "route": "31",
+   "name": "31",
+   "shown": "Irregular"
+  },
+  {
+   "route": "37",
+   "name": "37",
+   "shown": "Irregular"
+  },
+  {
+   "route": "67",
+   "name": "67",
+   "shown": "Irregular"
+  }
+ ],
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
  "meeting": [
   {
    "route": "10",
