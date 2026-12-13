@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
+-- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
+ **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.

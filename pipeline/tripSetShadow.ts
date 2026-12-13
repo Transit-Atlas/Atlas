@@ -64,6 +64,7 @@ export const STRETCH_SHADOW_KEYS = [
   'periodGapSpread',
   'periodTopGaps',
   'rowMeasuringStopEdge',
+  'rowSubstituteEdge',
   'stopPeriodEdges',
   'headwayByPeriodSustainedMid',
   'routeChartWindowHeadway',

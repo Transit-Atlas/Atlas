@@ -149,3 +149,34 @@ export function stopPeriodEdges(
   }
   return Object.keys(out).length > 0 ? out : null;
 }
+
+/**
+ * CIV-5405 (Ryan, 2026-12-13, picked 1: "Read the end time at a stop those trips do pass"): for each period with no trips at a
+ * row's measuring stop, the row's own late start or early end read at the stop where most of its trips pass in that period
+ * (ties: the earlier stop on the row), with that stop. Words only (rowSubstituteEdge): the row's figures still come from its
+ * stretch, and the stop card never reads this as the row running anywhere. Skipped: a period where the row counts none of its
+ * own trips (its words would describe service its figures don't show), and one where the words claim more trips than the
+ * chosen stop has (an "every 18 until" over a span of 6 against 4 there).
+ */
+export function substituteMeasuringEdges(
+  depsAtStop: ReadonlyMap<string, readonly number[]>,
+  measuringStop: string,
+  stopOrder: readonly string[],
+  ownTripsInPeriod: (period: PeriodKey) => number,
+): Partial<Record<PeriodKey, PeriodEdge & { stop: string }>> {
+  const atMeasuring = periodSpans(depsAtStop.get(measuringStop) ?? []);
+  const out: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>> = {};
+  const spansByStop = stopOrder.map(id => [id, periodSpans(depsAtStop.get(id) ?? [])] as const);
+  for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
+    if (pk === 'overnight' || atMeasuring[pk] || ownTripsInPeriod(pk) === 0) continue;
+    let best: string | null = null; let most = 0;
+    for (const [id, spans] of spansByStop) { const n = spans[pk]?.[2] ?? 0; if (n > most) { most = n; best = id; } }
+    if (!best) continue;
+    const edge = ownEdgesAtStop(depsAtStop.get(best) ?? [])[pk];
+    if (!edge || (edge.from == null && edge.until == null)) continue;
+    const span = edge.until != null ? edge.until - PERIODS[pk].start : PERIODS[pk].end - edge.from!;
+    if (edge.every > 0 && Math.floor(span / edge.every) + 1 > most) continue;
+    out[pk] = { ...edge, stop: best };
+  }
+  return out;
+}

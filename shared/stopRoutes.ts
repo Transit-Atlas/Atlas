@@ -21,7 +21,7 @@ import { keptRowWords, loneTripWords } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { edgeHasTimes } from './periodEdge';
-import { keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeText, rowOwnEdgeTextAtStop, stopOwnEdgeText, stopPeriodEdge, withLoneEdges } from './stopEdgeWords';
+import { keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeText, rowOwnEdgeTextAtStop, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 
 /**
  * The stop card's routes and destination rows, and the rule for the frequency each row shows (CIV-997). One
@@ -506,7 +506,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
       // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
-      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) : undefined;
+      // CIV-5405: else the row's own from / until read where most of its trips pass. After the skip checks, so words only.
+      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period) : undefined;
       const existing = entry.branches.get(branchKey);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
