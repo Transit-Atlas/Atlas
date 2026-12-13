@@ -16,7 +16,7 @@ import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import CodeBlock, { CODE } from '../components/ui/CodeBlock';
-import DataTable, { figureColumn, type DataTableColumn } from '../components/ui/DataTable';
+import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import ExpandDialog from '../components/ui/ExpandDialog';
 import Pill from '../components/ui/Pill';
@@ -538,15 +538,15 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
     { key: 'badInput', header: CL.badInput, cell: (t: McpCallTotal) => countText(t.badInput) },
   ].map(figureColumn);
   const appColumns: DataTableColumn<McpCallTotal>[] = [
-    { key: 'app', header: CL.app, rowHeader: true, className: 'font-normal', cell: clientCell },
+    nameColumn({ key: 'app', header: CL.app, rowHeader: true, className: 'font-normal', cell: clientCell }),
     ...totalColumns,
   ];
   const versionColumns: DataTableColumn<McpCallTotal>[] = [
-    { key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion },
+    nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion }),
     ...totalColumns,
   ];
   const toolColumns: DataTableColumn<McpCallTotal>[] = [
-    { key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key },
+    nameColumn({ key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key }),
     ...[
       { key: 'calls', header: CL.calls, cell: (t: McpCallTotal) => countText(t.calls) },
       { key: 'rate', header: CL.errorRate, cell: rate },
