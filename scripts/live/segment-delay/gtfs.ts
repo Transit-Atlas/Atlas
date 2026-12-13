@@ -75,7 +75,7 @@ for (const l of timesByTrip.values()) l.sort((a, b) => a.seq - b.seq);
 export const pieceHeadRaw = new Map<string, string>();
 const pieceShapes = new Map<string, string[]>(); // first piece's trip -> its pieces' shapes, in order
 {
-  const chains = splitTripChains(trips, id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
+  const chains = splitTripChains(trips.map(t => ({ trip_id: t.trip_id, route_id: t.route_id, service_id: t.service_id, block_id: t.block_id, direction_id: t.direction_id })), id => timesByTrip.get(id)?.map(x => ({ stopId: x.stopId, arr: x.arr, dep: x.dep })));
   const absorbed = new Set<string>();
   for (const [head, ids] of chains) {
     let rows = timesByTrip.get(head)!;
