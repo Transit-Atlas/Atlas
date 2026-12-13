@@ -37,6 +37,9 @@ describe('buildAgencyIndexData', () => {
 
   it('writes a description and a canonical, noindex outside public', () => {
     expect(agencyIndexDescription(d)).toBe("5 transit agencies and 1 area. Each agency’s page shows how often every route runs.");
+    // CIV-5396 (Ryan: "652 transit agencies and 0 areas"): with no areas the sentence names none.
+    expect(agencyIndexDescription({ ...d, areas: [] })).toBe("5 transit agencies. Each agency’s page shows how often every route runs.");
+    expect(agencyIndexDescription({ ...d, areas: [] })).not.toMatch(/\b0 areas?\b/);
     const seo = resolveAgencyIndexSeo(d, { mode: 'beta' });
     expect(seo.canonicalUrl).toBe('https://www.transitatlas.fyi/agencies');
     expect(seo.noindex).toBe(true);
