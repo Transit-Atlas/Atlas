@@ -12,6 +12,10 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
 import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, validThrough, SOURCE, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { cardSharedStretches } from './atlasData/branchShared';
+
+/** #1679: how many of the routes listed combined_frequency compares with their route card's Shared stretch line. */
+const CARD_COMPARE_MAX_ROUTES = 3;
 
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
 const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
@@ -42,6 +46,43 @@ export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { ou
   return outside.length ? { outsidePeriods: MCP_ANSWER_NOTES.tripsOutsidePeriods([...new Set(outside)].map(clockTime), clockTime(first), clockTime(last % MINUTES_PER_DAY)) } : {};
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
+
+type CardDiffers = { route: string; routeCard: string; here: string; note: string };
+
+/**
+ * #1679 (CIV-5368): where the two stops lie on a route card's Shared stretch and the card's line reads that stretch
+ * differently from this tool's reading of the route alone (TTC 504 Spadina to Sumach: card "every 5 min", here "every
+ * 3 min"), the window says so, with the card's figure and how far apart the trips really come. One agency, parts of the
+ * day only (the card reads parts of the day); at most a few routes, so a hosted call stays within its reads.
+ */
+async function routeCardDiffers(
+  a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
+  windows: Array<{ name: string; start: number; end: number; key: (typeof PERIOD_KEYS)[number] }>,
+  reading: (runs: Array<{ start: number }>, win: { start: number; end: number }) => { departures: number; every: string },
+): Promise<Map<string, CardDiffers[]>> {
+  const out = new Map<string, CardDiffers[]>();
+  const routes = [...c.routeShortNames.entries()].slice(0, CARD_COMPARE_MAX_ROUTES);
+  if (!routes.length) return out;
+  const list = await data.routeList(a, dayType);
+  for (const [label, short] of routes) {
+    const found = data.findRoute(list, short);
+    const runs = c.byRoute.get(label);
+    if (!found || !runs?.length) continue;
+    const r = await data.routeWithRows(a, dayType, found);
+    const context = await data.cardDirectionContext(a, r);
+    for (const win of windows) {
+      const here = reading(runs, win);
+      if (!here.departures) continue;
+      const stretch = cardSharedStretches(r, win.key, context)
+        .find(st => [...c.fromIds].some(id => st.stopIds.has(id)) && [...c.toIds].some(id => st.stopIds.has(id)));
+      if (!stretch || stretch.every === here.every) continue;
+      const spread = trips.gapSpread(runs.map(x => x.start), win.start, win.end);
+      const list = out.get(win.name) ?? out.set(win.name, []).get(win.name)!;
+      list.push({ route: label, routeCard: stretch.every, here: here.every, note: MCP_ANSWER_NOTES.combinedVsCard(label, stretch.every, here.every, spread) });
+    }
+  }
+  return out;
+}
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   trip_time: async (args) => {
@@ -86,6 +127,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // #2010: a route with no trip in a window isn't listed for it ("York Region Transit 098|099", late night only, read "no trips" at 7–9 AM).
     const reading = (runs: Array<{ start: number }>, win: { start: number; end: number }) => trips.combinedReading(inWin(runs.map(x => x.start), win), win.start, win.end);
     const shown = windows.filter(win => inWin(all, win).length);
+    const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading);
     return {
       ...(now ? nowBlock(now, !inWin(all, w!).length) : {}),
       agency: ags.map(x => x.label).join(', '), from: c.from, to: c.to, day: dayType, scheduleRead: c.readOn, scheduleValidThrough: c.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
@@ -95,6 +137,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         window: win.name,
         combined: trips.combinedReading(inWin(all, win), win.start, win.end),
         eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, reading(runs, win)]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+        ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
       })).filter(x => x.combined.departures > 0),
       ...(w ? { windowNote: windowNote(w) } : {}),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),

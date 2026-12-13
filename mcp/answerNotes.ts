@@ -4,7 +4,7 @@
  * wording change is a visible change, decided by Editorial (docs/style/TEXT.md, Who decides wording; CIV-4304). The guard in mcp/answerNotesGuard.test.ts keeps new
  * notes from being typed inline in mcp.
  */
-import { headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
+import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
 import { LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
@@ -230,6 +230,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5166 (Atlas-Internal#1597): TTC 501 evening's late stops counted 684 departures beside the route's 574 this week.
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
   lateStopsEveryPart: "lateStopsEveryPart joins every part of the day's late stops, also the parts not asked about, most delayed first; partsOfDay names the parts each stop is late in. direction is where the trips are headed, not the street the stop is on. Check any claim about every late stop (where they are, how late) against this list.",
+  // #1679 (CIV-5368): TTC 504 Spadina to Sumach read "every 3 min" here and "every 5 min" on the route card's Shared stretch line, with no word why.
+  combinedVsCard: (route: string, card: string, here: string, spread: { shortest: number; longest: number } | null) => `${route}'s route card reads this stretch as ${card} (its Shared stretch line), while ${route} alone reads ${here} here.${spread ? ` Its trips here come ${spread.shortest === spread.longest ? headwayAmount(spread.longest) : `${spread.shortest}–${headwayAmount(spread.longest)}`} apart.` : ''} Both read the route's scheduled trips; the card and this tool measure how often they come differently (explain_method describes each). Give both figures with that gap range, never one as the other's mistake.`,
   bunchingStart: 'startShare is the share of bunched or gapped gaps where the route starts; formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.',
 
   // atlasData/stopsNear.ts

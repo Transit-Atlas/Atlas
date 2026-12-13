@@ -282,6 +282,9 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   // #2244 (CIV-4382): the stops matched, kept even where no trip joins them, so an answer with no direct trip still says
   // which stops it read (Calgary's Brentwood to City Hall gave two empty lists).
   const matchedFrom: string[] = [], matchedTo: string[] = [];
+  // #1679: the matched stops' ids (and their stations), and each listed route's own short name, for the card comparison.
+  const fromIds = new Set<string>(), toIds = new Set<string>();
+  const routeShortNames = new Map<string, string>();
   let readOn: string | null = null;
   for (const { a, stops, index, longNames } of loaded) {
     if (!index) { noTimetable.push(a.label); continue; }
@@ -307,13 +310,16 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const runs = tripsBetween(index as TimetableIndex, visitsAt, fromPlaces, toPlaces, day, routeIds);
     if (!runs.length) continue;
     from.push(...f.map(s => s.name)); to.push(...t.map(s => s.name)); readOn ??= index.days[day];
+    for (const st of f) { fromIds.add(st.id); if (st.parent) fromIds.add(st.parent); }
+    for (const st of t) { toIds.add(st.id); if (st.parent) toIds.add(st.parent); }
     if (a.scheduleEnds) ends.push(a.scheduleEnds);
     // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
     const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
+    if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
     for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const listed = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)].slice(0, 8);
-  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
 }
 
 /**
@@ -325,4 +331,11 @@ export async function serviceAmounts(slug: string, day: DayType): Promise<{ date
   const byRoute = index ? serviceAmountsOf(index, day) : null;
   // #1568: a timetable built before km was measured has no km for any trip; that is not "no shape".
   return index && byRoute ? { date: index.days[day], byRoute, kmMeasured: index.kmMeasured === true } : null;
+}
+
+/** #1679: the spread of the gaps between departures in a window, smallest and largest, whole minutes; null under two departures. */
+export function gapSpread(starts: readonly number[], start: number, end: number): { shortest: number; longest: number } | null {
+  const inside = [...starts].filter(t => t >= start && t < end).sort((x, y) => x - y);
+  const gaps = inside.slice(1).map((t, i) => t - inside[i]).filter(g => g > 0);
+  return gaps.length ? { shortest: Math.round(Math.min(...gaps)), longest: Math.round(Math.max(...gaps)) } : null;
 }
