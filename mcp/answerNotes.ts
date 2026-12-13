@@ -172,6 +172,7 @@ export const MCP_ANSWER_NOTES = {
   // route_history and network_history
   noHistory: "Atlas's History has no data for this agency.",
   // CIV-5382 (#1655, stress3 W43): "which agencies does Atlas have history for" had no tool to answer it.
+  liveList: `This lists every agency ${PAGE_NAMES.liveProduct} records on this server. recording: its vehicles are being recorded now; paused: nothing new is being recorded (route_reliability may still have a recorded week). The dates are the first and last day of the recordings Atlas keeps, not when Live began. An agency not listed has no Live recordings here.`,
   historyList: "This lists every agency Atlas's History has on this server, with the first and last year it has a schedule for; some years between may be missing (network_history lists them). An agency not listed has no History here.",
   noHistoryRoute: (routes: number | undefined, route: unknown) => `Atlas's History has ${routes} routes for this agency, none matching "${route}".`,
   // #1951: the note gave a cause (the edge-of-period rule) that didn't hold for TTC 504 Late, which runs every 10 until 2 AM.

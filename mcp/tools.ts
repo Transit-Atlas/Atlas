@@ -21,6 +21,7 @@ import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { historyAgencyList, liveAgencyList } from './agencyLists';
 import { docsHandlers } from './docsTools';
 import { speedHandlers } from './speedTools';
 import { scheduleChangesHandlers } from './scheduleChangesTools';
@@ -28,7 +29,7 @@ import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
-import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
+import { agencyCount, agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote } from './toolHelpers';
 import { isNow } from './nowClock';
 import { sameRegion } from './places';
@@ -138,7 +139,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     };
     return guessed ? withoutCredit(answer) : answer;
   },
-  list_agencies: async ({ query, region, country, near, km, include_parts, history }) => {
+  list_agencies: async ({ query, region, country, near, km, include_parts, history, live }) => {
     if (near != null) {
       const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
       if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
@@ -155,16 +156,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
-    if (history === true) {
-      // CIV-5382 (#1655, stress3 W43): which agencies History has, and from when, from History's own years (network_history's).
-      const years = await data.historyYearsOf(all.map(a => a.slug));
-      const rows = groupAgencies(all.filter(a => years.has(a.slug)))
-        .filter(g => (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
-          && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry)))
-        .map(g => { const ys = g.members.flatMap(m => years.get(m.slug) ?? []); return { name: agencyGroupName(g, a => a.name), region: groupHome(g).region, first: Math.min(...ys), last: Math.max(...ys) }; })
-        .sort((x, y) => x.name.localeCompare(y.name));
-      return { historyAgencies: rows.length, agencies: rows.map(r => `${r.name} | ${r.region ?? ''} | ${r.first === r.last ? r.first : `${r.first}–${r.last}`}`), columns: 'name | region | first and last year History has', note: MCP_ANSWER_NOTES.historyList };
-    }
+    // CIV-5382, CIV-5274: History's and Live's lists narrow by query, region and country as the agency list does.
+    const narrowed = (g: AgencyGroup<(typeof all)[number]>) =>
+      (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
+      && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry));
+    if (live === true) return liveAgencyList(all.filter(a => LIVE_ARCHIVE_SLUGS.includes(a.slug)), narrowed);
+    if (history === true) return historyAgencyList(all, narrowed);
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) {
