@@ -64,6 +64,15 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
   from: args.offset != null ? Math.max(0, Number(args.offset)) : 0,
   size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
 });
+/**
+ * CIV-5280 (Atlas-Internal#1639): a schedule that has ended, but under ENDED_SCHEDULE_HIDE_DAYS days ago, still has its
+ * figures; every tool says it has ended, in these words. NFTA (ended 2026-12-05) read as current in compare_agencies and
+ * list_agencies.
+ */
+export const endedRecentlyIso = (end: unknown, today = todayIso()): end is string =>
+  typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < today && !endedLongIso(end, today);
+export const scheduleEndedNote = (end: string): string =>
+  `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.`;
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
@@ -83,8 +92,10 @@ function withEndDateNote(answer: object, end: string): object {
 
 export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   const rows = (result as { agencies?: unknown } | null)?.agencies;
-  if (Array.isArray(rows) && rows.some(r => endedLongIso((r as { scheduleValidThrough?: unknown })?.scheduleValidThrough, today))) {
-    return { ...(result as object), agencies: rows.map(r => { const e = (r as { scheduleValidThrough?: unknown })?.scheduleValidThrough; return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : r; }) };
+  const rowEnd = (r: unknown) => (r as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
+  // CIV-5280: a compare row whose schedule ended under 90 days ago keeps its figures and says it has ended.
+  if (Array.isArray(rows) && rows.some(r => endedLongIso(rowEnd(r), today) || endedRecentlyIso(rowEnd(r), today))) {
+    return { ...(result as object), agencies: rows.map(r => { const e = rowEnd(r); return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : endedRecentlyIso(e, today) ? { ...(r as object), scheduleEnded: scheduleEndedNote(e) } : r; }) };
   }
   const end = (result as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
   if (typeof end === 'string' && end.startsWith(NO_END_DATE_SHORT)) return withEndDateNote(result as object, end);
@@ -92,7 +103,7 @@ export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   // CIV-4443: over 90 days ended, no figures at all; a compare answer hides each such agency's own row the same way.
   if (endedLongIso(end, today)) return withoutFigures(result as object, end);
   // #1955: a schedule that has already ended (Moose Jaw, 2024-03-31) said nothing, so its figures read as current.
-  if (end < today) return { ...(result as object), scheduleEnded: `This schedule ended on ${end}. Atlas has no current figures for this agency until it publishes a new schedule; say so first, and give these figures only as the ended schedule's.` };
+  if (end < today) return { ...(result as object), scheduleEnded: scheduleEndedNote(end) };
   const days = Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000);
   if (days > FEED_EXPIRING_DAYS) return withEndDateNote(result as object, end);
   return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
