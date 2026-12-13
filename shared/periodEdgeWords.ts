@@ -9,7 +9,7 @@ import { MINUTES_PER_DAY, PERIOD_MINUTES, type PeriodKey } from './config';
 import { headwayPeriodShape } from './headwayText';
 import { clockTime } from './timeText';
 import { ON_PART_OF_ROUTE } from './noticeCopy';
-import { type PeriodEdge as SharedPeriodEdge } from './periodEdge';
+import { type PeriodEdge as SharedPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch, tailStretches } from './measuringStop';
 
 /**
@@ -33,7 +33,7 @@ export function routeCardPeriodShapeEvery(p: ShapeProperties, period: TimePeriod
   const own = tailOwnEdge(p, period);
   if (own) return own.every ?? undefined;
   const edge = p.stretchPeriodEdge?.[period];
-  if (edge && (edge.from != null || edge.until != null)) {
+  if (edgeHasTimes(edge)) {
     if (edge.stretch !== undefined && !rowReadsPeriodEdge(p, period)) return undefined;
     return edge.every ?? undefined;
   }
@@ -46,7 +46,7 @@ export function routeCardPeriodShapeThen(p: ShapeProperties, period: TimePeriod)
   const own = tailOwnEdge(p, period);
   if (own) return own.then ?? undefined;
   const edge = p.stretchPeriodEdge?.[period];
-  if (edge && (edge.from != null || edge.until != null)) return edge.stretch !== undefined && !rowReadsPeriodEdge(p, period) ? undefined : edge.then ?? undefined;
+  if (edgeHasTimes(edge)) return edge.stretch !== undefined && !rowReadsPeriodEdge(p, period) ? undefined : edge.then ?? undefined;
   return undefined;
 }
 
@@ -54,7 +54,7 @@ export function routeCardPeriodShapeThen(p: ShapeProperties, period: TimePeriod)
 export function routeCardPeriodShapeGap(p: ShapeProperties, period: TimePeriod): number | undefined {
   if (period === 'all' || tailOwnEdge(p, period)) return undefined;
   const edge = p.stretchPeriodEdge?.[period];
-  if (edge && (edge.from != null || edge.until != null)) return undefined;
+  if (edgeHasTimes(edge)) return undefined;
   return p.stretchPeriodGap?.[period]?.gap;
 }
 
@@ -63,7 +63,7 @@ export function routeCardPeriodShapeText(p: ShapeProperties, period: TimePeriod)
   const own = tailOwnEdge(p, period);
   if (own) return periodEdgeText(own);
   const edge = p.stretchPeriodEdge?.[period];
-  if (edge && (edge.from != null || edge.until != null)) {
+  if (edgeHasTimes(edge)) {
     if (edge.stretch !== undefined && !rowReadsPeriodEdge(p, period)) return undefined;
     return periodEdgeText(edge);
   }
@@ -80,7 +80,7 @@ export function routeCardPeriodShapeEdge(p: ShapeProperties, period: TimePeriod)
   const own = tailOwnEdge(p, period);
   if (own) return own;
   const edge = p.stretchPeriodEdge?.[period];
-  if (!edge || (edge.from == null && edge.until == null)) return undefined;
+  if (!edgeHasTimes(edge)) return undefined;
   return edge.stretch !== undefined && !rowReadsPeriodEdge(p, period) ? undefined : edge;
 }
 
@@ -151,14 +151,14 @@ function hasStretchEdges(p: ShapeProperties): boolean {
 export function tailOwnEdge(p: ShapeProperties, period: TimePeriod): PeriodEdge | undefined {
   if (period === 'all' || p.stretchRole !== 'tail') return undefined;
   const edge = tailStretches(p)[p.stretchIndex ?? 0]?.edge?.[period as PeriodKey];
-  return edge && (edge.from != null || edge.until != null) ? edge : undefined;
+  return edgeHasTimes(edge) ? edge : undefined;
 }
 
 /** CIV-1251: the shared main stretch's own edge, for the Shared stretch row above branch rows. */
 export function mainStretchEdge(p: ShapeProperties, period: TimePeriod): PeriodEdge | undefined {
   if (period === 'all') return undefined;
   const edge = directionStretch(p)?.edge?.[period as PeriodKey];
-  return edge && (edge.from != null || edge.until != null) ? edge : undefined;
+  return edgeHasTimes(edge) ? edge : undefined;
 }
 
 /**

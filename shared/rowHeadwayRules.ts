@@ -18,6 +18,7 @@ import { EVERY_HOUR_STEADY_RATIO, MIN_SCHEDULE_DEPARTURES, SLOW_START_STEADY_RAT
 import { rowReadsPeriodEdge, routeCardPeriodShapeText } from './periodEdgeWords';
 import { isOneGapRow } from './routeContract';
 import { hasRegularServiceInPeriod } from './regularService';
+import { edgeHasTimes } from './periodEdge';
 
 /**
  * A handful of trips bunched into a small part of the period (school trips, a short-turn
@@ -111,10 +112,10 @@ export function rowIrregularInPeriod(p: ShapeProperties, period: TimePeriod): bo
  */
 function rowSteadyToPeriodEdge(p: ShapeProperties, period: PeriodKey): boolean {
   const own = p.rowPeriodEdge?.[period];
-  if (own != null && (own.from != null || own.until != null)) return true;
+  if (edgeHasTimes(own)) return true;
   // A main or tail row that carries its stretch's edge words (#934, #1276: rowReadsPeriodEdge).
   const stretch = p.stretchPeriodEdge?.[period];
-  return stretch != null && (stretch.from != null || stretch.until != null) && rowReadsPeriodEdge(p, period);
+  return edgeHasTimes(stretch) && rowReadsPeriodEdge(p, period);
 }
 
 /**

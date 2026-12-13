@@ -24,7 +24,7 @@ import { totalDepartures } from '../shared/combinedService.js';
 import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import type { RouteProperties } from '../shared/routeProperties.js';
-import { copyPeriodEdge, type PeriodEdge } from '../shared/periodEdge.js';
+import { copyPeriodEdge, type PeriodEdge, edgeHasTimes } from '../shared/periodEdge.js';
 import { routeReading } from '../shared/routeReading.js';
 import { routeCardHourSeries } from '../src/utils/routeCardHourSeries.js';
 import type { ShapeProperties } from '../src/hooks/useIntervalStats.js';
@@ -361,7 +361,7 @@ export async function readFeedSide(buf: Buffer, date: string, options: ProcessOp
     if (p.stretchRole === 'main') {
       for (const k of PERIOD_KEYS) {
         const e = (p.stretchPeriodEdge ?? {})[k] as (PeriodEdge & { stretch?: 'main' | number }) | undefined;
-        if (!e || (e.from == null && e.until == null) || (e.stretch !== undefined && e.stretch !== 'main') || day.edge?.[k]) continue;
+        if (!edgeHasTimes(e) || (e.stretch !== undefined && e.stretch !== 'main') || day.edge?.[k]) continue;
         (day.edge ??= {})[k] = copyPeriodEdge(e);
       }
     }
