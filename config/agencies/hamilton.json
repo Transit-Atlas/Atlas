@@ -1,6 +1,7 @@
 {
   "slug": "hamilton",
   "officialName": "Hamilton Street Railway",
+  "displayArea": "Hamilton",
   "shortName": "HSR",
   "websiteUrl": "http://www.hamilton.ca/hsr",
   "searchAliases": [

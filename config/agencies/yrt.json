@@ -1,6 +1,7 @@
 {
   "slug": "yrt",
   "officialName": "York Region Transit",
+  "displayArea": "York Region",
   "labelPlace": "York Region",
   "shortName": "YRT",
   "websiteUrl": "http://www.yrt.ca",

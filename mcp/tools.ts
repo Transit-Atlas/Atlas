@@ -136,7 +136,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   list_agencies: async ({ query, region, country, near, km, include_parts }) => {
     if (near != null) {
       const res = await data.agenciesNear(String(near), km != null ? Number(km) : 60);
-      if (!res) throw inputError(`No agency or city matching "${near}".`);
+      if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
       const { serverHas, atlasHas, ...rest } = res;
       // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
       const partial = serverHas < atlasHas;
@@ -435,7 +435,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const missing = looked.find(f => !f.e);
     if (missing) {
       const elsewhere = await data.agencyNotOnThisServer(missing.q);
-      throw inputError(elsewhere ? await data.notOnThisServerNote([elsewhere.name]) : `No agency matching "${missing.q}" has data here. Use list_agencies to search.`);
+      throw elsewhere ? inputError(await data.notOnThisServerNote([elsewhere.name])) : await data.noAgencyMatching(missing.q);
     }
     const found = looked.flatMap(f => (f.e && f.e !== 'left out' ? [{ q: f.q, e: f.e }] : []));
     if (!found.length && leftOut.length) throw inputError(leftOut.join(' '));
@@ -617,7 +617,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if ('stopIdNotFound' in res) return { agency: a.name, stop_id: stopId, matched: null, note: MCP_ANSWER_NOTES.stopIdNotFound(a.name, stopId), scheduleValidThrough: validThrough(a) };
     if (res.matched === null) return res.choices?.length
       ? { agency: a.name, stop, matched: null, choices: res.choices, ...(res.more ? { more: res.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
-      : { agency: a.name, stop, matched: null, note: MCP_ANSWER_NOTES.noStopMatch, scheduleValidThrough: validThrough(a) };
+      : await data.noStopAnswer(a, String(stop ?? ''), { scheduleValidThrough: validThrough(a) });
     // CIV-2089, CIV-3264 (#1971): how often any route leaves the stop, from the published timetable on both servers.
     // #2228: with a route asked for, the every-route reading is that route's alone; it's kept out of the answer itself.
     const { routeIdsRead, ...shown } = res;
@@ -746,10 +746,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   routes_by_hours: async (args) => {
     const a = await needAgency(args.agency);
     const dayType = data.parseDay(args.day);
-    const endsBefore = args.ends_before != null ? data.parseClock(args.ends_before) : null;
+    const endsBefore = args.ends_before != null ? data.serviceNightClock(data.parseClock(args.ends_before)) : null;
     const startsAfter = args.starts_after != null ? data.parseClock(args.starts_after) : null;
     if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: clockTime(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

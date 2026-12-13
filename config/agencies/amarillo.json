@@ -1,6 +1,7 @@
 {
   "slug": "amarillo",
   "officialName": "Amarillo City Transit",
+  "displayArea": "Amarillo",
   "center": [
     35.1991,
     -101.8485

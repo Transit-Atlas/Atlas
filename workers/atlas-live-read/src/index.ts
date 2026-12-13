@@ -29,6 +29,7 @@ import { latestSnapshot } from '../../../shared/liveSource';
 import { liveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { WORKER_HEALTH_PATH, liveReadPath, LIVE_READ_PATH, apiPath } from '../../../shared/rules/paths';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
+import { bucketBytes, bucketText } from '../../bucketReaders';
 
 // Agency names for the handlers' sentences ("TTC 7 is held back"), from the current release's catalog, the one the MCP
 // reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time.
@@ -46,9 +47,6 @@ setAgencyNameLookup(async slug => {
 /** BUILD_SHA: the commit the daily deploy shipped (wrangler --var), read back by its parity check (CIV-3658). */
 /** ATLAS_DATA (CIV-4013): the public data bucket, read only, for the published route, stops and trips files. */
 interface Env { LIVE_ARCHIVE: R2Bucket; MCP_LIVE: R2Bucket; ATLAS_DATA?: R2Bucket; BUILD_SHA?: string }
-
-/** CIV-3658: the deploy workflow checks this Worker runs the site's commit, as it checks the hosted MCP's /health. */
-export const HEALTH_PATH = WORKER_HEALTH_PATH;
 
 /** CIV-2914: the Live card's own reads, served by local-api's handlers so the answers are the same; agency-gated here too. */
 const ROUTE_HANDLERS: Record<string, { fetch: (req: Request) => Promise<Response> }> = {
@@ -68,9 +66,6 @@ let boundData: R2Bucket | undefined;
 /** The recorder feed for an agency the network routes serve (recorded and shown on Live), or null. */
 const recorderFeedFor = (agency: string) => RECORDER_SLUGS.includes(agency) && liveAgencyCoverage(agency).hasVehicles ? liveRecorderFeed(agency) : null;
 
-/** The bucket as a snapshot store for latestSnapshot: an object's bytes, or null when it isn't there. */
-const bucketStore = (bucket: R2Bucket) => async (key: string) => { const obj = await bucket.get(key); return obj ? new Uint8Array(await obj.arrayBuffer()) : null; };
-
 /** A handler's response with this request's CORS headers set over its own. */
 function withCors(res: Response, cors: Record<string, string>): Response {
   const headers = new Headers(res.headers);
@@ -88,7 +83,7 @@ async function networkCount(bucket: R2Bucket, agency: string, cors: Record<strin
   const feed = recorderFeedFor(agency);
   if (!feed) return json({ error: 'Atlas does not record this agency.' }, 404, cors);
   const cache = { ...cors, 'Cache-Control': 'public, max-age=0, s-maxage=30' };
-  const store = bucketStore(bucket);
+  const store = bucketBytes(bucket);
   const answer = networkCountAnswer(await latestSnapshot(store, agency, nowSec, feed.paceSec), nowSec);
   return answer ? json(answer, 200, cache) : json({ error: 'The recorder has no recent count for this agency.' }, 404, cache);
 }
@@ -103,7 +98,7 @@ async function networkByHour(bucket: R2Bucket, agency: string, cors: Record<stri
   const feed = recorderFeedFor(agency);
   const timeZone = LIVE_AGENCY_TIMEZONES[agency];
   if (!feed || !timeZone) return json({ error: 'Atlas does not record this agency.' }, 404, cors);
-  const store = bucketStore(bucket);
+  const store = bucketBytes(bucket);
   const plan = networkHourPlan(nowSec, timeZone);
   const snaps = await Promise.all(plan.slots.map(s => latestSnapshot(store, agency, s.atSec, feed.paceSec)));
   const body = networkByHourAnswer(agency, plan, snaps);
@@ -119,7 +114,7 @@ export default {
     const url = new URL(request.url);
     const origin = liveVehiclesCorsOrigin(request.headers.get('Origin'));
     const cors: Record<string, string> = origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
-    if (url.pathname === HEALTH_PATH) return json({ ok: true, build: env.BUILD_SHA ?? null }, 200, { 'Cache-Control': 'no-store' });
+    if (url.pathname === WORKER_HEALTH_PATH) return json({ ok: true, build: env.BUILD_SHA ?? null }, 200, { 'Cache-Control': 'no-store' });
     const handler = ROUTE_HANDLERS[url.pathname];
     const counting = url.pathname === NETWORK_COUNT_PATH;
     const byHour = url.pathname === NETWORK_BY_HOUR_PATH;
@@ -135,9 +130,9 @@ export default {
       return json({ error: RECORDER_SLUGS.includes(agency) ? LIVE_READ_ANALYSIS_ONLY : LIVE_READ_NOT_RECORDED }, 404, cors);
     }
     if (env.LIVE_ARCHIVE !== bound) { bound = env.LIVE_ARCHIVE; useNowSource(bucketNowSource(bound)); }
-    if (env.ATLAS_DATA !== boundData) { boundData = env.ATLAS_DATA; const data = boundData; setPublishedFileSource(data ? async key => (await data.get(key))?.text() ?? null : null); }
+    if (env.ATLAS_DATA !== boundData) { boundData = env.ATLAS_DATA; const data = boundData; setPublishedFileSource(data ? bucketText(data) : null); }
     if (handler) {
-      if (env.MCP_LIVE !== boundFiles) { boundFiles = env.MCP_LIVE; setLiveFilesSource(cloudLiveFiles(async key => (await boundFiles!.get(key))?.text() ?? null)); }
+      if (env.MCP_LIVE !== boundFiles) { boundFiles = env.MCP_LIVE; setLiveFilesSource(cloudLiveFiles(bucketText(boundFiles))); }
       // The visitor's address, so the handlers' per-visitor rate limit counts each visitor, not the Worker.
       const ip = request.headers.get('CF-Connecting-IP');
       const res = await handler.fetch(new Request(`http://localhost${apiPath('live-')}${url.pathname.slice(`${LIVE_READ_PATH}/`.length)}${url.search}`, { headers: ip ? { 'x-real-ip': ip } : {} }));

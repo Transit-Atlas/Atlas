@@ -1,6 +1,7 @@
 {
   "slug": "flint-hills",
   "officialName": "Flint Hills Area Transportation Agency",
+  "displayArea": "Flint Hills",
   "commonName": "Flint Hills ATA",
   "websiteUrl": "https://www.fhata.org/",
   "dataLicense": {

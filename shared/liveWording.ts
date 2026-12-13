@@ -84,6 +84,9 @@ export const AT_STOP_LABEL = 'At';
  */
 export const LEFT_STOP_LABEL = 'Last stop passed';
 export const UPDATED_LABEL = 'Updated';
+/** CIV-5301: the vehicle card's Follow button, an icon beside the flag (Ryan picked the icon only); these are its hover word and aria-label, "Following" while on. */
+export const LIVE_FOLLOW_LABEL = 'Follow';
+export const LIVE_FOLLOWING_LABEL = 'Following';
 /** How long ago the feed placed the vehicle: "25 sec ago" under a minute, then whole minutes, "2 min ago" (CIV-2024). */
 export const updatedAgoText = (ageSec: number): string => {
   const sec = Math.max(0, Math.round(ageSec));
@@ -576,7 +579,10 @@ export const LATE_PERCENT_LEGEND = 'Late %';
 /** The Service delivered table and tile: trips that ran, by day. */
 export const RAN_COLUMN = 'Ran';
 
-export const LIVE_DELIVERED_CAPTION = 'How many of the scheduled trips ran, each day.';
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
 
 /** Live's network view: the route menu's first choice and the week table's scope. */
 export const ALL_ROUTES_LABEL = 'All routes';
@@ -602,3 +608,16 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
+
+/**
+ * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
+ * week's trips with no vehicle seen, by the hour they are scheduled to start, for the direction shown. Same words as the
+ * MCP's delivered.byHourDirection note; never "cancelled", "missed" or "didn't run" (glossary).
+ */
+export const NOT_SEEN_BY_HOUR_TEXT = {
+  title: 'Trips not seen, by hour',
+  /** A cell: not seen of the hour's scheduled trips that could be judged. */
+  cell: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)}`,
+  hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
+  noneNote: 'Every scheduled trip had a vehicle seen under its trip number this week.',
+} as const;

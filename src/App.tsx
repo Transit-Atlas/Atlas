@@ -8,6 +8,7 @@ import { R2_PUBLIC_URL, FEATURES, FEATURE_ROUTES, ATLAS_MODE } from '../shared/c
 import { loadAgencyCatalog, withArtifactUrls } from './hooks/useAgencies';
 import { useGroupSqueezed } from './hooks/useGroupSqueezed';
 import { isAgencyVisibleInBrowser } from '../shared/agencyVisibility';
+import { withoutLongEnded } from '../shared/feedAvailability';
 import { LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../shared/livePollingConfig';
 import { findSeoRoute } from '../shared/seo';
 import { PageTitle } from './components/ui/PageTitle';
@@ -232,6 +233,13 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
       : agencies,
     [agencies, hideLowQuality],
   );
+  // CIV-4830 (accuracy first, 2026-12-12; Ryan: "Like history it makes sense but ormal map not"): an agency whose schedule
+  // has been over 90 days ended (CIV-4443's cut-off) leaves the map, its search and the lists; History keeps it. The map
+  // gets one list in every mode (a new list object reloads its data, #888), so an ended agency that History has stays in it.
+  const listedAgencies = useMemo(() => {
+    const listed = new Set(withoutLongEnded(visibleAgencies).map(a => a.slug));
+    return visibleAgencies.filter(a => listed.has(a.slug) || historyAgencySlugs?.has(a.slug));
+  }, [visibleAgencies, historyAgencySlugs]);
 
   // CIV-4186: the search results and the Live/History note are one open state, so they never show together.
   const { searchFocused, setSearchFocused, searchBlurTimer, modeNote, noteFor, closeModeNote } = useTopBarPanels();
@@ -319,7 +327,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // Atlas Studio (CIV-1828): its pages draw on the map through PageMapOverlay; the map's own routes, tabs and chips step aside.
   const inStudio = activeApp === 'studio';
   // Leaving Studio fades its page out the way it came in, as the main map's modes do (CIV-1921).
-  const studioLeaving = useModeLeaving(inStudio, FEATURES.modeTransitions);
+  const studioLeaving = useModeLeaving(inStudio, true);
   // #1744 (Ryan: "In Studio when I'm not inside any of the 'apps' the map is just... blank"): with no Studio page open
   // (CIV-1894), the map's own route lines show, the remembered agency's in focus and the rest dimmed, as History's open
   // agency is (CIV-1731's Studio map showed the agency's lines with nothing picked). A page draws its own lines instead.
@@ -328,8 +336,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const studioFocusSlugs = useMemo(() => (studioFocusAgency ? [studioFocusAgency] : null), [studioFocusAgency]);
   // CIV-1567 (beta): History's agency filter reaches the map once the top bar has finished folding (about 0.35 s):
   // the map re-lays out its route tiles for the filter in one long frame, which would otherwise freeze the fold midway.
-  const historyEntering = useModeEntering(inHistory, FEATURES.modeTransitions);
-  const historyEasing = useModeEasing(inHistory, FEATURES.modeTransitions, historyEntering);
+  const historyEntering = useModeEntering(inHistory, true);
+  const historyEasing = useModeEasing(inHistory, true, historyEntering);
   const historyMapFilterOn = inHistory && !historyEasing;
   // History's Frequency and Time live in the link as the map's h/p while History is open (historyViewUrl).
   useEffect(() => {
@@ -344,7 +352,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   // array until its contents change (a fresh filter() every render looped History at phone width).
   // The map's agency list stays the same object across modes, so switching to History doesn't
   // reload the map's data (#888). History narrows what's drawn with a filter instead.
-  const intervalAgencies = visibleAgencies;
+  const intervalAgencies = listedAgencies;
   const historyFilterSlugs = useMemo(
     () => (historyAgencySlugs ? [...historyAgencySlugs] : null),
     [historyAgencySlugs],
@@ -620,7 +628,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onSelectionActiveChange={setIntervalSelectionActive}
               onLiveRouteSelected={inLive ? handleLiveRouteSelected : undefined}
               onCompareActiveChange={setCompareActive}
-              compareTabElsewhere={FEATURES.modeTransitions && compareOn && (inLive || inHistory) ? openCompare : undefined}
+              compareTabElsewhere={compareOn && (inLive || inHistory) ? openCompare : undefined}
               // Studio puts its own chips and tabs in these slots (CIV-1828).
               headerPortalContainer={inStudio && !studioNoPage ? null : headerPortalEl}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
@@ -705,7 +713,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
           </div>
         )}
       </main>
-      <InfoPanel open={infoOpen} onClose={closeInfo} agencies={visibleAgencies} defaultTab={infoTab} featureFilter={infoFeatureFilter} helpContext={infoHelpContext} feedRefreshMeta={feedRefreshMeta} onAgencySelect={handleAgencySelect} onLiveRouteClick={handleLiveRouteClick} layers={layers} inStudio={inStudio} scrollToLive={aboutLiveAsk} />
+      <InfoPanel open={infoOpen} onClose={closeInfo} agencies={listedAgencies} defaultTab={infoTab} featureFilter={infoFeatureFilter} helpContext={infoHelpContext} feedRefreshMeta={feedRefreshMeta} onAgencySelect={handleAgencySelect} onLiveRouteClick={handleLiveRouteClick} layers={layers} inStudio={inStudio} scrollToLive={aboutLiveAsk} />
     </div>
     </AppProviders>
   );

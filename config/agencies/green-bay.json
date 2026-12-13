@@ -1,6 +1,7 @@
 {
   "slug": "green-bay",
   "officialName": "Green Bay Metro",
+  "displayArea": "Green Bay",
   "region": "Wisconsin",
   "center": [
     44.5077,

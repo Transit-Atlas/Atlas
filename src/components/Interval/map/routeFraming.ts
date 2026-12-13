@@ -3,6 +3,9 @@ import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import type { LonLat } from '../../../../shared/routeGeometry';
 import { moveMapView, type MapViewReason } from './mapView';
 
+/** How long a map move that flies to a pick takes, in ms (a route, stop or agency pick, a point framing, an area focus). */
+export const MAP_MOVE_MS = 900;
+
 /** Which side of the map the card sits on, on wide screens. */
 export type CardSide = 'left' | 'right';
 
@@ -141,7 +144,7 @@ export function frameRoute(
     minZoom?: number;
     /** Replaces the card-based padding (for maps whose card is not beside them). */
     padding?: maplibregl.PaddingOptions;
-    /** Animation length in ms; 0 jumps. Left out, bounds use the map's default and a single point flies for 900. */
+    /** Animation length in ms; 0 jumps. Left out, bounds use the map's default and a single point flies for MAP_MOVE_MS. */
     duration?: number;
   } = {},
 ): boolean {
@@ -159,7 +162,7 @@ export function frameRoute(
     // The padding goes into the centre, not the camera: MapLibre keeps a flyTo's padding, and the next route fit
     // would add the card's width a second time (a route picked after a vehicle zoomed out to the region).
     const zoom = Math.max(map.getZoom(), maxZoom);
-    moveMapView(map, reason, { fly: { center: paddedCenter(target.center, zoom, padding), zoom, duration: duration ?? 900 } });
+    moveMapView(map, reason, { fly: { center: paddedCenter(target.center, zoom, padding), zoom, duration: duration ?? MAP_MOVE_MS } });
   }
   return true;
 }

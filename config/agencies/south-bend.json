@@ -1,6 +1,7 @@
 {
   "slug": "south-bend",
   "officialName": "South Bend Transpo",
+  "displayArea": "South Bend",
   "websiteUrl": "http://sbtranspo.com",
   "center": [
     41.68,

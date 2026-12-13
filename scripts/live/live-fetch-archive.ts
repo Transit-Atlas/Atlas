@@ -31,6 +31,7 @@ import { resolve } from 'path';
 import { createHash } from 'crypto';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig';
+import { daysAfter } from '../../shared/routeMetrics';
 import { loadLiveAgencyConfig } from './live-agency-config';
 import { mapArchiveDay } from '../../shared/liveArchiveDay';
 import { s3ArchiveDayStore } from './liveArchiveStore';
@@ -40,8 +41,6 @@ import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 export function torontoDate(ms: number): string {
   return localDate(ms, 'America/Toronto');
 }
-
-const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
 /** Epoch seconds of 4 a.m. Toronto on a date, the end of the previous service date (the analysis's day boundary). */
 export function torontoServiceStart(day: string): number {
@@ -60,7 +59,7 @@ const TORONTO_CLOCK: ServiceClock = { timeZone: 'America/Toronto', serviceDayEnd
 export function serviceWindowFolders(n: number, nowMs: number, clock: ServiceClock = TORONTO_CLOCK): { day: string; cutBefore: number | null }[] {
   const today = localDate(nowMs, clock.timeZone);
   const out: { day: string; cutBefore: number | null }[] = [];
-  for (let i = n; i >= 1; i--) out.push({ day: addDays(today, -i), cutBefore: null });
+  for (let i = n; i >= 1; i--) out.push({ day: daysAfter(today, -i), cutBefore: null });
   out.push({ day: today, cutBefore: localServiceStart(today, clock.timeZone, clock.serviceDayEndHour) });
   return out;
 }

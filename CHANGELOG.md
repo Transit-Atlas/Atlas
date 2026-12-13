@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
 - **A route with branches draws one colour per part, and a thin or idle branch no longer distorts the rest**: a part that runs clearly less often takes its own figure and colour (B16's Dahill Rd part every 12 beside the route's every 5), a thin branch no longer draws the line while a busier one is dropped (SEPTA 130 Saturday drew 2 trips over 6; also LA Metro, CT Transit, CDTA), and a branch not running at that time of day no longer leaves the trunk in mixed colours (CapMetro 801's weekday evening drew its north end green beside a route every 20)
 - **A stretch holds one colour where the same buses run, and changes colour where branches split**: Spokane 20's shared stretch no longer flips between two colours and its Clarke and Riverside stops no longer count the other branch's buses; TTC 123 Kipling to North Queen changes colour while one slower end stop colours only its own end piece
 - **Route colours match the stop cards**: a route's line takes one colour where the same buses run end to end, since stops counting buses by their own clock drew slower or faster colours than the line (stop cards keep each stop's own number); Nanaimo 40 toward Downtown, PM peak, drew 17 stops every 30 while the card said every 15
@@ -186,6 +187,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Agency and area pages
 
+- **Every agency names the place that runs it**: Durham Region Transit no longer reads "Oshawa" or YRT "Vaughan"; city agencies name their city, regional ones their region or county, and no place shows where the name already says it.
+- **Agency lists keep each place in one piece and space rows evenly**: "Waterloo Region" no longer splits across lines, and a row with a Live or History tag is no taller than one without.
+- **Agencies whose schedule ended over 90 days ago leave the map, search and agency pages, and stay in History**: listing them only pointed planners at service that no longer runs; one comes back by itself when its agency publishes a new schedule
 - **Agency pages now live at /agencies/<name>, beside the agency list**: every old /agency/ link, and every retired page such as Corridors and Fares, now forwards permanently on the server, so shared links keep working.
 - **Agency pages no longer show a made-up end date for schedules that give none**: 39 agencies whose files run to 2099 read "covers service until" a date Atlas invented; they now say the schedule has no end date, and the 7 whose timetable hasn't changed in 12 months or more say it may be out of date
 - **Fort Lauderdale's LauderGO shuttles are on the map**: the five community shuttle routes now show as their own agency, apart from Broward County Transit
@@ -217,6 +221,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Live
 
+- **Follow a vehicle on the Live map**: a Follow icon on the vehicle card keeps the map on that vehicle until you drag the map or close the card
+- **Live vehicles move smoothly along their route**: between updates each vehicle glides along its line to where it was last reported, instead of jumping every 15 seconds, and never runs ahead of that point
+- **Live's delivered share no longer says unseen trips didn't run**: it is the share of trips with a vehicle seen under their number, and the rest aren't a count of cancellations ([#1620](https://github.com/Transit-Atlas/Atlas-Internal/issues/1620))
 - **Live vehicles are arrows pointing the way they're heading, on every feed**: vehicles from feeds that send no heading (YRT on Yonge) were plain circles beside other routes' arrows; they now point along their route, or the way they last moved, while a vehicle with no direction at all stays a plain dot (the dots carried route numbers) and a picked vehicle keeps its normal dot, just darker
 - **Live shows more of the routes Atlas records**: Brampton Transit's five Züm routes (credited to Brampton Transit), all four York Region Viva lines (Blue, Purple, Orange and Yellow; it showed only Blue), and Durham Region Transit's 900 series (PULSE 900, 901, 915, 916 and routes 902, 905, 917; 920 and 921 stay off while their trip numbers don't match the schedule) were recorded but left off the map.
 - **Choosing a city in Live opens on its routes**: picking Burlington opened zoomed out to Toronto with Burlington in a corner, because the map framed the whole area Live polls instead of the agency's own routes
@@ -294,6 +301,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Atlas Studio
 
+- **Atlas Studio splits a route's unseen trips by hour and direction, in its AI tools and on its Live route card**: planners can see where and when trips went unseen, not just one share for the week.
 - **Studio's map no longer draws every line thin and pale when you're away from the agency you last opened**: that agency's focus faded every other agency's lines even when it was nowhere in view, and faded lines now thicken with zoom like the rest
 - **Studio's Fleet gives each mode its own row, with its own in-service and scheduled counts, for an agency running more than buses (TTC: subway, light rail, streetcars, buses)**: one combined vehicle count mixed trains of several cars with single buses.
 - **Studio's Fleet leads with vehicles in service now, counts only vehicles on a trip, and says how many are out with no trip**: it shows every vehicle on the road and the vehicles the schedule runs at this hour, then a chart of each time of day you can hover or click; "294 not on a trip" with "230 at garages" below, since most of the evening count is buses pulled in for the night
@@ -392,6 +400,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### MCP
 
+- **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
+- **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
+- **Atlas Studio's AI tools no longer give a route's start-of-line bunching as the whole route's**: route_bunching's starting share now says it covers only the first few stops of a direction, after two AI models read it as the route's figure
+- **Atlas Studio's AI tools say a nearby route's first and last trips are the whole route's**: Line 1's 1:20 AM last trip, timed at its first stop, was given as the last train at Bloor-Yonge.
+- **Atlas Studio's AI tools explain when a combined stretch reads differently from the route card**: asked how often the 504 runs from Spadina to Sumach, the tool's "every 3 min" now comes with the card's "every 5 min" and how far apart the trips really come, instead of two unexplained figures
+- **Atlas Studio's AI tools say when they ignore part of a question**: an argument a tool doesn't take, or a part of the day the agency-wide lateness ranking can't apply, is named in the answer, and an empty agency name is asked for again instead of matching several agencies.
+- **Atlas Studio's AI tools list the closest names when a route, stop or agency isn't found**: an AI tool can try again with one of them instead of giving up with no figures.
+- **Atlas Studio's AI tools read a cut-off like "ends before 1 AM" as that night**: it was read as 1 AM before any trip ran, so MiWay and Calgary listed no routes and SEPTA none of its 174.
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
 - **Atlas Studio's AI tools work out vehicles needed at any whole-minute frequency, on weekdays, Saturdays and Sundays**: planners were told "no figure" for every 9 or every 5, so a route already running every 8 could only be priced as a cut. A frequency between the map's tiers is worked out as typed and the answer says which map colour it would be drawn in; agencies built before this say so until their next rebuild.
 - **Atlas Studio's AI tools give whole-agency totals themselves instead of leaving assistants to add them up**: buses needed (a subway line's vehicles are trains, TTC Line 1, 56 trains in the AM peak; assistants got a bus total of 91 and "16,205 routes"), shares and ranks ("12 of the 40 routes running on weekdays", an agency's place of 31, agencies and routes by country), scheduled trips, trip-hours, km and span by day (each "every X minutes" departure counted once, layover left out), and one "routes running" count per agency and part of the day (NJ Transit weekday midday: 210, not 249 or 211, since one tool counted routes with a few trips as running and the others didn't).
@@ -543,6 +559,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Platform and other
 
+- **Docs describe the stop card and Report a problem as they work today**: a stop's row reads its own destination's trips at that stop, and right-clicking the map opens the report form.
+- **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
+- **Atlas is smaller on a computer**: text, pills, buttons and panels open at the size they had at 80% browser zoom, so nobody has to zoom out to see the map; phones are unchanged.
 - **The Coverage page's tags line up under their headings**: four Live tags ran over the Studio column, so "Lateness" sat on top of "Schedule"
 - **The home map opens lighter and responds sooner, especially on phones**: it reads only the chosen day's routes once a release carries day files (other days load on switching day, comparing or opening a card), its empty overlays no longer make it re-read route tiles about three times too often, route lines are coloured in a fraction of the half second it took on a phone with the same colours, and the map's route data is prepared in the background and handed over in small pieces instead of freezing the page for seconds.
 - **Text pages and the first visit load faster**: the About, Docs, legal and other text pages load only when opened, visit counting and error reporting start after the page is up (errors from the first moments are still reported), the home page shows its text straight away instead of going blank for seconds, and pages with no map no longer load the map library before first paint

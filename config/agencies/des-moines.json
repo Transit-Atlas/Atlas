@@ -1,6 +1,7 @@
 {
   "slug": "des-moines",
   "officialName": "Des Moines Area Regional Transit Authority",
+  "displayArea": "Greater Des Moines",
   "commonName": "DART",
   "websiteUrl": "http://www.ridedart.com",
   "region": "Iowa",

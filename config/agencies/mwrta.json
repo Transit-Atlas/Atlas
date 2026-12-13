@@ -1,6 +1,7 @@
 {
   "slug": "mwrta",
   "officialName": "MetroWest Regional Transit Authority",
+  "displayArea": "MetroWest",
   "websiteUrl": "https://www.mwrta.com/",
   "dataLicense": {
     "url": "https://www.mwrta.com/",

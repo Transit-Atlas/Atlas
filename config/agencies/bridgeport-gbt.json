@@ -1,6 +1,7 @@
 {
   "slug": "bridgeport-gbt",
   "officialName": "Greater Bridgeport Transit",
+  "displayArea": "Greater Bridgeport",
   "websiteUrl": "http://www.gogbt.com/",
   "center": [
     41.18,

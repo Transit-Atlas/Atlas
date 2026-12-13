@@ -7,7 +7,8 @@ export default function AgencyName({ primary, secondary, tone = 'dim', children 
   return (
     <>
       {primary}
-      {secondary && <span className={tone === 'inherit' ? 'opacity-60 font-semibold' : 'font-normal text-[var(--text-dim)]'}> · {secondary}</span>}
+      {/* CIV-5338: the place moves to the next line whole ("· Waterloo Region"), never split mid-name. */}
+      {secondary && <>{' '}<span className={`whitespace-nowrap ${tone === 'inherit' ? 'opacity-60 font-semibold' : 'font-normal text-[var(--text-dim)]'}`}>· {secondary}</span></>}
       {children}
     </>
   );

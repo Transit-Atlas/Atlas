@@ -1,6 +1,7 @@
 {
   "slug": "kenosha",
   "officialName": "Kenosha Area Transit",
+  "displayArea": "Kenosha",
   "websiteUrl": "https://www.kenosha.org/departments/transportation",
   "center": [
     42.586,

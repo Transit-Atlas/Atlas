@@ -6,12 +6,14 @@ mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
 mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
+mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
+mcp/closestNames-1671.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
@@ -29,6 +31,7 @@ mcp/routesByHoursFirst-2284.test.ts
 mcp/serverTools-4239.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
+mcp/stopEdgesStaged-5390.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts
 mcp/stopNowCardGap-4975.test.ts
 mcp/stopNowTowards-5102.test.ts
@@ -94,6 +97,7 @@ scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
+scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -110,6 +114,7 @@ scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
+scripts/__tests__/moveTeamIssue-5399.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
@@ -124,6 +129,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/routeNameGuard.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts
+scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/studioDrift.test.ts
@@ -152,12 +158,14 @@ shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
 shared/__tests__/liveTtcFollowedRoutes.test.ts
+shared/__tests__/longEndedListed-4830.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
+shared/__tests__/sharedCalls-5342.test.ts
 shared/__tests__/sharedCopies-5341.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
@@ -174,9 +182,11 @@ shared/seoFiles.test.ts
 shared/shareImage.test.ts
 shared/sharePreview.test.ts
 shared/tileRouteProperties.test.ts
+src/__tests__/aboutProductCards-5207.test.tsx
 src/__tests__/aiAssistantPage.test.ts
 src/__tests__/coverageLiveTwoLines.test.ts
 src/__tests__/docsPageSharedText.test.ts
+src/__tests__/featureCardSizes-5224.test.tsx
 src/__tests__/featureFlagDocs.test.ts
 src/__tests__/heavyLibsGuard.test.ts
 src/__tests__/hooksBeforeEarlyReturn.test.ts
@@ -195,6 +205,7 @@ src/__tests__/retiredLiveTool.test.ts
 src/__tests__/selfHostedFonts.test.ts
 src/__tests__/siteMode.test.ts
 src/__tests__/sparklineWordingGuard.test.ts
+src/__tests__/srcCopies-5346.test.ts
 src/__tests__/studio.test.tsx
 src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
@@ -243,6 +254,7 @@ src/components/ui/__tests__/sharedUiGuard.test.ts
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
+src/content/__tests__/dataSourceText-5375.test.ts
 src/content/__tests__/explainerPieces.test.ts
 src/content/__tests__/inlineNoticeGuard.test.ts
 src/content/__tests__/marketingCardWords.test.ts
@@ -267,8 +279,10 @@ src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
 src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/lib/__tests__/errorReports.dom.test.tsx
+src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/styles/__tests__/cssColourParity.test.ts
 src/styles/__tests__/logoDisc.test.ts
+src/styles/__tests__/rootFontSize-5394.test.ts
 src/styles/__tests__/selectedStateTokens.test.ts
 src/styles/typeScaleContrast.test.ts
 src/utils/__tests__/cardIrregularGuard.test.ts
@@ -296,6 +310,7 @@ src/utils/__tests__/sidebarFrameGuard.test.ts
 src/utils/__tests__/stripUtm.test.ts
 src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
+workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts

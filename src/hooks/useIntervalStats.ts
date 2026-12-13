@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useDeferredValue } from 'react';
 import type { AgencyLayers as BaseAgencyLayers } from '../hooks/useAgencyData';
 import type { HoveredBranch, ShapeProperties, TimePeriod } from '../../shared/cardTypes';
-import { matchesRouteQuery, searchRouteResults, searchStopResults } from '../utils/searchResults';
+import { featureBbox, featureInViewport, matchesRouteQuery, searchRouteResults, searchStopResults } from '../utils/searchResults';
 import { isLivePollingRoute } from '../utils/livePolling';
 import { PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { buildRouteTileFilter, routeFeaturePassesMapFilter } from '../../shared/routeTileFilter';
@@ -185,45 +185,8 @@ function filterAgencyLayers(
   return result;
 }
 
-// bbox per feature: [minLon, minLat, maxLon, maxLat]; cached per feature object
-const bboxCache = new WeakMap<GeoJSON.Feature, [number, number, number, number]>();
-
-/** Bounding box for viewport culling. Handles Point / LineString / MultiLineString. */
-export function featureBbox(f: GeoJSON.Feature): [number, number, number, number] {
-  const cached = bboxCache.get(f);
-  if (cached) return cached;
-  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-  const g = f.geometry;
-  if (!g) {
-    const empty: [number, number, number, number] = [0, 0, 0, 0];
-    bboxCache.set(f, empty);
-    return empty;
-  }
-  const absorb = (lon: number, lat: number) => {
-    if (lon < minLon) minLon = lon;
-    if (lat < minLat) minLat = lat;
-    if (lon > maxLon) maxLon = lon;
-    if (lat > maxLat) maxLat = lat;
-  };
-  if (g.type === 'Point') {
-    absorb(g.coordinates[0], g.coordinates[1]);
-  } else if (g.type === 'LineString') {
-    for (const [lon, lat] of g.coordinates) absorb(lon, lat);
-  } else if (g.type === 'MultiLineString') {
-    for (const line of g.coordinates) {
-      for (const [lon, lat] of line) absorb(lon, lat);
-    }
-  }
-  const bbox: [number, number, number, number] = [minLon, minLat, maxLon, maxLat];
-  bboxCache.set(f, bbox);
-  return bbox;
-}
-
-/** Fast viewport test: bbox intersection only (O(1) after first bbox compute). */
-export function inViewport(f: GeoJSON.Feature, b: ViewportBounds): boolean {
-  const [minLon, minLat, maxLon, maxLat] = featureBbox(f);
-  return maxLon >= b.w && minLon <= b.e && maxLat >= b.s && minLat <= b.n;
-}
+// One copy of the feature box and the viewport test lives in utils/searchResults; these keep their names here.
+export { featureBbox, featureInViewport as inViewport };
 
 export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters) {
   const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, hoveredBranch } = filters;
@@ -340,7 +303,7 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
     // hitch. Badge may slightly over-count L-shaped routes whose box overlaps the view.
     // Restrict to the active service day — the map only draws the selected day's features,
     // so counting other days' variants inflates the badge (e.g. weekday-only routes on a Sunday).
-    const onScreen = (f: GeoJSON.Feature) => inViewport(f, deferredBounds);
+    const onScreen = (f: GeoJSON.Feature) => featureInViewport(f, deferredBounds);
     const activeDay = (f: GeoJSON.Feature) => {
       const d = (f.properties as any).day;
       return d === undefined || d === day;

@@ -27,6 +27,9 @@ export type SplitStop = [string, string, number, number, string[], string?];
 export interface SplitRows { rows: Array<Record<string, unknown>>; names: Record<string, string>; parents?: Record<string, string> }
 
 /** Where each file sits under the release's mcp folder. One place, used by the build and the store. */
+/** The files the MCP release build stages beside each agency's route file (<slug>-<name>.json), for the disk store to read:
+ * the timetable (CIV-3205) and the stop edges (CIV-4437; staged since CIV-5390, when stop_frequency was found without them). */
+export const MCP_ROUTE_SIDECARS = ['timetable', 'stop-edges'] as const;
 export const splitPaths = {
   manifest: 'manifest.json',
   catalog: 'catalog.json',

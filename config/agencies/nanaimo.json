@@ -1,6 +1,7 @@
 {
   "slug": "nanaimo",
   "officialName": "BC Transit",
+  "displayArea": "Nanaimo",
   "nameQualifier": "Nanaimo",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {
