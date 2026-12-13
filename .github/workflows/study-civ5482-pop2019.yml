@@ -4,7 +4,8 @@
 # scripts/research/coverage-grid/src/pop-2019*.mjs and catalog/pop-2019-feeds.json.
 # Runs only on a pushed study/civ-5482-pop* tag (never on main): a tag with "smoke" in it runs the catalog's smoke
 # agencies, any other runs them all. Results never land in this public repo: artifacts keep for 1 day, nothing goes on
-# the run page, and the workflow can't commit or push. Secrets: the read-only R2 keys only.
+# the run page, and the workflow can't commit or push. Secrets: the read-only R2 keys, the R2 public URL and the
+# Mobility Database token (read-only lists).
 name: "Study: CIV-5482 population near frequent service, 2019 and now"
 
 on:
@@ -64,6 +65,11 @@ jobs:
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      # process-gtfs --dry-run drops the R2 keys, so it reads fare-overrides.json from the public URL: the raw bucket
+      # host (as history-rebuild.yml), because the data.transitatlas.fyi default answers a runner with a Cloudflare challenge.
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      # The Mobility Database step of pop-2019-zip.ts (the secret the History workflows already use); never printed.
+      MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
       SLUG: ${{ matrix.slug }}
     steps:
       - uses: actions/checkout@v4

@@ -1,5 +1,5 @@
 {
- "_about": "CIV-5482: the fall-2019 GTFS each agency is read from. source \"history\": the archived zip behind its published 2019 History period (read-only keys); \"url\": a public file; \"mdb\"/\"atlas-archive\" with url null: still to resolve (the Mobility Database list needs MDB_REFRESH_TOKEN). Lists settled by the manager 2026-12-13: two-snapshot feeds (fall2019-devterms PASS, cincinnatimetro, metrostlouis, the 8 MTA feeds) plus every public History agency.",
+ "_about": "CIV-5482: the fall-2019 GTFS each agency is read from. A feed with a url is pinned to that public file (source \"url\"). Every other feed is source \"auto\": src/pop-2019-zip.ts finds its zip at run time, in order: the zip behind its published 2019 History period (archive, then the agency config's historyZipUrls), then the Mobility Database datasets (MDB_REFRESH_TOKEN), then Atlas's archive; it fails loudly for an agency with none. Lists settled by the manager 2026-12-13: two-snapshot feeds (fall2019-devterms PASS, cincinnatimetro, metrostlouis, the 8 MTA feeds) plus every public History agency.",
  "refDate": "20191015",
  "smoke": [
   "bigbluebus",
@@ -70,23 +70,19 @@
  ],
  "feeds": {
   "abqride": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-166:20190811-20191121(dl); mdb-166:20191122-20191125(dl); mdb-166:20191126-20191128(dl)"
   },
   "barrie": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-3:20190829-20190902(dl); mdb-3:20190903-20190921(dl); mdb-3:20190922-20190922(dl)"
   },
   "bart": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-53:20190123-20191204(dl)"
   },
   "berkshire": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-537:20190830-20191220(dl)"
   },
   "bigbluebus": {
@@ -95,290 +91,256 @@
    "note": "Mobility Database mdb-37-20190828; History's 2019 period is March"
   },
   "brampton": {
-   "source": "history"
+   "source": "auto"
   },
   "brockton": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-422:20080101-20200108; mdb-422:20140421-20200108; mdb-422:20190705-20190903(dl)"
   },
   "burlington": {
-   "source": "history"
+   "source": "auto"
   },
   "caltrain": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-54:20121001-20231001; mdb-54:20140209-20201003; mdb-54:20140323-20201003"
   },
   "cape-cod": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-645:20130524-20200923; mdb-645:20190830-20190902(dl); mdb-645:20190903-20190912(dl)"
   },
   "capmetro": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-150:20190823-20190905(dl); mdb-150:20190906-20190909(dl); mdb-150:20190910-20190911(dl)"
   },
   "cdta": {
-   "source": "history"
+   "source": "auto"
   },
   "cincinnatimetro": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-307:20190826-20190911(dl); mdb-307:20190912-20191009(dl); mdb-307:20191010-20191120(dl)"
   },
   "codiac": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-1111:20190830-20190902(dl); mdb-1111:20190903-20191230(dl)"
   },
   "communitytransit": {
-   "source": "history"
+   "source": "auto"
   },
   "cta": {
-   "source": "history"
+   "source": "auto"
   },
   "cttransit": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-553:20190830-20190902(dl); mdb-553:20190903-20191004(dl); mdb-553:20191005-20191112(dl)"
   },
   "ddot": {
-   "source": "history"
+   "source": "auto"
   },
   "drt": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-726:20190829-20191119(dl); mdb-726:20191120-20191216(dl)"
   },
   "exo-laurentides": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-744:20130804-20301205; mdb-744:20130804-20301205; mdb-744:20130804-20301205"
   },
   "gcrta": {
-   "source": "history"
+   "source": "auto"
   },
   "grt": {
-   "source": "history"
+   "source": "auto"
   },
   "halifax": {
-   "source": "history"
+   "source": "auto"
   },
   "hart": {
-   "source": "history"
+   "source": "auto"
   },
   "indygo": {
-   "source": "history"
+   "source": "auto"
   },
   "kern-transit": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-47:20190528-20190908(dl); mdb-47:20190909-20191031(dl); mdb-47:20191101-20200206(dl)"
   },
   "kingcountymetro": {
-   "source": "history"
+   "source": "auto"
   },
   "kingston": {
-   "source": "history"
+   "source": "auto"
   },
   "lacmta": {
-   "source": "history"
+   "source": "auto"
   },
   "ladot": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-1210:20190712-20191218(dl)"
   },
   "laketran": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-410:20190516-20191223(dl); mdb-410:20190516-20191223(dl); mdb-410:20190516-20191223(dl)"
   },
   "lynx": {
-   "source": "history"
+   "source": "auto"
   },
   "madera": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-572:20190705-20191114(dl); mdb-572:20191115-20191224(dl)"
   },
   "marble-valley": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-430:20190809-20191224(dl)"
   },
   "marta": {
-   "source": "history"
+   "source": "auto"
   },
   "mbta": {
-   "source": "history"
+   "source": "auto"
   },
   "mendocino": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-69:20190222-20190904(dl); mdb-69:20190905-20190906(dl); mdb-69:20190907-20190926(dl)"
   },
   "metro-transit": {
-   "source": "history"
+   "source": "auto"
   },
   "metrobus": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-758:20190805-20190904(dl); mdb-758:20190905-20190915(dl); mdb-758:20190916-20190917(dl)"
   },
   "metrostlouis": {
-   "source": "history"
+   "source": "auto"
   },
   "miami-dade-transit": {
-   "source": "history"
+   "source": "auto"
   },
   "mnr": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-524:20190901-20190901(dl); mdb-524:20190902-20190902(dl); mdb-524:20190903-20190903(dl)"
   },
   "mta-bus-company": {
-   "source": "history"
+   "source": "auto"
   },
   "nashvillemta": {
-   "source": "history"
+   "source": "auto"
   },
   "nfta": {
-   "source": "atlas-archive",
-   "url": null
+   "source": "auto"
   },
   "nyct-bus-bronx": {
-   "source": "history"
+   "source": "auto"
   },
   "nyct-bus-brooklyn": {
-   "source": "history"
+   "source": "auto"
   },
   "nyct-bus-manhattan": {
-   "source": "history"
+   "source": "auto"
   },
   "nyct-bus-queens": {
-   "source": "history"
+   "source": "auto"
   },
   "nyct-bus-si": {
-   "source": "history"
+   "source": "auto"
   },
   "nyct-subway": {
-   "source": "history"
+   "source": "auto"
   },
   "oakville": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-725:20190705-20201108(dl)"
   },
   "port-authority-pa": {
-   "source": "history"
+   "source": "auto"
   },
   "pvta": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-2416:20190821-20190908(dl); mdb-2416:20190909-20190930(dl); mdb-2416:20191001-20191015(dl)"
   },
   "rgrta": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-533:20190815-20190905(dl); mdb-533:20190906-20190923(dl); mdb-533:20190924-20191028(dl)"
   },
   "riovista": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-81:20181206-20191126(dl); mdb-81:20191127-20191208(dl)"
   },
   "rtd-denver": {
-   "source": "history"
+   "source": "auto"
   },
   "rtl": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-751:20190725-20191016(dl); mdb-751:20191017-20191022(dl); mdb-751:20191023-20191211(dl)"
   },
   "sacrt": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-1296:20190717-20190906(dl); mdb-1296:20190907-20191011(dl); mdb-1296:20191012-20191205(dl)"
   },
   "sdmts": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-13:20190831-20190912(dl); mdb-13:20190913-20191125(dl); mdb-13:20191126-20191204(dl)"
   },
   "septa": {
-   "source": "history"
+   "source": "auto"
   },
   "sonoma-county": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-70:20190829-20190906(dl); mdb-70:20190907-20191126(dl); mdb-70:20191127-20191204(dl)"
   },
   "spokane": {
-   "source": "history"
+   "source": "auto"
   },
   "staten-island-ferry": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-518:20130101-20191231; mdb-518:20140430-20211231; mdb-518:20140430-20211231"
   },
   "stm": {
-   "source": "history"
+   "source": "auto"
   },
   "sudbury": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-737:20190828-20190906(dl); mdb-737:20190907-20190930(dl); mdb-737:20191001-20191001(dl)"
   },
   "thunder-bay": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-736:20190828-20191004(dl); mdb-736:20191005-20191110(dl); mdb-736:20191111-20191209(dl)"
   },
   "translink": {
-   "source": "history"
+   "source": "auto"
   },
   "trimet": {
-   "source": "history"
+   "source": "auto"
   },
   "ttc": {
-   "source": "history"
+   "source": "auto"
   },
   "valleymetro": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-147:20190705-20191010(dl); mdb-147:20191011-20191112(dl); mdb-147:20191113-20191219(dl)"
   },
   "votran": {
-   "source": "history"
+   "source": "auto"
   },
   "vvta": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-99:20190828-20190917(dl); mdb-99:20190918-20191030(dl); mdb-99:20191031-20191101(dl)"
   },
   "windsor": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-720:20190831-20190902(dl); mdb-720:20190831-20190902(dl); mdb-720:20190903-20190903(dl)"
   },
   "winnipeg": {
-   "source": "history"
+   "source": "auto"
   },
   "wrta": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-432:20190828-20190917(dl); mdb-432:20190918-20191223(dl)"
   },
   "ycat": {
-   "source": "mdb",
-   "url": null,
+   "source": "auto",
    "note": "mdb-17:20120101-20200101; mdb-17:20120101-20200101; mdb-17:20120101-20200101"
   },
   "yrt": {
-   "source": "history"
+   "source": "auto"
   }
  }
 }

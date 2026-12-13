@@ -20,14 +20,13 @@ test('the catalog: 60 two-snapshot feeds plus every History agency, smoke agenci
   const history = JSON.parse(await readFile(new URL('../../../../shared/data/history-agencies.json', import.meta.url), 'utf8')).slugs;
   assert.equal(catalog.twoSnapshot.length, 60);
   assert.deepEqual(Object.keys(catalog.feeds).sort(), [...new Set([...catalog.twoSnapshot, ...history])].sort());
-  for (const s of catalog.smoke) assert.ok(['url', 'history'].includes(catalog.feeds[s].source), s);
+  for (const s of catalog.smoke) assert.ok(['url', 'auto'].includes(catalog.feeds[s].source), s);
+  for (const [s, f] of Object.entries(catalog.feeds)) assert.ok(f.source === 'auto' || (f.source === 'url' && f.url), s);
 });
 
-test('the plan: smoke runs its agencies by state or province; full names feeds still without a file', () => {
+test('the plan: smoke runs its agencies by state or province; full runs every feed', () => {
   const smoke = planPop2019(catalog, index, 'smoke');
-  assert.deepEqual(smoke.unresolved, []);
   assert.deepEqual(smoke.areas.map(a => a.area), ['California', 'Nova Scotia', 'Ontario']);
   const full = planPop2019(catalog, index, 'full');
   assert.equal(full.agencies.length, Object.keys(catalog.feeds).length);
-  assert.deepEqual(full.unresolved, Object.entries(catalog.feeds).filter(([, f]) => !(f.source === 'history' || (f.source === 'url' && f.url))).map(([s]) => s).sort());
 });

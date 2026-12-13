@@ -140,6 +140,7 @@ scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveRun.test.ts
+scripts/__tests__/studyCiv5482Workflow.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
