@@ -1,5 +1,6 @@
 import { joinList } from '../overflowText';
 import { PAGE_NAMES } from '../pageNames';
+import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
 import { AI_EXAMPLE_ANSWER, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
@@ -36,19 +37,23 @@ export { ATLAS_MAP_SUMMARY } from '../pageNames';
 /** The About page's closing section heading, above ATLAS_INTRO_TEXT (CIV-1733). */
 export const ABOUT_CLOSER_HEADING = 'Built for looking closer.';
 
-/** The "Where the Data Comes From" section on the For Transit Planners and For Researchers pages (CIV-1724). */
-export const DATA_SOURCE_TITLE = 'Where the Data Comes From';
-
-export const dataSourceText = (agencies: string, countries: string) =>
-  // CIV-5008 (reader panel, 2026-12-10: every page's readers doubted "checks most agencies ... soon after"): the feed
-  // check runs every Monday (refresh-feeds.yml) and covers 667 of the 670 public agencies (3 are updated by hand), so the
-  // line says when and how long. Settled by Editorial under CIV-4304 (CIV-4287: none of Ryan's words), 2026-12-12.
-  `Atlas covers ${agencies} transit agencies in ${countries}. Every Monday it checks almost every agency’s published schedule for a new one, so a service change usually shows on the map within a week of the agency publishing it. If an agency’s schedule has run out, Atlas says so on the map.`;
+// CIV-5375: the "Where the Data Comes From" section's words live in the central feature file with the cards.
+export { DATA_SOURCE_TITLE, dataSourceText } from '../featureInventory';
 
 /** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
 
+/** CIV-5108: About's product cards' heading (Editorial under CIV-4304), above the research row; it counts the cards shown. */
+export const aboutProductsHeading = (cards: number): string => {
+  const n = countWord(cards);
+  return `${n.charAt(0).toUpperCase()}${n.slice(1)} ways to look at transit service.`;
+};
+
+/** The map in one line: For Planners' opening sentence, and About's map product card (CIV-5108, Editorial under CIV-4304). */
+// CIV-5190 (Ryan picked 1): "is scheduled to run".
+export const ATLAS_MAP_ONE_LINE = 'See how often every route is scheduled to run, at every hour, across every agency in the region.';
+
 export const PLANNERS_COPY = {
-  intro: 'See how often every route is scheduled to run, at every hour, across every agency in the region. It’s built for agency planners, consultants and city and regional staff.',
+  intro: `${ATLAS_MAP_ONE_LINE} It’s built for agency planners, consultants and city and regional staff.`,
   cards: {
     frequency: W.frequencyMap.planners,
     dayTime: W.dayTimeMaps.planners,

@@ -325,6 +325,8 @@ export {
   mcpProductCopy,
   ABOUT_QUESTIONS,
   ABOUT_RESEARCH_HEADING,
+  aboutProductsHeading,
+  ATLAS_MAP_ONE_LINE,
 } from './noticeCopy/marketingCards';
 export type {
   FeatureCardCopy,

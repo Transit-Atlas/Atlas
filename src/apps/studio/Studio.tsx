@@ -154,7 +154,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const [timeShown, setTimeShown] = useState(false);
   const showTime = useCallback(() => { setTimeShown(true); return () => setTimeShown(false); }, []);
   useEffect(() => { if (timeShown) syncUrlParams(urlParamUpdate(MAP_URL.period, time as PeriodSetting)); }, [timeShown, time]);
-  const leaving = useModeLeaving(open, FEATURES.modeTransitions);
+  const leaving = useModeLeaving(open, true);
   // CIV-2054, #1618: where the no-data note moves the map: the agency's routes' extent (agencyFrameBounds), else its Live area.
   const noDataFrame = useMemo((): [number, number][] | null => {
     const b = agencyFrameBounds(agencyCatalog, slug, LIVE_AGENCY_BBOXES[slug]);

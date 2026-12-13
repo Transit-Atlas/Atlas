@@ -18,6 +18,8 @@ export interface LiveDirectionMatch {
   /** CIV-5304: the matched directional shape's own heading where the vehicle sits (clockwise from north); null when no
    *  shape matched or two directions tie. */
   shapeBearing?: number | null;
+  /** CIV-5331: the matched directional shape's line (the part the vehicle sits on), for the map's glide (liveMotion). */
+  shapePath?: readonly [number, number][] | null;
 }
 
 interface Candidate {
@@ -25,6 +27,7 @@ interface Candidate {
   headsign: string | null;
   score: number;
   bearing: number;
+  path: [number, number][];
 }
 
 function distanceToSegmentM(
@@ -52,10 +55,11 @@ function candidateForFeature(
     ? [geometry.coordinates as [number, number][]]
     : geometry.coordinates as [number, number][][];
   let best = { distanceM: Infinity, bearing: 0 };
+  let path: [number, number][] = parts[0] ?? [];
   for (const coordinates of parts) {
     for (let i = 0; i < coordinates.length - 1; i++) {
       const match = distanceToSegmentM(vehicle.lat, vehicle.lon, coordinates[i], coordinates[i + 1]);
-      if (match.distanceM < best.distanceM) best = match;
+      if (match.distanceM < best.distanceM) { best = match; path = coordinates; }
     }
   }
   if (best.distanceM > MAX_MATCH_DISTANCE_M) return null;
@@ -68,7 +72,7 @@ function candidateForFeature(
   const headingPenalty = vehicle.bearing == null
     ? 0
     : bearingDifference(vehicle.bearing, best.bearing) / 180 * BEARING_WEIGHT_M;
-  return { directionId, headsign, score: best.distanceM + headingPenalty, bearing: best.bearing };
+  return { directionId, headsign, score: best.distanceM + headingPenalty, bearing: best.bearing, path };
 }
 
 /** Infer missing live direction metadata from the static directional route shapes. */
@@ -98,11 +102,12 @@ export function inferLiveDirection(
   // Same direction, different destination (a full route and its short turn share track): the direction is
   // certain, the destination is not, so keep the direction and leave the destination for the route's main one.
   if (tied.length > 0) {
-    return { directionId: vehicle.directionId ?? best.directionId, headsign: vehicle.headsign, shapeBearing: best.bearing };
+    return { directionId: vehicle.directionId ?? best.directionId, headsign: vehicle.headsign, shapeBearing: best.bearing, shapePath: best.path };
   }
   return {
     directionId: vehicle.directionId ?? best.directionId,
     headsign: vehicle.headsign ?? best.headsign,
     shapeBearing: best.bearing,
+    shapePath: best.path,
   };
 }

@@ -9,6 +9,21 @@ import { LIVE_AGENCIES } from './rules/liveAgencies.js';
  * and archive membership decisions here; not every Live UI agency is archived.
  */
 
+/**
+ * CIV-5342: each feed URL named once. The archive lists below and the Live routes in shared/livePollingConfig.ts (which
+ * imports these) both read them, so a feed that moves is changed in one place.
+ */
+export const TTC_TRIP_UPDATES_URL = 'https://gtfsrt.ttc.ca/trips/update?format=binary';
+export const TTC_VEHICLE_POSITIONS_URL = 'https://gtfsrt.ttc.ca/vehicles/position?format=binary';
+export const BURLINGTON_TRIP_UPDATES_URL = 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb';
+export const BURLINGTON_VEHICLE_POSITIONS_URL = 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb';
+export const HAMILTON_TRIP_UPDATES_URL = 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb';
+export const HAMILTON_VEHICLE_POSITIONS_URL = 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb';
+export const HALIFAX_TRIP_UPDATES_URL = 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb';
+export const HALIFAX_VEHICLE_POSITIONS_URL = 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb';
+export const STM_TRIP_UPDATES_URL = 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/tripUpdates';
+export const STM_VEHICLE_POSITIONS_URL = 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/vehiclePositions';
+
 export interface LiveArchiveTripFeed {
   slug: string;
   /** TripUpdates URL — must equal LIVE_TRIP_UPDATES_FEEDS[slug]. */
@@ -103,13 +118,13 @@ export { LIVE_ARCHIVE_BUCKET_BY_SLUG } from './rules/live.js';
 
 /** Trip-update archives → atlas-live/{slug}/{date}/{ts}.json (every ~5 min). */
 export const LIVE_ARCHIVE_TRIP_FEEDS: readonly LiveArchiveTripFeed[] = [
-  { slug: 'ttc', url: 'https://gtfsrt.ttc.ca/trips/update?format=binary' },
-  { slug: 'burlington', url: 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb' },
-  { slug: 'hamilton', url: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb' },
-  { slug: 'halifax', url: 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb' },
+  { slug: 'ttc', url: TTC_TRIP_UPDATES_URL },
+  { slug: 'burlington', url: BURLINGTON_TRIP_UPDATES_URL },
+  { slug: 'hamilton', url: HAMILTON_TRIP_UPDATES_URL },
+  { slug: 'halifax', url: HALIFAX_TRIP_UPDATES_URL },
   {
     slug: 'stm',
-    url: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/tripUpdates',
+    url: STM_TRIP_UPDATES_URL,
     apiKeyHeader: 'STM_API_KEY',
   },
   { slug: 'kingston', url: 'https://api.cityofkingston.ca/gtfs-realtime/tripupdates.pb', archiveOnly: true },
@@ -121,27 +136,27 @@ export const LIVE_ARCHIVE_POSITION_FEEDS: readonly LiveArchivePositionFeed[] = [
   // report needs each analysed route's positions.
   {
     slug: 'ttc',
-    url: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
+    url: TTC_VEHICLE_POSITIONS_URL,
     routeFilterSource: `^(${LIVE_TTC_FOLLOWED_ROUTES.join('|')})$`,
   },
   {
     slug: 'burlington',
-    url: 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb',
+    url: BURLINGTON_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'hamilton',
-    url: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    url: HAMILTON_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'halifax',
-    url: 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb',
+    url: HALIFAX_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
   },
   {
     slug: 'stm',
-    url: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/vehiclePositions',
+    url: STM_VEHICLE_POSITIONS_URL,
     routeFilterSource: '.+',
     apiKeyHeader: 'STM_API_KEY',
   },

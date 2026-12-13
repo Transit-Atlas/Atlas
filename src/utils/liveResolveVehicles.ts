@@ -50,7 +50,7 @@ export function resolveLiveVehicles(
     if (cached && (known == null || cached.directionId === known)) return cached;
     const match = inferLiveDirection(known == null ? vehicle : { ...vehicle, directionId: known }, routeFeatures);
     const headsign = riderHeadsign(match.headsign, vehicle.routeShortName);
-    const out = { ...vehicle, directionId: match.directionId, headsign: headsign && streetJoin(headsign), shapeBearing: match.shapeBearing ?? null, movedBearing: movedSince(vehicle) };
+    const out = { ...vehicle, directionId: match.directionId, headsign: headsign && streetJoin(headsign), shapeBearing: match.shapeBearing ?? null, shapePath: match.shapePath ?? null, movedBearing: movedSince(vehicle) };
     if (routeFeatures.length > 0) resolvedDirections.set(vehicle, out);
     return out;
   });
