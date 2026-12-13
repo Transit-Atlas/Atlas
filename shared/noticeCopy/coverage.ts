@@ -26,7 +26,8 @@ export const COVERAGE_HISTORY = {
    * words under the CIV-4304 rule, from Ryan's own for the pilot (2026-12-11: "every single schedule u know").
    */
   everySchedule: 'Every schedule',
-  everyScheduleHover: 'History has a reading for every schedule the agency published, not one a year.',
+  /** The pilot keeps every schedule only from its start year (HISTORY_EVERY_SCHEDULE_CHANGE.sinceYear); earlier years are one a year. */
+  everyScheduleHover: (sinceYear: number) => `History has a reading for every schedule since ${sinceYear}, not one a year.`,
 } as const;
 
 /** What a Live cell lists, as small tags in the agencies-page style. */
