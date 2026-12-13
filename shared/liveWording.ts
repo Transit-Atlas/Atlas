@@ -145,8 +145,18 @@ const halfMinText = (n: number): string => (Number.isInteger(n) ? String(n) : `$
 /** "more than 5½ min" for Atlas's window; the agency's own late limit where it publishes one ("more than 5 min", TTC). */
 export const lateLimitText = (t?: OnTimeWords | null): string =>
   t?.lateAtOrAboveMin != null && t.lateAtOrAboveMin !== LATE_ABOVE_MIN ? `more than ${halfMinText(t.lateAtOrAboveMin)} min` : LATE_LIMIT_TEXT;
-/** The late limit as the map's key says it: "5½+ min" for Atlas's window, the agency's own where it publishes one (CIV-3151). */
-export const lateKeyLimit = (t?: OnTimeWords | null): string => `${halfMinText(t?.lateAtOrAboveMin ?? LATE_ABOVE_MIN)}+ min`;
+/**
+ * CIV-5473 (Strategy's pick, handed over by Ryan: "This is silly ask Strategy"): the week table's one Late line, from the shared
+ * limit words: "Late: more than 5½ min behind schedule." (TTC: "more than 5 min"). Why Atlas sets the limit (an agency that
+ * publishes no window, N133) is behind its Learn more.
+ */
+export const lateCardNote = (t?: OnTimeWords | null): string => `Late: ${lateLimitText(t)} behind schedule.`;
+/**
+ * The late limit as the map's key and the stop card say it: the same words as lateLimitText, "more than 5½ min" for Atlas's window,
+ * the agency's own where it publishes one ("more than 5 min", TTC). CIV-5473 (Strategy's pick, delegated by Ryan) supersedes
+ * CIV-3151's "5½+ min": late is strictly more than 5½ min, so 5:30 is on time.
+ */
+export const lateKeyLimit = (t?: OnTimeWords | null): string => lateLimitText(t);
 /**
  * CIV-3171 (Ryan, 2026-11-28, word for word): where an agency publishes its own late limit, Measurements' Late row says so instead
  * of the 30-second buffer sentence (LATE_LIMIT_LEAD), which stays for Atlas's own 5½ min. He picked "The TTC counts a vehicle as
@@ -638,7 +648,6 @@ export const NOT_SEEN_BY_HOUR_TEXT = {
   hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
   /** CIV-5473: the card's one line under the bars; what "not seen" means is behind the card's Learn more. */
   hourShort: 'By the hour each trip is scheduled to start.',
-  noneNote: 'Every scheduled trip had a vehicle seen under its trip number this week.',
   /** CIV-5472: what the bar strip's hours count, for its hover and table. */
   unit: 'trips',
   ariaLabel: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)} trips not seen this week, by the hour they are scheduled to start.`,

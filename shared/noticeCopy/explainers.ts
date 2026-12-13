@@ -202,6 +202,5 @@ export const officialDataLead = officialDataOnlySentence;
 
 // N133 no-published-window (CIV-2222 line B; Ryan's word-for-word OK): under Live's week figures, for an agency that publishes
 // no on-time window, with Learn more opening E11. 5½ min is LATE_LIMIT_TEXT.
-// CIV-5473 (Ryan: "the amount of fine print here too omfg"; Editorial's words): the card says only the limit; why Atlas sets it
-// (the agency publishes none) is behind Learn more (E11, LATE_LIMIT_LEAD). Replaces N133's two-clause sentence.
-export const noPublishedWindowNotice = (_agencyName: string): string => `Late: ${LATE_LIMIT_TEXT} behind schedule.`;
+export const noPublishedWindowNotice = (agencyName: string): string =>
+  `${agencySentenceStart(agencyNames(agencyName).card.primary)} doesn’t publish its on-time window, so Atlas counts late as ${LATE_LIMIT_TEXT} behind schedule.`;

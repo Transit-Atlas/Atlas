@@ -15,7 +15,7 @@ export interface CardGroup { heading: string | null; lines: string[] }
 export const STOP_CARD_WORDS = {
   vehicles: 'Vehicles vs schedule',
   wait: 'Rider wait at this stop',
-  // The late limit from its one source, the map key's words: the agency's own where it publishes one ("5+ min", TTC).
+  // The late limit from its one source, the map key's words: the agency's own where it publishes one ("more than 5 min", TTC).
   lateShare: (pct: string, window?: OnTimeWords | null) => `${pct} are ${lateKeyLimit(window)} late`,
   // The measures keep the names the switcher and the table use, with the key's approved definitions.
   // Number first (CIV-3185, Ryan's pick A1): "1.2 min extra wait", not "Extra wait: 1.2 min".

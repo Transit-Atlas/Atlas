@@ -31,7 +31,9 @@ export default function StudioNotSeenByHour({ v3, band, dir }: { v3: LiveV3; ban
   const rows = notSeenByHourRows(v3, band, dir);
   if (!rows?.length) return null;
   // CIV-5472 (Ryan picked 1, "but only when there are trips missed"): with every trip seen, the one line says so and nothing more.
-  if (rows.every(r => !r.now?.notSeen)) return <FiguresCard label={T.title}><FigureNotes lines={[T.noneNote]} /></FiguresCard>;
+  // Ryan: "why is there a heading for a hidden chart", then "too" for the line: with every trip seen, the section is left out
+  // (the week table's "service delivered 100%" already says so).
+  if (rows.every(r => !r.now?.notSeen)) return null;
   // Otherwise one bar per hour, in the route card's hour-chart shape (HourSpark), "N of M" on hover.
   const values: HourValue[] = rows.filter(r => r.now).map(r => ({ hour: r.hour % 24, value: r.now!.notSeen, n: r.now!.seen + r.now!.notSeen }));
   const top = Math.max(1, ...values.map(v => v.value));
