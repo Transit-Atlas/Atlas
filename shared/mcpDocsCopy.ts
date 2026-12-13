@@ -263,8 +263,8 @@ export const MCP_SETUP = {
       steps: [
         { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },
-        // Ryan, 2026-12-13: ChatGPT used Atlas without it being picked from the + menu, so picking it is only an extra.
-        { text: `Check it’s on: ${MCP_SERVER_TITLE} shows in Plugins. ChatGPT uses it on its own; to make sure it does, pick ${MCP_SERVER_TITLE} from the + menu before asking.` },
+        // CIV-5541 (Editorial, from the A/B on CIV-5519: picked 5 of 5, plain 3 of 5): pick it before each question.
+        { text: `Check it’s on: ${MCP_SERVER_TITLE} shows in Plugins. Before your question, click + in the message box and pick ${MCP_SERVER_TITLE}. Pick it again for each new question.` },
         { text: SETUP_TRY },
       ],
     },
@@ -272,9 +272,10 @@ export const MCP_SETUP = {
       id: 'gemini-web', label: MCP_APP_LABELS.geminiWeb, tested: true,
       who: 'Gemini on gemini.google.com, signed in with a Google account.',
       steps: [
-        { text: `Add the connection: on gemini.google.com, open Connectors, then + Custom. Paste your private link as the MCP Server URL and select Next. On Connect this MCP server, tick I understand and accept the security and privacy risks, then select Connect, and Connect again on Save your custom app. One-click option: open gemini.google.com/customize/connectors?mcp_url= followed by your link and the box opens filled in, but the link then sits in your browser history. Your private link looks like this:`, code: MCP_LINK },
+        // CIV-5541 (Editorial): "In Gemini, open Connectors, choose + Custom, paste the Atlas Studio server URL, tick the notice and connect."
+        { text: `Add the connection: in Gemini, open Connectors, choose + Custom, paste your private link as the MCP Server URL, tick the notice and connect. One-click option: open gemini.google.com/customize/connectors?mcp_url= followed by your link and the box opens filled in, but the link then sits in your browser history. Your private link looks like this:`, code: MCP_LINK },
         { text: 'Let its tools run without asking each time: nothing to set. Gemini runs them without asking.' },
-        { text: `Check it’s on: Gemini says ${MCP_SERVER_TITLE} is connected and ready to use. Name ${MCP_SERVER_TITLE} in your question (“Using ${MCP_SERVER_TITLE}, …”), or Gemini may answer from the web instead.` },
+        { text: `Check it’s on: Gemini says ${MCP_SERVER_TITLE} is connected and ready to use. Start your question with “Using ${MCP_SERVER_TITLE},” so Gemini uses it.` },
         { text: SETUP_TRY },
       ],
     },
