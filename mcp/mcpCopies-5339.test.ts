@@ -108,7 +108,7 @@ describe('the regex escape and the whole-word test are the catalog\'s', () => {
     const routes = [route('BL', 'METRO Blue Line'), route('EL', 'The E Line')];
     expect(['e line', 'E LINE', 'blue line', 'line'].map(q => findRoute(routes, q)?.shortName)).toEqual(['EL', 'EL', 'BL', 'BL']);
     const more = [route('E', 'E Line'), route('B', 'Blue Line'), route('X1', 'bluE LINE express'), route('P', 'Park (Loop)')];
-    expect(['E Line', 'blue line', 'line e', 'e li', 'park (loop)', 'park (', 'x1', 'nothing'].map(q => findRoute(more, q)?.shortName ?? null)).toEqual(['E', 'B', 'E', 'E', 'P', 'P', 'X1', null]);
+    expect(['E Line', 'blue line', 'line e', 'e li', 'park (loop)', 'park (', 'x1', 'nothing'].map(q => findRoute(more, q)?.shortName ?? null)).toEqual(['E', 'B', 'E', null, 'P', null, 'X1', null]); // a cut-off name no longer matches (main's #1663 fix), the same on main
   });
   it('a corner is still two streets as whole words within the stops\' names', () => {
     const stops = [
