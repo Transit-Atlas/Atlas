@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's Live figures give the scheduled gap beside the recorded one, weekdays on their own, a week-by-week trend and Late (11 PM–2 AM)**: a planner's reliability case came from three tools, with weekday figures blended with weekends and nothing older than last week.
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.

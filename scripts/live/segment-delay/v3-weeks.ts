@@ -7,6 +7,7 @@ import { delayStatus } from '../../../shared/liveDelayStatus.js';
 import { delivered, goodDayTotals, runTimeStat, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { median } from '../../../shared/segmentStats.js';
+import { isWeekendDate } from '../../../shared/liveDashboard.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
 import { delaysExcluded, runDelays, tripOutcomes } from './runs.js';
@@ -94,7 +95,27 @@ const weeklyV3 = {
     thisWeek: { dates: weeks.thisWeek, healthyDates: weeks.thisHealthy, ...weekMetrics(weeks.thisHealthy, band, true) },
     lastWeek: { dates: weeks.lastWeek, healthyDates: weeks.lastHealthy, ...weekMetrics(weeks.lastHealthy, band, true) },
   }])),
+  // CIV-5237 (Ryan, "1"): the same two weeks over their weekdays only, so weekday figures aren't blended with weekends.
+  weekdays: (() => {
+    const wd = (ds: readonly string[]) => ds.filter(d => !isWeekendDate(d));
+    const pair = (band: TimeBand | 'all') => ({
+      thisWeek: { dates: wd(weeks.thisWeek), healthyDates: wd(weeks.thisHealthy), ...weekMetrics(wd(weeks.thisHealthy), band) },
+      lastWeek: { dates: wd(weeks.lastWeek), healthyDates: wd(weeks.lastHealthy), ...weekMetrics(wd(weeks.lastHealthy), band) },
+    });
+    return { ...pair('all'), bands: Object.fromEntries(BANDS.filter((b): b is TimeBand => b !== 'all').map(band => [band, pair(band)])) };
+  })(),
 };
+
+// CIV-5237 (Ryan, "1"): every week the window reaches, newest first, with its main figures for the whole day and each time
+// of day. The weekly run reaches two weeks; live-publish adds them to the published trend, and a one-off longer run fills it.
+const trendFigures = (days: readonly string[], band: TimeBand | 'all') => {
+  const m = weekMetrics(days, band);
+  return { late: m.late, bunching: m.bunching, delivered: m.delivered && { share: m.delivered.share, seen: m.delivered.seen, notSeen: m.delivered.notSeen }, extraWait: m.extraWait };
+};
+const trendV3 = trendWeekSplit(reachedDates, healthV3, lastServiceDate).map(w => ({
+  dates: w.dates, healthyDates: w.healthy,
+  bands: Object.fromEntries(BANDS.map(band => [band, trendFigures(w.healthy, band)])),
+}));
 
 // Regular patterns per direction (20%+ of the direction's trips), each as its ordered stops, so the page can draw the
 // trunk and where a route forks into branches (504A/504B). `main` marks the pattern whose order the stops' `order` follows.
@@ -186,6 +207,7 @@ export const v3 = {
   extraWait: extraWaitV3,
   serviceDelivered: serviceDeliveredV3,
   weekly: weeklyV3,
+  trend: trendV3,
   daily: dailyV3,
   stops: stopStatsV3,
   buildup: buildupV3,

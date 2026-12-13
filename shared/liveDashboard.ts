@@ -5,7 +5,7 @@
  */
 import { liveDirectionLabel } from './cleanHeadsign.js';
 import { hasLiveAnalysis } from './livePollingConfig.js';
-import type { DaytimePeriodKey } from './rules/periods.js';
+import type { DaytimePeriodKey, LivePeriodKey } from './rules/periods.js';
 import { dateRange, longDate } from './dateText.js';
 import { directionBranchFallback } from './headsignDisplay.js';
 import { minutesText as min, roundTenth } from './liveFormat.js';
@@ -14,7 +14,7 @@ import { runTimeAmount } from './headwayText.js';
 import { NO_DATA_YET, NOT_MEASURED_VALUE, TRIP_TIME_LABEL } from './liveWording.js';
 import { countOf } from './overflowText.js';
 import { percentText, countText } from './numberText.js';
-import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS } from './rules/live.js';
+import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS } from './rules/live.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -89,6 +89,22 @@ export interface WeekMetrics {
   /** How late each trip-start departure was and how big each gap was, for planners' own cut-offs (CIV-1869). Weeks only; absent in older files. */
   cutoffCounts?: CutoffCounts;
 }
+/** CIV-5237: one week of the trend: its main figures for the whole day and each time of day. */
+export type TrendFigures = Pick<WeekMetrics, 'late' | 'bunching' | 'extraWait'> & { delivered: { share: number; seen: number; notSeen: number } | null };
+export interface LiveTrendWeek { dates: string[]; healthyDates: string[]; bands: Partial<Record<LiveFigureBand, TrendFigures>> }
+/** A trend with every week's figures passed through `f` (the gap-trust filters, CIV-5237). */
+const mapTrend = (t: LiveTrendWeek[] | undefined, f: (x: TrendFigures) => TrendFigures) => t?.map(w => ({ ...w, bands: Object.fromEntries(Object.entries(w.bands).map(([b, x]) => [b, x && f(x)])) }));
+/**
+ * CIV-5237: the published trend with this run's weeks added: a week this run also reached is replaced by its new
+ * figures (same last day), every other published week is kept, newest first, at most LIVE_TREND_MAX_WEEKS.
+ */
+export function mergeTrend(published: readonly LiveTrendWeek[] | undefined, fresh: readonly LiveTrendWeek[] | undefined): LiveTrendWeek[] | undefined {
+  if (!fresh?.length) return published?.length ? [...published] : undefined;
+  const end = (w: LiveTrendWeek) => w.dates.at(-1) ?? '';
+  const byEnd = new Map((published ?? []).map(w => [end(w), w]));
+  for (const w of fresh) byEnd.set(end(w), w);
+  return [...byEnd.values()].sort((a, b) => end(b).localeCompare(end(a))).slice(0, LIVE_TREND_MAX_WEEKS);
+}
 /** This week and last, with each time of day: the weekly figures, or their weekdays-only twin (CIV-5237). */
 export interface WeekPair { thisWeek: WeekMetrics; lastWeek: WeekMetrics; bands?: WeekBands }
 /** A week pair with every week passed through `f`, so a filter never misses the weekday twin (CIV-5237). */
@@ -96,13 +112,13 @@ export function mapWeekPair<P extends WeekPair>(w: P, f: (m: WeekMetrics) => Wee
   return { ...w, thisWeek: f(w.thisWeek), lastWeek: f(w.lastWeek), bands: w.bands && Object.fromEntries(Object.entries(w.bands).map(([b, x]) => [b, x && { thisWeek: f(x.thisWeek), lastWeek: f(x.lastWeek) }])) };
 }
 /** The two weeks for each time of day (CIV-1459), on the same days as the whole day's. */
-export type WeekBands = Partial<Record<Exclude<DashboardBand, 'all'>, { thisWeek: WeekMetrics; lastWeek: WeekMetrics }>>;
+export type WeekBands = Partial<Record<Exclude<LiveFigureBand, 'all'>, { thisWeek: WeekMetrics; lastWeek: WeekMetrics }>>;
 
 /**
  * The week comparison for the time of day picked (CIV-1459: every number follows the period, CIV-1097/CIV-1451). Null when
  * the file has no figures for that period, so a page never shows the whole day's numbers as if they were the period's.
  */
-export function weekForBand<W extends { thisWeek: WeekMetrics; lastWeek: WeekMetrics; bands?: WeekBands }>(w: W | null | undefined, band: DashboardBand): W | null {
+export function weekForBand<W extends { thisWeek: WeekMetrics; lastWeek: WeekMetrics; bands?: WeekBands }>(w: W | null | undefined, band: LiveFigureBand): W | null {
   if (!w) return null;
   if (band === 'all') return w;
   const b = w.bands?.[band];
@@ -111,6 +127,8 @@ export function weekForBand<W extends { thisWeek: WeekMetrics; lastWeek: WeekMet
 export interface DeliveredFigures { seen: number; notSeen: number; unknown: number; share: number | null }
 /** Time-of-day keys: the whole day, then the map's periods. */
 export type DashboardBand = 'all' | DaytimePeriodKey;
+/** CIV-5237: the time-of-day keys Live's weekly figures and the MCP cover: the map's, plus Late. */
+export type LiveFigureBand = 'all' | LivePeriodKey;
 export interface DashboardBandData {
   stops: DashboardStop[];
   buildup: DashboardBuildup[];
@@ -184,8 +202,10 @@ export interface LiveV3 {
     /** CIV-5237 (Ryan, "1"): the same two weeks over their weekdays only, Monday to Friday (older files: absent). */
     weekdays?: WeekPair;
   };
+  /** CIV-5237: every week the window reaches, newest first (older files: absent). */
+  trend?: LiveTrendWeek[];
   /** Stops, build-up and adherence for each time of day. The top-level `adherence`, `stops` and `buildup` are the 'all' entry. */
-  bands: Record<DashboardBand, DashboardBandData>;
+  bands: Record<DashboardBand, DashboardBandData> & /** CIV-5237: Late (older files: absent). */ Partial<Record<'late', DashboardBandData>>;
   bunching: Array<{ directionId: number; bands: Record<string, DashboardBunchingBand> }>;
 }
 
@@ -324,6 +344,7 @@ export function gapsOnlyV3(v3: LiveV3, routeKey: string): LiveV3 {
   return {
     ...g, bunching: [], extraWait: undefined, stopHours: undefined,
     daily: g.daily && Object.fromEntries(Object.entries(g.daily).map(([d, x]) => [d, { ...x, extraWait: null, bunching: null }])),
+    trend: mapTrend(g.trend, x => ({ ...x, extraWait: null, bunching: null })),
     weekly: g.weekly && { ...mapWeekPair(g.weekly, noGaps), ...(g.weekly.weekdays ? { weekdays: mapWeekPair(g.weekly.weekdays, noGaps) } : {}) },
   };
 }
@@ -337,6 +358,7 @@ function gapsOnlyFigures(v3: LiveV3): LiveV3 {
     runningTime: undefined, serviceDelivered: undefined,
     stopHours: v3.stopHours && Object.fromEntries(Object.entries(v3.stopHours).map(([d, byStop]) => [d, Object.fromEntries(Object.entries(byStop).map(([id, hours]) => [id, hours.map(h => (h ? [h[0], null, h[2], h[3], h[4], h[5]] as typeof h : null))]))])),
     daily: v3.daily && Object.fromEntries(Object.entries(v3.daily).map(([d, x]) => [d, { ...x, late: null, tripTime: null, mainPatternTrip: null, delivered: null, lateByHour: undefined }])),
+    trend: mapTrend(v3.trend, x => ({ ...x, late: null, delivered: null })),
     weekly: v3.weekly && { ...mapWeekPair(v3.weekly, gapsOnlyWeek), ...(v3.weekly.weekdays ? { weekdays: mapWeekPair(v3.weekly.weekdays, gapsOnlyWeek) } : {}) },
   };
 }

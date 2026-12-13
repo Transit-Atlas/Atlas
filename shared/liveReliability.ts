@@ -7,8 +7,8 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, withMainPatternTrip, type DashboardBand, type LiveV3, type WeekMetrics } from './liveDashboard';
-import { DAYTIME_PERIOD_KEYS } from './rules/periods';
+import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { LIVE_PERIOD_KEYS } from './rules/periods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
@@ -16,7 +16,7 @@ import { round3, roundTenth } from './liveFormat';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then the map's daytime periods. */
-export const RELIABILITY_BANDS: readonly DashboardBand[] = ['all', ...DAYTIME_PERIOD_KEYS];
+export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
 
 /** The definitions every figure uses, from shared/rules/live.ts. */
 export const RELIABILITY_DEFINITIONS = {
@@ -70,6 +70,8 @@ export interface BandReliability {
   lastWeek: WeekFigures | null;
   /** The stops most often late in this time of day, worst first (the Live page's ranked stops). */
   lateStops: LateStop[];
+  /** CIV-5237: the same two weeks over weekdays only (Monday to Friday); absent in older files. */
+  weekdays?: { thisWeek: WeekFigures | null; lastWeek: WeekFigures | null };
 }
 
 export interface RouteReliability {
@@ -78,7 +80,7 @@ export interface RouteReliability {
   directions: Record<string, string>;
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
-  bands: Partial<Record<DashboardBand, BandReliability>>;
+  bands: Partial<Record<LiveFigureBand, BandReliability>>;
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
@@ -99,7 +101,7 @@ export interface DirectionBunching {
 
 export interface RouteBunching {
   dates: string[];
-  bands: Partial<Record<DashboardBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
+  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237: weekdays only; absent in older files. */ weekdays?: { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching'] }; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
@@ -133,10 +135,17 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
+      ...weekdaysOf(v3, band, weekFigures),
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
   return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, definitions: RELIABILITY_DEFINITIONS };
+}
+
+/** CIV-5237: a band's weekday-only weeks, through `f`; nothing for a file without them. */
+function weekdaysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): { weekdays?: { thisWeek: T; lastWeek: T } } {
+  const wd = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
+  return wd ? { weekdays: { thisWeek: f(wd.thisWeek), lastWeek: f(wd.lastWeek) } } : {};
 }
 
 /** Bunching for one route, by time of day and direction: how much, where it forms, and the stops where gaps go most wrong. */
@@ -167,6 +176,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
     const [tw, lw] = [weekFigures(week?.thisWeek), weekFigures(week?.lastWeek)];
     bands[band] = {
       thisWeek: tw?.bunching ?? null, lastWeek: lw?.bunching ?? null, byDirection,
+      ...weekdaysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }
