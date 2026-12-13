@@ -6,11 +6,11 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1176 config exceptions across 374 agencies (170 with reason, link and date); 39 in code.
+1174 config exceptions across 373 agencies (168 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
+| Not shown everywhere | `shows` | 209 | 209 | 62 | 62 | 57 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 6 | 95 | 4 | 4 | 4 |
@@ -146,7 +146,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | boulogne-sur-mer | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourges | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourgoin | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| brampton | liveMap nowhere | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
 | brest | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | brive | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | broward-transit | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
@@ -185,7 +184,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | douai | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | draguignan | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dreux | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| drt | liveMap nowhere | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
 | dunkirk | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dutchess | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
 | elmonte | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | no-route-lines | CIV-3238 | — |
