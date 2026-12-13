@@ -427,3 +427,14 @@ html[data-keyboard-focus] [data-focus-ring]:focus-within {
 .time-scrubber-range::-moz-range-thumb:hover {
   transform: scale(1.05);
 }
+
+/* CIV-5299 ("But 1"): Live vehicle card changes slide and fade in (LIVE_CARD_CHANGE_MS sets the duration inline);
+   the reduced-motion rule above shows them at once. */
+@keyframes live-slide-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes live-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

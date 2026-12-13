@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **The Live vehicle card shows how the trip has gone, stop by stop**: the plain list is now a header with the vehicle, its direction and status, a strip of the stops it has left, each coloured on time, early or late, up to its next stop, and speed and update time in small print; on each update new stops slide in and figures fade, so the card no longer jumps
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
