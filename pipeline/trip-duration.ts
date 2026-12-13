@@ -9,6 +9,7 @@
  */
 import type { GtfsData, GtfsStopTime, GtfsTrip } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
+import { stopTimesByTripId } from './stopTimesByTripId.js';
 
 export interface RouteTripDuration {
   routeId: string;
@@ -27,15 +28,6 @@ export interface RouteTripDuration {
 function routeHistoryKey(route: { route_id: string; route_short_name?: string }): string {
   const shortName = (route.route_short_name ?? '').trim();
   return shortName || route.route_id;
-}
-
-function stopTimesByTripId(gtfs: GtfsData): Map<string, GtfsStopTime[]> {
-  const map = new Map<string, GtfsStopTime[]>();
-  for (const st of gtfs.stopTimes ?? []) {
-    if (!map.has(st.trip_id)) map.set(st.trip_id, []);
-    map.get(st.trip_id)!.push(st);
-  }
-  return map;
 }
 
 /** Key with the highest count, or null if the map is empty. */
@@ -73,7 +65,7 @@ export function computeTripDurations(gtfs: GtfsData): RouteTripDuration[] {
     if (stop.parent_station) childToParent.set(stop.stop_id, stop.parent_station);
   }
 
-  const stopTimesByTrip = stopTimesByTripId(gtfs);
+  const stopTimesByTrip = stopTimesByTripId(gtfs.stopTimes ?? []);
   const results: RouteTripDuration[] = [];
 
   for (const route of routes) {

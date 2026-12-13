@@ -1,5 +1,6 @@
 import type { GtfsData, GtfsShape, GtfsStopTime, GtfsTrip } from '../../types/gtfs.js';
 import { EARTH_RADIUS_M } from '../../shared/rules/limits.js';
+import { stopTimesByTripId } from '../stopTimesByTripId.js';
 
 /**
  * #1119: WVU's PRT feed lists every ordered pair of its five stations as its own route (20 routes), each a two-stop trip
@@ -68,12 +69,7 @@ export function mergeWvuPrtLine(gtfs: GtfsData): { gtfs: GtfsData; merged: boole
   const inShape = joinShapes(inbound, shapesById);
   if (!outShape || !inShape) return { gtfs, merged: false, reason: 'station-to-station shapes missing or not joined' };
 
-  const timesByTrip = new Map<string, GtfsStopTime[]>();
-  for (const st of gtfs.stopTimes) {
-    const list = timesByTrip.get(st.trip_id) ?? [];
-    list.push(st);
-    timesByTrip.set(st.trip_id, list);
-  }
+  const timesByTrip = stopTimesByTripId(gtfs.stopTimes);
   const first = stopIdByCode.get(outbound[0])!;
   const last = stopIdByCode.get(outbound[outbound.length - 1])!;
   const trips: GtfsTrip[] = [];

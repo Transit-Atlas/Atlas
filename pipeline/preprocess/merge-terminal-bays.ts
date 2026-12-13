@@ -1,5 +1,6 @@
-import type { GtfsData, GtfsStopTime } from '../../types/gtfs.js';
+import type { GtfsData } from '../../types/gtfs.js';
 import { haversineDistance } from '../utils.js';
+import { stopTimesByTripId } from '../stopTimesByTripId.js';
 
 /**
  * Terminal bays (#754). Knoxville 41 inbound on Sundays alternates between two stop sequences
@@ -18,12 +19,7 @@ export const TERMINAL_BAY_MAX_METERS = 50;
 
 export function mergeTerminalBays(gtfs: GtfsData): { gtfs: GtfsData; mergedTrips: number; mergedPatterns: number } {
   const stopById = new Map(gtfs.stops.map(stop => [stop.stop_id, stop]));
-  const stopTimesByTrip = new Map<string, GtfsStopTime[]>();
-  for (const st of gtfs.stopTimes) {
-    let list = stopTimesByTrip.get(st.trip_id);
-    if (!list) { list = []; stopTimesByTrip.set(st.trip_id, list); }
-    list.push(st);
-  }
+  const stopTimesByTrip = stopTimesByTripId(gtfs.stopTimes);
   for (const list of stopTimesByTrip.values()) list.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
 
   type Pattern = { seq: string[]; trips: string[]; shapes: Map<string, number> };

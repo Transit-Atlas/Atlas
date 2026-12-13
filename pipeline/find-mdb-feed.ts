@@ -13,10 +13,9 @@
 
 import { config } from 'dotenv';
 import { resolve } from 'path';
+import { MDB_API, exchangeMdbToken, mdbRefreshTokenFromEnv } from './mdbApi.js';
 
 config({ path: resolve(process.cwd(), '.env.local') });
-
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
 
 interface MdbFeed {
   id: string;
@@ -32,16 +31,7 @@ function stableLatestUrl(feed: MdbFeed): string {
 }
 
 async function getMdbToken(): Promise<string> {
-  const refreshToken = process.env.MDB_REFRESH_TOKEN;
-  if (!refreshToken) throw new Error('Missing MDB_REFRESH_TOKEN in .env.local');
-  const res = await fetch(`${MDB_API}/tokens`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
-  if (!res.ok) throw new Error(`MDB token exchange failed: ${res.status}`);
-  const data = await res.json() as { access_token: string };
-  return data.access_token;
+  return exchangeMdbToken(mdbRefreshTokenFromEnv(), async res => `MDB token exchange failed: ${res.status}`);
 }
 
 async function searchFeeds(token: string, query: string): Promise<MdbFeed[]> {

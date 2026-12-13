@@ -1,7 +1,7 @@
 import './pipelineTimeZone.js';
 import { GtfsCalendar, DayName } from '../types/gtfs';
 import { DAY_FIELD_MAP } from './transit-utils';
-import { addDaysYmd } from '../shared/ymdDates';
+import { addDaysYmd, dateToYmd } from '../shared/ymdDates';
 import { ALL_DAYS, DAYS_SUNDAY_FIRST } from '../shared/rules/days';
 
 /**
@@ -23,7 +23,7 @@ export function nearestDateForDayName(referenceDate: string, day: DayName): stri
     if (diff > 3) diff -= 7;
     if (diff < -3) diff += 7;
     const result = new Date(ry, rm, rd + diff);
-    return `${result.getFullYear()}${String(result.getMonth() + 1).padStart(2, '0')}${String(result.getDate()).padStart(2, '0')}`;
+    return dateToYmd(result);
 }
 
 
