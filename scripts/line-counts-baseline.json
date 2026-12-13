@@ -908,7 +908,7 @@
     "src/apps/live/components/LiveIcon.ts": 5,
     "src/apps/live/components/LiveMapKey.tsx": 68,
     "src/apps/live/components/LiveRoutePerformance.tsx": 486,
-    "src/apps/live/components/LiveStaleClock.tsx": 38,
+    "src/apps/live/components/LiveStaleNote.tsx": 38,
     "src/apps/live/components/LiveStatusPill.tsx": 107,
     "src/apps/live/components/MapCard.tsx": 46,
     "src/apps/live/components/MethodFootnote.tsx": 46,

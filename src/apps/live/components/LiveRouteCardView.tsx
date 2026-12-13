@@ -3,7 +3,7 @@ import { RouteCardHeadway } from '../../../components/Interval/panels/RouteCardH
 import { NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import type { useLiveRouteCard } from '../liveVehicles/useLiveRouteCard';
-import LiveStaleClock from './LiveStaleClock';
+import LiveStaleNote from './LiveStaleNote';
 
 type CardProps = ComponentProps<typeof RouteCardHeadway>;
 type LiveRouteCard = ReturnType<typeof useLiveRouteCard>;
@@ -17,7 +17,7 @@ type LiveRouteCard = ReturnType<typeof useLiveRouteCard>;
 export default function LiveRouteCardView({ live, slug, vehicles, back, onClose, onInfoOpen, extra, rowLive, sharedLive, directionExtra }: {
   live: LiveRouteCard & { routeCard: NonNullable<LiveRouteCard['routeCard']> };
   slug: string;
-  /** The route's vehicles: the clock beside the flag shows while none of them has reported recently. */
+  /** The route's vehicles: the grey "Locations last updated" line shows while none of them has reported recently. */
   vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoch'>>;
   back: NonNullable<CardProps['back']>;
   /** Going back from a variant link (a map route key Live can't open) closes the card. */
@@ -54,7 +54,7 @@ export default function LiveRouteCardView({ live, slug, vehicles, back, onClose,
       onInfoOpen={onInfoOpen}
       extra={extra}
       rowLive={rowLive}
-      headerIcon={<LiveStaleClock slug={slug} vehicles={vehicles} />}
+      titleNote={<LiveStaleNote slug={slug} vehicles={vehicles} />}
       sharedLive={sharedLive}
       directionExtra={directionExtra}
     />

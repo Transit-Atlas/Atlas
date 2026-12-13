@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import LiveStaleClock, { staleReportSec } from '../LiveStaleClock';
+import LiveStaleNote, { staleReportSec } from '../LiveStaleNote';
 import { RIGHT_NOW_STALE_SEC, agencyTime } from '../LiveRoutePerformance';
 import { liveLocationsUpdatedAt } from '../../../../../shared/noticeCopy';
 
@@ -8,7 +8,7 @@ import { liveLocationsUpdatedAt } from '../../../../../shared/noticeCopy';
 const NOW_MS = Date.UTC(2026, 10, 27, 18, 15, 0);
 const NOW = NOW_MS / 1000;
 
-describe('CIV-3047 B: the Live route card\'s clock', () => {
+describe('CIV-5253: the Live route card\'s stale line (was CIV-3047 B\'s clock)', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows nothing while the vehicles are reporting', () => {
@@ -33,19 +33,20 @@ describe('CIV-3047 B: the Live route card\'s clock', () => {
     }
   });
 
-  it('hovers with Ryan\'s words and the agency\'s clock time', () => {
+  it('says Ryan\'s words with the agency\'s clock time, as a line, no icon', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW_MS);
-    render(<LiveStaleClock slug="ttc" vehicles={[{ tsEpoch: NOW - 360 }]} />);
+    const { container } = render(<LiveStaleNote slug="ttc" vehicles={[{ tsEpoch: NOW - 360 }]} />);
     const text = liveLocationsUpdatedAt(agencyTime('ttc', new Date((NOW - 360) * 1000)));
     expect(text).toBe('Locations last updated at 1:09 PM');
-    expect(screen.getByRole('img', { name: text }).getAttribute('title')).toBe(text);
+    expect(screen.getByTestId('live-stale-note').textContent).toBe(text);
+    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('is not drawn while fresh', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW_MS);
-    const { container } = render(<LiveStaleClock slug="ttc" vehicles={[{ tsEpoch: NOW - 20 }]} />);
+    const { container } = render(<LiveStaleNote slug="ttc" vehicles={[{ tsEpoch: NOW - 20 }]} />);
     expect(container.firstChild).toBeNull();
   });
 });
