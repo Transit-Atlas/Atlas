@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
 - **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
