@@ -39,7 +39,8 @@ const CHOICES = [
   'York Region Transit', 'King County Metro (Seattle)', 'Valley Metro (Phoenix)', 'Valley Metro (Portland)', 'Offsite Transit',
 ];
 const NONE = 'No agency matching "Zzyzx Transit" has data here. Use find_route or list_agencies to search.';
-const CLOSEST = 'No agency matching "Yorkk Metro Transit" has data here. Closest: York Region Transit. Use find_route or list_agencies to search.';
+// Main's answer for this name since CIV-5360 (one not-found wording with the closest names), checked on main before the fold.
+const CLOSEST = 'No agency matching "Yorkk Metro Transit" has data here. Closest: York Region Transit. Call again with one of them if it\'s the one meant. Use find_route or list_agencies to search.';
 const SEVERAL = '"Valley Metro" matches several agencies: Valley Metro (Phoenix); Valley Metro (Portland). Call again with the full name.';
 // An empty name asks about every public agency (the first six, then "…"), so a missing name reads as an empty one.
 const EMPTY = `"" matches several agencies: ${CHOICES.join('; ')}. Call again with the full name.`;
