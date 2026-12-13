@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
 - **Atlas Studio's AI tools read a cut-off like "ends before 1 AM" as that night**: it was read as 1 AM before any trip ran, so MiWay and Calgary listed no routes and SEPTA none of its 174.
 - **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
+- **Docs describe the stop card and Report a problem as they work today**: a stop's row reads its own destination's trips at that stop, and right-clicking the map opens the report form.
 - **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
 - **Atlas Studio's AI tools list the closest names when a route, stop or agency isn't found**: an AI tool can try again with one of them instead of giving up with no figures.
 - **Atlas Studio's AI tools say when they ignore part of a question**: an argument a tool doesn't take, or a part of the day the agency-wide lateness ranking can't apply, is named in the answer, and an empty agency name is asked for again instead of matching several agencies.
