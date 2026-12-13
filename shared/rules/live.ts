@@ -376,3 +376,11 @@ export const MOVED_HEADING_MIN_M = 20;
 export const LIVE_TRIP_STOPS_MAX_MIN = 180;
 /** CIV-5300: the card reads positions from this long before the trip's first timetabled departure (a vehicle can leave early). */
 export const LIVE_TRIP_START_SLACK_SEC = 300;
+
+/**
+ * Live's trip measures leave out short pieces as too short to judge: a trip of this many stops or fewer, or scheduled
+ * under LIVE_SHORT_TRIP_MIN_SEC from first to last stop. With every trip that short (YRT Viva Yellow, CIV-5311), a route
+ * has no delivered-trips figure.
+ */
+export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
+export const LIVE_SHORT_TRIP_MIN_SEC = 720;

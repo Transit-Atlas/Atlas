@@ -32,7 +32,8 @@ describe('agencyShows: the word and the tiers', () => {
     expect(agencyShows('spokane', 'liveAnalysis', 'mac')).toBe(true);
     expect(agencyShows('spokane', 'liveAnalysis', 'preview')).toBe(false);
     for (const where of ['public', 'preview', 'mac'] as const) expect(agencyShows('ttc', 'liveMap', where)).toBe(true);
-    expect(agencyShows('drt', 'liveMap', 'mac')).toBe(false);
+    // CIV-5308: DRT's Live map went public (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved").
+    expect(agencyShows('drt', 'liveMap', 'public')).toBe(true);
   });
   it('maps a build mode to where it runs', () => {
     expect([showsWhereOfMode('dev'), showsWhereOfMode('preview'), showsWhereOfMode('beta'), showsWhereOfMode('public')]).toEqual(['mac', 'preview', 'preview', 'public']);

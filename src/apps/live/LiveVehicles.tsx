@@ -34,10 +34,8 @@ import { buildRouteKey, routeFeatureForShortName, routeKeyForShortName, splitRou
 import type { MapFocus } from '../../utils/routeFocus';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
-import LiveStaleClock from './components/LiveStaleClock';
+import LiveRouteCardView from './components/LiveRouteCardView';
 import { vehicleCardBack, type VehicleCardFrom } from './liveVehicles/vehicleCardBack';
-import { RouteCardHeadway } from '../../components/Interval/panels/RouteCardHeadway';
-import { NO_HEADWAY_LIMIT } from '../../../shared/rules/limits';
 import { useLiveFeeds } from '../../hooks/useLiveFeeds';
 import { useLiveRouteRequest, useLiveViewUrl } from '../../hooks/useLiveView';
 import PanelEmpty from '../../components/ui/PanelEmpty';
@@ -388,7 +386,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const hasAnyError = errors.length > 0 && totalVehicles === 0;
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
 
-  const { cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch, routeCard, scheduledRowsFor } = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
+  const liveCard = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
+  const { routeCard, scheduledRowsFor } = liveCard;
 
   // #1877 (Ryan: "I don't like how the Live vehicles is separate here from the regular destinations"; "Even inside Live mode
   // you are proposing we show every destination twice?"): each destination shows once, on the route card's own row. Under
@@ -562,34 +561,17 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       }}
     />
   ) : selectedGroup && routeCard ? (
-    <RouteCardHeadway
-      currentRoute={routeCard.currentRoute}
-      agencyFeatures={routeCard.fc.features}
-      variantFamily={routeCard.variantFamily}
-      routeSlug={routeCard.slug}
-      routeAgency={routeCard.agency}
-      setSelectedAgencySlug={undefined}
-      // A variant link names a map route key, which Live can't open; going back closes the card.
-      setSelectedRoute={r => { if (r == null) { setSelectedRoute(null); setFocusedVehicle(null); } }}
+    <LiveRouteCardView
+      live={{ ...liveCard, routeCard }}
+      slug={selectedGroup.agencySlug}
+      vehicles={selectedGroup.vehicles}
+      onClose={() => { setSelectedRoute(null); setFocusedVehicle(null); }}
       // One back link, "Back to Live" (CIV-2041), however the card was opened: an open destination's vehicles sit under
       // its row now, so there is no destination view to step back from.
       back={{ to: LIVE_TAB_LABEL, onClick: () => { setSelectedDirection(null); setSelectedRoute(null); setFocusedVehicle(null); } }}
-      // Live has no frequency filter, so every row shows as it is and no filter notice applies.
-      maxHeadway={NO_HEADWAY_LIMIT}
-      period={cardPeriod}
-      setPeriod={setCardPeriod}
-      directionGroups={routeCard.directionGroups}
-      hideSpan={false}
-      routeIsStale={routeCard.routeIsStale}
-      selectedRouteOutOfFilter={false}
-      hideFilterNotices
-      expDateStr={routeCard.expDateStr}
-      hoveredBranch={hoveredBranch}
-      setHoveredBranch={setHoveredBranch}
       onInfoOpen={onInfoOpen}
       extra={claimed => liveRouteSections(claimed, true)}
       rowLive={f => { const r = liveRowFor(f); return r && destination === r.key ? { ...r, below: vehicleListEl } : r; }}
-      headerIcon={<LiveStaleClock slug={selectedGroup.agencySlug} vehicles={selectedGroup.vehicles} />}
       sharedLive={dirId => destinationGaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)}
       directionExtra={directionExtra}
     />
