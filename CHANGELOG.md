@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
 - **Atlas Studio's AI tools list the closest names when a route, stop or agency isn't found**: an AI tool can try again with one of them instead of giving up with no figures.
+- **Atlas Studio's AI tools say when they ignore part of a question**: an argument a tool doesn't take, or a part of the day the agency-wide lateness ranking can't apply, is named in the answer, and an empty agency name is asked for again instead of matching several agencies.
 
 - **Atlas Studio's AI tools say a nearby route's first and last trips are the whole route's**: Line 1's 1:20 AM last trip, timed at its first stop, was given as the last train at Bloor-Yonge.
 - **Agencies whose schedule ended over 90 days ago leave the map, search and agency pages, and stay in History**: listing them only pointed planners at service that no longer runs; one comes back by itself when its agency publishes a new schedule
