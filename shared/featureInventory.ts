@@ -65,29 +65,52 @@ export interface Feature {
 }
 
 export const FEATURES_INVENTORY: readonly Feature[] = [
-  { key: 'frequencyMap', name: 'Frequency map', short: null, long: null, state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
-  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: null, long: null, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
-  { key: 'frequencyFilter', name: 'Frequency filter', short: null, long: null, state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
-  { key: 'compare', name: 'Compare', short: null, long: null, state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
-  { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: null, long: null, state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
-  { key: 'stopCard', name: 'Stop card', short: null, long: null, state: 'public', today: ['docs'], home: 'about', also: [] },
-  { key: 'agencyPages', name: 'Agency and area pages', short: null, long: null, state: 'public', today: ['planners', 'docs', 'whatsNew', 'footer'], home: 'about', also: ['footer'] },
-  { key: 'mapExport', name: 'Map image export and share links', short: null, long: null, state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['planners', 'researchers'] },
-  { key: 'settings', name: 'Settings (display, route visibility)', short: null, long: null, state: 'public', today: [], home: null, homeNote: 'In the map only.', also: [] },
-  { key: 'betaMapItems', name: 'On-demand zones, section colours and other beta map items', short: null, long: null, state: 'beta', today: ['docs', 'whatsNew'], home: null, homeNote: 'None until public.', also: [] },
-  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: null, long: null, state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
-  { key: 'history', name: 'History', short: null, long: null, state: 'beta', today: ['researchers', 'mcp', 'docs', 'whatsNew'], home: 'researchers', homeNote: 'For now: History has no product page. An About card later.', also: [] },
-  { key: 'liveMap', name: 'Live map', short: null, long: null, state: 'off', today: ['live', 'planners', 'mcp', 'docs', 'footer'], home: 'live', also: ['about', 'planners'] },
-  { key: 'bunching', name: 'Bunching and gaps', short: null, long: null, state: 'off', today: ['live'], home: 'live', also: ['planners'] },
-  { key: 'lateness', name: 'Weekly lateness reports', short: null, long: null, state: 'off', today: ['live', 'planners'], home: 'live', also: ['planners'], note: 'Pitched differently on Planners, Live, Studio and Studio’s About text today.' },
-  { key: 'fleet', name: 'Fleet', short: null, long: null, state: 'dev', today: ['studio', 'planners', 'mcp'], home: 'studio', also: ['planners'], note: 'Four names today ("Vehicles Needed at Every Frequency", "Fleet", "buses needed", "Vehicles needed"): "Fleet" everywhere.' },
-  { key: 'schedules', name: 'Schedules', short: null, long: null, state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
-  { key: 'slowest', name: 'Slowest stretches', short: null, long: null, state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
-  { key: 'status', name: 'Status (coverage)', short: null, long: null, state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
-  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: null, long: null, state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
-  { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: null, long: null, state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
-  { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: null, long: null, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
+  { key: 'frequencyMap', name: 'Frequency map', short: 'See how often every route runs, not just where it goes.', long: `Every route is coloured by how often it comes, ${headwayEveryList(PUBLIC_TIER_MAXES)} min or less often. One look shows where service is frequent and where it isn’t.`, state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
+  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: 'See service on any day, at any time of day.', long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day from ${PERIOD_LABELS.amPeak} to ${PERIOD_LABELS.overnight.toLowerCase()}. Rush hour, midday and late-night service each get their own map.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
+  { key: 'frequencyFilter', name: 'Frequency filter', short: 'Show only the routes that meet your frequency standard.', long: 'Pick a frequency and every slower route fades from the map. Check a network against its own standard in one step.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
+  { key: 'compare', name: 'Compare', short: 'Put two maps side by side.', long: 'Each side has its own city, day and time of day. Set a weekday against a Sunday, or one city’s rush hour against another’s.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
+  { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: 'Open any route to see how often it comes, hour by hour.', long: 'A route’s card charts how often it comes from its first trip to its last. Branches, late-night trips and one-off trips each read as they’re scheduled.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
+  { key: 'stopCard', name: 'Stop card', short: 'See every route at a stop and how often each one comes.', long: 'Open a stop to see each route that serves it, how often it comes and when it starts and ends. Every figure is read at that stop.', state: 'public', today: ['docs'], home: 'about', also: [] },
+  { key: 'agencyPages', name: 'Agency and area pages', short: 'See an agency’s whole network, or a whole region’s.', long: 'Every agency has its own page with its routes and how often they run. Transit doesn’t stop at an agency’s border, and neither does the map.', state: 'public', today: ['planners', 'docs', 'whatsNew', 'footer'], home: 'about', also: ['footer'] },
+  { key: 'mapExport', name: 'Map image export and share links', short: 'Share a view, or save the map with its source and date.', long: 'A link opens the same view with the latest schedules. A saved map image carries its source and date, ready for a report or a citation.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['planners', 'researchers'] },
+  { key: 'settings', name: 'Settings (display, route visibility)', short: 'Keep the map the way you like it.', long: 'Hide routes, pick the map key and turn on Data saver. Your choices stay as you left them between visits.', state: 'public', today: [], home: null, homeNote: 'In the map only.', also: [] },
+  { key: 'betaMapItems', name: 'On-demand zones, section colours and other beta map items', short: 'More on the map in beta, such as on-demand zones.', long: 'On-demand service shows as the zone it covers, and a route’s sections can be coloured by how often each is served. They’re in beta while we check them.', state: 'beta', today: ['docs', 'whatsNew'], home: null, homeNote: 'None until public.', also: [] },
+  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: 'Map items still being built.', long: 'Nearby routes, part-period lines and a context layer show only in development for now. Each gets its own line once it’s public.', state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
+  { key: 'history', name: 'History', short: 'See how a route’s service changed over the years.', long: `Map an agency’s routes as they were scheduled in past years, with at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown. Open any route to see its frequency over time.`, state: 'beta', today: ['researchers', 'mcp', 'docs', 'whatsNew'], home: 'researchers', homeNote: 'For now: History has no product page. An About card later.', also: [] },
+  { key: 'liveMap', name: 'Live map', short: 'See where every vehicle is right now.', long: 'Each vehicle shows on the map from the agency’s own live data, with the stop it just passed and the next one. Open a route to see how far apart its vehicles are.', state: 'off', today: ['live', 'planners', 'mcp', 'docs', 'footer'], home: 'live', also: ['about', 'planners'] },
+  { key: 'bunching', name: 'Bunching and gaps', short: 'See where vehicles run close together and where long gaps open.', long: 'Two vehicles running together leave a long gap behind them. The wait is longest in those gaps, so that’s where service feels worst.', state: 'off', today: ['live'], home: 'live', also: ['planners'] },
+  { key: 'lateness', name: 'Weekly lateness reports', short: 'See where delays start and how many trips ran late this week.', long: `Each route’s page compares this week’s late trips with last week’s hour by hour and shows the stops that run late most often. Late means more than ${LATE_ABOVE_MIN} minutes behind schedule.`, state: 'off', today: ['live', 'planners'], home: 'live', also: ['planners'], note: 'Pitched differently on Planners, Live, Studio and Studio’s About text today.' },
+  { key: 'fleet', name: 'Fleet', short: 'Find out how many vehicles a route needs to run more often.', long: 'Pick a route and a time of day to see the vehicles it runs now and at each more frequent level. Routes that share vehicles are counted together.', state: 'dev', today: ['studio', 'planners', 'mcp'], home: 'studio', also: ['planners'], note: 'Four names today ("Vehicles Needed at Every Frequency", "Fleet", "buses needed", "Vehicles needed"): "Fleet" everywhere.' },
+  { key: 'schedules', name: 'Schedules', short: 'See what a schedule change does to each route.', long: 'Compare two schedules route by route, for frequency, trips, first and last trips and trip time. The biggest changes come first.', state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
+  { key: 'slowest', name: 'Slowest stretches', short: 'Find where a route slows down.', long: `See where a route’s vehicles slow down, stretch by stretch and by time of day, from the trips ${PAGE_NAMES.liveProduct} has recorded.`, state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
+  { key: 'status', name: 'Status (coverage)', short: 'See what Atlas has for each agency.', long: 'One table lists every agency with its History years, its Live recordings and whether the AI tools cover it. Internal only.', state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
+  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask the AI tool you already use about any route.', long: 'Connect the AI tool you already use to the same published schedules as the map. You get the figures and the hours they cover.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
+  { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Research stories on how transit service compares.', long: 'Each story asks one question of the data, such as how much frequent service is left on a Sunday evening. A story is published once it’s checked.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
+  { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: 'Help, what’s new and a way to reach us.', long: `The ${PAGE_NAMES.docs} explain how each figure is worked out, and ${PAGE_NAMES.whatsNew} lists every change. Report a problem or request a demo from any page.`, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
 ];
+
+/**
+ * CIV-5327 picks 2 and 3 (Ryan, 2026-12-12: "1", then "The same for researchers too right and 1"): For Transit Planners and
+ * For Researchers list jobs, each linking to the feature's home, in place of feature cards. Editorial's words (CIV-5325),
+ * waiting on Ryan's OK.
+ */
+export type PageJob = { text: string; feature: Feature['key'] };
+export const PAGE_JOBS = {
+  planners: [
+    { text: 'Check your network against your frequency standard', feature: 'frequencyFilter' },
+    { text: 'See what a schedule change does to each route', feature: 'schedules' },
+    { text: 'Find out how many vehicles more frequent service needs', feature: 'fleet' },
+    { text: 'Find where routes slow down', feature: 'slowest' },
+    { text: 'Check how a route ran last week', feature: 'lateness' },
+    { text: 'Ask your AI tool about any route', feature: 'mcp' },
+  ],
+  researchers: [
+    { text: 'Study how service changed over the years', feature: 'history' },
+    { text: 'Compare two cities, or two days, side by side', feature: 'compare' },
+    { text: 'Cite a map with its source and date', feature: 'mapExport' },
+    { text: 'Pull figures into your analysis with your AI tool', feature: 'mcp' },
+  ],
+} as const satisfies Partial<Record<FeaturePage, readonly PageJob[]>>;
 
 /** Words on the /internal/features page (dev only). */
 export const FEATURE_INVENTORY_COPY = {
@@ -105,6 +128,8 @@ export const FEATURE_INVENTORY_COPY = {
   states: { public: 'Public', beta: BETA_TAG, dev: 'Dev only', off: 'Off', draft: 'Draft' } satisfies Record<FeatureState, string>,
   notWritten: 'Editorial writes this',
   noPage: 'None',
+  jobs: 'Jobs on the audience pages',
+  jobLinksTo: 'links to',
 } as const;
 
 /** A page's name, for the inventory's lists. */

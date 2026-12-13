@@ -12,6 +12,7 @@ import { PageTitle } from '../components/ui/PageTitle';
 import {
   FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
   type FeatureCardCopy, type FeaturePage, type PageCard,
+  PAGE_JOBS, type PageJob,
 } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
 
@@ -57,6 +58,17 @@ export default function InternalFeaturesPage() {
           </section>
         );
       })}
+      <h2 className="mt-14 text-2xl font-semibold">{C.jobs}</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {(Object.entries(PAGE_JOBS) as [FeaturePage, readonly PageJob[]][]).map(([page, jobs]) => (
+          <div key={page} className={BOX}>
+            <p className="font-semibold">{featurePageName(page)}</p>
+            <ul className="mt-1 list-disc pl-5 text-sm leading-6">
+              {jobs.map(j => { const f = FEATURES_INVENTORY.find(x => x.key === j.feature); return <li key={j.text}>{j.text} <span className={MUTED}>({C.jobLinksTo} {f?.home ? featurePageName(f.home) : C.noPage})</span></li>; })}
+            </ul>
+          </div>
+        ))}
+      </div>
       <h2 className="mt-14 text-2xl font-semibold">{C.pageCards}</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.entries(PAGE_CARDS) as [FeaturePage, readonly PageCard[]][]).map(([page, cards]) => (
