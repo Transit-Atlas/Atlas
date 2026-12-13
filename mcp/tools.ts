@@ -16,6 +16,7 @@ import { branchSharedFor } from './atlasData/branchShared';
 import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { compareRouteNumber } from '../shared/sortCompare';
 import { closestByName } from '../shared/agencyNameMatch';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
@@ -126,6 +127,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const family = routesHoldingWords(all, r);
       const routes = [...new Set([...(best ? [best] : []), ...family, ...near])].slice(0, Math.max(FIND_ROUTE_SHOWN, Math.min(family.length, FIND_ROUTE_FAMILY_MAX)))
         .map(x => ({ route: x.shortName || x.name, name: mapLabel(a, x.shortName || x.name, x.longName), mode: x.mode }));
+      // CIV-5283 (Atlas-Internal#1642): no route close to the name asked never reads as an agency with no routes ("REM" at
+      // REM (Montréal), whose lines are A1, A3-A1 and A4-A1): a small network lists all its routes, a big one says how many.
+      if (!routes.length && all.length) {
+        if (all.length > FIND_ROUTE_FAMILY_MAX) return { agency: a.name, region: a.region ?? null, routes, routesNote: MCP_ANSWER_NOTES.findRouteNoneClose(r, a.name, all.length) };
+        const every = [...all].sort((x, y) => compareRouteNumber(x.shortName || x.name, y.shortName || y.name))
+          .map(x => ({ route: x.shortName || x.name, name: mapLabel(a, x.shortName || x.name, x.longName), mode: x.mode }));
+        return { agency: a.name, region: a.region ?? null, routes: every, routesNote: MCP_ANSWER_NOTES.findRouteNoneMatch(r, a.name) };
+      }
       return { agency: a.name, region: a.region ?? null, routes };
     }));
     // CIV-4987 (#1542): nothing close is said plainly, with how to ask for a route by its name, not as an empty closest list.

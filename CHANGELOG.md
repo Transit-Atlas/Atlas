@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools list REM Montréal's lines when asked for "REM"**: the REM read as an agency with no routes, and "REM" as a route as one that had ended; asking by an agency's own name now lists its routes (A1, A3-A1, A4-A1).
 - **Atlas Studio's AI tools say when a route asked for at a stop is really another agency**: GO Transit's stop figures took "UP Express" and listed every route at the stop; they now say UP Express is its own agency, and name the closest routes for any other route the agency doesn't have.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
