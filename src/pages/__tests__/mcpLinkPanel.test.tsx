@@ -67,10 +67,11 @@ describe('MCP link card Permissions sections (CIV-4617)', () => {
 
 describe('Links table columns (CIV-4618)', () => {
   // CIV-4992 adds Expires (Ryan picked 1: the expiry shown in the Users list).
-  it('shows only Name, Calls in the last 7 days, Status and Expires, and the other figures in the link card', async () => {
+  // CIV-5324 (Ryan: "should this also say the number of questions too besides calls"): Questions in the last 7 days beside Calls.
+  it('shows only Name, Calls and Questions in the last 7 days, Status and Expires, and the other figures in the link card', async () => {
     await renderPage();
     const headers = [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('thead th')].map(th => th.textContent);
-    expect(headers).toEqual([T.name, T.lastWeek, T.status, T.newLink.expires]);
+    expect(headers).toEqual([T.name, T.lastWeek, T.questionsLastWeek, T.status, T.newLink.expires]);
     const card = await openCard('MCP check');
     for (const label of [T.since, T.calls, T.questions, T.questionsLastWeek]) expect(card.getAllByText(label).length).toBeGreaterThan(0);
   });

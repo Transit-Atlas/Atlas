@@ -19,7 +19,7 @@ describe('the Live agencies table (CIV-4112)', () => {
     expect(RECORDING_SLUGS).toEqual(RECORDER.filter(s => s !== 'spokane'));
     // CIV-4187: what the table's flags said now comes from each agency's `shows` setting, read as the public does.
     expect(RECORDER.filter(s => !agencyShows(s, 'liveAnalysis', 'public'))).toEqual(['spokane']);
-    expect(RECORDER.filter(s => !liveCloudServes(s))).toEqual(['kingston', 'mbta', 'drt', 'spokane', 'grt', 'miway']);
+    expect(RECORDER.filter(s => !liveCloudServes(s))).toEqual(['kingston', 'mbta', 'spokane', 'grt', 'miway']);
   });
 
   it('keeps the recorder shard as it was', () => {

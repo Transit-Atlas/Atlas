@@ -132,8 +132,8 @@ export interface RouteCardHeadwayProps {
   /** Live (#1877): a destination row's live vehicles, a count under its name that opens them. The first row naming a
    *  destination (its key) carries it. */
   rowLive?: (feature: ShapeProperties) => { key: string; subLabel: string; /** Live gaps: the row's bold live line over its timetable (CIV-3158). */ gap?: LiveRowGap; onClick?: () => void; /** The row's vehicles, listed right under it when opened (Ryan, 2026-11-27: never a separate list). */ below?: React.ReactNode } | null;
-  /** Live (CIV-3047 B): an icon just before the card's flag (the clock shown while the route's vehicles aren't reporting). */
-  headerIcon?: React.ReactNode;
+  /** Live (CIV-5253): a line under the card's name ("Locations last updated at …" while the route's vehicles aren't reporting). */
+  titleNote?: React.ReactNode;
   /** Live (#1877): rows after a direction's own rows, for live vehicles whose trips end at a stop no row goes to. */
   directionExtra?: (dirId: number) => React.ReactNode;
   /** Live: a direction's shared stretch's live gaps (CIV-3158 follow-up); with rowLive set, the shared row reads live/schedule. */
@@ -166,7 +166,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   extra,
   rowLive,
   sharedLive,
-  headerIcon,
+  titleNote,
   directionExtra,
 }) => {
   const [hoveredHour, setHoveredHour] = React.useState<number | null>(null);
@@ -285,8 +285,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyBackLink
               back={back}
             />
+            {titleNote}
           </div>
-          {headerIcon}
           <CardReportButton
             ref={reportRef}
             title={report.title}
