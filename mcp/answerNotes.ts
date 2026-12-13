@@ -213,6 +213,10 @@ export const MCP_ANSWER_NOTES = {
   changesAddedRemovedTrips: 'tripsPerDay is the route\'s trips on the day it ran: the older day for a removed route (the trips it lost), the newer day for an added one.',
   historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
   changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
+  // CIV-1612 (Atlas-Internal#1612): 505 Late read "every 30 → every 10" while route_frequency keeps it at ≤60 on the map.
+  changesPartPeriodGrade: "This part of the day runs only part of its hours on one side, so the change is given in the route card's words (before, after). The map grades such a period by its waits including the start or end of the period, which these figures don't hold: give no map grade for it; for today's grade call route_frequency (filter.keptAt).",
+  // CIV-1612: YRT 360 read as removed while it runs on Sundays; the comparison is one day type.
+  changesRemovedOtherDays: (day: string) => `routesRemoved compares ${day} service only. runsOtherDays names the removed routes that still run on another day today: say they were removed on ${day}s, not that they stopped.`,
   changesRouteUnchanged: 'No change in this schedule.',
   changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,
   changesRouteNoStep: 'Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day. Its times may still differ slightly: call route_frequency for its own figures.',
