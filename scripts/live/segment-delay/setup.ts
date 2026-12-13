@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
+import { daysAfter } from '../../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from '../live-agency-config.js';
 import { assertDistinctFeeds, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
 
@@ -86,7 +87,7 @@ export function serviceDayStart(date: string): number {
   const h = local(noonUtc).hour; // local hour at 12:00Z, e.g. 8 in EDT
   return noonUtc + (12 - h) * 3600 - 12 * 3600;
 }
-export const prevDate = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+export const prevDate = (d: string) => daysAfter(d, -1);
 
 // --- static GTFS ---
 // With one folder this is exactly the single timetable. With several, each feed's trip, service and shape ids are
