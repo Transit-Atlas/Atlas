@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { currentAgencyKey, currentAgencySlug } from '../formerSlugs';
-import { parseAgencyCardParam, parseAgencyUrlRule, parseRouteChooserParam } from '../shareUrlState';
-import { MAP_URL } from '../urlSchema';
+import { currentAgencyKey, currentAgencySlug } from '../../../shared/formerSlugs';
+import { parseAgencyCardParam, parseAgencyUrlRule, parseRouteChooserParam } from '../../../shared/shareUrlState';
+import { MAP_URL } from '../../../shared/urlSchema';
 
 // NJ Transit: njt-bus and njt-rail are one agency, njt; rail's route ids now carry "rail:" (config/agencies/njt.json).
 describe('links made before an agency merge still open the same agency, route and stop', () => {

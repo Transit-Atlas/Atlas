@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { atlasInternalForTests, atlasInternalPath } from '../../../scripts/lib/atlasInternal';
 
 // The style guide's checkable rules (docs/style/TEXT.md and docs/style/VISUAL.md, each marked "(checked)"), run over
 // every file in src/ and shared/. CIV-1237 started it, CIV-1238 added the retired "no regular service" and "one-off",
@@ -151,10 +152,10 @@ const RULES: Rule[] = [
   // CIV-1803: the Live week table's two columns too.
   { name: 'a shared label typed in place (use its noticeCopy.ts constant)', doc: 'TEXT.md',
     pattern: /['"`>](View on map|See all agencies|What’s [Nn]ew|Documentation|Atlas by Civic Minds|Export map image|Go to my location|Overnight service on part of the route|About Atlas|Transit frequency|Frequent service|Service history|Live transit|Agency slug|Schedule added|Schedule covers service until|This week|Last week)['"`<]/,
-    slip: '<ArrowLink href="/">View on map</ArrowLink>', allowed: ['shared/noticeCopy.ts', 'shared/backLinks.ts', 'src/utils/reportIssue.ts', 'shared/frequentService.ts', 'shared/pageNames.ts'] },
+    slip: '<ArrowLink href="/">View on map</ArrowLink>', allowed: ['shared/noticeCopy.ts', 'shared/liveWording.ts', 'shared/backLinks.ts', 'src/utils/reportIssue.ts', 'shared/frequentService.ts', 'shared/pageNames.ts'] },
 
   // CIV-1790 (Ryan: "Did we refactor our contact info"): one address, one mailto builder.
-  { name: 'the contact address typed by hand (use CONTACT_EMAIL or mailto from shared/contact.ts)', doc: 'TEXT.md', pattern: /ryanisnota\.pro/, slip: "href=\"mailto:hey@ryanisnota.pro\"",
+  { name: 'the contact address typed by hand (use CONTACT_EMAIL or mailto from shared/contact.ts)', doc: 'TEXT.md', pattern: /ryanisnota\.pro|ryan@transitatlas\.fyi/, slip: "href=\"mailto:ryan@transitatlas.fyi\"",
     allowed: ['shared/contact.ts'] },
   // CIV-1615: each fixed page's path is one constant in shared/rules/paths.ts, read by its route, prerender, SEO entry and links.
   { name: 'a page path typed by hand (use shared/rules/paths.ts)', doc: 'TEXT.md',
@@ -195,7 +196,7 @@ const RULES: Rule[] = [
   { name: 'a UI label typed into a component (put its words in noticeCopy or PAGE_NAMES)', doc: 'TEXT.md',
     pattern: /<(button|a|ArrowLink|Pill|Tag|SectionTitle|SubsectionTitle)\b[^>{]*>\s*[A-Z][^<{}]*<\/|\b(label|aria-label|ariaLabel|linkLabel|title)=["'][A-Z]|\bheader: ['"][A-Z]/,
     slip: '<ArrowLink href="/">Go to Atlas</ArrowLink>',
-    only: /^src\/(?!.*(Diagnostics|FrequentService|FreeChildFares|AirportStory|AboutDocsPage)).*\.tsx$/ },
+    only: /^src\/(?!.*(Diagnostics|FrequentService|FreeChildFares|AboutDocsPage)).*\.tsx$/ },
   // CIV-1789: every card is the base Card (components/ui/Card.tsx): its corners with padding, the panel surface or a card
   // tint. Map overlays, the contents list and a dialog are panels, not cards. CIV-1800: a card kept as a style constant
   // (Live's old TILE) counts too; only the map's named panel constants in styles.ts are allowed.
@@ -203,7 +204,7 @@ const RULES: Rule[] = [
     pattern: /rounded-2xl[^"'`]*\b(p|px|py)-\d|\b(p|px|py)-\d[^"'`]*rounded-2xl|\$\{SURFACE\}[^"'`]*rounded-2xl|rounded-2xl[^"'`]*\$\{SURFACE\}|featureTint\(|cardTint\(/,
     slip: '<div className="rounded-2xl p-6" style={{ background: featureTint(color) }}>',
     skipLine: /export const (FLOATING_CARD|SIDEBAR_CARD_SURFACE|DROPDOWN_PANEL|COMPARE_SIDE_GROUP) =/,
-    allowed: ['src/components/ui/Card.tsx', 'src/components/AirportStoryMap.tsx', 'src/components/FrequentServiceStoryMap.tsx', 'src/components/PageContents.tsx', 'src/components/ui/ExpandDialog.tsx'] },
+    allowed: ['src/components/ui/Card.tsx', 'src/components/PageContents.tsx', 'src/components/ui/ExpandDialog.tsx'] },
   // CIV-1804: the research stories' heading, paragraph and chart-panel looks are one constant each in src/pages/pageStyles.ts.
   { name: 'a research story heading, paragraph or chart panel styled by hand (use STORY_HEADING, STORY_PARAGRAPH or STORY_CHART_PANEL)', doc: 'VISUAL.md',
     pattern: /text-3xl sm:text-4xl font-black tracking-tight|mt-5 text-base leading-8 text-\[var\(--text-muted\)\]|rounded-\[2rem\] border border-\[var\(--border-primary\)\] bg-\[var\(--bg-panel\)\]/,
@@ -220,39 +221,16 @@ const PENDING: Record<string, string[]> = {};
 // Exact texts Ryan approved word for word, or quotes of an agency's own words, that keep a form the rules ban. Each is
 // removed from its file before the rules run, so only that exact text passes.
 const APPROVED_TEXT: Record<string, string[]> = {
-  // The frequent-service story: its approved prose, and agencies' own definitions (CIV-1613, manager 2026-11-14).
-  'src/apps/FrequentServiceStory.tsx': [
-    '“every 15 minutes or better”', '“every 15–20 minutes”', 'between October 30 and November 3', 'Between October 30 and November 3',
-    'A 15-minute route', 'a 15-minute corridor', '15- and 30-minute service',
-    // CIV-1179: the coverage section's prose as it shipped on main before the 2026-11-14 revert.
-    'a 10-minute walk', 'The stricter 15-minute threshold', 'the broader 30-minute threshold', '30-minute service reaches', 'as 15-minute service',
-    // Ryan's CIV-1495 #6 wording, word for word (2026-11-15): the TTC's name for its network.
-    'The TTC’s own 10-minute network',
-    // CIV-1603 section 3 intro and method line, approved word for word by Ryan (2026-11-21).
-    'routes run every 15 minutes or better at weekday midday', 'at every 15 or every 30 minutes or better at midday', 'shared stretch runs every 15 minutes counts',
-  ],
-  // The frequent-service story's cited sentences (shared/researchStories.ts, CIV-1626).
-  'shared/researchStories.ts': [
-    // Jarrett Walker's own words, quoted (Ryan approved, 2026-11-15).
-    '“around every 15 minutes all day.”',
-    // CIV-1626 (Ryan approved word for word, 2026-11-17): two study sentences, the text after each link.
-    'of bus routes in four US cities found that in three of them, “low-frequency routes are the most sensitive to changes in frequency.”',
-    'of 169 bus routes found that 10% fewer weekday trips meant 13% fewer riders, and the STM’s “10-Minute Max” frequent network shrank from 31 routes to 8 before it was dropped in January 2023.',
-  ],
-  // The airport story: draft for Ryan's review (CIV-1550), dev only.
-  'src/apps/AirportStory.tsx': [
-    'Tuesday November 17, Saturday November 21 and Sunday November 22, 2026', 'nearby dates in November 2026',
-    'about 5 AM to 11 PM', '311 km away', '83 km away',
-  ],
-  'src/components/FrequentServiceStoryMap.tsx': ['count on all day', 'every 10 or 15 minutes'],
-  'src/data/frequentServiceStory.ts': ['10-minute peak, 12-minute off-peak', 'Every 15 minutes or better during weekday daytime hours'],
+  // CIV-4905: the size words of Ryan's CIV-4405 line (OK'd word for word, 2026-12-07), one constant the Docs page reuses.
+  'src/pages/AboutDocsPage.tsx': ["'at least 5 stops and 1 km'"],
   // A round figure reads better as "about 1 km"; TriMet's own rule for its Sandy zone.
   'src/apps/live/components/sections/MethodSection.tsx': ['(about 1 km)'],
   'shared/onDemand/onDemandServiceAreasUsFlex.ts': ['within 3 miles of Sandy'],
   // Live's notices, word for word (CIV-1045; item 40, Ryan 2026-11-17: "Live doesn’t cover TTC 512.").
-  'shared/noticeCopy.ts': ['It covers ${agencyName} routes ${joinList(followed)}.',
-    // CIV-3254: the AI assistant page's example quotes Atlas's own answer word for word (Ryan approved the page's words).
-    'each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route'],
+  'shared/noticeCopy.ts': ['It covers ${agencyName} routes ${joinList(followed)}.'],
+  // CIV-3254: the AI assistant page's example quotes Atlas's own answer word for word (Ryan approved the page's words);
+  // CIV-5327 moved it with the feature cards' wording to the feature inventory.
+  'shared/featureInventory.ts': ['each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route'],
   // The no-end-date warning, approved word for word by Ryan (CIV-3115, DECISIONS 2026-11-27): "The agency hasn't changed its timetable since February 2022, so it may be out of date."
   'shared/agencyPages/dates.ts': ['The agency hasn’t changed its timetable since'],
 };
@@ -321,7 +299,9 @@ describe('docs follow the style guide (docs/style/TEXT.md, Docs)', () => {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? docs(path) : name.endsWith('.md') ? [path] : [];
   });
-  const headings = docs(join(ROOT, 'docs')).flatMap(f => {
+  // CIV-4572: most docs live in Atlas-Internal; both sets follow the guide.
+  const roots = [join(ROOT, 'docs'), ...(atlasInternalForTests('docs follow the style guide') ? [atlasInternalPath('docs')] : [])];
+  const headings = roots.flatMap(docs).flatMap(f => {
     let fenced = false;
     return readFileSync(f, 'utf8').split('\n').flatMap((line, i) => {
       if (line.startsWith('```')) fenced = !fenced;

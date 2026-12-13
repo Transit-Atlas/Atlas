@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LIVE_ARCHIVE_SHARDS } from '../../liveArchiveFeeds';
 import { FOCUS_AGENCY_SLUGS, FOCUS_AREAS, LIVE_ONLY_FOCUS_AREAS, PRODUCT_FOCUS, STUDIO_DEFAULT_AGENCY, isFocusAgency, isLiveFocusAgency } from '../focus';
+import { atlasInternalForTests, atlasInternalPath } from '../../../scripts/lib/atlasInternal';
 
 describe('the focus list (CIV-1866)', () => {
   it('names real agencies once each', () => {
@@ -38,8 +39,9 @@ describe('the focus list (CIV-1866)', () => {
     expect(PRODUCT_FOCUS.studio).toContain(STUDIO_DEFAULT_AGENCY);
   });
 
-  it('matches the strategy page, which names every focus area', () => {
-    const strategy = readFileSync('docs/product/STRATEGY.md', 'utf8');
+  // CIV-4572: the strategy page lives in Atlas-Internal.
+  it.runIf(atlasInternalForTests('the focus list matches the strategy page'))('matches the strategy page, which names every focus area', () => {
+    const strategy = readFileSync(atlasInternalPath('docs/product/STRATEGY.md'), 'utf8');
     for (const area of [...FOCUS_AREAS, ...LIVE_ONLY_FOCUS_AREAS]) expect(strategy, area.name).toContain(area.name.replace(/ \(.*\)$/, ''));
     expect(strategy).toContain('shared/rules/focus.ts');
   });

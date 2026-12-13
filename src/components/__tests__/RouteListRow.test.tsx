@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import RouteListRow from '../RouteListRow';
 
 describe('RouteListRow selected state', () => {
@@ -23,5 +23,28 @@ describe('RouteListRow disabled state', () => {
   it('keeps rows enabled by default', () => {
     render(<RouteListRow shortName="N501" name="Queen" />);
     expect(screen.getByRole('button')).not.toBeDisabled();
+  });
+});
+
+// CIV-4607: a hovered row that unmounts gets no mouseleave; its hover must end anyway, or the map keeps a search
+// result's fade (every line thin and pale) with nothing selected.
+describe('RouteListRow hover', () => {
+  it('ends the hover when a hovered row unmounts', () => {
+    const onHoverChange = vi.fn();
+    const { unmount } = render(<RouteListRow shortName="1" name="Bowness" onHoverChange={onHoverChange} />);
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    expect(onHoverChange).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(onHoverChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('says nothing when a row that is not hovered unmounts', () => {
+    const onHoverChange = vi.fn();
+    const { unmount } = render(<RouteListRow shortName="1" name="Bowness" onHoverChange={onHoverChange} />);
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    fireEvent.mouseLeave(screen.getByRole('button'));
+    onHoverChange.mockClear();
+    unmount();
+    expect(onHoverChange).not.toHaveBeenCalled();
   });
 });

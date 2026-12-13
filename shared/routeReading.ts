@@ -15,6 +15,8 @@ import type { PeriodKey } from './config';
 import { routeFilterReading, type RouteFilterReading } from './routeHeadwayFilter';
 import { routeListCellText, routeListDisplay, routeListFilterDisplay, routeWaitMinutes, type RouteListDisplay } from './effectiveHeadway';
 import { directionStretch, type MainStretch } from './measuringStop';
+import { hourlyHeadways, type FieldReading } from './routeReadingFields';
+import type { HeadwayByHour } from './routeProperties';
 
 export interface RouteReading {
   filter: RouteFilterReading;
@@ -25,15 +27,21 @@ export interface RouteReading {
   text(compact?: boolean): string | null;
   /** The filter's number in the same words (agency pages compare it with `text`, CIV-2976 F8). */
   filterText(compact?: boolean): string | null;
+  /** CIV-4166: each row's hourly waits, in row order, read where `fieldReading` says (routeReadingFields' hourlyHeadways). */
+  readonly hours: ReadonlyArray<HeadwayByHour | undefined>;
 }
 
-/** A route's reading for a period, from its direction and branch rows (one route, one day). */
-export function routeReading(rows: readonly ShapeProperties[], period: TimePeriod): RouteReading {
+/**
+ * A route's reading for a period, from its direction and branch rows (one route, one day). `fieldReading` (CIV-4166) says
+ * where the rows' hourly waits are read; its default follows MAIN_STRETCH_READINGS_ENABLED, on since Ryan's go (2026-12-08).
+ */
+export function routeReading(rows: readonly ShapeProperties[], period: TimePeriod, fieldReading?: FieldReading): RouteReading {
   // Each part is worked out when first read (CIV-2976 F9): the app's lists read only `list`, row by row, and must not
   // pay for the filter's reading too. Same functions, same values.
   let filterDisplay: RouteListDisplay | undefined;
   let list: RouteListDisplay | undefined;
   let filter: RouteFilterReading | undefined;
+  let hours: Array<HeadwayByHour | undefined> | undefined;
   const readFilterDisplay = () => (filterDisplay ??= routeListFilterDisplay(rows, period));
   const readList = () => (list ??= routeListDisplay(rows, period));
   return {
@@ -43,6 +51,7 @@ export function routeReading(rows: readonly ShapeProperties[], period: TimePerio
     get list() { return readList(); },
     text: (compact = false) => routeListCellText(readList(), compact),
     filterText: (compact = false) => routeListCellText(readFilterDisplay(), compact),
+    get hours() { return (hours ??= rows.map(row => hourlyHeadways(row, fieldReading))); },
   };
 }
 

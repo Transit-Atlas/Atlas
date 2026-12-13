@@ -1,6 +1,8 @@
 {
   "slug": "norta",
   "officialName": "New Orleans Regional Transit Authority",
+  "displayArea": "New Orleans",
+  "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1390",
   "commonName": "NORTA",
   "websiteUrl": "http://www.norta.com/",
   "center": [
@@ -10,14 +12,10 @@
   "feedUrl": "https://files.mobilitydatabase.org/ntd-60032/latest.zip",
   "lastFeedExpiry": "20270926",
   "lastFeedVersion": "S1000255",
-  "excludeTripHeadsigns": [
-    "Not in Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",
       "routeShortNames": [
-        "12",
         "47",
         "48"
       ]
@@ -31,7 +29,7 @@
     "Metairie Terrace, Louisiana",
     "Kenner, Louisiana"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270926",
@@ -55,7 +53,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +65,27 @@
   "feedObtainedAt": "20260915",
   "lastFeedStart": "20260920",
   "lastTimetableKey": "5799ef7836db34df",
-  "timetableChangedAt": "20260915"
+  "timetableChangedAt": "20260915",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    },
+    "correctionNotices": {
+      "reason": "Routes 47 and 48 run Not in Service trips; Atlas leaves them out and the card says so.",
+      "issue": "#2291",
+      "date": "2026-12-07"
+    }
+  },
+  "dataLicense": {
+    "url": "https://www.norta.com/getmedia/a1ec6928-b749-4f14-a80e-fec6a3bb61f0/RTA-Data-License-Agreement.pdf",
+    "attribution": "none",
+    "name": "DATA LICENSE AGREEMENT",
+    "checkedOn": "2026-12-09"
+  }
 }

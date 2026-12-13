@@ -17,10 +17,10 @@ import {
   type CurrentFeedAgency,
   type CurrentFeedFinding,
 } from '../../pipeline/currentFeedAudit.js';
+import { mapWithConcurrency } from './auditShared.js';
 
 interface RegistryAgency extends CurrentFeedAgency {
   staged?: boolean;
-  hiddenInProduction?: boolean;
 }
 
 interface AuditResult {
@@ -29,19 +29,6 @@ interface AuditResult {
   parseError?: string;
 }
 
-async function mapWithConcurrency<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  async function worker(): Promise<void> {
-    while (true) {
-      const index = next++;
-      if (index >= items.length) return;
-      results[index] = await fn(items[index]);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
-  return results;
-}
 
 async function auditAgency(agency: RegistryAgency): Promise<AuditResult> {
   const prefix = `gtfs/archive/${agency.slug}/`;

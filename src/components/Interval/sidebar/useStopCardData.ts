@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { stopCardSiblings } from '../../../utils/stopStation';
 import type { ShapeProperties, TimePeriod, DayType } from '../../../hooks/useIntervalStats';
 import type { Agency } from '../../../App';
@@ -10,6 +10,8 @@ import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies } from '../../../../shared/stopRoutes';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
+import { attachStopEdges, type AgencyStopEdges } from '../../../../shared/stopEdges';
+import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
 
 /** The picked stop's card data: the stop with its hub siblings, its route rows, agency filter list and nearby connections. */
 export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter }: {
@@ -106,17 +108,42 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
     };
   }, [selectedStop, nonCorridorLayers]);
 
+  // CIV-4437: each row's own first / last / count at the card's stops, from the agency's stop-edges file, fetched only when a
+  // card opens (once per agency). The card shows at once with the rows' own times and words them from the file as it arrives;
+  // a missing file or a failed fetch leaves those times.
+  const [stopEdges, setStopEdges] = useState<Record<string, AgencyStopEdges | null>>({});
+  const edgeSlugs = currentStop ? Object.keys(currentStop.cardSiblingIdsByAgency || {}).join('|') : '';
+  useEffect(() => {
+    let live = true;
+    for (const slug of edgeSlugs ? edgeSlugs.split('|') : []) {
+      const agency = agencies.find(a => a.slug === slug);
+      void fetchAgencyStopEdges({ slug, previewOnly: (agency as { previewOnly?: boolean } | undefined)?.previewOnly }).then(file => {
+        if (live && file) setStopEdges(prev => (prev[slug] === file ? prev : { ...prev, [slug]: file }));
+      });
+    }
+    return () => { live = false; };
+  }, [edgeSlugs, agencies]);
+  const cardLayers = useMemo(() => {
+    if (!currentStop) return nonCorridorLayers;
+    const out = { ...nonCorridorLayers };
+    for (const [slug, ids] of Object.entries(currentStop.cardSiblingIdsByAgency as Record<string, Set<string>> || {})) {
+      const fc = nonCorridorLayers[slug];
+      if (fc && stopEdges[slug]) out[slug] = { ...fc, features: attachStopEdges(fc.features, stopEdges[slug], ids) };
+    }
+    return out;
+  }, [currentStop, nonCorridorLayers, stopEdges]);
+
   // The stop card's routes and destination rows, built in one tested place (utils/stopRoutes.ts, CIV-997).
   const stopRoutes = useMemo(() => (currentStop
     ? buildStopRoutes({
       siblingIdsByAgency: currentStop.cardSiblingIdsByAgency || {},
       routesByAgency: currentStop.cardRoutesByAgency || {},
       routePeriodBitsByAgency: currentStop.routePeriodBitsByAgency,
-      layers: nonCorridorLayers,
+      layers: cardLayers,
       day: currentDay,
       period,
     })
-    : []), [currentStop, nonCorridorLayers, currentDay, period]);
+    : []), [currentStop, cardLayers, currentDay, period]);
 
   const stopAgencies = useMemo(() => stopCardAgencies(stopRoutes, selectedStop, agencies), [stopRoutes, selectedStop, agencies]);
 

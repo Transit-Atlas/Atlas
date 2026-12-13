@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/reseau-de-transport-en-commun-trans-agglo-de-dlva/20260107-075252/gtfs-695e0e00e75be-0701.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Manosque, France"

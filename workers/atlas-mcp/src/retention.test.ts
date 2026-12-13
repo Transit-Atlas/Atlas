@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { callLogCutoff, deleteOldCalls, PURGE_CALL_TEXT_SQL } from './retention';
+import { callLogCutoff, deleteOldCalls, DELETE_OLD_CALLS_SQL } from './retention';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from '../../../shared/rules/limits';
+import { MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 
 // #1691: Ryan picked a fixed 12 months for the MCP call log.
 describe('call log retention', () => {
@@ -17,12 +18,14 @@ describe('call log retention', () => {
     const bind = vi.fn().mockReturnValue({ run });
     const prepare = vi.fn().mockReturnValue({ bind });
     expect(await deleteOldCalls({ prepare } as unknown as D1Database, new Date('2026-11-22T00:00:00Z'))).toBe(3);
-    expect(prepare).toHaveBeenCalledWith('DELETE FROM calls WHERE at < ?');
-    expect(bind).toHaveBeenCalledWith('2025-11-22T00:00:00.000Z');
+    expect(prepare).toHaveBeenCalledWith(DELETE_OLD_CALLS_SQL);
+    expect(bind).toHaveBeenCalledWith('2025-11-22T00:00:00.000Z', MCP_LINK_KIND_KEPT);
   });
 
-  it('the pilot-end purge clears questions, arguments and answers but keeps the rest of each call (CIV-1841)', () => {
-    expect(PURGE_CALL_TEXT_SQL).toMatch(/^UPDATE calls SET question = NULL, args = '\{\}', result = ''/);
-    expect(PURGE_CALL_TEXT_SQL).not.toMatch(/DELETE|\bat\b|tool|ms|release_id/);
+
+  // CIV-4222 (Ryan, 2026-12-05: "I think sure 12 months for external and infinitely for internal"; picked a per-link tickbox).
+  it('never deletes an Internal link\'s calls (its kind, CIV-4237)', () => {
+    expect(DELETE_OLD_CALLS_SQL).toMatch(/AND tester NOT IN \(SELECT name FROM testers WHERE kind = \?\)$/);
+    expect(MCP_LINK_KIND_KEPT).toBe('internal');
   });
 });

@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/gtfs-de-la-societe-de-transport-urbain-du-grand-montauban-semtm/20251215-085859/gtfs-dec25-v3.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Montauban, France"

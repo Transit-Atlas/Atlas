@@ -1,6 +1,7 @@
 {
   "slug": "indygo",
   "officialName": "IndyGo",
+  "displayArea": "Indianapolis",
   "nameQualifier": "Indianapolis",
   "center": [
     39.7921,
@@ -20,7 +21,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270213-d407f04505d5207a",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -41,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,5 +57,10 @@
   "lastFeedStart": "20261120",
   "lastFeedContentKey": "b2d19aca3cb903de",
   "lastTimetableKey": "777207e474692be6",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "dataLicense": {
+    "url": "https://web.archive.org/web/20250408014248/https://www.indygo.net/about-indygo/indygo-developer-content-area/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

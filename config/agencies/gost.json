@@ -1,0 +1,83 @@
+{
+  "slug": "gost",
+  "officialName": "Guelph Owen Sound Transportation",
+  "commonName": "GOST",
+  "websiteUrl": "https://www.owensound.ca/roads-transportation/guelph-owen-sound-transportation/",
+  "dataLicense": {
+    "url": "https://www.owensound.ca/roads-transportation/guelph-owen-sound-transportation/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  },
+  "region": "Ontario",
+  "center": [
+    44.06,
+    -80.6
+  ],
+  "bbox": [
+    43.5,
+    -81,
+    44.6,
+    -80.2
+  ],
+  "cities": [
+    "Guelph, Ontario",
+    "Owen Sound, Ontario"
+  ],
+  "feedUrl": "https://www.owensound.ca/media/cvddnxpn/gost-static-2026-03-03.zip",
+  "timezone": "America/Toronto",
+  "shows": "mac",
+  "keepLongShapeJumps": true,
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Intercity coach, added hidden as the intercity rule says until it is checked.",
+      "issue": "CIV-3762",
+      "date": "2026-12-07"
+    },
+    "keepLongShapeJumps": {
+      "reason": "The southbound shape's second point is Chatsworth, 12.7 km from the Owen Sound terminal, so the jump guard cut it to one point and southbound drew nothing. Kept, both directions draw.",
+      "issue": "CIV-3762",
+      "date": "2026-12-07"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://www.owensound.ca/media/cvddnxpn/gost-static-2026-03-03.zip",
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 6,
+      "feedExpiry": "20261231",
+      "routeCount": 1,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-08",
+    "scoredAt": "2026-12-11"
+  },
+  "lastRawArchiveKey": "20261231-68bb46080575f2cb",
+  "lastFeedContentKey": "6b9ea799b2338890",
+  "lastFeedExpiry": "20261231",
+  "lastPeekedExpiry": "20261231",
+  "lastFeedStart": "20260101",
+  "lastFeedVersion": "1",
+  "lastRefreshedAt": "2026-12-08",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "8507382ad4cb64c6",
+  "feedObtainedAt": "20261208",
+  "lastTimetableKey": "1259cffd93a8a095",
+  "timetableChangedAt": "20261208"
+}

@@ -4,11 +4,12 @@
  */
 import type { GtfsData } from '../types/gtfs.js';
 import { BURST_MAX_SPAN_MINUTES } from './scheduleShapeRules.js';
-import { determineTierWithEdgeGapAllowance } from './tierDeterminer.js';
+import { determineTierWithEdgeGapAllowance } from '../shared/tierDeterminer.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import { PERIOD_MINUTES as PERIODS } from '../shared/config.js';
+import { tallyDepartures } from '../shared/combinedService.js';
 import { WEEKDAYS, type DayName, type DayType } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
 import { departureBoundsInHour, type DepartureSpan, HEADLINE_MIN_DEPARTURES, HEADLINE_WINDOWS, headlineWindowValue, MIN_ALL_DAY_TERMINAL_DEPARTURES, nightServiceDepartureTimes, sustainedMedianHeadwayInWindow } from './headway-utils.js';
@@ -259,7 +260,7 @@ export function weekdayServiceDaysByRouteDir(
         && !regular.get(trip.service_id)?.[index]) return;
       if (previousNightTails.has(`${key}::${day}`)) return;
       const counts = departures.get(key) ?? [0, 0, 0, 0, 0];
-      counts[index] += departuresByTrip.get(trip.trip_id) ?? 1;
+      tallyDepartures(counts, index, departuresByTrip.get(trip.trip_id) ?? 1);
       departures.set(key, counts);
     });
   }

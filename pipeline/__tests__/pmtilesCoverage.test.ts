@@ -66,7 +66,7 @@ describe('tile inclusion', () => {
   });
 
   it('treats a hidden agency as expected-missing even without pmtilesPending (sun-tran, #615)', () => {
-    const hidden = { ...live, hiddenInProduction: true };
+    const hidden = { ...live, shows: 'mac' };
     expect(isBuiltIntoTiles(hidden)).toBe(false);
     expect(mustAppearInTiles(hidden)).toBe(false);
   });

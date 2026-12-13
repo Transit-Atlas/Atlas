@@ -58,7 +58,9 @@ describe('paired-trip period floor (#761)', () => {
   });
 
   it('combined trunk value is not pulled down by a paired-trip branch', () => {
-    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBe(58);
+    // CIV-4165: the trunk value no longer reads the branches' own waits (was 58, the floored one); a pattern with no main
+    // stretch has none, so the paired-trip median can never pull it down.
+    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBeNull();
   });
 
   it('leaves a sustained period alone', () => {
@@ -121,11 +123,11 @@ describe('paired-trip floor: fallback order and boundary (#761)', () => {
 });
 
 describe('paired-trip floor on hourly, trunk, stop and ranking surfaces (#761)', () => {
-  it('sparkline caps Niagara 105 hours at the floored period value, not 2', () => {
+  // CIV-5406: the bars read each hour as its hover row does (#91's period floor is gone), so the paired-trip floor still holds.
+  it('sparkline reads Niagara 105 hours at the paired-trip floor, not 2', () => {
     const byHour = sparklineHeadwayByHour([niagara105Dir0], [7, 9, 12, 15]);
-    expect(byHour[7]).toBe(55);
-    expect(byHour[9]).toBe(58);
-    expect(byHour[15]).toBe(63);
+    for (const h of [7, 9, 15]) expect(byHour[h]).toBe(branchDisplayHourHeadway(niagara105Dir0, h));
+    expect(byHour[7]).toBeGreaterThan(2);
     expect(byHour[12]).toBeNull();
   });
 
@@ -137,7 +139,8 @@ describe('paired-trip floor on hourly, trunk, stop and ranking surfaces (#761)',
 
   it('terminal median and combined trunk agree on the floored value', () => {
     expect(medianTerminalHeadway([niagara105Dir0], 'midday')).toBe(58);
-    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBe(58);
+    // CIV-4165: no main stretch, no trunk value (was 58, the branch's own floored wait).
+    expect(groupTrunkHeadway([niagara105Dir0], 'midday')).toBeNull();
   });
 
   it('ranking by displayed value keeps a sustained every-30 variant ahead of a floored one', () => {

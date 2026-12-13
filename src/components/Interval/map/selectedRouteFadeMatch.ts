@@ -1,5 +1,5 @@
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
-import { historyTileKeyExpression } from '../../../utils/historyYearMap';
+import { historyTileKeyExpression } from '../../../../shared/historyYearMap';
 import { routeKeyMatchExpression } from './routeStyle';
 
 export interface SelectedRouteFadeState {

@@ -10,11 +10,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildAgencyCatalog } from '../agencyCatalog';
 import type { AtlasMode } from '../config';
+import { agencyShowsValueOf, type ShowsSetting } from '../agencyShows';
 
 const REPO = join(import.meta.dirname, '../..');
 const AGENCY_DIR = join(REPO, 'config/agencies');
 
-type Agency = Record<string, unknown> & { slug: string; staged?: boolean; hiddenInProduction?: boolean; betaOnly?: boolean };
+type Agency = Record<string, unknown> & { slug: string; staged?: boolean; shows?: ShowsSetting };
 
 const order = JSON.parse(readFileSync(join(AGENCY_DIR, 'order.json'), 'utf8')) as string[];
 const agencyFiles = readdirSync(AGENCY_DIR).filter(file => file.endsWith('.json') && file !== 'order.json');
@@ -31,7 +32,7 @@ describe('agency registry -> index.json', () => {
 describe('browser catalogs built from the real registry', () => {
   const catalog = (mode: AtlasMode) => new Set(buildAgencyCatalog(index.agencies, mode).agencies.map(agency => agency.slug));
   const modes: AtlasMode[] = ['public', 'preview', 'beta', 'dev'];
-  const hidden = index.agencies.filter(agency => agency.hiddenInProduction && !agency.staged);
+  const hidden = index.agencies.filter(agency => agencyShowsValueOf(agency, 'map') !== 'public' && !agency.staged);
   const staged = index.agencies.filter(agency => agency.staged);
 
   it('the registry has hidden agencies to check (otherwise these tests prove nothing)', () => {
@@ -50,10 +51,10 @@ describe('browser catalogs built from the real registry', () => {
     }
   });
 
-  it('preview and beta show a hidden agency only when it is marked beta-only', () => {
+  it('preview and beta show a hidden agency only when its setting says preview', () => {
     for (const mode of ['preview', 'beta'] as const) {
       const shown = catalog(mode);
-      const leaked = hidden.filter(agency => shown.has(agency.slug) !== (agency.betaOnly === true));
+      const leaked = hidden.filter(agency => shown.has(agency.slug) !== (agencyShowsValueOf(agency, 'map') === 'preview'));
       expect(leaked.map(agency => agency.slug), mode).toEqual([]);
     }
   });

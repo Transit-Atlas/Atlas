@@ -34,6 +34,13 @@ describe('isRetryableR2Error', () => {
     expect(isRetryableR2Error(err)).toBe(true);
   });
 
+  it('retries R2 server faults such as InternalError', () => {
+    const internal = Object.assign(new Error('We encountered an internal error. Please try again.'), { name: 'InternalError', $metadata: { httpStatusCode: 500 } });
+    expect(isRetryableR2Error(internal)).toBe(true);
+    expect(isRetryableR2Error(Object.assign(new Error('unavailable'), { $metadata: { httpStatusCode: 503 } }))).toBe(true);
+    expect(isRetryableR2Error(Object.assign(new Error('Access Denied'), { name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }))).toBe(false);
+  });
+
   it('does not retry a genuine non-network error', () => {
     expect(isRetryableR2Error(new TypeError('Cannot read properties of undefined'))).toBe(false);
   });

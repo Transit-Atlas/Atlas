@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildShape } from '../shapeProjection.js';
 import { TIME_PERIODS } from '../config.js';
 import {
-  aggregateSegments, averageWaitSec, bandForHour, classifyTripStops, detectHolds, headwayBandStat, isTurnBack, standingStillExcess, headwayWindows, percentile, projectRun,
+  aggregateSegments, averageWaitSec, bandForHour, classifyTripStops, detectHolds, detectStandStills, headwayBandStat, isTurnBack, standingStillExcess, headwayWindows, percentile, projectRun,
   segmentObservations, stopPassages, type Pattern, type ScheduledRunTimes,
 } from '../segmentDelay.js';
+import { STUCK_TIME } from '../rules/live.js';
 
 // A straight east-west line along latitude 43.65, ~0.0124 deg lon per km.
 const LAT = 43.65;
@@ -175,6 +176,22 @@ describe('detectHolds', () => {
     const at = (m: number, t: number) => ({ t, lat: LAT, lon: lonAt(m) });
     const midBlock = [at(1500, 0), at(1500, 60), at(1505, 120), at(1510, 180)];
     expect(detectHolds(projectRun(midBlock, pattern), pattern)).toEqual([]);
+  });
+});
+
+describe('detectStandStills (CIV-4070 M4)', () => {
+  const at = (m: number, t: number) => ({ t, lat: LAT, lon: lonAt(m) });
+  it('keeps a mid-block stand-still with no stop, and names the stop for one at a stop', () => {
+    const run = [at(900, 0), at(995, 60), at(1000, 120), at(1005, 180), at(1300, 240), at(1500, 300), at(1500, 360), at(1505, 420), at(1510, 480), at(1900, 540)];
+    const found = detectStandStills(projectRun(run, pattern), pattern);
+    expect(found.map(s => [s.stopId, s.start, s.end])).toEqual([['B', 60, 180], [null, 300, 480]]);
+    expect(Math.abs(found[1].along - 1505)).toBeLessThan(2);
+  });
+  it('a shorter minimum and a looser stop distance change what counts', () => {
+    const run = [at(1440, 0), at(1450, 60), at(1700, 120)];
+    expect(detectStandStills(projectRun(run, pattern), pattern)).toEqual([]);
+    const opts = { minSec: 60, stillM: STUCK_TIME.stillM, nearM: 600, maxPerpM: 50, maxGapSec: 150 };
+    expect(detectStandStills(projectRun(run, pattern), pattern, opts).map(s => s.stopId)).toEqual(['B']);
   });
 });
 

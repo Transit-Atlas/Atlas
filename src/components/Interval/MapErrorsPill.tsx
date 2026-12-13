@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { MAP_ERRORS_PILL, MAP_ERRORS_TITLE } from '../../../shared/noticeCopy';
-import { MAP_BADGE, PANEL_TITLE, sidebarFrameStyle } from '../../styles';
+import { MAP_BADGE, MAP_PILL_HEIGHT, PANEL_TITLE, sidebarFrameStyle } from '../../styles';
 import ListRow from '../ui/ListRow';
 import Panel, { PanelBody, PanelTitleBar } from '../ui/Panel';
 
@@ -15,7 +15,7 @@ export function MapErrorsPill({ open, onToggle }: { open: boolean; onToggle: () 
       aria-expanded={open}
       onClick={onToggle}
       data-map-errors-pill
-      className={`${MAP_BADGE} h-8 max-sm:h-[32px] px-3 py-1.5 text-xs text-[var(--text-muted)] cursor-pointer`}
+      className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)] cursor-pointer`}
     >
       {MAP_ERRORS_PILL}
     </button>

@@ -90,6 +90,25 @@ describe('timetable (CIV-3205)', () => {
     expect(visits).toBe(t.trips.reduce((n, x) => n + x[3].length / 3, 0));
   });
 
+  it('keys no child stops where a station has only one (CIV-4513)', () => {
+    expect(t.childStops).toBeUndefined();
+  });
+
+  it('keys each child stop where a station has several, in its station\'s shard, and keeps them through a merge (CIV-4513, #2315)', () => {
+    const twoBays = { ...gtfs, stops: [...gtfs.stops!, { stop_id: 'A2', stop_name: 'A bay 2', parent_station: 'A' }], stopTimes: gtfs.stopTimes!.map(s => (s.trip_id === 'back' && s.stop_id === 'A1' ? { ...s, stop_id: 'A2' } : s)) } as unknown as GtfsData;
+    const tt = buildTimetable(twoBays);
+    expect(Object.keys(tt.childStops!).sort()).toEqual(['A1', 'A2']);
+    const { index, shards } = splitTimetable(tt);
+    const a1 = (p: string) => shards[shardFor(index, 'A')].places[p];
+    // The station still pools both bays (trip times and the place answers are unchanged); A1 alone has the departures.
+    expect(departuresFrom(index, a1, ['A'], 'Saturday').map(d => d.start)).toEqual([480, 500, 520, 600, 620]);
+    expect(departuresFrom(index, a1, ['A1'], 'Saturday').map(d => d.start)).toEqual([480, 500, 520, 600, 620]);
+    expect(departuresFrom(index, a1, ['A2'], 'Saturday')).toEqual([]);
+    expect(a1('A2')!.length / 4).toBe(1);
+    const merged = mergeTimetables(tt, tt);
+    expect(merged.childStops!.A2).toEqual([...tt.childStops!.A2, tt.childStops!.A2[0] + tt.trips.length, tt.childStops!.A2[1]]);
+  });
+
   it('splits into shards that hold every visit once', () => {
     const { shards } = splitTimetable(t);
     const visits = shards.reduce((n, s) => n + Object.values(s.places).reduce((m, l) => m + l.length / 4, 0), 0);

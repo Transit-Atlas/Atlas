@@ -1,6 +1,7 @@
 {
   "slug": "sevier-county",
   "officialName": "City of Gatlinburg Trolley",
+  "displayArea": "Gatlinburg",
   "websiteUrl": "https://www.gatlinburg.com/trolley/",
   "center": [
     35.73,
@@ -30,11 +31,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://gatlinburg.connexionz.net/rtt/public/utility/gtfs.aspx",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",

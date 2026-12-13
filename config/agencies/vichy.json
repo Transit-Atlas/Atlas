@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/mobivie-reseau-urbain-vichy-communaute/20250813-081437/gtfs-01092025-31072026.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Vichy, France"

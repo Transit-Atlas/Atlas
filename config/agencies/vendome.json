@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://app.pysae.com/api/v2/groups/vendome/gtfs/676e649e1b7a2efbadbbe403",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Vendôme, France"

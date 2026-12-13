@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://www.data.gouv.fr/api/1/datasets/r/47bc8088-6c72-43ad-a959-a5bbdd1aa14f",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://palmdeplacements.fr/",
   "cities": [

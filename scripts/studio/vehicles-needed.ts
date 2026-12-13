@@ -34,7 +34,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { processGtfsBuffer, type ProcessOptions } from '../../pipeline/process-core.js';
 import { agencyProcessOptions, type AgencyFeedConfig } from '../../pipeline/agencyFeeds.js';
 import { PRODUCT_FOCUS } from '../../shared/rules/focus.js';
-import { cycleMin, needVehicles, unevenLegs, parseRecovery, recoveryMin, targetVehicles, type TargetOptions } from '../../pipeline/vehiclePatterns.js';
+import { cycleMin, needVehicles, unevenLegs, parseRecovery, recoveryMin, targetVehicles, type TargetOptions } from '../../pipeline/vehicleTargets.js';
 import { buildStudioVehiclesFile, vehicleAnalysis, type ServiceDays } from '../../pipeline/studioVehiclesFile.js';
 import { PERIOD_KEYS, PERIOD_LABELS, type HeadwayByPeriod, type PeriodKey } from '../../shared/config.js';
 
@@ -197,6 +197,6 @@ console.log('\nPull-out and pull-in between the garage and the route are not in 
 if (jsonOut) {
   const file = buildStudioVehiclesFile(seen.value, slug ?? basename(zipPath, '.zip'), basename(zipPath), a0);
   mkdirSync(dirname(resolve(jsonOut)), { recursive: true });
-  writeFileSync(resolve(jsonOut), `${JSON.stringify(file, null, 1)}\n`);
+  writeFileSync(resolve(jsonOut), `${JSON.stringify(file)}\n`);
   console.error(`Wrote ${jsonOut}`);
 }

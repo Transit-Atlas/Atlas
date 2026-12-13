@@ -51,8 +51,8 @@ export * from './rules/flags.ts';
  * Derive the public URLs for an agency's processed artifacts.
  * This removes the need to store repetitive full R2 URLs in index.json.
  */
-export function getAgencyArtifactUrls(slug: string, options?: { betaOnly?: boolean }) {
-  const base = FEATURES.beta && options?.betaOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
+export function getAgencyArtifactUrls(slug: string, options?: { previewOnly?: boolean }) {
+  const base = FEATURES.beta && options?.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
   return {
     url: `${base}/atlas/${slug}.json`,
     stopsUrl: `${base}/atlas/${slug}-stops.json`,
@@ -61,11 +61,13 @@ export function getAgencyArtifactUrls(slug: string, options?: { betaOnly?: boole
     stopsMetaUrl: `${base}/atlas/${slug}-stops-meta.json`,
     /** CIV-321: beta section colours only (FEATURES.segmentColours); the public build never fetches it. */
     sectionsUrl: `${base}/atlas/${slug}-sections.json`,
+    /** CIV-4437: each row's per-stop first / last / count, fetched when a stop card opens (shared/stopEdges.ts). */
+    stopEdgesUrl: `${base}/atlas/${slug}-stop-edges.json`,
     livePollingUrl: `${base}/atlas/live-polling/${slug}.json`,
   };
 }
 
-export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' = '') {
+export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' | '-stop-edges' = '') {
   return `${R2_PUBLIC_URL}/atlas/${slug}${variant}.json`;
 }
 

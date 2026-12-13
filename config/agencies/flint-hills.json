@@ -1,6 +1,7 @@
 {
   "slug": "flint-hills",
   "officialName": "Flint Hills Area Transportation Agency",
+  "displayArea": "Flint Hills",
   "commonName": "Flint Hills ATA",
   "websiteUrl": "https://www.fhata.org/",
   "dataLicense": {
@@ -15,11 +16,11 @@
     -96.8141
   ],
   "feedUrl": "http://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/5197/FH_ATA_GTFS.zip",
+  "headsignFromLastStop": true,
   "timezone": "America/Chicago",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/5197/FH_ATA_GTFS.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280101",
@@ -40,7 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20280101-16558165be10f1fc",
   "lastFeedContentKey": "fa6d2b8a08c7cd72",
@@ -56,5 +58,21 @@
   "lastServiceWeek": "4ee9825f5bdca3eb",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "d0cbc2ddc26647ab",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    },
+    "headsignFromLastStop": {
+      "reason": "Every route 4 trip's headsign is \"1\" (a code), so its destination reads the last stop (\"Walmart\").",
+      "issue": "CIV-4605",
+      "date": "2026-12-08"
+    }
+  }
 }

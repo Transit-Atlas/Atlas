@@ -9,13 +9,13 @@ import { MINUTES_PER_DAY, type PeriodKey } from '../shared/config.js';
 import { MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { forCrossMidnightWindow, isSustainedHeadway, medianHeadwayInWindow, HEADLINE_MIN_DEPARTURES, nightServiceDepartureTimes, keepingStartUpTrips } from './headway-utils.js';
-import { LEGACY_PIECE_MINIMUM } from './pieceParams.js';
+import { LEGACY_PIECE_MINIMUM, THIN_PART } from './pieceParams.js';
 import { isRegularPieceInPeriod, piecesByTripsFromEnv, pieceMinimum } from './pieces.js';
 import { SAME_TERMINAL_METERS } from './featureDedupe.js';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
 import { DAYTIME_PERIOD_KEYS } from '../shared/rules/periods.js';
 import { periodSustainedMid, stretchPeriods, tripsFormSchedule, PERIOD_WINDOWS } from './stretchPeriods.js';
-import type { TripVisit, DirectionTrip, Stretch, DirectionStretches } from './tripSets.js';
+import { stopPeriodReads, type TripVisit, type DirectionTrip, type Stretch, type DirectionStretches } from './tripSets.js';
 
 /** A short turn (stops all on a longer regular pattern) under this share of trips is a variant (the spec's regular-pattern share). */
 export const SHORT_TURN_MIN_SHARE = 0.2;
@@ -72,6 +72,48 @@ function runsSteadily(trips: readonly DirectionTrip[], stop: string, periods: re
 /** The daytime periods (06:00-23:00) that shape a route's stretches; late and overnight only shape a night route's. */
 const DAYTIME_PERIODS: readonly PeriodKey[] = DAYTIME_PERIOD_KEYS;
 const ALL_PERIODS: readonly PeriodKey[] = ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'];
+/** CIV-4405: the periods that decide a thin part (evening is left out: a line's ends often wind down early). */
+const THIN_PERIODS: readonly PeriodKey[] = DAYTIME_PERIODS.filter(k => k !== 'evening');
+
+/**
+ * CIV-4405: the thin end parts of a main stretch, from each stop's per-period reads (stopPeriodReads, THIN_PERIODS). A stop is
+ * thin in a period when its read is at least THIN_PART.ratio times the lowest read on the stretch that period, and thin overall
+ * when thin in every period where it has a read. An end run of thin stops is split off when it is THIN_PART.minStops stops and THIN_PART.minKm long,
+ * and only when the busier part left is that long too. `head` and `foot` are the stops split off at each end (0: none);
+ * `middleRuns` counts thin runs in the middle, which stay as they are.
+ */
+export function thinEnds(
+  stops: readonly string[],
+  reads: ReadonlyArray<Partial<Record<PeriodKey, number | null>>>,
+  kmOf: (run: readonly string[]) => number | null,
+): { head: number; foot: number; middleRuns: number } {
+  const thinIn = stops.map(() => 0);
+  const readIn = stops.map(() => 0);
+  for (const period of THIN_PERIODS) {
+    const values = reads.map(r => r[period] ?? null);
+    const best = values.reduce<number | null>((lo, v) => (v != null && (lo == null || v < lo) ? v : lo), null);
+    if (best == null || best <= 0) continue;
+    values.forEach((v, i) => {
+      if (v == null) return;
+      readIn[i]++;
+      if (v >= THIN_PART.ratio * best) thinIn[i]++;
+    });
+  }
+  // Thin in every period that has a read: a part thin in one period only (an extra peak overlay, service starting inside the
+  // window) is not a part that runs clearly less often, and splitting it would move every other period's figure too.
+  const thin = stops.map((_, i) => readIn[i] > 0 && thinIn[i] === readIn[i]);
+  const big = (run: readonly string[]) => run.length >= THIN_PART.minStops && (kmOf(run) ?? 0) >= THIN_PART.minKm;
+  let lead = 0;
+  while (lead < stops.length && thin[lead]) lead++;
+  let trail = 0;
+  while (trail < stops.length - lead && thin[stops.length - 1 - trail]) trail++;
+  let middleRuns = 0;
+  for (let i = lead; i < stops.length - trail; i++) if (thin[i] && !thin[i - 1]) middleRuns++;
+  const head = big(stops.slice(0, lead)) ? lead : 0;
+  const foot = big(stops.slice(stops.length - trail)) ? trail : 0;
+  if (head + foot > 0 && !big(stops.slice(head, stops.length - foot))) return { head: 0, foot: 0, middleRuns };
+  return { head, foot, middleRuns };
+}
 
 /**
  * Splits one route direction day into its main stretch and tails, and reads each at its middle
@@ -292,7 +334,7 @@ export function directionStretches(
   }
   const common = new Set(mainStops);
 
-  const timesAt = (stop: string, stretchStops?: readonly string[]) => {
+  const timesAt = (stop: string, stretchStops?: readonly string[], endingOnly = false) => {
     const times = new Set<number>();
     const overnight: number[] = [];
     let count = 0;
@@ -314,6 +356,8 @@ export function directionStretches(
     for (const trip of measureTrips) {
       const visit = trip.visits.find(v => v.stopId === stop);
       if (!visit || visit.counted === false || (departsHere && arrivesOnly(trip, visit))) continue;
+      // CIV-4198 (endSectionRows trips 'ending'): only the trips that end at this stop.
+      if (endingOnly && visit.final !== true) continue;
       count++;
       countedTrips.add(trip.tripId);
       if (visit.final !== true) departingTrips.add(trip.tripId);
@@ -323,8 +367,9 @@ export function directionStretches(
     const sorted = [...times].sort((a, b) => a - b);
     return { times: sorted, nightTimes: nightServiceDepartureTimes(sorted, overnight), tripCount: count, countedTrips, departingTrips };
   };
-  const stretch = (kind: Stretch['kind'], stops: readonly string[], lengthKm: number): Stretch => {
-    const refStop = kind === 'main' && mainRefStop != null && stops.includes(mainRefStop) ? mainRefStop : middleStop(stops, tripStops);
+  const stretch = (kind: Stretch['kind'], stops: readonly string[], lengthKm: number, keepRef?: string): Stretch => {
+    const refStop = kind === 'main' && mainRefStop != null && stops.includes(mainRefStop) ? mainRefStop
+      : keepRef != null && stops.includes(keepRef) ? keepRef : middleStop(stops, tripStops);
     const all: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop) };
     const departing: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop, stops) };
     if (departing.tripCount === all.tripCount) return all;
@@ -345,7 +390,7 @@ export function directionStretches(
     return sparseFaster ? all : departing;
   };
 
-  const main = mainStops.length > 0 ? stretch('main', mainStops, runKm(mainStops, stopCoord) ?? 0) : null;
+  let main = mainStops.length > 0 ? stretch('main', mainStops, runKm(mainStops, stopCoord) ?? 0) : null;
 
   // Tails: each regular pattern's runs off the main stretch, split wherever the set of regular
   // patterns serving the stops changes, that pass the shared-stretch test. Two branches that share
@@ -400,7 +445,7 @@ export function directionStretches(
     return hit;
   };
   const stretched = main ? merged.flatMap(t => {
-    const s = { ...stretch('tail', t.stops, t.km), position: t.position };
+    const s = { ...stretch('tail', t.stops, t.km), position: t.position, ...(t.position === 'before' ? { originStarts: regular.some(p => t.stops.includes(p.stops[0])) } : {}) };
     // Off, or a disconnected whole piece, or already legacy-sized: exactly as before.
     if (!piecesByTripsFromEnv() || t.whole || (t.stops.length >= LEGACY_PIECE_MINIMUM.minStops && t.km >= LEGACY_PIECE_MINIMUM.minKm)) return [s];
     // Per period: the patterns regular in it decide. A stop every regular trip of the period serves is no boundary in it (M101: the
@@ -413,10 +458,11 @@ export function directionStretches(
     return activeIn.length > 0 ? [{ ...s, byTrips: true as const, activeIn }] : [];
   }) : [];
   // Legacy-sized tails first, by-trips ones after, so a tail's index among the headline voters is its index in the list.
-  const tails = [...stretched.filter(t => !t.byTrips), ...stretched.filter(t => t.byTrips)];
+  let tails: readonly Stretch[] = [...stretched.filter(t => !t.byTrips), ...stretched.filter(t => t.byTrips)];
 
   const timesAtStopCache = new Map<string, ReturnType<typeof timesAt>>();
-  const timesAtStop = (stop: string) => {
+  const timesAtStop = (stop: string, endingOnly = false) => {
+    if (endingOnly) return timesAt(stop, undefined, true);
     let hit = timesAtStopCache.get(stop);
     if (!hit) { hit = timesAt(stop); timesAtStopCache.set(stop, hit); }
     return hit;
@@ -463,6 +509,45 @@ export function directionStretches(
       return { times: sorted, nightTimes: nightServiceDepartureTimes(sorted, overnight[i]), tripCount: counts[i] };
     });
   };
+  // CIV-4405 (Ryan's pick 1; wording awaiting his OK): an end part of the main stretch that runs clearly less often than its
+  // busier part is split off as a tail of its own (`thin`), so it gets its own figure and map colour, as a branch does.
+  // NYCT B16 toward Fort Hamilton, weekday AM: the route read every 5 while its Dahill Rd end ran every 12 and Shore Rd end every 9.
+  // A stop is thin in a period when its through-read is at least THIN_PART.ratio times the best (lowest) stop of the main
+  // stretch in that period; it must be thin in every period where it has a read, so the section is the same in every period. A run of
+  // thin stops at an end is split off when it is THIN_PART.minStops long and THIN_PART.minKm, and only when the busier part
+  // left is that long too. Thin runs in the middle of the stretch stay as they are (counted in thinMiddleRuns).
+  let thinMiddleRuns = 0;
+  if (main && main.stops.length > 0) {
+    const stops = main.stops;
+    const found = thinEnds(stops, stopPeriodReads(stops, throughTimesAlong, THIN_PERIODS, undefined, undefined, true), run => runKm(run, stopCoord));
+    thinMiddleRuns = found.middleRuns;
+    // An end part that every trip of the busier part also serves does not run less often, whatever its spacing reads:
+    // it is split off only when fewer trips pass it than pass the whole busier part (Summit Stage X Flyer read thin beside
+    // stops where its 12 trips come in pairs, and its figure went from 19 to 59). The busier part counts its fewest trips at
+    // a stop, the ones that run all of it: extra trips over a few of its stops (X Flyer's 20 at six stops) don't make the
+    // end thinner.
+    const tripCounts = throughTimesAlong(stops).map(s => s.tripCount);
+    const most = (from: number, to: number) => Math.max(0, ...tripCounts.slice(from, to));
+    const busierRun = tripCounts.slice(found.head, stops.length - found.foot);
+    const busier = busierRun.length ? Math.min(...busierRun) : 0;
+    const head = found.head > 0 && most(0, found.head) < busier ? found.head : 0;
+    const foot = found.foot > 0 && most(stops.length - found.foot, stops.length) < busier ? found.foot : 0;
+    const rest = stops.slice(head, stops.length - foot);
+    if (head > 0 || foot > 0) {
+      const part = (run: readonly string[], position: 'before' | 'after'): Stretch =>
+        ({ ...stretch('tail', run, runKm(run, stopCoord) ?? 0), position, thin: true });
+      const thinTails = [
+        ...(head > 0 ? [part(stops.slice(0, head), 'before')] : []),
+        ...(foot > 0 ? [part(stops.slice(stops.length - foot), 'after')] : []),
+      ];
+      // The route's figure stays the busier part's (Ryan, 2026-12-07): it is still read at the main stretch's old reference
+      // stop when that stop is in the busier part. A new middle stop of the shorter stretch moved the first and last trips
+      // read and dropped a trip from the period (LA Metro 720 Saturday late 76 to 85, Laketran 10 PM 100 to 110, dry run 5).
+      main = stretch('main', rest, runKm(rest, stopCoord) ?? 0, main.refStop);
+      // After the legacy-sized tails, before the by-trips ones (a tail's index among the headline voters is its index in the list).
+      tails = [...tails.filter(t => !t.byTrips), ...thinTails, ...tails.filter(t => t.byTrips)];
+    }
+  }
   const regularIds = new Set(regular.map(p => p.stops.join('>')));
   const tailHandoverTimes = (tailIndex: number) => {
     const tail = tails[tailIndex];
@@ -488,5 +573,5 @@ export function directionStretches(
     }
     return { on: [...on].sort((a, b) => a - b), off: [...off].sort((a, b) => a - b) };
   };
-  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, timesAtStop, throughTimesAlong, tailHandoverTimes };
+  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, ...(thinMiddleRuns > 0 ? { thinMiddleRuns } : {}), timesAtStop, throughTimesAlong, tailHandoverTimes };
 }

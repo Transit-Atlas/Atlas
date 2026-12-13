@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allNightService, isNightRoute, serviceSpan, type RouteRows } from '../mcp/atlasData';
+import { allNightService, isNightRoute, serviceSpan, type RouteRows } from '../../mcp/atlasData';
 import { runsEveryHour } from '../../shared/routeRuns';
 
 // #1867: route_frequency's first and last trips. A route that runs through the night has neither; its first and last
@@ -73,5 +73,19 @@ describe('isNightRoute, one verdict for every tool', () => {
   it('leaves out a weekday route with no trips at all, and one that does not run through the night', () => {
     expect(isNightRoute({ figures: figures('no service', 'no service', 'no service'), night: null } as never)).toBe(false);
     expect(isNightRoute({ figures: figures('no service', 'some trips (5), but no regular frequency', 'no service'), night: null } as never)).toBe(false);
+  });
+});
+
+// #2243 (CIV-4381): routes_near gave the Staten Island Ferry (runs all night) a blank first and last weekday trip, the span
+// left blank on purpose (#1867), without route_frequency's "Runs all night" line. Both now read one function.
+describe('routes_near and route_frequency give an all-night route the same service (#2243)', () => {
+  it('both read allNightServiceOf for a route that runs through the night', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const near = readFileSync(join(import.meta.dirname, '../../mcp/atlasData/stopsNear.ts'), 'utf8');
+    const tools = readFileSync(join(import.meta.dirname, '../../mcp/tools.ts'), 'utf8');
+    expect(near).toMatch(/runsThroughNight\(w\.night\) \? allNightServiceOf\(agency, w\) : w\.span/);
+    expect(near).toMatch(/weekdayService: w \? await weekdayServiceOf\(agency, w\)/);
+    expect(tools).toMatch(/service: allNight \? await data\.allNightServiceOf\(a, found\)/);
   });
 });

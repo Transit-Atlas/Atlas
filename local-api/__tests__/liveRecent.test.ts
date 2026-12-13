@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const routeFile = new Map<string, { shortName: string; displayName: string }>();
 vi.mock('../routeNames.js', () => ({ routeNames: async () => routeFile }));
 import liveRecent from '../live-recent.js';
-import { useNowSource } from '../../scripts/mcp/liveNowData.js';
+import { useNowSource } from '../../mcp/liveNowData.js';
 import { getPolledRoute } from '../../shared/livePollingConfig.js';
 
 const ask = async (route: string) => (await liveRecent.fetch(new Request(`http://x/api/live-recent?agency=ttc&route=${route}`))).json() as Promise<{ noData?: boolean; snapshots?: { v: unknown[][] }[] }>;

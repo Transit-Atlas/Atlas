@@ -28,5 +28,20 @@
     "20191204": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/indygo/210/20191204/gtfs.zip",
     "20201012": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/indygo/210/20201012/gtfs.zip",
     "20221208": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/indygo/210/20221208/gtfs.zip"
+  },
+  "yrt": {
+    "_anchorMonth": 10,
+    "_note": "CIV-5244: one fall feed a year, 2016-2026 (Ryan picked 1, 2026-12-12). 2016-2023 from the OpenMobilityData york-regional-transit/34 archive, 2024-2026 from the Mobility Database (both listed by MDB's mdb-728 dataset history; study Atlas-Internal studies/2026-12-12-civ-5244-yrt-ten-year-archives.md). Each period reads the first full October week of its year, matching the other backfills.",
+    "20160904": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20160904/gtfs.zip",
+    "20171010": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20171010/gtfs.zip",
+    "20180902": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20180902/gtfs.zip",
+    "20190913": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20190913/gtfs.zip",
+    "20200903": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20200903/gtfs.zip",
+    "20210901": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20210901/gtfs.zip",
+    "20220903": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20220903/gtfs.zip",
+    "20230907": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/york-regional-transit/34/20230907/gtfs.zip",
+    "20240902": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202409020021/mdb-728-202409020021.zip",
+    "20250901": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202509010049/mdb-728-202509010049.zip",
+    "20260907": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202609070133/mdb-728-202609070133.zip"
   }
 }

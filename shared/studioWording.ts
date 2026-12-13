@@ -10,14 +10,15 @@ import { countText } from './numberText';
 import { PERIOD_IN_SENTENCE } from './periodWords';
 import type { PeriodKey } from './rules/periods';
 import { PAGE_NAMES } from './pageNames';
+import { agencyNames, fitAgencyName, type AgencyNameInput } from './agencyName';
 import { vehiclesWord } from './modeVehicles';
 import { agencyInSentence } from './agencyArticle';
 
-/** "Routes": the route list's heading on the map page and the group's routes row under Buses Needed. */
+/** "Routes": the route list's heading on the map page and the group's routes row on Fleet (PAGE_NAMES.studioVehicles). */
 const ROUTES = 'Routes';
 
-/** The page menu's entries (CIV-1828): Live (Ryan and Strategy, 2026-11-17), and Fleet, a placeholder name (Ryan, 2026-11-17). */
-export const STUDIO_PAGE_NAMES = { live: 'Live', fleet: 'Fleet', schedules: PAGE_NAMES.studioSchedules } as const;
+/** The page menu's entries (CIV-1828): Live (Ryan and Strategy, 2026-11-17), and Fleet, from PAGE_NAMES (CIV-4528). */
+export const STUDIO_PAGE_NAMES = { live: 'Live', fleet: PAGE_NAMES.studioVehicles, schedules: PAGE_NAMES.studioSchedules } as const;
 
 /**
  * A Studio page with no data for the chosen agency (CIV-2054, Ryan's wording for Live): "No Live data for Guelph Transit yet.",
@@ -59,6 +60,8 @@ export const STUDIO_CHANGES_TEXT = {
   firstTrip: 'First trip',
   lastTrip: 'Last trip',
   tripTime: 'Trip time',
+  /** CIV-5240 (Ryan, 2026-12-12, picked 1): the small line under a time of day's figure, "longest 51 min". */
+  longest: (minutes: string) => `longest ${minutes}`,
   noData: noDataText('this agency'),
   /** The page has no data for the agency Studio is on: "No data for TTC yet." */
   noDataFor: noDataText,
@@ -74,6 +77,18 @@ export const STUDIO_CHANGES_TEXT = {
  * 2026-11-29, "right aligned"): two quiet rows, "not on a trip" and "at garages", each figure in the count column beside
  * "In service now"; the second only where some are at a garage.
  */
+/**
+ * CIV-4421: Fleet's per-mode table for an agency running more than one mode (rows are the shared mode labels, modeLabel). Its
+ * in-service cell where the feed sends no positions for the mode (the TTC subway). Settled by Editorial under CIV-4304
+ * (2026-12-12): "No live positions" is a label-like cell, so no full stop, and it stays true whether the feed never sends
+ * the mode or has none on a trip now; the chart line keeps its colon as a label before its value (TEXT.md's exception).
+ */
+export const FLEET_MODE_TEXT = {
+  noPositions: 'No live positions',
+  /** The chart's line names the mode it follows (the first row, or the hovered one): "Subway/Metro: 79 trains at midday". */
+  chartLine: (mode: string, line: string) => `${mode}: ${line}`,
+} as const;
+
 export const notOnTripRows = (noTrip: number, atGarage?: number): { key: string; label: string; n: number }[] =>
   [{ key: 'noTrip', label: 'not on a trip', n: noTrip }, ...(atGarage ? [{ key: 'atGarage', label: 'at garages', n: atGarage }] : [])];
 
@@ -109,10 +124,18 @@ export const STUDIO_REDESIGN_TEXT = {
 
 /**
  * Fleet's one heading line (CIV-3319: Ryan, 2026-12-01, picked 1, "Vehicles — 194 routes"): the mode word, then the live
- * route count. It replaces the route-count caption, "Vehicles needed" and the chart's own heading.
+ * route count. It replaces the route-count caption, "Vehicles needed" and the chart's own heading. CIV-4420 (Editorial):
+ * it names the agency it shows, "York Region Transit buses — 86 routes": the agency's name (fleetAgencyName), the mode
+ * word in lower case, then the route count.
  */
-export const fleetHeading = (modes: readonly number[] | undefined, routes: number) =>
-  `${vehiclesWord(modes).replace(/^\p{Ll}/u, c => c.toUpperCase())} — ${STUDIO_REDESIGN_TEXT.fleetCaption(routes)}`;
+export const fleetHeading = (agency: string, modes: readonly number[] | undefined, routes: number) =>
+  `${agency} ${vehiclesWord(modes)} — ${STUDIO_REDESIGN_TEXT.fleetCaption(routes)}`;
+
+/** CIV-4420: the name Fleet's heading gives: the agency's full name, or its short name where the full one runs past the one length rule. */
+export const fleetAgencyName = (agency: AgencyNameInput): string => {
+  const names = agencyNames(agency);
+  return fitAgencyName(names.full, names.name).text;
+};
 
 /** Fleet's network view heading in sentence case: "Vehicles needed" (CIV-3056: Ryan, 2026-11-26, picked 1 on #1745). */
 export const fleetNetworkTitle = (modes: readonly number[] | undefined) => `${vehiclesWord(modes).replace(/^\p{Ll}/u, c => c.toUpperCase())} needed`;

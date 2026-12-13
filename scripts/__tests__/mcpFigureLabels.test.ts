@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIGURE_LABELS, gradeFigure } from '../mcp/toolHelpers';
+import { FIGURE_LABELS, gradeFigure } from '../../mcp/toolHelpers';
 import { memoryStore } from '../../shared/mcpMemoryStore';
 import type { McpAgency } from '../../shared/mcpStore';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
@@ -21,7 +21,7 @@ describe('figure labels', () => {
   // CIV-3731: History and Changes say it through one sentence (gradeFigure), word for word as before; no tool writes its own.
   it('builds the grade sentence in one place', () => {
     expect(gradeFigure('Each figure is', 'route_frequency')).toBe("Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives.");
-    const src = readFileSync(join(import.meta.dirname, '../mcp/tools.ts'), 'utf8');
+    const src = readFileSync(join(import.meta.dirname, '../../mcp/tools.ts'), 'utf8');
     expect(src).not.toMatch(/FIGURE_LABELS\.grade|not the typical wait/);
   });
 

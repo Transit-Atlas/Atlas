@@ -1,6 +1,7 @@
 {
   "slug": "ddot",
   "officialName": "DDOT",
+  "displayArea": "Detroit",
   "nameQualifier": "Detroit",
   "region": "Michigan",
   "center": [
@@ -24,7 +25,7 @@
     "Windsor, Ontario"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-464/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270207",
@@ -46,7 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,5 +61,11 @@
   "feedObtainedAt": "20260902",
   "lastFeedStart": "20260907",
   "lastTimetableKey": "304ceb5fefe6d2a1",
-  "timetableChangedAt": "20260902"
+  "timetableChangedAt": "20260902",
+  "dataLicense": {
+    "url": "https://www.arcgis.com/sharing/rest/content/items/1de3fec8cc894fdbbc03c5d31bca32d4?f=json (item for https://data.detroitmi.gov/documents/1de3fec8cc894fdbbc03c5d31bca32d4)",
+    "attribution": "none",
+    "name": "CC0",
+    "checkedOn": "2026-12-09"
+  }
 }

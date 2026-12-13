@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { CARD_SECTION } from '../../styles';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CARD_SECTION, TRANSITION_BASE } from '../../styles';
 import Pill from '../ui/Pill';
+import Reveal from '../ui/Reveal';
 import LegendItem from '../ui/LegendItem';
 import { HEADWAY_TIERS, getTierColor } from '../../../shared/colors';
 import { headwayFilterLabel } from '../../utils/headwayText';
@@ -8,6 +9,8 @@ import { useColorMode } from '../../hooks/useColorMode';
 import { DAY_TYPES, type DayType } from '../../../shared/dayTypes';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type TimePeriod } from '../../hooks/useIntervalStats';
 import { formatPeriodRange } from '../../../shared/config';
+import { NOW_PERIOD_HINT, NOW_PERIOD_LABEL, TIME_LABEL, nowPeriodChipLabel } from '../../../shared/noticeCopy';
+import { NOW_PERIOD, type NowPeriodChoice } from '../../utils/nowPeriod';
 
 /**
  * The frequency, day and time pickers every filter surface uses (the Frequency / Day / Time dropdowns, the phone filter panel,
@@ -65,7 +68,7 @@ export function DayPicker({ value, onChange, fill = false }: { value: DayType; o
 }
 
 /** A time period's row in a Time dropdown: its name and its hours, the same in the main map's chip and Studio's (CIV-1925). */
-export function PeriodChoice({ period }: { period: PeriodKey }) {
+function PeriodChoice({ period }: { period: PeriodKey }) {
   return (
     <span className="flex w-full items-center justify-between gap-3">
       <span className="whitespace-nowrap">{PERIOD_LABELS[period]}</span>
@@ -74,23 +77,74 @@ export function PeriodChoice({ period }: { period: PeriodKey }) {
   );
 }
 
-/** A Time dropdown's choices for a top-bar menu (StudioMenu options): each period's row and its plain name. */
-export const periodMenuOptions = (keys: readonly PeriodKey[]) => keys.map(k => [k, <PeriodChoice key={k} period={k} />, PERIOD_LABELS[k]] as const);
+/** CIV-4422: the Now row in a Time dropdown: "Now", with the period it is now where the other rows show their hours. */
+function NowPeriodRow({ period }: { period: TimePeriod }) {
+  return (
+    <span className="flex w-full items-center justify-between gap-3">
+      <span className="whitespace-nowrap">{NOW_PERIOD_LABEL}</span>
+      {period !== 'all' && <span className="text-xs opacity-70 shrink-0 whitespace-nowrap">{PERIOD_LABELS[period]}</span>}
+    </span>
+  );
+}
+
+/** CIV-4422: a Time chip's label: "Now · Midday" while on Now, else "Time" (the map's chip, Compare's, Studio's). */
+export function timeChipLabel(nowActive: boolean, period: TimePeriod): string {
+  return nowActive && period !== 'all' ? nowPeriodChipLabel(PERIOD_LABELS[period]) : TIME_LABEL;
+}
+
+/** CIV-4422: Now's line in a Time menu; CIV-4570: directly under the Now option, only while Now is hovered or picked. */
+export function NowPeriodHint({ className = '' }: { className?: string }) {
+  return <p className={`text-xs text-[var(--text-muted)] ${className}`}>{NOW_PERIOD_HINT}</p>;
+}
+
+/**
+ * CIV-4508: the one list of choices every Time picker reads (the map's chip and phone pills, History's, both Compare maps',
+ * Studio's menus, Live's Explore): Now first when the picker offers it (`nowPeriod`, the period it is now), then each period.
+ * Each is [key, its dropdown row (the period's hours, or Now's period), its plain name]; StudioMenu takes the list as is.
+ */
+export function periodChoices(keys: readonly PeriodKey[], nowPeriod?: TimePeriod) {
+  return [
+    ...(nowPeriod !== undefined ? [[NOW_PERIOD, <NowPeriodRow key={NOW_PERIOD} period={nowPeriod} />, NOW_PERIOD_LABEL] as const] : []),
+    ...keys.map(k => [k, <PeriodChoice key={k} period={k} />, PERIOD_LABELS[k]] as const),
+  ];
+}
 
 /**
  * The time periods. There is no All day (CIV-239). `withHours` adds each period's hours after its name, as the desktop
  * Time menu shows them (CIV-3796: the phone showed "Late" with no hours).
  */
-export function PeriodPicker({ value, onChange, withHours = false }: { value: TimePeriod; onChange: (period: TimePeriod) => void; withHours?: boolean }) {
-  const options: PeriodKey[] = [...PERIOD_KEYS];
+/** CIV-4920: how long Now's hint waits after the pointer leaves before it shuts. */
+export const NOW_HINT_SHUT_DELAY_MS = 120;
+
+export function PeriodPicker({ value, onChange, withHours = false, now }: { value: TimePeriod; onChange: (period: TimePeriod) => void; withHours?: boolean; now?: NowPeriodChoice }) {
+  const [nowPointed, setNowPointed] = useState(false);
+  // CIV-4920: leaving Now waits a moment before the hint shuts, so the pointer can cross the gap onto the hint (which
+  // keeps it open) without the pills below jumping.
+  const shutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keep = () => { if (shutTimer.current) clearTimeout(shutTimer.current); shutTimer.current = null; setNowPointed(true); };
+  const release = () => { if (shutTimer.current) clearTimeout(shutTimer.current); shutTimer.current = setTimeout(() => setNowPointed(false), NOW_HINT_SHUT_DELAY_MS); };
+  useEffect(() => () => { if (shutTimer.current) clearTimeout(shutTimer.current); }, []);
+  const point = { onMouseEnter: keep, onMouseLeave: release, onFocus: keep, onBlur: release };
   return (
+    <>
     <div className="flex flex-wrap gap-1">
-      {options.map(p => (
-        <Pill size="segment" key={p} onClick={() => onChange(p)} selected={value === p}>
-          {PERIOD_LABELS[p]}
-          {withHours && <span className="ml-1 font-normal opacity-70 whitespace-nowrap">{formatPeriodRange(p)}</span>}
-        </Pill>
-      ))}
+      {periodChoices(PERIOD_KEYS, now ? value : undefined).map(([key, , name]) => {
+        // CIV-4422: Now first, with the period it is now where the others show their hours.
+        const isNow = key === NOW_PERIOD;
+        const extra = !withHours ? null : isNow ? (value !== 'all' ? PERIOD_LABELS[value] : null) : formatPeriodRange(key as PeriodKey);
+        const pill = (
+          <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} {...(isNow ? point : {})}>
+            {name}
+            {extra && <span className="ml-1 font-normal opacity-70 whitespace-nowrap">{extra}</span>}
+          </Pill>
+        );
+        // CIV-4570: the hint takes a full line of its own right after Now, so it sits directly under the Now pill. CIV-4920:
+        // it eases open and shut; while shut, -mt-1 takes back the row gap so the pills sit as if it weren't there.
+        if (!isNow) return pill;
+        const open = !!now?.active || nowPointed;
+        return <Fragment key={key}>{pill}<div className={`basis-full transition-[margin] ${TRANSITION_BASE} motion-reduce:transition-none ${open ? '' : '-mt-1'}`.trim()} {...point}><Reveal open={open}><NowPeriodHint /></Reveal></div></Fragment>;
+      })}
     </div>
+    </>
   );
 }

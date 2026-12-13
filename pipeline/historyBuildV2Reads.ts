@@ -7,12 +7,13 @@ import { resolve } from 'path';
 import { r2ListArchive, r2GetArchive } from './r2.js';
 import { runWithConcurrency } from './utils.js';
 import { latestSupersedingKeys, SUPERSEDING_PREFIX } from './historyV2.js';
-import type { HistoryV2Sidecar, HistoryPeriodShapes } from '../shared/historyV2.js';
+import { HISTORY_V2_READING_MAIN_STRETCH, type HistoryV2Sidecar, type HistoryPeriodShapes } from '../shared/historyV2.js';
 import { holidayDropFor, repickedFor, type HolidayPeriodDrop, type RepickedPeriod } from './historyRefQuality.js';
 import { isPeriodExcluded, type HistoryPeriodExcludes } from './historyRouteConfig.js';
 import type { ReadFailures } from './historyBuildArchive.js';
 
-export type SidecarRouteEntry = { periodKey: string; v2: HistoryV2Sidecar['routes'][string] & { refDate: string } };
+/** `olderReading` (CIV-4851): the sidecar has no `reading` mark, so its figures were read the older way. */
+export type SidecarRouteEntry = { periodKey: string; v2: HistoryV2Sidecar['routes'][string] & { refDate: string; olderReading?: true } };
 
 /** Archive keys under a v2 prefix, plus any local ones from --local-archive (CIV-415). */
 async function listV2Archive(prefix: string, localArchive: string | null): Promise<string[]> {
@@ -93,7 +94,7 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
     for (const url of Object.keys(sc.supplementalRoutes ?? {})) ((sidecarSupplementalPeriods[slug] ??= {})[url] ??= []).push(periodKey);
     for (const [routeKey, rec] of Object.entries(sc.routes)) {
       if (isPeriodExcluded(periodExcludes, slug, periodKey, routeKey)) continue;
-      ((sidecarRoutes[slug] ??= {})[routeKey] ??= []).push({ periodKey, v2: { ...rec, refDate: sc.refDate } });
+      ((sidecarRoutes[slug] ??= {})[routeKey] ??= []).push({ periodKey, v2: { ...rec, refDate: sc.refDate, ...(sc.reading === HISTORY_V2_READING_MAIN_STRETCH ? {} : { olderReading: true as const }) } });
     }
   }
   return { sidecarRoutes, sidecarSupplementalPeriods, holidayDrops, repickedPeriods, holidayPeriods, sidecarRefDates };

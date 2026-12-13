@@ -55,4 +55,20 @@ describe('hand-checked route name fixes (CIV-2237)', () => {
     const run = (sn: string) => routeRenames.find(r => r.from.shortName === sn)?.to.shortName;
     expect([run('1 A'), run('1 C SAT'), run('2/7 B'), run('5/8 D SAT')]).toEqual(['1', '1', '2/7', '5/8']);
   });
+  it('LAX FlyAway: each direction route folds into its line, the to-LAX trips direction 0 and the from-LAX trips direction 1 (CIV-4838)', () => {
+    const { routeRenames } = config('lax-flyaway');
+    const feed = {
+      ...gtfs([['TL-1', 'VN to LAX', 'FlyAway - Van Nuys to LAX'], ['TL-5', 'LAX to VN', 'FlyAway - LAX to Van Nuys'], ['TL-2', 'US to LAX', 'FlyAway - Union Station to LAX'], ['TL-6', 'LAX to US', 'FlyAway - LAX to Union Station']]),
+      trips: [['a', 'TL-1'], ['b', 'TL-5'], ['c', 'TL-2'], ['d', 'TL-6']].map(([trip_id, route_id]) => ({ trip_id, route_id, service_id: 'TL-11', direction_id: '0' })),
+    } as unknown as GtfsData;
+    const { gtfs: out, renamed, merged, stale } = renameRoutes(feed, routeRenames);
+    expect([renamed, merged, stale.length]).toEqual([4, 2, 0]);
+    expect(out.routes!.map(r => [r.route_id, r.route_short_name])).toEqual([['TL-1', 'Van Nuys'], ['TL-2', 'Union Station']]);
+    expect(out.trips!.map(t => [t.trip_id, t.route_id, t.direction_id])).toEqual([['a', 'TL-1', '0'], ['b', 'TL-1', '1'], ['c', 'TL-2', '0'], ['d', 'TL-2', '1']]);
+  });
+  it('a direction is set only by an entry that matches the feed', () => {
+    const feed = { ...gtfs([['R1', 'A', 'B']]), trips: [{ trip_id: 't', route_id: 'R1', direction_id: '0' }] } as unknown as GtfsData;
+    const { gtfs: out } = renameRoutes(feed, [{ routeId: 'R1', from: { shortName: 'A', longName: 'X' }, to: { shortName: 'Y', longName: '' }, directionId: '1' }]);
+    expect(out.trips![0].direction_id).toBe('0');
+  });
 });

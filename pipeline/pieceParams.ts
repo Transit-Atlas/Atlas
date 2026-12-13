@@ -21,6 +21,14 @@ export const PIECE_PARAMS = {
   convergingMinSharedStops: 5,
 } as const;
 
+/**
+ * CIV-4405 (Ryan's pick 1; wording awaiting his word-for-word OK): a part of a route that runs clearly less often than the rest
+ * of the same line gets its own figure and map colour, like a branch. It is an end run of the main stretch of at least
+ * `minStops` stops and `minKm` km (PIECE_PARAMS, the same size as a branch) whose buses come at least `ratio` times further
+ * apart than on the busiest stop of the main stretch, in a daytime period.
+ */
+export const THIN_PART = { minStops: PIECE_PARAMS.minStops, minKm: PIECE_PARAMS.minKm, ratio: 1.5 } as const;
+
 /** The legacy minimum, kept explicit for code B4 does not move (buses_needed's vehiclePatterns.ts). */
 export const LEGACY_PIECE_MINIMUM = { minStops: PIECE_PARAMS.minStops, minKm: PIECE_PARAMS.minKm } as const;
 /** B4's minimum: none. A run is a piece because a set of trips serves it, not because it is long. */

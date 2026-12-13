@@ -1,0 +1,133 @@
+{
+  "slug": "lax-flyaway",
+  "officialName": "LAX FlyAway",
+  "websiteUrl": "https://www.flylax.com/flyaway-bus",
+  "dataLicense": {
+    "url": "https://laxflyaway.transloc.com",
+    "attribution": "unread",
+    "name": "unknown",
+    "checkedOn": "2026-12-09"
+  },
+  "region": "California",
+  "center": [
+    34.06,
+    -118.36
+  ],
+  "bbox": [
+    33.92,
+    -118.5,
+    34.23,
+    -118.21
+  ],
+  "cities": [
+    "Los Angeles, California"
+  ],
+  "feedUrl": "https://laxflyaway.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
+  "timezone": "America/Los_Angeles",
+  "shows": "mac",
+  "routeRenames": [
+    {
+      "routeId": "TL-1",
+      "from": {
+        "shortName": "VN to LAX",
+        "longName": "FlyAway - Van Nuys to LAX"
+      },
+      "to": {
+        "shortName": "Van Nuys",
+        "longName": ""
+      },
+      "directionId": "0"
+    },
+    {
+      "routeId": "TL-5",
+      "from": {
+        "shortName": "LAX to VN",
+        "longName": "FlyAway - LAX to Van Nuys"
+      },
+      "to": {
+        "shortName": "Van Nuys",
+        "longName": ""
+      },
+      "directionId": "1"
+    },
+    {
+      "routeId": "TL-2",
+      "from": {
+        "shortName": "US to LAX",
+        "longName": "FlyAway - Union Station to LAX"
+      },
+      "to": {
+        "shortName": "Union Station",
+        "longName": ""
+      },
+      "directionId": "0"
+    },
+    {
+      "routeId": "TL-6",
+      "from": {
+        "shortName": "LAX to US",
+        "longName": "FlyAway - LAX to Union Station"
+      },
+      "to": {
+        "shortName": "Union Station",
+        "longName": ""
+      },
+      "directionId": "1"
+    }
+  ],
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (LAWA airport express buses), added hidden until it is checked, as new agencies are.",
+      "issue": "CIV-4836",
+      "date": "2026-12-09"
+    },
+    "routeRenames": {
+      "reason": "The feed lists each direction as its own route (VN to LAX, LAX to VN, US to LAX, LAX to US); Ryan picked showing 2 lines, Van Nuys and Union Station, each with both directions. The feed marks every trip direction 0, so each pair's to-LAX route reads direction 0 and its from-LAX route direction 1.",
+      "issue": "CIV-4838",
+      "date": "2026-12-09"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://laxflyaway.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
+  "lastFeedCheckAt": "20261211",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271230",
+  "feedQuality": {
+    "status": "review",
+    "score": 80,
+    "reasons": [
+      "2 minor schedule issues found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 2,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 12,
+      "feedExpiry": "20271230",
+      "routeCount": 2,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
+  },
+  "lastRawArchiveKey": "20271230-8619d75a82bd12bb",
+  "lastFeedContentKey": "11c44a1e19933cf3",
+  "lastFeedExpiry": "20271230",
+  "lastPeekedExpiry": "20271230",
+  "lastFeedStart": "20260705",
+  "lastFeedVersion": null,
+  "lastRefreshedAt": "2026-12-11",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "449dedab35186d34",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "e080f32f1e0ed975",
+  "timetableChangedAt": "20261211"
+}

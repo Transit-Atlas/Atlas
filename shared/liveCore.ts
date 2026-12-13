@@ -1,14 +1,18 @@
 /**
  * The Live core (CIV-3173; Ryan: "should we have a 'core service' or something that feeds into everyting"): how a route
- * runs right now, one calculation for the Live map, Studio Live and the MCP's route_now. Stops in line order, the gap
- * strip, the shared-section summary, stretches, and the "Right now" gaps between the vehicles currently on the line.
+ * runs right now, one calculation for the Live map, Studio Live and the MCP's route_now. Stops in line order and the
+ * "Right now" gaps between the vehicles currently on the line.
  * Its numbers live in shared/rules/live.ts; src/utils/livePerformance.ts re-exports it for the app.
  */
-import { MIN_DAYS, MIN_SEGMENT_TRIPS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
+import { MIN_DAYS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
 import { lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
-import { liveCloudServesVehicles } from './liveCloud.js';
+import { liveCloudServesVehicles } from './liveAccess.js';
+import { median } from './segmentStats.js';
+import { SEGMENT_DEFAULTS } from './segmentProjection.js';
 import { routeNow, type NowDirection, type NowSnapshot } from './liveNow.js';
-import { LIVE_MIN_SAMPLE, SHARED_SECTION_SHARE, LIVE_STALE_SEC, GAP_RANGE_FROM_SEC, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_NOW_WINDOW_MIN, LIVE_PLACE_ON_SHAPE_MAX_M } from './rules/live.js';
+import { analysisTripDirections, liveTripDirections, type RecentSnapshot } from './liveSnapshots.js';
+export { type RecentSnapshot, RECENT_WINDOW_SEC, positionsSnapshot, addSnapshot, analysisTripDirections, mapDirectionPairing, liveTripDirections, type CoreSnapshot, recentFromSnapshots } from './liveSnapshots.js';
+import { LIVE_MIN_SAMPLE, SHARED_SECTION_SHARE, LIVE_STALE_SEC, GAP_RANGE_FROM_SEC, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_PLACE_ON_SHAPE_MAX_M } from './rules/live.js';
 
 /** A stop needs this many gaps (over MIN_DAYS days) to appear in the strip. */
 export const MIN_STRIP_GAPS = LIVE_MIN_SAMPLE;
@@ -131,72 +135,6 @@ export function withStats(line: LineModel, band: SegmentBand): LineStop[] {
   return line.stops.map(s => ({ ...s, stat: stopGapStat(s, band) }));
 }
 
-/** Up to `rows` measured stops for the strip: both ends, the widest spread, then evenly spaced. */
-export function stripStops(stops: LineStop[], rows = STRIP_ROWS): LineStop[] {
-  const measured = stops.filter(s => s.stat);
-  if (measured.length <= rows) return measured;
-  const pick = new Set<number>([0, measured.length - 1]);
-  let widest = 0;
-  measured.forEach((s, i) => { if (s.stat!.gapP90Sec - s.stat!.gapP10Sec > measured[widest].stat!.gapP90Sec - measured[widest].stat!.gapP10Sec) widest = i; });
-  pick.add(widest);
-  for (let k = 1; pick.size < rows && k < rows; k++) pick.add(Math.round((k * (measured.length - 1)) / (rows - 1)));
-  for (let i = 0; pick.size < rows && i < measured.length; i++) pick.add(i);
-  return [...pick].sort((a, b) => a - b).map(i => measured[i]);
-}
-
-const med = (xs: number[]) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
-/** Header figures for the shared section: the analysis pools every gap at its stops (not a median of stop ranges). */
-export function sharedSummary(data: SegmentDelayData & { sharedSection?: Record<string, { bands: Record<string, GapStat | null> }> }, line: LineModel, band: SegmentBand): GapStat | null {
-  const section = data.sharedSection?.[String(line.directionId)];
-  const st = section?.bands?.[band] ?? null;
-  if (!st || !line.sharedStreet || st.days < MIN_DAYS) return null;
-  // Pooled counts include each car once per stop, so the sample minimum is tested stop by stop:
-  // at least half the section's stops must have enough gaps of their own.
-  const ids = new Set((section as { stops?: string[] }).stops ?? []);
-  const own = line.stops.filter(s => ids.has(s.stopId));
-  if (own.length === 0 || own.filter(s => stopGapStat(s, band)).length < own.length / 2) return null;
-  return st;
-}
-
-/** Running time on the line: how many measured stop pairs are within ½ min of the timetable or faster. */
-export function runningTimeTally(segments: SegmentDelaySegment[], band: SegmentBand): { within: number; total: number } {
-  let within = 0, total = 0;
-  for (const s of segments) {
-    const b = s.bands[band];
-    if (s.terminal || !b || b.trips < MIN_SEGMENT_TRIPS || b.days < MIN_DAYS) continue;
-    total++;
-    if (b.gainedMedianSec < 30) within++;
-  }
-  return { within, total };
-}
-
-export interface Stretch {
-  from: LineStop;
-  to: LineStop;
-  stops: LineStop[];
-  segments: SegmentDelaySegment[];
-  bounds: [number, number, number, number];
-  coordinates: [number, number][];
-}
-
-/** The stretch between two stops of the line (inclusive). */
-export function stretchBetween(line: LineModel, stops: LineStop[], fromIndex: number, toIndex: number): Stretch | null {
-  const lo = Math.min(fromIndex, toIndex), hi = Math.max(fromIndex, toIndex);
-  if (lo === hi) return null;
-  const segments = line.segments.slice(lo, hi);
-  const coordinates = segments.flatMap(s => s.coordinates);
-  if (coordinates.length === 0) return null;
-  let w = 180, s = 90, e = -180, n = -90;
-  for (const [x, y] of coordinates) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
-  return { from: stops[lo], to: stops[hi], stops: stops.slice(lo, hi + 1), segments, bounds: [w, s, e, n], coordinates };
-}
-
 /** Place a point on the line: the stop pair it's on and how far along (0..1). */
 export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
   let best: { segIndex: number; frac: number; distM: number } | null = null;
@@ -217,13 +155,7 @@ export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MA
 }
 
 /** The passing time is interpolated only between reports at most this far apart (as in the analysis). */
-export const MAX_BRACKET_SEC = 150;
-
-/** One archived snapshot: [vehicleId, tripId, lat, lon, reportedAt] per car on the route. */
-export interface RecentSnapshot {
-  capturedAt: number;
-  v: [string, string, number, number, number][];
-}
+export const MAX_BRACKET_SEC = SEGMENT_DEFAULTS.maxBracketGapSec;
 
 export interface LiveGaps {
   /** The feed is behind, too few cars are placed for the schedule, or a car on the line can't be placed. */
@@ -271,26 +203,6 @@ function lineMetres(line: LineModel): { start: number[]; len: number[] } {
   return { start, len };
 }
 
-/** How long the Live card keeps the map's polled positions for "Right now" (the archive's window). */
-export const RECENT_WINDOW_SEC = LIVE_NOW_WINDOW_MIN * 60;
-
-/** One poll of the map's live vehicles as a snapshot; a car's report time is its own, else the poll's. */
-export function positionsSnapshot(vehicles: readonly { id: string; tripId: string; lat: number; lon: number; tsEpoch: number | null }[], capturedAt: number): RecentSnapshot {
-  return { capturedAt, v: vehicles.map(x => [x.id, x.tripId, x.lat, x.lon, x.tsEpoch ?? capturedAt]) };
-}
-
-/**
- * Add a poll to the rolling buffer. A poll with the same cars, places and report times as the last
- * one (the map rebuilds its vehicle list without a new poll) is not added; snapshots older than the
- * window are dropped.
- */
-export function addSnapshot(buffer: readonly RecentSnapshot[], snap: RecentSnapshot, windowSec = RECENT_WINDOW_SEC): RecentSnapshot[] {
-  const key = (s: RecentSnapshot) => s.v.map(c => c.join(',')).sort().join(';');
-  const last = buffer[buffer.length - 1];
-  if (last && key(last) === key(snap)) return buffer as RecentSnapshot[];
-  return [...buffer.filter(s => snap.capturedAt - s.capturedAt <= windowSec), snap];
-}
-
 export interface LiveGapsOptions {
   /**
    * An unlisted trip seen fewer than twice has no movement yet to tell its direction. By default
@@ -321,51 +233,6 @@ export interface LiveGapsOptions {
   rowSubset?: boolean;
 }
 
-/** The analysis's direction for each trip its timetable lists. */
-export function analysisTripDirections(tripDirections: Record<string, string[]> | undefined): Map<string, number> {
-  const dirOf = new Map<string, number>();
-  for (const [d, ids] of Object.entries(tripDirections ?? {})) for (const id of ids) dirOf.set(id, Number(d));
-  return dirOf;
-}
-
-/**
- * Which of the analysis's directions each of the map's directions is (map direction → analysis direction).
- * The two timetables number directions differently (TTC: the map's 0 is east, the analysis's 0 is west), so
- * the pairing is learned from vehicles both know; a direction with no clear majority is left out.
- */
-export function mapDirectionPairing(vehicles: readonly { tripId: string; directionId: number | null }[], dirOf: ReadonlyMap<string, number>): Map<number, number> {
-  const votes = new Map<number, Map<number, number>>();
-  for (const v of vehicles) {
-    const d = dirOf.get(v.tripId);
-    if (d == null || v.directionId == null) continue;
-    const m = votes.get(v.directionId) ?? votes.set(v.directionId, new Map()).get(v.directionId)!;
-    m.set(d, (m.get(d) ?? 0) + 1);
-  }
-  const pair = new Map<number, number>();
-  for (const [mapDir, m] of votes) {
-    const ranked = [...m.entries()].sort((a, b) => b[1] - a[1]);
-    // Only a clear pairing: a tie means the map's directions don't line up with the analysis's.
-    if (ranked.length === 1 || ranked[0][1] > ranked[1][1]) pair.set(mapDir, ranked[0][0]);
-  }
-  return pair;
-}
-
-/**
- * The analysis's direction for trips its timetable doesn't list, from the map's direction for each vehicle
- * (which comes from today's route shapes), through mapDirectionPairing.
- */
-export function liveTripDirections(vehicles: readonly { tripId: string; directionId: number | null }[], tripDirections: Record<string, string[]> | undefined): Map<number, Set<string>> {
-  const dirOf = analysisTripDirections(tripDirections);
-  const pair = mapDirectionPairing(vehicles, dirOf);
-  const out = new Map<number, Set<string>>();
-  for (const v of vehicles) {
-    if (dirOf.has(v.tripId) || v.directionId == null || !pair.has(v.directionId)) continue;
-    const d = pair.get(v.directionId)!;
-    (out.get(d) ?? out.set(d, new Set()).get(d)!).add(v.tripId);
-  }
-  return out;
-}
-
 /**
  * Real time gaps between the cars on the shared section now, from the last
  * 30 minutes of archived positions: a gap is how long ago the car ahead
@@ -381,8 +248,8 @@ export function liveGaps(data: SegmentDelayData & { tripDirections?: Record<stri
   const schedBand = (i: number) => stops[i]?.headway?.bands[band] ?? stops[i]?.headway?.bands.all ?? null;
   const schedAt = (i: number) => schedBand(i)?.scheduledMedianGapSec ?? null;
   const sched = whole
-    ? med(stops.map((_, i) => schedAt(i)).filter((x): x is number => x != null))
-    : med(stops.filter(s => s.shared && s.stat).map(s => s.stat!.scheduledMedianGapSec));
+    ? median(stops.map((_, i) => schedAt(i)).filter((x): x is number => x != null))
+    : median(stops.filter(s => s.shared && s.stat).map(s => s.stat!.scheduledMedianGapSec));
   const scheduledRangeSec = (() => {
     if (!whole) return undefined;
     const bs = stops.map((_, i) => schedBand(i)).filter((b): b is HeadwayBandStat => !!b);
@@ -572,20 +439,6 @@ export function stopVerdictsNow(data: SegmentDelayData & { tripDirections?: Reco
 }
 
 // ---- One route right now, for every reader (CIV-3173) ----
-
-/** One recorder snapshot as the core reads it (shared/liveNow.ts's NowSnapshot fits). */
-export interface CoreSnapshot { capturedAt: number; vehicles: ReadonlyArray<{ id: string; r: string; tripId?: string | null; d?: number | null; lat: number; lon: number; t: number | null }> }
-
-/**
- * The recorder's snapshots as the Live card keeps its polls ([vehicleId, tripId, lat, lon, reportedAt] per car), the
- * route's cars only. The card's recorded half hour (local-api/live-recent.ts) and route_now both build them here.
- */
-export function recentFromSnapshots(snaps: readonly CoreSnapshot[], onRoute: (routeId: string) => boolean): RecentSnapshot[] {
-  return snaps.map(s => ({
-    capturedAt: s.capturedAt,
-    v: s.vehicles.filter(v => onRoute(v.r)).map(v => [v.id, v.tripId ?? '', v.lat, v.lon, v.t ?? s.capturedAt] as [string, string, number, number, number]),
-  }));
-}
 
 /** The analysis band a period reads (the card's figures need one); null where the analysis has no figures for it (late night). */
 export function liveBandFor(data: Pick<SegmentDelayData, 'headways'>, period: string | null): SegmentBand | null {

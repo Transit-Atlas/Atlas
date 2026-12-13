@@ -21,12 +21,26 @@ const PERIODS: PeriodKey[] = TIME_PERIODS.map(p => p.key).filter(k => k !== 'ove
  * numbers. Other fields are untouched. A variant, or a row whose stretch has no row readings (older data), is returned as it is.
  */
 export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
+  // CIV-3964 (agency setting originOwnTripRows only): an origin row the agency named reads its own trips, never its stretch's
+  // (SFMTA 38 inbound from V.A. Hospital read the whole stretch's Late and Overnight buses at the measuring stop).
+  if (p.originRowStays === true) return p;
   const stretch = rowStretch(p);
   const rows = stretch?.rows;
   if (!stretch || !rows) return p;
   const headway = { ...(p.headwayByPeriod ?? {}) };
   const longest = { ...(p.maxGapByPeriod ?? {}) };
   const sustained = { ...(p.headwayByPeriodSustained ?? {}) };
+  // CIV-4917: D6's one-gap reading (rowPeriodGap) is measured at the row's own last stop. Where the card reads the period at the
+  // map stop, that gap is not one riders there get (KCM 49 weekday late: "with one 40 min gap" at a stop whose longest is 30),
+  // so the period's gap words come from the map stop's own longest wait instead.
+  const oneGap = { ...(p.rowPeriodGap ?? {}) };
+  // CIV-4731: a range in place of Irregular names the waits at the stop the card names, the map stop, in every period: the row's
+  // own spread is read on its terminal list, another stop (NJT 27 to Irvington, weekday PM: 7–13 at its first stop, 16–76 at the
+  // map stop).
+  const spread = { ...(p.periodGapSpread ?? {}) };
+  for (const k of PERIODS) { if (rows.gapSpread?.[k] != null) spread[k] = rows.gapSpread[k]; else delete spread[k]; }
+  // CIV-4831: the three longest gaps follow the longest gap they belong to.
+  const topGaps = { ...(p.periodTopGaps ?? {}) };
   const covered: PeriodKey[] = [];
   for (const k of PERIODS) {
     const cadence = rows.cadence?.[k];
@@ -35,6 +49,9 @@ export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
     headway[k] = cadence;
     if (rows.longestGap?.[k] != null) longest[k] = rows.longestGap[k];
     sustained[k] = (rows.consistent ?? []).includes(k);
+    const top = rows.topGaps?.[k];
+    if (top) topGaps[k] = top; else delete topGaps[k];
+    delete oneGap[k];
   }
   const read: ShapeProperties = {
     ...p,
@@ -42,6 +59,12 @@ export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
     maxGapByPeriod: longest,
     headwayByPeriodSustained: sustained,
     stretchRowPeriods: covered,
+    ...(p.rowPeriodGap ? { rowPeriodGap: oneGap } : {}),
+    ...(p.periodGapSpread || rows.gapSpread ? { periodGapSpread: spread } : {}),
+    ...(p.periodTopGaps || rows.topGaps ? { periodTopGaps: topGaps } : {}),
+    // CIV-4411: CIV-4280's own-wait rule still reads the row's own trips (NJT 165 Saturday to Westwood: own every 30, stretch every 10).
+    ...(p.headwayByPeriod ? { ownHeadwayByPeriod: p.headwayByPeriod } : {}),
+    ...(p.departuresByHour ? { ownDeparturesByHour: p.departuresByHour } : {}),
     ...(stretch.departuresByHour ? { departuresByHour: stretch.departuresByHour } : {}),
     ...(typeof stretch.trips === 'number' ? { departuresInDay: stretch.trips } : {}),
     ...(stretch.span ? { departureSpan: stretch.span } : {}),

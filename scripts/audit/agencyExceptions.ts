@@ -11,10 +11,11 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SHOWS_PLACES, agencyShowsValueOf, type ShowsSetting } from '../../shared/agencyShows.js';
 
 /** Every config key that records a fix for one agency, with the plain label the list uses. */
 export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
-  hiddenInProduction: 'Hidden from the public map',
+  shows: 'Not shown everywhere',
   modeOverrides: 'Mode corrected',
   stopRenames: 'Stop renamed',
   routeRenames: 'Route renamed',
@@ -22,6 +23,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   sameNameRoutes: 'Same-number routes told apart',
   routeSplits: 'Route split into lines',
   tripSplits: 'Trip split',
+  joinSplitTripRoutes: 'Split trips joined',
   excludeRouteShortNames: 'Routes left out',
   excludeTripHeadsigns: 'Trips left out by headsign',
   onDemandRoutes: 'Routes read as on-demand',
@@ -33,6 +35,8 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   timezoneOverride: 'Time zone corrected',
   referenceDateFromRunDate: 'Reference date from the run date',
   headsignFromLastStop: 'Headsign from the last stop',
+  headsignFromLongName: 'Headsign from the route\'s full name',
+  lastOpenStopNames: 'Destination skips a closed layover stop',
   directionHeadsigns: 'Direction headsign set',
   directionLabels: 'Direction labels set',
   directionRoutePairs: 'Direction route pairs',
@@ -40,8 +44,14 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   branchReadCorrections: 'Branch reading corrected',
   endSectionRows: 'End section read apart',
   endTailRows: 'End tail read apart',
+  quietTails: 'Side stretch left out of the route figure',
+  firstStopPeriods: 'Part of the day counted by first-stop departure',
+  branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
+  unratedTieMoreTrips: 'Unrated tie goes to more trips',
   convergingOriginRows: 'Converging origins read together',
+  fullRouteShapes: 'Full-route version under the short-turn cut-off read',
   originOwnTripRows: 'Origin read from its own trips',
+  stopValuesOwnDestination: 'Stop card shows its own destination\'s wait',
   mainStretchByVisits: 'Main stretch by visits',
   refStopOverrides: 'Reference stop set',
   secondsRoutes: 'Seconds-precision routes',
@@ -54,22 +64,24 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   mergeEquivalentShapeVariantsRouteTypes: 'Equivalent shape variants merged (route types)',
   poolSingleTripShapes: 'Single-trip shapes pooled',
   keepLongShapeJumps: 'Long shape jumps kept',
+  borrowedShapesArchive: 'Route lines kept from an older feed',
   skipClusteredJumpRepair: 'Clustered jump repair skipped',
   noFeedEnd: 'Feed with no end date accepted',
   noFeedEndFor: 'Feed with no end date accepted (one version)',
   nextServiceDatesSkipWeekendEvents: 'Weekend events skipped for service dates',
   expiredFeedPin: 'Expired feed pinned',
   manualFeedSource: 'Feed kept by hand',
+  liveDeliveredNeedsTimedStop: 'Live: a trip counts as run only after a timed stop',
 };
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */
 export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
   'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
-  'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'betaOnly', 'listingEndedOn',
-  'feedUrl', 'mdbFeedUrl', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
+  'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
+  'feedUrl', 'mdbFeedUrl', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
-  'heldFeedStart', 'refusedFeedSha256',
+  'heldFeedStart', 'refusedFeedSha256', 'sameWeekDrop',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
@@ -118,21 +130,23 @@ export function exceptionsOfAgency(config: Record<string, unknown>): ConfigExcep
   const notes = (config.exceptionNotes ?? {}) as Record<string, ExceptionNote>;
   const out: ConfigException[] = [];
   for (const kind of Object.keys(EXCEPTION_KINDS)) {
-    const value = config[kind];
+    // `shows` is an exception when any place (map, History, Live, the MCP...) doesn't show the agency publicly (the setting's own words, read by shared/agencyShows.ts).
+    const hiddenPlaces = kind === 'shows' ? SHOWS_PLACES.filter(p => agencyShowsValueOf({ slug, shows: config.shows as ShowsSetting | undefined }, p) !== 'public') : [];
+    const value = kind === 'shows' ? (hiddenPlaces.length ? true : null) : config[kind];
     if (value == null || value === false) continue;
     const list = entriesOf(value);
     for (const { key, entry } of list) {
       const own = (entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {}) as Record<string, unknown>;
       const note = notes[kind] ?? {};
       // A hidden agency's reason is its hiddenReason, else its internal note (CIV-1060), which often names the issue and date.
-      const internal = kind === 'hiddenInProduction' ? text(config.internalNote) : null;
-      const reason = text(own.reason) ?? text(note.reason) ?? (kind === 'hiddenInProduction' ? text(config.hiddenReason) ?? internal : null);
+      const internal = kind === 'shows' ? text(config.internalNote) : null;
+      const reason = text(own.reason) ?? text(note.reason) ?? (kind === 'shows' ? text(config.hiddenReason) ?? internal : null);
       const linkText = text(own.issue) ?? text(own.issueUrl) ?? text(note.issue) ?? internal ?? text(own.reason);
       const dateText = text(own.date) ?? text(note.date) ?? internal ?? text(own.reason);
       out.push({
         // Stable while a reason, link or date is added to the entry, so a baseline entry being completed just leaves the baseline.
         id: !Array.isArray(value) && !key ? `${slug}/${kind}` : `${slug}/${kind}/${key ?? hash(withoutNotes(entry))}`,
-        agency: slug, kind, detail: detailOf(entry, key),
+        agency: slug, kind, detail: kind === 'shows' ? short(hiddenPlaces.map(p => `${p} ${agencyShowsValueOf({ slug, shows: config.shows as ShowsSetting | undefined }, p)}`).join(', '), 90) : detailOf(entry, key),
         reason, link: linkText?.match(LINK_RE)?.[1] ?? null, date: dateText?.match(DATE_RE)?.[1] ?? null,
       });
     }
@@ -155,7 +169,7 @@ export const isComplete = (e: Pick<ConfigException, 'reason' | 'link' | 'date'>)
 
 // ---- Code: agency slugs named in non-test source ----
 
-const CODE_DIRS = ['pipeline', 'shared', 'src', 'scripts', 'api', 'local-api', 'workers'];
+const CODE_DIRS = ['pipeline', 'shared', 'src', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 const SLUG_LITERAL = /['"`]([a-z0-9][a-z0-9-]*)(?:::[^'"`\n]*)?['"`]/g;
 const SKIP_PATH = /(^|\/)(node_modules|__tests__|data)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/;
 
@@ -180,7 +194,8 @@ export function scanAgencySlugs(root: string, slugs: ReadonlySet<string>, ignore
 
 // ---- The generated list ----
 
-const cell = (s: string | null) => (s ? s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim() : '—');
+// A markdown table cell: a backslash is escaped first, so an escaped pipe can't be undone by one already in the text (CIV-4262).
+const cell = (s: string | null) => (s ? s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim() : '—');
 
 export interface CodeExceptionRow { file: string; agency: string; what: string; reason: string; link: string | null; date: string | null }
 

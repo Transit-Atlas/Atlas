@@ -2,6 +2,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { addDaysYmd } from '../../shared/ymdDates';
+import { ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
 import {
   applyOverrides,
   blockReason,
@@ -362,7 +364,7 @@ describe('release diff gate: hidden agencies', () => {
       getLive: async slug => (slug === 'mountainline' ? mountainline : null),
       getHiddenLive: async slug => (slug === 'ycat' ? ycatCopy : null),
       // Registry centers are 350 km apart: hidden peers are checked regardless of distance.
-      registry: [{ slug: 'mountainline', center: [35.2, -111.65] }, { slug: 'ycat', center: [32.73, -114.63], hiddenInProduction: true }],
+      registry: [{ slug: 'mountainline', center: [35.2, -111.65] }, { slug: 'ycat', center: [32.73, -114.63], shows: 'mac' }],
       todayYmd: TODAY,
       allowMissingLive: true,
     });
@@ -377,8 +379,8 @@ describe('release diff gate: hidden agencies', () => {
   it('only warns about a hidden or staged copy (#621), but a hidden candidate is still red against a visible one (#615)', async () => {
     const registry = [
       { slug: 'slorta', center: [35.28, -120.66] },
-      { slug: 'slorta-hidden-copy', center: [35.28, -120.66], hiddenInProduction: true },
-      { slug: 'sun-tran', center: [32.22, -110.97], hiddenInProduction: true },
+      { slug: 'slorta-hidden-copy', center: [35.28, -120.66], shows: 'mac' },
+      { slug: 'sun-tran', center: [32.22, -110.97], shows: 'mac' },
     ];
     const visible = await evaluateRun({
       candidates: [{ slug: 'slorta', next: slorta }],
@@ -467,6 +469,19 @@ describe('release diff gate: day type lost or shrunk (#741)', () => {
     expect(applyOverrides(flags, { allowDrop: false, allow: [] }).blocked).toEqual(['clallamtransit']);
     const both = evaluateAgency({ slug: 'raba', live, next: summarizeArtifact(network({ Weekday: 20 }), null), allowMissingLive: true }, [], TODAY);
     expect(both.map(f => f.message)).toEqual(['no route lines on Saturday, Sunday now (Saturday 12 -> 0, Sunday 4 -> 0)']);
+  });
+
+  // CIV-4924 (Ryan picked 1): METS's new feed dropped Sundays against a live timetable that ended 2025-01-15. A live
+  // timetable past the map's own ended-schedule limit (endedScheduleHidden) is no baseline for a lost day; on the limit's
+  // last day it still is, and day-shrunk is unchanged.
+  it('skips day-lost when the live timetable ended past the ended-schedule limit, and only then', () => {
+    const next = summarizeArtifact(network({ Weekday: 20, Saturday: 12 }), null);
+    const withExpiry = (liveFeedExpiry: string) => evaluateAgency({ slug: 'evansville', live, next, allowMissingLive: true, service: { liveFeedExpiry } }, [], TODAY);
+    expect(names(withExpiry('20250115'))).not.toContain('evansville:day-lost:red');
+    const lastShownDay = addDaysYmd(TODAY, -ENDED_SCHEDULE_HIDE_DAYS);
+    expect(names(withExpiry(lastShownDay))).toContain('evansville:day-lost:red');
+    expect(names(withExpiry(addDaysYmd(lastShownDay, -1)))).not.toContain('evansville:day-lost:red');
+    expect(names(evaluateAgency({ slug: 'evansville', live, next, allowMissingLive: true }, [], TODAY))).toContain('evansville:day-lost:red');
   });
 
   it('passes with --allow <slug>:day-lost, which forwards like the other flags', () => {

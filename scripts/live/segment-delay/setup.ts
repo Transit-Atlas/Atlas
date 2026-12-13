@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
+import { daysAfter } from '../../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from '../live-agency-config.js';
 import { assertDistinctFeeds, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
 
@@ -27,10 +28,13 @@ export const OBS_OUT = args['obs-out'];
 export const STRINGS_DIR = args['strings-dir'];
 /** Optional: write each measured end-to-end trip time (for hand-checking). */
 export const RUNTIMES_OUT = args['runtimes-out'];
-// CIV-2919: Speed. --speed-out is the private traversal file (start time and duration per stretch, no vehicle ids);
+// CIV-2919: Speed. --speed-out is the private traversal file (start time and duration per stretch, plus seconds stuck while
+// STUCK_TIME is on, CIV-4075; no vehicle ids);
 // --speed-summary-out is the figures built from it (summarizeSpeed), the only file a reader may use.
 export const SPEED_OUT = args['speed-out'];
 export const SPEED_SUMMARY_OUT = args['speed-summary-out'];
+/** CIV-4173 trial: every counted stuck spot, tagged when it meets the red-light test (STUCK_TIME.redLight); review only. */
+export const STUCK_SPOTS_OUT = args['stuck-spots-out'];
 /** Trips whose headsign contains this text (any case) are another service under the same route number (e.g. replacement buses): left out and counted. Plain text, not a pattern. */
 export const EXCLUDE_HEADSIGN = args['exclude-headsign'] ? String(args['exclude-headsign']).toLowerCase() : null;
 // A separate service that shares the route number (the 507M shuttle): its own trips carry the name in the headsign; its
@@ -43,6 +47,13 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+/**
+ * CIV-5312 (CIV-5409): a far-off run that fits another service day's trip is left out as a timetable mismatch only on a
+ * service date where at least this share of the route's runs do so. A late bus fits a weekend trip by chance (5-29% of
+ * far-off runs on busy TTC routes), so one run alone is not enough; a day the feed ran another day's timetable shows it
+ * across most runs.
+ */
+export const OTHER_DAY_DATE_SHARE = 0.5;
 
 export function readCsvFile(path: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/);
@@ -83,7 +94,7 @@ export function serviceDayStart(date: string): number {
   const h = local(noonUtc).hour; // local hour at 12:00Z, e.g. 8 in EDT
   return noonUtc + (12 - h) * 3600 - 12 * 3600;
 }
-export const prevDate = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+export const prevDate = (d: string) => daysAfter(d, -1);
 
 // --- static GTFS ---
 // With one folder this is exactly the single timetable. With several, each feed's trip, service and shape ids are

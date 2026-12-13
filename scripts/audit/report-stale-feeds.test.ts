@@ -21,7 +21,7 @@ describe('weekly stale-feed report', () => {
 
   it('leaves out hidden and staged agencies, and ones never published', () => {
     const rows = staleFeedRows([
-      agency('ecat', '20221101', { hiddenInProduction: true }),
+      agency('ecat', '20221101', { shows: 'mac' }),
       agency('new', '20250101', { staged: true }),
       agency('never', '20250101', { lastRefreshedAt: null }),
     ], '20261013');

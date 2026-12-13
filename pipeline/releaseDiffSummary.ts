@@ -5,7 +5,10 @@ import { findModeOverride, getGtfsModeName, VIRTUAL_LRT_MODE } from '../shared/m
 import { countArtifacts, lineKeyOf, type ArtifactCounts } from './archiveSelection.js';
 import { TIER_RANK } from './headway-utils.js';
 import { PERIOD_KEYS } from '../shared/config.js';
-import { routeFilterHeadway, routeFilterReading } from '../shared/routeHeadwayFilter.js';
+import { routeFilterHeadway } from '../shared/routeHeadwayFilter.js';
+import { median } from '../shared/segmentStats.js';
+import { routeReading } from '../shared/routeReading.js';
+import type { ShapeProperties } from '../shared/cardTypes.js';
 import { stopsJsonPoints, type LatLon } from './agencyIdentity.js';
 import { placePoints as agencyPlacePoints } from '../shared/agencyPlace.js';
 import { GATE_TIERS, GATE_DAYS } from './releaseDiffRules.js';
@@ -26,6 +29,8 @@ export interface ArtifactSummary {
   routeSignatures: string[];
   /** CIV-3961: each line's route ids, so a seasonal pause (resumingRoutes, keyed by route id) can be read per line. */
   lineRouteIds?: Record<string, string[]>;
+  /** CIV-4307: each line's route long name, so a line whose short name changed (40 to 40x) is read as renamed, not lost. */
+  lineLongNames?: Record<string, string>;
   /**
    * Routes with trips in the feed but none in the read week, and the first later date each runs (CIV-1076).
    * A route live has that is missing here but listed is a seasonal pause, not a loss.
@@ -33,6 +38,8 @@ export interface ArtifactSummary {
   resumingRoutes?: Record<string, string>;
   /** CIV-3974: routes with trips in the feed but none in the read week or later, and the calendar that served each last. */
   endedRoutes?: Record<string, EndedRoute>;
+  /** CIV-4398: every route's last service date in the feed (YYYYMMDD); older artifacts lack it. */
+  routeLastDates?: Record<string, string>;
   /** Median weekday headway per route, from the route lines' `headway`. Names a route-shift's minutes. */
   weekdayHeadways: Record<string, number>;
   /**
@@ -95,12 +102,6 @@ interface LineFeature {
   properties?: Record<string, unknown> | null;
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
 function lineEndpoints(geometry: LineFeature['geometry']): [number[], number[]] | null {
   const coords = geometry?.coordinates;
   if (!Array.isArray(coords) || coords.length === 0) return null;
@@ -132,7 +133,7 @@ function gateModeName(p: Record<string, unknown>, slug: string | undefined): str
 /** Summarize a route artifact (and its stops index) for the gate. Pass the slug to apply its mode overrides. */
 export function summarizeArtifact(geojson: string, stopsJson: string | null, slug?: string): ArtifactSummary {
   const counts = countArtifacts(geojson, stopsJson);
-  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute> };
+  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; routeLastDates?: Record<string, string> };
   const features = (parsed.features ?? [])
     .filter(f => f.geometry?.type === 'LineString' || f.geometry?.type === 'MultiLineString');
   const modes = new Set<string>();
@@ -145,6 +146,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
   const routeDayRows = new Map<string, Record<string, unknown>[]>();
   const spans: Record<string, [number, number]> = {};
   const lineRouteIds: Record<string, Set<string>> = {};
+  const lineLongNames: Record<string, string> = {};
   let lonSum = 0;
   let latSum = 0;
   let points = 0;
@@ -154,6 +156,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     // CIV-3961: keyed by line, not route id (the name stays: every map below is per line now).
     const routeId = lineKeyOf(p);
     (lineRouteIds[routeId] ??= new Set()).add(String(p.routeId));
+    if (typeof p.routeLongName === 'string' && p.routeLongName.trim() && !lineLongNames[routeId]) lineLongNames[routeId] = p.routeLongName.trim();
     if (typeof p.day === 'string' && p.day in dayFeatures) dayFeatures[p.day]++;
     modes.add(gateModeName(p, slug));
     const ends = lineEndpoints(feature.geometry);
@@ -190,13 +193,13 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
       tiers[routeId] = tier;
     }
   }
-  // CIV-3944: each period's figure is the route's own reading, as the MCP and the map read it: routeReading's filter (shared/routeReading.ts)
-  // for a period is routeFilterReading itself, read here from shared/ since the pipeline never imports src/ (CIV-3184).
+  // CIV-3944: each period's figure is the route's own reading, as the MCP and the map read it (CIV-4258: through the
+  // shared reader itself, shared/routeReading.ts; the pipeline never imports src/, CIV-3184).
   for (const [dayRoute, rows] of routeDayRows) {
     const [day, ...rest] = dayRoute.split('|');
     const routeId = rest.join('|');
     for (const period of PERIOD_KEYS) {
-      const value = routeFilterReading(rows, period).wait;
+      const value = routeReading(rows as unknown as ShapeProperties[], period).filter.wait;
       if (value != null) filterHeadways[`${day}|${period}|${routeId}`] = value;
     }
   }
@@ -207,9 +210,11 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     contentHash: createHash('sha256').update(JSON.stringify(features)).digest('hex'),
     routeSignatures: [...signatures].sort(),
     lineRouteIds: Object.fromEntries(Object.entries(lineRouteIds).map(([line, ids]) => [line, [...ids].sort()])),
+    ...(Object.keys(lineLongNames).length ? { lineLongNames } : {}),
     ...(parsed.resumingRoutes && Object.keys(parsed.resumingRoutes).length ? { resumingRoutes: parsed.resumingRoutes } : {}),
     ...(parsed.endedRoutes && Object.keys(parsed.endedRoutes).length ? { endedRoutes: parsed.endedRoutes } : {}),
-    weekdayHeadways: Object.fromEntries(Object.entries(headways).map(([id, values]) => [id, median(values)])),
+    ...(parsed.routeLastDates && Object.keys(parsed.routeLastDates).length ? { routeLastDates: parsed.routeLastDates } : {}),
+    weekdayHeadways: Object.fromEntries(Object.entries(headways).map(([id, values]) => [id, median(values) ?? NaN])),
     weekdayTiers: tiers,
     weekdayDirectionHeadway: directionHeadway,
     weekdaySpans: spans,

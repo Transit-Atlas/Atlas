@@ -13,6 +13,7 @@ import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart } fr
 import { isYmd } from '../shared/feedAvailability.js';
 import { addYearsYmd, PLACEHOLDER_EXPIRY_YEARS } from './refreshMeta.js';
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
+import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 export interface ArchiveObject {
   key: string;
@@ -203,6 +204,42 @@ export async function zipFileDate(buf: Buffer, todayYmd: string): Promise<string
   }
 }
 
+/** The calendar tables of a GTFS zip, with an agency's excluded routes' trips and services left out (#1140). */
+export interface FeedTables {
+  feedInfo: Record<string, string>;
+  calendar: Array<Record<string, string>>;
+  calendarDates: Array<Record<string, string>>;
+  trips: Array<Record<string, string>>;
+}
+
+/** Read feed_info, calendar, calendar_dates and trips from a GTFS zip (CIV-5219: shared by peekFeedDates and schedulePeriod). */
+export async function readFeedTables(buf: Buffer, excludeRouteShortNames?: readonly string[]): Promise<FeedTables> {
+  const zip = await JSZip.loadAsync(buf);
+  const findEntry = (name: string) => zip.file(name) ?? zip.file(
+    Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '',
+  );
+  const readRows = async (name: string): Promise<Array<Record<string, string>>> => {
+    const entry = findEntry(name);
+    if (!entry) return [];
+    return parseCsv<Record<string, string>>(await entry.async('text'));
+  };
+  const feedInfo = (await readRows('feed_info.txt'))[0] ?? {};
+  let calendar = await readRows('calendar.txt');
+  let calendarDates = await readRows('calendar_dates.txt');
+  let trips = await readRows('trips.txt');
+  if (excludeRouteShortNames?.length) {
+    const excluded = new Set(excludeRouteShortNames);
+    const excludedRouteIds = new Set((await readRows('routes.txt')).filter(r => excluded.has(r.route_short_name ?? '')).map(r => r.route_id));
+    if (excludedRouteIds.size > 0) {
+      const keptServices = new Set(trips.filter(t => !excludedRouteIds.has(t.route_id)).map(t => t.service_id));
+      calendar = calendar.filter(row => keptServices.has(row.service_id));
+      calendarDates = calendarDates.filter(row => keptServices.has(row.service_id));
+      trips = trips.filter(t => !excludedRouteIds.has(t.route_id));
+    }
+  }
+  return { feedInfo, calendar, calendarDates, trips };
+}
+
 /**
  * Read the first and latest advertised service dates and feed_version from a GTFS zip.
  *
@@ -213,29 +250,9 @@ export async function zipFileDate(buf: Buffer, todayYmd: string): Promise<string
  */
 export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readonly string[]): Promise<FeedDates> {
   try {
-    const zip = await JSZip.loadAsync(buf);
-    const findEntry = (name: string) => zip.file(name) ?? zip.file(
-      Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '',
-    );
-    const readRows = async (name: string): Promise<Array<Record<string, string>>> => {
-      const entry = findEntry(name);
-      if (!entry) return [];
-      return parseCsv<Record<string, string>>(await entry.async('text'));
-    };
-    const feedInfo = (await readRows('feed_info.txt'))[0] ?? {};
-    let calendar = await readRows('calendar.txt');
-    let calendarDates = await readRows('calendar_dates.txt');
-    let trips = await readRows('trips.txt');
-    if (excludeRouteShortNames?.length) {
-      const excluded = new Set(excludeRouteShortNames);
-      const excludedRouteIds = new Set((await readRows('routes.txt')).filter(r => excluded.has(r.route_short_name ?? '')).map(r => r.route_id));
-      if (excludedRouteIds.size > 0) {
-        const keptServices = new Set(trips.filter(t => !excludedRouteIds.has(t.route_id)).map(t => t.service_id));
-        calendar = calendar.filter(row => keptServices.has(row.service_id));
-        calendarDates = calendarDates.filter(row => keptServices.has(row.service_id));
-        trips = trips.filter(t => !excludedRouteIds.has(t.route_id));
-      }
-    }
+    const tables = await readFeedTables(buf, excludeRouteShortNames);
+    const { feedInfo, trips } = tables;
+    let { calendar, calendarDates } = tables;
     // #1768: only services some trip runs on set the archive's dates, as processing records them.
     ({ calendar, calendarDates } = calendarWithTrips(calendar, calendarDates, trips.map(t => t.service_id)));
     return {
@@ -425,9 +442,7 @@ export function dropGuardRefusal(
   return refusal ? `${refusal} (pass --allow-drop after review)` : null;
 }
 
-export interface ReprocessCandidate {
-  hiddenInProduction?: boolean;
-  staged?: boolean;
+export interface ReprocessCandidate extends ShowsEntry {
   pmtilesPending?: boolean;
   lastFeedExpiry?: string | null;
   lastRefreshedAt?: string | null;
@@ -437,13 +452,36 @@ export interface ReprocessCandidate {
  * Whether reprocess-derived-artifacts picks up an agency. Hidden agencies are
  * skipped by default; includeHidden (only allowed together with --only-slug)
  * lets a named hidden agency be corrected in R2 while it stays hidden. Staged
- * and pmtilesPending agencies are never picked up.
+ * and pmtilesPending agencies are never picked up. A never-refreshed agency (no
+ * expiry or refresh marker) is skipped too, unless includeUnrefreshed: CIV-4317,
+ * a dry run's feed-switch step builds an agency the change adds (only with
+ * --only-slug, never with --write; see includeUnrefreshedArgError).
  */
-export function isReprocessTarget(agency: ReprocessCandidate, options: { includeHidden?: boolean } = {}): boolean {
+export function isReprocessTarget(agency: ReprocessCandidate, options: { includeHidden?: boolean; includeUnrefreshed?: boolean } = {}): boolean {
   return !agency.pmtilesPending
-    && (!agency.hiddenInProduction || options.includeHidden === true)
+    && (agencyShowsPublicly(agency) || options.includeHidden === true)
     && !agency.staged
-    && (!!agency.lastFeedExpiry || !!agency.lastRefreshedAt);
+    && (!!agency.lastFeedExpiry || !!agency.lastRefreshedAt || options.includeUnrefreshed === true);
+}
+
+/**
+ * CIV-4317: --include-unrefreshed is for dry runs of agencies named explicitly. A never-refreshed agency has no live
+ * data for reprocess to correct, so writing it would skip process's first-publish path.
+ */
+export function includeUnrefreshedArgError(includeUnrefreshed: boolean, onlySlugs: string[], write: boolean): string | null {
+  if (!includeUnrefreshed) return null;
+  if (onlySlugs.length === 0) return '--include-unrefreshed requires --only-slug <slug> (it only applies to agencies named explicitly)';
+  if (write) return '--include-unrefreshed is dry-run only: it never runs with --write';
+  return null;
+}
+
+/**
+ * CIV-4317: the release gate's missing-live rule for a reprocess. An agency a change adds has no live artifacts, so a dry
+ * run with --include-unrefreshed (named agencies only, never --write) has nothing to check a drop against and builds it;
+ * every other reprocess still refuses an agency whose live artifacts cannot be read.
+ */
+export function reprocessAllowsMissingLive(includeUnrefreshed: boolean, write: boolean): boolean {
+  return includeUnrefreshed && !write;
 }
 
 /**

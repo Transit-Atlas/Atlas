@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://www.data.gouv.fr/api/1/datasets/r/7eef6ec9-9ebb-44f2-becb-2efc522522d6",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.rtm.fr/",
   "cities": [

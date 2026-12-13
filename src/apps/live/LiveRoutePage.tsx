@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { MAP_BADGE, MAP_BADGE_LABEL } from '../../styles';
+import { MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL } from '../../styles';
 import { dateRange } from '../../../shared/dateText';
 import { useParams } from 'react-router';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
@@ -14,8 +14,8 @@ import { useLiveGaps } from '../../hooks/useLiveGaps';
 import { devOnly, liveRouteTitleLabel } from '../../lib/liveReportData';
 import { RouteTitleName } from '../../components/RouteRowName';
 import DevHint from './components/DevHint';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readUrlParam } from '../../utils/urlSchema';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readUrlParam } from '../../../shared/urlSchema';
 import { nameCase } from '../../../shared/format';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import DocsPageLayout from '../../components/ui/DocsPageLayout';
@@ -110,7 +110,7 @@ export function DataUpTo({ dates, route = '', pill = false }: { dates: readonly 
   const text = `Data up to ${dateRange(last, last)}`;
   if (pill) {
     return (
-      <div className={`${MAP_BADGE} h-8 max-sm:h-[32px]`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
+      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
         <span className={MAP_BADGE_LABEL}>{text}</span>
       </div>
     );

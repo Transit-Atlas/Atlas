@@ -9,7 +9,8 @@
 // Tiers, periods and day types come from Atlas's own rules (shared/rules/*.ts, loaded with tsx), never typed here. A
 // route's reading in a period is the map's own frequency filter (shared/routeHeadwayFilter.ts), read on the route's trunk
 // where only the trunk passes (the map-filter-trunk rule, CIV-1579), so a stop's tier is the one the map would show.
-import { CANADIAN_REGIONS, EARTH_RADIUS_M, US_REGIONS, loadMapCode, publicMapAgencies } from './coverage.mjs';
+import { CANADIAN_REGIONS, US_REGIONS, distance as metres, loadMapCode, publicMapAgencies } from './coverage.mjs';
+import { agencyPreviewOnly, agencyShowsPublicly } from '../../../../shared/agencyShows.ts';
 
 const SHARED = new URL('../../../../shared/', import.meta.url);
 /** Walking distances, metres (Ryan, CIV-3110: "200m, 400m, 600m"). Study parameters, not Atlas values. */
@@ -91,18 +92,12 @@ export const countryOf = region => (CANADIAN_REGIONS.has(region) ? 'Canada' : US
 export function countedAndNot(agencies) {
   const inScope = agencies.filter(a => countryOf(a.region));
   const shown = new Set(publicMapAgencies(inScope).map(a => a.slug));
-  const why = a => a.hiddenReason ?? (a.betaOnly ? 'beta only' : a.staged ? 'staged' : a.hiddenInProduction ? 'hidden on the public map' : 'not shown');
+  const why = a => a.hiddenReason ?? (agencyPreviewOnly(a) ? 'beta only' : a.staged ? 'staged' : !agencyShowsPublicly(a) ? 'hidden on the public map' : 'not shown');
   return {
     counted: inScope.filter(a => shown.has(a.slug)).map(a => ({ slug: a.slug, name: a.name, region: a.region, country: countryOf(a.region) })),
     notCounted: inScope.filter(a => !shown.has(a.slug)).map(a => ({ slug: a.slug, name: a.name, region: a.region, country: countryOf(a.region), reason: why(a) }))
       .sort((x, y) => x.country.localeCompare(y.country) || x.region.localeCompare(y.region) || x.name.localeCompare(y.name)),
   };
-}
-
-export function metres(a, b) {
-  const la1 = a[1] * Math.PI / 180, la2 = b[1] * Math.PI / 180, dLa = la2 - la1, dLo = (b[0] - a[0]) * Math.PI / 180;
-  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLo / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
 /** A coarse grid of points, to find what lies within a straight-line distance (walking is never shorter). */

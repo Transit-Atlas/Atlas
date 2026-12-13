@@ -1,6 +1,7 @@
 {
   "slug": "rapid-city",
   "officialName": "Rapid Transit System",
+  "displayArea": "Rapid City",
   "nameQualifier": "Rapid City, SD",
   "websiteUrl": "https://www.rapidtransitsystem.org/",
   "region": "South Dakota",
@@ -21,7 +22,7 @@
   "cities": [
     "Rapid City, South Dakota"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280331",
@@ -48,7 +49,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

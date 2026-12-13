@@ -23,7 +23,7 @@
     "Danbury, Connecticut",
     "Greenburgh, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -50,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,5 +63,23 @@
   "lastRawArchiveKey": "20261231-53f837d5f1bf9d77",
   "lastFeedContentKey": "eda2d89d17f7ea54",
   "lastTimetableKey": "f42c0d23ee912987",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    }
+  },
+  "dataLicense": {
+    "url": "https://511ny.org/developers/daa",
+    "attribution": "optional",
+    "name": "Developer’s Access Agreement",
+    "credit": "powered by 511NY",
+    "checkedOn": "2026-12-09"
+  }
 }

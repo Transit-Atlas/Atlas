@@ -1,4 +1,5 @@
 import { isAgencyVisibleInBrowser, type BrowserAgencyVisibility } from './agencyVisibility.ts';
+import { agencyShowsValueOf, type ShowsSetting } from './agencyShows.ts';
 import { feedCreditFor, type FeedCreditKey } from './feedCredits.ts';
 import type { AtlasMode } from './config';
 import type { SupplementalFeedMeta } from './feedAvailability';
@@ -99,9 +100,13 @@ export function buildAgencyCatalog(
 ): AgencyCatalogFile {
   const agencies = source
     .filter(agency => isAgencyVisibleInBrowser(agency, { mode }))
-    .map(({ feedUrl, mdbFeedUrl: _mdbFeedUrl, supplementalFeedUrls: _supplementalFeedUrls, nextServiceDatesFeedUrls: _nextServiceDatesFeedUrls, nextServiceDatesSkipWeekendEvents: _nextServiceDatesSkipWeekendEvents, supplementalIdPrefixes: _supplementalIdPrefixes, formerSlugs: _formerSlugs, shortName: _shortName, labelPlace: _labelPlace, internalNote: _internalNote, exceptionNotes: _exceptionNotes, ...agency }) => {
+    .map(({ feedUrl, mdbFeedUrl: _mdbFeedUrl, historyMdbFeedIds: _historyMdbFeedIds, historyZipUrls: _historyZipUrls, supplementalFeedUrls: _supplementalFeedUrls, nextServiceDatesFeedUrls: _nextServiceDatesFeedUrls, nextServiceDatesSkipWeekendEvents: _nextServiceDatesSkipWeekendEvents, supplementalIdPrefixes: _supplementalIdPrefixes, formerSlugs: _formerSlugs, shortName: _shortName, labelPlace: _labelPlace, internalNote: _internalNote, exceptionNotes: _exceptionNotes, shows, ...agency }) => {
       const feedCredit = feedCreditFor(feedUrl);
-      return (feedCredit ? { ...agency, feedCredit } : agency) as unknown as AgencyCatalogEntry;
+      // The published files keep saying hidden / beta-only in their old words (derived from the setting), for a browser still
+      // running an earlier build; this is the one place that writes them (CIV-4187).
+      const word = agencyShowsValueOf({ slug: String(agency.slug), shows: shows as ShowsSetting | undefined }, 'map');
+      const legacy = word === 'public' ? {} : { hiddenInProduction: true, ...(word === 'preview' ? { betaOnly: true } : {}) };
+      return { ...agency, ...legacy, ...(feedCredit ? { feedCredit } : {}) } as unknown as AgencyCatalogEntry;
     });
 
   return { mode, agencyCount: agencies.length, agencies };

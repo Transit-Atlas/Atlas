@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAgencyCatalog } from '../agencyCatalog';
 import { CATALOG_MODES } from '../../scripts/agencyIndexGeneration';
 import { HIDDEN_AGENCY_NOTE, HIDDEN_AGENCY_REASONS, hiddenAgencyNoteFor } from '../hiddenAgencyNote';
+import { agencyShowsValueOf } from '../agencyShows';
 
 const root = resolve(import.meta.dirname, '../..');
 const configDir = resolve(root, 'config/agencies');
@@ -32,7 +33,7 @@ describe('hidden-agency notes (CIV-1060)', () => {
 
   it('gives only hidden agencies a known reason, and no correction note beside it', () => {
     for (const agency of allConfigs.filter(a => a.hiddenReason !== undefined)) {
-      expect(agency.hiddenInProduction, String(agency.slug)).toBe(true);
+      expect(agencyShowsValueOf(agency as { slug: string }, 'map'), String(agency.slug)).not.toBe('public');
       expect(hiddenAgencyNoteFor(agency.hiddenReason), String(agency.slug)).not.toBeNull();
       expect(agency.overrideNote, String(agency.slug)).toBeUndefined();
     }

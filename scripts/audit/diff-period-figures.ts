@@ -26,7 +26,8 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { HEADWAY_TIERS, PERIOD_KEYS } from '../../shared/config.js';
+import { PERIOD_KEYS, PUBLIC_TIER_MAXES } from '../../shared/config.js';
+import { publicTierIndex } from '../../shared/publicTierIndex.js';
 import type { PeriodEdge } from '../../shared/periodEdge.js';
 import { branchStretches, mainStretch, type WithStretches } from '../../shared/routeReadingFields.js';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone.js';
@@ -114,8 +115,8 @@ function summarize(dir: string): Summary {
   return out;
 }
 
-const TIER_MAXES = HEADWAY_TIERS.map(t => t.max).filter(Number.isFinite);
-const tierOf = (v: number) => TIER_MAXES.filter(max => v > max).length;
+// CIV-4265: the one public tier lookup (shared/publicTierIndex.ts), not a copy of it.
+const tierOf = publicTierIndex;
 
 type What = 'route figure' | 'direction figure' | 'steady' | 'longest gap' | 'card edge' | 'stretch edges' | 'headline';
 export type Change = { slug: string; route: string; day: string; direction: string; period: string; what: What; before: number | boolean | string | null; after: number | boolean | string | null };
@@ -180,7 +181,7 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
     `- Shorter: ${routesOf(both.filter(c => c.after < c.before))} routes (${both.filter(c => c.after < c.before).length} cells). Longer: ${routesOf(both.filter(c => c.after > c.before))} routes (${both.filter(c => c.after > c.before).length} cells).`,
     `- From none to a value: ${routesOf(routeFigures.filter(c => c.before == null))} routes. From a value to none: ${routesOf(routeFigures.filter(c => c.after == null))} routes.`,
     `- Crossed 15 minutes: ${routesOf(crossed(15))} routes (${crossed(15).filter(c => c.after <= 15).length} cells to 15 or under, ${crossed(15).filter(c => c.after > 15).length} cells to over 15).`,
-    `- Crossed any tier boundary (${TIER_MAXES.join(', ')}): ${routesOf(both.filter(c => tierOf(c.before) !== tierOf(c.after)))} routes (${both.filter(c => tierOf(c.before) !== tierOf(c.after)).length} cells).`,
+    `- Crossed any tier boundary (${PUBLIC_TIER_MAXES.join(', ')}): ${routesOf(both.filter(c => tierOf(c.before) !== tierOf(c.after)))} routes (${both.filter(c => tierOf(c.before) !== tierOf(c.after)).length} cells).`,
     '',
     'Headlines (the route card\'s "every N min", all day and per period):',
     ...(() => {

@@ -1,7 +1,7 @@
 import { LIVE_CHART_MIN_TRIPS } from '../../../../../shared/rules/live';
 import type { ReactNode } from 'react';
 import { buildupTakeaway, type DashboardBand, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../../../shared/liveDashboard';
-import { isMajorStop, shortStopName, stretchLabel } from '../../../../utils/stopLabel';
+import { isMajorStop, shortStopName, stretchLabel } from '../../../../../shared/stopLabel';
 import ProfileBars, { sharedScale, type ProfilePoint } from '../../../../components/charts/ProfileBars';
 import SortableDataTable from '../../../../components/ui/SortableDataTable';
 import { PageTable } from '../../../../components/ui/PageSection';

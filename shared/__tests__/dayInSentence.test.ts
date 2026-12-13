@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayInSentence, dayPlural } from '../dayTypes';
 import { noServiceOnDayNotice } from '../noticeCopy';
-import { frequentRuleText } from '../../src/content/researchRules';
+import { frequentRuleText } from '../researchRules';
 
 // CIV-1569: day names inside sentences come from dayPlural / dayInSentence in shared/dayTypes.ts.
 // The check that nothing builds this by hand is in src/content/__tests__/styleGuard.test.ts (CIV-1578).

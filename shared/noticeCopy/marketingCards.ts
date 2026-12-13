@@ -1,0 +1,173 @@
+import { joinList } from '../overflowText';
+import { PAGE_NAMES } from '../pageNames';
+import { countWord } from '../numberText';
+import { MCP_APP_NAMING_BAR } from '../mcpTestTally';
+import { AI_EXAMPLE_ANSWER, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+
+/**
+ * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
+ * all these marketing style cards essentially to avoid this shit"): the About, For Transit Planners, For Researchers and
+ * AI assistant pages. A page or feature name comes from shared/pageNames.ts, never typed here; marketingCardWords.test.ts
+ * reads this file and fails on a typed name or on setup and planning jargon.
+ */
+
+/** About's Where / When / How often cards (CIV-1206 D), moved here from AboutPage.tsx unchanged. */
+export const ABOUT_QUESTIONS = [
+  { title: 'Where', body: 'See the routes and places connected by a network.' },
+  { title: 'When', body: 'See what still runs in the morning, evening or overnight.' },
+  { title: 'How often', body: 'Compare scheduled frequency without opening a schedule.' },
+] as const;
+
+/** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
+export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;
+
+// ---- For Transit Planners and For Researchers pages (CIV-1793): Ryan's words, 2026-11-16, word for word ----
+/** One feature card's words: a title of about five words (title case) and two sentences that never name Atlas. */
+export type { FeatureCardCopy } from '../featureInventory';
+import type { FeatureCardCopy } from '../featureInventory';
+
+/** The About page's headline (CIV-1206 D), a sentence, so it stays sentence case. CIV-4684 question A (accuracy first, AGENTS.md,
+ *  Ryan 2026-12-09): Atlas maps schedules, so it no longer says "actually runs". */
+export const ABOUT_HEADLINE = 'Find out how often transit is scheduled to run.';
+
+/** What Atlas is, in one line: the About page's hero. Its home is shared/pageNames, so the search descriptions use it too. */
+export { ATLAS_MAP_SUMMARY } from '../pageNames';
+
+/** The About page's closing section heading, above ATLAS_INTRO_TEXT (CIV-1733). */
+export const ABOUT_CLOSER_HEADING = 'Built for looking closer.';
+
+// CIV-5375: the "Where the Data Comes From" section's words live in the central feature file with the cards.
+export { DATA_SOURCE_TITLE, dataSourceText } from '../featureInventory';
+
+/** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
+
+/** CIV-5108: About's product cards' heading (Editorial under CIV-4304), above the research row; it counts the cards shown. */
+export const aboutProductsHeading = (cards: number): string => {
+  const n = countWord(cards);
+  return `${n.charAt(0).toUpperCase()}${n.slice(1)} ways to look at transit service.`;
+};
+
+/** The map in one line: For Planners' opening sentence, and About's map product card (CIV-5108, Editorial under CIV-4304). */
+// CIV-5190 (Ryan picked 1): "is scheduled to run".
+export const ATLAS_MAP_ONE_LINE = 'See how often every route is scheduled to run, at every hour, across every agency in the region.';
+
+export const PLANNERS_COPY = {
+  intro: `${ATLAS_MAP_ONE_LINE} It’s built for agency planners, consultants and city and regional staff.`,
+  cards: {
+    frequency: W.frequencyMap.planners,
+    dayTime: W.dayTimeMaps.planners,
+    agencies: W.agencyPages.planners,
+    beforeAfter: W.schedules.planners,
+    vehiclesNeeded: W.fleet.planners,
+    delays: W.lateness.planners,
+    share: W.mapExport.planners,
+  } satisfies Record<string, FeatureCardCopy>,
+  demo: 'We’ll explore your network with you and show how the map can back up your next service review.',
+};
+
+/** For Researchers: the three cards (History is beta only) and the demo card. Its hero line is ATLAS_INTRO_TEXT. */
+export const RESEARCHERS_COPY = {
+  cards: {
+    history: W.history.researchers,
+    compareCities: W.compare.researchers,
+    cite: W.mapExport.researchers,
+  } satisfies Record<string, FeatureCardCopy>,
+  demo: 'We’ll explore your research question with you and show how the map can back up your next study.',
+};
+
+/**
+ * Atlas Studio for AI assistants (CIV-3254): the feature page and its About card. Every word is proposed, waiting on
+ * Ryan's word-for-word OK (Strategy's contents list: examples, coverage, exclusions, hosted only, the privacy line,
+ * never overstated). Counts come from their shared sources: `agencies` from coverageAgenciesText, `excluded` from
+ * the MCP settings (redistributionExcludedSlugs).
+ */
+
+export const AI_ASSISTANT_COPY = {
+  // CIV-4633 (Editorial, 2026-12-08, CIV-4304 rule; Ryan: "but ai sounds like we offer a ai assistant"): the reader's own
+  // AI tool, in the words of Ryan's hosted card ("your existing workplace AI solutions"), never "your AI assistant".
+  intro: 'Ask the AI tool you already use how often a route runs, and it answers with Atlas’s own figures from the published schedules on the Atlas map, with the hours each answer covers and the date the schedule runs to.',
+  cards: {
+    ask: W.mcp.mcpAsk,
+    example: W.mcp.mcpExample,
+    covers: W.mcp.mcpCovers,
+    hosted: W.mcp.mcpHosted,
+    privacy: W.mcp.mcpPrivacy,
+  } satisfies Record<string, FeatureCardCopy>,
+  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  /**
+   * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
+   * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.
+   * Proposed wording, waiting on Ryan's OK. CIV-4287: shown only once an app qualifies; the last sentence states that bar.
+   */
+  tested: (apps: readonly { app: string; questions: string }[]): FeatureCardCopy => ({
+    title: 'Tested in These AI Apps',
+    text: `So far we’ve asked the tool real questions in ${joinList(apps.map(a => `${a.app} (${a.questions})`))}. We list an AI app here once it gets at least ${Math.round(MCP_APP_NAMING_BAR.rightShare * 10)} in 10 right across ${MCP_APP_NAMING_BAR.questions} different questions.`,
+  }),
+  /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
+  exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,
+  access: 'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
+  /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
+  aboutCard: W.mcp.about,
+};
+
+/**
+ * CIV-4543: the MCP's product page in Product's plan (comment 5c937023): seven cards down to five, every word from
+ * AI_ASSISTANT_COPY. The dated real answer folds into Ask in Your Own Words as its example, without asking the question twice; the coverage line closes What
+ * It Can Answer; the tested card shows only once an app qualifies (CIV-4287). No new headings (Editorial).
+ */
+export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCopy | null) => {
+  // CIV-5327: the cards and their order are the feature inventory's list for the page (PAGE_CARDS.mcp); Ask carries the
+  // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
+  const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
+    const words = cardWords(card);
+    if (card.way === 'mcpAsk') return [{ title: words.title, text: `${words.text} ${AI_ASSISTANT_COPY.exampleAnswer}` }];
+    if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
+    if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
+    return [words];
+  });
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access };
+};
+
+/**
+ * CIV-4301: Live's product page. Ryan approved every line word for word on 2026-12-06 ("the rest as written"; the opening
+ * replaces the colon version: "I don't like : for the most part"). The late limit is the shared number (LATE_ABOVE_MIN),
+ * written the way he approved it ("5.5 minutes"), never retyped.
+ */
+/**
+ * CIV-5019 (Ryan, 2026-12-10, picked 1: a one-line subheading under each product page's title, after the reader panel's
+ * three readers didn't know what "MCP" meant). Editorial wrote the lines under CIV-4304, one form for all three: a short
+ * imperative sentence saying what the page lets you do; the MCP line is Ryan's own example.
+ */
+export const PRODUCT_SUBHEADINGS = {
+  live: 'See where transit is running right now.',
+  studio: 'Look closer at one agency’s service, route by route.',
+  mcp: 'Ask your AI tool about Atlas’s transit data.',
+} as const;
+
+export const LIVE_PRODUCT_COPY = {
+  intro: `${PAGE_NAMES.liveProduct} shows where vehicles are right now, and where service runs late or bunches up.`,
+  cards: {
+    now: W.liveMap.live,
+    gaps: W.bunching.live,
+    week: W.lateness.live,
+  } satisfies Record<string, FeatureCardCopy>,
+  // CIV-5015 (Ryan, 2026-12-10, picked 1, word for word): says what the agency provides, the reader panel's main doubt.
+  demo: 'We’ll walk through your agency’s live service with you, using the live data your agency already publishes.',
+};
+
+/**
+ * CIV-4301: Studio's product page, in the words Editorial decided on CIV-4304 (comments 8f3e27a0 and 1f217b9c): the
+ * opening "built on the same data as the map", the tool named Fleet, and "Slowest Stretches". Cards already worded
+ * elsewhere are reused, never retyped: Schedules is the For Transit Planners comparison card's text, and Works with Your
+ * AI Tools is the AI page's card Ryan wrote (CIV-4287, "existing" in italics). The demo line is new, for Editorial.
+ */
+export const STUDIO_PRODUCT_COPY = {
+  intro: `${PAGE_NAMES.studioProduct} is a set of tools for one agency at a time, built on the same data as the map.`,
+  cards: {
+    fleet: W.fleet.studio,
+    schedules: W.schedules.studio,
+    slowest: W.slowest.studio,
+    ai: W.mcp.studio,
+  } satisfies Record<string, FeatureCardCopy>,
+  demo: 'We’ll walk through your agency’s schedules with you and show how many vehicles each route needs and where they lose time.',
+};

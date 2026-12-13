@@ -30,16 +30,18 @@ import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/conf
 import CardFigureRow from '../CardFigureRow';
 import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
+import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
 import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { patternChartsFor, type PublishedRunningTimePatterns } from '../../../utils/servicePatterns';
 import type { VariantFamily } from '../../../../shared/routeVariants';
-import { explainerFor, FIRST_LAST_TRIP_ALLOWANCE_HINT, OVERNIGHT_PART_OF_ROUTE } from '../../../../shared/noticeCopy';
+import { explainerFor, FIRST_LAST_TRIP_ALLOWANCE_HINT, OVERNIGHT_PART_OF_ROUTE, scheduleEndedNoFiguresNotice } from '../../../../shared/noticeCopy';
+import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import type { RouteLabel } from '../../../../shared/routeFacts';
 import { directionBranchFallback } from '../../../../shared/headsignDisplay';
 import type { LiveRowGap } from '../../../../shared/liveWording';
 import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowValue';
-import { soleDestinationRow } from '../../../utils/liveGrouping';
+import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
 import { useRouteCardModel } from './useRouteCardModel';
 import { routeCardReport } from './routeCardReport';
@@ -130,8 +132,8 @@ export interface RouteCardHeadwayProps {
   /** Live (#1877): a destination row's live vehicles, a count under its name that opens them. The first row naming a
    *  destination (its key) carries it. */
   rowLive?: (feature: ShapeProperties) => { key: string; subLabel: string; /** Live gaps: the row's bold live line over its timetable (CIV-3158). */ gap?: LiveRowGap; onClick?: () => void; /** The row's vehicles, listed right under it when opened (Ryan, 2026-11-27: never a separate list). */ below?: React.ReactNode } | null;
-  /** Live (CIV-3047 B): an icon just before the card's flag (the clock shown while the route's vehicles aren't reporting). */
-  headerIcon?: React.ReactNode;
+  /** Live (CIV-5253): a line under the card's name ("Locations last updated at …" while the route's vehicles aren't reporting). */
+  titleNote?: React.ReactNode;
   /** Live (#1877): rows after a direction's own rows, for live vehicles whose trips end at a stop no row goes to. */
   directionExtra?: (dirId: number) => React.ReactNode;
   /** Live: a direction's shared stretch's live gaps (CIV-3158 follow-up); with rowLive set, the shared row reads live/schedule. */
@@ -164,12 +166,14 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   extra,
   rowLive,
   sharedLive,
-  headerIcon,
+  titleNote,
   directionExtra,
 }) => {
   const [hoveredHour, setHoveredHour] = React.useState<number | null>(null);
   const reportRef = React.useRef<CardReportButtonHandle>(null);
   const agencySlug = cardAgencySlug(currentRoute, routeSlug);
+  // CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no figures, only that it ended.
+  const figuresHidden = !!routeAgency && scheduleEndedLong(routeAgency);
   const { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency } = cardAgencyFacts({ currentRoute, routeSlug: agencySlug, routeAgency, routeIsStale });
   // The card's rows, built once (CIV-987): every part below reads this model.
   const model = useRouteCardModel({ currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
@@ -200,64 +204,19 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
     // Drawn only where the card has an info panel to open.
     const info = onInfoOpen;
     if (!info) return null;
-    switch (notice.code) {
+    const code = notice.code;
+    switch (code) {
       case 'N4':
         return <NewScheduleDataNotice key={notice.code} on="route" agency={routeAgency!} onInfoOpen={info} />;
       case 'N5':
         return <CorrectedDataNotice key={notice.code} on="route" agency={routeAgency!} overrideNote={routeOverrideNote!} onInfoOpen={info} />;
-      case 'N25':
-        // N25 (CIV-1055): most of the agency's routes stopped being listed; the card shows their last listed week.
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', {
-              helpTopic: explainerFor('N25'),
-              agencyName: routeAgency?.name,
-              listingEndedDate,
-              listingEnded,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
-            })}
-          />
-        );
-      case 'N2':
-      case 'N3':
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', {
-              helpTopic: explainerFor(notice.code),
-              agencyName: routeAgency?.name,
-              expDateStr: expDateStr || undefined,
-              manualFeedSource: routeAgency?.manualFeedSource,
-              lastRefreshedAt: routeAgency?.lastRefreshedAt ?? undefined,
-              lastFeedCheckAt: routeAgency?.lastFeedCheckAt ?? undefined,
-              expiredFeedCheckCount: routeAgency?.expiredFeedCheckCount,
-              expiredFeedCheckSince: routeAgency?.expiredFeedCheckSince ?? undefined,
-              websiteUrl: routeAgency?.websiteUrl ?? undefined,
-            })}
-          />
-        );
-      case 'N1':
-        return (
-          <CardHelpNotice
-            key={notice.code}
-            message={notice.text!}
-            onLearnMore={() => info('about', { helpTopic: explainerFor('N1'), agencyName: routeAgency?.name, websiteUrl: routeAgency?.websiteUrl ?? undefined })}
-          />
-        );
       default:
-        // N6 and N7: a Learn more naming the agency.
+        // CIV-5431: every other footer notice is one CardHelpNotice; its Learn more passes what its code reads.
         return (
           <CardHelpNotice
             key={notice.code}
             message={notice.text!}
-            onLearnMore={() => info('about', { helpTopic: explainerFor(notice.code), agencyName: routeAgency?.name })}
+            onLearnMore={() => info('about', routeNoticeLearnMore(code, { routeAgency, listingEndedDate, listingEnded, expDateStr }))}
           />
         );
     }
@@ -289,8 +248,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
               agencyBackLink
               back={back}
             />
+            {titleNote}
           </div>
-          {headerIcon}
           <CardReportButton
             ref={reportRef}
             title={report.title}
@@ -299,7 +258,9 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           />
         </div>
       </SidebarCardHeaderBlock>
-      {(<>
+      {figuresHidden ? (
+        <p className={`${CARD_NOTICE} mb-3`} data-testid="route-card-schedule-ended">{scheduleEndedNoFiguresNotice(routeAgency?.name ?? 'This agency', expDateStr || undefined)}</p>
+      ) : (<>
       {patternLabel && (
         <p className={`${CARD_NOTE} -mt-1 mb-3 truncate`} data-testid="route-pattern-label">{patternLabel}</p>
       )}
@@ -393,12 +354,20 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             ...(patterns && Object.keys(patterns.tripStack).length ? { tripStack: patterns.tripStack, tripLegend: patterns.tripLegend } : {}),
           };
         });
+        // CIV-4882 (Strategy, 2026-12-09): an hour with trips but no gap figure draws a grey "n trips" bar. The trips are each
+        // direction's at the stop the card reads (its rows read at the map's stop); where the directions differ, the fewer.
+        const tripsInHour = (group: DirectionGroup, h: number) => Math.max(0, ...stackBranches(group).map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
+        const tripsByHour = Object.fromEntries(HOURS.filter(h => merged[h] == null).map(h => {
+          const counts = perDirection.map(({ group }) => tripsInHour(group, h)).filter(n => n > 0);
+          return [h, counts.length ? Math.min(...counts) : 0];
+        })) as Record<number, number>;
         const hasAny = HOURS.some(h => merged[h] != null);
         if (!hasAny) return null;
         return (
           <>
             <HeadwaySparkline
               byHour={merged}
+              tripsByHour={tripsByHour}
               maxGapByHour={mergedMaxGaps}
               stackedByHour={stackedByHour}
               // The legend always names the default stack (none when there is none), so a selection never adds or swaps it.
@@ -446,11 +415,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         {notices.period && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice message={notices.period.text} />
-          </div>
-        )}
-        {notices.booking && (
-          <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
-            <CardHelpNotice message={notices.booking.text} />
           </div>
         )}
         {onInfoOpen && notices.footer.length > 0 && (

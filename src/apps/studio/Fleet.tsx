@@ -9,14 +9,15 @@ import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import ViewLoadingPanel from '../../components/ViewLoadingPanel';
+import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { MapLegendCard } from '../../components/ui/MapLegendCard';
 import { CardBodyText, CardSectionLabel, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell } from '../../components/Interval/cardUi';
 import CardRouteList from '../../components/Interval/CardRouteList';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../../shared/config';
-import { periodMenuOptions } from '../../components/Interval/pickers';
+import { periodChoices, timeChipLabel } from '../../components/Interval/pickers';
+import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { PAGE_NAMES } from '../../../shared/pageNames';
 import { capitalizeFirst } from '../../../shared/headwayText';
 import { dateRange, shortDate } from '../../../shared/dateText';
@@ -24,7 +25,7 @@ import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
-import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHeading, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows } from '../../../shared/studioWording';
+import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetAgencyName, fleetHeading, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
 import Widget from '../live/components/tool/Widget';
@@ -35,7 +36,7 @@ import SplitBar from '../../components/charts/SplitBar';
 import DataTable from '../../components/ui/DataTable';
 import { countText } from '../../../shared/numberText';
 import { useAgencies } from '../../hooks/useAgencies';
-import { getNowPeriodForTimezone } from '../../components/Interval/FilterChips';
+import { NOW_PERIOD, getNowPeriodForTimezone, useNowPeriodWithin } from '../../utils/nowPeriod';
 import { CountSparkline, HeadwaySparkline } from '../../components/Interval/HeadwaySparkline';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
 import { hourChartMaxFreq } from '../../../shared/hourChartModel';
@@ -45,8 +46,10 @@ import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
 import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, agencyRouteCount, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
-import { agencyNow } from '../../../scripts/mcp/nowClock';
+import { agencyNow } from '../../../mcp/nowClock';
 import { useNetworkInService, type NetworkCount } from './useNetworkInService';
+import FleetModePanel from './FleetModeTable';
+import { fleetByMode, fleetModes } from './fleetModes';
 
 /**
  * Fleet (CIV-1828, a placeholder name) and Schedules, two pages of Atlas Studio on the main map (CIV-1922: Fleet
@@ -215,6 +218,15 @@ function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick:
         key: k, value: groups[k].length, fill: colour[k], sentence: R.summary[k](groups[k].length), legend: R.summary[k](groups[k].length),
       }))} />
       {file.unchanged.length > 0 && <CardBodyText>{C.unchangedCount(file.unchanged.length)}</CardBodyText>}
+      {/* CIV-4612 (Ryan picked 2: "Studio builds a real before-and-after for one agency on /studio/schedules"): every changed
+          route listed under the bar, one list per kind of change with both schedules' figures (the MCP's schedule_changes
+          reads the same file and pairing); the bar's parts still open one list on its own. */}
+      {keys.map(k => (
+        <section key={k} aria-label={R.summary[k](groups[k].length)} className="mt-4 -mx-4">
+          <RouteListHeader label={R.summary[k](groups[k].length)} columns={['', dateRange(file.before.date, file.before.date), dateRange(file.after.date, file.after.date)]} />
+          <CardRouteList onSelect={onPick} rows={groups[k].map(r => impactRow(file, r))} />
+        </section>
+      ))}
     </div>
   );
 }
@@ -240,7 +252,7 @@ function FleetMapKey({ beforeDate, afterDate }: { beforeDate: string; afterDate:
 /** Which of the two pages this is. */
 export type FleetView = 'fleet' | 'schedules';
 
-export interface FleetProps {
+export interface FleetProps extends StudioTime {
   /** Fleet, or the Schedules page that shares its map and data. */
   view?: FleetView;
   slug: string;
@@ -255,34 +267,35 @@ export interface FleetProps {
   frameStyle: React.CSSProperties;
 }
 
-export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, agencyMenu, headerPortal, frameStyle }: FleetProps) {
+export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: FleetProps) {
   const file = useDevFile<StudioBeforeAfterFile>(studioBeforeAfterDevUrl(slug));
   const vehicles = useDevFile<StudioVehiclesFile>(studioVehiclesDevUrl(slug));
   // CIV-3767 (#2084): Fleet opens on the agency's current time of day, as Studio Live does (the map's own clock), not always
   // midday; where that time of day has no figure here (or the clock is outside every time of day), midday, then the first it has.
   const { agencies } = useAgencies();
-  const [period, setPeriod] = useState<PeriodKey>(() => {
-    const now = getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone);
-    return now === 'all' ? DEFAULT_PERIOD : now as PeriodKey;
-  });
+  // CIV-4422: Time opens on Now, which follows the clock; Now lists only times of day with figures, so outside them it reads
+  // midday, then the first it has. Picking a time of day holds it.
+  const [periodSetting, setPeriod] = useStudioTimeSetting<PeriodKey>({ time, setTime, showTime }, PERIOD_KEYS);
   // CIV-1868: a route written differently in the two schedules is one changed route (the MCP's pairing).
   const ready = useMemo(() => (file && file !== 'missing' ? pairedStudioFile(file) : null), [file]);
   // The times of day either file has figures for.
   const periods = PERIOD_KEYS.filter(k => (vehicles && vehicles !== 'missing' && vehicles.periods[k]?.length)
     || (ready && ready.changes.some(c => c.before?.headway[k] != null || c.after?.headway[k] != null)));
+  const fallbackPeriod = periods.includes(DEFAULT_PERIOD) || !periods.length ? DEFAULT_PERIOD : periods[0];
+  const period = useNowPeriodWithin(periodSetting, periods.length ? periods : [DEFAULT_PERIOD], fallbackPeriod, agencies.find(a => a.slug === slug)?.timezone);
   useEffect(() => {
-    if (periods.length && !periods.includes(period)) setPeriod(periods.includes(DEFAULT_PERIOD) ? DEFAULT_PERIOD : periods[0]);
-  }, [periods.join(), period]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (periodSetting !== NOW_PERIOD && periods.length && !periods.includes(periodSetting)) setPeriod(fallbackPeriod);
+  }, [periods.join(), periodSetting]); // eslint-disable-line react-hooks/exhaustive-deps
   const menus: (StudioMenu | null)[] = [
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx).
-    periods.length ? { key: 'period', label: TIME_LABEL, value: period, options: periodMenuOptions(periods), onPick: k => setPeriod(k as PeriodKey), panelClassName: 'w-56' } : null,
+    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
   ];
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} />
-      {/* The shared loading panel while the file comes in, then the shared empty line if there is none (CIV-1925 phase 4). */}
-      {file == null && <ViewLoadingPanel what={agency} />}
+      {/* The map's own loading pill while the file comes in (CIV-4705), then the shared empty line if there is none (CIV-1925 phase 4). */}
+      {file == null && <ViewLoadingPill what={agency} />}
       {file === 'missing' && <StudioPanel style={frameStyle}><PanelEmpty>{C.noData}</PanelEmpty></StudioPanel>}
       {ready && <Body view={view} slug={slug} file={ready} vehicles={vehicles} agency={agency} period={period} setPeriod={setPeriod} route={route} setRoute={setRoute} frameStyle={frameStyle} />}
     </>
@@ -304,12 +317,16 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
   // CIV-2182 "now" design: the agency's current time of day, its scheduled vehicles then and Live's count now, whatever the
   // top bar's time; the top bar's time gives the second "scheduled" figure.
   const { agencies } = useAgencies();
-  // The agency's own "now", as the MCP reads it (scripts/mcp/nowClock.ts): its service day and time of day.
+  // CIV-4420 (Editorial): the heading names the agency it shows ("York Region Transit buses — 86 routes").
+  const headingName = useMemo(() => { const a = agencies.find(x => x.slug === slug); return a ? fleetAgencyName(a) : agency; }, [agencies, slug, agency]);
+  // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day.
   const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
   // "Scheduled now" is left out rather than shown as today's.
   const nowFleet = useMemo(() => (now?.day === 'Weekday' && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [now, vehicles, nowPeriod]);
+  // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
+  const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Fleet's agency panel shows.
   const runningNow = useNetworkInService(slug, view === 'fleet');
   // CIV-3763: the counts through the agency's last complete service day of today's day type, for the chart's row hover.
@@ -376,8 +393,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
           </PanelBody>
         </StudioPanel>
       ) : view === 'fleet' && vehicles == null ? (
-        // CIV-2003: while the vehicles file loads, the one shared loading panel, in the mode word the no-service line uses.
-        <ViewLoadingPanel what={vehiclesWord(agencyModes)} />
+        // CIV-2003: while the vehicles file loads, the map's own loading pill (CIV-4705), in the mode word the no-service line uses.
+        <ViewLoadingPill what={vehiclesWord(agencyModes)} />
       ) : view === 'fleet' ? (
         // CIV-1922: Fleet opens on the fleet itself, the vehicles the whole agency needs at the time of day. CIV-2002 (Ryan:
         // "This panel looks different than any other panel in Atlas"): Live's agency panel, a plain body and one Widget card.
@@ -391,8 +408,9 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, route, se
                       CIV-3319 (Ryan, 2026-12-01: "Vehicles - 134 routes maybe", then "1"): one heading line, "Vehicles — 194 routes",
                       in place of the route-count caption (CIV-2182, no date), "Vehicles needed" and the chart's heading. */}
                   <PanelSectionsProvider atTop>
-                    <Widget title={fleetHeading(agencyModes, agencyRouteCount(vehicles, period))}>
-                      <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />
+                    <Widget title={fleetHeading(headingName, agencyModes, agencyRouteCount(vehicles, period))}>
+                      {splitModes.length ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduledNow={nowFleet ? fleetByMode(vehicles, nowPeriod) : null} />
+                        : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduledNow={nowFleet?.scheduled ?? null} rowCountsByHour={rowCountsByHour(networkByHour, agencyModes)} />}
                     </Widget>
                   </PanelSectionsProvider>
                 </>

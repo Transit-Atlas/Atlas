@@ -24,26 +24,36 @@ export function useSuggestedRoutes({ nonCorridorLayers, searchFocused, drawnAgen
   // Compute notable routes fallback
   // Only shown in the focused-search suggestions; skipped otherwise because the scan is
   // quadratic in route features and reran on every layer update (froze Live zooming, CIV-218).
+  // A parent may pass a new array with the same agencies on every render (each keystroke); the scan keys on the agencies.
+  const drawnKey = drawnAgencySlugs ? drawnAgencySlugs.join('|') : null;
   const notableRoutes = useMemo(() => {
     if (!searchFocused) return [];
     const routes = new Map<string, { key: string; shortName: string; labelShortName: string; agencySlug: string; longNames: string[]; agencyName: string; routeType?: number; headway: number; limited: boolean; noRegular?: boolean; sharedHeadway?: number; wideRange?: true; edgeText?: string; colorHeadway?: number }>();
     const drawn = drawnAgencySlugs ? new Set(drawnAgencySlugs) : null;
     for (const [slug, fc] of Object.entries(nonCorridorLayers)) {
       if (!fc?.features || (drawn && !drawn.has(slug))) continue;
+      // CIV-4184 (#2188): one pass groups the agency's features by route, and each route is read once. Filtering every feature
+      // again for each feature was quadratic and froze the page on focusing the search box and while typing.
+      const featuresByRoute = new Map<string, { facts: ReturnType<typeof buildRouteFacts>; props: ShapeProperties[] }>();
+      for (const candidate of fc.features) {
+        const candidateProps = candidate.properties as ShapeProperties;
+        if (candidateProps.stopId || (candidateProps.day !== undefined && candidateProps.day !== currentDay)) continue;
+        const facts = buildRouteFacts(candidateProps, slug);
+        const entry = featuresByRoute.get(facts.key);
+        if (entry) entry.props.push(candidateProps);
+        else featuresByRoute.set(facts.key, { facts, props: [candidateProps] });
+      }
+      const displayByRoute = new Map<string, RouteListDisplay>();
       for (const f of fc.features) {
         const p = f.properties as ShapeProperties;
         if (!p.routeId || p.stopId || (p.day !== undefined && p.day !== currentDay)) continue;
         const facts = buildRouteFacts(p, slug);
         const groupKey = `${slug}::${suggestedRouteGroupKey(slug, facts.shortName)}`;
-        const routeFeatures = fc.features
-          .filter(candidate => {
-            const candidateProps = candidate.properties as ShapeProperties;
-            return !candidateProps.stopId &&
-              (candidateProps.day === undefined || candidateProps.day === currentDay) &&
-              buildRouteFacts(candidateProps, slug).key === facts.key;
-          })
-          .map(candidate => candidate.properties as ShapeProperties);
-        const display = routeReading(routeFeatures, period).list;
+        let display = displayByRoute.get(facts.key);
+        if (!display) {
+          display = routeReading(featuresByRoute.get(facts.key)?.props ?? [], period).list;
+          displayByRoute.set(facts.key, display);
+        }
         const headway = display.headway ?? HEADWAY_NO_SERVICE_FROM;
         const limited = display.limited;
         const noRegular = display.noRegular === true;
@@ -79,7 +89,8 @@ export function useSuggestedRoutes({ nonCorridorLayers, searchFocused, drawnAgen
       })
       .sort(compareHeadwayThenNumber)
       .slice(0, 5);
-  }, [nonCorridorLayers, period, currentDay, searchFocused, drawnAgencySlugs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- drawnKey stands for drawnAgencySlugs: a new array with the same agencies must not rerun the scan
+  }, [nonCorridorLayers, period, currentDay, searchFocused, drawnKey]);
 
   const suggestedRoutes = useMemo(() => {
     const viewedKeys = new Set(recentlyViewed.map(r => r.key));

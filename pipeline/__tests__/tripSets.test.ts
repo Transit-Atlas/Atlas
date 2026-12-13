@@ -242,7 +242,8 @@ describe('route values from the selector (shadow fields)', () => {
     for (const dir of [0, 1]) {
       const d = r.stretches.get(`044::${dir}::Weekday`)!;
       expect(d.regularPatternCount).toBe(1);
-      expect(d.tails).toEqual([]);
+      // CIV-4405: only a thin end part may split off (a thin tail never votes); the express is still no branch.
+      expect(d.tails.filter(t => !t.thin)).toEqual([]);
       expect(d.variantTripCount).toBe(3);
     }
   });

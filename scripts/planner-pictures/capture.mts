@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { handleCartoTiles } from '../../local-api/carto-tiles';
 import { getTierColor } from '../../shared/colors';
+import { PAGE_BACKGROUND, TEXT_ON_LIGHT } from '../../shared/rules/colours';
 
 const BASE = process.env.ATLAS_URL ?? 'http://localhost:5300';
 const WORK = resolve(process.argv[2] ?? 'tmp-planner-pictures');
@@ -87,6 +88,10 @@ const CARD_PICTURES: Record<string, Card> = {
   compare: { view: { lat: 43.6555, lon: -79.3925, z: 11.5, ...DAY, h: 60, cday: 'Sunday', cp: 'midday', ch: 60 }, path: '/apps/compare', label: 'Weekday · Sunday' },
   // For Researchers: Maps You Can Cite. The citation line every exported map carries.
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },
+  // CIV-4543, Atlas Studio MCP: Ask in Your Own Words. The example question's 504 along King St, on its Sunday midday map.
+  'mcp-ask': { view: { lat: 43.6470, lon: -79.3990, z: 13, p: 'midday', day: 'Sunday', h: 60 }, label: 'Sunday · Midday' },
+  // CIV-4543, Atlas Studio MCP: What You Can Ask. The routes near a station, one of the questions the card names.
+  'mcp-covers': { view: { lat: 43.6453, lon: -79.3806, z: 14, ...DAY, h: 60 }, label: 'Routes near Union Station' },
 };
 const CARDS = process.env.CARDS ? process.env.CARDS.split(',') : Object.keys(CARD_PICTURES);
 const want = (card: string) => CARDS.includes(card);
@@ -103,7 +108,7 @@ await b.close();
 // surface, its border, bold 12-13 px text, a frequency colour dot where the label names a frequency.
 const pal = (t: Theme) => t === 'dark'
   ? { bg: '#0a0a0a', panel: 'rgba(23,23,23,0.92)', border: 'rgba(255,255,255,0.12)', text: '#f4f4f5' }
-  : { bg: '#f0f0f0', panel: 'rgba(255,255,255,0.94)', border: 'rgba(0,0,0,0.10)', text: '#111827' };
+  : { bg: PAGE_BACKGROUND, panel: 'rgba(255,255,255,0.94)', border: 'rgba(0,0,0,0.10)', text: TEXT_ON_LIGHT };
 const f = (n: string) => `file://${WORK}/${n}.png`;
 const MARGIN = (size: Size) => size === 'phone' ? 10 : 14;
 const scene = (name: string, t: Theme, size: Size) => {

@@ -22,9 +22,9 @@ describe('exceptionsOfAgency', () => {
   });
 
   it('reads a hidden agency from its hiddenReason or internal note, and skips settings set to false', () => {
-    const [hidden] = exceptionsOfAgency(agency({ hiddenInProduction: true, internalNote: 'CIV-3723 (2026-12-01): data terms being checked.' }));
-    expect(hidden).toMatchObject({ id: 'demo/hiddenInProduction', link: 'CIV-3723', date: '2026-12-01' });
-    expect(exceptionsOfAgency(agency({ hiddenInProduction: false }))).toEqual([]);
+    const [hidden] = exceptionsOfAgency(agency({ shows: 'mac', internalNote: 'CIV-3723 (2026-12-01): data terms being checked.' }));
+    expect(hidden).toMatchObject({ id: 'demo/shows', link: 'CIV-3723', date: '2026-12-01' });
+    expect(exceptionsOfAgency(agency({ shows: 'public' }))).toEqual([]);
   });
 });
 

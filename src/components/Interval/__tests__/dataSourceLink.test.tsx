@@ -87,7 +87,7 @@ describe('Source link', () => {
       const area = screen.getByRole('link', { name: 'Greater Toronto and Hamilton' });
       const about = screen.getByRole('link', { name: AGENCY_DETAILS_LABEL });
       const source = screen.getByRole('link', { name: /^Source/ });
-      expect(about).toHaveAttribute('href', '/agency/ttc');
+      expect(about).toHaveAttribute('href', '/agencies/ttc');
       expect(area).toHaveAttribute('href', '/area/toronto');
       // Too long for the line, the name drops its trailing "Area" (CIV-523); the full name is on hover.
       expect(area).toHaveAttribute('title', 'Greater Toronto and Hamilton Area');

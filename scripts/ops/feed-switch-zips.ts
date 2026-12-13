@@ -17,13 +17,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from 'node:path';
 import { downloadFeedBuffer } from '../../pipeline/downloadFeed.js';
 import { resolveFeedUrl } from '../../pipeline/feedUrl.js';
+import { agencyShowsPublicly, type ShowsSetting } from '../../shared/agencyShows.js';
 
 export interface FeedConfig {
   slug?: string;
   feedUrl?: string | null;
   feedApiKeyEnvVar?: string;
   feedApiKeyParam?: string;
-  hiddenInProduction?: boolean;
+  shows?: ShowsSetting;
 }
 
 export interface FeedSwitch {
@@ -44,7 +45,7 @@ export function changedFeedUrls(head: Map<string, FeedConfig>, base: Map<string,
     if (!to) continue;
     const from = base.get(slug)?.feedUrl?.trim() || null;
     if (from === to) continue;
-    out.push({ slug, from, to, hidden: cfg.hiddenInProduction === true });
+    out.push({ slug, from, to, hidden: !agencyShowsPublicly(cfg) });
   }
   return out;
 }

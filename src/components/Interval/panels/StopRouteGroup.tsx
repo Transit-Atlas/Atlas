@@ -17,6 +17,8 @@ interface Props {
   label: RouteLabel;
   longName: string;
   branches: StopBranch[];
+  /** The stop the card reads (CIV-4392): a destination naming it is a loop back here. */
+  stopName?: string;
   period: TimePeriod;
   onOpenRoute: (rKey: string) => void;
   /** The map hover (CIV-918): a destination row shows its route and direction on the map. */
@@ -30,6 +32,7 @@ export default function StopRouteGroup({
   label,
   longName,
   branches,
+  stopName,
   period,
   onOpenRoute,
   hoveredBranch = null,
@@ -50,6 +53,7 @@ export default function StopRouteGroup({
         longName,
         directionId: branch.directionId,
         multipleDirections: hasMultipleDirections,
+        stopName,
       }),
       // #934: part-period wording replaces the number. The row value never overstates (stopRowHeadway).
       hw: stopRowHeadway(branch, period),

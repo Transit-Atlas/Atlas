@@ -7,7 +7,7 @@ import { calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.
 import type { FeedCandidate } from './feedSourceCandidates.js';
 import { feedZipProblem } from './feedZipCheck.js';
 import { agencyIdMatches, type AgencyIdPick } from './filterGtfs.js';
-import { parseCsv } from './parseGtfs.js';
+import { zipCsvRows } from './zipRows.js';
 import { isFeedExpired, shouldReplaceExpiredFeed } from './refreshMeta.js';
 
 /**
@@ -60,14 +60,7 @@ export function timetableContentKey(buf: Buffer): string | null {
 export async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
   try {
     const zip = await JSZip.loadAsync(buf);
-    const findEntry = (name: string) => zip.file(name) ?? zip.file(
-      Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '',
-    );
-    const readRows = async (name: string) => {
-      const entry = findEntry(name);
-      if (!entry) return [] as Array<Record<string, string>>;
-      return parseCsv<Record<string, string>>(await entry.async('text'));
-    };
+    const readRows = (name: string) => zipCsvRows(zip, name);
     const feedInfoRows = await readRows('feed_info.txt');
     const row = feedInfoRows[0] ?? {};
     // #1768: only services some trip runs on, as processing records it, so a peek never reads as newer than the same feed.
@@ -89,11 +82,7 @@ export async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | 
 export async function peekAgencyNames(buf: Buffer, agencyId?: AgencyIdPick | null): Promise<string[]> {
   try {
     const zip = await JSZip.loadAsync(buf);
-    const entry = zip.file('agency.txt') ?? zip.file(
-      Object.keys(zip.files).find(f => f.endsWith('/agency.txt') && !zip.files[f].dir) ?? '',
-    );
-    if (!entry) return [];
-    const rows = parseCsv<Record<string, string>>(await entry.async('text'));
+    const rows = await zipCsvRows(zip, 'agency.txt');
     return [...new Set(rows.filter(row => !agencyId || agencyIdMatches(agencyId, row.agency_id ?? '')).map(row => row.agency_name?.trim()).filter((name): name is string => !!name))];
   } catch {
     return [];

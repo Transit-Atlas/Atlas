@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://data.twisto.fr/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.twisto.fr/",
   "cities": [

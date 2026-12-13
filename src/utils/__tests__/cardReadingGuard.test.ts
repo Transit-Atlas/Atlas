@@ -8,7 +8,7 @@ import { stripComments } from '../../../shared/__tests__/onlyShrinks';
 // rows. The card's own line and the chart's bars then can't drift apart again (#2131, CIV-3515, CIV-3909). The
 // cardChartParity baseline (scripts/__tests__/readingParity.test.ts) still counts today's known disagreements; it retires
 // once CIV-3865 is answered.
-const files = execSync('git ls-files src shared scripts local-api workers api', { encoding: 'utf8' })
+const files = execSync('git ls-files src shared mcp scripts local-api workers api', { encoding: 'utf8' })
   .split('\n').filter(f => /\.(ts|tsx|mts)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f));
 const source = new Map(files.map(f => [f, stripComments(readFileSync(f, 'utf8'))]));
 const naming = (word: string) => files.filter(f => new RegExp(`\\b${word}\\b`).test(source.get(f)!));

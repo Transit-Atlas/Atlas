@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/deepmob-dieppe-maritime/20260717-132010/pt-th-offer-deepmob-gtfs-20260713-784-opendata.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Dieppe, France"

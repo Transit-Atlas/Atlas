@@ -11,7 +11,7 @@ export function releaseNotes(version: string, features: WhatsNewFeature[] = WHAT
   const release = visibleWhatsNew(false, features).find(r => r.version === version);
   if (!release) throw new Error(`No public What's new entry for ${version} in src/data/whatsNew.ts: add one before the release.`);
   const bullets = release.items.map(item => (item.lead ? `- **${item.lead}**: ${item.text}` : `- ${item.text}`));
-  return [...bullets, '', `Full list of changes: [CHANGELOG.md](https://github.com/Civic-Minds/Atlas/blob/v${version}/CHANGELOG.md)`].join('\n');
+  return [...bullets, '', `Full list of changes: [CHANGELOG.md](https://github.com/Transit-Atlas/Atlas/blob/v${version}/CHANGELOG.md)`].join('\n');
 }
 
 export const releaseTitle = (version: string): string => `Atlas ${version}`;

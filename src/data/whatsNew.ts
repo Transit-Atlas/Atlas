@@ -34,6 +34,8 @@ export interface WhatsNewLine {
   text: string;
   /** One of the release's 3-4 most important lines on this site: the in-app panel shows only these (CIV-2026). */
   highlight?: boolean;
+  /** Improves a feature this site already had: shows an Updated tag (CIV-4224). */
+  updated?: boolean;
 }
 
 /** One feature, as each site lists it. */
@@ -58,6 +60,8 @@ export interface WhatsNewItem {
   isNew?: boolean;
   /** From the feature's beta line: shows a Beta tag. */
   beta?: boolean;
+  /** The site's line improves a feature already out: shows an Updated tag (CIV-4224). */
+  updated?: boolean;
   link?: WhatsNewFeature['link'];
   /** The site's line is a highlight: shown in the panel (CIV-2026). */
   highlight?: boolean;
@@ -73,12 +77,19 @@ export interface WhatsNewRelease {
 
 /** App releases, newest first. */
 export const RELEASES: { version: string; date: string }[] = [
+  { version: '3.6.0', date: '2026-12-13' },
   { version: '3.5.0', date: '2026-11-21' },
   { version: '3.4.0', date: '2026-11-09' },
   { version: '3.3.0', date: '2026-10-12' },
 ];
 
 export const WHATS_NEW: WhatsNewFeature[] = [
+  { lead: 'Opens on Now', isNew: true, public: { version: '3.6.0', text: 'the map and Compare open on the current time of day and follow the clock, and a link keeps the time you picked', highlight: true } },
+  { lead: 'Report a problem on the map', isNew: true, public: { version: '3.6.0', text: 'on a computer, right-click any spot to send a report about it, with a few choices for what is wrong', highlight: true } },
+  { lead: 'Clearer stop cards', public: { version: '3.6.0', text: 'each destination shows how often its own vehicles come at that stop, and stops shared by several agencies list routes under each one', highlight: true, updated: true } },
+  { lead: 'Branches in colour', beta: { version: '3.6.0', text: 'a route with branches draws each part in its own colour, so a thin branch no longer hides a busier one', highlight: true, updated: true } },
+  { lead: 'Faster start', public: { version: '3.6.0', text: 'the map opens lighter on phones and the page shows its text straight away' } },
+  { lead: 'History reads like the map', beta: { version: '3.6.0', text: 'every saved week is read the way the map reads a route today, so past and present figures match', updated: true } },
   { lead: 'Clearer branches', isNew: true, public: { version: '3.5.0', text: "the route card shows the shared stretch and each branch, each with its own frequency", highlight: true } },
   { lead: 'Agencies with several feeds', isNew: true, public: { version: '3.5.0', text: "now one agency everywhere, like MTA New York’s subway, buses and railroads", highlight: true } },
   { lead: 'History by day', isNew: true, beta: { version: '3.5.0', text: 'switch between Weekday, Saturday and Sunday', highlight: true } },
@@ -120,6 +131,7 @@ export function visibleWhatsNew(includeBeta: boolean, features: WhatsNewFeature[
         const item: WhatsNewItem = { lead: feature.lead, text: site.line.text };
         if (feature.isNew) item.isNew = true;
         if (site.beta) item.beta = true;
+        if (site.line.updated) item.updated = true;
         if (feature.link) item.link = feature.link;
         if (site.line.highlight) item.highlight = true;
         return [item];

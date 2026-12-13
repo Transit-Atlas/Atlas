@@ -7,7 +7,7 @@ import { join } from 'node:path';
  * so a comment may quote an old value.
  */
 export const ROOT = join(import.meta.dirname, '..', '..', '..');
-const DIRS = ['src', 'shared', 'pipeline', 'local-api', 'api', 'workers', 'scripts'];
+const DIRS = ['src', 'shared', 'pipeline', 'local-api', 'api', 'workers', 'mcp', 'scripts'];
 /** Files that can't import a TS module, checked for origins only. */
 const PLAIN = ['vercel.json', 'index.html'];
 
@@ -15,7 +15,7 @@ const PLAIN = ['vercel.json', 'index.html'];
 const SCALE_VALUES = new Set([5, 8, 10, 15, 20, 30, 60, 90]);
 const ORIGINS = /data\.transitatlas\.fyi|pub-5f1c48f86b024c42a8d174a4a5dd69ca\.r2\.dev|(www|beta|preview)\.transitatlas\.fyi|atlas-gamma-two\.vercel\.app/;
 
-export type RuleKind = 'definition' | 'scale-array' | 'grace-formula' | 'period-minutes' | 'route-type-digit' | 'origin' | 'colour' | 'min-sample' | 'earth-radius';
+export type RuleKind = 'definition' | 'scale-array' | 'grace-formula' | 'period-minutes' | 'route-type-digit' | 'origin' | 'colour' | 'min-sample' | 'earth-radius' | 'colour-copy';
 
 const RULE_NAME = /^(\w*_TIER_MAXES|TIER_RANK|TIME_PERIODS|PERIOD_(KEYS|MINUTES|LABELS)|DAY_TYPES|ALL_DAYS|WEEKDAYS|\w*_THRESHOLD|\w*MIN_SAMPLE\w*|EARLY_AT_OR_BELOW_MIN|LATE_ABOVE_MIN|BUNCHED_GAP_SEC|GAPPED_FACTOR|LIVE_STALE_SEC|RIGHT_NOW_STALE_SEC|FEED_AGE_LIMITS_SEC|LIVE_POLL_SEC|DEFAULT_LIVE_ARCHIVE_BUCKET|LIVE_ARCHIVE_BUCKET_BY_SLUG|LIVE_MIN_\w*DAYS\w*|LIVE_STUDIO_MIN_\w*DAYS|LIVE_WINDOW_DAYS|\w*_ROUTE_TYPES|\w*R2_PUBLIC_URL|\w*SITE_URL|EARTH_RADIUS\w*|DEFAULT_RATE_\w+|(TAB_)?TITLE_MAX|DESCRIPTION_M(AX|IN)|DEFAULT_MAP_(CENTER|ZOOM)|\w*_BBOX_PAD|AGENCY_CHIP_PAD|MAP_ZOOM_\w+|DETAIL_GEOJSON_MIN_ZOOM)$/;
 
@@ -41,22 +41,43 @@ export function lineKinds(line: string): RuleKind[] {
 /** Block comments and line comments that don't start inside a string or URL. */
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, '')).replace(/(^|[^:'"`\w])\/\/.*$/gm, '$1');
 
-function files(dir: string): string[] {
+function files(dir: string, ext = /\.(ts|tsx|mts|mjs)$/): string[] {
   let names: string[];
   try { names = readdirSync(join(ROOT, dir)); } catch { return []; }
   return names.flatMap(name => {
     const rel = `${dir}/${name}`;
     if (name === 'node_modules' || name === '__tests__' || name.startsWith('.') || rel === 'shared/rules') return [];
-    if (statSync(join(ROOT, rel)).isDirectory()) return files(rel);
-    return /\.(ts|tsx|mts|mjs)$/.test(name) && !/\.test\.(ts|tsx|mts|mjs)$/.test(name) && !name.endsWith('.d.ts') ? [rel] : [];
+    if (statSync(join(ROOT, rel)).isDirectory()) return files(rel, ext);
+    return ext.test(name) && !/\.test\.(ts|tsx|mts|mjs)$/.test(name) && !name.endsWith('.d.ts') ? [rel] : [];
   });
+}
+
+const HEX = '([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b';
+/** A hex colour in lower case, a 3-digit one spelled out, so #FFF and #ffffff compare equal. */
+const fullHex = (h: string) => { const v = h.toLowerCase(); return v.length === 3 ? [...v].map(c => c + c).join('') : v; };
+/** Every hex colour shared/rules/colours.ts defines (comments left out). */
+export const RULE_COLOURS = new Set([...code(readFileSync(join(ROOT, 'shared/rules/colours.ts'), 'utf8')).matchAll(new RegExp(`#${HEX}`, 'g'))].map(m => fullHex(m[1])));
+
+/**
+ * CIV-1814 sweep: a colour from shared/rules/colours.ts typed again in a stylesheet, or in a Tailwind arbitrary class
+ * (`bg-[#4f46e5]`) in code. Returns how many on the line. Other hex values are left alone.
+ */
+export function colourCopies(line: string, css: boolean): number {
+  const re = css ? new RegExp(`#${HEX}`, 'g') : new RegExp(`\\[#${HEX}\\]`, 'g');
+  return [...line.matchAll(re)].filter(m => RULE_COLOURS.has(fullHex(m[1]))).length;
 }
 
 /** Each scanned file's count of each kind, files with none left out. */
 export function scanRules(): Record<string, Partial<Record<RuleKind, number>>> {
   const out: Record<string, Partial<Record<RuleKind, number>>> = {};
   const add = (f: string, k: RuleKind) => { (out[f] ??= {})[k] = (out[f][k] ?? 0) + 1; };
-  for (const f of DIRS.flatMap(files)) for (const line of code(readFileSync(join(ROOT, f), 'utf8')).split('\n')) for (const k of lineKinds(line)) add(f, k);
+  for (const f of DIRS.flatMap(d => files(d))) for (const line of code(readFileSync(join(ROOT, f), 'utf8')).split('\n')) {
+    for (const k of lineKinds(line)) add(f, k);
+    for (let i = colourCopies(line, false); i > 0; i--) add(f, 'colour-copy');
+  }
+  for (const f of DIRS.flatMap(d => files(d, /\.css$/))) for (const line of code(readFileSync(join(ROOT, f), 'utf8')).split('\n')) {
+    for (let i = colourCopies(line, true); i > 0; i--) add(f, 'colour-copy');
+  }
   for (const f of PLAIN) {
     let text = '';
     try { text = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
-import { buildModeFilterClause, buildTileHeadwayFilterClause, tileEffectiveHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr } from '../tileFilterExprs';
+import { buildModeFilterClause, buildTileHeadwayFilterClause, tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr } from '../tileFilterExprs';
 import { flattenPeriodHeadwayProps, NO_PERIOD_SERVICE_TILE_VALUE } from '../pmtilesProps';
 import { ON_DEMAND_MODE, VIRTUAL_LRT_MODE } from '../modes';
+import { NO_HEADWAY_LIMIT } from '../rules/limits';
 
 const compileFilter = (filter: unknown) => featureFilter(filter as any, {} as any);
 
@@ -134,6 +135,27 @@ describe('tileEffectiveHeadwayExpr', () => {
     const compiled = compileFilter(periodFilter('late', 15));
     const ctx = { zoom: 10 };
     expect(compiled.filter(ctx, feat({ tier: 'span', hph_late: 3 }) as any)).toBe(false);
+  });
+});
+
+// CIV-4678 (#1500, Calgary MAX Purple to Chestermere): a limited or irregular (span) row the map shows draws and takes clicks
+// once the zoom shows every route, where it runs in the period; the frequency rule itself still never passes it.
+describe('tileDrawGateHeadwayExpr', () => {
+  const ctx = { zoom: 12 };
+  const gate = (period: Parameters<typeof tileDrawGateHeadwayExpr>[0]) => compileFilter(['<=', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT]);
+  it('lets a span row through the zoom gate all day and in a period it runs in', () => {
+    expect(gate('all').filter(ctx, feat({ tier: 'span', routeAllDayHeadway: 20 }) as any)).toBe(true);
+    expect(gate('midday').filter(ctx, feat({ tier: 'span', hph_midday: 120 }) as any)).toBe(true);
+    // The frequency rule is unchanged: the same row still fails any frequency filter.
+    expect(compileFilter(['<=', tileEffectiveHeadwayExpr('midday'), NO_HEADWAY_LIMIT]).filter(ctx, feat({ tier: 'span', hph_midday: 120 }) as any)).toBe(false);
+  });
+  it('keeps a span row out of a period it doesn\'t run in, and out of Overnight unless it runs through the night', () => {
+    expect(gate('midday').filter(ctx, feat({ tier: 'span', hph_amPeak: 30 }) as any)).toBe(false);
+    expect(gate('overnight').filter(ctx, feat({ tier: 'span', hph_overnight: 60, nightService60: false }) as any)).toBe(false);
+  });
+  it('reads every other row as the frequency rule does', () => {
+    expect(gate('midday').filter(ctx, feat({ tier: 'frequent', hps_midday: true, hph_midday: 8, pch_midday: 8 }) as any))
+      .toBe(compileFilter(['<=', tileEffectiveHeadwayExpr('midday'), NO_HEADWAY_LIMIT]).filter(ctx, feat({ tier: 'frequent', hps_midday: true, hph_midday: 8, pch_midday: 8 }) as any));
   });
 });
 

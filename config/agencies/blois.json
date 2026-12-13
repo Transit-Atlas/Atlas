@@ -9,12 +9,12 @@
   ],
   "feedUrl": "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Blois, France"
   ],
-  "websiteUrl": "https://www.azalys-blois.fr/",
+  "websiteUrl": "https://azalys.agglopolys.fr/",
   "timezone": "Europe/Paris",
   "dataLicense": {
     "url": "https://opendatacommons.org/licenses/odbl/1-0/",

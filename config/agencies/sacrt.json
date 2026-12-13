@@ -1,6 +1,7 @@
 {
   "slug": "sacrt",
   "officialName": "Sacramento Regional Transit",
+  "displayArea": "Sacramento County",
   "commonName": "SacRT",
   "center": [
     38.5939,
@@ -14,6 +15,7 @@
     -121.09
   ],
   "feedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
+  "historyMdbFeedIds": ["mdb-3621", "mdb-2137", "mdb-1296"],
   "mdbFeedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "SEP26 GTFS",
@@ -32,7 +34,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-46ea2ee24b05d055",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -59,7 +61,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b5612c9f877e86db",
@@ -94,5 +97,12 @@
     }
   ],
   "lastTimetableKey": "5ef041e564b1cdb9",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "heldFeedStart": "20270103",
+  "dataLicense": {
+    "url": "https://www.sacrt.com/gtfs/",
+    "attribution": "none",
+    "name": "License Agreement",
+    "checkedOn": "2026-12-09"
+  }
 }

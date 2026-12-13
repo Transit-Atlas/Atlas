@@ -50,8 +50,8 @@ export function interpolateUntimedStops(gtfs: GtfsData): { gtfs: GtfsData; fille
 }
 
 function toSeconds(value: string | undefined): number | null {
-  const match = value?.trim().match(/^(\d+):(\d{2}):(\d{2})$/);
-  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : null;
+  const match = value?.trim().match(/^(\d+):(\d{2})(?::(\d{2}))?$/);
+  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] ?? 0) : null;
 }
 
 function fromSeconds(total: number): string {

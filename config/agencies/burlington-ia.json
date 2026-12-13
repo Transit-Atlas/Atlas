@@ -1,6 +1,7 @@
 {
   "slug": "burlington-ia",
   "officialName": "Burlington Urban Service",
+  "displayArea": "Burlington, IA",
   "commonName": "BUS",
   "websiteUrl": "http://www.burlingtoniowa.org/2265/Burlington-Urban-Service-BUS",
   "center": [
@@ -42,9 +43,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",

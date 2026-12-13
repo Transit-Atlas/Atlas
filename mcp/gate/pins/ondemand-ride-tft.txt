@@ -1,0 +1,20 @@
+ok: true
+{
+ "agency": "Ride TFT",
+ "beta": "On-demand service is only available on Atlas beta.",
+ "source": "Atlas's published on-demand zones, the same the map draws, from each agency's own zone maps and pages.",
+ "zoneCount": 1,
+ "zones": [
+  {
+   "zone": "Twin Falls",
+   "service": "Ride TFT",
+   "serviceHours": [
+    "Mon–Fri 6 AM–9 PM",
+    "Sat 7 AM–9 PM",
+    "Sun: no service"
+   ],
+   "hoursNote": "Closed Thanksgiving Day, Christmas Day and New Year's Day.",
+   "tripRules": "Trips can start and end anywhere in Twin Falls, or at Magic Valley Regional Airport outside it."
+  }
+ ]
+}

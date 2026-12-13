@@ -4,7 +4,6 @@ import PanelEmpty from './ui/PanelEmpty';
 import { ModeFadeInOnMount } from './ModeTransition';
 import { useSidebarFrame } from '../context/SidebarFrame';
 import { loadingText } from '../../shared/noticeCopy';
-import { FEATURES } from '../../shared/config';
 import { usePageMapOverlay } from '../context/PageMapOverlay';
 
 /**
@@ -15,7 +14,7 @@ import { usePageMapOverlay } from '../context/PageMapOverlay';
 export default function ViewLoadingPanel({ what }: { what: string }) {
   const { style } = useSidebarFrame();
   return (
-    <ModeFadeInOnMount enabled={FEATURES.modeTransitions}>
+    <ModeFadeInOnMount enabled>
       {fade => (
         <Panel sidebar style={style} className={fade || undefined}>
           <PanelEmpty kind="loading">{loadingText(what)}</PanelEmpty>
@@ -30,10 +29,7 @@ export default function ViewLoadingPanel({ what }: { what: string }) {
  * wouldn't we use that"): no card; the map shows the words in its own loading pill until the page arrives.
  */
 export function ViewLoadingPill({ what }: { what: string }) {
-  const { setPageLoading } = usePageMapOverlay();
-  useEffect(() => {
-    setPageLoading(loadingText(what));
-    return () => setPageLoading(null);
-  }, [what, setPageLoading]);
+  const { showPageLoading } = usePageMapOverlay();
+  useEffect(() => showPageLoading(loadingText(what)), [what, showPageLoading]);
   return null;
 }

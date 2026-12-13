@@ -4,6 +4,7 @@
  */
 import type { AgencyPageRoute, AgencyPageSummary } from './agencyPages';
 import type { ParentAgency } from './parentAgencyList';
+import { agencyShowsValueOf } from './agencyShows';
 
 /** The members of a parent, most routes first (ties by slug). */
 export function parentMembers<T extends Pick<AgencyPageSummary, 'slug' | 'parentAgency' | 'routes'>>(parent: Pick<ParentAgency, 'slug'>, all: readonly T[]): T[] {
@@ -73,6 +74,7 @@ export function parentSummary(parent: ParentAgency, members: readonly AgencyPage
     ...(home.timezone ? { timezone: home.timezone } : {}),
     sat: members.some(m => m.sat),
     sun: members.some(m => m.sun),
-    ...(members.every(m => m.betaOnly) ? { betaOnly: true as const } : {}),
+    // A parent whose members are all preview-only is preview-only too (the setting a summary carries for itself).
+    ...(members.every(m => agencyShowsValueOf(m, 'agencyPages') === 'preview') ? { shows: 'preview' as const } : {}),
   };
 }

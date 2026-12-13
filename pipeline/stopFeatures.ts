@@ -94,6 +94,8 @@ export function buildStopsIndex(features: readonly GeoJsonFeature[], gtfs: GtfsD
     }
     // #1719: a row's own end stop needs its name too, or the MCP prints its bare id.
     if (typeof f.properties.endStopId === 'string') referencedStopIds.add(f.properties.endStopId);
+    // #2323 (Ryan, CIV-4537: a lone trip "still shows ... at its stops"): a stop only lone trips serve is on no row's stopOrder.
+    for (const id of Object.keys((f.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {})) referencedStopIds.add(id);
   }
   const allStopsById = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s]));
   const stopsIndex: Record<string, StopEntry> = {};

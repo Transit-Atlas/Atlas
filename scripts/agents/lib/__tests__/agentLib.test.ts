@@ -98,7 +98,11 @@ describe('runAgent', () => {
 
 describe('githubIssueRefs', () => {
   it('finds links and #numbers, not CIV ids', () => {
-    expect(githubIssueRefs('see https://github.com/Civic-Minds/Atlas/issues/2169 and #1786, CIV-3911 (GH-1804)')).toEqual([1786, 1804, 2169]);
+    expect(githubIssueRefs('see https://github.com/Transit-Atlas/Atlas-Internal/issues/2169 and #1786, CIV-3911 (GH-1804)')).toEqual([1786, 1804, 2169]);
+  });
+
+  it('reads links to the issues repo only, not old public-repo numbers (CIV-4572)', () => {
+    expect(githubIssueRefs('https://github.com/Transit-Atlas/Atlas/issues/2169')).toEqual([]);
   });
 });
 
@@ -126,16 +130,58 @@ describe('LinearClient.createIssue', () => {
   });
 });
 
+describe('LinearClient rate limits (CIV-4330)', () => {
+  const limited = () => new Response(JSON.stringify({ errors: [{ message: 'ratelimit exceeded', extensions: { code: 'RATELIMITED' } }] }), { status: 429 });
+  const ok = () => new Response(JSON.stringify({ data: { viewer: { id: 'v' } } }), { status: 200 });
+
+  it('waits and retries a 429 until it succeeds', async () => {
+    const answers = [limited(), limited(), ok()];
+    const waits: number[] = [];
+    const fetchImpl = (async () => answers.shift()!) as unknown as typeof fetch;
+    const { LinearClient } = await import('../linear');
+    const out = await new LinearClient('k', fetchImpl, async (ms) => { waits.push(ms); }).query<{ viewer: { id: string } }>('{ viewer { id } }');
+    expect(out.viewer.id).toBe('v');
+    expect(waits).toHaveLength(2);
+    expect(waits[1]).toBeGreaterThan(waits[0] - 1000);
+  });
+
+  it('gives up after the last retry with the original error', async () => {
+    let calls = 0;
+    const fetchImpl = (async () => { calls++; return limited(); }) as unknown as typeof fetch;
+    const { LinearClient, RATE_LIMIT_RETRIES } = await import('../linear');
+    await expect(new LinearClient('k', fetchImpl, async () => {}).query('{ viewer { id } }')).rejects.toThrow(/Linear 429: ratelimit exceeded/);
+    expect(calls).toBe(RATE_LIMIT_RETRIES + 1);
+  });
+
+  it('never retries other errors', async () => {
+    let calls = 0;
+    const fetchImpl = (async () => { calls++; return new Response(JSON.stringify({ errors: [{ message: 'bad query' }] }), { status: 400 }); }) as unknown as typeof fetch;
+    const { LinearClient } = await import('../linear');
+    await expect(new LinearClient('k', fetchImpl, async () => {}).query('{ x }')).rejects.toThrow(/bad query/);
+    expect(calls).toBe(1);
+  });
+
+  it('follows Retry-After, else doubles from 2 s, capped at a minute', async () => {
+    const { rateLimitWaitMs } = await import('../linear');
+    expect(rateLimitWaitMs(1, '7', () => 0)).toBe(7000);
+    expect(rateLimitWaitMs(1, null, () => 0)).toBe(2000);
+    expect(rateLimitWaitMs(3, null, () => 0)).toBe(8000);
+    expect(rateLimitWaitMs(10, null, () => 0)).toBe(60_000);
+  });
+});
+
 describe('githubRepoFetch', () => {
   it('keeps each caller\'s error wording', async () => {
     const { githubRepoFetch } = await import('../github');
     const realFetch = globalThis.fetch;
-    process.env.GITHUB_REPOSITORY = 'o/r';
-    globalThis.fetch = (async () => new Response('nope', { status: 404 })) as typeof fetch;
+    const urls: string[] = [];
+    globalThis.fetch = (async (url: string) => { urls.push(url); return new Response('nope', { status: 404 }); }) as typeof fetch;
     try {
       await expect(githubRepoFetch('/issues', { method: 'POST' })).rejects.toThrow('GitHub POST /issues: HTTP 404 nope');
       await expect(githubRepoFetch('/issues/1/comments')).rejects.toThrow('GitHub GET /issues/1/comments: HTTP 404 nope');
       await expect(githubRepoFetch('/issues/1/comments', undefined, { shortError: true })).rejects.toThrow(/^GitHub \/issues\/1\/comments: HTTP 404$/);
+      // CIV-4572: issues go to the private issues repo, whichever repo the workflow runs in.
+      expect(urls.every(u => u.startsWith('https://api.github.com/repos/Transit-Atlas/Atlas-Internal/'))).toBe(true);
     } finally {
       globalThis.fetch = realFetch;
     }

@@ -1,6 +1,7 @@
 {
   "slug": "rtcwashoe",
   "officialName": "Regional Transportation Commission of Washoe County",
+  "displayArea": "Washoe County",
   "commonName": "RTC Washoe",
   "websiteUrl": "http://www.rtcwashoe.com",
   "dataLicense": {
@@ -23,7 +24,7 @@
     "Sparks, Nevada",
     "Carson City, Nevada"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -45,7 +46,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,5 +60,16 @@
   "feedObtainedAt": "20260721",
   "lastFeedStart": "20260905",
   "lastTimetableKey": "3b189abe7d9480ec",
-  "timetableChangedAt": "20260721"
+  "timetableChangedAt": "20260721",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    }
+  }
 }

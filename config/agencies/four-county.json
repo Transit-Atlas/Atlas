@@ -1,12 +1,13 @@
 {
   "slug": "four-county",
   "officialName": "Four County Transit",
+  "displayArea": "Southwest Virginia",
   "websiteUrl": "https://www.fourcountytransit.org/",
   "dataLicense": {
-    "url": "https://www.fourcountytransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
+    "attribution": "none",
+    "name": "Virginia DRPT GTFS clearinghouse terms (subject to terms and guidelines)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
   "center": [
@@ -22,10 +23,9 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/fourcounty-va-us/fourcounty-va-us--flex-v2.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2448/latest.zip",
   "timezone": "America/New_York",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/fourcounty-va-us/fourcounty-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -48,7 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20270430-83629fb327d005b5",
   "lastFeedContentKey": "fc945255c32e6c51",

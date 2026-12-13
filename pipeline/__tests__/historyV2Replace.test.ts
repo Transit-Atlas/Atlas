@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertReplacementApproved, checkFullReplacement, checkReplacement, checkRepickReplacement, checkWeekendOnlyAddition, mergeWeekendFields, replacementBackupKey } from '../historyV2Replace.js';
+import { assertReplacementApproved, checkFullReplacement, checkReplacement, checkRepickReplacement, checkRereadReplacement, checkWeekendOnlyAddition, mergeWeekendFields, replacementBackupKey } from '../historyV2Replace.js';
 
 // CIV-1430: the approved-replacement check (history:upload --replace-approved).
 describe('checkWeekendOnlyAddition (CIV-1430)', () => {
@@ -101,5 +101,35 @@ describe('checkRepickReplacement (CIV-1313)', () => {
     expect(checkRepickReplacement(pub, next.replace('"slug":"mbta"', '"slug":"ttc"')).ok).toBe(false);
     expect(checkRepickReplacement(pub, next.replace('"version":2', '"version":2,"feedSha256":"x"')).ok).toBe(false);
     expect(checkRepickReplacement(pub, next.replace('"pickedBy":"vote"', '"pickedBy":"legacy"'))).toMatchObject({ ok: false, reason: expect.stringContaining('picked by vote') });
+  });
+});
+
+describe('checkRereadReplacement (CIV-4374)', () => {
+  const pub = JSON.stringify({ version: 2, slug: 'ttc', periodKey: 'p', refDate: '20181204', routes: { 1: { rep: { h: 12 } } }, refDateQuality: { holiday: false, reason: 'r', pickedBy: 'vote', weekStart: '20181203' }, feedSha256: 'abc' });
+  const next = JSON.stringify({ version: 2, slug: 'ttc', periodKey: 'p', refDate: '20181204', routes: { 1: { rep: { h: 10 } }, 2: { rep: { h: 8 } } }, feedSha256: 'abc', refDateQuality: { holiday: false, reason: 'r', pickedBy: 'vote', weekStart: '20181203' }, reading: 'mainStretch' });
+  it('accepts changed routes, the reading added and the rest identical in any order', () => {
+    const c = checkReplacement('reread', pub, next);
+    expect(c.ok).toBe(true);
+    expect(c.changes.map(x => x.path)).toEqual(expect.arrayContaining(['routes.1.rep.h', 'routes.2']));
+    expect(c.changes.some(x => x.path === 'reading')).toBe(false);
+  });
+  it('is approved by CIV-4374 for any agency, and no other ticket gets the mode', () => {
+    expect(assertReplacementApproved('CIV-4374', 'ttc')).toBe('reread');
+    expect(assertReplacementApproved('CIV-4374', 'mbta')).toBe('reread');
+    expect(() => assertReplacementApproved('CIV-9999', 'ttc')).toThrow();
+    expect(assertReplacementApproved('CIV-1430', 'mbta')).toBe('full');
+  });
+  it('refuses a file already re-read, a new body without the reading, and a changed top-level field', () => {
+    expect(checkRereadReplacement(next, next)).toMatchObject({ ok: false, reason: expect.stringContaining('already') });
+    expect(checkRereadReplacement(pub, pub)).toMatchObject({ ok: false, reason: expect.stringContaining('not stamped') });
+    expect(checkRereadReplacement(pub, next.replace('"refDate":"20181204"', '"refDate":"20181211"')).ok).toBe(false);
+    expect(checkRereadReplacement(pub, next.replace('"abc"', '"def"')).ok).toBe(false);
+    expect(checkRereadReplacement(pub, next.replace('"periodKey":"p"', '"periodKey":"q"')).ok).toBe(false);
+    expect(checkRereadReplacement(pub, next.replace('"mainStretch"', '"other"')).ok).toBe(false);
+    expect(checkRereadReplacement(pub.replace('"version":2', '"version":2,"reading":"old"'), next).ok).toBe(false);
+  });
+  it('the other modes refuse a reading added', () => {
+    expect(checkReplacement('full', pub, next).ok).toBe(false);
+    expect(checkReplacement('repick', pub, next).ok).toBe(false);
   });
 });

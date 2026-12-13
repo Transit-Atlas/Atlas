@@ -5,6 +5,8 @@ import { configCenter, feedNameMismatch, homeCheck, wrongPlace } from './agencyI
 import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWAY_SHIFT_RED_SHARE, HEADWAY_SHIFT_YELLOW_SHARE, HEADWAY_SHIFT_MIN_ROUTES, HEADWAY_SHIFT_MIN_SHIFTED, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, ROUTE_SHIFT_MAX_LISTED, HEADWAY_LOST_RED_SHARE, HEADWAY_LOST_RED_MIN, DAY_SHRUNK_RATIO, DUPLICATE_SIMILARITY, DUPLICATE_MIN_ROUTES } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { routeSimilarity, headwayShift, routeShifts, dayChanges, dayCounts, seasonalPause, type LostLine, lostLines, spanShifts } from './releaseDiffChecks.js';
+import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
+import { endedScheduleHidden } from '../shared/feedAvailability.js';
 
 export interface AgencyGateInput {
   slug: string;
@@ -64,10 +66,17 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   // CIV-3974: every lost line that doesn't run again later is listed, below the drop's 20% too (red vs yellow for one
   // lost line is a later decision; yellow lists it for review).
   // CIV-3979: a lost line is red: held for the publisher when its calendar contradicts its own name, else for Ryan.
-  const gone = live && !pause ? lostLines(live, next) : [];
+  // CIV-4307: a renamed line (40 to 40x) and a line whose live feed ended before this one starts pass, listed in yellow.
+  const lost = live && !pause ? lostLines(live, next, input.service) : [];
+  const gone = lost.filter(g => !g.pass);
+  const passed = lost.filter(g => g.pass);
   if (gone.length) {
     flags.push(flag(slug, 'line-lost', 'red',
       `${gone.length} line${gone.length === 1 ? '' : 's'} live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
+  }
+  if (passed.length) {
+    flags.push(flag(slug, 'line-lost', 'yellow',
+      `${passed.length} line${passed.length === 1 ? '' : 's'} live has ${passed.length === 1 ? 'is' : 'are'} not in this feed but pass${passed.length === 1 ? 'es' : ''} (${passed.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${passed.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
   }
 
   if (live && live.counts.routes > 0 && next.counts.routes === 0) {
@@ -134,7 +143,11 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     // falling well below live is yellow. An empty output is left to `empty`.
     if (live.dayFeatures && next.dayFeatures && next.counts.routes > 0) {
       const { lost, shrunk } = dayChanges(live, next);
-      if (lost.length) flags.push(flag(slug, 'day-lost', 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})`));
+      // CIV-4924 (Ryan picked 1): a live timetable ended long enough ago that Atlas no longer shows its figures
+      // (endedScheduleHidden, the map's own test) is no baseline for a lost day type: METS's new feed drops Sundays
+      // against a timetable that ended 2025-01-15. The day-shrunk check still runs.
+      const liveLongEnded = endedScheduleHidden(input.service?.liveFeedExpiry ?? null, todayYmd);
+      if (lost.length && !liveLongEnded) flags.push(flag(slug, 'day-lost', 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})`));
       if (shrunk.length) {
         flags.push(flag(slug, 'day-shrunk', 'yellow',
           `route lines on ${shrunk.join(', ')} fall below ${Math.round(DAY_SHRUNK_RATIO * 100)}% of live (${dayCounts(live, next, shrunk)})`));
@@ -253,12 +266,10 @@ export interface GateCandidate {
   home?: AgencyHome;
 }
 
-export interface RegistryAgency {
+export interface RegistryAgency extends ShowsEntry {
   slug: string;
   center?: number[] | null;
   bbox?: number[] | null;
-  hiddenInProduction?: boolean;
-  staged?: boolean;
 }
 
 /**
@@ -290,7 +301,7 @@ export async function evaluateRun(options: {
   const concurrency = Math.max(1, options.concurrency ?? 6);
   const queue = [...options.candidates];
   const flags: GateFlag[] = [];
-  const notPeers = new Set(options.registry.filter(a => a.hiddenInProduction || a.staged).map(a => a.slug));
+  const notPeers = new Set(options.registry.filter(a => !agencyShowsPublicly(a)).map(a => a.slug));
   const runPeers: GatePeer[] = [...options.candidates.map(c => ({ slug: c.slug, summary: c.next })), ...extraPeers]
     .map(peer => (notPeers.has(peer.slug) ? { ...peer, hidden: true } : peer));
   const getHiddenLive = options.getHiddenLive ?? options.getLive;

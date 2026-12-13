@@ -9,8 +9,8 @@ import agencyPageSlugs from '../../../shared/data/agency-page-slugs.json';
 import type { Agency } from '../../App';
 import type { OpenInfoFn } from '../InfoPanel';
 import type { AgencyLayers } from '../../hooks/useAgencyData';
-import { CARD_NOTICE_FOOTER, CARD_NOTICE_INLINE, sidebarFrameStyle } from '../../styles';
-import Panel, { PanelBody } from '../ui/Panel';
+import { CARD_NOTICE_FOOTER, CARD_NOTICE_INLINE } from '../../styles';
+import { SidebarReportPanel, PanelBody } from '../ui/Panel';
 import RouteRowName from '../RouteRowName';
 import Pill from '../ui/Pill';
 import ModeFilterPillRow from '../ui/ModeFilterPillRow';
@@ -22,7 +22,7 @@ import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import { isoDate } from '../../../shared/dateText';
 import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCardName } from '../../utils/onDemandSelection';
-import { onDemandCoverageNote } from '../../data/onDemandCoverage';
+import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import ArrowLink from '../ui/ArrowLink';
 import PanelEmpty from '../ui/PanelEmpty';
@@ -132,7 +132,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   const liveShortNames = useMemo(() => new Set(liveRoutes.map(r => r.displayRouteShortName)), [liveRoutes]);
   const { primary: agencyNamePrimary, secondary: agencyNameSecondary } = useMemo(
     () => agencyCardTitle(agency),
-    [agency.name, agency.cities, agency.displayArea],
+    [agency],
   );
   // An on-demand-only agency's cards are named by its service ("GP Transit On-Demand"), with no place beside it,
   // so it fits on one line beside the report flag; the zone card has no place either (CIV-929).
@@ -207,13 +207,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
 
 
   return (
-    <Panel
-      ref={ref}
-      data-report-anchor="true"
-      sidebar
-      enter
-      style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
-    >
+    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
       <div className={CARD_HEADER_BLOCK}>
         <AgencyCardTop
           name={agencyCardName}
@@ -369,6 +363,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
           />
         )}
       </PanelBody>
-    </Panel>
+    </SidebarReportPanel>
   );
 });

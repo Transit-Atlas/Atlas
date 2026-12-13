@@ -1,8 +1,9 @@
 {
   "slug": "laudergo",
   "officialName": "City of Fort Lauderdale",
+  "displayArea": "Fort Lauderdale",
   "commonName": "LauderGO",
-  "websiteUrl": "https://www.fortlauderdale.gov/government/departments-i-z/transportation-and-mobility/transportation-division/laudergo-mobility-services/laudergo-community-shuttle",
+  "websiteUrl": "https://www.fortlauderdale.gov/communityshuttle",
   "center": [
     26.1257,
     -80.1472
@@ -15,7 +16,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11865/CFL_FL_GTFS.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280930",
@@ -36,7 +37,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20280930-52559c78be694378",
   "lastFeedContentKey": "39af4d9bfa05a8af",

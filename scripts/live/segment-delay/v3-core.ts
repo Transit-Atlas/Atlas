@@ -3,9 +3,9 @@ import { haversineM } from '../../../shared/shapeProjection.js';
 import { aggregateSegments, bandForHour, type TimeBand } from '../../../shared/segmentDelay.js';
 import { adherenceReport, delayBuildup, stopDelayStats, type RunDelays } from '../../../shared/stopDelay.js';
 import { bunchingLinks, bunchingProfile, stopBunching, type GapWindow } from '../../../shared/bunching.js';
-import { dayHealth, goodDates, keepGoodDays, limitCounts, snapshotsPerDate } from '../../../shared/routeMetrics.js';
+import { dayHealth, goodDates, keepGoodDays, limitCounts, serviceDatesReached, snapshotsPerDate } from '../../../shared/routeMetrics.js';
 import { stopsOffMainStretch, regularPatterns, RELIABLE_STOP_MIN_SHARE } from '../../../shared/mainStretch.js';
-import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods.js';
+import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS, SAME_STOP_M } from '../../../shared/rules/live.js';
 import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate } from './setup.js';
 import { patterns, scheduled, stopsById, timesByTrip, tripsPerShape } from './gtfs.js';
@@ -15,8 +15,10 @@ import { feedDown } from './v2.js';
 
 // --- v3: the dashboard analysis over the last DAYS service dates ---
 // #1858: a service day the archive has not reached yet (cars out before 4 a.m. on its first trips) is not a window day.
-const lastServiceDate = serviceDateOf(snapshotTimes[snapshotTimes.length - 1]);
-export const windowDates = [...new Set(runDelays.map(r => r.date))].filter(d => scheduleKeyForDate(d) && d <= lastServiceDate).sort().slice(-DAYS);
+export const lastServiceDate = serviceDateOf(snapshotTimes[snapshotTimes.length - 1]);
+/** Every service date reached (CIV-5181: the weeks read these too, so no route's week runs into a day not reached yet). */
+export const reachedDates = serviceDatesReached(runDelays.map(r => r.date), lastServiceDate, scheduleKeyForDate);
+export const windowDates = reachedDates.slice(-DAYS);
 export const inWindow = new Set(windowDates);
 export const windowRuns = runDelays.filter(r => inWindow.has(r.date));
 {
@@ -50,7 +52,7 @@ const limitCutoffs = { earlyAtOrBelowMin: WINDOW.earlyAtOrBelowMin, lateAtOrAbov
 export const windowLimits = limitCounts(limitInput, inWindow, limitCutoffs);
 export const goodLimits = limitCounts(limitInput, inGoodDays, limitCutoffs);
 export const nearCutoffShare = windowLimits.nearCutoffShare;
-export const BANDS: (TimeBand | 'all')[] = ['all', ...DAYTIME_PERIOD_KEYS];
+export const BANDS: (TimeBand | 'all')[] = ['all', ...LIVE_PERIOD_KEYS];
 // B2 ranks only stops on a regular pattern (the main stretch's rule: 20%+ of the direction's trips), so a rare
 // diversion or odd pattern with a few late trips cannot top the list. Other stops are listed, not ranked.
 const regularStops = new Set<string>();
@@ -163,11 +165,11 @@ export const bunchingV3 = [...stopOrder].map(([dir, order]) => ({
       climb: r3(profile.climb),
       forms: describe(profile.forms),
       biggestRise: describe(profile.biggestRise),
-      stops: stops.map((s, i) => ({ ...stopInfo(s.stopId), order: i, n: s.n, bunchedShare: r3(s.bunchedShare), gappedShare: r3(s.gappedShare), badShare: r3(s.badShare), medianGapSec: s.medianGapSec == null ? null : Math.round(s.medianGapSec), spread: r1(s.spread) })),
+      stops: stops.map((s, i) => ({ ...stopInfo(s.stopId), order: i, n: s.n, bunchedShare: r3(s.bunchedShare), gappedShare: r3(s.gappedShare), badShare: r3(s.badShare), medianGapSec: s.medianGapSec == null ? null : Math.round(s.medianGapSec), scheduledMedianGapSec: s.scheduledMedianGapSec == null ? null : Math.round(s.scheduledMedianGapSec), spread: r1(s.spread) })),
       branchStops: branchOnlyOf(dir, order).map(stopId => {
         const wins: GapWindow[] = (headwayByStop.get(`${stopId}|${dir}`)?.get(band) ?? []).filter(w => inGoodDays.has(w.date));
         const s = stopBunching(stopId, wins);
-        return { ...stopInfo(stopId), n: s.n, bunchedShare: r3(s.bunchedShare), gappedShare: r3(s.gappedShare), badShare: r3(s.badShare), medianGapSec: s.medianGapSec == null ? null : Math.round(s.medianGapSec), spread: r1(s.spread) };
+        return { ...stopInfo(stopId), n: s.n, bunchedShare: r3(s.bunchedShare), gappedShare: r3(s.gappedShare), badShare: r3(s.badShare), medianGapSec: s.medianGapSec == null ? null : Math.round(s.medianGapSec), scheduledMedianGapSec: s.scheduledMedianGapSec == null ? null : Math.round(s.scheduledMedianGapSec), spread: r1(s.spread) };
       }),
     }];
   })),

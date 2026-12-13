@@ -43,7 +43,7 @@ const BASE: MapExportState = {
 describe('filter wording', () => {
   it('matches the app filter labels', () => {
     expect(describeHeadwayFilter(20)).toBe('≤20 min');
-    expect(describeHeadwayFilter(Infinity)).toBe('All');
+    expect(describeHeadwayFilter(Infinity)).toBe('All frequencies');
     expect(describeDayAndPeriod('Saturday', 'midday')).toBe('Saturday midday');
     expect(describeDayAndPeriod('Weekday', 'amPeak')).toBe('Weekday AM peak');
     expect(describeDayAndPeriod('Sunday', 'all')).toBe('Sunday, across the day');

@@ -1,5 +1,5 @@
 import type { DashboardBand } from '../../../../shared/liveDashboard';
-import { getNowPeriodForTimezone } from '../../../components/Interval/FilterChips';
+import { NOW_PERIOD, getNowPeriodForTimezone, periodWithin, useNowPeriodWithin } from '../../../utils/nowPeriod';
 import { PERIOD_BANDS_ONLY } from './sections/figures';
 
 /**
@@ -7,6 +7,18 @@ import { PERIOD_BANDS_ONLY } from './sections/figures';
  * measures AM peak to Evening only, so Late and Overnight open on Evening, the last period it has.
  */
 export function liveBandNow(timezone?: string | null, now: Date = new Date()): DashboardBand {
-  const p = getNowPeriodForTimezone(timezone, now);
-  return PERIOD_BANDS_ONLY.some(([k]) => k === p) ? p as DashboardBand : 'evening';
+  return periodWithin(getNowPeriodForTimezone(timezone, now), BANDS, LIVE_LAST_BAND);
+}
+
+/** The bands Live's Time pickers list, and the one Late and Overnight read as. */
+export const LIVE_BAND_KEYS = PERIOD_BANDS_ONLY.map(([k]) => k);
+const BANDS: readonly DashboardBand[] = LIVE_BAND_KEYS;
+const LIVE_LAST_BAND: DashboardBand = 'evening';
+
+/** CIV-4422: a Live Time picker's setting, a band or Now. */
+export type LiveBandSetting = DashboardBand | typeof NOW_PERIOD;
+
+/** The band a Live Time picker reads: on Now, liveBandNow's band, kept current as the clock moves. */
+export function useLiveBand(setting: LiveBandSetting, timezone?: string | null): DashboardBand {
+  return useNowPeriodWithin(setting, BANDS, LIVE_LAST_BAND, timezone);
 }

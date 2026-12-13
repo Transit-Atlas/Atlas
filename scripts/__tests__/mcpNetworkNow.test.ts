@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
+// CIV-4584: the MCP modules are imported once at the top, while vitest collects the file, which no test timeout covers.
+// Imported inside a test, their first load took 5-30 s on a loaded Mac and timed the test out; the clock is fixed by
+// ATLAS_MCP_NOW_AT, read on each call, so nothing here depends on load or the time of day.
+import * as data from '../../mcp/atlasData';
+import { memoryStore } from '../../shared/mcpMemoryStore';
+import * as live from '../../mcp/liveNowData';
+import { liveNowHandlers } from '../../mcp/liveNowTools';
 
 // CIV-3207: network_now gives Studio Fleet's "In service now" and "Not on a trip" from the recorder's latest count.
 const NOW = 1_764_360_000;
@@ -10,12 +17,9 @@ const snapshotStore = (ageSec: number, network: Record<string, number>) => async
 
 async function setup(store: ((key: string) => Promise<string | null>) | null) {
   process.env.ATLAS_MCP_NOW_AT = String(NOW);
-  const data = await import('../mcp/atlasData');
-  const { memoryStore } = await import('../../shared/mcpMemoryStore');
   data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario', lastFeedExpiry: '20271231' }, { slug: 'kingston', name: 'Kingston Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null } }, files: {} }));
-  const live = await import('../mcp/liveNowData');
   live.useNowSource(store ? { store, snapshots: async () => [] } : null);
-  return (await import('../mcp/liveNowTools')).liveNowHandlers;
+  return liveNowHandlers;
 }
 afterEach(() => { delete process.env.ATLAS_MCP_NOW_AT; });
 
@@ -38,5 +42,14 @@ describe('network_now (CIV-3207)', () => {
   it('says Atlas has no count for an agency Live doesn\'t show vehicles for', async () => {
     const h = await setup(snapshotStore(20, { onTrip: 50, noTrip: 1 }));
     expect(await h.network_now({ agency: 'Kingston Transit' })).toMatchObject({ live: null });
+  });
+  // #2214: Kingston is recorded (route_reliability has its weeks), so the note must not say Atlas doesn't record it.
+  it('says a recorded agency without the count is recorded, and points to route_now and route_reliability', async () => {
+    const h = await setup(snapshotStore(20, { onTrip: 50, noTrip: 1 }));
+    const res = await h.network_now({ agency: 'Kingston Transit' }) as { note: string };
+    expect(res.note).not.toMatch(/does not record/);
+    expect(res.note).toMatch(/records Kingston Transit's vehicles/);
+    expect(res.note).toMatch(/route_now/);
+    expect(res.note).toMatch(/route_reliability/);
   });
 });

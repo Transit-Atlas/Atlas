@@ -1,6 +1,6 @@
 {
   // First deployed test of the hosted MCP (CIV-1840), with nothing uploaded to R2: the split files for a few agencies
-  // (workers/atlas-mcp/test-data, built by scripts/mcp/splitRelease.ts, git-ignored) ship inside the Worker as static
+  // (workers/atlas-mcp/test-data, built by mcp/splitRelease.ts, git-ignored) ship inside the Worker as static
   // assets, read only through the ASSETS binding (run_worker_first keeps them off the public URL). Not the final setup:
   // the real Worker (wrangler.jsonc) reads the release on R2.
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -13,7 +13,7 @@
   // Invocation logs would record each request URL, and a tester's link carries their token in the path: keep them off.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // LIVE_TOOLS on (Ryan, 2026-11-21: "turn on live vehicles for cloud too"): testers get route_now, route_reliability and route_bunching.
-  "vars": { "DATA_ORIGIN": "https://data.transitatlas.fyi", "DAILY_CALL_CAP": "300", "TESTER_DAILY_CAPS": { "MCP check": 2000 }, "DATA_FROM_ASSETS": "1", "LIVE_TOOLS": "on" },
+  "vars": { "DATA_ORIGIN": "https://data.transitatlas.fyi", "DAILY_CALL_CAP": "300", "DATA_FROM_ASSETS": "1", "LIVE_TOOLS": "on" },
   // Read only: MCP_LIVE is the Live tools' private figures (CIV-1860); MCP_LIVE_ARCHIVE is the recorder's bucket, for route_now's last half hour.
   "r2_buckets": [
     { "binding": "MCP_LIVE", "bucket_name": "atlas-mcp-live" },

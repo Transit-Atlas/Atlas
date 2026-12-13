@@ -15,10 +15,6 @@ export function dayTypeOfDow(dow: number): DayType {
   return 'Weekday';
 }
 
-export function getNowDay(): DayType {
-  return dayTypeOfDow(new Date().getDay());
-}
-
 export const ALL_DAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 /** The seven days Sunday first, so Date.getDay() indexes it. */

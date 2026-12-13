@@ -1,22 +1,25 @@
 /**
  * CIV-3616 (refactor Phase 0, CIV-3534 §3): where the route card and its hour chart disagree on real routes. For each
- * weekday route, direction and period, a direction whose branches share a trunk shows one "Shared stretch" figure on
+ * route, service day, direction and period, a direction whose branches share a trunk shows one "Shared stretch" figure on
  * the card (or its main row's, CIV-995 Q2); each hour of that period on the chart should read the same figure (CIV-3515,
  * CIV-1447 "lists must match the card"). Returns the disagreeing direction-periods with the hours that differ.
+ * CIV-4402: rows are read at the map's stop first (readCardAtMapStop, CIV-3676), as the card shows them, not at each row's end stop.
  *
  * Read-only. Used by the parity baseline test (scripts/__tests__/readingParity.test.ts, over a committed fixture) and by
  * `tsx scripts/audit/reading-parity.mts <agency json>...` over a whole release.
  */
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
 import { SPARKLINE_HOURS, TIME_PERIODS, periodKeyForHour } from '../../shared/config';
+import { toGtfsHour } from '../../shared/rules/periods';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
+import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import type { SharedStretchReading } from '../../shared/hourChartModel';
 import { shouldShowTrunkSummary, thinHourHeadway } from '../../shared/routeCardTrunk';
 
 export interface ReadingDisagreement {
-  /** `<agency> <route> dir <n> <period>` */
+  /** `<agency> <route> dir <n> <period>`, or `... dir <n> <day> <period>` for Saturday and Sunday */
   key: string;
   routeId: string;
   card: number;
@@ -34,7 +37,7 @@ const PERIODS = TIME_PERIODS.map(p => p.key as TimePeriod);
  *   buses read every 30 beside the period's every 13.
  */
 function agreesByRule(branches: ShapeProperties[], hour: number, value: number, card: number, shared: SharedStretchReading | null): boolean {
-  const hourStart = (hour < 6 ? hour + 24 : hour) * 60;
+  const hourStart = toGtfsHour(hour) * 60;
   const edge = shared?.edge;
   const line = edge?.until != null && hourStart >= edge.until ? edge.then ?? null
     : edge?.from != null && hourStart + 60 <= edge.from ? edge.before ?? null
@@ -43,16 +46,20 @@ function agreesByRule(branches: ShapeProperties[], hour: number, value: number, 
   return line != null && thinHourHeadway(branches, hour, line) === value;
 }
 
-/** One agency's weekday route features (a release agency file's `properties`, already normalized). */
-export function cardChartDisagreements(slug: string, features: readonly ShapeProperties[]): ReadingDisagreement[] {
+/** One agency's route features, every day (a release agency file's `properties`, already normalized). */
+/** `checked` (optional) collects every route id the audit compared, agreeing or not, for the test fixture. */
+export function cardChartDisagreements(slug: string, features: readonly ShapeProperties[], checked?: Set<string>): ReadingDisagreement[] {
+  // CIV-3534 Phase 4: every service day, not only weekdays; each route is read per day, as the card reads one day at a time.
   const byRoute = new Map<string, ShapeProperties[]>();
   for (const p of features) {
-    if (p.day !== 'Weekday') continue;
-    const id = String(p.routeId);
-    (byRoute.get(id) ?? byRoute.set(id, []).get(id)!).push(p);
+    const id = `${String(p.routeId)}\u0000${p.day}`;
+    (byRoute.get(id) ?? byRoute.set(id, []).get(id)!).push(readCardAtMapStop(p));
   }
   const out: ReadingDisagreement[] = [];
-  for (const [routeId, feats] of [...byRoute].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [routeDay, feats] of [...byRoute].sort(([a], [b]) => a.localeCompare(b))) {
+    const routeId = routeDay.split('\u0000')[0];
+    // Weekday keys stay as they were so the baseline carries over; other days name the day.
+    const dayTag = feats[0].day === 'Weekday' ? '' : `${feats[0].day} `;
     const name = feats[0].routeShortName || feats[0].routeLongName || routeId;
     const directionsFor = (p: TimePeriod) => routeCardDirectionOrder(feats, p);
     const routeFor = (p: TimePeriod) => { const directions = directionsFor(p); return { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions }; };
@@ -68,6 +75,7 @@ export function cardChartDisagreements(slug: string, features: readonly ShapePro
         if (group.realTier.length < 2 || !shouldShowTrunkSummary(group.realTier, period)) continue;
         const shown = model.groups.find(g => g.dirId === group.dirId);
         if (!shown) continue;
+        checked?.add(routeId);
         const mainValue = shown.rows.find(r => r.feature.stretchRole === 'main')?.display(null).value;
         const card = shown.shared
           ? shown.shared.edgeEvery ?? shown.shared.headway
@@ -82,7 +90,7 @@ export function cardChartDisagreements(slug: string, features: readonly ShapePro
           const v = series[h];
           if (v != null && v !== card && !agreesByRule(group.realTier, h, v, card, shared)) hours[h] = v;
         }
-        if (Object.keys(hours).length) out.push({ key: `${slug} ${name} dir ${group.dirId} ${period}`, routeId, card, hours });
+        if (Object.keys(hours).length) out.push({ key: `${slug} ${name} dir ${group.dirId} ${dayTag}${period}`, routeId, card, hours });
       }
     }
   }

@@ -1,5 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { approximateLocationHint, LOCATION_DENIED, LOCATION_TIMED_OUT, LOCATION_UNAVAILABLE } from '../../../../shared/noticeCopy';
+import { moveMapView } from './mapView';
+import { apiPath } from '../../../../shared/rules/paths';
 
 /** Fly the map to the user's location, falling back to an approximate (city-level) fix when the device can't place them. */
 export function locateUser(
@@ -10,7 +12,7 @@ export function locateUser(
   if (!map || !navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 14, duration: 1200 });
+      moveMapView(map, 'user-locate', { fly: { center: [coords.longitude, coords.latitude], zoom: 14, duration: 1200 } });
       onLocate?.(coords.latitude, coords.longitude);
     },
     error => {
@@ -24,11 +26,11 @@ export function locateUser(
         showMapHint(LOCATION_DENIED, 'error');
         return;
       }
-      fetch('/api/geo')
+      fetch(apiPath('geo'))
         .then(r => (r.ok ? (r.json() as Promise<{ latitude: number; longitude: number; city?: string | null }>) : null))
         .then((geo: { latitude: number; longitude: number; city?: string | null } | null) => {
           if (!geo) throw new Error('no approximate location');
-          map.flyTo({ center: [geo.longitude, geo.latitude], zoom: 10, duration: 1200 });
+          moveMapView(map, 'user-locate', { fly: { center: [geo.longitude, geo.latitude], zoom: 10, duration: 1200 } });
           onLocate?.(geo.latitude, geo.longitude);
           showMapHint(approximateLocationHint(geo.city));
         })

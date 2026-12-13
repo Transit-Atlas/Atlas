@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { studioAgencyInView } from '../studioAgency';
+import { studioAgencyAtMap, studioAgencyInView } from '../studioAgency';
 
 type Box = [number, number, number, number];
 // The catalog's own areas and centres (coarse boxes around each centre), 2026-11-21.
@@ -26,5 +26,22 @@ describe('Studio opens on the agency the map is on (#1660)', () => {
     expect(studioAgencyInView('', agencies, listed)).toBeNull();
     expect(studioAgencyInView('?lat=45.4&lon=-75.7', agencies, listed)).toBeNull();
     expect(studioAgencyInView('?lat=43.237&lon=-79.824', agencies, new Set(['kingston']))).toBeNull();
+  });
+});
+
+// CIV-4420 (#2268): Ryan, in Studio over Calgary, opened Live and the map jumped to Newmarket; Fleet said "loading yrt".
+// Calgary has no Live or Fleet page, so the in-view check found nothing and the remembered YRT won.
+describe('Studio opens on the agency the map is on, listed or not (CIV-4420)', () => {
+  const withCalgary = [...agencies, { slug: 'calgary', bbox: [50.64, -114.47, 51.44, -113.67] as Box, center: [51.0447, -114.0719] as [number, number] }];
+  it('opens Calgary for a map on Calgary, never YRT, though no Studio page lists Calgary', () => {
+    expect(studioAgencyAtMap('?lat=51.045&lon=-114.06&z=11', withCalgary, listed)).toBe('calgary');
+  });
+  it('still prefers a listed agency where the map is on one (Toronto opens TTC)', () => {
+    const goNearer = [...withCalgary, { slug: 'go', bbox: [43.0, -80.5, 44.5, -78.5] as Box, center: [43.645, -79.38] as [number, number] }];
+    expect(studioAgencyAtMap('?lat=43.645&lon=-79.38&z=11', goNearer, listed)).toBe('ttc');
+  });
+  it('gives none with no map centre or outside every area, so the remembered agency applies', () => {
+    expect(studioAgencyAtMap('', withCalgary, listed)).toBeNull();
+    expect(studioAgencyAtMap('?lat=10&lon=10', withCalgary, listed)).toBeNull();
   });
 });

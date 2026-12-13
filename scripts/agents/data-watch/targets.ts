@@ -20,7 +20,7 @@ export interface WatchTarget {
   slugs: string[];
 }
 
-interface AgencyConfig { slug?: string; hiddenInProduction?: boolean; dataLicense?: { url?: string | null } | null }
+interface AgencyConfig { slug?: string; dataLicense?: { url?: string | null } | null }
 interface OnDemandConfig { slug?: string; area?: { sourceUrl?: string | null } | null }
 
 function readJsonDir<T>(dir: string): Array<{ file: string; data: T }> {

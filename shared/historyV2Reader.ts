@@ -58,6 +58,21 @@ export interface HistorySnapshotLike {
   weekdayHeadwayMin: number | null;
   periodKey?: string;
   v2?: HistorySnapshotV2;
+  /** CIV-4851: build-history marks a snapshot read the older way (a pre-v2 file, or a sidecar without `reading`). */
+  olderReading?: true;
+}
+
+/** CIV-4851: true when the snapshot's figure was read the older way: it has no v2 body, or the build marked it. */
+export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown }): boolean {
+  return !s.v2 || s.olderReading === true;
+}
+
+/**
+ * CIV-4921: whether an agency's year was read the older way (CIV-4851): any snapshot in that year was. History Compare
+ * labels a pick across that line, since a compare across it can show changes that are only the reading.
+ */
+export function yearReadOlderWay(agency: { routes: Array<{ snapshots: Array<{ year: number; v2?: unknown; olderReading?: unknown }> }> }, year: number): boolean {
+  return agency.routes.some(r => r.snapshots.some(s => s.year === year && snapshotReadOlderWay(s)));
 }
 
 export interface HistoryRouteLike<S extends HistorySnapshotLike = HistorySnapshotLike> {

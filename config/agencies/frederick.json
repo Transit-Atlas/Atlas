@@ -1,8 +1,9 @@
 {
   "slug": "frederick",
   "officialName": "Transit Services of Frederick County",
+  "displayArea": "Frederick County",
   "commonName": "TransIT",
-  "websiteUrl": "https://www.frederickcountymd.gov/105/Transit",
+  "websiteUrl": "https://www.frederickcountymd.gov/Transit-Services",
   "dataLicense": {
     "url": "https://www.frederickcountymd.gov/105/Transit",
     "attribution": "unread",
@@ -16,10 +17,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2432/latest.zip",
   "timezone": "America/New_York",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2432/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,21 +42,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20261229-e22d2600f8265260",
-  "lastFeedContentKey": "aa040c3f41f96424",
+  "lastRawArchiveKey": "20270109-ce0faa3e68b68984",
+  "lastFeedContentKey": "6eceb6305ad1260d",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261128",
+  "lastFeedStart": "20261209",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "7fe9309e5f6a0348",
-  "feedObtainedAt": "20261130",
+  "feedObtainedAt": "20261211",
   "lastTimetableKey": "b734d1bd8ba5647d",
   "timetableChangedAt": "20261127"
 }

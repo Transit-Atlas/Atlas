@@ -11,9 +11,9 @@ export function loadFlexZones(slug: string): GeoJSON.Feature<GeoJSON.Polygon | G
  * Standalone on-demand agencies stay out of the public catalog until the launch flag flips (CIV-23). The data carries only the
  * flags; the app adds the beta notice's words from noticeCopy when it loads them (onDemandLoader), so no text lives here (CIV-3189).
  */
-export const ON_DEMAND_ROLLOUT: { hiddenInProduction?: true; betaOnly?: true } = ON_DEMAND_PUBLIC
+export const ON_DEMAND_ROLLOUT: { shows?: 'preview' } = ON_DEMAND_PUBLIC
   ? {}
-  : { hiddenInProduction: true, betaOnly: true };
+  : { shows: 'preview' };
 
 export function polygonFeature(
   agencySlug: string,

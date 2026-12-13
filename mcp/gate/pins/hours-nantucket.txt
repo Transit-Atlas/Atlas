@@ -1,0 +1,38 @@
+ok: true
+{
+ "agency": "Nantucket Regional Transit Authority (The WAVE)",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 4,
+ "count": 4,
+ "routes": [
+  {
+   "route": "Airport",
+   "name": "Airport",
+   "first": "7 AM",
+   "last": "8 PM"
+  },
+  {
+   "route": "Miacomet Loop",
+   "name": "Miacomet Loop",
+   "first": "7 AM",
+   "last": "9:15 PM"
+  },
+  {
+   "route": "Mid Island Loop",
+   "name": "Mid Island Loop",
+   "first": "7 AM",
+   "last": "9 PM"
+  },
+  {
+   "route": "Sconset via Old South Road Route",
+   "name": "Sconset via Old South Road Route — Sconset",
+   "first": "7:15 AM",
+   "last": "9:15 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-03-01",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

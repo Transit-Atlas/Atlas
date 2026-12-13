@@ -29,6 +29,8 @@ import {
   wrongPlace,
   type FeedConfig,
 } from '../../pipeline/agencyIdentity.js';
+import { mapWithConcurrency } from './auditShared.js';
+import { agencyShowsPublicly } from '../../shared/agencyShows.js';
 
 const args = process.argv.slice(2);
 const argValue = (name: string): string | null => {
@@ -48,15 +50,6 @@ const configs: Config[] = readdirSync(agencyDir)
   .filter(config => !Array.isArray(config) && typeof config.slug === 'string')
   .filter(config => !onlySlug || config.slug === onlySlug);
 
-async function mapWithConcurrency<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  const worker = async () => {
-    for (let index = next++; index < items.length; index = next++) results[index] = await fn(items[index]);
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
-  return results;
-}
 
 // ---- agency.txt over HTTP range requests -----------------------------------------------------------------------
 
@@ -133,7 +126,7 @@ const get = publicBucketGetter(R2_PUBLIC_URL);
 const prefixes = await liveBaselinePrefixes(get);
 
 const rows = await mapWithConcurrency(configs, 8, async (config): Promise<Row> => {
-  const hidden = !!config.hiddenInProduction || !!config.staged;
+  const hidden = !agencyShowsPublicly(config);
   const center = configCenter(config.center);
   let stopsJson: string | null = null;
   let prefixUsed: string | null = null;

@@ -36,6 +36,18 @@ export default function RouteListRow({
   className,
   dotColor,
 }: RouteListRowProps) {
+  // CIV-4607: a row that unmounts under the pointer gets no mouseleave, so its hover would stay on (a search result
+  // hovered while the query is cleared left every map line faded with nothing selected). Unmounting ends the hover.
+  const hovered = React.useRef(false);
+  const latestOnHoverChange = React.useRef(onHoverChange);
+  latestOnHoverChange.current = onHoverChange;
+  React.useEffect(() => () => {
+    if (hovered.current) latestOnHoverChange.current?.(false);
+  }, []);
+  const setHovered = (h: boolean) => {
+    hovered.current = h;
+    onHoverChange?.(h);
+  };
   const fullName = name && name !== shortName ? `${shortName} ${name}` : shortName;
   const text = (
     <p className={`${LIST_ROW_PRIMARY} line-clamp-2 break-words ${selected ? SELECTION_ACTIVE_TEXT : ''}`} title={fullName}>
@@ -58,8 +70,8 @@ export default function RouteListRow({
       selected={selected}
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={onHoverChange ? () => onHoverChange(true) : undefined}
-      onMouseLeave={onHoverChange ? () => onHoverChange(false) : undefined}
+      onMouseEnter={onHoverChange ? () => setHovered(true) : undefined}
+      onMouseLeave={onHoverChange ? () => setHovered(false) : undefined}
       className={`${stacked || subtitle ? 'items-start' : ''} ${className ?? ''}`.trim()}
     >
       {stacked ? (

@@ -1,13 +1,16 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // CIV-3950 (CIV-3948 d): the manager's one merge command. Each test builds a throwaway repo.
 const SCRIPT = resolve('scripts/ops/merge-ready.sh');
+// The cloud job that runs these tests sets the scripts' own switches (CHECK_ONLY, CHECK_GROUPS ...): drop them here.
+const outerEnv = Object.fromEntries(Object.entries(process.env)
+  .filter(([k]) => !['CHECK_ONLY', 'CHECK_GROUPS', 'MERGE_ONLY', 'MERGE_CHECK_INSTALLED', 'VERCEL_BUILD', 'GITHUB_STEP_SUMMARY'].includes(k)));
 const ENV = {
-  ...process.env,
+  ...outerEnv,
   GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
   GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
 };
@@ -23,7 +26,7 @@ const write = (file: string, text: string) => {
 const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg); };
 const merge = (...args: string[]) => spawnSync('bash', [SCRIPT, ...args], {
   // Own lock per test, so a real merge holding /tmp/atlas-merge-ready.lock doesn't make these runs refuse.
-  cwd: repo, env: { ...ENV, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock') }, encoding: 'utf8',
+  cwd: repo, env: { ...ENV, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
 });
 
 beforeEach(() => {
@@ -35,7 +38,10 @@ beforeEach(() => {
   // Stand-in check runners: log what they were asked to run, pass unless the command names "fail-me".
   for (const name of ['run-checks.sh', 'run-heavy.sh']) {
     const p = join(tools, name);
-    writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ncase "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
+    // Each run also logs where main points (CIV-4404), and a command naming "move-main" moves main, as another chat might.
+    writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ngit rev-parse main >> "${join(dir, 'main.log')}"\n`
+      + `case "$*" in *move-main*) git update-ref refs/heads/main "$(git commit-tree -p main -m moved main^{tree})";; esac\n`
+      + `case "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
     chmodSync(p, 0o755);
   }
   git('init', '-q', '-b', 'main');
@@ -60,7 +66,7 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(git('branch', '--list', 'admin/clean')).toBe('');
     expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7}\./);
     const ran = readFileSync(join(dir, 'ran.log'), 'utf8');
-    for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'check-duplicates.mjs', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
+    for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'npm run check:line-counts', 'check-duplicates.mjs', 'npm run -s check:mcp-gate', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
       expect(ran).toContain(c);
     }
   });
@@ -109,7 +115,39 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     const r = merge('admin/fails', 'CIV-5');
     expect(r.status).toBe(5);
     expect(git('rev-parse', 'HEAD')).toBe(head);
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
     expect(git('branch', '--list', 'admin/fails')).not.toBe('');
+    // main never held the failing merge, not even while the checks ran (CIV-4404).
+    expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
+  });
+
+  it('keeps main where it was while the checks run, and moves it only once they pass (CIV-4404)', () => {
+    git('switch', '-q', '-c', 'admin/checked');
+    write('src/x.ts', 'export const x = 6;\n');
+    commit('change x');
+    git('switch', '-q', 'main');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge('admin/checked', 'CIV-11');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('rev-parse', 'main^1')).toBe(head);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/checked (CIV-11)');
+  });
+
+  it('leaves main alone when something else moved it during the checks (CIV-4404)', () => {
+    git('switch', '-q', '-c', 'admin/raced');
+    write('src/move-main.ts', 'export const z = 1;\n');
+    commit('a file whose related-tests run moves main');
+    git('switch', '-q', 'main');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge('admin/raced', 'CIV-12');
+    expect(r.status, r.stdout + r.stderr).toBe(7);
+    expect(r.stderr).toContain('main moved while the checks ran');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('rev-parse', 'main^1')).toBe(head);
+    expect(git('log', '-1', '--format=%s')).toBe('moved');
+    expect(git('branch', '--list', 'admin/raced')).not.toBe('');
   });
 
   it('carries a Validated line when the branch commits have one', () => {
@@ -119,5 +157,238 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     git('switch', '-q', 'main');
     expect(merge('admin/validated', 'CIV-6').status).toBe(0);
     expect(git('log', '-1', '--format=%B')).toContain('Validated: n/a - merge of admin/validated; its commits carry the validation');
+  });
+
+  it('never removes a chat home named in the chat list, and removes a short-lived worktree (CIV-4362)', () => {
+    writeFileSync(join(dir, 'chats.md'), '- Newchat (`Chat: New`), worktree `newchat`.\n');
+    for (const [name, b] of [['newchat', 'admin/home'], ['s4362', 'admin/civ-4362-temp']]) {
+      git('branch', b);
+      git('worktree', 'add', '-q', join(dir, name), b);
+      writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
+      execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
+      execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
+    }
+    const home = merge('admin/home', 'CIV-7');
+    expect(home.status, home.stdout + home.stderr).toBe(0);
+    expect(home.stdout).toContain('Chat home newchat had admin/home checked out');
+    expect(existsSync(join(dir, 'newchat'))).toBe(true);
+    expect(git('branch', '--list', 'admin/home')).toBe('');
+    const temp = merge('admin/civ-4362-temp', 'CIV-8', '--yes');
+    expect(temp.status, temp.stdout + temp.stderr).toBe(0);
+    expect(existsSync(join(dir, 's4362'))).toBe(false);
+  });
+
+  it('keeps a home that is not on the chat list (admin2) and removes only worktrees made for the branch (CIV-4568)', () => {
+    writeFileSync(join(dir, 'chats.md'), '');
+    for (const [name, b] of [['admin2', 'fix/civ-4556-rank'], ['admin2-2121', 'fix/gh-2121-origin'], ['dirtyhome', 'fix/civ-4557-x']]) {
+      git('branch', b);
+      git('worktree', 'add', '-q', join(dir, name), b);
+      writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
+      execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
+      execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
+    }
+    const home = merge('fix/civ-4556-rank', 'CIV-9', '--yes');
+    expect(home.status, home.stdout + home.stderr).toBe(0);
+    expect(existsSync(join(dir, 'admin2'))).toBe(true);
+    expect(execFileSync('git', ['branch', '--show-current'], { cwd: join(dir, 'admin2'), env: ENV, encoding: 'utf8' }).trim()).toMatch(/^admin2\/next-/);
+    expect(git('branch', '--list', 'fix/civ-4556-rank')).toBe('');
+    const temp = merge('fix/gh-2121-origin', 'CIV-10', '--yes');
+    expect(temp.status, temp.stdout + temp.stderr).toBe(0);
+    expect(existsSync(join(dir, 'admin2-2121'))).toBe(false);
+    // A home with uncommitted work keeps its branch: nothing is switched or removed.
+    writeFileSync(join(dir, 'dirtyhome', 'docs', 'wip.md'), 'wip\n');
+    const dirty = merge('fix/civ-4557-x', 'CIV-11', '--yes');
+    expect(dirty.status, dirty.stdout + dirty.stderr).toBe(0);
+    expect(existsSync(join(dir, 'dirtyhome', 'docs', 'wip.md'))).toBe(true);
+    expect(git('branch', '--list', 'fix/civ-4557-x')).not.toBe('');
+  });
+
+  it('runs every listed guard test on every batch, whatever the branch touches (CIV-4361, CIV-4856, CIV-5074)', () => {
+    write('shared/__tests__/valueGuard.test.ts', 'guard\n');
+    write('shared/rules/__tests__/rulesBoundary.test.ts', 'boundary\n');
+    commit('guards');
+    git('switch', '-q', '-c', 'admin/src-only');
+    write('src/x.ts', 'export const x = 5;\n');
+    commit('src only');
+    git('switch', '-q', 'main');
+    // A src-only branch still runs them: repoFunctionTwins slipped through on a scripts/ops change (CIV-4856). The set is
+    // scripts/ops/guard-tests.txt (CIV-5074); a listed file that no longer exists is skipped.
+    write('scripts/__tests__/walker.test.ts', "execSync('git ls-files src')\n");
+    write('scripts/ops/guard-tests.txt', '# the guard set\nscripts/__tests__/gone.test.ts\nscripts/__tests__/walker.test.ts\nshared/__tests__/valueGuard.test.ts\nshared/rules/__tests__/rulesBoundary.test.ts\n');
+    commit('walker');
+    expect(merge('admin/src-only', 'CIV-9').status).toBe(0);
+    expect(readFileSync(join(dir, 'ran.log'), 'utf8'))
+      .toContain('vitest run scripts/__tests__/walker.test.ts shared/__tests__/valueGuard.test.ts shared/rules/__tests__/rulesBoundary.test.ts');
+  });
+});
+
+// CIV-4915: generated files are rebuilt on merge, never a reason to stop.
+describe('merge-ready.sh rebuilds generated files (CIV-4915)', { timeout: 120_000 }, () => {
+  // A stand-in generator: gen.txt is every inputs/*.txt joined, as regenerate-generated.sh does for the real files.
+  const generator = `#!/bin/bash
+[ "\${1:-}" = --list ] && { echo gen.txt; exit 0; }
+cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.new; else mv gen.txt.new gen.txt; echo gen.txt; fi
+`;
+  const branchWith = (name: string, input: string, gen: string) => {
+    git('switch', '-q', '-c', name, 'main');
+    write(`inputs/${input}.txt`, `${input}\n`);
+    write('gen.txt', gen);
+    commit(`${name} change`);
+    git('switch', '-q', 'main');
+  };
+  beforeEach(() => {
+    write('scripts/ops/regenerate-generated.sh', generator);
+    chmodSync(join(repo, 'scripts/ops/regenerate-generated.sh'), 0o755);
+    write('inputs/a.txt', 'a\n');
+    write('gen.txt', 'a\n');
+    commit('generator');
+  });
+
+  it('settles a conflict only in a generated file by rebuilding it from the merged inputs', () => {
+    branchWith('admin/b', 'b', 'a\nb\n');
+    branchWith('admin/c', 'c', 'a\nc\n');
+    const f = join(dir, 'batch.txt');
+    writeFileSync(f, ['# branch|CIV|summary|area|validated', 'admin/b|CIV-1|b', 'admin/c|CIV-2|c', ''].join('\n'));
+    const r = merge('--batch', f);
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stderr).toContain('Conflict only in generated files or baselines (gen.txt)');
+    expect(readFileSync(join(repo, 'gen.txt'), 'utf8')).toBe('a\nb\nc\n');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('rebuilds a stale generated file inside the merge commit', () => {
+    branchWith('admin/stale', 'd', 'a\n');
+    const r = merge('admin/stale', 'CIV-3');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(git('show', 'HEAD:gen.txt')).toBe('a\nd');
+    expect(git('log', '-1', '--format=%s')).toMatch(/^Merge admin\/stale/);
+  });
+
+  it('still stops on a conflict in a file that is not generated', () => {
+    git('switch', '-q', '-c', 'admin/x1', 'main'); write('src/x.ts', 'export const x = 3;\n'); commit('x1'); git('switch', '-q', 'main');
+    git('switch', '-q', '-c', 'admin/x2', 'main'); write('src/x.ts', 'export const x = 4;\n'); commit('x2'); git('switch', '-q', 'main');
+    expect(merge('admin/x1', 'CIV-4').status).toBe(0);
+    const r = merge('admin/x2', 'CIV-5');
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/Merge conflict in: src\/x\.ts/);
+  });
+});
+
+// CIV-5077: shrink-only baselines are lowered on merge, never merged by hand.
+describe('merge-ready.sh lowers baselines (CIV-5077)', { timeout: 120_000 }, () => {
+  // A stand-in shrinker: base.txt may only fall to the count in found.txt, as shrink-baselines.sh does for the real ones.
+  const shrinker = `#!/bin/bash
+[ "\${1:-}" = --list ] && { echo base.txt; exit 0; }
+if [ "$(cat found.txt)" -lt "$(cat base.txt)" ]; then cat found.txt > base.txt; echo base.txt; fi
+`;
+  const branchWith = (name: string, files: Record<string, string>) => {
+    git('switch', '-q', '-c', name, 'main');
+    for (const [f, text] of Object.entries(files)) write(f, text);
+    commit(`${name} change`);
+    git('switch', '-q', 'main');
+  };
+  beforeEach(() => {
+    write('scripts/ops/shrink-baselines.sh', shrinker);
+    chmodSync(join(repo, 'scripts/ops/shrink-baselines.sh'), 0o755);
+    write('found.txt', '3\n');
+    write('base.txt', '3\n');
+    commit('baseline');
+  });
+
+  it('lowers a dropped count inside the merge commit and says so', () => {
+    branchWith('admin/drop', { 'found.txt': '2\n' });
+    const r = merge('admin/drop', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stderr).toContain('Lowered baselines: base.txt');
+    expect(git('show', 'HEAD:base.txt')).toBe('2');
+    expect(git('log', '-1', '--format=%s')).toMatch(/^Merge admin\/drop/);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('settles a conflict only in a baseline by taking main\'s copy and lowering it', () => {
+    branchWith('admin/b1', { 'base.txt': '5\n', 'src/b1.ts': 'export const b1 = 1;\n' });
+    branchWith('admin/b2', { 'base.txt': '4\n', 'src/b2.ts': 'export const b2 = 1;\n' });
+    const f = join(dir, 'batch.txt');
+    writeFileSync(f, ['# branch|CIV|summary|area|validated', 'admin/b1|CIV-2|b1', 'admin/b2|CIV-3|b2', ''].join('\n'));
+    const r = merge('--batch', f);
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stderr).toContain('Conflict only in generated files or baselines (base.txt)');
+    expect(readFileSync(join(repo, 'base.txt'), 'utf8')).toBe('3\n');
+    expect(existsSync(join(repo, 'src/b2.ts'))).toBe(true);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('commits nothing with --check-only', () => {
+    branchWith('admin/drop2', { 'found.txt': '1\n' });
+    const head = git('rev-parse', 'HEAD');
+    const r = merge('admin/drop2', 'CIV-4', '--check-only');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(git('rev-parse', 'HEAD')).toBe(head);
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(readFileSync(join(repo, 'base.txt'), 'utf8')).toBe('3\n');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+});
+
+// CIV-4423: several branches merged as one batch, checked once.
+describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
+  const branchWith = (name: string, file: string, text: string) => {
+    git('switch', '-q', '-c', name, 'main');
+    write(file, text);
+    commit(`${name} change`);
+    git('switch', '-q', 'main');
+  };
+  const batch = (lines: string[]) => {
+    const f = join(dir, 'batch.txt');
+    writeFileSync(f, ['# branch|CIV|summary|area|validated', ...lines, ''].join('\n'));
+    return merge('--batch', f);
+  };
+  const typechecks = () => readFileSync(join(dir, 'ran.log'), 'utf8').split('\n').filter(l => l === 'npm run -s typecheck').length;
+
+  it('merges every branch, runs the checks once on the union, and prints one Linear line per branch', () => {
+    branchWith('admin/a', 'src/a.ts', 'export const a = 1;\n');
+    branchWith('admin/b', 'shared/b.ts', 'export const b = 1;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = batch(['admin/a|CIV-21|a is 1|src/', 'admin/b|CIV-22||shared/']);
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(typechecks()).toBe(1);
+    expect(readFileSync(join(dir, 'ran.log'), 'utf8')).toContain('vitest related shared/b.ts src/a.ts --run');
+    expect(git('log', '--first-parent', '--format=%s', `${head}..main`).split('\n'))
+      .toEqual(['Merge admin/b (CIV-22)', 'Merge admin/a (CIV-21: a is 1)']);
+    expect(git('branch', '--list', 'admin/a', 'admin/b')).toBe('');
+    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7}\.\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
+  });
+
+  it('finds the failing branch, merges the rest, and names the one left out', () => {
+    branchWith('admin/a', 'src/a.ts', 'export const a = 1;\n');
+    branchWith('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    branchWith('admin/c', 'src/c.ts', 'export const c = 1;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = batch(['admin/a|CIV-31', 'admin/bad|CIV-32', 'admin/c|CIV-33']);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stdout).toContain('admin/bad (CIV-32) breaks the batch');
+    expect(r.stderr).toContain('FAILED: admin/bad (CIV-32) does not pass the checks');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('log', '--first-parent', '--format=%s', `${head}..main`).split('\n'))
+      .toEqual(['Merge admin/c (CIV-33)', 'Merge admin/a (CIV-31)']);
+    expect(git('branch', '--list', 'admin/bad')).not.toBe('');
+    expect(git('branch', '--list', 'admin/a', 'admin/c')).toBe('');
+    expect(r.stdout).toMatch(/Linear \(CIV-31\)[^\n]*\nLinear \(CIV-33\)/);
+    expect(r.stdout).not.toContain('Linear (CIV-32)');
+    expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
+  });
+
+  it('stops before any check on a conflict between two batch branches, and names the pair', () => {
+    branchWith('admin/x1', 'src/x.ts', 'export const x = 10;\n');
+    branchWith('admin/x2', 'src/x.ts', 'export const x = 20;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = batch(['admin/x1|CIV-41', 'admin/x2|CIV-42']);
+    expect(r.status, r.stdout + r.stderr).toBe(4);
+    expect(r.stderr).toContain('Merge conflict between admin/x2 and admin/x1 in: src/x.ts');
+    expect(existsSync(join(dir, 'ran.log'))).toBe(false);
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('branch', '--list', 'admin/x1')).not.toBe('');
   });
 });

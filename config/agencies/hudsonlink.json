@@ -1,6 +1,7 @@
 {
   "slug": "hudsonlink",
   "officialName": "Hudson Link",
+  "displayArea": "Rockland and Westchester",
   "labelPlace": "",
   "websiteUrl": "https://www.ridehudsonlink.com/Tools/Maps-and-Schedules",
   "center": [
@@ -23,7 +24,7 @@
     "White Plains, New York",
     "Paterson, New Jersey"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270628",
@@ -49,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/datatools-511ny/public/Hudson_Link.zip",
@@ -58,5 +60,23 @@
   "feedObtainedAt": "20260622",
   "lastFeedStart": "20260601",
   "lastTimetableKey": "9b467404a5752fa3",
-  "timetableChangedAt": "20260622"
+  "timetableChangedAt": "20260622",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    }
+  },
+  "dataLicense": {
+    "url": "https://511ny.org/developers/daa",
+    "attribution": "optional",
+    "name": "Developer's Access Agreement",
+    "credit": "powered by 511NY",
+    "checkedOn": "2026-12-09"
+  }
 }

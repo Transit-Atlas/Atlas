@@ -2,16 +2,19 @@
  * The row's terminal-stop period, hour and edge values (Step 5 of processStopRow), moved out of
  * process-core.ts in CIV-4121 with no change to any value.
  */
-import { PERIOD_MINUTES as PERIODS, periodKeyForHour, SPARKLINE_HOURS, type PeriodKey, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
-import { computeHourHeadways, computeHourMaxGaps, computeHourDepartureCounts, withNextMorning, countDayDepartures, computeDepartureSpan, type DepartureSpan, hasDepartureInClockHour, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, computeResearchFrequentService, headsignOverlapMinHeadway, periodHeadwayInWindow, sparseOvernightHeadway, resolveTerminalPeriodHeadway } from './headway-utils.js';
+import { MINUTES_PER_DAY, PERIOD_MINUTES as PERIODS, periodKeyForHour, SPARKLINE_HOURS, type PeriodKey, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
+import { computeHourFigures, computeHourMaxGaps, hourReadingWithNextMorning, countDayDepartures, type DepartureSpan, hasDepartureInClockHour, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, computeResearchFrequentService, headsignOverlapMinHeadway, periodHeadwayInWindow, sparseOvernightHeadway, resolveTerminalPeriodHeadway } from './headway-utils.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import { computePeriodCoverageHeadways, departuresInWindow } from './headway-utils.js';
 import { decidePeriod, type PeriodValue } from './routeGrading.js';
-import { periodEdge, periodOneGap } from './periodEdges.js';
-import { periodFilterValue } from '../shared/periodEligibility.js';
+import { periodEdge, periodLongGaps } from './periodEdges.js';
+import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
+import { filterValueWithCap } from './stretchPeriods.js';
 import { branchReadingsFromEnv } from './pieces.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import type { HeadwayByHour } from '../shared/routeProperties.js';
+import { t2m } from './transit-utils.js';
+import type { GtfsData } from '../types/gtfs.js';
 
 export interface RowPeriodContext {
   feature: GeoJsonFeature;
@@ -46,6 +49,99 @@ export interface RowPeriodContext {
   sparseOvernightBranchHw: Map<GeoJsonFeature, number>;
   withheldOvernightFeatures: Set<GeoJsonFeature>;
   rowOwnLists: Map<GeoJsonFeature, string>;
+  /** CIV-4465: the row's own trips at its end stop, each trip's time there mapped to its first-stop departure (rowTripFirstDepartures). */
+  endStopFirstDepartures: (terminalStopId: string) => ReadonlyMap<number, readonly number[]> | undefined;
+  /** CIV-4465: the parts of the day this route reads by first-stop departure (firstStopPeriods.ts); undefined for every route no agency names. */
+  firstStopPeriods?: ReadonlySet<PeriodKey>;
+}
+
+/** The period a minute falls in, folded across midnight for the overnight window; null between periods. */
+function periodAt(t: number): PeriodKey | null {
+  for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
+    for (const m of [t, t + MINUTES_PER_DAY, t - MINUTES_PER_DAY]) if (m >= start && m < end) return key;
+  }
+  return null;
+}
+
+type StopTimeRow = NonNullable<GtfsData['stopTimes']>[number];
+
+/**
+ * CIV-4465: for the row's own trips (its headsign group's trip ids), each trip's time at the end stop mapped to that
+ * trip's first-stop departure. Keyed per trip, not per feed: only this row's trips are read, so another route reaching
+ * the stop at the same minute never lends its departure (v2 read every trip in the feed: NJT 192X, Pace 395). Every trip
+ * calling at the stop counts, whether it ends there or runs on (v2 moved only trips ending there: LA Metro 2). The time
+ * at the stop is read as the stop lists read it (departure time, else arrival; first visit per trip; a child stop counts
+ * for its parent station), and a chained trip's end, which the headsign list leaves out, is skipped.
+ */
+export function rowTripFirstDepartures(args: {
+  tripIds: readonly string[];
+  stopId: string;
+  stopTimes: readonly StopTimeRow[];
+  stopTimeIdxByTrip: ReadonlyMap<string, readonly number[]>;
+  parentOf: (stopId: string) => string | undefined;
+  firstDepartureByTripId: ReadonlyMap<string, number>;
+  chainedTripEnds: ReadonlyMap<string, boolean>;
+}): Map<number, number[]> {
+  const { tripIds, stopId, stopTimes, stopTimeIdxByTrip, parentOf, firstDepartureByTripId, chainedTripEnds } = args;
+  const out = new Map<number, number[]>();
+  for (const tid of tripIds) {
+    const first = firstDepartureByTripId.get(tid);
+    const idx = stopTimeIdxByTrip.get(tid);
+    if (first === undefined || !idx) continue;
+    for (const i of idx) {
+      const st = stopTimes[i];
+      if (st.stop_id !== stopId && parentOf(st.stop_id) !== stopId) continue;
+      if (chainedTripEnds.get(`${st.trip_id}|${st.stop_id}|${st.stop_sequence}`) !== true) {
+        const at = t2m(st.departure_time || st.arrival_time);
+        if (at !== null) {
+          const list = out.get(at);
+          if (list) list.push(first); else out.set(at, [first]);
+        }
+      }
+      break;
+    }
+  }
+  for (const list of out.values()) list.sort((a, b) => a - b);
+  return out;
+}
+
+/**
+ * CIV-4465: an end stop's list with each trip at its own first-stop departure, so every trip counts in the period it
+ * left in, and the periods that touches (v4): each trip that arrives in another period than it left in touches both. Only
+ * those periods read the moved list (withPeriods); every other period reads the end-stop list as it is. Null, and the
+ * list read as it is everywhere, when no trip crosses a period, or when any time in the list has no trip of the row's own
+ * behind it (a stop-wide list, a frequency-generated departure): the list then moves whole or not at all, never mixing
+ * two clocks.
+ */
+export function endStopDepartureList(firstDepartures: ReadonlyMap<number, readonly number[]> | undefined, times: readonly number[]): { list: number[]; touched: Set<PeriodKey> } | null {
+  if (!firstDepartures || times.length === 0) return null;
+  const used = new Map<number, number>();
+  const touched = new Set<PeriodKey>();
+  const out: number[] = [];
+  for (const t of times) {
+    const deps = firstDepartures.get(t);
+    const i = used.get(t) ?? 0;
+    if (!deps || i >= deps.length) return null;
+    used.set(t, i + 1);
+    const d = deps[i];
+    const left = periodAt(d), arrived = periodAt(t);
+    if (left !== arrived) for (const pk of [left, arrived]) if (pk) touched.add(pk);
+    out.push(d);
+  }
+  return touched.size ? { list: out.sort((x, y) => x - y), touched } : null;
+}
+
+/**
+ * CIV-4465 (v4): a per-period reading with the periods the moved list touches read from it, every other period as the
+ * end-stop list reads it. With nothing moved, the end-stop reading itself (the same object, so the row is unchanged).
+ */
+export function withPeriods<T extends Partial<Record<PeriodKey, unknown>>>(asIs: T, moved: T | undefined, touched: ReadonlySet<PeriodKey> | undefined): T {
+  if (!moved || !touched?.size) return asIs;
+  const out = { ...asIs } as Record<string, unknown>;
+  for (const pk of touched) {
+    if (pk in moved) out[pk] = moved[pk]; else delete out[pk];
+  }
+  return out as T;
 }
 
 /**
@@ -86,6 +182,8 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     sparseOvernightBranchHw,
     withheldOvernightFeatures,
     rowOwnLists,
+    endStopFirstDepartures,
+    firstStopPeriods,
   } = ctx;
     // Step 5: set headwayByPeriod from the terminal stop only.
     // "to Niagara Falls GO every 30 min AM Peak" means trains arrive at Niagara Falls every
@@ -129,23 +227,37 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     // values, the hour values, their gaps and the departure counts, so an empty list never reads
     // as "a list" to one of them and "no list" to another (CIV-1109 review note).
     const terminalScopedTimes = scopedTerminalList && scopedTerminalList.length > 0 ? scopedTerminalList : undefined;
-    const headsignTerminalPeriodHw = terminalScopedTimes ? computePeriodHeadways(terminalScopedTimes) : undefined;
-    const headsignTerminalMaxGaps = terminalScopedTimes ? computePeriodMaxGaps(terminalScopedTimes) : undefined;
-    const headsignTerminalPeriodSustained = terminalScopedTimes ? computePeriodSustained(terminalScopedTimes) : undefined;
+    // CIV-4465: only for a route an agency names in firstStopPeriods (QM20), the parts of the day it names read the row's
+    // own end-stop list with each of its trips at that trip's first-stop departure (endStopDepartureList); every other
+    // part of the day, and every other route, reads the end-stop list as it is. The stop's shared values (allStop*) and
+    // the hour values are left as they are.
+    const endDeps = terminalStopId && firstStopPeriods ? endStopFirstDepartures(terminalStopId) : undefined;
+    const named = (m: ReturnType<typeof endStopDepartureList>) => (m && firstStopPeriods ? { list: m.list, touched: new Set(firstStopPeriods) } : null);
+    const moved = terminalScopedTimes ? named(endStopDepartureList(endDeps, terminalScopedTimes)) : null;
+    const scopedFor = (pk: PeriodKey) => (moved?.touched.has(pk) ? moved.list : terminalScopedTimes);
+    const read = <T extends Partial<Record<PeriodKey, unknown>>>(fn: (times: number[]) => T, times: number[]) =>
+      withPeriods(fn(times), moved ? fn(moved.list) : undefined, moved?.touched);
+    const headsignTerminalPeriodHw = terminalScopedTimes ? read(computePeriodHeadways, terminalScopedTimes) : undefined;
+    const headsignTerminalMaxGaps = terminalScopedTimes ? read(computePeriodMaxGaps, terminalScopedTimes) : undefined;
+    const headsignTerminalPeriodSustained = terminalScopedTimes ? read(computePeriodSustained, terminalScopedTimes) : undefined;
     const terminalPeriodSustained = terminalStopId ? allStopPeriodSustained[terminalStopId] : undefined;
     const terminalPeriodMaxGaps = terminalStopId ? allStopPeriodMaxGaps[terminalStopId] : undefined;
     const terminalPeriodIsBranchScoped = !!headsignTerminalPeriodHw;
     // Select the time array before looking up a period: a scoped null is real no-service,
     // not permission to borrow departures from another branch at the same stop.
-    const terminalCoverage = computePeriodCoverageHeadways(
-      terminalScopedTimes ?? terminalReadTimes(terminalStopId) ?? [],
+    const coverageTimes = terminalScopedTimes ?? terminalReadTimes(terminalStopId) ?? [];
+    const coverageMoved = named(endStopDepartureList(endDeps, coverageTimes));
+    const terminalCoverage = withPeriods(
+      computePeriodCoverageHeadways(coverageTimes),
+      coverageMoved ? computePeriodCoverageHeadways(coverageMoved.list) : undefined,
+      coverageMoved?.touched,
     );
     const branchCoverage = feature.properties.periodCoverageHeadway as HeadwayByPeriod;
     // CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own late start or early end, read like a stretch's (periodEdge: CIV-1241,
     // CIV-1411, #934) on the same list its coverage wait reads, so a row that starts or stops inside a period can say when.
     const rowEdgeTimes = terminalScopedTimes ?? terminalReadTimes(terminalStopId) ?? [];
     const rowEdges: Partial<Record<PeriodKey, ReturnType<typeof periodEdge>>> = {};
-    const rowGaps: Partial<Record<PeriodKey, ReturnType<typeof periodOneGap>>> = {};
+    const rowGaps: Partial<Record<PeriodKey, ReturnType<typeof periodLongGaps>>> = {};
     const periodCoverage: HeadwayByPeriod = {};
     const periodMedians: HeadwayByPeriod = {};
     const periodMaxGaps: HeadwayByPeriodMaxGap = {};
@@ -164,7 +276,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     const rowHasOwnList = terminalScopedTimes != null;
     for (const pk of Object.keys(PERIODS) as PeriodKey[]) {
       // #897: a sparse overnight window's withheld value still picks the source (decidePeriod).
-      const hsSparseH = pk === 'overnight' && headsignTerminalPeriodHw ? sparseOvernightHeadway(terminalScopedTimes ?? []) : null;
+      const hsSparseH = pk === 'overnight' && headsignTerminalPeriodHw ? sparseOvernightHeadway(scopedFor('overnight') ?? []) : null;
       const stopSparseH = pk === 'overnight' && terminalStopId ? sparseOvernightStopHw[terminalStopId] ?? null : null;
       const hsH = headsignTerminalPeriodHw?.[pk] ?? hsSparseH;
       const termH = hsH ?? terminalPeriodHw?.[pk] ?? stopSparseH ?? null;
@@ -216,12 +328,12 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
       // end may really be served that rarely); the card row reads Irregular for these periods.
       if (headsignTerminalPeriodHw && period.headway != null && hsSparseH == null) {
         const { start, end } = PERIODS[pk];
-        const own = departuresInWindow(terminalScopedTimes ?? [], start, end, true).length;
+        const own = departuresInWindow(scopedFor(pk) ?? [], start, end, true).length;
         if (own < 3) noOwnService.push(pk);
       }
       if (rowHasOwnList) {
         const { start, end } = PERIODS[pk];
-        const own = departuresInWindow(terminalScopedTimes!, start, end, true).length;
+        const own = departuresInWindow(scopedFor(pk)!, start, end, true).length;
         if (own > 0) rowOwnArrivals[pk] = own;
       }
       if (period.withheld != null) sparseOvernightDecided = period.withheld;
@@ -235,12 +347,13 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
         // a period D8 calls unsteady reads its wait on the card, so its edge is read here (TTC 510 weekday evening to Queens Quay:
         // "every 10 min until 10:03 PM", not a bare 57).
         const steady = period.sustained === true && (feature.properties.headwayByPeriodSustainedMid as HeadwayByPeriodSustained | undefined)?.[pk] !== false;
-        const edgeValue = periodFilterValue({ headway: period.headway, coverage: period.coverage, sustained: steady }) as number;
+        const edgeValue = filterValueWithCap({ headway: period.headway, coverage: period.coverage, sustained: steady }, period.coverage) as number;
         const edge = periodEdge(rowEdgeTimes, PERIODS[pk].start, PERIODS[pk].end, edgeValue);
         if (edge) rowEdges[pk] = edge;
         else {
           // D6 (settled): steady service with one gap in it reads "every N min, with one M min gap", the row's own wait being that gap.
-          const gap = periodOneGap(rowEdgeTimes, PERIODS[pk].start, PERIODS[pk].end);
+          // CIV-5029: up to two long waits, both named ("with gaps of 48 and 58 min"); three or more name none.
+          const gap = periodLongGaps(rowEdgeTimes, PERIODS[pk].start, PERIODS[pk].end);
           if (gap && Math.ceil(gap.gap) === edgeValue) rowGaps[pk] = gap;
         }
       }
@@ -254,6 +367,13 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     feature.properties.headwayByPeriod = periodMedians;
     if (Object.keys(rowEdges).length > 0) feature.properties.rowPeriodEdge = rowEdges;
     if (Object.keys(rowGaps).length > 0) feature.properties.rowPeriodGap = rowGaps;
+    // CIV-4731: the row's gap spread on the list its edges and coverage wait read, for the card's range in place of Irregular.
+    const gapSpread = computePeriodGapSpread(rowEdgeTimes);
+    if (Object.keys(gapSpread).length > 0) feature.properties.periodGapSpread = gapSpread;
+    // CIV-4831: the row's three longest gaps per period, clipped as its longest gap reads them, so the card names up to two
+    // long waits and none with three or more. The card uses them only where their longest is the gap it would name.
+    const topGaps = computePeriodTopGaps(rowEdgeTimes, true);
+    if (Object.keys(topGaps).length > 0) feature.properties.periodTopGaps = topGaps;
     feature.properties.periodCoverageHeadway = periodCoverage;
     feature.properties.maxGapByPeriod = periodMaxGaps;
     feature.properties.headwayByPeriodSustained = periodSustained;
@@ -324,7 +444,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     // maxGapByHour follows the value; under a stand-in the clock hour alone can read a gap
     // shorter than the period value it stands in for, so the gap is the larger of the two.
     const flooredHourGap: Record<number, number | null> = {};
-    const terminalHours = terminalScopedTimes ? computeHourHeadways(terminalScopedTimes, SPARKLINE_HOURS) : null;
+    const terminalHours = terminalScopedTimes ? computeHourFigures(terminalScopedTimes, SPARKLINE_HOURS) : null;
     const headsignTerminalHourHw = terminalScopedTimes
       ? Object.fromEntries(
           SPARKLINE_HOURS.map(h => {
@@ -354,10 +474,10 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
     const terminalDepartureList = terminalScopedTimes ?? (terminalStopId ? terminalReadTimes(terminalStopId) ?? [] : undefined);
     // CIV-3934 (#2147): the counts and the span run on into the next morning's night trips (withNextMorning); the day
     // total (departuresInDay) stays the day's own list.
-    const terminalNightList = terminalDepartureList && terminalStopId
-      ? withNextMorning(terminalDepartureList, nextMorningAt(shortName, dirId, day, terminalStopId, terminalDepartureList, featureHeadsign))
-      : terminalDepartureList;
-    const terminalHourDepartures = terminalNightList ? computeHourDepartureCounts(terminalNightList, SPARKLINE_HOURS) : undefined;
+    const terminalNight = terminalDepartureList
+      ? hourReadingWithNextMorning(terminalDepartureList, terminalStopId ? nextMorningAt(shortName, dirId, day, terminalStopId, terminalDepartureList, featureHeadsign) : [])
+      : undefined;
+    const terminalHourDepartures = terminalNight?.byHour;
     const terminalHourIsBranchScoped = !!headsignTerminalHourHw;
     const branchHourHw = feature.properties.headwayByHour as HeadwayByHour | undefined;
     if (branchHourHw) {
@@ -392,7 +512,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
         // trips each way against the feed's 33): the end-stop list and the row's own list read it about 30 min apart.
         feature.properties.departuresByHour = terminalHourDepartures;
         feature.properties.departuresInDay = countDayDepartures(terminalDepartureList);
-        feature.properties.departureSpan = computeDepartureSpan(terminalNightList!, SPARKLINE_HOURS);
+        feature.properties.departureSpan = terminalNight!.span;
       } else {
         // #1873: the merged hours, plus the row's own trips outside them (a night trip written before 5 AM).
         const hourTotal = (byHour: Record<number, number> | undefined) => totalDepartures(Object.values(byHour ?? {}));
@@ -407,7 +527,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
       if (terminalHourDepartures) {
         feature.properties.departuresByHour = terminalHourDepartures;
         feature.properties.departuresInDay = terminalDepartureList ? countDayDepartures(terminalDepartureList) : undefined;
-        feature.properties.departureSpan = terminalNightList ? computeDepartureSpan(terminalNightList, SPARKLINE_HOURS) : undefined;
+        feature.properties.departureSpan = terminalNight?.span;
       }
     }
 }

@@ -8,6 +8,8 @@
  *   headwayEvery(10)          "every 10 min"             a stated or scheduled spacing
  *   headwayOrBetter(10)       "every 10 min or better"   a threshold in a sentence or screen-reader label
  *   headwayFilterLabel(10)    "≤10 min"                  the applied frequency limit, as the pickers show it
+ *   headwayFilterCaption(10)  "≤10 min"                  the same limit in a caption away from its picker; no limit
+ *                             reads "All frequencies" (the export image, Compare's map labels)
  *   headwayAbout(16)          "every 16 min"       a measured or typical (median) spacing
  *   headwayAboutRange(6, 12)  "every 6–12 min"     a spread of typical spacings
  *   headwayEveryRange(30, 60) "every 30–60 min"          a list cadence: shared stretch to each branch
@@ -70,6 +72,15 @@ export function headwayEvery(minutes: number | null | undefined): string {
   return isUsable(minutes) ? `every ${amount(minutes)}` : MISSING;
 }
 
+/**
+ * CIV-5334: a planner's typed target to the second: "every 7.5 min" where a tenth of a minute is exact, else minutes and
+ * seconds ("every 7:20 min"), so 7:20 is never shown as 7.3.
+ */
+export function headwayEveryToSecond(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  return seconds % 6 === 0 ? headwayEvery(seconds / 60) : `every ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
+}
+
 /** "every 10 min or better": what a frequency filter or threshold means. */
 export function headwayOrBetter(minutes: number | null | undefined): string {
   return isUsable(minutes) ? `every ${amount(minutes)} or better` : MISSING;
@@ -83,6 +94,15 @@ export function headwayOrBetter(minutes: number | null | undefined): string {
 export function headwayFilterLabel(maxHeadway: number): string {
   if (maxHeadway === Infinity) return 'All';
   return headwayTierLabel(maxHeadway);
+}
+
+/**
+ * CIV-4611 (Editorial, 2026-12-08, CIV-4304 rule; Ryan: "all what? all routes? all times?"): the applied limit in a
+ * caption read away from the Frequency picker, the export image's subtitle and Compare's map labels. No limit reads
+ * "All frequencies", not "All routes": Occasional routes can still be hidden.
+ */
+export function headwayFilterCaption(maxHeadway: number): string {
+  return maxHeadway === Infinity ? 'All frequencies' : headwayFilterLabel(maxHeadway);
 }
 
 /** The number headwayAbout prints: the minutes to one decimal, above 60 too (#1239). */
@@ -189,7 +209,8 @@ export function runTimeRange(lowMinutes: number | null | undefined, highMinutes:
  * 5:40 PM", "every 10 min, with a 45 min gap", "every 15 min until 8:57 PM, then every 30 min" (CIV-1913),
  * "every 32 min, then every 17 from 4:37 PM" (CIV-3135).
  */
-export function headwayPeriodShape(shape: { from?: string; until?: string; every: number; gap?: number; then?: number; thenGap?: number; before?: number }): string {
+export function headwayPeriodShape(shape: { from?: string; until?: string; every: number; gap?: number; gaps?: readonly number[]; then?: number; thenGap?: number; before?: number }): string {
+  if (shape.gaps != null && shape.gaps.length > 0) return withLongGaps(headwayEvery(shape.every), shape.gaps);
   if (shape.gap != null) return withOneGap(headwayEvery(shape.every), shape.gap);
   // CIV-3135 (Ryan, 2026-11-28, "1"): service that comes more often partway through names the slower part first, so a plain
   // "from" only ever means the first bus: "every 32 min, then every 17 from 4:37 PM".
@@ -223,6 +244,16 @@ export function periodShapeParts(text: string): { main: string; note: string | n
 /** D6's one-gap note after a frequency ("every 26–45 min" -> "every 26–45 min, with one 45 min gap"; #1856, a list range keeps it). */
 export function withOneGap(text: string, gap: number): string {
   return `${text}, with one ${delayAmount(gap)} gap`;
+}
+
+/**
+ * CIV-4831 (Ryan, 2026-12-10, picked 1): up to two long waits after a frequency: one is D6's "with one 40 min gap", two the
+ * same "with two 35 min gaps", two different "with gaps of 48 and 58 min" (shorter first). Three or more are never named.
+ */
+export function withLongGaps(text: string, gaps: readonly number[]): string {
+  if (gaps.length === 1) return withOneGap(text, gaps[0]);
+  const [a, b] = [...gaps].sort((x, y) => x - y);
+  return num(a) === num(b) ? `${text}, with two ${delayAmount(a)} gaps` : `${text}, with gaps of ${num(a)} and ${delayAmount(b)}`;
 }
 
 /** #1856: the one gap D6's words name ("every 30 min, with one 59 min gap" -> 59), the inverse of headwayPeriodShape's gap form; null otherwise. */

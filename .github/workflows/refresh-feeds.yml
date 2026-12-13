@@ -1,4 +1,4 @@
-name: Refresh GTFS feeds
+name: "Feeds: download new feeds"
 
 on:
   schedule:
@@ -70,6 +70,9 @@ jobs:
           esac
 
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
       - uses: actions/setup-node@v7
         with:
@@ -142,6 +145,7 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
         run: |
           report=$(ls -t tmp/release-diff/refresh-*.json 2>/dev/null | head -1)
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
@@ -172,12 +176,37 @@ jobs:
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
 
+      # CIV-4715: a feed the refresh newly finds with no end date gets noFeedEnd and its exception note; the exceptions
+      # doc lists it, so it is regenerated here and rides in the pull request (else check:agency-exceptions fails).
+      - name: Regenerate the agency exceptions doc
+        run: npm run build:agency-exceptions || echo "::warning::agency exceptions doc rebuild failed; the refresh PR may fail check:agency-exceptions"
+
+      # CIV-4967: keep the refreshed files as a git tree before the pull request step, which resets this checkout to
+      # main. The release below is built from this tree whether or not the pull request opens.
+      - name: Keep the refreshed files
+        id: snapshot
+        if: env.MODE == 'write'
+        run: |
+          git add -A
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          git reset --quiet
+
+      - name: Clear a stale automation/weekly-gtfs-refresh branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: env.MODE == 'write'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/weekly-gtfs-refresh
+
       # Persist feed metadata through the protected-branch workflow before the
-      # independent PMTiles verification gate.
+      # independent PMTiles verification gate. CIV-4967: the release never depends on this step (on 12-09 GitHub
+      # refused to let Actions open the pull request and METS never published); a failure here fails the run at the end.
       - name: Open or update refresh pull request
         id: refresh-pr
         uses: peter-evans/create-pull-request@v8
         if: env.MODE == 'write'
+        continue-on-error: true
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore: weekly GTFS feed refresh"
@@ -186,6 +215,8 @@ jobs:
             Automated weekly GTFS refresh metadata.
 
             This PR preserves successful feed metadata and records agencies that retained their last good artifact because their current feeds were unavailable or expired.
+
+            Never close this pull request because it conflicts: it holds the only copy of this week's feed versions and dates (the 12-07 run lost 208 agencies' that way, CIV-4641). The run rebuilds it on main itself; by hand, run `node .github/scripts/rebase-refresh-pr.mjs automation/weekly-gtfs-refresh --push` from a clean checkout.
           branch: automation/weekly-gtfs-refresh
           delete-branch: true
           labels: data-quality,pipeline
@@ -215,10 +246,10 @@ jobs:
       # refresh marker was stamped with (HEAD stays on main).
       - name: Restore refreshed files after the pull request step
         env:
-          REFRESH_HEAD_SHA: ${{ steps.refresh-pr.outputs.pull-request-head-sha }}
+          SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
         run: |
-          if [ -n "$REFRESH_HEAD_SHA" ]; then
-            git checkout "$REFRESH_HEAD_SHA" -- .
+          if [ -n "$SNAPSHOT_TREE" ]; then
+            git checkout "$SNAPSHOT_TREE" -- .
             git reset --quiet
           fi
           # The index and catalogs aren't committed (CIV-2975): write them from the restored config.
@@ -232,7 +263,8 @@ jobs:
         if: env.MODE == 'write'
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
         run: |
           body="$RUNNER_TEMP/stale-feeds.md"
           npx tsx scripts/audit/report-stale-feeds.ts > "$body"
@@ -259,18 +291,27 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
         run: npx tsx scripts/audit/find-expired-feed-links.ts
 
       - name: Install tippecanoe
         if: env.MODE == 'write'
-        run: sudo apt-get install -y tippecanoe
+        # CIV-4901: the runner's package list goes stale; without an update, install failed ("Unable to locate package").
+        # Dry run 48949316251: Ubuntu 26.04's packages.microsoft.com source answered 403 and failed the update; Atlas installs
+        # nothing from it, so it is removed first. Inline, not a local action: a dry run's base side checks out older code.
+        run: |
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y tippecanoe
 
       - name: Rebuild PMTiles vector tiles
         if: env.MODE == 'write'
-        run: npm run build-pmtiles
+        # CIV-5150: Node's default ~4 GB heap ran out here (run 48874704251); the runner has 16 GB. The wrapper puts the
+        # step's peak memory in the run summary, so a build nearing the limit shows before it fails.
+        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -306,7 +347,7 @@ jobs:
       - name: Build and upload the Atlas Studio MCP files
         if: env.MODE == 'write'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -319,6 +360,7 @@ jobs:
       # Only make the new PMTiles release public after every derived data
       # artifact, including History, has rebuilt successfully.
       - name: Publish verified data release
+        id: publish
         if: env.MODE == 'write'
         run: |
           allow_args=()
@@ -326,7 +368,21 @@ jobs:
             [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
             allow_args+=(--allow "$pair")
           done
-          npm run publish-data-release -- "${allow_args[@]}"
+          # CIV-4641: the 12-07 publish stopped because the hosted MCP hadn't said which releases it reads, and asked for the
+          # daily deploy first; nobody published after it, so 208 agencies' new data never went live. On that one refusal,
+          # save what the publish needs as a pending release (uploaded below); the next daily deploy publishes it
+          # (publish-pending-release.yml), so no deploy runs outside its window. The step still fails: the data isn't live yet.
+          set -o pipefail
+          if npm run publish-data-release -- "${allow_args[@]}" 2>&1 | tee publish.log; then exit 0; fi
+          grep -q 'Run the daily deploy (vercel-daily-deploy.yml)' publish.log || exit 1
+          mkdir -p tmp/pending-release
+          cp tmp/atlas-release-manifest.json public/data/index.json tmp/pending-release/
+          tar -czf tmp/pending-release/config-agencies.tgz config/agencies
+          printf '%s\n' "$ALLOW_INPUT" > tmp/pending-release/allow.txt
+          git rev-parse HEAD > tmp/pending-release/sha.txt
+          echo "pending=true" >> "$GITHUB_OUTPUT"
+          echo "::error::The live code wasn't ready for this release. Saved as a pending release: the next daily deploy publishes it (publish-pending-release.yml)."
+          exit 1
         env:
           ALLOW_INPUT: ${{ inputs.allow }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -334,6 +390,14 @@ jobs:
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      - name: Save the pending release for the daily deploy
+        if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pending-release
+          path: tmp/pending-release
+          retention-days: 7
 
       # publish-data-release has just regenerated shared/data/agency-pages*.json from the new
       # release (read-only against the public R2 URL, no extra secrets). Agency pages are
@@ -346,6 +410,23 @@ jobs:
         id: agency-pages-release
         if: env.MODE == 'write'
         run: echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
+
+      # CIV-5372 (#1681): the refresh pull request may have merged by now with the same config files this checkout still
+      # holds, so the agency pages step's stash would conflict on main. Keep only that step's own files.
+      - name: Keep only the agency pages files
+        if: env.MODE == 'write'
+        run: >-
+          bash .github/scripts/keep-only-paths.sh
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
+      - name: Clear a stale automation/agency-pages branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        if: env.MODE == 'write'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-pages
 
       - name: Open agency pages pull request
         id: agency-pages-pr
@@ -368,6 +449,14 @@ jobs:
           delete-branch: true
           labels: data-quality,pipeline
 
+      # CIV-4914 (#2336): rewrite the files that follow from agency-pages.json with current main's code, on the branch,
+      # before CI runs on it, so a run built on an older commit can't merge counts by older rules.
+      - name: Rederive the agency page files on current main
+        if: steps.agency-pages-pr.outputs.pull-request-number != '' && env.MODE == 'write'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/rederive-agency-files.sh automation/agency-pages
+
       - name: Run CI on the agency pages branch
         if: steps.agency-pages-pr.outputs.pull-request-number != '' && env.MODE == 'write'
         env:
@@ -389,12 +478,42 @@ jobs:
       # CIV-3971: it reads the release through the R2 API (GitHub runners get HTTP 403 from the public URL, so it had
       # failed on every run without anyone seeing). An agency new to a check gets a comment on the issue, and a run that
       # can't make the report says so on the issue and as an error on the run, instead of failing quietly.
+      # CIV-4641 (Atlas-Internal#1320): main moves while the refresh runs for hours, so its pull request can conflict
+      # and never merge (PR #2275 was closed, and 208 agencies' feed versions and dates never reached main). Check it
+      # at the end of the run; on a conflict, rebuild the branch on current main key by key (rebase-refresh-pr.mjs),
+      # rerun CI and turn auto-merge back on. A merged or closed pull request is left alone.
+      - name: Keep the refresh pull request mergeable
+        if: ${{ !cancelled() && steps.refresh-pr.outputs.pull-request-number != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.refresh-pr.outputs.pull-request-number }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            state=$(gh pr view "$PR_NUMBER" --json state,mergeable --jq '.state + " " + .mergeable')
+            case "$state" in
+              MERGED*|CLOSED*) echo "Refresh pull request is $state."; exit 0 ;;
+              *CONFLICTING)
+                dir="$RUNNER_TEMP/refresh-pr-$attempt"
+                git worktree add --quiet --detach "$dir" HEAD
+                (cd "$dir" && node "$GITHUB_WORKSPACE/.github/scripts/rebase-refresh-pr.mjs" automation/weekly-gtfs-refresh --push)
+                git worktree remove --force "$dir"
+                gh workflow run ci.yml --ref automation/weekly-gtfs-refresh
+                bash .github/scripts/cancel-bot-pr-ci.sh automation/weekly-gtfs-refresh
+                gh pr merge "$PR_NUMBER" --auto --squash || true ;;
+              *MERGEABLE) echo "Refresh pull request is mergeable; auto-merge finishes it."; exit 0 ;;
+            esac
+            sleep 30
+          done
+          echo "::warning::Refresh pull request #$PR_NUMBER still isn't mergeable: rebuild it with .github/scripts/rebase-refresh-pr.mjs, never close it (its feed versions and dates exist nowhere else)."
+
       - name: Update the data check report
         if: ${{ (!cancelled()) && env.MODE == 'write' }}
         continue-on-error: true
         timeout-minutes: 45
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -444,6 +563,30 @@ jobs:
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # CIV-4967: the release went out above, but the feed versions and dates never reached main without the pull
+      # request. Save them as a patch and fail the run so it is seen; apply the patch on a branch to recover them.
+      - name: Save the refreshed files when the pull request didn't open
+        if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
+        env:
+          SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/refresh-metadata"
+          git diff --binary HEAD "$SNAPSHOT_TREE" > "$RUNNER_TEMP/refresh-metadata/refresh-metadata.patch"
+
+      - name: Upload the refreshed files
+        if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: refresh-metadata-${{ github.run_id }}
+          path: ${{ runner.temp }}/refresh-metadata
+          retention-days: 30
+
+      - name: Fail the run when the refresh pull request didn't open
+        if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
+        run: |
+          echo "::error::The refresh pull request didn't open, so this week's feed versions and dates aren't on main. The data release still published. Apply refresh-metadata.patch from this run's artifacts on a branch."
+          exit 1
 
       # CIV-4139: what a no-write run would have published, for review before merge.
       - name: Summarize the no-write run

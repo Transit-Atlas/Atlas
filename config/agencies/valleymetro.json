@@ -2,7 +2,7 @@
   "slug": "valleymetro",
   "officialName": "Valley Metro",
   "nameQualifier": "Phoenix",
-  "displayArea": "Phoenix",
+  "displayArea": "Maricopa County",
   "websiteUrl": "https://www.valleymetro.org/",
   "dataLicense": {
     "url": "http://www.opendefinition.org/licenses/odc-by",
@@ -32,7 +32,7 @@
     "Mesa, Arizona",
     "Ahwatukee Foothills, Arizona"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270124",
@@ -56,7 +56,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

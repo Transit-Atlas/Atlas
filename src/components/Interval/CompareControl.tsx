@@ -7,10 +7,16 @@ import { FilterChips } from './FilterChips';
 import { SideBadge } from '../ui/SideBadge';
 import { DayPicker, FrequencyPicker, PeriodPicker, PickerSection } from './pickers';
 import { compareSideHeading, type CompareSide } from '../../utils/compareSides';
+import type { NowPeriodChoice } from '../../utils/nowPeriod';
 import { countOf } from '../../../shared/overflowText';
 import { DAY_LABEL, FREQUENCY_LABEL, TIME_LABEL, COMPARE_ARIA_LABEL, COMPARE_LABEL } from '../../../shared/noticeCopy';
 
 export { SideBadge } from '../ui/SideBadge';
+
+/** CIV-4422: a compare side's Time offers Now, as the map's does; picking it makes the side follow the clock. */
+function sideNowChoice(side: CompareSide, onChange: (side: CompareSide) => void): NowPeriodChoice {
+  return { active: !!side.followsNow, pick: () => onChange({ ...side, followsNow: true }) };
+}
 export { defaultCompareSide, type CompareSide } from '../../utils/compareSides';
 
 /** Frequency, day and time buttons for one compare side (the phone filter panel uses this for B). */
@@ -19,7 +25,7 @@ export function CompareSidePicker({ side, onChange }: { side: CompareSide; onCha
     <div className="flex flex-col gap-3">
       <PickerSection title={FREQUENCY_LABEL}><FrequencyPicker value={side.maxHeadway} onChange={maxHeadway => onChange({ ...side, maxHeadway })} /></PickerSection>
       <PickerSection title={DAY_LABEL}><DayPicker value={side.day} onChange={day => onChange({ ...side, day })} /></PickerSection>
-      <PickerSection title={TIME_LABEL}><PeriodPicker value={side.period} onChange={period => onChange({ ...side, period })} /></PickerSection>
+      <PickerSection title={TIME_LABEL}><PeriodPicker value={side.period} onChange={period => onChange({ ...side, period, followsNow: false })} now={sideNowChoice(side, onChange)} /></PickerSection>
     </div>
   );
 }
@@ -132,7 +138,8 @@ export function CompareSideBar({ side, settings, labelSettings = settings, onCha
           day={settings.day}
           setDay={day => onChange({ ...settings, day })}
           period={settings.period}
-          setPeriod={period => onChange({ ...settings, period })}
+          setPeriod={period => onChange({ ...settings, period, followsNow: false })}
+          periodNow={sideNowChoice(settings, onChange)}
           selectedModes={NO_MODES}
           setSelectedModes={noop}
           agencies={[]}

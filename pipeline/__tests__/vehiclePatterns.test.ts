@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TripRun } from '../vehiclesNeeded.js';
-import { cycleMin, isInside, needVehicles, unevenLegs, linkRuns, parseRecovery, periodPatterns, targetVehicles, type Places, type TargetOptions } from '../vehiclePatterns.js';
+import { isInside, linkRuns, periodPatterns, type Places } from '../vehiclePatterns.js';
+import { cycleMin, needVehicles, unevenLegs, parseRecovery, targetVehicles, type TargetOptions } from '../vehicleTargets.js';
 
 const MIDDAY = { start: 9 * 60, end: 15 * 60 };
 

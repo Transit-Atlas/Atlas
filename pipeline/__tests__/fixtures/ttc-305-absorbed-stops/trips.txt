@@ -1,0 +1,150 @@
+trip_id,route_id,service_id,trip_headsign,trip_short_name,direction_id,block_id,shape_id,wheelchair_accessible
+42185020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50517170,shp-305-01,2
+94825020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50512120,shp-305-01,2
+71929070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50523230,shp-305-01,2
+92745020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50515150,shp-305-01,2
+69730020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50526260,shp-305-01,2
+12751020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50520200,shp-305-01,2
+19228020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,5050880,shp-305-01,2
+17488020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50521210,shp-305-01,2
+32100020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50510100,shp-305-01,2
+34577020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,5050220,shp-305-01,2
+32131020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50530300,shp-305-01,2
+34592010,305,3,East - 305 Dundas Short Turn towards Broadview,S,0,50521210,shp-305-01,2
+76020070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50527270,shp-305-01,2
+31128020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50523230,shp-305-01,2
+95916020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50513130,shp-305-01,2
+30626070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50519190,shp-305-01,2
+2920020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50511110,shp-305-01,2
+40587070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50520200,shp-305-01,2
+58201010,305,3,East - 305 Dundas Short Turn towards Broadview,S,0,5050660,shp-305-01,2
+55414010,305,3,East - 305 Dundas Short Turn towards Broadview,S,0,50516160,shp-305-01,2
+54997070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,5050660,shp-305-01,2
+73426070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,5050110,shp-305-01,2
+65373020,305,1,East - 305 Dundas Short Turn towards Broadview,S,0,50531310,shp-305-01,2
+92124020,305,1,East - 305 Dundas towards Broadview Station,,0,5050440,shp-305-03,2
+66031010,305,3,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-05,2
+80721010,305,3,East - 305 Dundas towards Broadview Station,,0,5050880,shp-305-05,2
+62899010,305,3,East - 305 Dundas towards Broadview Station,,0,50521210,shp-305-03,2
+85945010,305,3,East - 305 Dundas towards Broadview Station,,0,50518180,shp-305-05,2
+623070,305,2,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2
+91816010,305,3,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-04,2
+60327020,305,1,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-03,2
+28500070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+61612010,305,3,East - 305 Dundas towards Broadview Station,,0,50528280,shp-305-05,2
+33688010,305,3,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-05,2
+72521010,305,3,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+38784010,305,3,East - 305 Dundas towards Broadview Station,,0,5050330,shp-305-03,2
+51048010,305,3,East - 305 Dundas towards Broadview Station,,0,5050220,shp-305-03,2
+19610020,305,1,East - 305 Dundas towards Broadview Station,,0,50530300,shp-305-03,2
+5904010,305,3,East - 305 Dundas towards Broadview Station,,0,50528280,shp-305-03,2
+25421010,305,3,East - 305 Dundas towards Broadview Station,,0,50526260,shp-305-04,2
+59483020,305,1,East - 305 Dundas towards Broadview Station,,0,50511110,shp-305-03,2
+15497010,305,3,East - 305 Dundas towards Broadview Station,,0,5050440,shp-305-04,2
+45146010,305,3,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-04,2
+17547020,305,1,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2
+49120070,305,2,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+1824070,305,2,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+39838020,305,1,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+101904010,305,3,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-04,2
+39660010,305,3,East - 305 Dundas towards Broadview Station,,0,50522220,shp-305-05,2
+100768010,305,3,East - 305 Dundas towards Broadview Station,,0,50518180,shp-305-04,2
+2400010,305,3,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-04,2
+69529010,305,3,East - 305 Dundas towards Broadview Station,,0,5050880,shp-305-03,2
+30130010,305,3,East - 305 Dundas towards Broadview Station,,0,50522220,shp-305-04,2
+72182010,305,3,East - 305 Dundas towards Broadview Station,,0,5050220,shp-305-03,2
+30589020,305,1,East - 305 Dundas towards Broadview Station,,0,50530300,shp-305-03,2
+72739070,305,2,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-03,2
+15104010,305,3,East - 305 Dundas towards Broadview Station,,0,50511110,shp-305-03,2
+67858070,305,2,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-03,2
+22601070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+68541070,305,2,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-03,2
+22169010,305,3,East - 305 Dundas towards Broadview Station,,0,50512120,shp-305-05,2
+65220010,305,3,East - 305 Dundas towards Broadview Station,,0,50511110,shp-305-03,2
+16931070,305,2,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-03,2
+57535010,305,3,East - 305 Dundas towards Broadview Station,,0,50522220,shp-305-04,2
+93274010,305,3,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-04,2
+42976010,305,3,East - 305 Dundas towards Broadview Station,,0,50528280,shp-305-04,2
+87579010,305,3,East - 305 Dundas towards Broadview Station,,0,50528280,shp-305-03,2
+43419020,305,1,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+88431010,305,3,East - 305 Dundas towards Broadview Station,,0,5050440,shp-305-05,2
+48349010,305,3,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+84269010,305,3,East - 305 Dundas towards Broadview Station,,0,50526260,shp-305-04,2
+45920020,305,1,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+84553010,305,3,East - 305 Dundas towards Broadview Station,,0,5050880,shp-305-04,2
+52197010,305,3,East - 305 Dundas towards Broadview Station,,0,50528280,shp-305-03,2
+83319070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+52828070,305,2,East - 305 Dundas towards Broadview Station,,0,50524240,shp-305-03,2
+79291020,305,1,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2
+50893010,305,3,East - 305 Dundas towards Broadview Station,,0,5050220,shp-305-03,2
+98442010,305,3,East - 305 Dundas towards Broadview Station,,0,50526260,shp-305-05,2
+99447070,305,2,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2
+51208070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50513130,shp-305-52,2
+99787010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50525250,shp-305-52,2
+47964070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50510100,shp-305-52,2
+78648020,305,1,West - 305 Dundas Short Turn towards Broadview,S,1,50525250,shp-305-52,2
+69310070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50517170,shp-305-52,2
+78384010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,5050220,shp-305-52,2
+14671010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50523230,shp-305-52,2
+83416070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,5050990,shp-305-52,2
+1823070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50512120,shp-305-52,2
+20800010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50528280,shp-305-52,2
+25156070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50515150,shp-305-52,2
+12044020,305,1,West - 305 Dundas Short Turn towards Broadview,S,1,5050660,shp-305-52,2
+19502010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50518180,shp-305-52,2
+12361070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50525250,shp-305-52,2
+32883010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,5050880,shp-305-52,2
+3620070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,5050880,shp-305-52,2
+33046020,305,1,West - 305 Dundas Short Turn towards Broadview,S,1,5050440,shp-305-52,2
+40970010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50515150,shp-305-52,2
+26475010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50511110,shp-305-52,2
+41018010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50517170,shp-305-52,2
+2668070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,50524240,shp-305-52,2
+91392070,305,2,West - 305 Dundas Short Turn towards Broadview,S,1,5050330,shp-305-52,2
+90827010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,50512120,shp-305-52,2
+86301010,305,3,West - 305 Dundas Short Turn towards Broadview,S,1,5050330,shp-305-52,2
+39097070,305,2,West - 305 Dundas towards Dundas West Station,,1,50510100,shp-305-51,2
+90100010,305,3,West - 305 Dundas towards Dundas West Station,,1,50511110,shp-305-51,2
+34793020,305,1,West - 305 Dundas towards Dundas West Station,,1,50530300,shp-305-51,2
+90045010,305,3,West - 305 Dundas towards Dundas West Station,,1,50520200,shp-305-55,2
+30176070,305,2,West - 305 Dundas towards Dundas West Station,,1,5050660,shp-305-51,2
+91121010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050220,shp-305-51,2
+29989020,305,1,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-51,2
+81724010,305,3,West - 305 Dundas towards Dundas West Station,,1,50528280,shp-305-51,2
+11313010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050220,shp-305-51,2
+8042010,305,3,West - 305 Dundas towards Dundas West Station,,1,50518180,shp-305-53,2
+2031070,305,2,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-51,2
+76652010,305,3,West - 305 Dundas towards Dundas West Station,,1,50521210,shp-305-51,2
+2246070,305,2,West - 305 Dundas towards Dundas West Station,,1,50525250,shp-305-51,2
+80712010,305,3,West - 305 Dundas towards Dundas West Station,,1,50526260,shp-305-53,2
+23035010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050440,shp-305-53,2
+77399020,305,1,West - 305 Dundas towards Dundas West Station,,1,5050660,shp-305-51,2
+23400010,305,3,West - 305 Dundas towards Dundas West Station,,1,50522220,shp-305-53,2
+97517070,305,2,West - 305 Dundas towards Dundas West Station,,1,5050660,shp-305-51,2
+5041020,305,1,West - 305 Dundas towards Dundas West Station,,1,50530300,shp-305-51,2
+27523070,305,2,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-51,2
+44426010,305,3,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-55,2
+28920010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050440,shp-305-53,2
+67012020,305,1,West - 305 Dundas towards Dundas West Station,,1,50511110,shp-305-51,2
+3220070,305,2,West - 305 Dundas towards Dundas West Station,,1,50525250,shp-305-51,2
+73214010,305,3,West - 305 Dundas towards Dundas West Station,,1,50528280,shp-305-51,2
+37892010,305,3,West - 305 Dundas towards Dundas West Station,,1,50522220,shp-305-53,2
+77415010,305,3,West - 305 Dundas towards Dundas West Station,,1,50510100,shp-305-53,2
+100730010,305,3,West - 305 Dundas towards Dundas West Station,,1,50526260,shp-305-53,2
+88359010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050880,shp-305-53,2
+10072010,305,3,West - 305 Dundas towards Dundas West Station,,1,50528280,shp-305-53,2
+99248010,305,3,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-51,2
+101972010,305,3,West - 305 Dundas towards Dundas West Station,,1,50521210,shp-305-51,2
+98379010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050880,shp-305-53,2
+74832010,305,3,West - 305 Dundas towards Dundas West Station,,1,50510100,shp-305-53,2
+98328010,305,3,West - 305 Dundas towards Dundas West Station,,1,5050660,shp-305-53,2
+65431010,305,3,West - 305 Dundas towards Dundas West Station,,1,50516160,shp-305-51,2
+98433070,305,2,West - 305 Dundas towards Dundas West Station,,1,50520200,shp-305-51,2
+68754070,305,2,West - 305 Dundas towards Dundas West Station,,1,50520200,shp-305-51,2
+97988070,305,2,West - 305 Dundas towards Dundas West Station,,1,5050660,shp-305-51,2
+68431070,305,2,West - 305 Dundas towards Dundas West Station,,1,50510100,shp-305-51,2
+47218010,305,3,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-51,2
+46362010,305,3,West - 305 Dundas towards Dundas West Station,,1,50520200,shp-305-53,2
+48557010,305,3,West - 305 Dundas towards Dundas West Station,,1,50515150,shp-305-53,2
+52549020,305,1,West - 305 Dundas towards Dundas West Station,,1,50520200,shp-305-51,2
+52952020,305,1,West - 305 Dundas towards Dundas West Station,,1,50525250,shp-305-51,2

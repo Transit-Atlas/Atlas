@@ -3,7 +3,9 @@ import { haversineM, projectOntoShape } from '../../../shared/shapeProjection.js
 import { SEGMENT_DEFAULTS, bandForHour, classifyTripStops, isTurnBack, median, segmentKey, type TripStopStatus, type TimeBand } from '../../../shared/segmentDelay.js';
 import { routeEmptyMinutes, MIN_SCHEDULED_TRIPS } from '../../../shared/feedOutages.js';
 import { stationOrLoop } from '../../../shared/mainStretch.js';
-import { hourOf, serviceDayStart } from './setup.js';
+import { LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC } from '../../../shared/rules/live.js';
+import { LIVE, hourOf, serviceDayStart } from './setup.js';
+import { tripOutcomeOf } from '../../../shared/routeMetrics.js';
 import { activeServices, patternFor, patterns, stopsById, timesByTrip, tripById, trips, tripsPerShape } from './gtfs.js';
 import { feedSorted, holds, nearCarhouse, outages, passagesAt, scheduleKeyForDate, serviceDateOf, shortTurnEvents, snapshotQuality, snapshotTimes, tripOffRoute, tripOutcomes, tripPings, unlistedRuns, vehicleRuns } from './runs.js';
 import { dates, nextStop, segGeom, terminalStops } from './headways.js';
@@ -74,8 +76,8 @@ for (const { svcDate, trip, base } of tripInstanceList) {
   const scheduledT = times.map(x => base + x.dep);
   const start = scheduledT[0], end = scheduledT[scheduledT.length - 1];
   if (end + 3600 > lastSnap) continue; // not finished yet
-  // Short pieces (10 stops or fewer, or under 12 min) are left out: too short to judge.
-  if (stopIds.length <= 10 || end - start < 720) { tripsShortExcluded++; continue; }
+  // Short pieces (LIVE_SHORT_TRIP_MAX_STOPS stops or fewer, or under LIVE_SHORT_TRIP_MIN_SEC) are left out: too short to judge.
+  if (stopIds.length <= LIVE_SHORT_TRIP_MAX_STOPS || end - start < LIVE_SHORT_TRIP_MIN_SEC) { tripsShortExcluded++; continue; }
   tripInstances++;
   const lo = start - 1800, hi = end + 3600;
   const pings = (tripPings.get(trip.trip_id) ?? []).filter(p => p.t >= lo && p.t <= hi);
@@ -164,7 +166,8 @@ for (const { svcDate, trip, base } of tripInstanceList) {
   if (statuses.every(st => st === 'not_seen')) tripsNotSeen++;
   tripOutcomes.push({
     date: svcDate, directionId: Number(trip.direction_id), startHour: hourOf(scheduledT[0]),
-    outcome: statuses.every(st => st === 'not_seen') ? 'not_seen' : statuses.every(st => st === 'feed_gap' || st === 'unlisted_cover' || st === 'not_seen') ? 'unknown' : 'seen',
+    // CIV-4235: with the agency's liveDeliveredNeedsTimedStop setting (TTC), a trip counts as run only after a timed stop.
+    outcome: tripOutcomeOf(statuses, { needsTimedStop: LIVE.deliveredNeedsTimedStop }),
   });
   if (statuses.every(st => st === 'unlisted_cover')) tripsUnlistedCover++;
   if (firstPing == null && statuses.every(st => st === 'feed_gap')) tripsFeedGap++;
@@ -207,7 +210,7 @@ for (const p of patterns.values()) for (const st of p.stops) {
 }
 // Ends of minor scheduled patterns (e.g. "to Roncesvalles and Queen"): waits there are
 // planned layovers, not holds, so they're flagged separately from the main terminals.
-const turnbackStops = new Set<string>();
+export const turnbackStops = new Set<string>();
 for (const p of patterns.values()) {
   if ((tripsPerShape.get(p.id) ?? 0) < 5 || p.stops.length < 2) continue;
   for (const st of [p.stops[0], p.stops[p.stops.length - 1]]) if (!terminalStops.has(st.stopId)) turnbackStops.add(st.stopId);

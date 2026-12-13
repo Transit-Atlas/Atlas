@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { readTokenEnv } from '../mcp/liveNowData';
+import { readTokenEnv } from '../../mcp/liveNowData';
 
 describe("route_now's read-only token (CIV-1870)", () => {
   const file = join(mkdtempSync(join(tmpdir(), 'mcp-read-')), 'token.env');
@@ -22,7 +22,7 @@ describe("route_now's read-only token (CIV-1870)", () => {
 
 describe('Live time zones (#1612)', () => {
   it('gives every agency Live records a time zone, so route_now can read its clock', async () => {
-    const { LIVE_ARCHIVE_SLUGS } = await import('../../shared/liveCoverage');
+    const { LIVE_ARCHIVE_SLUGS } = await import('../../shared/liveAccess');
     const { LIVE_AGENCY_TIMEZONES } = await import('../../shared/livePollingConfig');
     expect(LIVE_ARCHIVE_SLUGS.filter(s => !LIVE_AGENCY_TIMEZONES[s])).toEqual([]);
   });
@@ -30,14 +30,14 @@ describe('Live time zones (#1612)', () => {
 
 describe('route_now for an agency whose recording is paused (#1621)', () => {
   it('says recording is paused instead of reporting a quiet half hour', async () => {
-    const { RECORDING_SLUGS } = await import('../../shared/liveArchiveFeeds');
-    const { LIVE_ARCHIVE_SLUGS } = await import('../../shared/liveCoverage');
+    const { RECORDING_SLUGS } = await import('../../shared/liveAccess');
+    const { LIVE_ARCHIVE_SLUGS } = await import('../../shared/liveAccess');
     const paused = LIVE_ARCHIVE_SLUGS.find(s => !RECORDING_SLUGS.includes(s));
     if (!paused) return; // every archive agency is recording: nothing to check
-    const data = await import('../mcp/atlasData');
+    const data = await import('../../mcp/atlasData');
     const { memoryStore } = await import('../../shared/mcpMemoryStore');
     data.useStore(memoryStore({ catalog: [{ slug: paused, name: 'Paused Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, files: {} }));
-    const { liveNowHandlers } = await import('../mcp/liveNowTools');
+    const { liveNowHandlers } = await import('../../mcp/liveNowTools');
     const res = await liveNowHandlers.route_now({ agency: 'Paused Transit', route: '1' }) as { live: null; note: string };
     expect(res.live).toBeNull();
     expect(res.note).toMatch(/paused/);

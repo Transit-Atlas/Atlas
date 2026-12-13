@@ -13,7 +13,7 @@ import { TIME_LOSS_BANDS, timeLossReport, type TimeLossReport, type TimeLossRow 
 import type { SegmentBand, SegmentDelayData } from '../../src/utils/segmentDelayView';
 import { minutesText } from '../../shared/liveFormat';
 import { DAYTIME_PERIOD_KEYS, PERIOD_LABELS } from '../../shared/rules/periods';
-import { ALL_DAY_LABEL } from '../mcp/allDayLabel';
+import { ALL_DAY_LABEL } from '../../mcp/allDayLabel';
 import { timeLostLine } from '../../shared/liveWording';
 
 /** The Live card's band names: ALL_DAY_LABEL, then the map's period labels ("AM peak", "Midday"), as the card shows them (CIV-3947). */

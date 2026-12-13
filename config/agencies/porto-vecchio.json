@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://pysae.com/api/v2/groups/porto-vecchio/gtfs/pub",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Porto-Vecchio, France"

@@ -2,9 +2,10 @@
 import '../loadEnv.js';
 import { r2PutArchiveJson, r2GetArchive } from '../r2.js';
 import type { HeadwayByPeriod } from '../../shared/config.js';
-import { historyHeadlineWins } from '../historyHeadlinePick.js';
+import { weekdayHeadlines } from '../historyHeadlinePick.js';
 import { historyNoTripPeriods, type NoTripPeriodsByRoute } from '../noTripPeriods.js';
 import { historyRouteKey } from '../historyRouteKey.js';
+import { routeGradeByPeriod } from '../../shared/routeGradeByPeriod.js';
 import { baselineFingerprint, buildV2Routes, fingerprintChanged, fingerprintOf, r2ArchiveSink, historyListLowEnd, historyListLowEndByPeriod, type LatestRouteEntry } from '../historyV2.js';
 import { writeRefreshSidecar, type HistoryV2Input } from '../historyRefreshSidecar.js';
 import { historySupersedeEnabled } from '../historyV2Flag.js';
@@ -32,26 +33,8 @@ export async function writeHistorySnapshot(slug: string, geojson: string, feedEx
   const fc = JSON.parse(geojson) as { features: Array<{ properties: Record<string, unknown> }> };
   // CIV-471: the weekday periods each route runs no trip at all; History reads them for "No midday buses".
   const noTrips = historyNoTripPeriods(fc.features, p => historyRouteKey(p), noTripPeriodsByRoute);
-  const current: Record<string, RouteSummary> = {};
-  for (const f of fc.features) {
-    const p = f.properties;
-    if (p.day !== 'Weekday' || p.directionId !== 0) continue;
-    const sn = historyRouteKey(p);
-    if (!sn) continue;
-    const h = p.headway != null ? Number(p.headway) : null;
-    if (h == null) continue;
-    const t = p.tier != null ? String(p.tier) : null;
-    const ln = p.routeLongName ? String(p.routeLongName) : undefined;
-    const byp = p.headwayByPeriod as HeadwayByPeriod | undefined;
-    // CIV-1081: a feature with period values beats one with none (historyHeadlinePick.ts).
-    if (historyHeadlineWins({ headway: h, headwayByPeriod: byp }, current[sn])) {
-      current[sn] = {
-        headway: h, tier: t,
-        routeLongName: ln ?? current[sn]?.routeLongName,
-        headwayByPeriod: byp ?? undefined,
-      };
-    }
-  }
+  const current: Record<string, RouteSummary> = weekdayHeadlines(fc.features, p => historyRouteKey(p));
+
   // CIV-555: each route's shared-stretch value from all its Weekday features, for History's "every 8–60".
   const weekdayByRoute = new Map<string, Array<Record<string, unknown>>>();
   for (const f of fc.features) {
@@ -60,6 +43,10 @@ export async function writeHistorySnapshot(slug: string, geojson: string, feedEx
     if (sn && current[sn]) (weekdayByRoute.get(sn) ?? weekdayByRoute.set(sn, []).get(sn)!).push(f.properties);
   }
   for (const [sn, route] of Object.entries(current)) {
+    // GitHub #1515 (CIV-4851): each part of the day's figure is the route's map grade (the filter value, worst across its
+    // Weekday features), by the map's own reader (routeGradeByPeriod over routeFilterReading), not direction 0's own headway: Brampton 1 Evening read 20
+    // while the map and route_frequency graded it 37.
+    route.headwayByPeriod = (routeGradeByPeriod(weekdayByRoute.get(sn) ?? []) as HeadwayByPeriod | undefined) ?? route.headwayByPeriod;
     const t = historyListLowEnd(weekdayByRoute.get(sn) ?? []);
     if (t != null && t < route.headway) route.trunkHeadway = t;
     const tp = historyListLowEndByPeriod(weekdayByRoute.get(sn) ?? [], route.headwayByPeriod);

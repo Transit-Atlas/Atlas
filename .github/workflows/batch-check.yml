@@ -1,0 +1,111 @@
+name: "Batch check: full suite before a main push"
+
+# CIV-4414 (Ryan, 2026-12-07: "Sure then"): the full suite and every pre-push check run here instead of on the Mac.
+# The manager pushes a batch/ tag at the batch's commit (git push origin HEAD:refs/tags/batch/<sha>; CIV-4856: a tag,
+# never a branch); the tests run split across machines next to the other checks, and on a pass the commit gets a
+# "Batch check" status, which the pre-push hook reads before it lets main go up. The tag deletes itself when the run
+# ends. A tag is not a branch, so Vercel builds nothing (scripts/vercel-ignore-build.sh also skips every ref but main),
+# and ci.yml runs on main only, so nothing else starts. check/ tags are merge-check-tag.yml's.
+
+on:
+  push:
+    tags: ['batch/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: batch-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (part ${{ matrix.shard }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - name: Run this part of the full suite
+        run: npx vitest run --shard=${{ matrix.shard }}/4
+
+  checks:
+    name: Type checks and source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - name: Type check (app, api, pipeline, MCP worker)
+        run: npm run -s typecheck
+      - name: Type check the other workers
+        run: npm run typecheck:workers
+      - name: Unused files and exports
+        run: npm run check:unused
+      - name: config/agencies generates the index and catalogs
+        run: npm run check:agency-index
+      - name: Source file sizes
+        run: npm run check:line-counts
+      - name: Copied code
+        run: node scripts/audit/check-duplicates.mjs
+      - name: React hook lint
+        run: npm run check:lint
+
+  vercel-build:
+    name: Build as Vercel does (.vercelignore applied, public and beta)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Build a copy without the .vercelignore files
+        run: npm run check:vercel
+
+  record:
+    name: Record the result on the commit
+    needs: [tests, checks, vercel-build]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      statuses: write
+    steps:
+      - name: Set the Batch check status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ (needs.tests.result == 'success' && needs.checks.result == 'success' && needs['vercel-build'].result == 'success') && 'success' || 'failure' }}
+        run: |
+          gh api "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
+            -f state="$STATE" \
+            -f context="Batch check" \
+            -f description="Full suite and pre-push checks: $STATE" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Delete the batch/ tag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in batch/*) ;; *) echo "Not a batch/ tag: $GITHUB_REF_NAME"; exit 1 ;; esac
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${GITHUB_REF_NAME}" || true

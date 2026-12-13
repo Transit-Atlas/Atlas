@@ -4,7 +4,7 @@ import { FEATURES } from '../../../../shared/config';
 import { buildRouteCardModel } from '../../../../shared/routeCardRows';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
 import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
-import { keepRowsThatWouldGo } from '../../../utils/routeCardKeptRows';
+import { keepRowsThatWouldGo } from '../../../../shared/routeCardKeptRows';
 import type { CurrentRouteData, DirectionGroup } from './RouteCardHeadway';
 
 /** The card's rows, built once (CIV-987): every part of the card reads this model. */

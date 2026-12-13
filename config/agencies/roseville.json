@@ -1,6 +1,7 @@
 {
   "slug": "roseville",
   "officialName": "Roseville Transit",
+  "displayArea": "Roseville",
   "websiteUrl": "http://www.roseville.ca.us/transit",
   "dataLicense": {
     "url": "http://www.sacrt.com/gtfs.stm",
@@ -29,13 +30,13 @@
     "Citrus Heights, California",
     "Rocklin, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-1067/latest.zip",
+  "lastFeedSourceUrl": "https://iportal.sacrt.com/gtfs/Roseville/google_transit.zip",
   "lastPeekedExpiry": "20261231",
   "feedQuality": {
     "status": "review",
@@ -56,7 +57,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

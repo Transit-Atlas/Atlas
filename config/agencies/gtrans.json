@@ -1,6 +1,7 @@
 {
   "slug": "gtrans",
   "officialName": "GTrans",
+  "displayArea": "Gardena",
   "nameQualifier": "Gardena Municipal Bus Lines",
   "websiteUrl": "https://ridegtrans.com/",
   "center": [
@@ -24,7 +25,7 @@
     "Redondo Beach, California",
     "Inglewood, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -53,7 +54,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastServiceWeek": "7254c05ceaac9a27",
   "feedObtainedAt": "20261002",

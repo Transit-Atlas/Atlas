@@ -1,14 +1,24 @@
-/**
- * Calls a day per tester: DAILY_CALL_CAP for everyone, unless TESTER_DAILY_CAPS (wrangler vars, a tester name → calls
- * object) gives that tester its own. Ryan, via MCP Breaker (2026-11-22): the internal testing link ("MCP check" in the
- * tester table; "Internal Testing" in the credentials file) gets about 2,000 a day; every other tester stays at 300.
- */
-export interface CapEnv { DAILY_CALL_CAP: string; TESTER_DAILY_CAPS?: Record<string, number> | string }
+import { MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 
-export function dailyCapFor(tester: string, env: CapEnv): number {
-  const all = Number(env.DAILY_CALL_CAP);
-  let own: Record<string, unknown> = {};
-  try { own = typeof env.TESTER_DAILY_CAPS === 'string' ? JSON.parse(env.TESTER_DAILY_CAPS) : env.TESTER_DAILY_CAPS ?? {}; } catch { own = {}; }
-  const mine = Number(own[tester]);
-  return Number.isFinite(mine) && mine > 0 ? mine : all;
+/**
+ * Calls a day per link: the link's own cap (testers.daily_cap, set on the MCP page), or DAILY_CALL_CAP for everyone else.
+ * CIV-4222 (Ryan, 2026-12-05: "I don't think any links should be hardcoded right"): this replaces the old
+ * name-to-cap list in the deploy config (Ryan, via MCP Breaker, 2026-11-22: the internal testing link gets about 2,000).
+ */
+export interface CapEnv { DAILY_CALL_CAP: string }
+
+export function dailyCapFor(own: number | null | undefined, env: CapEnv): number {
+  const mine = Number(own);
+  return own != null && Number.isFinite(mine) && mine > 0 ? mine : Number(env.DAILY_CALL_CAP);
+}
+
+/**
+ * Whether a link has used up its calls for the day. CIV-4347 (Ryan, 2026-12-06, picked "letting Internal links skip the
+ * daily limit"): Internal links skip the shared daily cap. Ryan, 2026-12-10: "Then for internal we should be able to change
+ * limits if needed": an Internal link with its own cap set keeps to it; with none it stays unlimited. Every link keeps the
+ * 30-a-minute limit, which is checked before this.
+ */
+export function overDailyCap(link: { kind: string | null | undefined; dailyCap: number | null | undefined; used: number }, env: CapEnv): boolean {
+  if (link.kind === MCP_LINK_KIND_KEPT && !(Number(link.dailyCap) > 0)) return false;
+  return link.used >= dailyCapFor(link.dailyCap, env);
 }

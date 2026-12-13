@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/reseau-urbain-le-vib/20260519-052037/gtfs-20260507-172329-levib-hb-pan-du-01-05-26-au-31-08-26.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Vierzon, France"

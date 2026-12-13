@@ -11,6 +11,7 @@ import { agencyIntroPlace } from './places';
 import { areaPageStatus, regionPageHref, withParents } from './regions';
 import { NO_SHARED_NAMES, agencyPageTitle, agencyTitle, sharedShortLabels, titlesOf } from './titles';
 import type { AgencyPageData, AgencyPageIdentity, AgencyPageSummary, AreaRef } from './types';
+import { agencyPagesWhere, agencyShowsOf } from '../agencyShows';
 
 const MAX_NEARBY = 8;
 
@@ -39,7 +40,7 @@ export function agencyPageData(
   const hasPage = new Set(all.map(o => o.slug));
   const titleOf = titlesOf(all);
   const title = group?.title ?? titleOf.get(a.slug) ?? agencyTitle(a);
-  const connections = (a.connections ?? []).filter(c => (!c.betaOnly || BETA_BUILD) && !(group && inGroup.has(c.slug))).map(c => ({ ...c, name: titleOf.get(c.slug) ?? agencyTitle({ name: c.name }), page: hasPage.has(c.slug) }));
+  const connections = (a.connections ?? []).filter(c => agencyShowsOf(c, 'agencyPages', agencyPagesWhere(BETA_BUILD)) && !(group && inGroup.has(c.slug))).map(c => ({ ...c, name: titleOf.get(c.slug) ?? agencyTitle({ name: c.name }), page: hasPage.has(c.slug) }));
   const introPlace = agencyIntroPlace(a, area, pages);
   const place = introPlace.text;
   const areaRef = area ? { slug: area.slug, name: area.name, page: areaPaged } : undefined;

@@ -19,12 +19,17 @@ const FIXTURE_TIMEOUT_MS = 60_000;
 
 describe('irregular rows read the stop pool read-only (CIV-3928)', () => {
   let rows: any[] = [];
+  let unmarked: any[] = [];
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') });
-    const result = await processGtfsBuffer(await fixtureZip('njt-40-irregular-pool'), undefined, { slug: 'njt' });
-    rows = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+    const zip = await fixtureZip('njt-40-irregular-pool');
+    const read = async (options: Parameters<typeof processGtfsBuffer>[2]) => JSON.parse((await processGtfsBuffer(zip, undefined, options)).geojson).features
+      .map((f: any) => f.properties)
       .filter((p: any) => p.stopId == null && p.routeShortName === '40' && p.day === 'Weekday' && p.directionId === 1);
-  }, FIXTURE_TIMEOUT_MS);
+    // CIV-3928: NJ Transit's config sets stopValuesOwnDestination; without it (every other agency) the row is not marked.
+    rows = await read({ slug: 'njt', stopValuesOwnDestination: true });
+    unmarked = await read({ slug: 'njt' });
+  }, FIXTURE_TIMEOUT_MS * 2);
   afterAll(() => { vi.useRealTimers(); });
 
   it('NORTH ARLINGTON at 2240 reads every trip that boards there: AM every 35 from 6 trips, not its own 2', () => {
@@ -32,6 +37,11 @@ describe('irregular rows read the stop pool read-only (CIV-3928)', () => {
     expect(row.serviceClass).toBe('irregular');
     expect(row.stopPeriodHeadways['2240'].amPeak).toBe(35);
     expect(row.stopPeriodCoverageHeadways['2240'].amPeak).toBe(52);
+    // CIV-3928 (NJ Transit only): marked, so the stop card shows the stop's 35 rather than the larger of 35 and its own 37.
+    expect(row.stopValuesOwnDestination).toBe(true);
+    const plain = unmarked.find((p: any) => p.headsign === 'NORTH ARLINGTON');
+    expect(plain.stopValuesOwnDestination).toBeUndefined();
+    expect(plain.stopPeriodHeadways['2240'].amPeak).toBe(35);
   });
 
   it('NORTH ARLINGTON reads only its own destination\'s buses: TYLER & MARSH trips never join (CIV-918)', () => {

@@ -25,7 +25,7 @@ describe('buildAgencyIndex', () => {
 
   it('excludes agencies hidden from production (#222)', () => {
     const result = buildAgencyIndex([
-      { slug: 'guadalajara', name: 'Mi Transporte', hiddenInProduction: true },
+      { slug: 'guadalajara', name: 'Mi Transporte', shows: 'mac' },
       { slug: 'yrt', name: 'YRT' },
     ]);
     expect(result.agencies.map(a => a.slug)).toEqual(['yrt']);

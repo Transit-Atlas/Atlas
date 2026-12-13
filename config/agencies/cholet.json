@@ -8,7 +8,7 @@
   ],
   "feedUrl": "https://www.data.gouv.fr/api/1/datasets/r/71e8ee8e-0b55-40a1-a297-21ef89aba4dc",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.choletbus.fr/",
   "cities": [

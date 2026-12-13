@@ -1,6 +1,7 @@
 {
   "slug": "marintransit",
   "officialName": "Marin Transit",
+  "displayArea": "Marin County",
   "labelPlace": "Marin County",
   "websiteUrl": "https://marintransit.gov",
   "center": [
@@ -25,7 +26,7 @@
     "Chinatown, California",
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -51,7 +52,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastPeekedExpiry": "20270110",
   "feedRefreshStatus": "current",

@@ -4,7 +4,7 @@
  * caller passes an explicit override flag.
  *
  * Policy source: AGENTS.md § Production Data Rules / docs/ADDING_AGENCIES.md.
- * `hiddenInProduction` only hides UI; R2 uploads still go to the live public
+ * `shows` only hides UI; R2 uploads still go to the live public
  * bucket. Publishing a new country's first agency is a country-launch decision,
  * not a routine agency add — and "we already wrote Metz" is not authorization.
  *
@@ -13,28 +13,25 @@
  */
 
 import { countryForRegion } from '../shared/regionCountry.js';
+import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 /** CLI flag that opts into a real R2 write for an unlaunched country. */
 export const COUNTRY_LAUNCH_FLAG = '--i-am-launching-country';
 
-export interface AgencyCountrySource {
+export interface AgencyCountrySource extends ShowsEntry {
   slug: string;
   region?: string | null;
   center?: [number, number] | null;
-  hiddenInProduction?: boolean;
-  staged?: boolean;
 }
 
 /** Production-visible = not hidden and not staged (matches agencyIndex filter). */
-export function isAgencyLiveInProduction(
-  agency: Pick<AgencyCountrySource, 'hiddenInProduction' | 'staged'>,
-): boolean {
-  return !agency.hiddenInProduction && !agency.staged;
+export function isAgencyLiveInProduction(agency: ShowsEntry): boolean {
+  return agencyShowsPublicly(agency);
 }
 
 /**
  * True when at least one production-visible agency maps to `country` via region.
- * A country with only `hiddenInProduction` agencies (France, Mexico today) has
+ * A country with only agencies the public site doesn't show (`shows`) (France, Mexico today) has
  * zero live agencies and is still gated.
  */
 export function countryHasLiveAgencies(
@@ -94,7 +91,7 @@ export class CountryLaunchBlockedError extends Error {
     super(
       `${action} for "${slug}" blocked: ${country} has zero production-visible agencies yet. ` +
         `Stay on --dry-run + local preview until the country is deliberately launched. ` +
-        `hiddenInProduction is NOT a substitute for staying offline (data still hits the live R2 bucket). ` +
+        `Setting an agency's "shows" away from public is NOT a substitute for staying offline (data still hits the live R2 bucket). ` +
         `To override after explicit maintainer approval, re-run with ${COUNTRY_LAUNCH_FLAG}. ` +
         `See AGENTS.md § Production Data Rules.`,
     );

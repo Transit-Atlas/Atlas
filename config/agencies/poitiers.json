@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/gtfs.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.vitalis-poitiers.fr/",
   "cities": [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareBuilds, hostedBuild, versionLine, type Git } from '../mcp/versionCheck';
+import { compareBuilds, hostedBuild, versionLine, type Git } from '../../mcp/versionCheck';
 
 // CIV-3259: the Mac MCP says whether it runs the same MCP code as the hosted one.
 const A = 'a'.repeat(40), B = 'b'.repeat(40);
@@ -21,7 +21,7 @@ describe('Mac and hosted MCP versions (CIV-3259)', () => {
     expect(versionLine(c)).toMatch(/same answers/);
   });
   it('warns when the MCP code differs, and says which side is ahead', () => {
-    const ahead = compareBuilds(A, B, fakeGit({ files: ['scripts/mcp/liveNowTools.ts'], ancestor: 'hosted' }));
+    const ahead = compareBuilds(A, B, fakeGit({ files: ['mcp/liveNowTools.ts'], ancestor: 'hosted' }));
     expect(ahead).toMatchObject({ state: 'differs', mac: 'ahead' });
     expect(versionLine(ahead)).toMatch(/^Warning: .*hosted one doesn't yet/);
     const behind = compareBuilds(A, B, fakeGit({ files: ['shared/liveNow.ts'], ancestor: 'local' }));

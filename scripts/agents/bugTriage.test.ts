@@ -15,7 +15,7 @@ import {
   type Seen,
 } from './bug-triage';
 
-const issue = { number: 2200, url: 'https://github.com/Civic-Minds/Atlas/issues/2200' };
+const issue = { number: 2200, url: 'https://github.com/Transit-Atlas/Atlas/issues/2200' };
 const base: Decision = {
   decision: 'new',
   match_linear: null,
@@ -76,7 +76,7 @@ describe('texts', () => {
   it('match comment names the issue and the marker', () => {
     const text = matchComment({ ...base, match_github: [1999] }, issue);
     expect(text).toContain('#2200');
-    expect(text).toContain('#1999');
+    expect(text).toContain('Transit-Atlas/Atlas-Internal#1999');
     expect(text).toContain(marker(2200));
   });
 

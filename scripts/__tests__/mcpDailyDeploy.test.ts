@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters';
 
 // CIV-3258 (#1967; CIV-3111): the hosted MCP deploys in the site's daily deploy run, at the commit the atlas Deploy Hook
 // builds, and nowhere else: no per-push deploy (it ran ahead of the daily site and skipped automation merges).
 const root = join(import.meta.dirname, '../..');
 const wf = readFileSync(join(root, '.github/workflows/vercel-daily-deploy.yml'), 'utf8');
 const at = (s: string) => wf.indexOf(s);
+/** A value as a literal inside a RegExp: every special character escaped, not just dots (CIV-4329). */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 
 describe('the hosted MCP deploys with the site (CIV-3258)', () => {
+  it("smoke-checks the address every link is built on (CIV-4245: one shared value, MCP_PILOT_ORIGIN)", () => {
+    expect(wf).toMatch(new RegExp(`^  MCP_URL: ${escapeRegExp(MCP_PILOT_ORIGIN)}$`, 'm'));
+  });
+
+  it("the Worker's config serves that address and keeps workers.dev (CIV-4245)", () => {
+    const cfg = readFileSync(join(root, 'workers/atlas-mcp/wrangler.jsonc'), 'utf8');
+    expect(cfg).toContain(`{ "pattern": "${new URL(MCP_PILOT_ORIGIN).host}", "custom_domain": true }`);
+    expect(cfg).toMatch(/"workers_dev": true/);
+  });
+
   it('has no per-push MCP deploy workflow', () => {
     expect(existsSync(join(root, '.github/workflows/mcp-deploy.yml'))).toBe(false);
   });

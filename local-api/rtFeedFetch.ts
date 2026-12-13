@@ -3,9 +3,10 @@
  * shared time limit, key rule and decode options (shared/rtFeed.ts). Never throws: a failure says why.
  */
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
+import { APEX_SITE_URL } from '../shared/rules/paths.js';
 import { FEED_DECODE_OPTIONS, FEED_TIMEOUT_MS, withFeedKey, type FeedKeyOptions } from '../shared/rtFeed.js';
 
-export const USER_AGENT = 'atlas-local-live/1.0 (https://transitatlas.fyi)';
+export const USER_AGENT = `atlas-local-live/1.0 (${APEX_SITE_URL})`;
 
 export type FeedFailure = 'timeout' | 'http-error' | 'decode-error';
 export type FeedResult =

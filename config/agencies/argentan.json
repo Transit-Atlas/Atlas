@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/argentanbus-argentan-intercom/20260710-125655/pt-th-offer-argentanbus-gtfs-20260707-611-opendata-1-.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Argentan, France"

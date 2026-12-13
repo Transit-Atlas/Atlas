@@ -1,4 +1,3 @@
-import { FALLBACK_GREY } from '../../../../shared/rules/colours';
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -11,14 +10,16 @@ import { MAP_CONTROLS_SLOT } from '../../../mapOverlayLayout';
 import { lateStopDotPaint } from '../../../components/Interval/map/stopStyle';
 import { lateShareColor } from './lateShare';
 import LiveMapKey from './LiveMapKey';
-import { contextLinePaint } from '../../../components/Interval/map/routeStyle';
+import { contextLinePaint, cssVarColour } from '../../../components/Interval/map/routeStyle';
 import { LIVE_CONTEXT_OPACITY } from '../../../components/Interval/map/mapLayers';
+import { ROUTE_DETAIL_MIN_ZOOM } from '../../../components/Interval/map/useOverviewHandoff';
 import { FloatingMapCard, MapCard, MapHoverTip, type MapCardAt } from './MapCard';
 import { type LateStopSpot } from './lateStopsMapModel';
+import { moveMapView } from '../../../components/Interval/map/mapView';
 
 const isLight = () => document.documentElement.getAttribute('data-theme') !== 'dark';
 /** A colour the map can draw: a CSS variable read for the current theme. */
-const resolve = (c: string) => c.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() || FALLBACK_GREY : c;
+const resolve = (c: string) => c.startsWith('var(') ? cssVarColour(c.slice(4, -1)) : c;
 const stopsData = (ss: readonly LateStopSpot[]) => ({ type: 'FeatureCollection' as const, features: ss.map(s => ({ type: 'Feature' as const, properties: { key: s.key, name: s.name, color: resolve(lateShareColor(s.lateShare)) }, geometry: { type: 'Point' as const, coordinates: s.lonLat } })) });
 
 /**
@@ -77,7 +78,7 @@ export default function LateStopsMap({ spots, routes, label, mapClassName = 'h-8
         m.addSource('atlas-overview-pmtiles', { type: 'vector', url: `pmtiles://${getAtlasOverviewPmtilesUrl()}` });
         m.addSource('atlas-pmtiles', { type: 'vector', url: `pmtiles://${getAtlasPmtilesUrl()}` });
         m.addLayer({ id: 'context-overview', type: 'line', source: 'atlas-overview-pmtiles', 'source-layer': 'routes', maxzoom: 8, filter, layout: line, paint: contextLinePaint(LIVE_CONTEXT_OPACITY) as unknown as maplibregl.LineLayerSpecification['paint'] });
-        m.addLayer({ id: 'context-routes', type: 'line', source: 'atlas-pmtiles', 'source-layer': 'routes', minzoom: 8, filter, layout: line, paint: contextLinePaint(LIVE_CONTEXT_OPACITY) as unknown as maplibregl.LineLayerSpecification['paint'] });
+        m.addLayer({ id: 'context-routes', type: 'line', source: 'atlas-pmtiles', 'source-layer': 'routes', minzoom: ROUTE_DETAIL_MIN_ZOOM, filter, layout: line, paint: contextLinePaint(LIVE_CONTEXT_OPACITY) as unknown as maplibregl.LineLayerSpecification['paint'] });
         m.addSource('late-stops', { type: 'geojson', data: stopsData(ss) });
         m.addLayer({ id: 'late-stops', type: 'circle', source: 'late-stops', paint: lateStopDotPaint(isLight()) as unknown as maplibregl.CircleLayerSpecification['paint'] });
         if (ss.length) {
@@ -85,7 +86,7 @@ export default function LateStopsMap({ spots, routes, label, mapClassName = 'h-8
           m.resize();
           // The stops are framed above the key, so none sits under it.
           const keyH = keyRef.current?.offsetHeight ?? 0;
-          m.fitBounds(bounds, { padding: { top: 40, left: 40, right: 40, bottom: 40 + keyH }, maxZoom: 15, duration: 0 });
+          moveMapView(m, 'own-map', { fit: bounds, options: { padding: { top: 40, left: 40, right: 40, bottom: 40 + keyH }, maxZoom: 15, duration: 0 } });
         }
       });
       // The dots are small: a stop answers within 8 px of the pointer.

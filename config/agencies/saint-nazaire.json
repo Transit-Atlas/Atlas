@@ -10,7 +10,7 @@
   "feedUrl": "https://www.data.gouv.fr/api/1/datasets/r/a1867718-7921-42a6-b672-c53b8c583aa3",
   "agencyId": "STRAN",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://yceo-mobilite.fr/",
   "cities": [

@@ -1,6 +1,7 @@
 {
   "slug": "janesville",
   "officialName": "Janesville Transit System",
+  "displayArea": "Janesville",
   "websiteUrl": "http://www.ci.janesville.wi.us/index.aspx?page=124",
   "center": [
     42.61,
@@ -39,9 +40,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270610",

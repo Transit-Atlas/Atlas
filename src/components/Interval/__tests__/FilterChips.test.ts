@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyAgencyBulkSelection, getNowPeriodForTimezone } from '../FilterChips';
+import { applyAgencyBulkSelection } from '../FilterChips';
+import { getNowPeriodForTimezone } from '../../../utils/nowPeriod';
 
 describe('getNowPeriodForTimezone', () => {
   // 2026-01-15T12:00:00Z -- January, so no DST ambiguity in the northern hemisphere.

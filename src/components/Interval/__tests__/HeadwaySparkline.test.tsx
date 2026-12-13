@@ -4,6 +4,19 @@ import { HeadwaySparkline, sparklineBarHeight, slowerDirectionKey, tripsPerHourA
 import { SPARKLINE_HOURS } from '../../../../shared/config';
 
 describe('HeadwaySparkline', () => {
+  // CIV-4882 (Strategy, 2026-12-09): an hour with trips but no gap figure is never blank: the smallest bar, in the no-tier grey,
+  // titled with its trip count. An hour with no trips stays blank; an hour with a figure keeps its own bar.
+  it('draws a grey "n trips" bar for an hour with trips but no figure, and nothing for 0 trips (CIV-4882)', () => {
+    const { container } = render(
+      <HeadwaySparkline byHour={{ 7: 30, 8: null, 9: null }} tripsByHour={{ 8: 2, 9: 0 }} period="all" onPeriodChange={() => {}} />,
+    );
+    const only = screen.getAllByTestId('sparkline-trips-only');
+    expect(only).toHaveLength(1);
+    expect(only[0]).toHaveAttribute('aria-label', '2 trips');
+    expect(only[0].style.height).toBe(`${sparklineBarHeight(1, 1, 3)}px`);
+    expect(container.querySelectorAll('[title="2 trips"]')).toHaveLength(1);
+  });
+
   it('every hour with trips keeps its colour outside the selected period, faded; none goes grey (CIV-497)', () => {
     const { container } = render(
       <HeadwaySparkline byHour={{ 7: 10, 12: 20, 20: 30 }} period="midday" onPeriodChange={() => {}} />,

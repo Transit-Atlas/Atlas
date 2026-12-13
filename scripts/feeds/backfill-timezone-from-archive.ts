@@ -18,12 +18,9 @@ import JSZip from 'jszip';
 import '../../pipeline/loadEnv.js';
 import { r2ListArchive, r2GetArchiveBuffer } from '../../pipeline/r2.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
+import { sanitizeLabel } from '../../pipeline/sanitizeLabel.js';
 
 const dryRun = process.argv.includes('--dry-run');
-
-function sanitizeLabel(s: string | null | undefined): string {
-  return (s ?? 'unknown').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'unknown';
-}
 
 async function readAgencyTimezone(buf: Buffer): Promise<string | null> {
   const zip = await JSZip.loadAsync(buf);

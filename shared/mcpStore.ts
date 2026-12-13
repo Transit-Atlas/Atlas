@@ -2,12 +2,13 @@ import type { FeedCreditKey } from './feedCredits';
 import type { AgencyDataLicense } from './agencyCatalog';
 /**
  * What the Atlas Studio MCP tools read, behind one async interface (CIV-1840): the local server reads files on the
- * Mac (scripts/mcp/diskStore.ts), the hosted one reads the published release on R2, and tests use memory. The tools
+ * Mac (mcp/diskStore.ts), the hosted one reads the published release on R2, and tests use memory. The tools
  * never touch a file or a URL themselves, so every store must give them the same answers from the same data.
  */
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
 import type { DayType } from './rules/days';
+import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
@@ -15,7 +16,7 @@ import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex } from './timetable';
 
 /** One public agency as the catalog lists it. */
-export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; betaOnly?: boolean; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
+export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null;  center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
 
 /** A route line from an agency's published route file (GeoJSON LineString), before the map's own normalisation. */
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
@@ -24,7 +25,7 @@ export interface McpFeature { geometry: { type: string } | null; properties: Rec
 export interface McpStop { id: string; name: string; lat: number; lon: number; routeIds: string[]; /** #1778: the stop's GTFS parent station, where it has one. */ parent?: string }
 
 /** What config/agencies/<slug>.json says that the tools use. */
-export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[] }
+export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
 
 /** One agency's routes and each route's waitMinutes per period, on each day type: what ranking reads. */
 export interface IndexedAgency { slug: string; name: string; region: string | null; country: string | null; /** The larger operator this feed is part of (MTA New York for its borough bus feeds), if any. */ partOf: string | null; /** Weekday routes that are rail (subway, light rail, commuter rail, streetcar, monorail). */ railRoutes: number; days: Partial<Record<DayType, Array<{ route: string; name: string | null; mode?: string; wait: Partial<Record<PeriodKey, number | null>>; /** CIV-2014: the filter reading's breaks per period, where not 0. */ breaks?: Partial<Record<PeriodKey, number>> }>>> }
@@ -33,7 +34,7 @@ export interface IndexedAgency { slug: string; name: string; region: string | nu
 export type RankWait = number | null | [number, number];
 
 /**
- * One part of the day's figure for a route, as the map shows it (periodFigure in scripts/mcp/atlasData.ts). `filter` is the
+ * One part of the day's figure for a route, as the map shows it (periodFigure in mcp/atlasData.ts). `filter` is the
  * map filter's reading (shared/routeHeadwayFilter.ts routeFilterReading): what "every N or better" counts by (CIV-2014).
  * Summaries built before it have none; they count by waitMinutes.
  */
@@ -59,7 +60,11 @@ export interface RankAgency { slug: string; name: string; region: string | null;
 /** A route's name as ranking and search list it: [route, name]. */
 export type RouteLabel = [route: string, name: string | null];
 
-export interface McpHistoryRoute { routeShortName: string; routeName?: string; snapshots: Array<{ label: string; year: number } & Record<string, unknown>> }
+export interface McpHistoryRoute {
+  routeShortName: string; routeName?: string; snapshots: Array<{ label: string; year: number } & Record<string, unknown>>;
+  /** CIV-5110: extra readings at each schedule change (shared/historyScheduleChanges.ts); route_history lists them. */
+  scheduleChanges?: Array<{ label: string; year: number } & Record<string, unknown>>;
+}
 export interface McpHistoryAgency { slug: string; routes: McpHistoryRoute[]; /** The years History has a schedule for the agency, when published (routesForYear). */ coverageYears?: number[] }
 
 export interface AtlasStore {
@@ -91,10 +96,14 @@ export interface AtlasStore {
    */
   /** CIV-3206: an agency's whole network in each History year (shared/historyNetwork.ts), or null when none was built. */
   historyNetwork?(slug: string): Promise<HistoryNetwork | null>;
+  /** CIV-5382: every History agency's years (its network file's `years`), in one read; stores without it read each agency's network. */
+  historyYears?(): Promise<Record<string, number[]> | null>;
   /** CIV-3205: an agency's timetable index (shared/timetable.ts), or null when none was built. */
   timetableIndex?(slug: string): Promise<TimetableIndex | null>;
   /** One shard of that timetable: each place's visits, by place id. */
   timetableShard?(slug: string, shard: number): Promise<Record<string, number[]> | null>;
+  /** CIV-4437: each row's per-stop first / last / count (shared/stopEdges.ts), or null when none was built: the stop words then read the rows' own times. */
+  stopEdges?(slug: string): Promise<AgencyStopEdges | null>;
   /** An agency's route summaries on one day. */
   summaries?(slug: string, day: DayType): Promise<RouteSummary[] | null>;
   /** One route's rows on a day, already normalised as the map normalises them. */
@@ -111,6 +120,11 @@ export interface AtlasStore {
   rankWaits?(day: DayType): Promise<Record<string, Array<Array<RankWait>>> | null>;
   /** An agency's route names by day, in the order of its waits. */
   rankLabels?(slug: string): Promise<Partial<Record<DayType, RouteLabel[]>> | null>;
+  /**
+   * CIV-4940: every agency's route names on a day, by slug, in one file, so a ranking reads one file for them rather than
+   * one per agency (null on a release built before it, which falls back to rankLabels).
+   */
+  rankLabelsDay?(day: DayType): Promise<Record<string, RouteLabel[]> | null>;
   /** Each agency's weekday route names as one text, a line per route, for finding a service brand in route names. */
   routeNameText?(): Promise<Record<string, string> | null>;
   /**

@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=auch-alliance",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Auch, France"

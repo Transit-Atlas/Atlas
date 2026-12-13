@@ -1,4 +1,4 @@
-name: Studio Live refresh
+name: "Studio: refresh Live figures"
 # The mode in the title: the daily gate counts only publish runs, never a dry run (#1807).
 run-name: Studio Live refresh (${{ github.event_name == 'schedule' && 'publish' || inputs.mode }})
 
@@ -134,7 +134,8 @@ jobs:
         if: always() && env.MODE == 'publish'
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
         run: |
           body="$RUNNER_TEMP/studio-live/watch.md"
           [ -f "$body" ] || { echo "No watch written (the build stopped before it)."; exit 0; }

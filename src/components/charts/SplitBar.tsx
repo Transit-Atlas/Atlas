@@ -2,6 +2,7 @@ import type { Key, ReactNode } from 'react';
 import LegendItem from '../ui/LegendItem';
 import { withCount } from './chartCategories';
 import { ACTIVE_BG, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** One part of a split bar: its count, fill, a sentence for screen readers and its legend words. */
 export interface SplitBarSegment {
@@ -49,7 +50,7 @@ export default function SplitBar({ segments, label, trailing, onPick }: {
           {shown.map(s => (
             <li key={s.key} data-active={active === s.key ? 'true' : undefined}
               tabIndex={0} aria-label={s.sentence}
-              className="-mx-1.5 flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 outline-offset-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className={`-mx-1.5 flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 outline-offset-2 ${HOVER_TRANSITION} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
               style={active === s.key ? { background: ACTIVE_BG } : undefined}
               {...partEvents(s.key)} onMouseLeave={clear}>
               <LegendItem color={s.fill}>{s.legend}</LegendItem>

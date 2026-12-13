@@ -6,6 +6,7 @@
  * Inputs are decoded GTFS-RT FeedMessages as plain objects (gtfs-realtime-bindings toObject with longs as numbers).
  */
 import { explicitTripDelaySec } from './liveVehicleDelay.js';
+import { roundTenth } from './liveFormat.js';
 
 /**
  * An upcoming stop as the trip update lists it: [GTFS stop_id, arrival (else departure) time or null when it gives none,
@@ -87,7 +88,7 @@ export function routeHeadway(arrivals: RouteArrivals, nowSec: number): RouteHead
   }
   if (!gaps.length) return null;
   gaps.sort((a, b) => a - b);
-  return { gapMin: Math.round(gaps[Math.floor(gaps.length / 2)] * 10) / 10, samples: gaps.length };
+  return { gapMin: roundTenth(gaps[Math.floor(gaps.length / 2)]), samples: gaps.length };
 }
 
 /** A trip update's stops still ahead at `keepFrom` (by arrival or departure), or timeless. */

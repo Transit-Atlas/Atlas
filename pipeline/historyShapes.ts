@@ -17,13 +17,12 @@ import type { HistoryPeriodShapes, HistoryShapeLine, HistoryShapesFile, ShapeTri
 import { simplifyLine } from './geometry.js';
 import { historyRouteKey } from './historyRouteKey.js';
 import { haversineDistance } from './utils.js';
+import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
 
 /** Douglas-Peucker tolerance in METRES for stored History shapes (single place to change it). */
 export const HISTORY_SHAPE_TOLERANCE_M = 15;
 /** Coordinate decimals (5 = about 1.1 m). */
 export const HISTORY_SHAPE_DECIMALS = 5;
-/** A shape shorter than this share of the route's longest shape is a short turn and is never the representative. */
-export const SHORT_TURN_LEN_RATIO = 0.75;
 
 export interface ShapeFeedInput {
   routes: ReadonlyArray<{ route_id: string; route_short_name?: string; route_long_name?: string }>;

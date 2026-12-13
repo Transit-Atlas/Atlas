@@ -4,7 +4,7 @@ import type { Agency } from '../../../App';
 import RouteListRow from '../../../components/RouteListRow';
 import AgencyName from '../../../components/ui/AgencyName';
 import AgencyGroupHeader from '../../../components/ui/AgencyGroupHeader';
-import { LIST_ROW_DIM } from '../../../styles';
+import { HOVER_TRANSITION, LIST_ROW_DIM } from '../../../styles';
 import { getVehicleColors } from '../../../../shared/colors';
 import { cleanRouteShortName, routeListCompanionName } from '../../../../shared/format';
 import { agencyNameBySlug } from '../../../../shared/agencyName';
@@ -60,7 +60,7 @@ export function RouteGroupList({ groups, selectedRoute, colorMode, multipleAgenc
                   · {statusLabel}
                 </span>
               )}
-              <ChevronRight className="w-3 h-3 text-[var(--text-dim)] group-hover:text-[var(--accent)] transition-colors shrink-0" />
+              <ChevronRight className={`w-3 h-3 text-[var(--text-dim)] group-hover:text-[var(--accent)] ${HOVER_TRANSITION} shrink-0`} />
             </div>
           }
         />

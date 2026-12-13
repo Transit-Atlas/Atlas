@@ -4,7 +4,8 @@
  * mainCheckoutEnv; the write keys never enter this process). Without them it throws: a reader that quietly answered
  * "nothing" would look like missing data, not a missing key.
  */
-import { GetObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { r2ReadClient } from '../shared/r2ReadClient.js';
 import { mainCheckoutEnv } from './mcp-coverage.js';
 
 export interface PrivateBucket {
@@ -14,12 +15,15 @@ export interface PrivateBucket {
   list(prefix: string): Promise<string[]>;
 }
 
-export const NO_READ_KEYS = 'The private Live bucket needs the read-only keys (R2_ACCOUNT_ID, R2_LIVE_READ_ACCESS_KEY_ID and R2_LIVE_READ_SECRET_ACCESS_KEY, or R2_RO_ACCESS_KEY_ID and R2_RO_SECRET_ACCESS_KEY, and MCP_LIVE_BUCKET) in the main checkout\'s .env.local.';
+export const NO_READ_KEYS = 'The private Live bucket needs the read-only keys (R2_ACCOUNT_ID, R2_LIVE_READ_ACCESS_KEY_ID and R2_LIVE_READ_SECRET_ACCESS_KEY, and MCP_LIVE_BUCKET) in the main checkout\'s .env.local.';
 
-/** #1928: the Live bucket's own read-only token where it is set, else the R2_RO_* token (today's keys). Both of a pair or neither. */
+/**
+ * #1928: the Live bucket's own read-only token, both values or neither. CIV-4288: no fallback to R2_RO_*: the Live
+ * buckets refuse that token (403 on 2026-12-07), so falling back turned a missing key into a confusing "access denied".
+ */
 export function liveReadKeys(env: Partial<Record<string, string>>): { accessKeyId?: string; secretAccessKey?: string } {
   if (env.R2_LIVE_READ_ACCESS_KEY_ID && env.R2_LIVE_READ_SECRET_ACCESS_KEY) return { accessKeyId: env.R2_LIVE_READ_ACCESS_KEY_ID, secretAccessKey: env.R2_LIVE_READ_SECRET_ACCESS_KEY };
-  return { accessKeyId: env.R2_RO_ACCESS_KEY_ID, secretAccessKey: env.R2_RO_SECRET_ACCESS_KEY };
+  return {};
 }
 
 let shared: PrivateBucket | null = null;
@@ -30,7 +34,7 @@ export function privateBucket(): PrivateBucket {
   const { R2_ACCOUNT_ID: account, MCP_LIVE_BUCKET: bucket } = env;
   const { accessKeyId, secretAccessKey } = liveReadKeys(env);
   if (!account || !accessKeyId || !secretAccessKey || !bucket) throw new Error(NO_READ_KEYS);
-  const s3 = new S3Client({ region: 'auto', endpoint: `https://${account}.r2.cloudflarestorage.com`, credentials: { accessKeyId, secretAccessKey } });
+  const s3 = r2ReadClient(account, accessKeyId, secretAccessKey);
   shared = {
     async get(key) {
       try { return await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToString(); }

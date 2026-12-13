@@ -1,0 +1,106 @@
+{
+  "releaseId": "release-mxg3fst5",
+  "rolledAt": "2026-12-11",
+  "nowAt": 1796837400,
+  "agencies": [
+    {
+      "slug": "mbta",
+      "why": "a big interlined network (route files only: its timetable and TTC's are over the 5 MB cap); History"
+    },
+    {
+      "slug": "hamilton",
+      "why": "mid-size Ontario city (HSR)"
+    },
+    {
+      "slug": "kingston",
+      "timetable": true,
+      "why": "mid-size city with its timetable: trip times, combined frequency, stop rows; History"
+    },
+    {
+      "slug": "go",
+      "why": "regional rail and bus (GO Transit)"
+    },
+    {
+      "slug": "tcat",
+      "timetable": true,
+      "why": "college town (Ithaca)"
+    },
+    {
+      "slug": "cambus",
+      "timetable": true,
+      "why": "university campus buses (Iowa CAMBUS)"
+    },
+    {
+      "slug": "emerygoround",
+      "timetable": true,
+      "why": "free shuttle network"
+    },
+    {
+      "slug": "decatur",
+      "why": "small city"
+    },
+    {
+      "slug": "las-cruces",
+      "timetable": true,
+      "why": "small city"
+    },
+    {
+      "slug": "nantucket",
+      "timetable": true,
+      "why": "island, seasonal"
+    },
+    {
+      "slug": "fresno-rural",
+      "timetable": true,
+      "why": "rural"
+    },
+    {
+      "slug": "summit-stage",
+      "timetable": true,
+      "why": "ski town"
+    },
+    {
+      "slug": "whistler",
+      "timetable": true,
+      "why": "ski town (Canada)"
+    },
+    {
+      "slug": "steamboat-springs",
+      "timetable": true,
+      "why": "ski town"
+    },
+    {
+      "slug": "breck-free-ride",
+      "timetable": true,
+      "why": "ski town, free"
+    },
+    {
+      "slug": "vail-transit",
+      "timetable": true,
+      "why": "ski town"
+    },
+    {
+      "slug": "bc-ferries",
+      "timetable": true,
+      "why": "ferry"
+    },
+    {
+      "slug": "staten-island-ferry",
+      "timetable": true,
+      "why": "ferry, one route"
+    },
+    {
+      "slug": "petaluma",
+      "timetable": true,
+      "why": "small city with History"
+    },
+    {
+      "slug": "unioncity",
+      "timetable": true,
+      "why": "small city with History"
+    }
+  ],
+  "catalogOnly": [
+    "nyc-ferry"
+  ]
+}

@@ -8,7 +8,7 @@ import { expectOnlyShrinks } from './onlyShrinks';
 // a bunched-departure collapse or constant, a pooled evenness test from its two numbers, or a second average rider wait. (pipeline/routeGrading.ts riderWait reads one stop's own list, not a combination.)
 const root = join(__dirname, '../..');
 const MODULE = 'shared/combinedService.ts';
-const DIRS = ['src', 'shared', 'pipeline', 'scripts', 'api', 'local-api', 'workers'];
+const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 function sources(dir: string): string[] {
   const out: string[] = [];
@@ -22,7 +22,8 @@ function sources(dir: string): string[] {
 }
 
 const RULES: Array<{ what: string; pattern: RegExp }> = [
-  { what: 'a sum of frequencies (1 / wait)', pattern: /(sum|total|acc|freq\w*|perMinute)\s*\+\s*1\s*\/|\+=\s*1\s*\//i },
+  // CIV-4257: trips an hour (60 / wait) are a frequency too, so '+ 60 /' and '60 / (60 / ' count.
+  { what: 'a sum of frequencies (1 / wait or 60 / wait)', pattern: /(sum|total|acc|freq\w*|perMinute)\s*\+\s*1\s*\/|\+=\s*1\s*\/|\+\s*60\s*\/|\+=\s*60\s*\/|60\s*\/\s*\(\s*60\s*\//i },
   { what: 'a bunched-departure collapse', pattern: /function\s+collapseBunched|BUNCHED_DEPARTURE_MINUTES\s*=|BUNCHED_MINUTES\s*=\s*\d/ },
   { what: 'the pooled evenness test written out', pattern: /POOLED_MAX_GAP_RATIO\s*\*|POOLED_MAX_GAP_TYPICAL_RATIO\s*\*/ },
   { what: 'a second combining method', pattern: /function\s+(combinedWait|averageRiderWait|pooledReading|pooledListIsEven|gapFitsMean|gapFitsValue)\b|const\s+(pooledListIsEven|gapFitsMean|gapFitsValue)\s*=/ },
@@ -47,10 +48,23 @@ describe('combined service guard (CIV-1092)', () => {
     });
   }
 
+  // CIV-5146 (Ryan, 2026-12-11, "1 and next?"): two trips a minute apart are two chances to board; only same-minute trips
+  // are one. Neither the one-minute merge nor its steady-stream exception may come back, here or anywhere.
+  it('no one-minute merge anywhere, this module included (CIV-5146)', () => {
+    const hits = files
+      .flatMap(f => f.text.split('\n').map((line, i) => ({ line, at: `${f.rel}:${i + 1}` })))
+      .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line) && /BUNCHED_DEPARTURE_MINUTES|STEADY_STREAM_MAX_MINUTES|withinAMinute/.test(line))
+      .map(({ at, line }) => `${at}: ${line.trim()}`);
+    expect(hits).toEqual([]);
+    expect(files.find(f => f.rel === MODULE)!.text).toMatch(/export function collapseBunched\(sorted: readonly number\[\]\): number\[\]/);
+  });
+
   it('catches the copies this module replaced', () => {
     const copies = [
       'const perMinute = waits.reduce((sum, wait) => sum + 1 / wait, 0);',
       'const segmentTotalFreq = segments.reduce((sum, segment) => sum + 1 / segment.headway, 0);',
+      '    const total = segs.reduce((n, seg) => n + 60 / seg.headway, 0);',
+      '      if (same) same.headway = 60 / (60 / same.headway + trips);',
       'export const BUNCHED_DEPARTURE_MINUTES = 1;',
       '    && gap <= Math.max(POOLED_MAX_GAP_RATIO * hw, Math.round(hw) + POOLED_MAX_GAP_GRACE_MINUTES);',
       'export function riderWait(times: readonly number[], start: number, end: number): number | null {'.replace('riderWait', 'averageRiderWait'),
@@ -60,7 +74,7 @@ describe('combined service guard (CIV-1092)', () => {
 
   it('the module itself holds each method', () => {
     const text = files.find(f => f.rel === MODULE)!.text;
-    for (const name of ['combinedWait', 'pooledReading', 'averageRiderWait', 'collapseBunched', 'pooledListIsEven']) {
+    for (const name of ['combinedPerMinute', 'pooledReading', 'averageRiderWait', 'collapseBunched', 'pooledListIsEven']) {
       expect(text).toMatch(new RegExp(`export (function|const) ${name}\\b`));
     }
   });

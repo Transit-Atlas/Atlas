@@ -35,11 +35,15 @@ export interface RollbackPlan {
   summary: string;
 }
 
-/** The keys a restored pointer sends browsers to: the manifest, both tile archives, and the agency samples given. */
+/**
+ * The keys a restored pointer sends browsers to: the manifest, both tile archives, and the agency samples given; and
+ * (CIV-4939) its Atlas Studio MCP files' manifest, which publish requires too, so the hosted MCP has files to answer from.
+ */
 export function rollbackFileKeys(target: ReleaseManifest, agencySlugs: readonly string[]): string[] {
   const prefix = releasePrefixOf(target);
   return [
     `${prefix}/manifest.json`,
+    `${prefix}/mcp/manifest.json`,
     target.pmtilesKey,
     target.overviewPmtilesKey,
     ...agencySlugs.map(slug => `${target.agencyPrefix.replace(/\/$/, '')}/${slug}.json`),

@@ -1,6 +1,7 @@
 import './pipelineTimeZone.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
+import { StringDecoder } from 'node:string_decoder';
 import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, ShapeAnomaly } from '../types/gtfs';
 import { haversineDistance, bearing, bearingDiff } from './utils.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
@@ -9,19 +10,44 @@ import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
  * Parse a CSV string into an array of typed objects.
  */
 export const parseCsv = <T>(text: string): T[] => {
-    const result = Papa.parse(text, {
-        header: true,
-        skipEmptyLines: 'greedy',
-        transform: (value: string) => value.trim(),
-        // Strip surrounding quotes and leading BOM from header names.
-        // Some agencies (e.g. Saint John Transit, Metrolink, OCTA) wrap headers in double
-        // quotes: `"agency_name"` instead of `agency_name`. Others (e.g. Kingston Transit)
-        // emit a UTF-8 BOM (\uFEFF) at the start of the file, which lands on the first
-        // column header. Without stripping both, all field lookups return undefined silently.
-        transformHeader: (header: string) => header.trim().replace(/^\uFEFF/, '').replace(/^"|"$/g, ''),
-    });
+    const result = Papa.parse(text, csvConfig);
     return result.data as T[];
 };
+
+/** One text file this big (bytes once unzipped) is parsed as a stream: V8 cannot hold a string over ~512 MB (CIV-114). */
+export const STREAM_PARSE_MIN_BYTES = 128 * 1024 * 1024;
+
+// Strip surrounding quotes and leading BOM from header names (agencies wrap headers in quotes or emit a UTF-8 BOM,
+// which otherwise makes every field lookup return undefined silently).
+const csvConfig = {
+    header: true,
+    skipEmptyLines: 'greedy' as const,
+    transform: (value: string) => value.trim(),
+    transformHeader: (header: string) => header.trim().replace(/^\uFEFF/, '').replace(/^"|"$/g, ''),
+};
+
+/**
+ * Same rows as parseCsv, read from a stream of bytes in chunks so the whole file is never one string
+ * (BODS South West stop_times.txt is ~1.3 GB, CIV-114). Rows arrive one at a time from Papa's streaming parser.
+ */
+export const parseCsvStream = <T>(source: NodeJS.ReadableStream): Promise<T[]> => new Promise((resolve, reject) => {
+    const rows: T[] = [];
+    const parser = Papa.parse(Papa.NODE_STREAM_INPUT as any, csvConfig as any) as unknown as NodeJS.ReadWriteStream;
+    parser.on('data', (row: T) => { rows.push(row); });
+    parser.on('error', reject);
+    source.on('error', reject);
+    parser.on('end', () => resolve(rows));
+    // Decode whole UTF-8 characters per chunk (a chunk can end mid-character).
+    const decoder = new StringDecoder('utf8');
+    source.on('data', (chunk: Buffer | string) => {
+        const text = typeof chunk === 'string' ? chunk : decoder.write(chunk);
+        if (text && !parser.write(text)) {
+            (source as any).pause();
+            parser.once('drain', () => (source as any).resume());
+        }
+    });
+    source.on('end', () => { const rest = decoder.end(); if (rest) parser.write(rest); parser.end(); });
+});
 
 /**
  * A long step is only read as corruption when the line turns back on itself at it.
@@ -504,7 +530,7 @@ export function dropFeedSeconds(gtfsData: Partial<GtfsData>, secondsRoutes: read
 export const parseGtfsZip = async (
     file: File | ArrayBuffer,
     onStatus?: (message: string) => void,
-    options: { keepLongShapeJumps?: boolean; skipClusteredJumpRepair?: boolean; agencySlug?: string; secondsRoutes?: readonly string[] } = {},
+    options: { keepLongShapeJumps?: boolean; skipClusteredJumpRepair?: boolean; agencySlug?: string; secondsRoutes?: readonly string[]; streamMinBytes?: number } = {},
 ): Promise<GtfsData> => {
     onStatus?.('Loading ZIP archive...');
     const zip = await JSZip.loadAsync(file);
@@ -542,8 +568,11 @@ export const parseGtfsZip = async (
         const zipFile = zip.file(basePath + filename);
 
         if (zipFile) {
-            const text = await zipFile.async('text');
-            const parsed = parseCsv(text);
+            // Files too big for one JS string go through the streaming parser; everything else is unchanged.
+            const size = (zipFile as any)._data?.uncompressedSize as number | undefined;
+            const parsed = size !== undefined && size > (options.streamMinBytes ?? STREAM_PARSE_MIN_BYTES)
+                ? await parseCsvStream(zipFile.nodeStream())
+                : parseCsv(await zipFile.async('text'));
 
             if (key === 'shapes') {
                 rawShapes = parsed as any[];

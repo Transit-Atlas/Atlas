@@ -12,7 +12,7 @@ import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
 import { calendarFromNextServiceDates } from './serviceDates.js';
 import { readWeekOf } from './readWeek.js';
-import { endedServiceByRoute, laterServiceByRoute } from './seasonalPause.js';
+import { endedServiceByRoute, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
 import { weekdayNoTripPeriods } from './noTripPeriods.js';
@@ -23,6 +23,7 @@ import { applyAnalysisCriteria } from './transit-phase2.js';
 import { previousNightTailDays } from './previousNightTail.js';
 import { makeShapeCoverChecker } from './shapeCoverage.js';
 import { weekdayServiceDaysByRouteDir } from './terminalReadings.js';
+import { fullRouteShapeKeys } from './fullRouteShapes.js';
 
 /** Local run date as YYYYMMDD. */
 function runDateYmd(): string {
@@ -80,6 +81,11 @@ export function readServiceWeek(
       resuming: resumingRoutes,
     })
     : {};
+  // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
+  // ended (a seasonal line) from one lost for no visible reason.
+  const routeLastDates = riderWeek && !gtfs.calendarSynthesized
+    ? lastServiceByRoute({ calendar: gtfs.calendar ?? [], calendarDates: gtfs.calendarDates ?? [], trips: gtfs.trips ?? [] })
+    : {};
   if (riderWeek) {
     gtfs = { ...gtfs, calendar: riderWeek.calendar, calendarDates: [] };
     const { dates } = riderWeek.week;
@@ -109,12 +115,7 @@ export function readServiceWeek(
     onStatus?.(`Dropped ${nearDuplicates.size} near-duplicate trip(s) listed under a second service (#1143).`);
     gtfs = { ...gtfs, trips: gtfs.trips.filter(t => !nearDuplicates.has(t.trip_id)), stopTimes: gtfs.stopTimes.filter(st => !nearDuplicates.has(st.trip_id)) };
   }
-  // Converging origins (TTC 29 northbound) get a route variant so each origin draws its own
-  // row, judged on the same active service sets the rest of the pipeline draws.
-  labelOriginRowVariants(gtfs, activeServiceIdsByCalendarDay, options?.convergingOriginRows);
-  options?.onServiceDays?.({ gtfs, referenceDate: refDate, activeServiceIdsByCalendarDay, feedCalendar, feedCalendarDates });
-  // CIV-471: the weekday periods each route runs no trip at all, for History's "No midday buses" (noTripPeriods.ts).
-  const noTripPeriodsByRoute = weekdayNoTripPeriods(gtfs, activeServiceIdsByCalendarDay);
+  // CIV-4511: the shape filter is built first (it reads no origin label) so an origin is labelled only where its row is drawn.
   const activeServiceIdsByDay = new Map<DayType, Set<string>>();
   const calendarDaysForType = (dayType: DayType): DayName[] =>
     dayType === 'Weekday' ? [...WEEKDAYS] : [dayType as DayName];
@@ -127,11 +128,20 @@ export function readServiceWeek(
     );
   }
   const activeForShapes = new Set<string>(ALL_DAYS.flatMap(day => [...activeServiceIdsByCalendarDay.get(day)!]));
-  const shapes = buildShapeSelectionContext(gtfs, routeById, activeForShapes, activeServiceIdsByDay, options?.slug, convergingOriginShapeKeys(gtfs.routes, options?.convergingOriginRows));
+  const shapes = buildShapeSelectionContext(gtfs, routeById, activeForShapes, activeServiceIdsByDay, options?.slug, convergingOriginShapeKeys(gtfs.routes, options?.convergingOriginRows), fullRouteShapeKeys(gtfs.routes, options?.fullRouteShapes));
+  // Converging origins (TTC 29 northbound) get a route variant so each origin draws its own
+  // row, judged on the same active service sets the rest of the pipeline draws.
+  labelOriginRowVariants(gtfs, activeServiceIdsByCalendarDay, options?.convergingOriginRows, shapes.shapeFilterForPhase1, options?.originOwnTripRows);
+  options?.onServiceDays?.({ gtfs, referenceDate: refDate, activeServiceIdsByCalendarDay, feedCalendar, feedCalendarDates });
+  // CIV-471: the weekday periods each route runs no trip at all, for History's "No midday buses" (noTripPeriods.ts).
+  const noTripPeriodsByRoute = weekdayNoTripPeriods(gtfs, activeServiceIdsByCalendarDay);
   const { shapeById, shapeFilterForPhase1, dayPickShapes } = shapes;
 
   onStatus?.('Running phase 1...');
-  const raw = computeRawDepartures(gtfs, refDate, shapeFilterForPhase1, options?.slug, { skipBlockTripHeadways: options?.skipBlockTripHeadways, dayPickShapes });
+  // CIV-4537: a trip alone on its pattern that day never reaches raw (tail days, weekday service, phase 2); only the stop
+  // display reads it (loneTripStops.ts).
+  const loneGroups: RawRouteDepartures[] = [];
+  const raw = computeRawDepartures(gtfs, refDate, shapeFilterForPhase1, options?.slug, { skipBlockTripHeadways: options?.skipBlockTripHeadways, dayPickShapes, loneGroups });
   onStatus?.('Running phase 2...');
   // Same tail days phase 2 uses (#718), so the part-week decision (phase 2) and the stop-level
   // full-week check below both skip a weekday that only carries the previous night's tail.
@@ -144,5 +154,5 @@ export function readServiceWeek(
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 
-  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed };
+  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
 }

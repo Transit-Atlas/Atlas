@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { clockTime } from '../timeText';
 import {
   isOnDemandActive,
   onDemandRunningState,
-  formatOnDemandClock,
   formatOnDemandHoursLines,
   formatOnDemandHoursRange,
   isOnDemandStopShown,
@@ -68,12 +68,14 @@ describe('formatOnDemandHoursLines', () => {
   });
 
   it('shows hours past 24 as next-day clock times, rounding to the minute', () => {
-    expect(formatOnDemandClock(26)).toBe('2 AM');
-    expect(formatOnDemandClock(24)).toBe('12 AM');
-    expect(formatOnDemandClock(24.25)).toBe('12:15 AM');
-    expect(formatOnDemandClock(12)).toBe('12 PM');
-    expect(formatOnDemandClock(18.583)).toBe('6:35 PM');
-    expect(formatOnDemandClock(5.917)).toBe('5:55 AM');
+    const clock = (hour: number) => clockTime(hour * 60);
+    expect(clock(4.5)).toBe('4:30 AM');
+    expect(clock(26)).toBe('2 AM');
+    expect(clock(24)).toBe('12 AM');
+    expect(clock(24.25)).toBe('12:15 AM');
+    expect(clock(12)).toBe('12 PM');
+    expect(clock(18.583)).toBe('6:35 PM');
+    expect(clock(5.917)).toBe('5:55 AM');
   });
 
   it('lists every window and marks days with no service', () => {

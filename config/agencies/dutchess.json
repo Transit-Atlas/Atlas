@@ -23,7 +23,7 @@
   "cities": [
     "Danbury, Connecticut"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501001",
@@ -51,7 +51,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -63,5 +64,28 @@
   "lastFeedContentKey": "26b7c05f507cf642",
   "lastFeedStart": "20180831",
   "lastTimetableKey": "292643f52a84d5b7",
-  "timetableChangedAt": "20261115"
+  "timetableChangedAt": "20261115",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    },
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  },
+  "dataLicense": {
+    "url": "https://511ny.org/developers/daa",
+    "attribution": "optional",
+    "name": "Developer's Access Agreement",
+    "credit": "powered by 511NY",
+    "checkedOn": "2026-12-09"
+  }
 }

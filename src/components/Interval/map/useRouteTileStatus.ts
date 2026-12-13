@@ -6,6 +6,18 @@ import type { ColorVisionMode } from '../../../../shared/colors';
 import { routeFilterColourHeadway } from '../../../../shared/routeHeadwayFilter';
 import { markAtlasLatest } from '../../../lib/performance';
 import { localRouteHeadwayColor } from './routeStyle';
+import { agencyPreviewOnly } from '../../../../shared/agencyShows';
+
+/** Runs `run` when the browser is free (at most 500 ms later); setTimeout where requestIdleCallback is missing (Safari). */
+function whenBrowserFree(run: () => void): number {
+  return typeof window.requestIdleCallback === 'function'
+    ? window.requestIdleCallback(run, { timeout: 500 })
+    : window.setTimeout(run, 50);
+}
+function cancelWhenBrowserFree(handle: number): void {
+  if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(handle);
+  else window.clearTimeout(handle);
+}
 
 /**
  * Whether the PMTiles route tiles are drawing, and which agencies they cover; every other agency's routes are drawn
@@ -64,14 +76,21 @@ export function useRouteTileStatus(
     };
 
     // 'sourcedata' fires for every tile that lands, many times a second while panning, and each check
-    // deserialises every loaded route tile. Coalesce those bursts; idle and moveend still check at once.
+    // deserialises every loaded route tile. Coalesce those bursts; moveend still checks at once.
     let sourceDataTimer: number | undefined;
     const checkRouteTilesSoon = () => {
       if (sourceDataTimer !== undefined) return;
       sourceDataTimer = window.setTimeout(() => { sourceDataTimer = undefined; checkRouteTiles(); }, 300);
     };
+    // CIV-4184: 'idle' fires after every repaint, so each search keystroke that restyles the map ran this check (tens of ms
+    // of tile reads) right as the next key landed. Run it when the browser has a free moment instead; moveend stays at once.
+    let idleHandle: number | undefined;
+    const checkRouteTilesWhenFree = () => {
+      if (idleHandle !== undefined) return;
+      idleHandle = whenBrowserFree(() => { idleHandle = undefined; checkRouteTiles(); });
+    };
     map.on('sourcedata', checkRouteTilesSoon);
-    map.on('idle', checkRouteTiles);
+    map.on('idle', checkRouteTilesWhenFree);
     map.on('moveend', checkRouteTiles);
     const fallbackTimer = window.setTimeout(() => {
       const sourceFeatures = [
@@ -90,11 +109,12 @@ export function useRouteTileStatus(
     return () => {
       window.clearTimeout(fallbackTimer);
       if (sourceDataTimer !== undefined) window.clearTimeout(sourceDataTimer);
+      if (idleHandle !== undefined) cancelWhenBrowserFree(idleHandle);
       map.off('sourcedata', checkRouteTilesSoon);
-      map.off('idle', checkRouteTiles);
+      map.off('idle', checkRouteTilesWhenFree);
       map.off('moveend', checkRouteTiles);
     };
-  }, [mapLoaded]);
+  }, [mapLoaded, mapRef, onTileLoadingChangeRef]);
 
   // Keep processed local GeoJSON visible while PMTiles is still being checked.
   // This avoids a blank map during a stalled tile request; healthy PMTiles takes
@@ -103,7 +123,7 @@ export function useRouteTileStatus(
     const localSlugs = new Set(agencies
       .filter(a => pmtilesRouteAgencies === null
         || !pmtilesRouteAgencies.has(a.slug)
-        || (a.betaOnly && a.pmtilesPending))
+        || (agencyPreviewOnly(a) && a.pmtilesPending))
       .map(a => a.slug));
     const sourceLayers = mapFilteredLayers ?? filteredLayers ?? layers ?? {};
     const features = Object.entries(sourceLayers).flatMap(([slug, collection]) => {

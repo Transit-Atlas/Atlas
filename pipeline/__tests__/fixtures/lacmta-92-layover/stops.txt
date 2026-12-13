@@ -1,0 +1,127 @@
+stop_id,stop_name,stop_lat,stop_lon
+383,Bellevue / Glendale,  34.070450,-118.261138
+481,Temple / Hill,  34.056213,-118.244365
+1604,Main / Olympic,  34.040394,-118.257054
+2193,Glendale / Locksley,  34.106932,-118.263142
+2208,Glendale / Park,  34.076503,-118.261355
+2221,Glenoaks / Roscoe South Jog,  34.221262,-118.357585
+2222,Glenoaks / Shadyspring,  34.210868,-118.346049
+2223,Glenoaks / Peoria,  34.240497,-118.377844
+2228,Glenoaks / Branford,  34.255096,-118.393295
+2248,Glenoaks / Pendleton,  34.237533,-118.374697
+2249,Glenoaks / Penrose,  34.231584,-118.368421
+2254,Glenoaks / Sheldon,  34.246473,-118.384155
+2256,Glenoaks / Truesdale,  34.249452,-118.387315
+2257,Glenoaks / Tuxford,  34.234219,-118.371192
+2524,Hubbard / 4th,  34.294309,-118.444868
+2525,Hubbard / 1st,  34.291828,-118.447662
+3102,Spring / 2nd,  34.051034,-118.246348
+3531,Olympic / Main,  34.040189,-118.256598
+3557,Brand / Glenoaks,  34.159016,-118.255217
+3581,Glenoaks / Magnolia,  34.185379,-118.309429
+3587,Temple / Grand,  34.057114,-118.245438
+3937,Temple / Spring,  34.054916,-118.242843
+4142,Glenoaks / Osborne Pl,  34.261577,-118.398839
+4642,1st / Olive,  34.179635,-118.309775
+4643,Ikea / Tujunga,  34.178167,-118.307779
+4740,Brand / Broadway,  34.146013,-118.255148
+4744,Brand / Colorado,  34.142366,-118.255140
+4749,Brand / Los Feliz,  34.128811,-118.255036
+5251,Main / 11th,  34.039693,-118.257461
+5289,Main / 7th,  34.044037,-118.251028
+5744,Glenoaks / Central,  34.159204,-118.257507
+6614,Ikea / Angeleno,  34.178794,-118.308628
+8086,Temple / Edgeware,  34.066403,-118.254502
+8090,Temple / Boylston,  34.064511,-118.252604
+8094,Temple / Figueroa,  34.059965,-118.248827
+8611,Olive / San Fernando,  34.180621,-118.308731
+8968,Bellevue / Edgeware,  34.067464,-118.254287
+8970,Bellevue / Edgeware,  34.069116,-118.257994
+9040,Brand / Chevy Chase,  34.133249,-118.255072
+9041,Brand / Maple,  34.138080,-118.255117
+9044,Brand / Monterey,  34.157175,-118.255215
+9057,Brand / Wilson,  34.147813,-118.255147
+10087,Magnolia / 3rd,  34.184147,-118.310721
+10122,Olive / Glenoaks,  34.182971,-118.306253
+10734,Glendale / Fletcher,  34.104599,-118.259388
+10736,Glendale / Reservoir,  34.077840,-118.260712
+10737,Glendale / Apex,  34.095044,-118.259369
+10739,Glendale / Berkeley,  34.083700,-118.260156
+10740,Glendale / Branden,  34.088130,-118.259648
+10742,Glendale / Deane,  34.098419,-118.259379
+10744,Glendale / Effie,  34.085992,-118.260031
+10745,Glendale / Fargo,  34.092199,-118.258825
+10746,Glendale / Glenfeliz,  34.116294,-118.262970
+10747,Glendale / Montana,  34.080001,-118.260319
+10750,Glendale / Revere,  34.120098,-118.258779
+10751,Glendale / Riverside,  34.111371,-118.265280
+10752,Glendale / Santa Ynez,  34.074535,-118.261788
+10753,Glendale / Scott,  34.081630,-118.260215
+10754,Glendale / Silver Lake,  34.100537,-118.259373
+10755,Glendale / Waverly,  34.108186,-118.263800
+10757,Glenoaks / Gain,  34.268940,-118.406795
+10760,Glenoaks / Cabrini,  34.209015,-118.344213
+10763,9585 Glenoaks,  34.243320,-118.380834
+10764,Glenoaks / Arroyo,  34.285320,-118.424206
+10768,Glenoaks / Cohasset,  34.206517,-118.341431
+10769,Glenoaks / Filmore,  34.276688,-118.415045
+10770,Glenoaks / Griswold,  34.288608,-118.427698
+10771,Glenoaks / Harding,  34.293744,-118.433135
+10772,Glenoaks / Hollywood Way,  34.213048,-118.348453
+10773,Glenoaks / Lanark,  34.218397,-118.354668
+10775,Glenoaks / Montague,  34.258799,-118.396205
+10777,Glenoaks / Brand,  34.289964,-118.429122
+10778,Glenoaks / Maclay,  34.291015,-118.430234
+10779,Glenoaks / Nettleton,  34.225020,-118.361967
+10780,Glenoaks / Orange Grove,  34.296764,-118.436336
+10782,Glenoaks / Osborne,  34.264310,-118.401755
+10787,Glenoaks / Pierce,  34.270733,-118.408750
+10788,Glenoaks / Roscoe North Jog,  34.222466,-118.359462
+10791,Glenoaks / Sunland,  34.230055,-118.366833
+10794,Glenoaks / Van Nuys,  34.273715,-118.411903
+10795,Glenoaks / Vaughn,  34.282345,-118.421045
+10796,Glenoaks / Vinedale,  34.228831,-118.365649
+11065,Hubbard / Glenoaks,  34.299325,-118.439236
+11066,Hubbard / Herrick,  34.296665,-118.442225
+11812,1st / Magnolia,  34.181575,-118.312672
+11891,Brand / California,  34.149632,-118.255162
+11894,Brand / Doran,  34.154399,-118.255206
+11896,Brand / Lexington,  34.151470,-118.255178
+12065,Glenoaks / Andover,  34.194045,-118.321267
+12066,Glenoaks / Bethany,  34.191611,-118.317984
+12067,Glenoaks / Cypress,  34.186775,-118.311346
+12069,Glenoaks / Fairmount,  34.188675,-118.313955
+12070,Glenoaks / Buena Vista,  34.204676,-118.337431
+12071,Glenoaks / Orchard,  34.200648,-118.330609
+12072,Glenoaks / Scott,  34.196284,-118.324384
+12073,Glenoaks / Tulare,  34.202828,-118.334080
+12074,Glenoaks / Winona,  34.199129,-118.328341
+12806,Glenoaks / Paxton,  34.279358,-118.417886
+13203,Brand / Eulalia,  34.126308,-118.255031
+13204,Brand / Garfield,  34.135546,-118.255089
+13205,Brand / Milford,  34.152674,-118.255191
+13206,Brand / Lomita,  34.140330,-118.255127
+13211,Brand / San Fernando,  34.123711,-118.255341
+13545,Glenoaks / Alameda,  34.176667,-118.297812
+13546,Glenoaks / Providencia,  34.179274,-118.301214
+13548,Glenoaks / Verdugo,  34.181038,-118.303485
+13971,Spring / 6th,  34.046112,-118.250908
+13974,Spring / 7th,  34.044403,-118.252563
+13977,Spring / 9th,  34.042464,-118.254314
+14915,Terminal 28 - West Lot,  34.033504,-118.265139
+16011,Glenoaks / Allen,  34.173545,-118.293483
+16012,Glenoaks / Concord,  34.159650,-118.270521
+16013,Glenoaks / Grandview,  34.164906,-118.281642
+16014,Glenoaks / Graynold,  34.162400,-118.278208
+16015,Glenoaks / Highland,  34.160520,-118.274616
+16016,Glenoaks / Justin,  34.169382,-118.287746
+16017,Glenoaks / Kenilworth,  34.159424,-118.267122
+16018,Glenoaks / Pacific,  34.159162,-118.263756
+16019,Glenoaks / Sonora,  34.167930,-118.285748
+16020,Glenoaks / Thompson,  34.172408,-118.291919
+16021,Glenoaks / Western,  34.170746,-118.289622
+16372,Brand / Magnolia,  34.130944,-118.255056
+16374,Temple / Beaudry,  34.062889,-118.251276
+16952,Spring / 4th,  34.048496,-118.248723
+30015,Sylmar Station,  34.293471,-118.450850
+142446,Glendale / Brunswick,  34.118487,-118.260492

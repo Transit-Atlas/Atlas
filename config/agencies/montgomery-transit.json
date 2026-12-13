@@ -1,6 +1,7 @@
 {
   "slug": "montgomery-transit",
   "officialName": "Montgomery Transit",
+  "displayArea": "Montgomery",
   "commonName": "The M",
   "websiteUrl": "https://themtransit.com/",
   "center": [
@@ -21,7 +22,7 @@
   "cities": [
     "Montgomery, Alabama"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -48,7 +49,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

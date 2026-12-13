@@ -13,9 +13,9 @@ import {
 const registry = [
   { slug: 'ttc', region: 'Ontario', center: [43.65, -79.38] as [number, number] },
   { slug: 'sfmta', region: 'California', center: [37.77, -122.42] as [number, number] },
-  { slug: 'metz', region: 'Grand Est', center: [49.12, 6.18] as [number, number], hiddenInProduction: true },
-  { slug: 'rennes', region: 'Bretagne', center: [48.11, -1.68] as [number, number], hiddenInProduction: true },
-  { slug: 'guadalajara', region: 'Jalisco', center: [20.64, -103.36] as [number, number], hiddenInProduction: true },
+  { slug: 'metz', region: 'Grand Est', center: [49.12, 6.18] as [number, number], shows: 'mac' },
+  { slug: 'rennes', region: 'Bretagne', center: [48.11, -1.68] as [number, number], shows: 'mac' },
+  { slug: 'guadalajara', region: 'Jalisco', center: [20.64, -103.36] as [number, number], shows: 'mac' },
 ];
 
 describe('isAgencyLiveInProduction', () => {
@@ -23,8 +23,8 @@ describe('isAgencyLiveInProduction', () => {
     expect(isAgencyLiveInProduction({})).toBe(true);
   });
 
-  it('excludes hiddenInProduction and staged', () => {
-    expect(isAgencyLiveInProduction({ hiddenInProduction: true })).toBe(false);
+  it('excludes agencies the public site does not show and staged', () => {
+    expect(isAgencyLiveInProduction({ shows: 'mac' })).toBe(false);
     expect(isAgencyLiveInProduction({ staged: true })).toBe(false);
   });
 });
@@ -43,7 +43,7 @@ describe('countryHasLiveAgencies', () => {
   it('becomes true once any agency in that country is un-hidden', () => {
     const launched = [
       ...registry,
-      { slug: 'bordeaux', region: 'Nouvelle-Aquitaine', hiddenInProduction: false },
+      { slug: 'unregistered-fr', region: 'Nouvelle-Aquitaine' },
     ];
     expect(countryHasLiveAgencies('France', launched)).toBe(true);
   });

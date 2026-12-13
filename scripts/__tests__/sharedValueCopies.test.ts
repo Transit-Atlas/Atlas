@@ -5,7 +5,7 @@ import { expectOnlyShrinks, stripComments } from '../../shared/__tests__/onlyShr
 
 // CIV-1814 (copies sweep, 2026-11-28): shared values that were hand-typed in code no other guard scans. Each rule names
 // the one source to import; comments don't count (issue numbers such as #1440 are fine there).
-const tracked = execSync('git ls-files src shared pipeline scripts local-api workers', { encoding: 'utf8' })
+const tracked = execSync('git ls-files src shared pipeline mcp scripts local-api workers', { encoding: 'utf8' })
   .split('\n').filter(f => /\.(ts|tsx|mts)$/.test(f) && !/__tests__\/|\.test\.|\.spec\.|\.d\.ts$/.test(f));
 const sources = tracked.map(f => [f, stripComments(readFileSync(f, 'utf8')).split('\n')] as const);
 
@@ -87,5 +87,39 @@ describe('hand-typed frequency numbers only shrink (CIV-3616)', () => {
     }
     expect(frequencyFiles.length).toBeGreaterThan(100);
     expectOnlyShrinks('frequencyNumbers', found, { about: 'CIV-3616: hand-typed 0.75, 1.5, 3, 8, 90 and 900 in frequency code, per file. Phase 1 (CIV-3617) moves identical sites onto their named constant; sites that mean something different keep their count until renamed.' });
+  });
+});
+
+// CIV-1814 sweep (2026-12-07): the Night Service and frequent-service grades and their default grades have one home each
+// (NIGHT_GRADES and DEFAULT_NIGHT_GRADE in shared/nightService.ts, FREQUENT_GRADES and DEFAULT_FREQUENT_GRADE in
+// shared/frequentService.ts). A list of the grades ([30, 60, 90], 15 | 30) or a night or frequent setting defaulted to 60
+// or 15 typed anywhere else counts; today's copies (the frequent-service story's own thresholds) may only shrink.
+const GRADE_SOURCES = ['shared/nightService.ts', 'shared/frequentService.ts'];
+const GRADE_COPIES: Array<{ name: string; pattern: RegExp; context?: RegExp; slip: string }> = [
+  { name: 'night grades', pattern: /\[\s*['"]?30['"]?\s*,\s*['"]?60['"]?\s*,\s*['"]?90['"]?\s*\]|(?<![\w.])['"]?30['"]?\s*\|\s*['"]?60['"]?\s*\|\s*['"]?90['"]?(?![\w.])/g, slip: 'const grades = [30, 60, 90];' },
+  { name: 'frequent grades', pattern: /\[\s*['"]?15['"]?\s*,\s*['"]?30['"]?\s*\]|(?<![\w.|]\s?)['"]?15['"]?\s*\|\s*['"]?30['"]?(?![\w.]|\s*\|)/g, slip: 'frequency: 15 | 30;' },
+  { name: 'night default grade', context: /night[\w.]*(frequency|grade)/i, pattern: /(?:\?\?|(?<![=!<>])=)\s*60(?![\w.])/g, slip: 'nightServiceFrequency = 60,' },
+  { name: 'frequent default grade', context: /frequent[\w.]*frequency/i, pattern: /(?:\?\?|(?<![=!<>])=)\s*15(?![\w.])/g, slip: 'frequentLink.frequency ?? 15' },
+];
+
+describe('no hand-typed night or frequent-service grades (CIV-1814)', () => {
+  it('each pattern catches its slip, and leaves comparisons and other lists alone', () => {
+    for (const c of GRADE_COPIES) expect([c.name, (c.context?.test(c.slip) ?? true) && (c.slip.match(c.pattern)?.length ?? 0)]).toEqual([c.name, 1]);
+    const night = GRADE_COPIES.find(c => c.name === 'night default grade')!;
+    expect('if (nightFrequency <= 60) {'.match(night.pattern)).toBeNull();
+    expect('const scale = [10, 15, 30];'.match(GRADE_COPIES.find(c => c.name === 'frequent grades')!.pattern)).toBeNull();
+  });
+
+  it('counts per grade and file stay at or under the baseline', () => {
+    const found: Record<string, number> = {};
+    for (const [f, lines] of sources) {
+      if (GRADE_SOURCES.includes(f)) continue;
+      for (const line of lines) for (const c of GRADE_COPIES) {
+        if (c.context && !c.context.test(line)) continue;
+        const n = line.match(c.pattern)?.length ?? 0;
+        if (n) found[`${c.name} ${f}`] = (found[`${c.name} ${f}`] ?? 0) + n;
+      }
+    }
+    expectOnlyShrinks('gradeCopies', found, { about: 'CIV-1814: night and frequent-service grade lists and default grades typed outside shared/nightService.ts and shared/frequentService.ts, per file. Import NIGHT_GRADES, FREQUENT_GRADES, DEFAULT_NIGHT_GRADE or DEFAULT_FREQUENT_GRADE instead.' });
   });
 });

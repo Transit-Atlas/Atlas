@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/transurbain-evreux-portes-de-normandie/20260622-071336/pt-th-offer-transurbain-gtfs-20260609-304-opendata.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Évreux, France"

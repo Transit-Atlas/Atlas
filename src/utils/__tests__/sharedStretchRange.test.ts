@@ -34,7 +34,9 @@ describe('route lists show a range where alternating branches share a stretch', 
   });
 
   it('a list reads the card\'s Shared stretch row too (Miami 37: the card\'s Shared stretch every 15 and rows 29 to 31, CIV-1447)', () => {
-    const m37 = rows('miami37');
+    // CIV-4165: the Shared stretch value is the main stretch's own (stretchMeta.main), no longer the rows' waits added up. This
+    // fixture predates stretchMeta, so it gets the main stretch value the card showed (every 15).
+    const m37 = rows('miami37').map(p => ({ ...p, stretchMeta: { main: { stops: 40, refStop: 's', trips: 100, period: { midday: 15 } }, tails: [] } }) as ShapeProperties);
     expect(routeListDisplay(m37, 'midday')).toEqual({ headway: 31, limited: false, sharedHeadway: 15 });
   });
 

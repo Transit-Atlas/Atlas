@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/elios-transports-urbains-du-grand-villeneuvois/20250902-085502/gtfs-elios-grand-villeneuvois-septembre-2025.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Villeneuve-sur-Lot, France"

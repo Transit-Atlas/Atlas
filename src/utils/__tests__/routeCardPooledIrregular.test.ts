@@ -27,10 +27,11 @@ describe('pooled rows with a few departures in a period read Irregular (#1534)',
     expect(r).toContain('to Don Mills via Van Horne: every 30 min');
   });
 
-  it('Sherbrooke 4 weekday: to Galvin is Irregular at midday and AM peak, Station du Cégep keeps every 30 at midday', () => {
+  it('Sherbrooke 4 weekday: to Galvin is Irregular at midday and AM peak, Station du Cégep reads its own every 59 at midday', () => {
     const midday = rows(props(sherbrooke4json), '4', 'midday');
     expect(midday).toContain('to Galvin / des Trembles: Irregular');
-    expect(midday).toContain('to Station du Cégep - Quai A: every 30 min');
+    // CIV-4280: Station du Cégep runs a third of its stretch's midday trips, hourly (12, 13, 14 h), so it reads its own every 59, not the stretch's 30.
+    expect(midday).toContain('to Station du Cégep - Quai A: every 59 min');
     expect(rows(props(sherbrooke4json), '4', 'amPeak')).toContain('to Galvin / des Trembles: Irregular');
     // #1823: Galvin's own trips (31), not its branch's every 28, which counts the trips to Station du Cégep - Quai H too.
     expect(rows(props(sherbrooke4json), '4', 'evening')).toContain('to Galvin / des Trembles: every 31 min');

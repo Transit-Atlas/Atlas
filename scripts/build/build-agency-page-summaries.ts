@@ -1,5 +1,5 @@
 /**
- * Builds shared/data/agency-pages.json: the per-agency numbers behind the /agency/<slug> pages.
+ * Builds shared/data/agency-pages.json: the per-agency numbers behind the /agencies/<slug> pages.
  *
  * READ ONLY against the published data release (release.json plus each agency's route file);
  * nothing is written to R2. It is a heavy run (every public agency's full route file, around
@@ -14,7 +14,10 @@
  * releases' cache folders are deleted at the start. `--no-cache` reads straight from the release.
  *
  * Passing slugs refreshes only those agencies and keeps the rest of the file. `--identity-only` just
- * re-reads names, cities and short names from config (no network).
+ * re-reads names, cities and short names from config (no network). `--derived-only` (CIV-4914) rewrites only the files
+ * that follow from the committed agency-pages.json (agency-page-slugs, page renames, atlas-coverage, area-page-slugs,
+ * former-slugs and vercel.json's redirects) with this checkout's code: no network, no config read, agency-pages.json
+ * itself untouched. The bot PRs run it on current main, so the counts follow main's rules, not the building commit's.
  * publish-data-release runs this automatically after a release goes public, failure-safe. The build reads the
  * committed file, so it works with R2 unreachable.
  *
@@ -44,6 +47,7 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
 import { writeAreaPageList } from '../build-area-page-list';
 import { atlasCoverageBySite } from '../../shared/agencyIndex';
+import { writeAgencyIndexAndCatalogs } from '../agencyIndexGeneration';
 
 const OUT = 'shared/data/agency-pages.json';
 // Slugs with a page, small enough for the map bundle (the agency card links only to real pages).
@@ -270,7 +274,6 @@ function identityFor(a: CatalogAgency) {
     center: a.center,
     bbox: a.bbox,
     websiteUrl: a.websiteUrl,
-    ...(a.betaOnly ? { betaOnly: true as const } : {}),
     // CIV-1277: its parent agency, and the page URL and title qualifier of a member whose slug the parent's page takes.
     ...(cfg.parentAgency ? { parentAgency: cfg.parentAgency } : {}),
     ...(cfg.pageSlug ? { pageSlug: cfg.pageSlug } : {}),
@@ -302,11 +305,25 @@ function writeOutputs(out: AgencyPageSummaries): void {
   writeAreaPageList(out);
 }
 
+/**
+ * CIV-4717: the beta catalog the pages are built from, generated from config/agencies first (it only rewrites files that
+ * changed), so the build no longer fails on a checkout where `npm run build:agency-data` hasn't run.
+ */
+export function readBetaCatalog(root = '.'): Catalog {
+  mkdirSync(join(root, 'public/data'), { recursive: true });
+  writeAgencyIndexAndCatalogs(root);
+  return JSON.parse(readFileSync(join(root, 'public/data/catalog-beta.json'), 'utf8')) as Catalog;
+}
+
 async function main() {
-  // The beta catalog is a superset of public: beta-only agencies are marked betaOnly so the public build drops them.
-  const catalog = JSON.parse(readFileSync('public/data/catalog-beta.json', 'utf8')) as Catalog;
-  const publicSlugs = new Set((JSON.parse(readFileSync('public/data/catalog-public.json', 'utf8')) as Catalog).agencies.map(a => a.slug));
-  for (const a of catalog.agencies) a.betaOnly = publicSlugs.has(a.slug) ? undefined : true;
+  // CIV-4914 (#2336): a bot PR built its files on an older commit, so atlas-coverage.json counted by the old rules.
+  if (process.argv.includes('--derived-only')) {
+    if (!existsSync(OUT)) throw new Error(`No ${OUT} to derive from`);
+    writeOutputs(JSON.parse(readFileSync(OUT, 'utf8')) as AgencyPageSummaries);
+    console.log(`Rewrote the files derived from ${OUT}`);
+    return;
+  }
+  const catalog = readBetaCatalog();
   const previous: AgencyPageSummaries | null = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
   const boundaries: AreaBoundaries | undefined = existsSync(BOUNDARIES) ? JSON.parse(readFileSync(BOUNDARIES, 'utf8')) : undefined;
   const regionBoundaries: AreaBoundaries | undefined = existsSync(REGION_BOUNDARIES) ? JSON.parse(readFileSync(REGION_BOUNDARIES, 'utf8')) : undefined;
@@ -373,8 +390,7 @@ async function main() {
     }));
   }
   const names = new Map(catalog.agencies.map(a => [a.slug, agencyShortLabel({ displayName: identityFor(a).displayName })]));
-  const betaOnlySlugs = new Set(catalog.agencies.filter(a => a.betaOnly).map(a => a.slug));
-  const connections = computeConnections(stopsCache, results.keys(), slug => names.get(slug) ?? slug, slug => betaOnlySlugs.has(slug));
+  const connections = computeConnections(stopsCache, results.keys(), slug => names.get(slug) ?? slug);
   for (const [slug, list] of connections) {
     const r = results.get(slug)!;
     if (list.length) r.connections = list; else delete r.connections;

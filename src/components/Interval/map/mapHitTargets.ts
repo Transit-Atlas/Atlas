@@ -16,7 +16,7 @@ export const MAP_HIT_PRIORITY = [
     kind: 'route',
     layers: [
       'overview-routes-hit-layer', 'routes-hit-layer', 'local-routes-hit-layer', 'night-service-routes-hit-layer',
-      'frequent-service-routes-hit-layer', 'frequency-qualifying-segments-hit-layer',
+      'frequent-service-routes-hit-layer', 'frequency-qualifying-segments-hit-layer', 'route-segments-hit-layer',
       // #1878: Live draws its routes that have vehicles as thin context lines (CIV-326); they open the route like any line.
       ...LIVE_CONTEXT_LAYER_IDS,
     ],
@@ -24,6 +24,9 @@ export const MAP_HIT_PRIORITY = [
     tolerancePx: 12,
   },
   { kind: 'serviceArea', layers: ['on-demand-service-area-fill', 'on-demand-service-area-line'], tolerancePx: 0 },
+  // CIV-1092 (corridor mode, the dev server only): a shared stretch drawn where its routes are filtered out still opens
+  // those routes, as a route line would.
+  { kind: 'corridor', layers: ['corridors-hit-layer'], tolerancePx: 12 },
 ] as const;
 
 export type MapHitKind = typeof MAP_HIT_PRIORITY[number]['kind'];

@@ -10,6 +10,7 @@
 
 export {
   expiredFeedNotice,
+  scheduleEndedNoFiguresNotice,
   keepRangeTogether,
   selectedRouteFilterNotice,
   periodServiceNotice,
@@ -20,7 +21,6 @@ export {
   expiredFeedCheckHistory,
   stopRouteNoTripsNotice,
   NO_ROUTE_SHAPE_NOTICE,
-  BOOKING_REQUIRED_NOTICE,
   EXPIRED_FEED_EXPLANATION,
 } from './noticeCopy/routeCardNotices';
 export {
@@ -53,6 +53,13 @@ export {
   NO_FEED_MATCHES,
   AGENCY_NOT_FOUND,
   LOADING_LABEL,
+  modeNotCoveredText,
+  AGENCY_NO_LIVE_OR_HISTORY,
+  historyCoversText,
+  noLocalStopWithinText,
+  BUSTANG_PICK_DEPARTURE_HINT,
+  bustangNoStopSideText,
+  AGENCY_DATA_LOAD_FAILED,
 } from './noticeCopy/emptyStates';
 export {
   noNumberRowLabel,
@@ -66,6 +73,7 @@ export {
   BACK_TO_MAP_LABEL,
   OTHER_REGION_LABEL,
   SHARED_STRETCH_LABEL,
+  LOOPS_BACK_HERE_ROW_LABEL,
   FREQUENCY_LABEL,
   SCHEDULE_OVERVIEW_TITLE,
   ALL_PERIODS_SHOWN_NOTE,
@@ -73,14 +81,6 @@ export {
 } from './noticeCopy/routeLabels';
 export {
   closeLabel,
-  ABOUT_HEADLINE,
-  ATLAS_MAP_SUMMARY,
-  ABOUT_CLOSER_HEADING,
-  DATA_SOURCE_TITLE,
-  dataSourceText,
-  PLANNERS_COPY,
-  RESEARCHERS_COPY,
-  AI_ASSISTANT_COPY,
   SEARCH_SHORT_PLACEHOLDER,
   SEARCH_ROUTES_PLACEHOLDER,
   NO_BUSTANG_TRIPS,
@@ -93,8 +93,12 @@ export {
   SEARCH_ANY_PLACEHOLDER,
   NEAR_YOU_TITLE,
   REPORT_A_PROBLEM,
+  TECHNICAL_DETAILS_LABEL,
   DAY_LABEL,
   TIME_LABEL,
+  NOW_PERIOD_LABEL,
+  NOW_PERIOD_HINT,
+  nowPeriodChipLabel,
   MODE_LABEL,
   TRIPS_PER_HOUR_LABEL,
   DEFAULT_EXPORT_TITLE,
@@ -106,12 +110,10 @@ export {
   SETTINGS_APPLY_TO_FREQUENCY_MAP,
   COMPARE_B_PICKER_NOTE,
 } from './noticeCopy/audiencePages';
-export type {
-  FeatureCardCopy,
-} from './noticeCopy/audiencePages';
 export {
   MAP_KEY_FREQUENCY,
   MAP_KEY_FREQUENCY_UNIT,
+  MAP_KEY_PART_PERIOD,
   MAP_KEY_NIGHT,
   OVERNIGHT_PART_OF_ROUTE,
   ON_PART_OF_ROUTE,
@@ -165,10 +167,15 @@ export {
   ON_DEMAND_NOT_MAPPED_NOTE,
   notOnMapYetNotice,
   reportFormHint,
+  REPORT_MAP_SPOT_QUESTION,
   REPORT_NEEDS_FREQUENCY_DETAIL,
   REPORT_NEEDS_REASON,
+  REPORT_CATEGORY_QUESTION,
+  REPORT_DETAILS_REQUIRED,
+  REPORT_DETAILS_PLACEHOLDER,
   HISTORY_TRIP_TIME_NOTE,
   HISTORY_ROUTE_ORDER_NOTE,
+  HISTORY_OLDER_READING_NOTE,
   HISTORY_TITLE,
   HISTORY_BUTTON_LABEL,
   HISTORY_BUTTON_ACTIVE_LABEL,
@@ -200,6 +207,7 @@ export {
   LOCATION_UNAVAILABLE,
   MAP_EXPORT_BLOCKED_MESSAGES,
   MAP_EXPORT_NOT_READY,
+  MAP_EXPORT_PROGRESS,
   MAP_EXPORT_WAITING,
   UPDATE_AVAILABLE_NOTICE,
   UPDATE_RELOAD_ACTION,
@@ -302,6 +310,27 @@ export {
   officialDataLead,
   noPublishedWindowNotice,
 } from './noticeCopy/explainers';
+export {
+  ABOUT_HEADLINE,
+  ATLAS_MAP_SUMMARY,
+  ABOUT_CLOSER_HEADING,
+  DATA_SOURCE_TITLE,
+  dataSourceText,
+  PLANNERS_COPY,
+  RESEARCHERS_COPY,
+  AI_ASSISTANT_COPY,
+  LIVE_PRODUCT_COPY,
+  PRODUCT_SUBHEADINGS,
+  STUDIO_PRODUCT_COPY,
+  mcpProductCopy,
+  ABOUT_QUESTIONS,
+  ABOUT_RESEARCH_HEADING,
+  aboutProductsHeading,
+  ATLAS_MAP_ONE_LINE,
+} from './noticeCopy/marketingCards';
+export type {
+  FeatureCardCopy,
+} from './noticeCopy/marketingCards';
 export type {
   HelpTopic,
   ExplainerLink,
@@ -381,6 +410,7 @@ export {
   SOURCES_CREDITS_HEADING,
   SOURCES_ON_SCREEN_CHIP,
   NEW_TAG,
+  UPDATED_TAG,
   DRAFT_TAG,
   LOCAL_STOP_WITHIN_LABEL,
   noLocalRouteWithinText,
@@ -407,6 +437,26 @@ export {
   ROUTES_FREQUENCY_HEADING,
   ROUTE_COLUMN,
   SERVICES_HEADING,
+  partOfAgencyRoutesNote,
+} from './noticeCopy/learnMore';
+export type {
+  NoticeSample,
+} from './noticeCopy/learnMore';
+export {
+  COVERAGE_COLUMNS,
+  COVERAGE_HISTORY,
+  COVERAGE_LIVE_TAGS,
+  COVERAGE_LIVE_PROGRESS,
+  COVERAGE_STUDIO_TAGS,
+  COVERAGE_MCP_TAGS,
+  COVERAGE_TEXT,
+  STUDIO_ABOUT_LEAD,
+  MEASUREMENTS_TITLE,
+  LEARN_MORE_LABEL,
+  FALLOFF_TABLE_COLUMNS,
+} from './noticeCopy/coverage';
+// CIV-4774: Live's labels live in shared/liveWording.ts; re-exported here so the notice imports keep working.
+export {
   LAST_WEEK_COLUMN,
   STRETCH_COLUMN,
   ROUTES_HEADING,
@@ -464,21 +514,4 @@ export {
   LIVE_UNMATCHED_DESTINATION,
   VEHICLES_LABEL,
   BROWSE_LIVE_AGENCIES_LINK,
-  partOfAgencyRoutesNote,
-} from './noticeCopy/learnMore';
-export type {
-  NoticeSample,
-} from './noticeCopy/learnMore';
-export {
-  COVERAGE_COLUMNS,
-  COVERAGE_HISTORY,
-  COVERAGE_LIVE_TAGS,
-  COVERAGE_LIVE_PROGRESS,
-  COVERAGE_STUDIO_TAGS,
-  COVERAGE_MCP_TAGS,
-  COVERAGE_TEXT,
-  STUDIO_ABOUT_LEAD,
-  MEASUREMENTS_TITLE,
-  LEARN_MORE_LABEL,
-  FALLOFF_TABLE_COLUMNS,
-} from './noticeCopy/coverage';
+} from './liveWording';

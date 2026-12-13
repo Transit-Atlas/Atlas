@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { GlossaryTerms, sortGlossary, type GlossaryEntry } from '../components/GlossaryTerms';
 import { FEATURES, PERIOD_LABELS, PUBLIC_TIER_MAXES, TIME_PERIODS } from '../../shared/config';
-import { headwayAmount, headwayEvery, headwayEveryRange } from '../../shared/headwayText';
-import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, nearMissGrace, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
+import { headwayAmount, headwayEvery, headwayEveryRange, headwayTierLabel, headwayTierNumber } from '../../shared/headwayText';
+import { EDGE_GAP_ALLOWANCE_MINUTES, GRACE_FLOOR_MIN_GAPS, GRACE_MINUTES, GRACE_PERCENT, LONG_WAIT_MIN_EXTRA_MINUTES, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES, nearMissGrace, OWN_ROW_MIN_DAY_TRIPS, RANGE_MAX_RATIO, ROW_GAP_WORDS_RATIO, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
 import { countText, percentText } from '../../shared/numberText';
 import { MIN_HISTORY_DISTINCT_YEARS } from '../../shared/historyEligibility';
 import { NIGHT_GRADES, OVERNIGHT_NIGHT_GRADE, NIGHT_HOURS_LABEL } from '../../shared/nightService';
@@ -18,20 +18,23 @@ import { PageTitle, SectionTitle, SubsectionTitle } from '../components/ui/PageT
 import { SCROLL_BELOW_HEADER } from '../styles';
 import {
   BETA_ROLLOUT_NOTICE,
-  BOOKING_REQUIRED_NOTICE,
+  ON_DEMAND_NOT_MAPPED_NOTE,
   CORRECTED_DATA_NOTICE,
   DOCS_PAGE_TITLE,
   EXPLAINERS,
+  HIDE_DEGRADED_FEEDS_SETTING,
   HIDE_ONE_OFF_SETTING,
   HIDE_PART_TIME_SETTING,
   IRREGULAR_PERIOD_SHORT_LABEL,
   LOCATION_DENIED,
   NEW_SCHEDULE_DATA_NOTICE,
   NO_ROUTE_SHAPE_NOTICE,
+  NOW_PERIOD_HINT,
+  NOW_PERIOD_LABEL,
   REPORT_A_PROBLEM,
-  STUDIO_ABOUT_LEAD,
   ROUTE_DATA_QUALITY_WARNING_MESSAGE,
   SHARED_STRETCH_LABEL,
+  TIME_LABEL,
   WEEKDAY_VARIATION_NOTICE,
   expiredFeedNotice,
   loadErrorText,
@@ -50,13 +53,24 @@ const AGENCY_TABLE_PERIODS = joinList([PERIOD_LABELS.amPeak, PERIOD_LABELS.midda
 /** The night hours the Night Service page grades (2–5 AM), from the pipeline's own window. */
 const NIGHT_HOURS = NIGHT_HOURS_LABEL;
 /** The research pages, counted and named from RESEARCH so the page can't drift from the /research index (CIV-1610, CIV-1440). */
-const RESEARCH_VIEWS = `${countText(RESEARCH.length)} focused ${plural(RESEARCH.length, 'view')}, ${joinList(RESEARCH.map(entry => entry.title.toLowerCase()))}`;
+const RESEARCH_VIEWS = `${countText(RESEARCH.length)} focused ${plural(RESEARCH.length, 'view')} (${joinList(RESEARCH.map(entry => entry.title.toLowerCase()))})`;
 /** How a route is rated (FREQUENCY_RULES rules 2-4, D1): the Frequency section and the glossary's "Route rating" both read this (CIV-1440). */
-// CIV-3574 (#2046): public keeps the slower steady branch deciding (FREQUENCY_RULES rule 3, D1); only section colours read the shared stretch alone.
-const ROUTE_RATING_SHARED = 'A route’s line colour and filter result come from its slowest direction. In each direction, Atlas reads the shared stretch, where all of its branches run, and each branch that runs steadily through the time period, and the slowest of them sets the result. A branch that doesn’t run steadily through the period is left out. Where the branches share no common stretch, as at a hub, the slowest one counts.';
+/** The size of a branch, shared stretch or thin end part (PIECE_PARAMS), in the words of Ryan's CIV-4405 line (OK'd word for word 2026-12-07). */
+const PIECE_SIZE = 'at least 5 stops and 1 km';
+// CIV-4905: since CIV-4247 (Ryan, 2026-12-07, every map) a direction with a shared stretch of at least 5 stops and 1 km
+// (PIECE_PARAMS) takes its figure from that stretch alone; the slowest consistent branch decides only where there is none.
+const ROUTE_RATING_SHARED = `A route’s line colour and filter result come from its slowest direction. Where a direction’s branches run together along a shared stretch of ${PIECE_SIZE}, Atlas reads that stretch as one, and its figure is the direction’s. Each branch gets its own figure on the route card but doesn’t set the route’s. Where the branches share no such stretch, as at a hub, Atlas reads each branch that runs consistently through the time period, and the slowest one sets the result. A branch that doesn’t run consistently through the period is left out.`;
 /** CIV-1440 pick 3 (Ryan, 2026-11-20, word for word): where section colours are on (FEATURES.segmentColours). */
 const ROUTE_RATING_SECTIONS = 'A route’s line is coloured section by section. The shared stretch, where all branches run, gets its own colour, and each branch gets its own. The frequency filter reads the shared stretch, so a slow branch doesn’t hide the route.';
 const ROUTE_RATING = FEATURES.segmentColours ? ROUTE_RATING_SECTIONS : ROUTE_RATING_SHARED;
+/** CIV-4905: the service day starts with the AM peak (TIME_PERIODS[0]); a time before it belongs to the day before. */
+const SERVICE_DAY_START = `${TIME_PERIODS[0].startHour} AM`;
+/** The grades the map's Overnight reads (the Night Service page's 90 is research only). */
+const OVERNIGHT_GRADES = joinList(NIGHT_GRADES.filter(g => g <= OVERNIGHT_NIGHT_GRADE).map(g => String(g)), { conjunction: 'or' }) + ' min';
+/** CIV-4405: Ryan's wording, OK'd word for word on 2026-12-07 (comment c60d4c37); shown where section colours are on. */
+const THIN_PART_TEXT = `Where part of a route runs clearly less often than the rest of the same line, that part gets its own figure and its own map colour, the way a branch does. “Clearly less often” means the part is ${PIECE_SIZE} long, and its buses come at least 1.5 times further apart than on the busier part (every 12 against every 5, say). The route’s figure stays the busier part’s.`;
+/** CIV-4905: the public map draws one colour per line, so the public text leaves out the map colour (for Ryan's OK). */
+const THIN_PART_TEXT_PUBLIC = THIN_PART_TEXT.replace(' and its own map colour', ' on the route card');
 
 const LiveGlossaryTerms = lazy(() => import('../components/LiveGlossaryTerms'));
 
@@ -64,25 +78,30 @@ const LiveGlossaryTerms = lazy(() => import('../components/LiveGlossaryTerms'));
  * The Docs glossary's own terms (CIV-3191, Ryan, 2026-11-28, picked 1: one A–Z list). Shown through sortGlossary, merged with
  * Live's terms where Live is on, so their order here doesn't matter. Wording unchanged.
  */
+/** A setting's one-line description read inside brackets in a sentence: lower-case start, no closing full stop. */
+const inParens = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, '');
+
 const DOCS_GLOSSARY: GlossaryEntry[] = [
-  { term: 'GTFS', node: <p><strong className="text-[var(--text-primary)]">GTFS:</strong> A standard set of files describing transit routes, stops, trips, calendars and shapes. Agencies publish it, and Atlas reads it.</p> },
-  { term: 'GTFS-Flex', node: <p><strong className="text-[var(--text-primary)]">GTFS-Flex:</strong> GTFS extensions for demand-responsive service, including service areas, location groups, virtual stops and booking rules.</p> },
-  { term: 'Headway', node: <p><strong className="text-[var(--text-primary)]">Headway:</strong> The time between one scheduled departure and the next. For a rider who just missed a bus, it is roughly the wait for the next one.</p> },
-  { term: 'Frequency', node: <p><strong className="text-[var(--text-primary)]">Frequency:</strong> How often a route runs. Atlas shows what the schedule promises, not what happened on the street.</p> },
-  { term: '“Every N min”', node: <p><strong className="text-[var(--text-primary)]">“Every N min”:</strong> The time between trips in the selected period. A range such as “{headwayEveryRange(8, 25)}” means your wait is between the two: on a card it’s one row’s waits, and in a list it runs from the shared stretch to the least frequent branch.</p> },
-  { term: 'Frequency tier', node: <p><strong className="text-[var(--text-primary)]">Frequency tier:</strong> A broad band, such as {TIER_LIST.replace(/ and /, ' or ')}, used to colour and filter routes on the map. The filter and the legend show it as “≤10 min”.</p> },
-  { term: 'Route rating', node: <p><strong className="text-[var(--text-primary)]">Route rating:</strong> {ROUTE_RATING}</p> },
-  { term: 'Service period', node: <p><strong className="text-[var(--text-primary)]">Service period:</strong> A named time window: {PERIOD_LABELS.amPeak} ({PERIOD_TIMES.amPeak}), {PERIOD_LABELS.midday} ({PERIOD_TIMES.midday}), {PERIOD_LABELS.pmPeak} ({PERIOD_TIMES.pmPeak}), {PERIOD_LABELS.evening} ({PERIOD_TIMES.evening}), {PERIOD_LABELS.late} ({PERIOD_TIMES.late}), or {PERIOD_LABELS.overnight} ({PERIOD_TIMES.overnight}). Each period is measured on its own. A quiet evening is not hidden by a busy midday.</p> },
-  { term: 'Branch', node: <p><strong className="text-[var(--text-primary)]">Branch:</strong> One of several paths under one route number, such as trips that split to different destinations or turn back early. The route card lists each one with its own frequency.</p> },
-  { term: 'Shared stretch', node: <p><strong className="text-[var(--text-primary)]">Shared stretch:</strong> The part of a route where its branches run together, and riders there get every branch’s trips. The card shows it as “{SHARED_STRETCH_LABEL}”. {FEATURES.segmentColours ? 'It sets the route’s colour and filter result, and each branch is read on its own.' : 'It and each steadily running branch set the route’s colour and filter result: the slowest of them counts.'}</p> },
-  { term: 'Irregular', node: <p><strong className="text-[var(--text-primary)]">Irregular:</strong> Shown for a time period when a route runs but its trips don’t come at a consistent gap, so there is no frequency to give. Route cards, tables and lists say “{IRREGULAR_PERIOD_SHORT_LABEL}”.</p> },
-  { term: 'Service class', node: <p><strong className="text-[var(--text-primary)]">Service class:</strong> The kind of service a route runs: regular, part-time or occasional.</p> },
-  { term: 'Occasional', node: <p><strong className="text-[var(--text-primary)]">Occasional:</strong> {HIDE_ONE_OFF_SETTING.description} “{HIDE_ONE_OFF_SETTING.label}” hides them.</p> },
-  { term: 'Consistent service', node: <p><strong className="text-[var(--text-primary)]">Consistent service:</strong> Service whose gaps stay within a small allowance across the whole time period, not only in a short burst.</p> },
-  { term: 'Uneven service', node: <p><strong className="text-[var(--text-primary)]">Uneven service:</strong> Service that runs through the whole time period, but with gaps that vary.{FEATURES.unevenBanner && ' The card names the longest gap.'}</p> },
-  ...(FEATURES.onDemand ? [{ term: 'On-demand zone', node: <p><strong className="text-[var(--text-primary)]">On-demand zone:</strong> An area served by booked rides instead of a fixed route. It is shown as an area on the map and never given a frequency.</p> }] : []),
-  { term: 'Provenance', node: <p><strong className="text-[var(--text-primary)]">Provenance:</strong> The source, schedule period, freshness state, review status and correction history attached to an Atlas result.</p> },
-  { term: 'PMTiles', node: <p><strong className="text-[var(--text-primary)]">PMTiles:</strong> A single archive format that lets the map request only the vector-tile regions it needs.</p> },
+  // CIV-5317: the Time menu's Now choice, which the map and the other maps open on (CIV-4422).
+  { term: NOW_PERIOD_LABEL, node: <p><strong className="text-[var(--text-primary)]">{NOW_PERIOD_LABEL}.</strong> The first choice in the {TIME_LABEL} menu, and the one the maps open on. {NOW_PERIOD_HINT}</p> },
+  { term: 'GTFS', node: <p><strong className="text-[var(--text-primary)]">GTFS.</strong> A standard set of files describing transit routes, stops, trips, calendars and shapes. Agencies publish it, and Atlas reads it.</p> },
+  { term: 'GTFS-Flex', node: <p><strong className="text-[var(--text-primary)]">GTFS-Flex.</strong> GTFS extensions for demand-responsive service, including service areas, location groups, virtual stops and booking rules.</p> },
+  { term: 'Headway', node: <p><strong className="text-[var(--text-primary)]">Headway.</strong> The time between one scheduled departure and the next. Just after a departure, it is roughly the wait for the next one.</p> },
+  { term: 'Frequency', node: <p><strong className="text-[var(--text-primary)]">Frequency.</strong> How often a route runs. Atlas shows what the schedule promises, not what happened on the street.</p> },
+  { term: '“Every N min”', node: <p><strong className="text-[var(--text-primary)]">“Every N min”.</strong> The time between trips in the selected period. A range such as “{headwayEveryRange(8, 25)}” means your wait is between the two. On a card it’s one row’s waits, and in a list it runs from the lowest to the highest number on the route’s card.</p> },
+  { term: 'Frequency tier', node: <p><strong className="text-[var(--text-primary)]">Frequency tier.</strong> A broad band, such as {TIER_LIST.replace(/ and /, ' or ')}, used to colour and filter routes on the map. The filter shows it as “{headwayTierLabel(PUBLIC_TIER_MAXES[0])}” and the legend as “{headwayTierNumber(PUBLIC_TIER_MAXES[0])}”, under a heading that says minutes.</p> },
+  { term: 'Route rating', node: <p><strong className="text-[var(--text-primary)]">Route rating.</strong> {ROUTE_RATING}</p> },
+  { term: 'Service period', node: <p><strong className="text-[var(--text-primary)]">Service period.</strong> A named time window, one of {PERIOD_LABELS.amPeak} ({PERIOD_TIMES.amPeak}), {PERIOD_LABELS.midday} ({PERIOD_TIMES.midday}), {PERIOD_LABELS.pmPeak} ({PERIOD_TIMES.pmPeak}), {PERIOD_LABELS.evening} ({PERIOD_TIMES.evening}), {PERIOD_LABELS.late} ({PERIOD_TIMES.late}), or {PERIOD_LABELS.overnight} ({PERIOD_TIMES.overnight}). Each period is measured on its own. A quiet evening is not hidden by a busy midday.</p> },
+  { term: 'Branch', node: <p><strong className="text-[var(--text-primary)]">Branch.</strong> One of several paths under one route number, such as trips that split to different destinations or turn back early. The route card lists each one with its own frequency.</p> },
+  { term: 'Shared stretch', node: <p><strong className="text-[var(--text-primary)]">Shared stretch.</strong> The part of a route where its branches run together, and every branch’s trips serve its stops. The card shows it as “{SHARED_STRETCH_LABEL}”. It sets the route’s colour and filter result, and each branch is read on its own.</p> },
+  { term: 'Irregular', node: <p><strong className="text-[var(--text-primary)]">Irregular.</strong> Shown for a time period when a route runs but its trips don’t come at a consistent gap, so there is no frequency to give. Route cards, tables and lists say “{IRREGULAR_PERIOD_SHORT_LABEL}”.</p> },
+  { term: 'Service class', node: <p><strong className="text-[var(--text-primary)]">Service class.</strong> The kind of service a route runs (regular, part-time or occasional).</p> },
+  { term: 'Occasional', node: <p><strong className="text-[var(--text-primary)]">Occasional.</strong> {HIDE_ONE_OFF_SETTING.description} “{HIDE_ONE_OFF_SETTING.label}” hides them.</p> },
+  { term: 'Consistent service', node: <p><strong className="text-[var(--text-primary)]">Consistent service.</strong> Service whose gaps stay within a small allowance across the whole time period, not only in a short burst.</p> },
+  { term: 'Uneven service', node: <p><strong className="text-[var(--text-primary)]">Uneven service.</strong> Service that runs through the whole time period, but with gaps that vary.{FEATURES.unevenBanner && ' The card names the longest gap.'}</p> },
+  ...(FEATURES.onDemand ? [{ term: 'On-demand zone', node: <p><strong className="text-[var(--text-primary)]">On-demand zone.</strong> An area served by booked rides instead of a fixed route. It is shown as an area on the map and never given a frequency, so it is hidden when you filter by frequency.</p> }] : []),
+  { term: 'Provenance', node: <p><strong className="text-[var(--text-primary)]">Provenance.</strong> The source, schedule period, freshness state, review status and correction history attached to an Atlas result.</p> },
+  { term: 'PMTiles', node: <p><strong className="text-[var(--text-primary)]">PMTiles.</strong> A single archive format that lets the map request only the vector-tile regions it needs.</p> },
 ];
 
 const DOCS_CONTENTS = [
@@ -99,7 +118,6 @@ const DOCS_CONTENTS = [
   ['quality', 'Quality'],
   ['validation', 'Validation'],
   ['notices', 'Notices'],
-  ['studio', 'Studio'],
   ['glossary', 'Glossary'],
 ] as const;
 type DocsSectionId = (typeof DOCS_CONTENTS)[number][0];
@@ -117,7 +135,6 @@ function Section({ id, children }: { id: DocsSectionId; children: ReactNode }) {
 }
 
 /** A filter's own description inside a sentence, first letter lowered. */
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 function Subsection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -151,7 +168,7 @@ const NOTICE_GROUPS: { title: string; text: string; examples: string[]; onDemand
   },
   {
     title: 'Uneven schedules',
-    text: "The wait between trips isn’t the same everywhere: it changes by weekday, through the day or at the first or last trip.",
+    text: "The wait between trips isn’t the same everywhere. It changes by weekday, through the day or at the first or last trip.",
     examples: [WEEKDAY_VARIATION_NOTICE, unevenServiceNotice(999).replace('999', '[N]')],
   },
   {
@@ -161,8 +178,8 @@ const NOTICE_GROUPS: { title: string; text: string; examples: string[]; onDemand
   },
   {
     title: 'Beta and on-demand service',
-    text: 'Agencies still being tested on Atlas beta, and service riders book ahead or that runs by request in a zone.',
-    examples: [BETA_ROLLOUT_NOTICE, BOOKING_REQUIRED_NOTICE],
+    text: 'Agencies still being tested on Atlas beta, and service booked ahead or run by request in a zone.',
+    examples: [BETA_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE],
     onDemand: true,
   },
   {
@@ -194,7 +211,7 @@ export default function AboutDocsPage() {
   const flexStep = FEATURES.onDemand ? 1 : 0;
 
   return (
-    <DocsPageLayout contents={{ title: DOCS_PAGE_TITLE, items: DOCS_CONTENTS.filter(([id]) => id !== 'studio' || FEATURES.studio).map(([id, label]) => ({ id, label })) }}>
+    <DocsPageLayout contents={{ title: DOCS_PAGE_TITLE, items: DOCS_CONTENTS.map(([id, label]) => ({ id, label })) }}>
           <header>
             <div className="flex flex-wrap items-center gap-3">
               <PageTitle>{DOCS_PAGE_TITLE}</PageTitle>
@@ -210,32 +227,32 @@ export default function AboutDocsPage() {
             <p>It turns published transit schedules into map layers, route summaries, stop-level frequency estimates and network comparisons.</p>
             <SubsectionTitle>Design Principles</SubsectionTitle>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">Shared data:</strong> every Atlas tool works from the same route, stop and freshness data. History and real-time data show up only where those features are turned on.</li>
-              <li><strong className="text-[var(--text-primary)]">Honest numbers:</strong> when a period does not have enough consistent service to give a real frequency, Atlas says so instead of adjusting the calculation until it shows a believable number.</li>
-              {showHistory && <li><strong className="text-[var(--text-primary)]">Kept history:</strong> each past schedule is kept as a dated snapshot. If a route’s service didn’t change between years, History shows the same number for those years. It never fills in a year Atlas has no schedule for. If two schedules fall in one year, History uses the later one.</li>}
-              <li><strong className="text-[var(--text-primary)]">Stable data:</strong> new information is added alongside existing fields, never in place of them, so anything built on published data keeps its meaning.</li>
+              <li><strong className="text-[var(--text-primary)]">Shared data.</strong> Every Atlas tool works from the same route, stop and freshness data. History and real-time data show up only where those features are turned on.</li>
+              <li><strong className="text-[var(--text-primary)]">Honest numbers.</strong> When a period does not have enough consistent service to give a real frequency, Atlas says so instead of adjusting the calculation until it shows a believable number.</li>
+              {showHistory && <li><strong className="text-[var(--text-primary)]">Kept history.</strong> Each past schedule is kept as a dated snapshot. If a route’s service didn’t change between years, History shows the same number for those years. It never fills in a year Atlas has no schedule for. If two schedules fall in one year, History uses the later one.</li>}
+              <li><strong className="text-[var(--text-primary)]">Stable data.</strong> New information is added alongside existing fields, never in place of them, so anything built on published data keeps its meaning.</li>
             </ul>
           </Section>
 
           <Section id="what-atlas-does">
-            <p>Atlas is more than a map renderer. It is a shared transit-data platform with several layers of work:</p>
+            <p>Atlas is more than a map renderer. It is a shared transit-data platform with several layers of work.</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">Explore:</strong> search agencies, metro areas, routes, stops and nearby service across a large catalogue.</li>
-              <li><strong className="text-[var(--text-primary)]">Frequency:</strong> compare service by day type, time period, route branch, direction and stop.</li>
-              <li><strong className="text-[var(--text-primary)]">Compare:</strong> two maps side by side, each with its own frequency, day and time. The maps can also be unlinked to look at different cities (desktop and tablet).</li>
-              <li><strong className="text-[var(--text-primary)]">On phones:</strong> a Filters button in the header holds frequency, day, time and modes.</li>
-              <li><strong className="text-[var(--text-primary)]">Export:</strong> save the map as an image with a poster layout and a source line.</li>
-              <li><strong className="text-[var(--text-primary)]">Hourly chart:</strong> each hour shows the slower direction{FEATURES.runningTimes ? '; the full-day view also shows how long the trip takes by hour' : ''}.</li>
-              <li><strong className="text-[var(--text-primary)]">Data quality:</strong> expose source dates, stale schedules, review states, corrections, geometry repairs and known limitations.</li>
-              {FEATURES.onDemand && <li><strong className="text-[var(--text-primary)]">On-demand:</strong> represent on-demand and GTFS-Flex service as zones or virtual stops where a fixed route is the wrong model.</li>}
-              {showResearch && <li><strong className="text-[var(--text-primary)]">Research:</strong> an overnight-service mode and a frequent-service story, which sit under Research. The Night Service page grades routes at every {joinList(NIGHT_GRADES.map(String))} min or better, {NIGHT_HOURS}. The main map’s Overnight mode stops at every {OVERNIGHT_NIGHT_GRADE} min.</li>}
+              <li><strong className="text-[var(--text-primary)]">Explore.</strong> Search agencies, metro areas, routes, stops and nearby service across a large catalogue.</li>
+              <li><strong className="text-[var(--text-primary)]">Frequency.</strong> Compare service by day type, time period, route branch, direction and stop.</li>
+              <li><strong className="text-[var(--text-primary)]">Compare.</strong> Two maps side by side, each with its own frequency, day and time. The maps can also be unlinked to look at different cities (desktop and tablet).</li>
+              <li><strong className="text-[var(--text-primary)]">On phones.</strong> A Filters button in the header holds frequency, day, time and modes.</li>
+              <li><strong className="text-[var(--text-primary)]">Export.</strong> Save the map as an image with a poster layout and a source line.</li>
+              <li><strong className="text-[var(--text-primary)]">Hourly chart.</strong> Each hour shows the slower direction{FEATURES.runningTimes ? '; the full-day view also shows how long the trip takes by hour' : ''}.</li>
+              <li><strong className="text-[var(--text-primary)]">Data quality.</strong> Expose source dates, stale schedules, review states, corrections, geometry repairs and known limitations.</li>
+              {FEATURES.onDemand && <li><strong className="text-[var(--text-primary)]">On-demand.</strong> Represent on-demand and GTFS-Flex service as zones or virtual stops where a fixed route is the wrong model.</li>}
+              {showResearch && <li><strong className="text-[var(--text-primary)]">Research.</strong> An overnight-service mode and a frequent-service story, which sit under Research. The Night Service page grades routes at every {joinList(NIGHT_GRADES.map(String))} min or better, {NIGHT_HOURS}. The main map’s Overnight mode stops at every {OVERNIGHT_NIGHT_GRADE} min.</li>}
             </ul>
             <p>Some surfaces are public, some are in beta and some remain research or validation tools. The same processed data model supports all of them without making every experimental feature part of the main map.</p>
-            {showLive && <p>Live is a separate GTFS-Realtime path: it polls configured agency feeds for vehicle positions, trip updates and selected observed headways. Coverage is route-specific, may be partial and is never treated as proof that the scheduled frequency calculation is current.</p>}
+            {showLive && <p>Live is a separate GTFS-Realtime path. It polls configured agency feeds for vehicle positions, trip updates and selected observed headways. Coverage is route-specific, may be partial and is never treated as proof that the scheduled frequency calculation is current.</p>}
           </Section>
 
           <Section id="data-model">
-            <p>Atlas keeps several kinds of transit information separate because they answer different questions:</p>
+            <p>Atlas keeps several kinds of transit information separate because they answer different questions.</p>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong className="text-[var(--text-primary)]">Schedule data</strong> describes what an agency publishes for planned service.</li>
               <li><strong className="text-[var(--text-primary)]">Processed metrics</strong> describe what Atlas derives from that schedule, such as headways, tiers, coverage and route branches.</li>
@@ -243,17 +260,18 @@ export default function AboutDocsPage() {
               {showHistory && <li><strong className="text-[var(--text-primary)]">Historical data</strong> describes documented past schedule periods rather than pretending current data is historical.</li>}
               {showLive && <li><strong className="text-[var(--text-primary)]">Real-time data</strong> describes observed vehicle or adherence information and is never silently mixed with schedule frequency.</li>}
             </ul>
-            <p>This separation is one of Atlas’s core design principles: a useful number is not automatically a trustworthy number unless its source, meaning and time period are clear.</p>
+            <p>This separation is one of Atlas’s core design principles. A useful number is not automatically a trustworthy number unless its source, meaning and time period are clear.</p>
           </Section>
 
           <Section id="data-products">
-            <p>Different transit questions need different products. Atlas keeps these surfaces related but does not force them into one overloaded route card:</p>
+            <p>Different transit questions need different products. Atlas keeps these surfaces related but does not force them into one overloaded route card.</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">Frequency:</strong> current scheduled cadence, period filters, route variants, stop-level metrics and map colouring.</li>
-              {showHistory && <li><strong className="text-[var(--text-primary)]">History:</strong> selected agencies with usable archived GTFS periods, showing documented service changes without fabricating missing years.</li>}
-              <li><strong className="text-[var(--text-primary)]">Agency and area pages:</strong> each agency has a page with a bar showing how many of its routes fall in each weekday-midday frequency band, a route table by mode with {AGENCY_TABLE_PERIODS} waits, and nearby agencies. The first sentence names the agencies it connects with, meaning agencies with a stop within {metresText(150)} of one of its stops, and counts its stops as unique places (stops with the same name within {metresText(150)} count once). Area pages do the same for every agency in an area, such as the Greater Toronto and Hamilton Area. State and province pages do the same for every agency in one state or province, and link to its main area pages. Where an agency serves only part of a state or province, its row gives its routes there and its total. Area and state pages also name agencies that run only at rush hour, each linking to its agency page. An agency that publishes several feeds, such as MTA New York, is one entry everywhere. An area with only one agency goes straight to that agency’s page.</li>
-              {FEATURES.onDemand && <li><strong className="text-[var(--text-primary)]">On-demand service:</strong> GTFS-Flex and source-backed service areas represented separately from fixed-route frequency so booking-based service is not misread as a normal route. The map key says when some on-demand zones aren’t mapped yet, because a place with no shaded zone may still have on-demand service.</li>}
-              {showResearch && <li><strong className="text-[var(--text-primary)]">Research:</strong> {RESEARCH_VIEWS}, built on source-reviewed data before anything becomes a general map feature.</li>}
+              <li><strong className="text-[var(--text-primary)]">Frequency.</strong> Current scheduled cadence, period filters, route variants, stop-level metrics and map colouring.</li>
+              {showHistory && <li><strong className="text-[var(--text-primary)]">History.</strong> Selected agencies with usable archived GTFS periods, showing documented service changes without fabricating missing years.</li>}
+              <li><strong className="text-[var(--text-primary)]">Agency and area pages.</strong> Each agency has a page with a bar showing how many of its routes fall in each weekday-midday frequency band, a route table by mode with {AGENCY_TABLE_PERIODS} waits, and nearby agencies. The first sentence names the agencies it connects with, meaning agencies with a stop within {metresText(150)} of one of its stops, and counts its stops as unique places (stops with the same name within {metresText(150)} count once). Area pages do the same for every agency in an area, such as the Greater Toronto and Hamilton Area. State and province pages do the same for every agency in one state or province, and link to its main area pages. Where an agency serves only part of a state or province, its row gives its routes there and its total. Area and state pages also name agencies that run only at rush hour, each linking to its agency page. An agency that publishes several feeds, such as MTA New York, is one entry everywhere. An area with only one agency goes straight to that agency’s page.</li>
+              {FEATURES.onDemand && <li><strong className="text-[var(--text-primary)]">On-demand service.</strong> GTFS-Flex and source-backed service areas represented separately from fixed-route frequency so booking-based service is not misread as a normal route. The map key says when some on-demand zones aren’t mapped yet, because a place with no shaded zone may still have on-demand service.</li>}
+              {/* CIV-5082: no count while every research page is a draft. */}
+              {showResearch && RESEARCH.length > 0 && <li><strong className="text-[var(--text-primary)]">Research.</strong> {RESEARCH_VIEWS}, built on source-reviewed data before anything becomes a general map feature.</li>}
             </ul>
             {showHistory && <p>The History eligibility rule requires at least {MIN_HISTORY_DISTINCT_YEARS} distinct snapshot years. Historical route identity is matched by exact route short name by default, with explicit aliases for documented redesigns.</p>}
             {showHistory && FEATURES.historyDayPicker && <p>History shows Weekday, Saturday or Sunday where an agency has weekend data. An agency without it stays on Weekday.</p>}
@@ -272,7 +290,7 @@ export default function AboutDocsPage() {
             </ol>
             <p>Atlas does not require an account or a user database.</p>
             <Subsection title="GTFS Inputs">
-              <p>Atlas consumes GTFS Schedule as a relational set of core tables, calendar rules, optional geometry and optional extensions. It joins those records into a normalized analysis model before producing map and service metrics:</p>
+              <p>Atlas consumes GTFS Schedule as a relational set of core tables, calendar rules, optional geometry and optional extensions. It joins those records into a normalized analysis model before producing map and service metrics.</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li><code className="text-xs text-[var(--text-primary)]">routes.txt</code> identifies services and their public route names;</li>
                 <li><code className="text-xs text-[var(--text-primary)]">trips.txt</code> identifies individual scheduled runs and, when supplied, their directions;</li>
@@ -286,20 +304,20 @@ export default function AboutDocsPage() {
             </Subsection>
             <Subsection title="Schedule Selection">
               <p>Feeds commonly contain past, current and future service at the same time. Atlas evaluates the feed’s calendar dates around the refresh date and selects the schedule period that is active for the map.</p>
-              <p>It then separates departures by day type—weekday, Saturday, and Sunday—and by named time period. This prevents an expired schedule or a future seasonal schedule from being treated as today’s service. For some agencies, trains that run only on a few special dates, such as game-day trains, are left out of the typical day.</p>
+              <p>It then separates departures by day type—weekday, Saturday, and Sunday—and by named time period. This prevents an expired schedule or a future seasonal schedule from being treated as today’s service.</p>
               <p>After publication, the agency’s source date and freshness state remain visible in Atlas.</p>
             </Subsection>
             <Subsection title="Routes, Branches and Shapes">
-              <p>A public route name can represent several patterns: branches, short turns, directions, destinations or trips that only operate during part of the day. Atlas keeps those patterns distinct long enough to calculate meaningful service, then presents them through route and branch summaries.</p>
+              <p>A public route name can represent several patterns, such as branches, short turns, directions, destinations or trips that only operate during part of the day. Atlas keeps those patterns distinct long enough to calculate meaningful service, then presents them through route and branch summaries.</p>
               <p>For map display, Atlas selects representative geometry for the active service patterns. For analysis, it avoids allowing a short branch or clearly excluded trip pattern to distort the frequency of the main route.</p>
               <p>This is why the line shown on the map, the cadence shown on a route card, and the cadence used by a frequency filter can be related but not identical measurements.</p>
             </Subsection>
           </Section>
 
           <Section id="frequency">
-            <p>Atlas calculates scheduled headways: the time between consecutive departures. It reads departure times from <code className="text-xs text-[var(--text-primary)]">stop_times.txt</code> and expands valid frequency-based trips from <code className="text-xs text-[var(--text-primary)]">frequencies.txt</code>; it does not treat that optional table as a single route-level answer.</p>
-            <p>Departures are grouped by route, direction, day and service period. {ROUTE_RATING} Stop-level cadence is calculated separately. For a group of departures, Atlas sorts the consecutive gaps and uses the median gap as the typical wait. On route cards, when a rider arriving at a random time would wait at least 10 min longer than the median, the card shows that wait instead. It is read at midday, or else the PM peak, or else across the day, and only where the route runs through that time. The frequency filter and map colours still use the median.</p>
-            <p>One odd gap does not change the median, so one unusually long gap does not make otherwise regular service {headwayEvery(10)} look like service {headwayEvery(30)}. The exception is service where short and long gaps alternate (for example gaps of 60, 120, 60 min): the median would show only the short gap and halve the real wait, so Atlas reads the longer wait instead.</p>
+            <p>Atlas calculates scheduled headways, the time between consecutive departures. It reads departure times from <code className="text-xs text-[var(--text-primary)]">stop_times.txt</code> and expands valid frequency-based trips from <code className="text-xs text-[var(--text-primary)]">frequencies.txt</code>; it does not treat that optional table as a single route-level answer.</p>
+            <p>Departures are grouped by route, direction, day and service period. {ROUTE_RATING} Stop-level cadence is calculated separately. For a group of departures, Atlas sorts the consecutive gaps and uses the median gap as the typical wait. On route cards, when the expected wait from a random arrival time is at least 10 min longer than the median, the card shows that wait instead. It is read at midday, or else the PM peak, or else across the day, and only where the route runs through that time. The frequency filter and map colours still use the median.</p>
+            <p>One odd gap does not change the median, so one unusually long gap does not make otherwise regular service {headwayEvery(10)} look like service {headwayEvery(30)}. The exception is service where short and long gaps alternate (for example gaps of 60, 120, 60 min). The median would show only the short gap and halve the real wait, so Atlas reads the longer wait instead.</p>
             <p>Period calculations are kept inside their own time windows. Atlas does not silently borrow an average from across the day to fill a period with sparse or missing service.</p>
             <p>Atlas keeps separate projections for display cadence, filter cadence, branch cadence, shared-stretch cadence and stop-specific cadence. A stop or shared stretch can have a different value from the whole route because it may combine branches or cover only part of the route.</p>
             <p>Period output also carries separate longest-gap and sustained-service signals. These diagnostics can mark a median as unrepresentative without changing the stored median or silently filling the gap with a value from across the day.</p>
@@ -310,10 +328,37 @@ export default function AboutDocsPage() {
             </Subsection>
             <Subsection title="Directions, Branches and Route Qualification">
               <p>Atlas calculates each scheduled direction separately before deciding whether a route qualifies. It uses the feed’s <code className="text-xs text-[var(--text-primary)]">direction_id</code> when present. If that field is missing, trips fall into the default direction group, Atlas records a warning and the resulting headway may be understated because opposite directions may have been merged.</p>
-              <p>Within a direction, Atlas also separates different headsigns and physical shapes so branches and short turns do not get mixed into one artificially frequent series. One exception: when two patterns take turns running trips to the same end of the line, and neither runs consistently on its own but together they do, Atlas reads them as one service on the stops they share. Every route, whatever its mode, keeps the longest meaningful shape groups for analysis, with a trip-volume fallback when length alone would discard most of the service. These are analysis choices, not claims that the feed’s direction labels are always correct.</p>
-              <p>Atlas finds branches from the trips themselves: a new branch starts where the set of regular trips serving the stops changes, however few stops it covers. One-off and irregular trips don’t start a branch.</p>
-              {FEATURES.branchReadings && <p>On a route card, the shared stretch is one line and each branch is its own. A branch whose trips are too few or unevenly spaced reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and one that runs only part of a period says when it starts or stops.</p>}
-              <p>The frequency filter and the map colours are direction-aware. For a period threshold, every direction must meet the threshold, and the worst direction decides, so a route does not pass solely because one direction is frequent while the other is materially slower. A rush-hour-only route with consistent trips is rated by its own spacing, and passes the filter for a time period only when its trips run the whole period, with the waits before its first trip and after its last counted. A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time. Occasional extra trips, such as a short turn or an extension with only a few runs, are set aside when the same direction has a consistent main pattern, and a direction is never dropped from the check. For example, a direction {headwayEvery(10)} paired with one {headwayEvery(30)} does not pass ≤10 min; it can pass ≤30 min if the other route-level checks also pass. The separate “All” service view is broader by design: it can show service in only one direction or service that has not qualified for a numeric tier. A route/day with a direction that has no sustained, real-tier pattern can also be marked occasional as a whole and hidden by the default occasional-service filter.</p>
+              <p>Within a direction, Atlas also separates different headsigns and physical shapes so branches and short turns do not get mixed into one artificially frequent series. There is one exception. When two patterns take turns running trips to the same end of the line, and neither runs consistently on its own but together they do, Atlas reads them as one service on the stops they share. Every route, whatever its mode, keeps the longest meaningful shape groups for analysis, with a trip-volume fallback when length alone would discard most of the service. These are analysis choices, not claims that the feed’s direction labels are always correct.</p>
+              <p>Atlas finds branches from the trips themselves. A new row on the route card starts where the set of regular trips serving the stops changes, however few stops it covers. A branch sets a figure only when it is {PIECE_SIZE} long. One-off and irregular trips don’t start a branch.</p>
+              {FEATURES.branchReadings && <p>On a route card, the shared stretch is one line and each branch is its own. A branch whose trips are too few or unevenly spaced reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and one that runs only part of a period says when it starts or stops. A destination row whose buses are only some of its stretch’s shows only its own buses, never the stretch’s figure. It gives its own wait where it has a number of its own, and otherwise its own trips and their hours.</p>}
+              <p>The frequency filter and the map colours are direction-aware. For a period threshold, every direction must meet the threshold, and the worst direction decides, so a route does not pass solely because one direction is frequent while the other is materially slower. A rush-hour-only route with consistent trips is rated by its own spacing, and passes the filter for a time period only when its trips run the whole period, with the waits before its first trip and after its last counted. A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time. Occasional extra trips, such as a short turn or an extension with only a few runs, are set aside when the same direction has a consistent main pattern, and a direction is never dropped from the check. For example, a direction {headwayEvery(10)} paired with one {headwayEvery(30)} does not pass ≤10 min; it can pass ≤30 min if the other route-level checks also pass. The separate “All” service view is broader by design. It can show service in only one direction or service that has not qualified for a numeric tier. A route/day with a direction that has no sustained, real-tier pattern can also be marked occasional as a whole and hidden by the default occasional-service filter.</p>
+            </Subsection>
+            {/* CIV-4905 (Ryan picked 1): the missing method sections, written from the settled rules (rules-frequency.md,
+                rules-map.md, FREQUENCY_RULES.md), method only (CIV-4904). Figures come from the rule constants where the page can read them. */}
+            <Subsection title="The Service Day">
+              <p>Each day’s schedule, weekday, Saturday or Sunday, runs from {SERVICE_DAY_START} until {SERVICE_DAY_START} the next morning. A trip after midnight and before {SERVICE_DAY_START} belongs to the day before, so 1:30 AM on a Sunday is Saturday’s {PERIOD_LABELS.late} ({PERIOD_TIMES.late}). A night belongs to the day it starts on: Friday night into Saturday morning is a weekday night.</p>
+            </Subsection>
+            <Subsection title="Overnight">
+              <p>{PERIOD_LABELS.overnight} ({PERIOD_TIMES.overnight}) is read from the night hours, {NIGHT_HOURS}. A direction runs at night only if it has trips on both sides of 3:30 AM, so a day’s first trips before {SERVICE_DAY_START} are not night service. Its figure is the shortest wait, {OVERNIGHT_GRADES}, that it keeps through the night hours, with no more than an hour before the first night trip or after the last. Every direction must pass. {PERIOD_LABELS.overnight} shows one number and never a range. A direction that runs less often than {headwayEvery(OVERNIGHT_NIGHT_GRADE)} has no {PERIOD_LABELS.overnight} figure.</p>
+            </Subsection>
+            <Subsection title="The Measuring Stop">
+              <p>A route’s frequency is measured at one stop in each direction, on its main stretch (its shared stretch, where it has branches): the middle stop among the stops most of its trips serve, unless the agency names another. Every trip that serves that stop counts, at its own time there. The map colour, the filter, the route card’s rows and the hour chart all read that same stop, so they agree. Each branch is measured at its own middle stop.</p>
+            </Subsection>
+            <Subsection title="Thinner End Parts">
+              <p>{FEATURES.segmentColours ? THIN_PART_TEXT : THIN_PART_TEXT_PUBLIC} Only a part at an end of the line splits off this way, and only by its daytime service ({PERIOD_LABELS.amPeak}, {PERIOD_LABELS.midday} and {PERIOD_LABELS.pmPeak}).</p>
+              <p>A short turn that runs fewer than one in five of a direction’s trips, along a longer pattern, doesn’t shape or rate the route.</p>
+            </Subsection>
+            <Subsection title="Stops and Combined Service">
+              <p>A stop’s figure for a period counts every trip of a route direction that serves it, including other branches’ trips that run through it. Branches are combined only along a run they share of {PIECE_SIZE}, so a hub stop or a short overlap never combines them. Trips leaving in the same minute count as one chance to board; every other trip counts.</p>
+              <p>When the combined trips are uneven, the stop shows a range or its own pattern’s figure instead of a flattering one. A stop card row shows how often that destination’s own trips leave the stop, with a number only when at least {MIN_SCHEDULE_DEPARTURES} leave there in that time of day. Where the data has no count of a destination’s own trips at the stop, the row shows the slower of the stop’s figure and the route card row’s. A row’s {PERIOD_LABELS.overnight} figure is the route card’s. Atlas never adds different routes together on the map.</p>
+            </Subsection>
+            <Subsection title="Route Card Rows">
+              <p>A route card has a row for each direction’s shared stretch and one for each branch or destination, each with its own figure for the selected period. A direction without branches has one row. A “from” row, for a start partway along the route, shows only on a day when that start runs at least {OWN_ROW_MIN_DAY_TRIPS} trips in the day’s hours. Otherwise its trips join the nearest start’s row.</p>
+              <p>After the figure, a row can say when service starts or stops (“{headwayEvery(12)} until 9:40 PM”), say that it comes more often partway through, slower part first (“{headwayEvery(32)}, then every 17 from 4:37 PM”), or name the long gap that sets the figure. A row names a long wait (“{headwayEvery(11)}, with one 30 min gap”) only when it is at least {ROW_GAP_WORDS_RATIO} times the usual wait and {LONG_WAIT_MIN_EXTRA_MINUTES} min longer. It names up to two, and none when three or more are long. A range (as in the glossary’s Every N min) means the wait varies between the two. A range a row shows by itself runs to at most {RANGE_MAX_RATIO} times its fast end. A row whose trips don’t come at a consistent gap reads “{IRREGULAR_PERIOD_SHORT_LABEL}”, and a row with waits over an hour needs at least {MIN_CARD_ROW_DEPARTURES} of its own trips for a number.</p>
+            </Subsection>
+            <Subsection title="The Hour Chart">
+              <p>The hour chart on a route card has one bar for each hour, from {SERVICE_DAY_START} to 5 AM the next morning. A bar’s height is how many trips come that hour, on one scale for the whole route, so a bar for {headwayEvery(10)} is twice as tall as one for {headwayEvery(20)}. Its figure is the middle gap between that hour’s trips, or the average gap if that is longer, with trips in the same minute counted once.</p>
+              <p>Each hour shows the slower direction, read at the measuring stop. For a direction with branches, it shows the route card’s {SHARED_STRETCH_LABEL.toLowerCase()} figure, not the branches added together.</p>
             </Subsection>
             <SubsectionTitle>Band Qualification and Tolerance</SubsectionTitle>
             <p>This band test decides whether a pattern counts as consistent service, as opposed to infrequent or occasional service. Atlas tests the tightest band first and requires enough departures to cover the analysed span at that band. For a target of <code className="text-xs text-[var(--text-primary)]">T</code> minutes, the minimum trip count is based on <code className="text-xs text-[var(--text-primary)]">ceil(span ÷ T)</code>.</p>
@@ -346,13 +391,13 @@ export default function AboutDocsPage() {
               <div><dt className="font-bold text-[var(--text-primary)]">Part-time</dt><dd>{HIDE_PART_TIME_SETTING.description}</dd></div>
               <div><dt className="font-bold text-[var(--text-primary)]">Occasional</dt><dd>{HIDE_ONE_OFF_SETTING.description}</dd></div>
             </dl>
-            <p>Two filters, both on by default, decide which of these routes the map shows. {HIDE_ONE_OFF_SETTING.label} hides occasional service: {lowerFirst(HIDE_ONE_OFF_SETTING.description)} {HIDE_PART_TIME_SETTING.label} hides part-time service: {lowerFirst(HIDE_PART_TIME_SETTING.description)} A part-time route you choose to show is still judged by the frequency filter, on the selected period’s frequency. Periods outside its operation remain empty rather than inheriting a value from across the day.</p>
+            <p>Two filters, both on by default, decide which of these routes the map shows. “{HIDE_ONE_OFF_SETTING.label}” hides occasional service ({inParens(HIDE_ONE_OFF_SETTING.description)}), and also the lines whose route card reads “{IRREGULAR_PERIOD_SHORT_LABEL}” in the selected period. “{HIDE_PART_TIME_SETTING.label}” hides part-time service ({inParens(HIDE_PART_TIME_SETTING.description)}). A part-time route you choose to show is still judged by the frequency filter, on the selected period’s frequency. Periods outside its operation remain empty rather than inheriting a value from across the day.</p>
             <p>Routes with only a few trips in a period read “{IRREGULAR_PERIOD_SHORT_LABEL}” instead of a frequency, and route cards name each pattern, such as “Rush hour only”. Each filter links to a list of the routes it hides.</p>
           </Section>
 
           <Section id="map-architecture">
             <p>The map is a React application using MapLibre for map interaction and rendering. Route geometry is distributed in vector tiles for broad map views, while agency detail and stop indexes are loaded as smaller JSON files when needed.</p>
-            <p>At a high level, the browser combines three kinds of information:</p>
+            <p>At a high level, the browser combines three kinds of information.</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>agency metadata, coverage, source dates and quality notices;</li>
               <li>route geometry and serialized frequency properties; and</li>
@@ -360,17 +405,17 @@ export default function AboutDocsPage() {
             </ul>
             <p>This separation keeps the initial map responsive and lets Atlas update schedule data independently from the application interface.</p>
             <Subsection title="Why Values Can Differ Across the Interface">
-              <p>Atlas exposes several legitimate views of service:</p>
+              <p>Atlas exposes several legitimate views of service.</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li><strong className="text-[var(--text-primary)]">Display cadence</strong> describes the route or destination a person is looking at.</li>
                 <li><strong className="text-[var(--text-primary)]">Filter cadence</strong> is the worst direction’s cadence. It decides whether a route qualifies for a selected frequency threshold and sets the line colour and the dot colour in the route chooser. Route lists, agency and area pages, Compare and search show the filter’s value, so a number in a list always passes the filter at that number. Where a route doesn’t pass the filter’s check in a period, they show “Irregular” instead of a number.</li>
                 <li><strong className="text-[var(--text-primary)]">Stop cadence</strong> describes service at a specific boarding stop.</li>
                 <li><strong className="text-[var(--text-primary)]">Shared-stretch cadence</strong> describes the combined service where branches overlap.</li>
               </ul>
-              <p>These projections answer different questions. A stop’s value is for display only: a busy stop never makes a route qualify on its own. The shared stretch is read for the route’s rating, as the Frequency section explains. When a route already qualifies, the map can highlight the stretch where stop-level service meets the threshold. Atlas labels the surfaces rather than pretending there is one universal number.</p>
+              <p>These projections answer different questions. A stop’s value is for display only. A busy stop or stretch never makes a route pass on its own. The main shared stretch is read as one part, and each branch on its own from where it splits off, as the Frequency section explains. A route that doesn’t pass can still show the stretches that pass the filter themselves. Atlas labels the surfaces rather than pretending there is one universal number.</p>
             </Subsection>
             <Subsection title="Public Outputs">
-              <p>After processing, Atlas publishes a set of read-only files for the map:</p>
+              <p>After processing, Atlas publishes a set of read-only files for the map.</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>route geometry with serialized service metrics;</li>
                 <li>a lightweight stop index for searching and stop-specific views;</li>
@@ -384,7 +429,7 @@ export default function AboutDocsPage() {
           </Section>
 
           <Section id="corrections">
-            <p>Atlas does not treat every source feed as ready for publication. Corrections happen at different layers, and the layer matters:</p>
+            <p>Atlas does not treat every source feed as ready for publication. Corrections happen at different layers, and the layer matters.</p>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong className="text-[var(--text-primary)]">Parsing repairs</strong> address malformed source structures, such as broken or interleaved route geometry, only when the repair is unambiguous and validated.</li>
               <li><strong className="text-[var(--text-primary)]">Normalization rules</strong> reconcile feed conventions, synthesize usable directions, remove duplicate patterns (so a bus described twice in the feed is counted once), and separate branches or short turns that would otherwise distort analysis.</li>
@@ -393,7 +438,7 @@ export default function AboutDocsPage() {
               <li><strong className="text-[var(--text-primary)]">Quality annotations</strong> preserve problems that should not be silently “fixed,” such as missing shapes, stale feeds, route-frequency mismatches or unresolved geometry.</li>
             </ul>
             <p>Atlas does not overwrite the upstream GTFS ZIP. It parses the source into an internal data model, applies validated transforms there and publishes its own processed output. Those transforms can filter unusable routes or trips, merge equivalent branches, synthesize missing direction metadata, normalize agency-specific conventions or repair clearly identifiable geometry problems.</p>
-            <p>Geometry repairs are conservative: when the parser cannot establish an unambiguous repair, it keeps the original geometry and records the anomaly for review rather than inventing a replacement. The source snapshot remains distinguishable from Atlas’s processed output.</p>
+            <p>Geometry repairs are conservative. When the parser cannot establish an unambiguous repair, it keeps the original geometry and records the anomaly for review rather than inventing a replacement. The source snapshot remains distinguishable from Atlas’s processed output.</p>
             <p>Every correction should have a reason, a narrow scope and a validation check. A general rule is only preferred when it has been tested against unrelated agencies; otherwise Atlas uses a targeted exception rather than risking a larger silent change.</p>
             <p>Corrections are tied to the source data that required them. When a new upstream feed arrives, Atlas rechecks whether the correction is still needed instead of treating the old exception as permanent truth.</p>
             <p>Where a correction affects interpretation, Atlas can show a public note on the relevant agency or route. The goal is not to make imperfect data look perfect; it is to make the processing decision visible and bounded.</p>
@@ -411,37 +456,39 @@ export default function AboutDocsPage() {
             <p>Atlas would rather show no result and clearly indicate that data is missing than show a precise-looking result that may be wrong. This applies to route geometry, frequency metrics, service areas and research findings.</p>
             <p>When the evidence is incomplete, Atlas can leave a route or field out, mark a result as unavailable or provisional, keep a feed in review, or keep the last good published data with a freshness warning. It does not fill gaps with a guessed value merely to make the map look complete.</p>
             <SubsectionTitle>How Atlas Communicates Data Quality</SubsectionTitle>
-            <p>Quality decisions are not meant to disappear behind a clean-looking map. Atlas surfaces user-relevant changes in the interface:</p>
+            <p>Quality decisions are not meant to disappear behind a clean-looking map. Atlas surfaces user-relevant changes in the interface.</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['corrected-data'].title}:</strong> agency and route cards can say “{CORRECTED_DATA_NOTICE.route}” with an explanation of the known feed problem and technical issue links when available.</li>
-              <li><strong className="text-[var(--text-primary)]">Outdated schedules:</strong> route cards say “{expiredFeedNotice('[Agency]', '[date]')}”</li>
-              <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['new-schedule-data'].title}:</strong> for agencies whose past feeds have repeatedly had problems, a newly published feed is marked “{NEW_SCHEDULE_DATA_NOTICE.route}” until Atlas checks it for missing service and quality problems.</li>
-              {FEATURES.feedQuality && <li><strong className="text-[var(--text-primary)]">Feed quality:</strong> quality controls distinguish Healthy, Review, Degraded and Unusable feeds. The reasons can include errors reading the feed, validation warnings, adjusted shapes, route-versus-stop frequency differences, expired schedules or no usable route output.</li>}
-              <li><strong className="text-[var(--text-primary)]">Route-level warnings:</strong> a route can carry a separate warning when its displayed geometry needed adjustment or its service data needs interpretation.</li>
+              <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['corrected-data'].title}.</strong> Agency and route cards can say “{CORRECTED_DATA_NOTICE.route}” with an explanation of the known feed problem and technical issue links when available.</li>
+              <li><strong className="text-[var(--text-primary)]">Outdated schedules.</strong> Route cards say “{expiredFeedNotice('[Agency]', '[date]')}”</li>
+              <li><strong className="text-[var(--text-primary)]">{EXPLAINERS['new-schedule-data'].title}.</strong> For agencies whose past feeds have repeatedly had problems, a newly published feed is marked “{NEW_SCHEDULE_DATA_NOTICE.route}” until Atlas checks it for missing service and quality problems.</li>
+              <li><strong className="text-[var(--text-primary)]">Feed quality.</strong> Quality controls distinguish Healthy, Review, Degraded and Unusable feeds. The reasons can include errors reading the feed, validation warnings, adjusted shapes, route-versus-stop frequency differences, expired schedules or no usable route output. Settings has “{HIDE_DEGRADED_FEEDS_SETTING.label}”, off until you turn it on. {HIDE_DEGRADED_FEEDS_SETTING.description}</li>
+              <li><strong className="text-[var(--text-primary)]">Route-level warnings.</strong> A route can carry a separate warning when its displayed geometry needed adjustment or its service data needs interpretation.</li>
             </ul>
             <p>Not every internal exclusion becomes a separate banner. Clearly unusable rows can be removed during processing without overwhelming the map with implementation details, while known user-facing corrections, stale schedules, review states and material quality problems remain labelled where they affect interpretation.</p>
             <SubsectionTitle>How Outdated Data Is Flagged</SubsectionTitle>
-            <p>Atlas determines schedule freshness from the service dates inside the feed, not only from the date the file was downloaded. It compares the latest usable date in <code className="text-xs text-[var(--text-primary)]">feed_info.txt</code>, <code className="text-xs text-[var(--text-primary)]">calendar.txt</code>, and non-removal entries in <code className="text-xs text-[var(--text-primary)]">calendar_dates.txt</code> with the current date, and an agency with several feeds uses the earliest of its feeds’ dates. A schedule also counts as ended when the calendars that carry most of its service have ended, even if a few rows run on.</p>
+            <p>Atlas determines schedule freshness from the service dates inside the feed, not only from the date the file was downloaded. A schedule’s end date is the last day its calendars (<code className="text-xs text-[var(--text-primary)]">calendar.txt</code> and the dates added in <code className="text-xs text-[var(--text-primary)]">calendar_dates.txt</code>) run any trip. A later date in <code className="text-xs text-[var(--text-primary)]">feed_info.txt</code> can’t extend it. A calendar that runs to a far-future placeholder such as 2099 says nothing about when service ends, so where <code className="text-xs text-[var(--text-primary)]">feed_info.txt</code> gives no real end the schedule reads as having no end date. An agency with several feeds uses the earliest of its feeds’ dates. A schedule also counts as ended when the calendars that carry most of its service have ended, even if a few rows run on.</p>
             <p>During each refresh, Atlas records the feed’s expiry or version. If every available feed has expired, a download fails or validation fails, Atlas marks the agency as stale and retains the last good published data instead of replacing it with broken or empty output.</p>
-            <p>This also applies when a source publishes a newer GTFS file that is malformed or fails Atlas’s processing checks: the newer file is not promoted simply because it is newer. The active feed identity and last successful refresh remain unchanged; Atlas records the reason for the failure and tries again at the next refresh. If a source’s file is empty or unreadable, Atlas tries the agency’s next source for that feed.</p>
+            <p>This also applies when a source publishes a newer GTFS file that is malformed or fails Atlas’s processing checks. The newer file is not promoted simply because it is newer. The active feed identity and last successful refresh remain unchanged; Atlas records the reason for the failure and tries again at the next refresh. If a source’s file is empty or unreadable, Atlas tries the agency’s next source for that feed.</p>
             <p>The interface then identifies that schedule as potentially outdated and shows the known end date and the check history when available. For agencies whose past feeds have repeatedly had problems, a newer feed is marked as under review while it is checked for missing service and other quality problems. A feed can therefore be visible, stale, under review, degraded or unusable as separate states rather than being silently treated as current.</p>
             <p>Source feeds can be delayed, incomplete, discontinued or incorrect.</p>
           </Section>
 
           <Section id="validation">
-            <p>Validation is the internal evidence chain behind those user-visible states. Atlas does not treat a feed as trustworthy merely because it parsed successfully: valid GTFS can still produce a misleading map, an implausible frequency or a service area that should not be treated like a fixed route.</p>
+            <p>Validation is the internal evidence chain behind those user-visible states. Atlas does not treat a feed as trustworthy merely because it parsed successfully. Valid GTFS can still produce a misleading map, an implausible frequency or a service area that should not be treated like a fixed route.</p>
             <SubsectionTitle>How Broadly Changes Are Tested</SubsectionTitle>
-            <p>When Atlas changes a shared calculation, the candidate rule is compared across the full set of eligible route-period observations in the local data. This is broader than checking one example route: the same route may be evaluated multiple times because its directions, weekdays, branches or time periods are separate observations with different schedules.</p>
-            <p>Changes that survive that broad comparison are then run through the processing pipeline on affected feeds and checked for downstream effects in route geometry, stops, metadata and the map outputs. Atlas also reviews representative and surprising cases manually. This layered process gives the methodology broad coverage while keeping the results understandable: a count usually refers to a route-period observation, not necessarily a unique route.</p>
+            <p>When Atlas changes a shared calculation, the candidate rule is compared across the full set of eligible route-period observations in the local data. This is broader than checking one example route. The same route may be evaluated multiple times because its directions, weekdays, branches or time periods are separate observations with different schedules.</p>
+            <p>Changes that survive that broad comparison are then run through the processing pipeline on affected feeds and checked for downstream effects in route geometry, stops, metadata and the map outputs. Atlas also reviews representative and surprising cases manually. This layered process gives the methodology broad coverage while keeping the results understandable. A count usually refers to a route-period observation, not necessarily a unique route.</p>
             <SubsectionTitle>1. Source and Freshness Checks</SubsectionTitle>
             <p>Before processing, Atlas records where a feed came from, when it was published or retrieved, and which schedule period it represents. Active-feed audits identify expired URLs, stale schedules, duplicate agency submissions and sources that have changed shape or availability. Official agency sources are preferred, while provider mirrors are treated as fallbacks rather than equivalent evidence.</p>
+            {/* CIV-5375: the check cadence, moved here from the planner and researcher pages. */}
+            <p>Each week, Atlas checks nearly every agency’s published schedule for a new one. Each day, it also checks every agency whose schedule is about to end, and every feed that covers only a few weeks at a time, so a renewed schedule is picked up within a day of the agency publishing it. If an agency’s schedule runs out before a new one is published, route cards say so.</p>
             <p>The refresh process also inspects <code className="text-xs text-[var(--text-primary)]">feed_info.txt</code>, calendar end dates, and calendar exceptions before deciding what “current” means. A feed containing a future schedule and an expired schedule is not allowed to choose one simply because it appears first in the ZIP file.</p>
             <SubsectionTitle>2. Structural Feed Checks</SubsectionTitle>
-            <p>The validator checks required GTFS tables and relationships: routes must connect to trips, trips must connect to calendars and stop times, stop times must reference usable stops or supported Flex locations, and shapes must be readable when geometry is expected. It also checks required fields, duplicate IDs, invalid route types, missing times, orphaned records, routes with no trips and coordinates outside the valid geographic range.</p>
+            <p>The validator checks required GTFS tables and relationships. Routes must connect to trips, trips must connect to calendars and stop times, stop times must reference usable stops or supported Flex locations, and shapes must be readable when geometry is expected. It also checks required fields, duplicate IDs, invalid route types, missing times, orphaned records, routes with no trips and coordinates outside the valid geographic range.</p>
             <p>Checks have different severities. An error blocks or skips unsafe processing; a warning records a problem that may be safely excluded or handled; and an informational result describes something unusual without claiming it is wrong. For example, a missing <code className="text-xs text-[var(--text-primary)]">shapes.txt</code> is not treated the same way as a missing route identifier.</p>
             <SubsectionTitle>3. Processing and Plausibility Checks</SubsectionTitle>
             <p>After normalization, Atlas checks route counts, direction assignment, branch and shape selection, stop coverage, trip durations, headways, service windows and frequency tiers. It looks for signals such as implausibly short headways, missing geometry, a route disappearing between stages, or a time period claiming service outside its actual operating window.</p>
-            <p>This is also where Atlas separates things that are easy to accidentally combine: a route’s display geometry is not automatically its analysis geometry; a median headway is not automatically a sustained frequency tier; and a route that runs only at night is not automatically an invalid route. Coverage, regularity and cadence are checked as separate properties before they are presented together.</p>
+            <p>This is also where Atlas separates things that are easy to accidentally combine. A route’s display geometry is not automatically its analysis geometry; a median headway is not automatically a sustained frequency tier; and a route that runs only at night is not automatically an invalid route. Coverage, regularity and cadence are checked as separate properties before they are presented together.</p>
             <SubsectionTitle>4. Corrections and Exception Audits</SubsectionTitle>
             <p>Known feed problems are corrected only with a narrow, documented rule. Separate audits review agency-specific overrides, hidden routes, geometry repairs, removed non-revenue patterns, placeholder destinations and other exceptions so a local fix does not become an undocumented global assumption.</p>
             <p>Overrides are rechecked when the upstream feed changes. If a new feed no longer contains a route that was excluded, Atlas flags that exclusion as potentially resolved, and correction notes tied to the old feed are cleared. If the issue remains, the maintainer must re-verify it against the new source rather than assuming that yesterday’s correction still applies.</p>
@@ -454,22 +501,22 @@ export default function AboutDocsPage() {
             <p>Some facts cannot be established from GTFS alone. Atlas separately reviews official agency pages, service-area maps, system maps and agency guides. Each review records what source was checked, what claim it supports and whether the source is current enough to use.</p>
             <p>This is especially important for {FEATURES.onDemand ? 'on-demand coverage and ' : ''}system maps. A feed can prove that a route exists, but it may not prove that a service area is still active or that a map is the official current one. Those claims stay provisional or are excluded when the evidence is not strong enough.</p>
             <SubsectionTitle>{6 + flexStep}. Output and Interface Checks</SubsectionTitle>
-            <p>Finally, Atlas checks the published output: route files, stop indexes, vector tiles, metadata, map filters, route cards and links. The goal is to catch disagreements between the processed data and what a person can actually see or select in the application.</p>
+            <p>Finally, Atlas checks the published output, including route files, stop indexes, vector tiles, metadata, map filters, route cards and links. The goal is to catch disagreements between the processed data and what a person can actually see or select in the application.</p>
             <p>Published files are checked for coverage and shape integrity, not just whether they uploaded successfully. The browser is checked against those files because a correct pipeline result can still be presented incorrectly by a stale index, a missing tile, a mismatched route key or a filter that uses a different definition than the route card.</p>
             <SubsectionTitle>{7 + flexStep}. Manual Review and Feedback</SubsectionTitle>
             <p>Automated checks are supplemented by manual spot checks. When someone familiar with a city’s network notices a route, branch, shape, schedule or frequency that looks wrong, Atlas compares the result against the source feed and the agency’s published information rather than assuming the automated output is correct.</p>
-            <p>Atlas also includes a Feedback link and a “{REPORT_A_PROBLEM}” form on route, stop and agency cards, which opens a pre-filled email. Reports can identify problems with routes, branches, names, frequencies, schedules, shapes, stops, filters, {FEATURES.live ? 'live information, ' : ''}or stale data, and the route report can include the loaded metric context needed to reproduce the result.</p>
+            <p>Atlas also includes a Feedback link and a “{REPORT_A_PROBLEM}” form on route, stop and agency cards, which opens a pre-filled email. On a computer, right-clicking the map opens the same form for that spot. Reports can identify problems with routes, branches, names, frequencies, schedules, shapes, stops, filters, {FEATURES.live ? 'live information, ' : ''}or stale data, and the route report can include the loaded metric context needed to reproduce the result.</p>
             <p>A report is evidence for review, not an automatic correction. The issue is reproduced against the relevant feed and processing stage, then the response may be a code fix, a feed-specific transform, a quality notice, a source update or a decision to leave the result unchanged when the source supports it.</p>
             <SubsectionTitle>What Happens When a Check Fails</SubsectionTitle>
-            <p>Atlas does not use one automatic response for every problem:</p>
+            <p>Atlas does not use one automatic response for every problem.</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">Reject:</strong> stop processing when the feed cannot be interpreted safely, such as when required relationships are missing or coordinates are invalid.</li>
-              <li><strong className="text-[var(--text-primary)]">Exclude:</strong> leave a specific row, trip, route, shape, or Flex record out when it is clearly unusable but the rest of the feed remains valid.</li>
-              <li><strong className="text-[var(--text-primary)]">Correct:</strong> apply a narrow rule when the intended interpretation is supported and the change can be tested.</li>
-              <li><strong className="text-[var(--text-primary)]">Annotate:</strong> publish a quality note when the source problem is real but removing it would hide information Atlas users may need to interpret the result.</li>
-              <li><strong className="text-[var(--text-primary)]">Hold for review:</strong> keep a feature in beta, research or an audit queue when the evidence is not strong enough for the public map.</li>
+              <li><strong className="text-[var(--text-primary)]">Reject.</strong> Stop processing when the feed cannot be interpreted safely, such as when required relationships are missing or coordinates are invalid.</li>
+              <li><strong className="text-[var(--text-primary)]">Exclude.</strong> Leave a specific row, trip, route, shape, or Flex record out when it is clearly unusable but the rest of the feed remains valid.</li>
+              <li><strong className="text-[var(--text-primary)]">Correct.</strong> Apply a narrow rule when the intended interpretation is supported and the change can be tested.</li>
+              <li><strong className="text-[var(--text-primary)]">Annotate.</strong> Publish a quality note when the source problem is real but removing it would hide information Atlas users may need to interpret the result.</li>
+              <li><strong className="text-[var(--text-primary)]">Hold for review.</strong> Keep a feature in beta, research or an audit queue when the evidence is not strong enough for the public map.</li>
             </ul>
-            <p>Before new data goes live, Atlas compares each agency with what is live. If routes, stops or service days drop sharply (more than a fifth), service is missing or copied from another agency, or the schedule has ended, that agency’s update is held back and its current data stays. Smaller changes are flagged for review.</p>
+            <p>Before new data goes live, Atlas compares each agency with what is live. If routes, stops or service days drop sharply (more than a fifth), service is missing or copied from another agency, or the schedule has ended, that agency’s update is held back and its current data stays. An update is also held when its stops sit far from the agency’s own area, which usually means another agency’s feed. A big change that matches the agency’s own schedule for the same date last year, such as a seasonal schedule coming back, goes through without review. A line that was only renamed isn’t counted as lost. Smaller changes are flagged for review.</p>
             <p>These checks do not make the underlying agency data perfect. They make the limits visible, prevent known errors from being amplified, and give each correction or research claim a traceable reason for existing.</p>
           </Section>
 
@@ -484,18 +531,6 @@ export default function AboutDocsPage() {
               </Subsection>
             ))}
           </Section>
-
-          {/* Studio is mentioned only where FEATURES.studio is on (the local site today), and follows that switch if it reaches beta or public. */}
-          {FEATURES.studio && <Section id="studio">
-            <p>{STUDIO_ABOUT_LEAD}</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-[var(--text-primary)]">Live:</strong> how a route ran against its schedule, from recorded vehicle positions.</li>
-              <li><strong className="text-[var(--text-primary)]">Fleet:</strong> how many vehicles a route needs.</li>
-              <li><strong className="text-[var(--text-primary)]">Schedules:</strong> what changed between one schedule and the next, with each route’s trips beside its frequency.</li>
-              <li><strong className="text-[var(--text-primary)]">Coverage:</strong> what each agency has: map, History, Live, Studio and the MCP’s figures.</li>
-            </ul>
-            <p>Live, Fleet and Schedules each show one agency at a time, on the same map as the rest of Atlas.</p>
-          </Section>}
 
           <Section id="glossary">
             {/* CIV-3191: one A–Z list. The Live report pages link here ("What these terms mean"), so the terms follow their flag. They load in the

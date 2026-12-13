@@ -29,9 +29,10 @@ import { FEATURES } from '../../../shared/config';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { compareAgencyName, compareRouteNumber } from '../../utils/sortCompare';
 import { SIDEBAR_CARD_BODY } from './cardUi';
+import SlowConnectionPanel, { SlowConnectionBody, type SlowPromptChoice } from '../SlowConnectionPrompt';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
-import { bottomSheetFrameClass, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet } from '../ui/BottomSheet';
+import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
 import { chooserRouteRow } from '../../utils/chooserRoutes';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
@@ -40,6 +41,8 @@ import { useStopCardData } from './sidebar/useStopCardData';
 import { useSearchDisplay } from './sidebar/useSearchDisplay';
 
 interface SidebarControlsProps {
+  /** CIV-4467: the Data saver prompt, a card at the top of this panel while open. */
+  slowPrompt?: SlowPromptChoice | null;
   query: string;
   setQuery: (q: string) => void;
   searchFocused: boolean;
@@ -116,6 +119,7 @@ export interface StopCardExtraInput {
 const COMPARE_SHEET_HEIGHT = 'h-[calc(50dvh-108px)]';
 
 export const SidebarControls: React.FC<SidebarControlsProps> = ({
+  slowPrompt = null,
   query,
   setQuery,
   searchFocused,
@@ -380,7 +384,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
       }
     };
     return () => { searchEnterRef.current = null; };
-  }, [searchEnterRef, areaSearchResults, onSelectArea, analyticsApp, displayAgencyGroups, displayRouteResults, stopSearchDisplay.stops, setSelectedAgencySlug, setQuery, setSearchFocused, query, saveRecentSearch, setSelectedRoute, selectedRoute, setSelectedStop]);
+  }, [searchEnterRef, areaSearchResults, onSelectArea, analyticsApp, displayAgencyGroups, displayRouteResults, stopSearchDisplay.stops, stopSearchDisplay.totalMatches, setSelectedAgencySlug, setQuery, setSearchFocused, query, saveRecentSearch, setSelectedRoute, selectedRoute, setSelectedStop]);
 
   const routesFirst = useMemo(
     () => routesBeforeAgencies(query, displayRouteResults, matchedAgencyGroups),
@@ -418,8 +422,11 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     return () => { resize.disconnect(); mutation.disconnect(); };
   }, [checkScroll, scrollBody]);
 
+  // CIV-4467: the Data saver prompt sits in this panel, above a card; it steps aside while search is open.
+  const showSlowPrompt = !!slowPrompt && !searchFocused;
   const hasContent = !!(
-    panelStop
+    showSlowPrompt
+    || panelStop
     || panelRoute
     || hasSearchResults
     || disambiguationRoutes
@@ -430,9 +437,12 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   // visible, and dragged (or tapped) up to read the whole card.
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const sheetMode = isPhone && !!(panelRoute || panelStop) && !hasSearchResults;
+  // CIV-4467: on phones the Data saver prompt opens in the same bottom sheet as the cards, as short as its few lines.
+  const promptSheet = isPhone && showSlowPrompt && !sheetMode && !hasSearchResults;
   // On phones the search box is too narrow to size panels from (#695, #698): search results
   // take the full screen width, and route and stop cards keep a fixed width.
   const matchSearchBarWidth = !!searchBarWidth && !isPhone;
+  // CIV-4467: the Data saver card on its own takes the panel's full phone width, as search results do (a 44 is cramped for it).
   const phonePanelWidth = isPhone && !searchFocused ? 'max-sm:w-44' : '';
   const sheetSubject = selectedRoute ?? (currentStop as { stopId?: string } | null)?.stopId ?? null;
   const { expanded: sheetExpanded, handle: sheetHandle } = useBottomSheet(sheetSubject);
@@ -458,15 +468,23 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     <>
     <div
       data-route-card-frame="true"
-      className={sheetMode
+      className={sheetMode || promptSheet
         ? bottomSheetFrameClass(panelVisible)
         : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}
-      style={sheetMode ? undefined : {
+      style={sheetMode || promptSheet ? undefined : {
         ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined, compareTop != null ? { top: compareTop } : null),
         // Compare: search results open under the search box, which stops short of the divider; so do they (CIV-844).
         ...(compareActive && compareTop == null && matchSearchBarWidth ? { maxWidth: compareSearchMaxWidth(sidebarLeft ?? 0) } : {}),
       }}
     >
+      {showSlowPrompt && !isPhone && <SlowConnectionPanel onAccept={slowPrompt!.onAccept} onDecline={slowPrompt!.onDecline} />}
+      {promptSheet && (
+        <div className={bottomSheetBodyClass(false, BOTTOM_SHEET_FIT_CONTENT)}>
+          {/* CIV-4467: the same bar as route and stop sheets, so it reads as the phone's sheet, not a floating card. */}
+          <div className="flex justify-center pt-2.5 pb-2"><BottomSheetGrip /></div>
+          <SlowConnectionBody onAccept={slowPrompt!.onAccept} onDecline={slowPrompt!.onDecline} className="pb-2" />
+        </div>
+      )}
       {searchFocused && query === '' && (
         <SearchSuggestionsPanel
           recentSearches={recentSearches}
@@ -611,7 +629,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             back={routeBack}
             maxHeadway={sideB!.maxHeadway}
             period={sideB!.period}
-            setPeriod={next => setCompareSideB?.({ ...sideB!, period: next })}
+            setPeriod={next => setCompareSideB?.({ ...sideB!, period: next, followsNow: false })}
             directionGroups={directionGroupsB}
             hideSpan={hideSpan}
             routeIsStale={routeIsStale}

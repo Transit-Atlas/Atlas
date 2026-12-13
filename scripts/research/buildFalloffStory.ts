@@ -1,16 +1,18 @@
 /**
- * #1074: the fall-off story's data file (src/data/falloff-story.json) from the study's CSV (_reports/1074/falloff.csv,
+ * #1074: the fall-off story's data file (falloff-story.json, in the Atlas-Editorial checkout's story folder, CIV-5082) from the study's CSV (_reports/1074/falloff.csv,
  * written by _reports/1074/falloff.ts from a release's agency files). Rerun both to refresh the story:
  *   npx tsx scripts/research/buildFalloffStory.ts _reports/1074/falloff.csv release-mwr8hzof 2026-11-22
  * The totals count every agency, weighted by route-km. The per-agency rows keep agencies of at least MIN_KM route-km, and
  * leave out the agencies whose terms bar sharing their data (shared/rules/redistribution.ts), which stay in the totals.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { editorialDir } from '../editorialDrafts';
 import { countryForRegion } from '../../shared/regionCountry';
 import { mayRedistribute } from '../../shared/rules/redistribution';
 
 export const MIN_KM = 50;
-/** The story's line for "frequent in the morning" (src/data/falloffStory.ts reads it from the data file). */
+/** The story's line for "frequent in the morning" (the story's falloffData.ts reads it from the data file). */
 export const FREQUENT_MORNING_MIN = 10;
 const [csvPath, release, date] = process.argv.slice(2);
 if (!csvPath || !release || !date) throw new Error('usage: buildFalloffStory.ts <falloff.csv> <release id> <YYYY-MM-DD>');
@@ -44,7 +46,7 @@ function shares(set: Record<string, string>[]) {
 
 const countries = ['Canada', 'United States'].map(country => ({ country, ...shares(rows.filter(r => countryForRegion(r.region) === country)) }));
 const agencies = rows
-  .filter(r => num(r.route_km) >= MIN_KM && mayRedistribute(r.slug))
+  .filter(r => num(r.route_km) >= MIN_KM && mayRedistribute(r.slug, 'public'))
   .map(r => ({ slug: r.slug, name: r.name, region: r.region, routeKm: one(num(r.route_km)), weekdayMorning: num(r.am_pct), sundayEvening: num(r.sun_eve_pct), hasSunday: r.has_sunday === 'true' }));
 const sized = rows.filter(r => num(r.route_km) >= MIN_KM);
 /** The Greater Toronto and Hamilton Area's agencies, in the outline's order (a place, not a list of live agencies: kept in
@@ -65,5 +67,6 @@ const out = {
   agencies,
   gtha: GTHA,
 };
-writeFileSync('src/data/falloff-story.json', `${JSON.stringify(out, null, 1)}\n`);
+// CIV-5082: the story is a draft in Atlas-Editorial, so its data file is written there.
+writeFileSync(join(editorialDir(), 'site/stories/weekday-to-sunday/falloff-story.json'), `${JSON.stringify(out, null, 1)}\n`);
 console.log(`${agencies.length} agencies kept; all ${out.all.weekdayMorning}% to ${out.all.sundayEvening}%`);

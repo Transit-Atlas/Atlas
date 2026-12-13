@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const ALLOWED: Record<string, string> = {};
 
 const root = join(__dirname, '../../..');
-const DIRS = ['src', 'shared', 'local-api', 'api', 'workers', 'scripts'];
+const DIRS = ['src', 'shared', 'local-api', 'api', 'workers', 'mcp', 'scripts'];
 const files = (dir: string): string[] => readdirSync(dir).flatMap(name => {
   const p = join(dir, name);
   if (name === 'node_modules' || name.startsWith('.')) return [];

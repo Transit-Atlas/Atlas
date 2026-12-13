@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://www.korrigo.bzh/ftp/OPENDATA/TILT.gtfs.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Lannion, France"

@@ -1,0 +1,188 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+// CIV-4856: merge-ready.sh --cloud pushes a check/ tag and moves main on the cloud's result. Each test builds a
+// throwaway repo with a bare "origin"; a stand-in gh plays the workflow by running merge-check-cloud.sh on a clone
+// of the pushed tag, with stand-in check runners that fail any command naming "fail-me".
+const SCRIPT = resolve('scripts/ops/merge-ready.sh');
+const CLOUD = resolve('scripts/ops/merge-check-cloud.sh');
+// The cloud job that runs these tests sets the scripts' own switches (CHECK_ONLY, CHECK_GROUPS ...): drop them here.
+const outerEnv = Object.fromEntries(Object.entries(process.env)
+  .filter(([k]) => !['CHECK_ONLY', 'CHECK_GROUPS', 'MERGE_ONLY', 'MERGE_CHECK_INSTALLED', 'VERCEL_BUILD', 'GITHUB_STEP_SUMMARY'].includes(k)));
+const ENV = {
+  ...outerEnv,
+  GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
+  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+};
+
+let dir: string;
+let repo: string;
+let origin: string;
+let tools: string;
+const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
+const write = (file: string, text: string) => {
+  mkdirSync(join(repo, file, '..'), { recursive: true });
+  writeFileSync(join(repo, file), text);
+};
+const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg); };
+const branch = (name: string, file: string, text: string) => {
+  git('switch', '-q', '-c', name, 'main');
+  write(file, text);
+  commit(name);
+  git('switch', '-q', 'main');
+};
+const merge = (extra: Record<string, string>, ...args: string[]) => spawnSync('bash', [SCRIPT, ...args], {
+  cwd: repo,
+  env: {
+    ...ENV, ...extra, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, ATLAS_TOOLS_DIR: tools, MERGE_CLOUD_POLL_SEC: '0',
+    MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md'),
+  },
+  encoding: 'utf8',
+});
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'merge-cloud-'));
+  repo = join(dir, 'repo');
+  origin = join(dir, 'origin.git');
+  tools = join(dir, 'tools');
+  for (const d of [repo, tools, join(dir, 'bin')]) mkdirSync(d);
+  for (const name of ['run-checks.sh', 'run-heavy.sh']) {
+    const p = join(tools, name);
+    writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ncase "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
+    chmodSync(p, 0o755);
+  }
+  // The stand-in gh: "run list" reports one finished run; "run download" runs the cloud half on the newest check/ tag
+  // (as merge-check-tag.yml does), writes its result where asked, then deletes the tag (the workflow's last job).
+  // FAKE_TREE swaps the result's tree line, to stand for a cloud that checked different files.
+  const gh = join(dir, 'bin', 'gh');
+  writeFileSync(gh, `#!/bin/bash
+set -e
+case "$1 $2" in
+  "run list") echo "1 completed https://example.test/run/1" ;;
+  "run download")
+    out="\${@: -1}"
+    tag="$(git -C "${origin}" for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/check/*' | head -1)"
+    work="$(mktemp -d)"
+    git clone -q "${origin}" "$work/c" && cd "$work/c" && git checkout -q "$tag"
+    git cat-file tag "$tag" | sed '1,/^$/d' > "$work/msg"
+    MERGE_CHECK_HEAVY="${tools}/run-heavy.sh" MERGE_CHECK_RUNNER="${tools}/run-checks.sh" MERGE_CHECK_INSTALL=true MERGE_CHECK_AGENCY_DATA=true \\
+      bash "${CLOUD}" "$work/msg" "$out/result.txt" > "${join(dir, 'cloud.log')}" 2>&1
+    # MOVE_BRANCH: a chat commits to that branch while the cloud runs (CIV-4856's first real run).
+    [ -z "$MOVE_BRANCH" ] || { git -C "${repo}" commit-tree -p "$MOVE_BRANCH" -m later "$MOVE_BRANCH^{tree}" | xargs git -C "${repo}" update-ref "refs/heads/$MOVE_BRANCH"; }
+    [ -z "$FAKE_TREE" ] || sed -i.bak "s/^tree .*/tree $FAKE_TREE/" "$out/result.txt"
+    git -C "${origin}" tag -d "$tag" > /dev/null
+    rm -rf "$work" ;;
+  *) exit 1 ;;
+esac
+`);
+  chmodSync(gh, 0o755);
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin], { env: ENV });
+  git('init', '-q', '-b', 'main');
+  write('docs/a.md', 'v1\n');
+  write('src/x.ts', 'export const x = 1;\n');
+  commit('one');
+  git('remote', 'add', 'origin', origin);
+  git('push', '-q', 'origin', 'main');
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
+  it('merges the branches the cloud passed, leaves out the one it failed, and cleans up the tag', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/good|CIV-1|x is 2\nadmin/bad|CIV-2|breaks\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stdout).toContain('Pushed check/civ-1-');
+    expect(r.stdout).toContain('1 passed, 1 left out');
+    expect(r.stderr).toContain('admin/bad (CIV-2) does not pass the checks (the related tests)');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('rev-parse', 'main^1')).toBe(head);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/good (CIV-1: x is 2)');
+    expect(git('branch', '--list', 'admin/good')).toBe('');
+    expect(git('branch', '--list', 'admin/bad')).not.toBe('');
+    // The checks ran in the "cloud" (bisecting there), nothing pushed but the tag, and no tag is left on either side.
+    expect(readFileSync(join(dir, 'cloud.log'), 'utf8')).toContain('bisecting');
+    expect(git('tag', '--list', 'check/*')).toBe('');
+    expect(execFileSync('git', ['-C', origin, 'tag', '--list'], { encoding: 'utf8' }).trim()).toBe('');
+    expect(execFileSync('git', ['-C', origin, 'rev-parse', 'main'], { encoding: 'utf8' }).trim()).toBe(head);
+    expect(execFileSync('git', ['-C', origin, 'branch', '--list'], { encoding: 'utf8' }).trim()).toBe('* main');
+  });
+
+  it('merges the tip the cloud checked when the branch moves during the wait, and keeps the branch', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const tip = git('rev-parse', 'admin/good');
+    const r = merge({ MOVE_BRANCH: 'admin/good' }, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain('admin/good moved during the cloud check');
+    expect(git('rev-parse', 'main^2')).toBe(tip);
+    expect(git('rev-parse', 'admin/good')).not.toBe(tip);
+  });
+
+  it('leaves main alone when the merge made here differs from the one the cloud checked', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge({ FAKE_TREE: '0'.repeat(40) }, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(8);
+    expect(r.stderr).toContain('different files from the one the cloud checked');
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('branch', '--list', 'admin/good')).not.toBe('');
+  });
+
+  it('stops with main unchanged when the cloud could not merge the batch', () => {
+    branch('admin/one', 'docs/a.md', 'one\n');
+    branch('admin/two', 'docs/a.md', 'two\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/one|CIV-1|\nadmin/two|CIV-2|\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
+    // The clash is found before anything is pushed: the local merge of the batch conflicts first.
+    expect(r.status, r.stdout + r.stderr).toBe(4);
+    expect(r.stderr).toContain('Merge conflict between admin/two and admin/one');
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(execFileSync('git', ['-C', origin, 'tag', '--list'], { encoding: 'utf8' }).trim()).toBe('');
+  });
+});
+
+describe('merge-check-cloud.sh check groups (CIV-4856 speed-up)', { timeout: 60_000 }, () => {
+  const cloud = (env: Record<string, string>) => {
+    if (!git('branch', '--list', 'admin/good')) {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    }
+    const msg = join(dir, 'msg.txt');
+    writeFileSync(msg, `base=${git('rev-parse', 'main')}\nmerge=${git('rev-parse', 'admin/good')} admin/good CIV-1\nmerge=${git('rev-parse', 'admin/bad')} admin/bad CIV-2\n`);
+    const out = join(dir, 'out.txt');
+    const r = spawnSync('bash', [CLOUD, msg, out], {
+      cwd: repo, encoding: 'utf8',
+      env: { ...ENV, MERGE_CHECK_HEAVY: join(tools, 'run-heavy.sh'), MERGE_CHECK_RUNNER: join(tools, 'run-checks.sh'), MERGE_CHECK_INSTALL: 'true', MERGE_CHECK_AGENCY_DATA: 'true', GITHUB_STEP_SUMMARY: join(dir, 'summary.md'), ...env },
+    });
+    const lines = readFileSync(out, 'utf8').trim().split('\n');
+    // A setup failure exits non-zero (the job shows red); everything else exits 0 with its result in the file.
+    expect(r.status, r.stdout + r.stderr).toBe(lines[0].startsWith('stop setup') ? 1 : 0);
+    return lines;
+  };
+
+  it('stops as a setup failure, blaming no branch, when the agency data step breaks', () => {
+    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests', MERGE_CHECK_AGENCY_DATA: 'false' })[0]).toMatch(/^stop setup failed/);
+  });
+
+  it('checks one group on the whole batch without bisecting', () => {
+    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests' })).toEqual(['fail the related tests']);
+  });
+
+  it('passes a group the batch does not break', () => {
+    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'types' })).toEqual(['ok']);
+  });
+
+  it('bisects only the failing group, and only merges when none failed', () => {
+    expect(cloud({ CHECK_GROUPS: 'tests' }).slice(0, 2)).toEqual(['pass 0', 'fail 1 the related tests']);
+    const none = cloud({ CHECK_GROUPS: 'none' });
+    expect(none.slice(0, 2)).toEqual(['pass 0', 'pass 1']);
+    expect(none[2]).toMatch(/^tree [0-9a-f]{40}$/);
+  });
+});

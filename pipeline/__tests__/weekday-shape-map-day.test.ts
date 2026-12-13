@@ -28,7 +28,9 @@ async function weekdayFeatures(name: string, slug: string, route: string): Promi
     .filter((p: any) => p.routeId === route && p.day === 'Weekday' && p.stopId == null);
 }
 
-describe('Weekday shape maps on a non-representative weekday', () => {
+// CIV-4749: every test runs the real pipeline on its own fixture (0.2-0.8 s alone), which a loaded Mac slows ten-fold or
+// more, past vitest's 5 s default. The budget fits the work; nothing here waits on anything but the CPU.
+describe('Weekday shape maps on a non-representative weekday', { timeout: 60_000 }, () => {
   beforeAll(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-11T12:00:00') });
   });

@@ -18,7 +18,7 @@ export { detectReferenceDate } from './transit-calendar';
 export { getActiveServiceIds } from './activeServiceIds';
 export { computeRawDepartures } from './transit-phase1';
 export { applyAnalysisCriteria, calculateTiers } from './transit-phase2';
-export { determineTier } from './tierDeterminer';
+export { determineTier } from '../shared/tierDeterminer';
 export { computeHeadwayStats } from './headwayStats';
 export { calculateCorridors } from './transit-corridors';
 export { calculateStopSpacing } from './transit-spacing';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortStopName, streetJoin, stretchEnds, stretchLabel } from '../stopLabel';
+import { shortStopName, streetJoin, stretchEnds, stretchLabel } from '../../../shared/stopLabel';
 
 describe('shortStopName', () => {
   it('names the loop, not the street, for a stop at a loop', () => {

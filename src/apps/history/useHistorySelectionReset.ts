@@ -26,7 +26,7 @@ export function useHistorySelectionReset({ selectedSlug, setSelectedSlug, select
       // The top bar held the last agency or route search; it starts empty for the new view.
       setQuery('');
     }
-  }, [selectedSlug, selectedRouteShortName]);
+  }, [selectedSlug, selectedRouteShortName, setRouteQuery, setActiveFilter, setQuery]);
 
   // A linked agency that History doesn't have: fall back to the agency chooser.
   useEffect(() => {
@@ -38,5 +38,5 @@ export function useHistorySelectionReset({ selectedSlug, setSelectedSlug, select
       setSelectedSlug(null);
       setSelectedRouteShortName(null);
     }
-  }, [historyData, selectedSlug, entryOf, historyEntries]);
+  }, [historyData, selectedSlug, entryOf, historyEntries, setSelectedSlug, setSelectedRouteShortName]);
 }

@@ -41,6 +41,13 @@ describe('one day of recorded positions (CIV-2217)', () => {
     expect(s).toEqual({ capturedAt: DAY_START + 60, ts: DAY_START + 60, vehicles: [{ id: 'a', r: '1', tripId: 'ta', d: 0, lat: 43, lon: -79, spd: null, brg: 90, stopId: null, stopSequence: null, currentStatus: 2, t: DAY_START + 55 }] });
   });
 
+  it('keeps a v2 record\'s speed (as km/h, like v1), stop id and stop sequence (#2192)', () => {
+    const snap = v2(ON, DAY_START + 60, ['a']);
+    snap.records[0] = { ...snap.records[0], spd: 5, stopId: 's9', stopSequence: 4 };
+    const [v] = archiveSnapshotFromV2(snap).vehicles;
+    expect(v).toMatchObject({ spd: 18, stopId: 's9', stopSequence: 4 });
+  });
+
   it('reads an agency not on the recorder from v1 only, in time order', async () => {
     expect(onRecorder(OFF)).toBe(false);
     const prefix = `positions/${OFF}/${DAY}/`;

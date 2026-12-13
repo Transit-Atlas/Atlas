@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=figeac",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Figeac, France"

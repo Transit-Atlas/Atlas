@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
+import { fixtureZipWithout } from './fixtureZipWithout';
+import { agencyTestOptions } from './agencyTestOptions';
 
 async function fixtureZip(name: string): Promise<Buffer> {
   const dir = resolve(__dirname, 'fixtures', name);
@@ -26,7 +28,7 @@ describe('a rush-hour-only pattern never takes an all-day slot (#720, dedupe Ste
   });
 
   const weekdayLine = async (fixture: string, slug: string, dir: number, headsign: string) => {
-    const result = await processGtfsBuffer(await fixtureZip(fixture), undefined, { slug });
+    const result = await processGtfsBuffer(await fixtureZip(fixture), undefined, agencyTestOptions(slug));
     return JSON.parse(result.geojson).features
       .map((feature: any) => feature.properties)
       .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === dir && p.headsign === headsign);
@@ -36,12 +38,21 @@ describe('a rush-hour-only pattern never takes an all-day slot (#720, dedupe Ste
     // LA Metro 105 to Marlton / King: a thin line read 27 (worst pooled reading on its stops).
     // Once the PM pattern to Washington Fairfax Hub was rated, its trips pooled at the shared
     // stops and the line read 10, the trunk's peak.
-    // CIV-209: no stop on the line is graded, so it keeps today's rule (27).
-    expect(await weekdayLine('lacmta-105', 'lacmta', 0, 'Marlton / King Layover')).toMatchObject({ headway: 27 });
+    // CIV-209: no stop on the line is graded, so it keeps today's rule (worst pooled reading on its stops).
+    // CIV-4022: the trunk's trips to the closed "Division 7 Layover" are now named Santa Monica / San Vicente and join
+    // that pattern, so the trunk is in Marlton / King's pool and the line reads 10 (27 before). The rule this guards is
+    // checked against a control run with the Washington Fairfax rush trips taken out: the headline is the same either way.
+    const marlton = await weekdayLine('lacmta-105', 'lacmta', 0, 'Martin Luther King Jr / Crenshaw');
+    const result = await processGtfsBuffer(await fixtureZipWithout('lacmta-105', 'Washington Fairfax Hub'), undefined, agencyTestOptions('lacmta'));
+    const control = JSON.parse(result.geojson).features.map((feature: any) => feature.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === 0 && p.headsign === 'Martin Luther King Jr / Crenshaw');
+    expect(control).toMatchObject({ headway: 10 });
+    expect(marlton).toMatchObject({ headway: control.headway, tier: control.tier, serviceClass: control.serviceClass });
     // CDTA 233 to Pearl & Hudson: three trips a day (04:13, 05:27, 17:02) read 34 once the
     // rush-hour pattern to ESP/Downtown Albany pooled with it, against 385 before.
     expect(await weekdayLine('cdta-233', 'cdta', 1, 'Pearl & Hudson')).toMatchObject({ headway: 385 });
-  });
+  // Heavy: processes the fixture feed more than once (a control run without the rush trips), ~5.5 s in CI.
+  }, 60_000); // CIV-ops 2026-12-11: timed out at 20 s in the refresh job's full suite under load
 
   it('a rush-hour-only pattern still takes a slot from a pattern with no rating at all (Pittsburgh G3, #1174)', async () => {
     // Pittsburgh Regional Transit G3 inbound, official feed S1000171 (Oct 2026), trimmed to G3:

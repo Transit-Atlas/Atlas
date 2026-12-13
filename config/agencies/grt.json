@@ -1,6 +1,7 @@
 {
   "slug": "grt",
   "officialName": "Grand River Transit",
+  "displayArea": "Waterloo Region",
   "nameQualifier": "Waterloo Region",
   "websiteUrl": "http://www.grt.ca",
   "searchAliases": [
@@ -23,20 +24,20 @@
   "supplementalFeedUrls": [
     "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/2"
   ],
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270425",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Waterloo, Ontario",
     "Kitchener, Ontario",
     "Cambridge, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20270103-71bf00e2d6122b46",
-  "lastFeedCheckAt": "20261130",
+  "lastRawArchiveKey": "20270425-cb3ab790f69d20a7",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270425",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -64,7 +65,7 @@
       "rawArchiveKey": "20280703-9f872bb7bc6ca990"
     }
   ],
-  "lastPeekedExpiry": "20270103",
+  "lastPeekedExpiry": "20270425",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -75,19 +76,36 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 293,
-      "feedExpiry": "20270103",
+      "feedExpiry": "20270425",
       "routeCount": 52,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11"
   },
-  "lastServiceWeek": "23b9038623c08a1d",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261130",
-  "lastFeedContentKey": "dac7389c70c7be98",
-  "lastTimetableKey": "322488f08d50c165",
-  "timetableChangedAt": "20261130"
+  "lastServiceWeek": "2a9a171cf93713f6",
+  "feedObtainedAt": "20261208",
+  "lastFeedStart": "20261207",
+  "lastFeedContentKey": "d91456f01a4625d6",
+  "lastTimetableKey": "908a0007724befc7",
+  "timetableChangedAt": "20261208",
+  "dataLicense": {
+    "url": "https://www.regionofwaterloo.ca/government-and-council/transparency-and-accountability/open-data/",
+    "attribution": "optional",
+    "name": "Region of Waterloo Open Data Licence v.2.0",
+    "credit": "Contains information provided by the Regional Municipality of Waterloo under licence",
+    "checkedOn": "2026-12-09"
+  },
+  "shows": {
+    "liveMap": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Recorded by the Live recorder only (Ryan, 2026-12-12: \"Yes start recording GRT and miway\"); its Live map is held back until he decides, about a week of recordings in.",
+      "issue": "CIV-5313",
+      "date": "2026-12-12"
+    }
+  }
 }

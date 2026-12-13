@@ -301,6 +301,20 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-78-108-toward: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-92-layover: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > lacmta-105: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -420,6 +434,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > metrotransit-905-edges: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > miway-45-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -527,6 +548,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > rtd-15-short-turn-stop: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > rtd-denver-first-trips-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -601,8 +629,6 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 {
   "borrowed": [
     "septa-98 98 Weekday d1 "Norristown Transit Center" amPeak: every 30 from 1 own",
-    "septa-98 98 Weekday d1 "Norristown Transit Center" midday: every 31 from 0 own",
-    "septa-98 98 Weekday d1 "Norristown Transit Center" pmPeak: every 30 from 0 own",
     "septa-98 98 Weekday d1 "Norristown Transit Center" evening: every 70 from 1 own",
   ],
   "holes": [],
@@ -926,11 +952,7 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > ttc-191-weekday: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
-  "borrowed": [
-    "ttc-191-weekday 191 Sunday d1 "York Mills" pmPeak: every 25 from 0 own",
-    "ttc-191-weekday 191 Sunday d1 "York Mills" evening: every 20 from 0 own",
-    "ttc-191-weekday 191 Sunday d1 "York Mills" late: every 20 from 0 own",
-  ],
+  "borrowed": [],
   "holes": [],
 }
 `;
@@ -963,6 +985,13 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 }
 `;
 
+exports[`card rows read their value, gap and words from the same trips (CIV-1069) > ttc-305-absorbed-stops: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
+{
+  "borrowed": [],
+  "holes": [],
+}
+`;
+
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > ttc-320-night-only: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
   "borrowed": [],
@@ -972,9 +1001,7 @@ exports[`card rows read their value, gap and words from the same trips (CIV-1069
 
 exports[`card rows read their value, gap and words from the same trips (CIV-1069) > ttc-320-sunday-night: no number from fewer than 3 own departures, and no plain number beside a gap of half the period or more 1`] = `
 {
-  "borrowed": [
-    "ttc-320-sunday-night 320 Sunday d0 "Queens Quay" amPeak: every 56 from 0 own",
-  ],
+  "borrowed": [],
   "holes": [],
 }
 `;

@@ -2,19 +2,22 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 're
 import type * as maplibregl from 'maplibre-gl';
 import { useMapHold } from '../ModeTransition';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useFocusAgencyInView } from './map/useFocusAgencyInView';
 import { cardFramePadding, cardInFramingPlace } from './map/routeFraming';
 import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { getRegionalView } from '../../utils/regionView';
 import { useViewport } from '../../context/ViewportContext';
-import { useHistoryMapOverlay } from '../../context/HistoryMapOverlay';
+import { useSideHistoryOverlay } from '../../context/HistoryMapOverlay';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { useHistoryLayer } from './map/useHistoryLayer';
+import { useCorridorsLayer } from './map/useCorridorsLayer';
 import { useContextLayer } from './map/useContextLayer';
 import { ContextPopup } from './ContextPopup';
 import { resetRoutesLayerDefaultPaint as resetRouteLayersPaint } from './map/routeStyle';
 import { useRouteStyling } from './map/useRouteStyling';
 import { useSelectionFraming } from './map/useSelectionFraming';
 import { useRouteLayerVisibility } from './map/useRouteLayerVisibility';
+import { useOverviewHandoff } from './map/useOverviewHandoff';
 import { useViewSync } from './map/useViewSync';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { useColorMode } from '../../hooks/useColorMode';
@@ -24,6 +27,8 @@ import MapExportDialog from '../MapExportDialog';
 import { mapDrawsOnDemand, mapViewKind } from '../../../shared/viewLayers';
 import { useOnDemandStatus } from '../../hooks/useOnDemandData';
 import { FEATURES } from '../../../shared/config';
+import { DEFAULT_FREQUENT_GRADE } from '../../../shared/frequentService';
+import { DEFAULT_NIGHT_GRADE } from '../../../shared/nightService';
 import { DEFAULT_EXPORT_TITLE, ON_DEMAND_AREAS_FAILED } from '../../../shared/noticeCopy';
 import { FOOTER_NOTICE_MEDIA_QUERY, PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import type { MapCanvasProps } from './map/mapCanvasProps';
@@ -36,6 +41,7 @@ import { useMapClickEvents, useMapClickHandler } from './map/useMapClick';
 import { useRouteOverlays } from './map/useRouteOverlays';
 import { useMapInit } from './map/useMapInit';
 import { useMapContextMenu } from './map/useMapContextMenu';
+import { CardReportButton } from './cardUi/reportButton';
 import { locateUser } from './map/locateUser';
 import { MapContextMenu, MapControls, MapNotices } from './map/MapCanvasOverlays';
 
@@ -57,6 +63,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   mapFilteredLayers,
   maxHeadway,
   period,
+  periodFollowsNow = false,
   q,
   selectedRoute,
   liveSelectedRoute = null,
@@ -100,10 +107,10 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   selectedOnDemandSlug = null,
   selectedOnDemandZoneId = null,
   nightServiceView = false,
-  nightServiceFrequency = 60,
+  nightServiceFrequency = DEFAULT_NIGHT_GRADE,
   frequentServiceView = false,
   frequentServiceDays = ['Weekday'],
-  frequentServiceFrequency = 15,
+  frequentServiceFrequency = DEFAULT_FREQUENT_GRADE,
   frequentServiceWindow = 'daytime',
   selectedModes = new Set(),
   selectedAgencies,
@@ -125,6 +132,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   exportTitle = DEFAULT_EXPORT_TITLE,
   agencyDataLoading = false,
   agencyDataFailedCount = 0,
+  corridorsOn = false,
   contextMetric = null,
   onContextYearChange,
 }) => {
@@ -160,7 +168,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   const { setBoundsAndZoom } = useViewport();
   const onDemandStatus = useOnDemandStatus();
-  const { overlay: historyOverlay } = useHistoryMapOverlay();
+  const historyOverlay = useSideHistoryOverlay(secondary);
   const { overlay: liveOverlay } = useLiveVehiclesMapOverlay();
   const [liveLayerRequested, setLiveLayerRequested] = useState(false);
 
@@ -179,7 +187,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   phoneErrorsRef.current = onPhoneErrorsChange;
   useEffect(() => { phoneErrorsRef.current?.(JSON.parse(phoneErrorsKey) as string[]); }, [phoneErrorsKey]);
   const { onDemandFocus, onDemandServiceAreaData, onDemandStopData } = useOnDemandMapData({
-    agencies, selectedAgencies, onDemandShown, selectedOnDemandSlug, selectedOnDemandZoneId, day, period,
+    agencies, selectedAgencies, onDemandShown, selectedOnDemandSlug, selectedOnDemandZoneId, day, period, periodFollowsNow,
   });
 
   const { mapContextAgencies, mapContextMeasured, mapContextRegionBySlug } = useMapContext(mapRef, mapLoaded, {
@@ -290,12 +298,13 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   });
 
   useRouteLayerVisibility(mapRef, mapLoaded, { localRouteData, showRouteLayers, nightServiceView, frequentServiceView, pmtilesRoutesAvailable });
+  useOverviewHandoff(mapRef, mapLoaded);
 
   useMapClickEvents(mapRef, mapLoaded, handleMapClickRef, pageViewRef);
 
   useViewSync(mapRef, mapLoaded, { setZoom, secondaryRef, onBoundsChangeRef, setBoundsAndZoom });
 
-  const { mapContextMenu, handleCopyLocationUrl, handleReportIssue } = useMapContextMenu(mapRef, mapLoaded, {
+  const { mapContextMenu, handleCopyLocationUrl, handleReportIssue, mapSpotReport, closeMapSpotReport } = useMapContextMenu(mapRef, mapLoaded, {
     zoom, secondaryRef, onUserMoveRef, showMapHint,
   });
 
@@ -326,22 +335,27 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const tileFilterWithCard = useMemo(() => (cardIrregularKeys.length === 0 ? tileFilter
     : ['all', tileFilter ?? true, ['!', buildPartialMatchFilterExpression(cardIrregularKeys)]]), [tileFilter, cardIrregularKeys]);
 
+  // CIV-4919: Studio's remembered agency dims the rest only while that agency is in view.
+  const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs,
+    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
-  const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, FEATURES.modeTransitions);
+  const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);
 
   // Overlay layers (history, live vehicles) — extracted to hooks
-  useHistoryLayer(mapRef, mapLoaded);
+  useHistoryLayer(mapRef, mapLoaded, secondary);
+  useCorridorsLayer(mapRef, mapLoaded, { enabled: corridorsOn, agencies, day: day ?? 'Weekday', period, colorMode, maxHeadway });
   const contextLayer = useContextLayer(mapRef, mapLoaded, contextMetric);
-  useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year]);
+  useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year, onContextYearChange]);
   // Clean up deck overlay on unmount
   useEffect(() => {
     return () => {
+      // CIV-5033: read at unmount on purpose: the overlay is made after mount (useLiveVehiclesLayer), so a copy taken here would be empty.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       deckOverlayRef.current?.finalize();
     };
   }, []);
@@ -350,9 +364,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     <div style={{ height: '100%', width: '100%', position: 'relative', background: 'var(--bg-app)' }}>
       {/* Map Element */}
       <div ref={mapContainerRef} style={{ height: '100%', width: '100%' }} />
-      {FEATURES.modeTransitions && (
-        <canvas ref={mapHoldRef} aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" style={{ visibility: 'hidden' }} />
-      )}
+      <canvas ref={mapHoldRef} aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" style={{ visibility: 'hidden' }} />
 
       {PageMapOverlayLayer && pageView && (
         <React.Suspense fallback={null}>
@@ -379,6 +391,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
       {mapContextMenu && (
         <MapContextMenu x={mapContextMenu.x} y={mapContextMenu.y} onCopyLocationUrl={handleCopyLocationUrl} onReportIssue={handleReportIssue} />
+      )}
+      {mapSpotReport && (
+        <CardReportButton spot={mapSpotReport.spot} title={mapSpotReport.title} details={mapSpotReport.details} onClose={closeMapSpotReport} />
       )}
 
       {showMapContext && mapContextOpen && (

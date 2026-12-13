@@ -1,11 +1,9 @@
 /**
  * Live's thresholds in one place (rules audit 4.1, move 2): how late and early count, the minimum sample, bunching, how
- * old a position may be, the polling interval and its cache, and the archive buckets. Imports only the recorder agencies table (liveAgencies.ts, which imports nothing), so the app, the
+ * old a position may be, the polling interval and its cache, and the archive buckets. Imports nothing, so the app, the
  * local API, the scripts and the archiver can all read it. The functions that use these stay where they were
  * (shared/liveDelayStatus.ts, shared/bunching.ts, local-api/liveStore.ts), and the old homes re-export.
  */
-import { liveAgencySlugs } from './liveAgencies.js';
-
 // ---- Late and early ----
 
 /** A departure this many minutes ahead of schedule or more is early. */
@@ -48,6 +46,12 @@ export function onTimeWindow(slug: string | null | undefined): OnTimeWindow & { 
 
 /** A stop, stretch, hour or route needs at least this many departures, gaps or trips before Live states a figure for it. */
 export const LIVE_MIN_SAMPLE = 30;
+/**
+ * The TTC report refresh fails, and publishes nothing, when fewer than this share of the timetable's routes were analysed
+ * (ranked or held): on 2026-12-13 every route crashed and the run still built an empty report that a scheduled refresh
+ * would have published over the good one. A normal run analyses about 98% (220 of 225).
+ */
+export const LIVE_MIN_ANALYSED_SHARE = 0.5;
 
 /** A stop drawn on Live's Bunching and Buildup charts needs at least this many trips through it (CIV-4004: was typed by hand). */
 export const LIVE_CHART_MIN_TRIPS = 10;
@@ -71,8 +75,12 @@ export const LIVE_MIN_HEALTHY_DAYS_PER_WEEK = 4;
  * Reuses the week-comparison bar until Live sets its own rule for this.
  */
 export const LIVE_MIN_DAYS_TO_SHOW = LIVE_MIN_HEALTHY_DAYS_PER_WEEK;
-/** A day is compared with the median of at least this many other days of its own type; with fewer, with every other day. */
-export const LIVE_MIN_SAME_TYPE_DAYS = 2;
+/**
+ * A day is compared with the median of at least this many other days of its own type; with fewer, with every other day.
+ * One (CIV-5083, #1557): Live's 15-day window holds only two of each weekend day, so at two a Saturday or Sunday was always
+ * held to weekdays, and a route whose Sunday service starts later (TTC 504) lost every Sunday as a bad recording day.
+ */
+export const LIVE_MIN_SAME_TYPE_DAYS = 1;
 /** A stop, stretch or stop pair is shown only with evidence from at least this many days. */
 export const LIVE_MIN_EVIDENCE_DAYS = 5;
 /**
@@ -84,18 +92,28 @@ export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 /** Live's figures cover the last this many service days, bad-recording days left out and named ("Rolling 7 days only", docs/product/decisions/rules-live.md; Studio's stop pairs too, CIV-1828). */
 export const LIVE_WINDOW_DAYS = 7;
 
+/** CIV-5237: the most weeks a route's published trend keeps, newest first (a year). */
+export const LIVE_TREND_MAX_WEEKS = 52;
+
 /**
- * The TTC routes Live analyses: the streetcars and, since CIV-2174, the Ten-Minute Network routes.
- * The one list: the cloud's Studio build reads it (scripts/studio/studio-live-cloud.ts); live-analyze.sh and
- * live-report-refresh.yml keep shell copies, which liveRules.test.ts checks against it.
+ * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
+ * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the
+ * map follows (liveFollowsRoute), the cloud's Studio build (scripts/studio/studio-live-cloud.ts) and the v1 archive filter.
  */
-export const LIVE_TTC_ANALYSED_ROUTES: readonly string[] = [
+export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
   '501', '503', '504', '505', '506', '507', '509', '510', '511', '512',
   // CIV-2174 (Ryan, 2026-11-23, "Yes TTC approved"): the TTC's Ten-Minute Network routes, by its rule (10 min or better
   // all day on weekdays) applied to Atlas's schedule.
   '7', '16', '22', '25', '27', '36', '41', '44', '45', '47', '60', '63', '72', '87', '89', '95', '100', '116', '165', '900', '927', '929', '960',
 ];
+
+/**
+ * CIV-5248 (Ryan, 2026-12-12: "1", analyse every TTC route): agencies whose weekly Live analysis covers every route in its
+ * timetable that the recorder holds positions for (the recorder keeps them all, LIVE_RECORDER_ALL_ROUTES), not only the
+ * routes the map follows. The route files, ranking and MCP figures follow the analysis.
+ */
+export const LIVE_ANALYSE_ALL_ROUTES: readonly string[] = ['ttc'];
 
 /**
  * Two stop ids are one place when they are under this far apart: the Live analysis ranks a stop listed twice in a row
@@ -198,8 +216,23 @@ export const LIVE_RECENT_REFRESH_SEC = 2 * LIVE_POLL_SEC;
  * CIV-306 (Ryan, 2026-11-28, "1"; measured that afternoon for all 9 cities): Kingston and MBTA get their own 30 s, like
  * most cities, though their vehicles report every 6–9 s.
  */
+/**
+ * CIV-4835 (Ryan, CIV-4821, 2026-12-09, "1": build the faster Muni refresh, then ask 511 for a higher limit with the true
+ * figure). Our 511 key's requests an hour (511's default; raise this once 511 confirms a higher cap). Muni records at the
+ * faster setting (every 60 s, with trip updates: about 120 requests an hour) only when the cap allows it; until then it
+ * keeps 90 s, positions only (about 40). A guard test holds Muni's rate under this cap.
+ */
+export const MUNI_511_REQUESTS_PER_HOUR_CAP = 60;
+/** Muni's faster setting (CIV-4835) and the one it uses within the default cap (CIV-2073). */
+export const MUNI_FAST = { paceSec: 60, positionsOnly: false } as const;
+export const MUNI_WITHIN_DEFAULT_CAP = { paceSec: 90, positionsOnly: true } as const;
+/** 511 requests an hour for a Muni setting: one call per feed (positions, plus trip updates) per pace. */
+export const muniRequestsPerHour = (s: { paceSec: number; positionsOnly: boolean }): number => (3600 / s.paceSec) * (s.positionsOnly ? 1 : 2);
+/** The Muni setting in use: the faster one when the key's cap allows it. */
+export const MUNI_SETTING = muniRequestsPerHour(MUNI_FAST) <= MUNI_511_REQUESTS_PER_HOUR_CAP ? MUNI_FAST : MUNI_WITHIN_DEFAULT_CAP;
+
 export const LIVE_FEED_PACE_SEC: Readonly<Record<string, number>> = {
-  ttc: 30, yrt: 30, burlington: 30, halifax: 30, edmonton: 30, kingston: 30, mbta: 30, hamilton: 60, sfmta: 90,
+  ttc: 30, yrt: 30, burlington: 30, halifax: 30, edmonton: 30, kingston: 30, mbta: 30, hamilton: 60, sfmta: MUNI_SETTING.paceSec,
 };
 /**
  * CIV-306 (Ryan, 2026-11-28, "1"): the recorder's pace for a city not yet measured. Split from LIVE_POLL_SEC, so the Live
@@ -211,11 +244,11 @@ export const LIVE_RECORDER_DEFAULT_PACE_SEC = 30;
  * cards then show no delay, destination or next stop): SF, to stay inside 511's ~60 requests an hour at 90 s. Revisit
  * when 511 raises the limit (CIV-2074).
  */
-export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = ['sfmta'];
+export const LIVE_POSITIONS_ONLY_SLUGS: readonly string[] = MUNI_SETTING.positionsOnly ? ['sfmta'] : [];
 /**
  * CIV-2073 step B (Ryan, 2026-11-24): the routes the cloud recorder (atlas.live.v2) keeps for an agency, where they differ
  * from its archive feed's route filter (shared/liveArchiveFeeds.ts). TTC: the routes Live analyses (the streetcars, and the
- * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_ANALYSED_ROUTES), not the whole fleet; with trip updates.
+ * Ten-Minute Network routes once CIV-2174 adds them to LIVE_TTC_FOLLOWED_ROUTES), not the whole fleet; with trip updates.
  */
 export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>> = {
   // YRT: every Viva route (CIV-2176), not only the Blue Live shows; route ids from YRT's GTFS routes.txt, 2026-11-24.
@@ -224,17 +257,9 @@ export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>
 /**
  * CIV-2939 option 2 (Ryan, 2026-11-25, "1": keep every TTC route's positions, 60 days like everything else): agencies the
  * cloud recorder keeps whole, every vehicle on a route. Live, the Live report and Studio Live still read only the routes
- * they analyse (LIVE_TTC_ANALYSED_ROUTES), so nothing anyone sees changes.
+ * they analyse (LIVE_TTC_FOLLOWED_ROUTES), so nothing anyone sees changes.
  */
 export const LIVE_RECORDER_ALL_ROUTES: readonly string[] = ['ttc'];
-/**
- * CIV-4071 (Ryan, 2026-12-04: "we could just use it then show them in the demo and then after the demo we can ask if we
- * can continue using it"): agencies the cloud recorder records privately, before the agency has agreed. They stay off
- * every public list and answer: Studio's Recording list and coverage, the focus list, the MCP's Live tools, the private
- * figure release and the public cloud reader. Only the recorder (RECORDER_SLUGS) keeps them.
- */
-export const LIVE_PRIVATE_SLUGS: readonly string[] = liveAgencySlugs('private'); // the table: shared/rules/liveAgencies.ts (CIV-4112)
-export const isLivePrivate = (slug: string): boolean => LIVE_PRIVATE_SLUGS.includes(slug);
 export const livePaceSec = (slug: string): number => LIVE_FEED_PACE_SEC[slug] ?? LIVE_RECORDER_DEFAULT_PACE_SEC;
 /**
  * CIV-2990 (#1832; Ryan, 2026-11-26, picked "Not on a trip: 622, of which 521 at garages"): a vehicle with no trip is
@@ -281,6 +306,26 @@ export const CUTOFF_LIMITS = {
  * of them a stretch shows no figure ("Not measured"). Starting values: 400 m, 30 trips and 10 per slot are untested prototype
  * guesses and 7 weekdays is Strategy's proposal; they are tested on TTC, HSR and MBTA routes before anything ships.
  */
+/**
+ * CIV-4074 (Studio's Speed map, PENDING RYAN'S OK, CIV-4070: "Any new on-screen words or method numbers need Ryan's OK"):
+ * a stretch's colour on the map by its average km/h for the time of day. Slower is worse: under `red` is red, under `amber`
+ * amber, else grey. Starting guesses for the review page, not tested.
+ */
+export const SPEED_MAP_STEPS_KMH_PENDING = { red: 10, amber: 15 } as const;
+
+/**
+ * CIV-4074 (Studio's Stuck map, PENDING RYAN'S OK): a stretch's colour by the average minutes per trip vehicles stood still
+ * there (STUCK_TIME). More is worse: from `amber` amber, from `red` red, else grey. Starting guesses for the review page.
+ */
+export const STUCK_MAP_STEPS_MIN_PENDING = { amber: 0.5, red: 1 } as const;
+/**
+ * CIV-4074: Studio's Stuck view and the stuck lines on a stretch card stay held (built, not shown) until the stuck rule is
+ * picked (CIV-4075): on Nov 2-16 no TTC streetcar stretch reached the colour start, so the view would be grey everywhere.
+ */
+export const STUCK_VIEW_SHOWN = false;
+/** CIV-4074 (PENDING RYAN'S OK): how many stretches the route card's slowest-stretches section lists. */
+export const SLOWEST_STRETCH_ROWS_PENDING = 5;
+
 export const SPEED_MINIMUMS = {
   /** A stretch is consecutive stops merged until it is at least this long (metres along the route shape). */
   stretchM: 400,
@@ -291,3 +336,89 @@ export const SPEED_MINIMUMS = {
   /** Recorded weekday trips over the stretch in one time-of-day slot. */
   tripsPerSlot: 10,
 } as const;
+
+/**
+ * CIV-4488 (Ryan, 2026-12-08, picked 1): "For the Spokane demo on Ryan's Mac only, Speed shows a Spokane stretch once it
+ * has 4 recorded weekdays instead of 7. The other minimums (400 m, 30 trips in total, 10 trips in that part of the day)
+ * stay. Every Spokane figure says how many weekdays it rests on ("based on 4 weekdays"). Everywhere else the minimum stays
+ * 7. This ends when Spokane has 7 recorded weekdays, about Dec 15." Only Mac-only agencies may be listed
+ * (liveSpeedDemo-4488.test.ts); the hosted MCP and the public site never read them.
+ */
+export const SPEED_DEMO_MIN_WEEKDAYS: Readonly<Record<string, number>> = { spokane: 4 };
+
+/**
+ * The weekdays a stretch needs before Speed shows it: SPEED_MINIMUMS.weekdays, or an agency's demo minimum while it has fewer
+ * recorded weekdays than that. Ends on its own: once `recordedWeekdays` reaches SPEED_MINIMUMS.weekdays, the usual minimum.
+ */
+export function speedMinWeekdays(slug: string, recordedWeekdays: number): number {
+  const demo = SPEED_DEMO_MIN_WEEKDAYS[slug];
+  return demo != null && recordedWeekdays < SPEED_MINIMUMS.weekdays ? demo : SPEED_MINIMUMS.weekdays;
+}
+
+/**
+ * CIV-4070 M4: stuck time, the minutes per trip a vehicle stood still between stops on a Speed stretch, and the share of
+ * trips that got stuck there. Trial (Ryan 2026-12-05, CIV-4075): results reviewed at the trial follow-up in the 2026-12-05 decision entry (docs/product/decisions/2026-12.md).
+ * A vehicle is stuck when it moves less than `stillM` along the route for at least `minSec`, centred more than `nearStopM`
+ * from any stop, weekdays only. A run's stretches at its own pattern's first or last stop are left out, as from Speed
+ * (shared/liveStuck.ts patternLineEnd, CIV-4074).
+ */
+export const STUCK_TIME = {
+  enabled: true,
+  /** Shortest stand-still counted (seconds from the first position in place to the last). */
+  minSec: 120,
+  /** Most a vehicle may move along the route over the spell and still be standing still (metres). */
+  stillM: 25,
+  /** A stand-still centred this close to a stop is time at the stop, not stuck. */
+  nearStopM: 60,
+  /** Whether weekend trips count with weekdays. */
+  weekends: false,
+  /**
+   * The red-light test (CIV-4173 trial, Ryan: "Count them as stuck for the trial, tagged"): a stuck spot centred 0 to
+   * beforeSignalM before a traffic signal (one within signalOnRouteM of the route's line), whose next stop is 0 to
+   * stopPastSignalM past that signal, is tagged "red light, stop just past it" (shared/liveStuck.ts redLightSignal).
+   * mode 'tag': the spot stays in the stuck count; the tag shows only in the trial spots file (--stuck-spots-out).
+   */
+  redLight: { mode: 'tag', beforeSignalM: 75, stopPastSignalM: 60, signalOnRouteM: 30 },
+} as const;
+
+/** CIV-5304: least distance a Live vehicle must move between two positions for the move to give its marker a heading. */
+export const MOVED_HEADING_MIN_M = 20;
+
+/**
+ * CIV-5300: how far back the Live vehicle card reads a vehicle's positions on its current trip, so its earlier stops get a
+ * status too (the half hour route_now reads covers only the latest stops). A trip that began longer ago shows its stops
+ * from this far back.
+ */
+export const LIVE_TRIP_STOPS_MAX_MIN = 180;
+/** CIV-5300: the card reads positions from this long before the trip's first timetabled departure (a vehicle can leave early). */
+export const LIVE_TRIP_START_SLACK_SEC = 300;
+
+/**
+ * Live's trip measures leave out short pieces as too short to judge: a trip of this many stops or fewer, or scheduled
+ * under LIVE_SHORT_TRIP_MIN_SEC from first to last stop. With every trip that short (YRT Viva Yellow, CIV-5311), a route
+ * has no delivered-trips figure.
+ */
+export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
+export const LIVE_SHORT_TRIP_MIN_SEC = 720;
+
+// ---- Motion (CIV-5331) ----
+
+/**
+ * CIV-5331 (Ryan: smooth movement between reported positions): a Live vehicle glides from where it is drawn to its newest
+ * report over this long, the time until the next poll, and then stops there: it never runs past the newest point.
+ */
+export const LIVE_GLIDE_MS = LIVE_POLL_SEC * 1000;
+/** A jump longer than this between two reports (a vehicle that vanished and came back, a feed error) snaps, never glides. */
+export const LIVE_GLIDE_MAX_JUMP_M = 3000;
+/** Both points must lie this close to the vehicle's route line for the glide to follow the line; else it runs straight. */
+export const LIVE_GLIDE_ON_LINE_M = 60;
+/** The way along the line may run at most this many times the straight distance (a loop or a wrong match runs straight). */
+export const LIVE_GLIDE_DETOUR_MAX = 3;
+
+/**
+ * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
+ * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
+ */
+export const LIVE_CARD_CHANGE_MS = 300;
+/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
+export const LIVE_CARD_STRIP_ROWS = 6;

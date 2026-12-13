@@ -1,4 +1,4 @@
-import { rowPassesNightGrade, type NightServiceFrequency } from '../../shared/nightService';
+import { routeRunsThroughNight, rowPassesNightGrade, type NightServiceFrequency } from '../../shared/nightService';
 import { agencyEntryCount } from '../../shared/agencyGroups';
 import { boundingBox, lineCoordinates } from '../../shared/routeGeometry';
 
@@ -9,6 +9,7 @@ export interface NightServiceFeatureProperties {
   nightService90?: boolean;
   nightServicePartOfRoute?: boolean;
   routeId?: string | null;
+  directionId?: number | null;
   routeShortName?: string | null;
   routeLongName?: string | null;
   routeType?: number;
@@ -34,16 +35,34 @@ export function nightRoutesInView(
   bounds: MapBounds | null | undefined,
 ): Array<{ agencySlug: string; properties: NightServiceFeatureProperties }> {
   if (!bounds) return [];
+  const everyDirection = nightRoutesEveryDirection(layers, frequency);
   const routes: Array<{ agencySlug: string; properties: NightServiceFeatureProperties }> = [];
   for (const [agencySlug, collection] of Object.entries(layers)) {
     for (const feature of collection.features) {
       const properties = feature.properties as NightServiceFeatureProperties | null;
-      if (!rowPassesNightGrade(properties, frequency)) continue;
+      if (!rowPassesNightGrade(properties, frequency) || !everyDirection.has(nightRouteKey(agencySlug, properties!))) continue;
       if (!featureIntersectsBounds(feature, bounds)) continue;
       routes.push({ agencySlug, properties: properties! });
     }
   }
   return routes;
+}
+
+/**
+ * CIV-4368 (#2230): the routes (by nightRouteKey) that run through the night in every direction at this grade, read over
+ * all their rows anywhere (the settled CIV-1331 rule: never one direction alone).
+ */
+export function nightRoutesEveryDirection(layers: Record<string, GeoJSON.FeatureCollection>, frequency: NightServiceFrequency): Set<string> {
+  const rows = new Map<string, NightServiceFeatureProperties[]>();
+  for (const [agencySlug, collection] of Object.entries(layers)) {
+    for (const feature of collection.features) {
+      const properties = feature.properties as NightServiceFeatureProperties | null;
+      if (!properties) continue;
+      const key = nightRouteKey(agencySlug, properties);
+      rows.set(key, [...(rows.get(key) ?? []), properties]);
+    }
+  }
+  return new Set([...rows].filter(([, r]) => routeRunsThroughNight(r, frequency)).map(([key]) => key));
 }
 
 /** A night route's key: one per agency, short name and long name, as the list groups its rows. */

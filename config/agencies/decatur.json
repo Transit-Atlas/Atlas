@@ -1,6 +1,7 @@
 {
   "slug": "decatur",
   "officialName": "Decatur Public Transit System",
+  "displayArea": "Decatur",
   "websiteUrl": "https://decaturil.gov/departments/transit/",
   "center": [
     39.86,
@@ -39,9 +40,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -56,5 +58,10 @@
   "feedObtainedAt": "20260618",
   "lastFeedStart": "20260101",
   "lastTimetableKey": "53fcbda30a030976",
-  "timetableChangedAt": "20260618"
+  "timetableChangedAt": "20260618",
+  "dataLicense": {
+    "url": "https://decaturil.gov/departments/transit/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

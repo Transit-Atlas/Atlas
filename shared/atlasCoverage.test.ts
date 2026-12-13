@@ -7,6 +7,7 @@ import { atlasCoverageBySite, buildAgencyIndexData } from './agencyIndex';
 import { coverageAgenciesText, coverageCountriesText } from './atlasCoverage';
 import { agencyCount } from './agencyGroups';
 import type { AgencyPageSummary } from './agencyPages';
+import { agencyShowsOf } from './agencyShows';
 
 const agencies = (summaries as unknown as { agencies: AgencyPageSummary[] }).agencies;
 const ROOT = resolve(__dirname, '..');
@@ -18,13 +19,13 @@ describe('what Atlas covers (CIV-1724)', () => {
   });
 
   it('counts what the agencies index lists', () => {
-    expect(coverage.public.agencies).toBe(buildAgencyIndexData(agencies.filter(a => !a.betaOnly), [], null).agencyCount);
+    expect(coverage.public.agencies).toBe(buildAgencyIndexData(agencies.filter(a => agencyShowsOf(a, 'agencyPages', 'public')), [], null).agencyCount);
   });
 
   it("the Agencies page count is agencyCount, the count the MCP's list_agencies gives (#2070)", () => {
-    // list_agencies counts its catalog with agencyCount (scripts/mcp/store.test.ts); the page must count the same way.
+    // list_agencies counts its catalog with agencyCount (mcp/store.test.ts); the page must count the same way.
     // Both files here come from one build step, so this can't fail on a bot run that regenerates them.
-    expect(coverage.public.agencies).toBe(agencyCount(agencies.filter(a => !a.betaOnly)));
+    expect(coverage.public.agencies).toBe(agencyCount(agencies.filter(a => agencyShowsOf(a, 'agencyPages', 'public'))));
   });
 
   it('reads as prose', () => {

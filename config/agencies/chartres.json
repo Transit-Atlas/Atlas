@@ -9,9 +9,9 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/filibus-urbain/20260716-101744/gtfs-filibus-20260720-20270702.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
-  "websiteUrl": "https://www.filibus.fr/",
+  "websiteUrl": "https://www.chartres-metropole.fr/vos-services/transport/le-reseau-filibus",
   "cities": [
     "Chartres, France"
   ],

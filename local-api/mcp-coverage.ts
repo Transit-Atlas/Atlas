@@ -40,12 +40,15 @@ export function mainCheckoutRoot(): string | null {
   try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', cwd: here(), stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { return null; }
 }
 
-export function mainCheckoutEnv(): Partial<Record<(typeof MCP_COVERAGE_ENV_KEYS)[number], string>> {
+/** The main checkout's .env.local, parsed; empty outside git or without the file. */
+export function mainCheckoutDotenv(): Record<string, string> {
   const root = mainCheckoutRoot();
-  if (!root) return {};
-  const file = resolve(root, '.env.local');
-  if (!existsSync(file)) return {};
-  const all = parse(readFileSync(file, 'utf8'));
+  const file = root ? resolve(root, '.env.local') : null;
+  return file && existsSync(file) ? parse(readFileSync(file, 'utf8')) : {};
+}
+
+export function mainCheckoutEnv(): Partial<Record<(typeof MCP_COVERAGE_ENV_KEYS)[number], string>> {
+  const all = mainCheckoutDotenv();
   return Object.fromEntries(MCP_COVERAGE_ENV_KEYS.filter(k => all[k]).map(k => [k, all[k]]));
 }
 

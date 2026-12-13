@@ -1,4 +1,4 @@
-import { buildDefaultRouteLineOpacityExpression, buildFocusedRouteLineOpacityExpression, getTierColor, getVehicleStatus, getVehicleColors, getVehicleRgb, getNightServiceColor } from '../../../shared/colors';
+import { buildDefaultRouteLineOpacityExpression, buildFocusedRouteLineOpacityExpression, headwayThresholdForZoom, getTierColor, getVehicleStatus, getVehicleColors, getVehicleRgb, getNightServiceColor } from '../../../shared/colors';
 import { describe, it, expect } from 'vitest';
 
 describe('getTierColor', () => {
@@ -67,7 +67,7 @@ describe('buildDefaultRouteLineOpacityExpression', () => {
       'case',
       ['==', ['get', 'routeId'], 'partial'],
       0.35,
-      ['case', ['>', ['get', 'headway'], 20], 0, 0.7],
+      ['case', ['>', ['get', 'headway'], headwayThresholdForZoom(8)], 0, 0.7],
     ]);
   });
 });
@@ -81,7 +81,7 @@ describe('buildFocusedRouteLineOpacityExpression', () => {
       'case',
       ['==', ['get', 'routeId'], 'selected'],
       1,
-      ['case', ['>', ['get', 'headway'], 20], 0, 0.18],
+      ['case', ['>', ['get', 'headway'], headwayThresholdForZoom(8)], 0, 0.18],
     ]);
   });
 
@@ -96,7 +96,7 @@ describe('buildFocusedRouteLineOpacityExpression', () => {
       'case',
       ['==', ['get', 'routeId'], 'selected'],
       1,
-      ['case', ['>', ['get', 'headway'], 20], 0, 0.16],
+      ['case', ['>', ['get', 'headway'], headwayThresholdForZoom(8)], 0, 0.16],
     ]);
   });
 });

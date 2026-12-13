@@ -26,7 +26,7 @@ describe('isExpiredFeedExpiry', () => {
 describe('isCurrentProductionFeed', () => {
   it('excludes staged and hidden agencies even with current dates', () => {
     expect(isCurrentProductionFeed({ lastFeedExpiry: '20260810', staged: true }, '20260810')).toBe(false);
-    expect(isCurrentProductionFeed({ lastFeedExpiry: '20260810', hiddenInProduction: true }, '20260810')).toBe(false);
+    expect(isCurrentProductionFeed({ lastFeedExpiry: '20260810', shows: 'mac' }, '20260810')).toBe(false);
     expect(isCurrentProductionFeed({ lastFeedExpiry: '20260810' }, '20260810')).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liveDirectionName, liveDirectionNamesFromRows } from '../liveGrouping';
+import { liveDirectionName, liveDirectionNamesFromRows } from '../../../shared/liveGrouping';
 
 // CIV-4002: route_now and stop_now name a direction as the Live map does.
 describe('Live direction names', () => {

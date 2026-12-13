@@ -1,0 +1,2 @@
+route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color,route_sort_order
+905,0,Gold,METRO Gold Line,Gold Line-St Paul-Woodbury,3,https://www.metrotransit.org/route/gold,FFDF52,000000,3

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useState } from 'react';
-import { MAP_BADGE, MAP_BADGE_LABEL } from '../../../styles';
+import { MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL } from '../../../styles';
 import LegendItem from '../../../components/ui/LegendItem';
 import { AgencyList, AgencyListRow } from '../../../components/ui/AgencyList';
 import Panel, { PanelTitleBar } from '../../../components/ui/Panel';
@@ -68,7 +68,7 @@ export function LiveStatusPill({ feeds, open = false, onToggle }: PillProps) {
       <span className={MAP_BADGE_LABEL} style={COLORED_WORD.has(status) ? { color: STATUS_COLOR[status] } : undefined}>{LIVE_FEED_STATE_LABEL[status]}</span>
     </LegendItem>
   );
-  const pillClass = `${MAP_BADGE} h-8 max-sm:h-[32px]`;
+  const pillClass = `${MAP_BADGE} ${MAP_PILL_HEIGHT}`;
   if (status === 'live' || !onToggle) return <div className={pillClass} role="status">{content}</div>;
   return (
     <button type="button" className={`${pillClass} cursor-pointer`} aria-expanded={open} onClick={onToggle} data-live-status-pill>

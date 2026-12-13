@@ -24,12 +24,31 @@ describe('a route list keeps the gap words its rows differ in (#1856)', () => {
 
 // AC Transit 60, weekday (release-mwvbser2). In the AM peak a row reads "every 26 min, with one 45 min gap" beside the Shared
 // stretch's every 45; the list read just "every 26–45 min" (#1856 b; Ryan 2026-11-26 picked "1": keep the gap note).
+// CIV-4917: that 26 and 45 min gap are the Cal State East Bay row's own last stop. The card reads the row at its map stop (5900),
+// where AM buses come every 45 (longest 47), so the published file now reads "every 45 min"; the #1856 b rule is kept on the same
+// file with the tail stretch's AM reading left out, so the row reads its own trips as before.
 describe('a route list range keeps the gap note of the row at its slow end (#1856 b)', () => {
-  it('AC Transit 60 weekday AM peak reads "every 26–45 min, with one 45 min gap"', () => {
-    const features = (ac60json as unknown as GeoJSON.FeatureCollection).features;
+  const load = (withoutTailAm: boolean) => {
+    const features = structuredClone((ac60json as unknown as GeoJSON.FeatureCollection).features);
+    if (withoutTailAm) {
+      for (const f of features) {
+        const tails = (f.properties as { stretchMeta?: { tails?: { rows?: Record<string, Record<string, unknown> | string[] | undefined> }[] } }).stretchMeta?.tails ?? [];
+        for (const t of tails) {
+          const rows = t.rows;
+          if (!rows) continue;
+          for (const v of Object.values(rows)) if (v && !Array.isArray(v) && typeof v === 'object') delete (v as Record<string, unknown>).amPeak;
+        }
+      }
+    }
     normalizeRouteFilterFeatures(features as never);
-    const props = features.map(f => f.properties as unknown as ShapeProperties);
+    return features.map(f => f.properties as unknown as ShapeProperties);
+  };
+  it('AC Transit 60 weekday AM peak reads "every 26–45 min, with one 45 min gap"', () => {
+    const props = load(true);
     expect(routeCardRange(props, 'amPeak')).toMatchObject({ low: 26, high: 45, range: true, gap: 45 });
     expect(routeListDisplay(props, 'amPeak')).toMatchObject({ headway: 45, sharedHeadway: 26, edgeText: 'every 26–45 min, with one 45 min gap' });
+  });
+  it('CIV-4917: read at its map stop, the Cal State East Bay row names no gap from its own last stop', () => {
+    expect(routeCardRange(load(false), 'amPeak')).toMatchObject({ low: 45, high: 45 });
   });
 });

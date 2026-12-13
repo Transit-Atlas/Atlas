@@ -7,23 +7,25 @@ import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODA
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
-import { AVAILABLE_FILTER_MODES } from '../../utils/shareUrlState';
+import { CORRIDOR_MODE_TEXT } from './corridorModeText';
+import { AVAILABLE_FILTER_MODES } from '../../../shared/shareUrlState';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { DayPicker, FrequencyPicker, PeriodPicker, PickerSection } from './pickers';
-import { FEATURES, R2_PUBLIC_URL } from '../../../shared/config';
+import type { MapFilterControls } from './mapFilterControls';
+import { R2_PUBLIC_URL } from '../../../shared/config';
 import { plural } from '../../../shared/overflowText';
 import type { Agency } from '../../App';
 import { routeLabels } from '../../../shared/format';
 import { agencyNames } from '../../../shared/agencyName';
-import { feedQualityListItems, presentFeedQualityReason } from '../../../shared/feedQuality';
+import { feedQualityListItems } from '../../../shared/feedQuality';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import PanelEmpty from '../ui/PanelEmpty';
 import AgencyName from '../ui/AgencyName';
-import { SEARCH_FEEDS_PLACEHOLDER, SEARCH_HIDDEN_ROUTES_PLACEHOLDER, CLOSE_PLACES, closeLabel, COMPARE_B_PICKER_NOTE, DAY_LABEL, FREQUENCY_LABEL, MODE_LABEL, TIME_LABEL, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, HIDDEN_ROUTES_UNAVAILABLE, loadingText, ON_DEMAND_PARTIAL_COVERAGE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, noSearchMatchText, OTHER_REGION_LABEL, PART_TIME_ROUTES_NOUN, PART_TIME_ROUTES_SEARCH, PART_TIME_ROUTES_TITLE, SETTINGS_APPLY_TO_FREQUENCY_MAP, FILTERS_LABEL, TOGGLE_DARK_MODE_LABEL, TOGGLE_DATA_SAVER_LABEL, TOGGLE_HIGH_CONTRAST_LABEL, TOGGLE_LEGEND_LABEL, SETTINGS_SECTION_APPEARANCE, SETTINGS_SECTION_MAP, SETTINGS_SECTION_DATA, SETTINGS_SECTION_ROUTES_SHOWN, SETTINGS_DARK_MODE, SETTINGS_HIGH_CONTRAST, SETTINGS_PERSISTENT_LEGEND, SETTINGS_DATA_SAVER } from '../../../shared/noticeCopy';
-import { compareAgencyName, compareRegion, compareRouteNumber } from '../../utils/sortCompare';
+import { SEARCH_FEEDS_PLACEHOLDER, SEARCH_HIDDEN_ROUTES_PLACEHOLDER, CLOSE_PLACES, closeLabel, COMPARE_B_PICKER_NOTE, DAY_LABEL, FREQUENCY_LABEL, MODE_LABEL, TIME_LABEL, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, HIDDEN_ROUTES_UNAVAILABLE, loadingText, ON_DEMAND_PARTIAL_COVERAGE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, noSearchMatchText, PART_TIME_ROUTES_NOUN, PART_TIME_ROUTES_SEARCH, PART_TIME_ROUTES_TITLE, SETTINGS_APPLY_TO_FREQUENCY_MAP, FILTERS_LABEL, TOGGLE_DARK_MODE_LABEL, TOGGLE_DATA_SAVER_LABEL, TOGGLE_HIGH_CONTRAST_LABEL, TOGGLE_LEGEND_LABEL, SETTINGS_SECTION_APPEARANCE, SETTINGS_SECTION_MAP, SETTINGS_SECTION_DATA, SETTINGS_SECTION_ROUTES_SHOWN, SETTINGS_DARK_MODE, SETTINGS_HIGH_CONTRAST, SETTINGS_PERSISTENT_LEGEND, SETTINGS_DATA_SAVER } from '../../../shared/noticeCopy';
+import { compareAgencyName } from '../../utils/sortCompare';
 import PanelHeader from '../ui/PanelHeader';
 import { ON_DEMAND_MODE } from '../../../shared/modes';
 import MenuButton from '../ui/MenuButton';
@@ -35,6 +37,7 @@ import { countText } from '../../../shared/numberText';
 import SearchBox from '../ui/SearchBox';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { usePanelOpen } from '../../hooks/usePanelOpen';
+import { filterDegradedFeeds, filterHiddenRoutes, groupHiddenRoutesByAgency, hiddenRouteRegionList } from './filterPanelLists';
 
 const CONTEXT_OPTIONS = [
   { key: 'off', label: CONTEXT_OPTION_OFF },
@@ -45,7 +48,7 @@ const CONTEXT_OPTIONS = [
 /** A section of the page's own at the end of Settings (CIV-2006, CIV-3179). */
 export interface SettingsSection { title: string; content: React.ReactNode; active?: boolean }
 
-interface FilterPanelProps {
+interface FilterPanelProps extends Partial<MapFilterControls> {
   lightMode: boolean;
   setLightMode: (v: boolean | ((prev: boolean) => boolean)) => void;
   hideSpan?: boolean;
@@ -61,25 +64,16 @@ interface FilterPanelProps {
   /** 'filters' renders the phone-only Filters sheet; 'settings' (default) renders the Settings sheet. */
   mode?: 'settings' | 'filters';
 
-  // New optional props for mobile filters
-  maxHeadway?: number;
-  setMaxHeadway?: (h: number) => void;
-  selectedModes?: Set<number>;
-  setSelectedModes?: (modes: Set<number>) => void;
-  day?: string;
-  setDay?: (d: any) => void;
-  period?: string;
-  setPeriod?: (p: any) => void;
-  agencies?: Agency[];
+  // The phone Filters sheet's Frequency, Mode, Day and Time: MapFilterControls (its selected agencies and bounds go unused here).
   allAgencies?: Agency[];
-  selectedAgencies?: Set<string>;
-  setSelectedAgencies?: (agencies: Set<string>) => void;
   bounds?: any;
   hideLowQuality?: boolean;
   setHideLowQuality?: (v: boolean | ((prev: boolean) => boolean)) => void;
-  feedQualityEnabled?: boolean;
   showMapLegend: boolean;
   setShowMapLegend: (v: boolean | ((prev: boolean) => boolean)) => void;
+  /** CIV-1092 corridor mode (the dev server only), in Settings: the switch shows only when the setter is given. */
+  corridorsOn?: boolean;
+  setCorridorsOn?: (on: boolean) => void;
   dataSaver: boolean;
   setDataSaver: (v: boolean | ((prev: boolean) => boolean)) => void;
   /** Population / income shading under the routes (beta only; null is off). */
@@ -153,28 +147,19 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onInfoOpen,
   inFrequency = true,
   mode = 'settings',
-  maxHeadway,
-  setMaxHeadway,
-  selectedModes,
-  setSelectedModes,
-  day,
-  setDay,
-  period,
-  setPeriod,
-  agencies,
   allAgencies,
-  selectedAgencies,
-  setSelectedAgencies,
-  bounds,
   hideLowQuality = false,
   setHideLowQuality,
-  feedQualityEnabled = false,
   showMapLegend,
   setShowMapLegend,
+  corridorsOn,
+  setCorridorsOn,
   dataSaver,
   contextMetric = null,
   setContextMetric,
   setDataSaver,
+  // The phone Filters sheet's map controls, read as filters.* (MapFilterControls, one list shared with FilterChips).
+  ...filters
 }) => {
   const { colorVisionFriendly, setColorVisionFriendly } = useColorVision();
   const isFilters = mode === 'filters';
@@ -187,6 +172,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const [hiddenRoutesQuery, setHiddenRoutesQuery] = useState('');
   const [hiddenRegionFilter, setHiddenRegionFilter] = useState<Set<string>>(new Set());
   const [degradedFeedsQuery, setDegradedFeedsQuery] = useState('');
+  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
+  const routesShown = !!setHideSpan;
 
   useEffect(() => {
     if (!open || hiddenRoutesLoaded || isFilters || !routesShown) return;
@@ -210,7 +197,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         if (!cancelled) setHiddenRoutesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [hiddenRoutesLoaded, open]);
+  }, [hiddenRoutesLoaded, open, isFilters, routesShown]);
 
   const close = () => {
     setOpen(false);
@@ -234,8 +221,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   // limited-service routes (computed from the loaded map data, so no separate fetch).
   const limitedView = view === 'limited-routes';
   const regionBySlug = useMemo(
-    () => new Map((allAgencies ?? agencies ?? []).map(agency => [agency.slug, agency.region ?? null] as const)),
-    [allAgencies, agencies],
+    () => new Map((allAgencies ?? filters.agencies ?? []).map(agency => [agency.slug, agency.region ?? null] as const)),
+    [allAgencies, filters.agencies],
   );
   const listRoutes = useMemo<HiddenRoute[]>(
     () => limitedView
@@ -244,21 +231,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     [limitedView, limitedServiceRoutes, regionBySlug, hiddenRoutes],
   );
 
-  const filteredHiddenRoutes = useMemo(() => {
-    const q = hiddenRoutesQuery.trim().toLowerCase();
-    return listRoutes.filter(route => [
-      route.routeShortName,
-      route.routeLongName ?? '',
-      route.agencyName,
-      route.region ?? '',
-    ].some(value => value.toLowerCase().includes(q))
-      && (hiddenRegionFilter.size === 0 || hiddenRegionFilter.has(route.region ?? OTHER_REGION_LABEL)));
-  }, [listRoutes, hiddenRoutesQuery, hiddenRegionFilter]);
-
-  const hiddenRouteRegions = useMemo(
-    () => [...new Set(listRoutes.map(route => route.region ?? OTHER_REGION_LABEL))].sort(compareRegion),
-    [listRoutes],
+  const filteredHiddenRoutes = useMemo(
+    () => filterHiddenRoutes(listRoutes, hiddenRoutesQuery, hiddenRegionFilter),
+    [listRoutes, hiddenRoutesQuery, hiddenRegionFilter],
   );
+
+  const hiddenRouteRegions = useMemo(() => hiddenRouteRegionList(listRoutes), [listRoutes]);
 
   useEffect(() => {
     if (hiddenRegionFilter.size === 0) return;
@@ -266,40 +244,16 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     if (next.size !== hiddenRegionFilter.size) setHiddenRegionFilter(next);
   }, [hiddenRegionFilter, hiddenRouteRegions]);
 
-  const hiddenRoutesByAgency = useMemo(() => {
-    const grouped = new Map<string, { agencyName: string; routes: HiddenRoute[] }>();
-    for (const route of filteredHiddenRoutes) {
-      const group = grouped.get(route.agencySlug) ?? { agencyName: route.agencyName, routes: [] };
-      group.routes.push(route);
-      grouped.set(route.agencySlug, group);
-    }
-    return [...grouped.entries()]
-      .sort(([aSlug, a], [bSlug, b]) => compareAgencyName(a.agencyName, b.agencyName) || aSlug.localeCompare(bSlug))
-      .map(([agencySlug, group]) => [
-        agencySlug,
-        {
-          ...group,
-          routes: group.routes.sort((a, b) =>
-            compareRouteNumber(a.routeShortName, b.routeShortName, a.routeLongName, b.routeLongName),
-          ),
-        },
-      ] as const);
-  }, [filteredHiddenRoutes]);
+  const hiddenRoutesByAgency = useMemo(() => groupHiddenRoutesByAgency(filteredHiddenRoutes), [filteredHiddenRoutes]);
 
-  const agencyCatalog = allAgencies ?? agencies ?? [];
+  // One list across renders, so the memos below don't rebuild when neither list is given (CIV-5033).
+  const agencyCatalog = useMemo(() => allAgencies ?? filters.agencies ?? [], [allAgencies, filters.agencies]);
   const hiddenFeedAgencies = useMemo(() => getHiddenFeedAgencies(agencyCatalog), [agencyCatalog]);
 
-  const filteredDegradedFeeds = useMemo(() => {
-    const q = degradedFeedsQuery.trim().toLowerCase();
-    return hiddenFeedAgencies
-      .filter(agency => {
-        if (!q) return true;
-        const quality = agency.feedQuality!;
-        return [agency.name, ...(agency.cities ?? []), agency.displayArea ?? '', quality.status, ...quality.reasons.map(presentFeedQualityReason), ...feedQualityListItems(quality.reasons)]
-          .some(value => value.toLowerCase().includes(q));
-      })
-      .sort((a, b) => compareAgencyName(a.name, b.name) || a.slug.localeCompare(b.slug));
-  }, [degradedFeedsQuery, hiddenFeedAgencies]);
+  const filteredDegradedFeeds = useMemo(
+    () => filterDegradedFeeds(hiddenFeedAgencies, degradedFeedsQuery),
+    [degradedFeedsQuery, hiddenFeedAgencies],
+  );
 
   const agencyCitiesBySlug = useMemo(
     () => new Map(agencyCatalog.map(agency => [agency.slug, agency.cities] as const)),
@@ -310,13 +264,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     [agencyCatalog],
   );
 
-  const hasActiveCoreFilter = maxHeadway !== undefined && (maxHeadway !== Infinity || period !== 'all' || (selectedModes && selectedModes.size > 0));
-  const activeFilterCount = filterBadgeCount(maxHeadway, selectedModes, !!compare?.side);
+  const hasActiveCoreFilter = filters.maxHeadway !== undefined && (filters.maxHeadway !== Infinity || filters.period !== 'all' || (filters.selectedModes && filters.selectedModes.size > 0));
+  const activeFilterCount = filterBadgeCount(filters.maxHeadway, filters.selectedModes, !!compare?.side);
   const extraSections: readonly SettingsSection[] = !extraSection ? [] : Array.isArray(extraSection) ? extraSection : [extraSection as SettingsSection];
   const hasActiveFilters = hideSpan || hideLimitedService || livePollingOnly || hasActiveCoreFilter || hideLowQuality || extraSections.some(s => s.active);
-  // Studio (CIV-2006) passes no routes-shown setters: its map has no Routes shown filters.
-  const routesShown = !!setHideSpan;
-
   const values: Record<string, boolean> = {
     live: livePollingOnly,
     span: hideSpan,
@@ -339,16 +290,16 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       id: 'limited',
       ...HIDE_PART_TIME_SETTING,
     },
-    ...(feedQualityEnabled ? [{
+    {
       id: 'quality',
       ...HIDE_DEGRADED_FEEDS_SETTING,
-    }] : []),
+    },
   ];
 
   return (
     <>
       {isFilters ? (
-        maxHeadway !== undefined && (
+        filters.maxHeadway !== undefined && (
           <button
             onClick={() => setOpen(v => !v)}
             className={`relative sm:hidden ${TOP_BAR_ICON_BTN}`}
@@ -532,8 +483,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               </div>
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_MAP}</p>
                   </div>
@@ -548,8 +498,19 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       <Toggle on={showMapLegend} onToggle={() => setShowMapLegend(v => !v)} label={TOGGLE_LEGEND_LABEL} className="mt-0.5 shrink-0" />
                     </div>
                   </div>
+                  {/* CIV-1092 corridor mode (the dev server only). Label approved by Ryan, 2026-10-28. */}
+                  {setCorridorsOn && (
+                    <div className="px-5 pb-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[var(--text-primary)] leading-tight">{CORRIDOR_MODE_TEXT.label}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{CORRIDOR_MODE_TEXT.description}</p>
+                        </div>
+                        <Toggle on={!!corridorsOn} onToggle={() => setCorridorsOn(!corridorsOn)} label={CORRIDOR_MODE_TEXT.toggleLabel} className="mt-0.5 shrink-0" />
+                      </div>
+                    </div>
+                  )}
                 </>
-              )}
 
               {contextLayerAvailable() && setContextMetric && (
                 <div className="px-5 pb-3">
@@ -571,8 +532,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 </div>
               )}
 
-              {FEATURES.persistedSettings && (
-                <>
+              <>
                   <div className="px-5 pt-4 pb-1">
                     <p className={CARD_NOTE}>{SETTINGS_SECTION_DATA}</p>
                   </div>
@@ -588,7 +548,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     </div>
                   </div>
                 </>
-              )}
 
               {/* Filters */}
               {routesShown && (<>
@@ -646,11 +605,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               )}
 
               {/* Mobile-only Core Filters */}
-              {isFilters && maxHeadway !== undefined && (
+              {isFilters && filters.maxHeadway !== undefined && (
                 <div className="block sm:hidden pb-4">
-                  <PickerSection title={FREQUENCY_LABEL} className="px-5 pt-4 pb-3"><FrequencyPicker value={maxHeadway} onChange={max => setMaxHeadway?.(max)} /></PickerSection>
-                  <PickerSection title={DAY_LABEL} className="px-5 pt-2 pb-3"><DayPicker fill value={day as DayType} onChange={d => setDay?.(d)} /></PickerSection>
-                  <PickerSection title={TIME_LABEL} className="px-5 pt-2 pb-3"><PeriodPicker withHours value={period as TimePeriod} onChange={p => setPeriod?.(p)} /></PickerSection>
+                  <PickerSection title={FREQUENCY_LABEL} className="px-5 pt-4 pb-3"><FrequencyPicker value={filters.maxHeadway} onChange={max => filters.setMaxHeadway?.(max)} /></PickerSection>
+                  <PickerSection title={DAY_LABEL} className="px-5 pt-2 pb-3"><DayPicker fill value={filters.day as DayType} onChange={d => filters.setDay?.(d)} /></PickerSection>
+                  <PickerSection title={TIME_LABEL} className="px-5 pt-2 pb-3"><PeriodPicker withHours value={filters.period as TimePeriod} onChange={p => filters.setPeriod?.(p)} now={filters.periodNow} /></PickerSection>
 
                   {compare?.side && (
                     <div className="px-5 pt-2 pb-3">
@@ -665,15 +624,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   </div>
                   <div className="px-5 pb-3 flex flex-wrap gap-1.5">
                     {AVAILABLE_FILTER_MODES.map(({ id, label }) => {
-                      const active = selectedModes?.has(id) ?? false;
+                      const active = filters.selectedModes?.has(id) ?? false;
                       return (
                         <Pill
                           key={id}
                           onClick={() => {
-                            if (!selectedModes || !setSelectedModes) return;
-                            const next = new Set(selectedModes);
+                            if (!filters.selectedModes || !filters.setSelectedModes) return;
+                            const next = new Set(filters.selectedModes);
                             if (next.has(id)) next.delete(id); else next.add(id);
-                            setSelectedModes(next);
+                            filters.setSelectedModes(next);
                           }}
                           size="segment"
                           selected={active}

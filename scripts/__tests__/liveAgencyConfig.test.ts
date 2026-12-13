@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, liveAgencyConfig, localDate, localHour, localServiceStart } from '../../shared/liveAgencyConfig';
-import { loadLiveAgencyConfig } from '../live/live-agency-config';
+import { loadLiveAgencyConfig, loadTrafficSignals } from '../live/live-agency-config';
 import { serviceWindowFolders, torontoServiceStart } from '../live/live-fetch-archive';
 
 describe('liveAgencyConfig', () => {
@@ -28,6 +28,11 @@ describe('liveAgencyConfig', () => {
   it('refuses a missing or unknown timezone', () => {
     expect(() => liveAgencyConfig('x', undefined)).toThrow(/timezone/);
     expect(() => liveAgencyConfig('x', 'Mars/Olympus')).toThrow();
+  });
+  it('counts a trip as run only after a timed stop for the TTC alone (CIV-4235)', () => {
+    expect(loadLiveAgencyConfig('ttc').deliveredNeedsTimedStop).toBe(true);
+    for (const slug of ['kingston', 'hamilton', 'mbta']) expect(loadLiveAgencyConfig(slug).deliveredNeedsTimedStop).toBe(false);
+    expect(liveAgencyConfig('ttc', 'America/Toronto').deliveredNeedsTimedStop).toBe(false); // read from the config file, not the slug
   });
   it('loads the timezone from config/agencies', () => {
     expect(loadLiveAgencyConfig('ttc').timeZone).toBe('America/Toronto');
@@ -57,5 +62,22 @@ describe('local time in the agency zone', () => {
     const f = serviceWindowFolders(1, now, { timeZone: 'Etc/GMT+8', serviceDayEndHour: 3 });
     expect(f.map(x => x.day)).toEqual(['2026-11-30', '2026-12-01']);
     expect(f[1].cutBefore).toBe(Date.parse('2026-12-01T11:00:00Z') / 1000);
+  });
+});
+
+describe('loadTrafficSignals (CIV-4173)', () => {
+  it('reads the TTC signal file and gives an agency without one no signals (no red-light tags)', () => {
+    const ttc = loadTrafficSignals('ttc');
+    expect(ttc!.length).toBeGreaterThan(2000);
+    expect(ttc!.some(s => s.name === 'Spadina Ave / King St W')).toBe(true);
+    expect(loadTrafficSignals('kingston')).toBeNull();
+  });
+});
+
+describe("Live leaves out the agency's excluded headsigns (#2279, #2280)", () => {
+  it("reads the config's list, trimmed and in lower case; an agency without any lists none (Kingston's \"Not In Service\" is every agency's rule since CIV-4946)", () => {
+    expect([...liveAgencyConfig('x', 'America/Toronto', { excludeTripHeadsigns: [' Training Run '] }).excludedHeadsigns]).toEqual(['training run']);
+    expect(loadLiveAgencyConfig('kingston').excludedHeadsigns.size).toBe(0);
+    expect(liveAgencyConfig('ttc', 'America/Toronto').excludedHeadsigns.size).toBe(0);
   });
 });

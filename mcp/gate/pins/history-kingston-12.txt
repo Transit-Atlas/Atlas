@@ -1,0 +1,94 @@
+ok: true
+{
+ "agency": "Kingston Transit",
+ "day": "Weekday",
+ "figure": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules olderReading names, which were read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.",
+ "route": "12",
+ "name": "St. Lawrence College - CFB Kingston",
+ "schedules": [
+  {
+   "schedule": "Sep 2016",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Sep 2017",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Sep 2018",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Aug 2019",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Sep 2020",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Aug 2021",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Aug 2022",
+   "AM peak": "every 30 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Aug 2023",
+   "AM peak": "every 61 min",
+   "Midday": "every 60 min",
+   "PM peak": "every 60 min",
+   "Evening": "every 60 min"
+  },
+  {
+   "schedule": "Sep 2025 (read the older way; see olderReading)",
+   "AM peak": "every 31 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min"
+  },
+  {
+   "schedule": "Today's schedule on Atlas's map (History's newest is Sep 2025, runs to 2027-05-02)",
+   "AM peak": "every 31 min",
+   "Midday": "every 30 min",
+   "PM peak": "every 30 min (the map's frequency filter keeps it at ≤60 min)",
+   "Evening": "no service",
+   "Late": "no service",
+   "Overnight": "no service"
+  }
+ ],
+ "olderReading": "These schedules were read the older way: each figure is one direction's own wait in that part of the day, not the map's grade, so it can be shorter than route_frequency's figure for the same schedule: Sep 2016, Sep 2017, Sep 2018, Aug 2019, Sep 2020, Aug 2021, Aug 2022, Aug 2023, Sep 2025. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
+ "todaysService": {
+  "first": "6:25 AM",
+  "last": "5:57 PM",
+  "breaks": []
+ },
+ "todaysServiceNote": "todaysService is the current schedule's first and last trips on this day, as route_frequency gives them: give them with today's row.",
+ "scheduleValidThrough": "2027-05-02",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
+ "note": "Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause.",
+ "source": "Atlas's History data.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

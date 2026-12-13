@@ -18,6 +18,7 @@ import { r2Get, r2Put } from './r2.js';
 import { runWithConcurrency } from './utils.js';
 import { buildNightServiceIndex, extractNightServiceRoutes, type NightServiceRouteEntry } from './nightServiceIndex.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { agencyShows } from '../shared/agencyShows.js';
 
 interface IndexAgency {
   slug: string;
@@ -40,8 +41,8 @@ const localDir = argValue('--local-dir');
 
 const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: IndexAgency[] };
 // Every agency in index.json, exactly the weekly refresh's scope (refresh.ts), so hidden and
-// beta-only agencies keep their rows.
-const agencies = index.agencies;
+// beta-only agencies keep their rows: their setting says public for Night (CIV-4187), and one that said nowhere would be left out.
+const agencies = index.agencies.filter(a => agencyShows(a.slug, 'night', 'public'));
 
 let fromLocal = 0;
 const publishedSlugs: string[] = [];

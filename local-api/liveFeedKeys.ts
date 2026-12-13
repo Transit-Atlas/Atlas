@@ -5,11 +5,8 @@
  * those: never R2_* or any other setting. A key already set in this process wins. A new Live city's key works on every
  * dev server as soon as it is in the main checkout's .env.local.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { parse } from 'dotenv';
 import { LIVE_POLLING_ROUTES, isLiveEligibleRoute, type LiveRouteConfig } from '../shared/livePollingConfig.js';
-import { mainCheckoutRoot } from './mcp-coverage.js';
+import { mainCheckoutDotenv } from './mcp-coverage.js';
 
 /** Settings never copied, whatever the config names: the storage keys. */
 const NEVER = /^R2_/;
@@ -32,13 +29,6 @@ export function fillLiveFeedKeys(env: NodeJS.ProcessEnv, source: Record<string, 
     if (source[name]) { env[name] = source[name]; copied.push(name); } else missing.push(name);
   }
   return { copied, missing };
-}
-
-/** The main checkout's .env.local, parsed; empty outside git or without the file. */
-function mainCheckoutDotenv(): Record<string, string> {
-  const root = mainCheckoutRoot();
-  const file = root ? resolve(root, '.env.local') : null;
-  return file && existsSync(file) ? parse(readFileSync(file, 'utf8')) : {};
 }
 
 /**

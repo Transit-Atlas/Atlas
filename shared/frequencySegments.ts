@@ -7,10 +7,6 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { filterHeadway } from './routeReadingFields';
 import { PERIOD_KEYS } from './config';
 import { publicTierIndex } from './publicTierIndex';
-import { splitRouteKey } from './routeKey';
-import { cardIrregularLines } from './routeListRange';
-import { isHiddenByIrregularFilter } from './irregularRoutes';
-import { routeGroupKey } from './routeGroupKey';
 import {
   buildSharedStopIndex,
   getPooledPeriod,
@@ -45,18 +41,44 @@ export interface SharedStretchRouteKey extends FrequencySegmentRouteKey {
   routeBranch: string | null;
 }
 
-interface FrequencySegmentProperties {
-  color: string;
+/**
+ * The route fields on every coloured piece of a line (a frequency segment here, a section in sectionColours), with the
+ * route's names and type, so the route counter names and counts a route drawn only by these pieces (#1090). CIV-5212: one
+ * source for both.
+ */
+export interface RoutePieceProperties {
   agencySlug: string;
   routeId: string;
-  routeBranch: string | null;
-  /** The route's names and type, so the route counter names a route drawn only by these pieces (#1090). */
   routeShortName: string | null;
   routeLongName: string | null;
   routeType: number | null;
   directionId: number;
   headsign: string | null;
   day: string | null;
+}
+
+/** A piece's route fields from its line's properties; `routeId` and `directionId` default to the line's own. */
+export function routePieceProperties(
+  p: Pick<ShapeProperties, 'agencySlug' | 'routeId' | 'routeShortName' | 'routeLongName' | 'directionId' | 'headsign' | 'day'>,
+  slug: string,
+  routeId: string = p.routeId,
+  directionId: number = p.directionId,
+): RoutePieceProperties {
+  return {
+    agencySlug: p.agencySlug ?? slug,
+    routeId,
+    routeShortName: p.routeShortName ?? null,
+    routeLongName: p.routeLongName ?? null,
+    routeType: (p as { routeType?: number }).routeType ?? null,
+    directionId,
+    headsign: p.headsign ?? null,
+    day: p.day ?? null,
+  };
+}
+
+interface FrequencySegmentProperties extends RoutePieceProperties {
+  color: string;
+  routeBranch: string | null;
 }
 
 /**
@@ -558,16 +580,8 @@ function addFailingRouteSharedStretches(
           properties: {
             // Same tier palette as every route line; the colour changes only at a branch split or short turn (CIV-1565).
             color: headwayToTierColor(piece.headway || maxHeadway, colorMode),
-            agencySlug: p.agencySlug ?? slug,
-            routeId: p.routeId,
             routeBranch: (p as any).routeBranch ?? null,
-            // The route's names and type, so a route drawn only by its segments is named and counted like its line (#1090).
-            routeShortName: p.routeShortName ?? null,
-            routeLongName: p.routeLongName ?? null,
-            routeType: (p as any).routeType ?? null,
-            directionId: p.directionId,
-            headsign: p.headsign ?? null,
-            day: p.day ?? null,
+            ...routePieceProperties(p, slug),
           },
         });
       }
@@ -651,16 +665,8 @@ export function computeFrequencySegmentOverlay(
             geometry: { type: 'LineString', coordinates: clipped },
             properties: {
               color: headwayToTierColor(piece.headway, colorMode),
-              agencySlug: p.agencySlug ?? slug,
-              routeId: p.routeId,
               routeBranch: (p as any).routeBranch ?? null,
-              // The route's names and type, so a route drawn only by its segments is named and counted like its line (#1090).
-              routeShortName: p.routeShortName ?? null,
-              routeLongName: p.routeLongName ?? null,
-              routeType: (p as any).routeType ?? null,
-              directionId: p.directionId,
-              headsign: p.headsign ?? null,
-              day: p.day ?? null,
+              ...routePieceProperties(p, slug),
             },
           });
         }
@@ -695,75 +701,11 @@ export function computeFrequencySegmentOverlay(
   return { segments, partialMatches, sharedStretchRoutes };
 }
 
-/**
- * The selected route's shared-stretch-only features (#850). Selecting a route draws its full
- * geometry from the base route layer, whose filter drops routes that fail the frequency filter,
- * so a route visible only through its CIV-82 shared stretch drew nothing when selected and its
- * branch rows had nothing to highlight. Only the selected route is added back; unselected
- * failing routes still show just their passing stretches.
- */
-export function selectedSharedStretchRoutes(
-  keys: readonly SharedStretchRouteKey[],
-  selectedRoute: string | null | undefined,
-): FrequencySegmentRouteKey[] {
-  if (!selectedRoute || keys.length === 0) return [];
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(selectedRoute);
-  return keys.filter(k => k.agencySlug === agencySlug
-    && k.routeId === routeId
-    && (routeBranch === undefined || (k.routeBranch ?? '') === routeBranch));
-}
-
-/** MapLibre filter expression matching exactly the partial-match route features (direction + headsign + day scoped). */
-export function buildPartialMatchFilterExpression(keys: FrequencySegmentRouteKey[]): any {
-  if (keys.length === 0) return false;
-  return ['any', ...keys.map(k => ['all',
-    ['==', ['get', 'agencySlug'], k.agencySlug],
-    ['==', ['get', 'routeId'], k.routeId],
-    ['==', ['get', 'directionId'], k.directionId],
-    ['==', ['coalesce', ['get', 'headsign'], ''], k.headsign ?? ''],
-    ['==', ['coalesce', ['get', 'day'], ''], k.day ?? ''],
-  ])];
-}
-
-/**
- * routes-layer's own tileFilter excludes a route whose worst-direction headway fails the active
- * frequency filter -- by design (#314/#315), same reasoning as passesRouteFilter/filteredLayers.
- * Partial matches are now limited to routes that already pass that route-level check, so pull
- * those specific features back into the layer's filter only to keep their dimmed remainder
- * available, or the
- * "dimmed remainder" line-opacity case expression has nothing to apply to (the feature was never
- * in the layer to begin with) and hovering/selecting one -- which needs the base feature present
- * to highlight -- shows nothing instead of the expected full-route highlight.
- */
-export function broadenFilterForPartialMatches(baseFilter: any, partialMatches: FrequencySegmentRouteKey[]): any {
-  if (partialMatches.length === 0) return baseFilter;
-  return ['any', baseFilter, buildPartialMatchFilterExpression(partialMatches)];
-}
-
-/**
- * CIV-2925 (Ryan, 2026-11-24, "1"): with "hide irregular routes" on, the lines whose card reads "Irregular" in the period
- * (cardIrregularLines, the card's own model) leave the map, the route count and the lists too, so all of them and the card
- * read one value. Lines the irregular setting already hides are left to it. Each line maps to its agency's slug.
- */
-export function cardIrregularFeatures(layers: AgencyLayers, period: TimePeriod): Map<ShapeProperties, string> {
-  const out = new Map<ShapeProperties, string>();
-  if (period === 'all') return out;
-  for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
-    const groups = new Map<string, ShapeProperties[]>();
-    for (const f of fc.features) {
-      if (f.geometry?.type !== 'LineString') continue;
-      const p = f.properties as unknown as ShapeProperties;
-      if (isHiddenByIrregularFilter(p as never)) continue;
-      const k = `${routeGroupKey(p.routeShortName ?? null, p.routeId)}|${p.day ?? ''}`;
-      groups.set(k, [...(groups.get(k) ?? []), p]);
-    }
-    for (const rows of groups.values()) for (const p of cardIrregularLines(rows, period)) out.set(p, p.agencySlug ?? slug);
-  }
-  return out;
-}
-
-/** cardIrregularFeatures as the map's route keys, for its tile filter. */
-export function cardIrregularRouteKeys(lines: ReadonlyMap<ShapeProperties, string>): FrequencySegmentRouteKey[] {
-  return [...lines].map(([p, slug]) => ({ agencySlug: slug, routeId: p.routeId, directionId: p.directionId, headsign: p.headsign ?? null, day: p.day ?? null }));
-}
+// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts.
+export {
+  selectedSharedStretchRoutes,
+  buildPartialMatchFilterExpression,
+  broadenFilterForPartialMatches,
+  cardIrregularFeatures,
+  cardIrregularRouteKeys,
+} from './frequencySegmentFilters';

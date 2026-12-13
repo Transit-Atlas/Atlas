@@ -7,19 +7,18 @@ import { FilterPanel } from '../../components/Interval/FilterPanel';
 import { FilterChips } from '../../components/Interval/FilterChips';
 import { TRANSITION_BASE } from '../../styles';
 import type { Agency } from '../../App';
-import { FEATURES } from '../../../shared/config';
 import { ModeCollapse } from '../../components/ModeTransition';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import type { IntervalProps } from './intervalProps';
+import type { NowPeriodChoice } from '../../utils/nowPeriod';
 import { useConnectionsBar } from './useRouteHandoffs';
 
 /**
  * CIV-1567 (beta): the top bar's settings button, kept mounted and folded away (`ModeCollapse`) while a mode hides it.
- * The negative margin cancels the row's gap, so a folded button leaves no space behind. Off: a plain pass-through.
+ * The negative margin cancels the row's gap, so a folded button leaves no space behind.
  */
 function SettingsFold({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
-  if (!FEATURES.modeTransitions) return <>{children}</>;
   return (
     <div className="flex -ml-2">
       <ModeCollapse open={!hidden}><div className="flex items-center pl-2">{children}</div></ModeCollapse>
@@ -27,7 +26,7 @@ function SettingsFold({ hidden, children }: { hidden: boolean; children: React.R
   );
 }
 
-export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
   headerPortalContainer: IntervalProps['headerPortalContainer'];
   showUi: boolean;
   hideFilterPanel: boolean;
@@ -48,6 +47,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
   setDay: IntervalProps['setDay'];
   period: TimePeriod;
   setPeriod: React.Dispatch<React.SetStateAction<TimePeriod>>;
+  periodNow?: NowPeriodChoice;
   frequentServiceView: boolean;
   frequentServiceDays: DayType[];
   setFrequentServiceDays: IntervalProps['setFrequentServiceDays'];
@@ -81,7 +81,8 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
                 day={historyView.view.day}
                 setDay={nextDay => historyView.setView({ ...historyView.view, day: nextDay })}
                 period={historyView.view.period}
-                setPeriod={period => historyView.setView({ ...historyView.view, period })}
+                setPeriod={historyView.setPeriod ?? (period => historyView.setView({ ...historyView.view, period }))}
+                periodNow={historyView.periodNow}
                 agencies={allAgencies ?? agencies}
                 selectedAgencies={selectedAgencies}
                 setSelectedAgencies={setSelectedAgenciesByUser}
@@ -99,6 +100,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
               setDay={setDay}
               period={period}
               setPeriod={setPeriod}
+              periodNow={periodNow}
               agencies={allAgencies ?? agencies}
               selectedAgencies={selectedAgencies}
               setSelectedAgencies={setSelectedAgenciesByUser}
@@ -125,8 +127,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
             />
           )}
           {/* CIV-1567 (beta): the settings button fades and folds away (History, Live...) instead of vanishing. */}
-          {(FEATURES.modeTransitions || !hideFilterPanel) && (
-            <SettingsFold hidden={hideFilterPanel}>
+          <SettingsFold hidden={hideFilterPanel}>
               <FilterPanel
               contextMetric={contextMetric}
               setContextMetric={setContextMetric}
@@ -134,7 +135,6 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
                 limitedServiceRoutes={isLoading ? undefined : stats?.limitedServiceRoutes}
             />
             </SettingsFold>
-          )}
         </div>,
         headerPortalContainer
       )}

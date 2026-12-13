@@ -4,7 +4,7 @@ import type { ShapeProperties, DayType, TimePeriod } from './useIntervalStats';
 import { routeReading } from '../../shared/routeReading';
 import { routeLabels } from '../../shared/format';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
-import { NEARBY_ROUTES_RADIUS_M } from '../../shared/rules/limits';
+import { NEARBY_SEARCH_METERS } from '../../shared/rules/limits';
 import { nearbyRouteGroupId } from '../utils/nearbyRouteGroups';
 import { mergeNearbyRouteReading, sortNearbyRoutes, type NearbyRouteReading } from '../utils/nearbyRouteMerge';
 import { applyNearbyRoutesRule } from '../utils/nearbyRoutesRule';
@@ -47,7 +47,7 @@ export function useNearbyRoutes(
       for (const f of fc.features) {
         if (f.geometry.type !== 'Point') continue;
         const [flon, flat] = (f.geometry as GeoJSON.Point).coordinates;
-        if (!withinMetres({ lat: flat, lon: flon }, { lat, lon }, NEARBY_ROUTES_RADIUS_M)) continue;
+        if (!withinMetres({ lat: flat, lon: flon }, { lat, lon }, NEARBY_SEARCH_METERS)) continue;
         const d = metresBetween({ lat, lon }, { lat: flat, lon: flon });
         const p = f.properties as unknown as ShapeProperties;
         if (!p.stopId || !(p as any).routeIds?.length) continue;

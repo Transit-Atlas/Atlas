@@ -13,10 +13,10 @@ describe('isAgencyVisibleInBrowser', () => {
   });
 
   it('shows hidden agencies only in dev or beta when marked beta-only', () => {
-    expect(isAgencyVisibleInBrowser({ hiddenInProduction: true }, { mode: 'dev' })).toBe(true);
-    expect(isAgencyVisibleInBrowser({ hiddenInProduction: true, betaOnly: true }, { mode: 'preview' })).toBe(true);
-    expect(isAgencyVisibleInBrowser({ hiddenInProduction: true, betaOnly: true }, { mode: 'beta' })).toBe(true);
-    expect(isAgencyVisibleInBrowser({ hiddenInProduction: true, betaOnly: true }, production)).toBe(false);
-    expect(isAgencyVisibleInBrowser({ hiddenInProduction: true }, { mode: 'beta' })).toBe(false);
+    expect(isAgencyVisibleInBrowser({ shows: 'mac' }, { mode: 'dev' })).toBe(true);
+    expect(isAgencyVisibleInBrowser({ shows: 'preview' }, { mode: 'preview' })).toBe(true);
+    expect(isAgencyVisibleInBrowser({ shows: 'preview' }, { mode: 'beta' })).toBe(true);
+    expect(isAgencyVisibleInBrowser({ shows: 'preview' }, production)).toBe(false);
+    expect(isAgencyVisibleInBrowser({ shows: 'mac' }, { mode: 'beta' })).toBe(false);
   });
 });

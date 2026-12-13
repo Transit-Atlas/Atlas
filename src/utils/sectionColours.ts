@@ -6,6 +6,8 @@ import { getTierColor, headwayToTierColor, tierOfHeadway, type ColorVisionMode }
 import { decodeStopRuns } from '../../shared/stopRuns';
 import type { PeriodKey } from '../../shared/config';
 import { routeCardDisplayHeadway } from '../../shared/effectiveHeadway';
+import { routeFilterColourHeadway } from '../../shared/routeHeadwayFilter';
+import { routePieceProperties, type RoutePieceProperties } from '../../shared/frequencySegments';
 
 /**
  * Route lines coloured section by section (CIV-152, beta only: FEATURES.segmentColours).
@@ -108,23 +110,18 @@ export function periodSectionProps<P extends ShapeProperties>(p: P, period: Peri
     stopHeadways[stopId] = shown;
     stopTiers[stopId] = tierOfHeadway(shown)!;
   });
-  return { ...p, stopTiers, stopHeadways, tier: tierOfHeadway(lineValue)! };
+  // #2201 (CIV-4247): sections skip runs in the tier the base line is drawn in, read with the base line's own colour
+  // expression (routeFilterColourHeadway), so with the main-line look (TRUNK_FILTER_ENABLED: the base line reads the trunk)
+  // a slower branch is drawn in its own colour, as CIV-1822 intends. No colour (no qualifying service): the direction's value.
+  const baseLine = routeFilterColourHeadway(p, period) ?? lineValue;
+  return { ...p, stopTiers, stopHeadways, tier: tierOfHeadway(baseLine)! };
 }
 
-export interface SectionColourProperties {
+export interface SectionColourProperties extends RoutePieceProperties {
   color: string;
   tier: string;
   /** The worst stop headway on the section; null where no stop has one. */
   headway: number | null;
-  agencySlug: string;
-  routeId: string;
-  /** The route's names and type, so the route counter names a route drawn only by these pieces (#1090). */
-  routeShortName: string | null;
-  routeLongName: string | null;
-  routeType: number | null;
-  directionId: number;
-  headsign: string | null;
-  day: string | null;
 }
 
 export interface SectionRun {
@@ -316,15 +313,7 @@ export function buildSectionColourFeatures(
             color: tierColour(run.tier, colorMode),
             tier: run.tier,
             headway: run.headway,
-            agencySlug: p.agencySlug ?? slug,
-            routeId: String(p.routeId),
-            // The route's names and type, so the route counter can name a route drawn only by these pieces (#1090).
-            routeShortName: p.routeShortName ?? null,
-            routeLongName: p.routeLongName ?? null,
-            routeType: (p as any).routeType ?? null,
-            directionId: dir,
-            headsign: p.headsign ?? null,
-            day: p.day ?? null,
+            ...routePieceProperties(p, slug, String(p.routeId), dir),
           },
         });
       }

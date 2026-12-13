@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyNow, isDoubtfulHistoryFigure } from '../mcp/atlasData';
+import { historyNow, isDoubtfulHistoryFigure } from '../../mcp/atlasData';
 
 describe("route_history's doubtful figures (#1619)", () => {
   // Kingston 501: History's newest snapshot (Jul 2026) runs midday every 15; today's schedule every 30.

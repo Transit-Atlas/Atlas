@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { flushSync } from 'react-dom';
 import type { Agency } from '../../../App';
-import { FEATURES } from '../../../../shared/config';
 import { canCountRenderedRoutes } from '../../../utils/compareSides';
 import { dedupeMapContextByDisplay, drawnAgencySlugs, getMapContextAgenciesFromFeatures, isMapContextOutsideClick, type MapContextAgency } from '../../../utils/mapContext';
 import { drawnRouteLayers, queryDrawnRouteFeatures } from './drawnRoutes';
@@ -51,7 +50,7 @@ export function useMapContext(
     // Compare's route counts wait for the map to finish loading rather than report a partial count (#1075).
     if (!canCountRenderedRoutes(map, layers.length)) return;
     renderedRouteKeysRef.current?.(new Set(contextAgencies.flatMap(agency => agency.routes.map(route => route.key))));
-  }, [agencies, mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs]);
+  }, [agencies, mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, mapRef]);
 
   useEffect(() => {
     if (!mapLoaded || (!showMapContext && !reportsRenderedRoutes && !reportsDrawnSlugs)) return;
@@ -60,14 +59,14 @@ export function useMapContext(
     updateMapContext();
     // CIV-1567 (beta): the count reported when the map goes idle is committed inside that event, so it is painted in
     // the same frame and Compare's label, which waits for it, changes with it.
-    const onIdle = FEATURES.modeTransitions ? () => flushSync(updateMapContext) : updateMapContext;
+    const onIdle = () => flushSync(updateMapContext);
     map.on('idle', onIdle);
     map.on('moveend', updateMapContext);
     return () => {
       map.off('idle', onIdle);
       map.off('moveend', updateMapContext);
     };
-  }, [mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext]);
+  }, [mapLoaded, showMapContext, reportsRenderedRoutes, reportsDrawnSlugs, updateMapContext, mapRef]);
 
   return { mapContextAgencies, mapContextMeasured, mapContextRegionBySlug };
 }

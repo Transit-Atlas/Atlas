@@ -1,11 +1,13 @@
 {
   "slug": "burlington",
   "officialName": "Burlington Transit",
-  "websiteUrl": "https://www.burlingtontransit.ca/en/index.aspx",
+  "displayArea": "Burlington, ON",
+  "websiteUrl": "https://www.burlington.ca/en/transit/transit.aspx",
   "dataLicense": {
     "url": "https://opendata.burlington.ca/opendata-terms-of-use/City%20of%20Burlington%20-%20Open%20Data%20Terms%20of%20Use.pdf",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "optional",
+    "name": "City of Burlington Open Data Terms of Use",
+    "checkedOn": "2026-12-10"
   },
   "region": "Ontario",
   "center": [
@@ -27,10 +29,10 @@
     "Burlington, Ontario",
     "Hamilton, Ontario"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270109",
+  "expiredFeedCheckExpiry": "20270306",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -48,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -64,5 +67,6 @@
   "lastRawArchiveKey": "20270109-19580d83833429c1",
   "lastFeedContentKey": "65f12195faaea43a",
   "lastTimetableKey": "862be1c5a4c9ee34",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "heldFeedStart": "20270110"
 }

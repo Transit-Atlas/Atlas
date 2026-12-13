@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { sameRegion } from '../mcp/places';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { sameRegion } from '../../mcp/places';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1701: rank_agencies region "District of Columbia" or "DC" found nothing (Atlas stores "Washington DC"), with no note.

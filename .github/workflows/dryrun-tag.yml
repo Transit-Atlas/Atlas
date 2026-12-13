@@ -1,10 +1,18 @@
-name: Dry run on a dryrun/ tag
+name: "Data: test rebuild (dry run)"
 
 # CIV-3949 (CIV-3948 a): push a dryrun/<name> tag and this builds, in one run, the tagged commit and its merge-base
 # with main, each through rebuild-release.yml's own dry-run job (read-only R2 keys, read-only token), with one pinned
 # run date so both sides read the same service day. Then it deletes its own tag. No gh workflow run needed.
 #
-#   git tag dryrun/civ-1234 <branch> && git push origin dryrun/civ-1234
+#   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)" <branch> && git push origin dryrun/civ-1234
+#
+# The base=<sha> message (CIV-4289) makes the base the local main the branch came from, so unpushed merges on local
+# main don't show up as changes. A plain tag still works and uses the merge-base with GitHub's main.
+#
+# An optional feed_base=<sha> line (CIV-4307) sets which config the feed-switch check compares feedUrls with, when a
+# switch is already in main (both sides then read the agency's new feed, so only the code's effect differs):
+#   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)
+#   feed_base=$(git rev-parse <commit before the switch merged>)" <branch>
 #
 # Artifacts (kept as rebuild-release.yml keeps them; the route JSON for 2 days):
 #   rebuild-report-dry-run-<run id>-change / -base, rebuild-all-agency-json-<run id>-change / -base
@@ -37,17 +45,63 @@ jobs:
       base: ${{ steps.refs.outputs.base }}
       run_at: ${{ steps.refs.outputs.run_at }}
       sides: ${{ steps.refs.outputs.sides }}
+      feed_base: ${{ steps.refs.outputs.feed_base }}
+      tag_base: ${{ steps.refs.outputs.tag_base }}
+      archive_listing: ${{ steps.listing.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      # CIV-4289: the base is the local main the branch came from, named in the tag's message (base=<sha>), so merges
+      # on local main not yet pushed are on both sides instead of showing up as changes. Without one, the merge-base
+      # with GitHub's main, with a warning when the change carries merges GitHub's main doesn't have yet.
       - name: Find the change, its base on main, and one run date
         id: refs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           change="$(git rev-parse HEAD)"
-          base="$(git merge-base HEAD origin/main)" || { echo "No merge-base with main for $GITHUB_REF_NAME"; exit 1; }
+          named=""
+          feed_named=""
+          # CIV-5047: a lookup that fails, or a base= line that doesn't resolve to a commit, stops the run. Both used to fall
+          # back silently to the merge-base with GitHub's main (run 48670028766: base=8c36b75de in the tag, built from
+          # 60c5d43a7, so another change's stop-card effect read as this one's). A short sha now resolves.
+          tag_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" -q .object.type)" \
+            || { echo "::error::Could not look up the tag $GITHUB_REF_NAME, so its base= line can't be read."; exit 1; }
+          if [ "$tag_type" = "tag" ]; then
+            tag_object="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" -q .object.sha)"
+            message="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_object" -q .message)" \
+              || { echo "::error::Could not read the message of tag $GITHUB_REF_NAME."; exit 1; }
+            resolve() {  # $1 = key (base or feed_base): the commit its line names, or nothing when there is no such line
+              local raw
+              raw="$(printf '%s\n' "$message" | sed -n "s/^$1=[[:space:]]*\([^[:space:]]*\)[[:space:]]*\$/\1/p" | head -1)"
+              [ -z "$raw" ] && return 0
+              git rev-parse --verify --quiet "$raw^{commit}" \
+                || { echo "::error::$1=$raw in the tag message is not a commit in the tagged history." >&2; return 1; }
+            }
+            named="$(resolve base)" || exit 1
+            # CIV-4307: feed_base=<sha> compares feedUrls with an older config, for a switch already merged into main.
+            feed_named="$(resolve feed_base)" || exit 1
+          fi
+          if [ -n "$named" ]; then
+            git merge-base --is-ancestor "$named" "$change" || { echo "::error::base=$named in the tag message is not an ancestor of the tagged commit"; exit 1; }
+            base="$named"
+            base_from="named in the tag (local main when tagged)"
+          else
+            base="$(git merge-base HEAD origin/main)" || { echo "No merge-base with main for $GITHUB_REF_NAME"; exit 1; }
+            base_from="merge-base with GitHub's main"
+            if [ -n "$(git log --merges --format=%h "$base..$change")" ]; then
+              echo "::warning::The change carries merges GitHub's main doesn't have; they will show as changes. Tag with -m \"base=\$(git merge-base <branch> main)\" to compare against local main."
+            fi
+          fi
+          if [ -n "$feed_named" ]; then
+            git merge-base --is-ancestor "$feed_named" "$base" || { echo "::error::feed_base=$feed_named in the tag message is not an ancestor of the base"; exit 1; }
+            feed_base="$feed_named"
+          else
+            feed_base="$base"
+          fi
           run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           if [ "$change" = "$base" ]; then
             sides='["change"]'
@@ -61,17 +115,44 @@ jobs:
             echo "base=$base"
             echo "run_at=$run_at"
             echo "sides=$sides"
+            echo "feed_base=$feed_base"
+            echo "tag_base=$named"
           } >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
             echo ""
             echo "- Change: \`$change\`"
-            echo "- Base on main: \`$base\`"
+            echo "- Base on main: \`$base\` ($base_from)"
             echo "- Run date for both: \`$run_at\`"
+            [ "$feed_base" = "$base" ] || echo "- Feed switches compared with: \`$feed_base\` (feed_base in the tag)"
             echo "- $note"
             echo ""
             echo "Artifacts: \`rebuild-report-dry-run-$GITHUB_RUN_ID-<side>\` and \`rebuild-all-agency-json-$GITHUB_RUN_ID-<side>\`, side = change or base."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # CIV-5172 (Atlas-Internal#1604): one listing of the raw-zip archive for both sides, so a zip uploaded while the run is
+      # going (Omaha, run 48888929976) can't reach one side and not the other. Each side still picks by its own code's rule.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Pin one archive listing for both sides
+        id: listing
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "artifact=archive-listing-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-listing-${{ github.run_id }}
+          path: tmp/archive-listing/archive-listing.json
+          retention-days: 2
+          if-no-files-found: error
 
   build:
     needs: plan
@@ -86,7 +167,10 @@ jobs:
       run_at: ${{ needs.plan.outputs.run_at }}
       artifact_suffix: ${{ matrix.side }}
       # CIV-3952: feedUrls compare with the base, so a feed switch in the change reads its new feed (the base side matches itself).
-      feed_base: ${{ needs.plan.outputs.base }}
+      # CIV-4307: or with the tag's feed_base, so a switch already in main reads its new feed on both sides.
+      feed_base: ${{ needs.plan.outputs.feed_base }}
+      # CIV-5172: both sides pick each agency's zip from the plan's one archive listing.
+      archive_listing: ${{ needs.plan.outputs.archive_listing }}
     secrets: inherit
     # GitHub checks a called workflow's every job against these, the skipped publish job included, so they must
     # cover its permissions. The dry-run job still sets its own token to contents: read, and the publish job
@@ -151,15 +235,28 @@ jobs:
       - name: Compare the change with its base
         env:
           BASE: ${{ needs.plan.outputs.base }}
+          TAG_BASE: ${{ needs.plan.outputs.tag_base }}
           CHANGE: ${{ needs.plan.outputs.change }}
         run: |
           set -euo pipefail
+          # CIV-5047: the base side must be the base the tag names; a mismatch makes every stop-card diff untrustworthy.
+          if [ -n "$TAG_BASE" ] && [ "$TAG_BASE" != "$BASE" ]; then
+            echo "::error::The tag names base $TAG_BASE but the plan built $BASE: stopping rather than comparing against the wrong base."; exit 1
+          fi
+          # CIV-4901: a side whose build failed has no report; comparing against nothing went green (run 48355393024).
+          for side in base change; do
+            [ -n "$(ls -A "tmp/compare/$side/report" 2>/dev/null)" ] && [ -n "$(ls -A "tmp/compare/$side/agencies" 2>/dev/null)" ] \
+              || { echo "::error::The $side side has no build output: its dry run failed (see build ($side)), so there is nothing to compare."; exit 1; }
+          done
           target=""
           if git diff --name-only "$BASE" "$CHANGE" -- dryrun-target.txt | grep -q . && [ -f dryrun-target.txt ]; then
             target="$(grep -v '^[[:space:]]*#' dryrun-target.txt | tr -s '[:space:]' ',' | sed 's/^,//; s/,$//')"
           fi
           echo "Target: ${target:-none named}"
-          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change \
+          # CIV-4519: the base commit's own overlay code draws the base side's map overlays.
+          git worktree add --detach tmp/base-src "$BASE"
+          [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
+          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src \
             ${target:+--target="$target"} --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
           cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 

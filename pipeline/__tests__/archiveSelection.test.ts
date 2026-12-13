@@ -6,6 +6,9 @@ import {
   newestArchivedZipStem,
   countArtifacts,
   includeHiddenArgError,
+  includeUnrefreshedArgError,
+  reprocessAllowsMissingLive,
+  dropGuardRefusal,
   isReprocessTarget,
   feedDateRefusal,
   matchesExpiredFeedPin,
@@ -332,7 +335,7 @@ describe('expiredFeedPin (#1036, Rockford)', () => {
 describe('reprocessCountryLaunchSkip (#668)', () => {
   const registry = [
     { slug: 'ttc', region: 'Ontario', center: [43.65, -79.38] as [number, number] },
-    { slug: 'metz', region: 'Grand Est', center: [49.12, 6.18] as [number, number], hiddenInProduction: true },
+    { slug: 'metz', region: 'Grand Est', center: [49.12, 6.18] as [number, number], shows: 'mac' },
   ];
 
   it('skips an unlaunched-country agency on --write, even when named with --include-hidden', () => {
@@ -492,17 +495,40 @@ describe('isReprocessTarget', () => {
 
   it('skips hidden agencies by default', () => {
     expect(isReprocessTarget(live)).toBe(true);
-    expect(isReprocessTarget({ ...live, hiddenInProduction: true })).toBe(false);
+    expect(isReprocessTarget({ ...live, shows: 'mac' })).toBe(false);
   });
 
   it('processes a hidden agency only when hidden ones are explicitly included', () => {
-    expect(isReprocessTarget({ ...live, hiddenInProduction: true }, { includeHidden: true })).toBe(true);
+    expect(isReprocessTarget({ ...live, shows: 'mac' }, { includeHidden: true })).toBe(true);
   });
 
   it('never processes staged, pending or never-refreshed agencies, even with includeHidden', () => {
-    expect(isReprocessTarget({ ...live, hiddenInProduction: true, staged: true }, { includeHidden: true })).toBe(false);
-    expect(isReprocessTarget({ ...live, hiddenInProduction: true, pmtilesPending: true }, { includeHidden: true })).toBe(false);
-    expect(isReprocessTarget({ hiddenInProduction: true }, { includeHidden: true })).toBe(false);
+    expect(isReprocessTarget({ ...live, shows: 'mac', staged: true }, { includeHidden: true })).toBe(false);
+    expect(isReprocessTarget({ ...live, shows: 'mac', pmtilesPending: true }, { includeHidden: true })).toBe(false);
+    expect(isReprocessTarget({ shows: 'mac' }, { includeHidden: true })).toBe(false);
+  });
+});
+
+describe('includeUnrefreshed (CIV-4317)', () => {
+  it('lets a named, never-refreshed agency through, still never a staged or pending one', () => {
+    expect(isReprocessTarget({ shows: 'mac' }, { includeHidden: true, includeUnrefreshed: true })).toBe(true);
+    expect(isReprocessTarget({}, { includeUnrefreshed: true })).toBe(true);
+    expect(isReprocessTarget({ shows: 'mac', staged: true }, { includeHidden: true, includeUnrefreshed: true })).toBe(false);
+    expect(isReprocessTarget({ shows: 'mac', pmtilesPending: true }, { includeHidden: true, includeUnrefreshed: true })).toBe(false);
+  });
+
+  it('is dry-run only and needs --only-slug', () => {
+    expect(includeUnrefreshedArgError(true, [], false)).toMatch(/--only-slug/);
+    expect(includeUnrefreshedArgError(true, ['gost'], true)).toMatch(/--write/);
+    expect(includeUnrefreshedArgError(true, ['gost'], false)).toBeNull();
+    expect(includeUnrefreshedArgError(false, [], true)).toBeNull();
+  });
+
+  it('lets a named dry run build an agency with no live artifacts (the gost proof run refused it at the drop gate)', () => {
+    expect(reprocessAllowsMissingLive(true, false)).toBe(true);
+    expect(dropGuardRefusal(null, { stops: 10, lines: 2, routes: 2 } as never, { allowDrop: false, allowMissingLive: reprocessAllowsMissingLive(true, false) })).toBeNull();
+    expect(reprocessAllowsMissingLive(true, true)).toBe(false);
+    expect(reprocessAllowsMissingLive(false, false)).toBe(false);
   });
 });
 

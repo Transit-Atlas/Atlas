@@ -1,0 +1,13 @@
+ok: true
+{
+ "near": "Hamilton Street Railway",
+ "centredOn": "the centre of Hamilton Street Railway's area",
+ "km": 60,
+ "agencies": [
+  "Hamilton Street Railway | Ontario | 0 km",
+  "GO Transit | Ontario | 0 km"
+ ],
+ "columns": "name | region | distance from the centre of Hamilton Street Railway's area to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)",
+ "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers); [Contains public sector Data made available under the City of Hamilton’s Open Data Licence](https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

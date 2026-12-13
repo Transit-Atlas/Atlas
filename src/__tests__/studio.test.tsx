@@ -129,5 +129,8 @@ describe('Studio path addresses (CIV-1924)', () => {
     expect(studioLegacyLocation('?agency=rtd-denver')).toEqual({ page: null, agency: 'rtd-denver', route: null });
     expect(studioLegacyLocation('?page=changes&agency=kingston')).toEqual({ page: 'schedules', agency: 'kingston', route: null });
     expect(studioLegacyLocation('?lat=43')).toBeNull();
+    // CIV-4612: no page in the query keeps the address's own page.
+    expect(studioLegacyLocation('?agency=ttc', 'schedules')).toEqual({ page: 'schedules', agency: 'ttc', route: null });
+    expect(studioLegacyLocation('?agency=ttc&panel=closed', 'schedules')).toEqual({ page: null, agency: 'ttc', route: null });
   });
 });

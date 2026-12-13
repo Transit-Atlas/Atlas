@@ -11,9 +11,11 @@ import { joinLiveFeed, type LiveRecord, type LiveStopTime } from '../shared/live
 import { delayStatus } from '../shared/liveDelayStatus.js';
 import { MovementSpeeds } from './movementSpeed.js';
 import { LIVE_POLL_SEC, LIVE_POSITIONS_ONLY_SLUGS, LIVE_UNAVAILABLE_PACES, livePaceSec } from '../shared/rules/live.js';
-import { RECORDER_SLUGS } from '../shared/liveArchiveFeeds.js';
+import { RECORDER_SLUGS } from '../shared/liveAccess.js';
+import { liveRecorderFeed } from '../shared/liveRecorderFeeds.js';
+import { agencyShows } from '../shared/agencyShows.js';
 import { latestSnapshot } from '../shared/liveSource.js';
-import { nowSource } from '../scripts/mcp/liveNowData.js';
+import { nowSource } from '../mcp/liveNowData.js';
 import { stopPlaces, type StopPlace } from './stopNames.js';
 import type { UpcomingStop } from '../shared/livePatterns.js';
 import { routeNames } from './routeNames.js';
@@ -234,12 +236,15 @@ export async function fromRecorder(agency: string): Promise<Response | null> {
   const pace = livePaceSec(agency);
   const snap = await latestSnapshot(store, agency, now, pace);
   if (!snap || now - snap.capturedAt > LIVE_UNAVAILABLE_PACES * pace) return null;
-  const archive = LIVE_POLLING_ROUTES.some(r => r.slug === agency) ? null : liveMapArchiveFeed(agency);
+  const polled = LIVE_POLLING_ROUTES.some(r => r.slug === agency);
   // The agency's route file: the archive's route names, and the ids each Live route has now (#1696).
   const [places, archiveRoutes, schedule] = await Promise.all([stopPlaces(agency), routeNames(agency), scheduleTrips(agency)]);
   const routeById = liveRouteIdNames(agency, archiveRoutes);
-  if (archive && archiveRoutes) {
-    const filter = new RegExp(archive.positions.routeFilterSource);
+  // CIV-4187: an agency only the recorder polls (Spokane: no archive feed, no Live polling routes) names its routes
+  // from the recorder's own filter, else every record is skipped and the map shows none.
+  const filterSource = polled ? undefined : liveMapArchiveFeed(agency)?.positions.routeFilterSource ?? liveRecorderFeed(agency)?.routeFilterSource;
+  if (filterSource && archiveRoutes) {
+    const filter = new RegExp(filterSource);
     for (const [routeId, name] of archiveRoutes) if (filter.test(routeId)) routeById.set(routeId, name);
   }
   const routeOf = (routeId: string) => routeById.get(routeId);
@@ -260,7 +265,11 @@ async function fetchHandler(request: Request): Promise<Response> {
   const agency = requestAgency(request);
   if (!agency) return json({ error: 'A single valid agency slug is required' }, 400);
 
-  if (!isLiveApiServable(agency)) {
+  // CIV-4187: an agency the recorder keeps whose `liveMap` setting says "mac" (Spokane) is served here, on the Mac only
+  // (local-api never deploys), from the recorder's snapshots and never polled: the local build's Live map shows it while
+  // every public reader refuses it.
+  const privateRecorded = !isLiveApiServable(agency) && RECORDER_SLUGS.includes(agency) && agencyShows(agency, 'liveMap', 'mac');
+  if (!isLiveApiServable(agency) && !privateRecorded) {
     return json({ error: 'Unknown, inactive, or unconfigured agency' }, 404);
   }
 
@@ -270,7 +279,7 @@ async function fetchHandler(request: Request): Promise<Response> {
   if (RECORDER_SLUGS.includes(agency)) {
     const recorded = await fromRecorder(agency);
     if (recorded) return recorded;
-    if (LIVE_POSITIONS_ONLY_SLUGS.includes(agency)) return json({ error: failureMessage('timeout'), reason: 'timeout' }, 502, LIVE_CACHE_UPSTREAM_ERROR);
+    if (LIVE_POSITIONS_ONLY_SLUGS.includes(agency) || privateRecorded) return json({ error: failureMessage('timeout'), reason: 'timeout' }, 502, LIVE_CACHE_UPSTREAM_ERROR);
   }
 
   const configs = LIVE_POLLING_ROUTES.filter(route => route.slug === agency);

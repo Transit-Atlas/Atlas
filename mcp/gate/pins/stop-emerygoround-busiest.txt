@@ -1,0 +1,100 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "day": "Weekday",
+ "matched": "MacArthur BART Station (Timepoint)",
+ "stopsRead": 1,
+ "reads": "Departures at MacArthur BART Station (Timepoint), toward each destination, as the map's stop card shows them.",
+ "loopsBackHereNote": "A row with loopsBackHere has trips headed back to MacArthur BART Station (Timepoint) itself (a loop), so it names no other destination.",
+ "routes": [
+  {
+   "route": "Hollis",
+   "name": "Hollis",
+   "destinations": [
+    {
+     "towards": null,
+     "loopsBackHere": true,
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    },
+    {
+     "towards": "Berkeley Bowl SB (Timepoint)",
+     "direction": 0,
+     "periods": {
+      "Evening (7–11 PM)": "every 18 min"
+     }
+    }
+   ]
+  },
+  {
+   "route": "Shell/Pow",
+   "name": "Shell/Pow — Shellmound/Powell WD",
+   "destinations": [
+    {
+     "towards": "Holi",
+     "direction": 0,
+     "periods": {
+      "AM peak (6–9 AM)": "every 15 min",
+      "Midday (9 AM–3 PM)": "every 15 min",
+      "PM peak (3–7 PM)": "every 15 min",
+      "Evening (7–11 PM)": "every 15 min"
+     }
+    }
+   ]
+  }
+ ],
+ "servedWithoutDepartures": [
+  "Hollis/Holi",
+  "Shell/Pow Sat",
+  "Shell/Pow Sun"
+ ],
+ "servedWithoutDeparturesNote": "Routes Hollis/Holi, Shell/Pow Sat, Shell/Pow Sun stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Holi",
+     "MacArthur BART Station (Timepoint)",
+     "Berkeley Bowl SB (Timepoint)"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 24,
+      "departures": 12,
+      "every": "every 15 min"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 50,
+      "departures": 26,
+      "every": "every 15 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 34,
+      "departures": 18,
+      "every": "every 15 min"
+     },
+     "Evening (7–11 PM)": {
+      "trips": 23,
+      "departures": 14,
+      "every": "every 15 min"
+     },
+     "Overnight (2–6 AM)": {
+      "trips": 1,
+      "departures": 1,
+      "every": "too few trips for a regular frequency"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=emerygoround&day=Weekday",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

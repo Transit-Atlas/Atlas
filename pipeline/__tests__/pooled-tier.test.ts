@@ -84,7 +84,12 @@ describe('tier regraded on the destination pool along the drawn line (#728)', ()
     // 16), every stop the 7A serves too reads the pool, and every stop grades 20 (CIV-152).
     expect(south.headway).toBe(8);
     expect(south.tier).toBe('20');
-    expect(new Set(Object.values(south.stopHeadways))).toEqual(new Set([8]));
+    const drawn = new Set(south.stopOrder);
+    expect(new Set(Object.entries(south.stopHeadways).filter(([s]) => drawn.has(s)).map(([, v]) => v))).toEqual(new Set([8]));
+    // The 11 stops only the 7 serves, which the drawn line leaves off, read its own every 16 (CIV-3943).
+    const offLine = Object.entries(south.stopHeadways).filter(([s]) => !drawn.has(s));
+    expect(offLine).toHaveLength(11);
+    expect(new Set(offLine.map(([, v]) => v))).toEqual(new Set([16]));
     expect(new Set(Object.values(south.stopTiers))).toEqual(new Set(['20']));
   });
 

@@ -26,8 +26,9 @@ describe('a route list range reaches the wait the map colours the route by (CIV-
     expect(routeListCellText(routeListDisplay(rowsOf('brampton-50-weekday.json'), 'midday'))).toBe('every 10–34 min');
   });
 
-  it('OC Transpo 40 weekday AM peak reads "every 16–30 min" (was every 16)', () => {
-    expect(routeListCellText(routeListDisplay(rowsOf('octranspo-40-weekday.json'), 'amPeak'))).toBe('every 16–30 min');
+  // CIV-4165: the list reads the card at the main stretch's stop (Elmvale's main stretch every 15), so the low end is 15, was 16.
+  it('OC Transpo 40 weekday AM peak reads "every 15–30 min" (was every 16)', () => {
+    expect(routeListCellText(routeListDisplay(rowsOf('octranspo-40-weekday.json'), 'amPeak'))).toBe('every 15–30 min');
   });
 
   it('SEPTA 22 Saturday midday keeps "every 30–61 min": its wait of 62 is in the same tier, so the faster number stands (CIV-3194)', () => {

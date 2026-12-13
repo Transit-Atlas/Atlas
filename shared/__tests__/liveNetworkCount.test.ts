@@ -35,3 +35,20 @@ describe('atGarage (CIV-2990)', () => {
     expect(networkVehicleCounts({ entity: [...yard, lone, ...moving, onTrip] })).toEqual({ onTrip: 1, noTrip: 13, atGarage: 6 });
   });
 });
+
+// CIV-4421: Fleet's one row per mode: the recorder counts the on-trip vehicles by mode through the agency's route-to-mode map.
+describe('byMode (CIV-4421)', () => {
+  it('counts on-trip vehicles by their route\'s mode, skips routes the map lacks, and passes the split to Fleet', async () => {
+    const { networkVehicleCounts, networkCountAnswer, networkCountFrom } = await import('../liveNetworkCount');
+    const v = (routeId: string | null, tripId = 't') => ({ vehicle: { position: { latitude: 43.7, longitude: -79.4 }, trip: routeId ? { tripId, routeId } : { tripId } } });
+    const modes: Record<string, number> = { '501': 0, '504': 0, '7': 3 };
+    const counts = networkVehicleCounts({ entity: [v('501'), v('504'), v('7'), v('7'), v('999'), v(null)] }, id => modes[id]);
+    expect(counts).toMatchObject({ onTrip: 6, noTrip: 0, byMode: { 0: 2, 3: 2 } });
+    expect(networkVehicleCounts({ entity: [v('7')] })).not.toHaveProperty('byMode');
+    const snap = { agency: 'ttc', capturedAt: 1000, network: { onTrip: 6, noTrip: 0, byMode: { '0': 2, '3': 2 } } } as unknown as LiveSnapshotV2;
+    const body = networkCountAnswer(snap, 1030)!;
+    expect(body.byMode).toEqual({ '0': 2, '3': 2 });
+    expect(networkCountFrom(JSON.parse(JSON.stringify(body)))!.byMode).toEqual({ 0: 2, 3: 2 });
+    expect(networkCountFrom({ vehicles: 5, ageSec: 0 })).not.toHaveProperty('byMode');
+  });
+});

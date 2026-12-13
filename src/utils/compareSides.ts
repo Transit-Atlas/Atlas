@@ -1,7 +1,7 @@
 import type { DayType } from '../../shared/dayTypes';
 import type { TimePeriod } from '../hooks/useIntervalStats';
 import { describeDayAndPeriod } from './mapExportDetails';
-import { headwayFilterLabel } from './headwayText';
+import { headwayFilterCaption } from './headwayText';
 
 /** One side of compare mode: its own day, time and frequency threshold (CIV-19). */
 export interface CompareSide {
@@ -9,6 +9,8 @@ export interface CompareSide {
   period: TimePeriod;
   /** Frequency threshold in minutes; Infinity shows every route. */
   maxHeadway: number;
+  /** CIV-4422: the side's Time is on Now: `period` is the period it is now and follows the clock; the link says now. */
+  followsNow?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface CompareSide {
  * as A's and can then be changed on B alone.
  */
 export function defaultCompareSide(a: CompareSide): CompareSide {
-  return { day: a.day === 'Saturday' ? 'Sunday' : 'Saturday', period: a.period, maxHeadway: a.maxHeadway };
+  return { day: a.day === 'Saturday' ? 'Sunday' : 'Saturday', period: a.period, maxHeadway: a.maxHeadway, followsNow: a.followsNow };
 }
 
 /** "Saturday midday", "Weekday AM peak", "Sunday, all day". */
@@ -25,9 +27,9 @@ export function compareSideLabel(side: Pick<CompareSide, 'day' | 'period'>): str
   return describeDayAndPeriod(side.day, side.period);
 }
 
-/** The side's frequency limit, worded like the pickers: "≤10 min", or "All" (#1011). */
+/** The side's frequency limit, worded like the pickers: "≤10 min", or "All frequencies" (#1011, CIV-4611). */
 export function frequencyWords(maxHeadway: number): string {
-  return headwayFilterLabel(maxHeadway);
+  return headwayFilterCaption(maxHeadway);
 }
 
 /** Everything a side shows, for its map label: "Weekday late · ≤10 min". */

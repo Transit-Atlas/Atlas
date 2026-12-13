@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { visibleSharedFeeds, type FeedConfig } from '../agencyIdentity.js';
 
 // CIV-3282 / #1983: one network under two visible slugs (#621) can't merge again. Split a shared feed with agencyId,
-// agencyName or routeTypes, or hide the copy (hiddenInProduction + issueUrl).
+// agencyName or routeTypes, or hide the copy (shows + issueUrl).
 const agencyDir = resolve(__dirname, '../../config/agencies');
 
 describe('agency configs (CIV-3282)', () => {

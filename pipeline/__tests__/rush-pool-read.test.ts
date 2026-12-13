@@ -4,6 +4,8 @@ import JSZip from 'jszip';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
 import { alignedSharedRuns, contiguousSharedRuns } from '../sharedStretch';
+import { fixtureZipWithout } from './fixtureZipWithout';
+import { agencyTestOptions } from './agencyTestOptions';
 
 async function fixtureZip(name: string): Promise<Buffer> {
   const dir = resolve(__dirname, 'fixtures', name);
@@ -13,7 +15,7 @@ async function fixtureZip(name: string): Promise<Buffer> {
 }
 
 async function weekdayRows(fixture: string, slug: string): Promise<any[]> {
-  const result = await processGtfsBuffer(await fixtureZip(fixture), undefined, { slug });
+  const result = await processGtfsBuffer(await fixtureZip(fixture), undefined, agencyTestOptions(slug));
   return JSON.parse(result.geojson).features
     .map((feature: any) => feature.properties)
     .filter((p: any) => p.stopId == null && p.day === 'Weekday');
@@ -30,64 +32,55 @@ const runs = (spec: string): Array<number | null> => spec.split(',').flatMap(par
 });
 
 describe('a rush-hour-only bus pattern reads what serves its stops in its own rush period (CIV-850)', () => {
-  // Real LA Metro bus feed (June-December 2026 timetable), route 40 direction 0, every weekday
-  // trip on the Monday-Friday service (a one-weekday cut would be partial-weekday and skip
-  // pooling). The PM pattern to Patsaouras Transit Plaza (11 trips, 14:57-18:23 and two late
-  // trips) runs the Division 13 line's stops minus its layover. Between stops 45 and 87 the two
-  // patterns alternate into a bus every 10-11 (GTFS: 21-24 departures 15:00-19:00, longest
-  // gap 11-16), while Patsaouras alone is every 18-21.
+  // CIV-4022: LA Metro 40 direction 0 (real feed, June-December 2026 timetable, every weekday trip) no longer has a
+  // rush-only pattern. Its all-day trips end at the closed "Division 13 Layover"; they are now named after their last
+  // stop riders can use, Patsaouras Transit Plaza, and join the PM pattern of that name (the Division 13 line's stops
+  // minus its layover), so there is one all-day row. The CIV-850 read itself is guarded on LA Metro 105's Washington
+  // Fairfax rush row below.
   let rows: any[];
   beforeAll(async () => { rows = (await weekdayRows('lacmta-40-weekday', 'lacmta')).filter(p => p.routeShortName === '40' && p.directionId === 0); });
   const row = (headsign: string) => rows.find(p => p.headsign === headsign);
 
-  it('Patsaouras reads every 10-11 in the PM peak from stop 45, its own trips before it', () => {
-    // Stops 1-44: the pooled list thins to every ~20 after 17:20 (gaps 18-24), so the pooled
-    // rule refuses it and the stop keeps its own value. Stop 86 is drop-off only for it, so it
-    // has no departures and no value (CIV-1071).
-    expect(periodRow(row('Patsaouras Transit Plaza'), 'pmPeak'))
-      .toEqual(runs('22x24,21x20,11x17,10x24,-,10'));
-  });
-
-  it('Patsaouras keeps its own values outside the PM peak, and every row-level value', () => {
+  it('LA Metro 40: the Division 13 trips join Patsaouras, one all-day row (CIV-4022)', () => {
+    expect(row('Division 13 Layover')).toBeUndefined();
+    expect(rows.filter(p => p.headsign === 'Patsaouras Transit Plaza')).toHaveLength(1);
     const p = row('Patsaouras Transit Plaza');
-    expect(periodRow(p, 'amPeak')).toEqual(runs('-x87'));
-    expect(periodRow(p, 'midday')).toEqual(runs('-x87'));
-    expect(periodRow(p, 'evening')).toEqual(runs(
-      '-x24,99x6,98,99,98x7,97x13,96x8,76x4,75x11,95,96x2,95x2,37x3,36x2,-,36'));
-    expect(p).toMatchObject({ headway: null, tier: '60', serviceClass: 'time-limited', routeAllDayHeadway: 10 });
-    expect(p.headwayByPeriod).toMatchObject({ amPeak: null, midday: null, pmPeak: 18, evening: 36 });
-    // The minimum stop values read the own pattern (#690), so they do not move either.
-    expect(p.minStopHeadwayByPeriod).toEqual({ pmPeak: 18, evening: 36 });
-    expect(p.sharedStretches).toBeUndefined();
-    expect(Object.values(p.stopHeadways as Record<string, number>).every(v => v >= 18)).toBe(true);
-  });
-
-  it('the Division 13 line keeps its row values; only its PM stop values count the rush trips (CIV-1389)', () => {
-    const p = row('Division 13 Layover');
-    // Stops 86 and 88 are drop-off only for it: no departures, no value (CIV-1071). From stop 45
-    // its PM stop values count the Patsaouras trips (CIV-1389): stop 45 (895) 16 -> 11, 21
-    // departures 15:00-19:00 with gaps 9-16; stop 62 (2751) 11 -> 10, 23 departures, gaps 10-12.
-    expect(periodRow(p, 'pmPeak')).toEqual(runs('23x7,22x6,21x12,20x19,11x17,10x17,11x2,10x5,-,10,-'));
-    expect(periodRow(p, 'amPeak')).toEqual(runs('10x6,9,10x5,9,10,9,10x55,11x15,-,11,-'));
-    expect(periodRow(p, 'midday')).toEqual(runs('10x85,-,10,-'));
     expect(p).toMatchObject({ headway: 10, tier: '60', serviceClass: 'regular' });
-    expect(p.headwayByPeriod).toMatchObject({ amPeak: 11, midday: 10, pmPeak: 23, evening: 33 });
+    expect(p.headwayByPeriod).toMatchObject({ amPeak: 11, midday: 10, pmPeak: 10, evening: 31 });
+    expect(periodRow(p, 'midday')).toEqual(runs('10x85,-,10'));
+    // PM from stop 1: every departure 15:00-19:00 is now its own (GTFS: 17, gaps 10-14 then 18-24 after 17:20), refused
+    // as uneven, so the stops read the longest wait; from stop 45 every 10-11. Stop 86 is drop-off only (CIV-1071).
+    expect(periodRow(p, 'pmPeak')).toEqual(runs('24x4,23,24x2,23,24,23x15,20x5,19,20x4,19x10,11x17,10x24,-,10'));
+    // AM from stop 68: the departure list opens with a 23-minute gap (GTFS), so those stops read 23.
+    expect(periodRow(p, 'amPeak')).toEqual(runs('10x6,9,10x5,9,10,9,10x52,23x18,-,23'));
   });
 });
 
 describe('what a rush-hour-only pattern still never changes (#720, CIV-850)', () => {
-  it('LA Metro 105: the Marlton / King headline stays 27 (no stop on it is graded, CIV-209), Washington Fairfax gains no midday', async () => {
+  it('LA Metro 105: the Washington Fairfax rush trips never lift the Marlton / King headline (CIV-209), and Fairfax gains no midday', async () => {
     const rows = (await weekdayRows('lacmta-105', 'lacmta')).filter(p => p.directionId === 0);
-    expect(rows.find(p => p.headsign === 'Marlton / King Layover')).toMatchObject({ headway: 27 });
+    // CIV-4022: the trunk (renamed from the closed "Division 7 Layover" to Santa Monica / San Vicente) is now in Marlton /
+    // King's pool, so the line reads 10, not 27. What this guards: the rush trips do not lift it; a control run without
+    // the Washington Fairfax trips reads the same headline.
+    const control = (JSON.parse((await processGtfsBuffer(await fixtureZipWithout('lacmta-105', 'Washington Fairfax Hub'), undefined, agencyTestOptions('lacmta'))).geojson)
+      .features.map((f: any) => f.properties) as any[])
+      .find(p => p.stopId == null && p.day === 'Weekday' && p.directionId === 0 && p.headsign === 'Martin Luther King Jr / Crenshaw');
+    expect(control).toMatchObject({ headway: 10 });
+    expect(rows.find(p => p.headsign === 'Martin Luther King Jr / Crenshaw')).toMatchObject({ headway: control.headway, tier: control.tier });
     const fairfax = rows.find(p => p.headsign === 'Washington Fairfax Hub');
+    expect(fairfax).toMatchObject({ headway: null, serviceClass: 'time-limited' });
     expect(fairfax.headwayByPeriod).toMatchObject({ amPeak: null, midday: null, pmPeak: 20 });
     for (const pk of ['amPeak', 'midday']) expect(periodRow(fairfax, pk).every(v => v == null)).toBe(true);
-  });
+    // CIV-850 (moved here from LA Metro 40, CIV-4022): in its own PM peak the rush row reads every bus serving its stops,
+    // the trunk's and Marlton / King's with its own (every 10-11 from stop 2), not its own every 20.
+    expect(periodRow(fairfax, 'pmPeak')).toEqual(runs('-,11x8,10x40'));
+  // Heavy: processes the fixture feed more than once (a control run without the rush trips), ~5.5 s in CI.
+  }, 20_000);
 
   it('CDTA 233 to Pearl & Hudson stays 385', async () => {
     const rows = await weekdayRows('cdta-233', 'cdta');
     expect(rows.find(p => p.directionId === 1 && p.headsign === 'Pearl & Hudson')).toMatchObject({ headway: 385 });
-  });
+  }, 60_000); // timed out at 5 s in the refresh job's full suite under load (2026-12-11)
 
   it('a skip-stop rush express never reads its local where it skips stops (ETS 202)', async () => {
     // Real ETS feed, route 202 eastbound weekday: the AM Kingsway TC Express serves the local's

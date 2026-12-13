@@ -26,4 +26,19 @@ describe('interpolateUntimedStops', () => {
     expect(filled).toBe(0);
     expect(gtfs.stopTimes.map(s => s.departure_time)).toEqual(['', '08:00:00', '08:05:00', '']);
   });
+
+  // CIV-4443: Evansville METS frequency loops are timed only on the first and last row, which share one stop.
+  it('gives a frequency loop timed only at its ends every stop, in order', () => {
+    const loop = (seq: number, stop: string, time = ''): GtfsStopTime => ({ trip_id: 'loop', stop_id: stop, stop_sequence: String(seq), arrival_time: time, departure_time: time });
+    const { gtfs, filled } = run([loop(0, '860', '06:00:00'), loop(10, 'a'), loop(20, 'b'), loop(30, 'c'), loop(140, '860', '06:40:00')]);
+    expect(filled).toBe(3);
+    expect(gtfs.stopTimes.map(s => s.stop_id)).toEqual(['860', 'a', 'b', 'c', '860']);
+    expect(gtfs.stopTimes.map(s => s.departure_time)).toEqual(['06:00:00', '06:10:00', '06:20:00', '06:30:00', '06:40:00']);
+  });
+
+  it('reads a timed HH:MM row as timed, not blank', () => {
+    const { gtfs, filled } = run([st(1, '07:00:00'), st(2, '07:05'), st(3, '07:10:00')]);
+    expect(filled).toBe(0);
+    expect(gtfs.stopTimes[1].departure_time).toBe('07:05');
+  });
 });

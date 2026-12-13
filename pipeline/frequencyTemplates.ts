@@ -77,7 +77,7 @@ export function isStretchedBlockTrip(
   const last = timeOf(timed[1])!;
   const start = Math.min(...windows.map(window => window.start));
   const end = Math.max(...windows.map(window => window.end));
-  const departures = windows.reduce((sum, window) => sum + (window.headwayMinutes > 0 && window.end > window.start ? Math.ceil((window.end - window.start) / window.headwayMinutes) : 0), 0);
+  const departures = totalDepartures(windows.map(window => (window.headwayMinutes > 0 && window.end > window.start ? Math.ceil((window.end - window.start) / window.headwayMinutes) : 0)));
   return departures > SINGLE_TRIP_WINDOW_MAX_DEPARTURES
     && Math.abs(first - start) <= SINGLE_TRIP_WINDOW_SPAN_TOLERANCE_MIN
     && Math.abs(last - end) <= SINGLE_TRIP_WINDOW_SPAN_TOLERANCE_MIN;

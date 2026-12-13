@@ -10,8 +10,7 @@ import { getActiveDataRelease } from '../../../lib/mapStyle';
 import { waitForMapExportReady } from '../../../utils/mapExport';
 import { describeMapExport, type MapExportBox, type MapExportDetails, type MapExportView, type RenderedRouteSample } from '../../../utils/mapExportDetails';
 import { routeLabels } from '../../../../shared/format';
-import type { FrequentServiceFrequency, FrequentServiceWindow } from '../../../../shared/frequentService';
-import type { NightServiceFrequency } from '../../../../shared/nightService';
+import type { ServiceViewChoices } from './useOverlaySources';
 import { MAP_EXPORT_TITLES } from '../../../../shared/noticeCopy';
 
 /** MapLibre's evaluated colour ({ r, g, b, a } in 0–1) as a hex string. */
@@ -69,22 +68,15 @@ function restoreSelectedRouteAfterExport(map: maplibregl.Map) {
 }
 
 /** What the export reads at export time: the filters on screen right now. */
-interface MapExportState {
+interface MapExportState extends ServiceViewChoices {
   agencies: Agency[];
   maxHeadway: number;
   period: TimePeriod;
   day: DayType;
   q: string;
   selectedRoute: string | null;
-  selectedModes: Set<number>;
   colorMode: ColorVisionMode;
   exportTitle: string;
-  nightServiceView: boolean;
-  nightServiceFrequency: NightServiceFrequency;
-  frequentServiceView: boolean;
-  frequentServiceDays: DayType[];
-  frequentServiceFrequency: FrequentServiceFrequency;
-  frequentServiceWindow: FrequentServiceWindow;
   liveRoutesOnly: boolean;
   lightMode: boolean;
 }
@@ -157,10 +149,10 @@ export function useMapExport(
       });
     }
     return map!.getCanvas();
-  }, []);
+  }, [mapRef]);
   const releaseExportSource = useCallback(() => {
     if (mapRef.current) restoreSelectedRouteAfterExport(mapRef.current);
-  }, []);
+  }, [mapRef]);
 
   const describeExport = useCallback((box?: MapExportBox): MapExportDetails => {
     const map = mapRef.current;
@@ -221,7 +213,7 @@ export function useMapExport(
       frequentServiceWindow: state.frequentServiceWindow,
       releaseGeneratedAt: getActiveDataRelease()?.generatedAt ?? null,
     }, samples, state.agencies);
-  }, []);
+  }, [mapRef]);
 
   return { prepareExportSource, releaseExportSource, describeExport };
 }

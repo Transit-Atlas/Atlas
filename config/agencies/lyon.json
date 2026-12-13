@@ -9,7 +9,7 @@
   ],
   "feedUrl": null,
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.tcl.fr/",
   "cities": [

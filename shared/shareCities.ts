@@ -10,13 +10,8 @@
  *   [lon, lat] rings, so a point is matched to the area it's really in, not just a bounding box.
  */
 
-export interface ShareCity {
-  slug: string;
-  name: string;
-  center: [number, number];
-  bbox: [number, number, number, number];
-  rings: Array<Array<[number, number]>>;
-}
+import type { ShareCity } from './shareCityType';
+export type { ShareCity };
 
 export const SHARE_CITIES: readonly ShareCity[] = [
   { slug: "ann-arbor", name: "Ann Arbor", center: [42.2776,-83.7409], bbox: [42.072,-84.134,42.435,-83.539],

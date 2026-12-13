@@ -73,6 +73,7 @@ export function buildDirectionGroups(
     } else if (
       metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null
       || hasDirectionPeriodService(d, period)
+      || originRowStays(d, period)
     ) {
       g.realTier.push(d);
     }
@@ -194,18 +195,27 @@ function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimeP
   return row.headsign?.trim() && routeCardDisplayHeadway(row, period) != null ? row : null;
 }
 
+/**
+ * CIV-3964 (agency setting originOwnTripRows only): an origin row the pipeline marked (originRowStays) keeps its row in every
+ * period of a day it runs, so a period its own trips do not run reads "No trips" on that row (noTripsInPeriodGroups) instead of
+ * the row dropping out and its sibling losing its "from" label (SFMTA 38 inbound from V.A. Hospital, Late and Overnight).
+ */
+export function originRowStays(d: ShapeProperties, period: TimePeriod): boolean {
+  return d.originRowStays === true && (d.departuresInDay ?? 0) > 0;
+}
+
 function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod, pool: boolean): { rows: ShapeProperties[]; notThrough: number; pooledMain?: RouteCardDirectionGroup['pooledMain'] } {
   // #1115: a branch that does not run through the period has no row for it, unless the row says when it runs there from
   // its own trips (#1277, notThroughRowSaysWhen).
-  const notThrough = stretchRowFeatures(directionFeatures, period).filter(d => tailNotThroughPeriod(d, period) && !notThroughRowSaysWhen(d, period));
+  const notThrough = stretchRowFeatures(directionFeatures, period).filter(d => tailNotThroughPeriod(d, period) && !notThroughRowSaysWhen(d, period) && !originRowStays(d, period));
   let pooledMain: RouteCardDirectionGroup['pooledMain'] | undefined;
   let rows = stretchRowFeatures(directionFeatures, period).filter(d => !notThrough.includes(d) && (
-    metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null || hasDirectionPeriodService(d, period)));
+    metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null || hasDirectionPeriodService(d, period) || originRowStays(d, period)));
   // With tails, the shared main stretch is the trunk they hang off: it gets a row only when it has a cadence of its own to show.
   const variantRow = variantOnlyRow(directionFeatures);
   if (variantRow) rows = [variantRow];
   // CIV-3802: a main row the agency named keeps its row where its stretch has a figure, though its own trips have none.
-  if (rows.some(d => d.stretchRole === 'tail')) rows = rows.filter(d => d.stretchRole !== 'main' || routeCardDisplayHeadway(d, period) != null || (d.stretchNamedRow === true && rowStretchValue(d, period) != null));
+  if (rows.some(d => d.stretchRole === 'tail')) rows = rows.filter(d => d.stretchRole !== 'main' || routeCardDisplayHeadway(d, period) != null || (d.stretchNamedRow === true && rowStretchValue(d, period) != null) || originRowStays(d, period));
   // #1185: a main stretch two destinations share gets a row per destination (under its "Shared stretch" row); one
   // destination keeps one row, which reads the pooled value (pooledMain).
   const pooled = variantRow || !pool ? null : pooledMainStretch(directionFeatures, period);

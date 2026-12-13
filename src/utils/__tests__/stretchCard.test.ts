@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { routeListDisplay, routeListDisplayLimited, routeListNoRegularService } from '../../../shared/effectiveHeadway';
 import { selectedRouteFilterNotice } from '../../../shared/noticeCopy';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
-import { hasStretchRoles, routeContract, rowStretchReading, stretchRow, stretchRowFeatures, stretchRowsFromMeta, stretchSlotKey, variantOnlyRow, variantRowHeadway, hasRegularServiceInPeriod } from '../../../shared/stretchCard';
+import { agencyNamedRow, hasStretchRoles, routeContract, rowStretchReading, stretchRow, stretchRowFeatures, stretchRowsFromMeta, stretchSlotKey, variantOnlyRow, variantRowHeadway, hasRegularServiceInPeriod } from '../../../shared/stretchCard';
 
 const f = (over: Record<string, unknown>) => ({ routeId: 'r', directionId: 0, tier: 'frequent', headway: 6, routeShortName: '1', routeLongName: null, ...over }) as unknown as ShapeProperties;
 
@@ -44,6 +44,57 @@ describe('stretchRowFeatures', () => {
       f({ headsign: 'short', stretchRole: 'tail', stretchIndex: 0, stopOrder: ['a', 'b'], periodCoverageHeadway: { midday: 20 } }),
     ], 'midday');
     expect(rows.map(r => r.headsign)).toEqual(['long']);
+  });
+  describe('a pattern with trips in the period gets the row (CIV-4732, accuracy first; CIV-4450 TransLink 321)', () => {
+    const stops = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`);
+    const pair = (extra: Record<string, unknown> = {}) => [
+      f({ headsign: 'Scott Rd', stretchRole: 'tail', stretchIndex: 0, stopOrder: stops(61), headwayByPeriod: { late: null, midday: 30 }, periodCoverageHeadway: { late: null, midday: 30 }, departuresByHour: { 12: 2 }, ...extra }),
+      f({ headsign: 'Surrey Central', stretchRole: 'tail', stretchIndex: 0, stopOrder: stops(58), headwayByPeriod: { late: 26, midday: 10 }, periodCoverageHeadway: { late: 40, midday: 10 }, departuresByHour: { 12: 6, 23: 2 }, ...extra }),
+    ];
+    it('beats a longer pattern with no trips in the period (weekday late)', () => {
+      const [scottRd, surreyCentral] = pair();
+      for (const order of [[scottRd, surreyCentral], [surreyCentral, scottRd]]) {
+        expect(stretchRowFeatures(order, 'late').map(r => r.headsign)).toEqual(['Surrey Central']);
+        // Both run at midday: more stops still wins.
+        expect(stretchRowFeatures(order, 'midday').map(r => r.headsign)).toEqual(['Scott Rd']);
+      }
+    });
+    it('reads each pattern\'s own trips after the card puts the stretch\'s figures on it (readCardAtMapStop)', () => {
+      // As the card sees them: both rows carry the stretch's late figure; only the own* fields tell them apart.
+      const [scottRd, surreyCentral] = pair().map(p => ({ ...p, ownHeadwayByPeriod: p.headwayByPeriod, ownDeparturesByHour: p.departuresByHour, headwayByPeriod: { late: 31, midday: 10 }, departuresByHour: { 12: 6, 23: 2 }, periodCoverageHeadway: { late: null, midday: 10 } }) as typeof p);
+      for (const order of [[scottRd, surreyCentral], [surreyCentral, scottRd]]) {
+        expect(stretchRowFeatures(order, 'late').map(r => r.headsign)).toEqual(['Surrey Central']);
+      }
+    });
+    it('counts a pattern with a few departures but no number as running, against one with none', () => {
+      const few = f({ headsign: 'few', stretchRole: 'tail', stretchIndex: 0, stopOrder: stops(58), headwayByPeriod: { amPeak: null }, departuresByHour: { 6: 1, 8: 1 } });
+      const none = f({ headsign: 'none', stretchRole: 'tail', stretchIndex: 0, stopOrder: stops(61), headwayByPeriod: { amPeak: null }, departuresByHour: { 12: 3 } });
+      for (const order of [[few, none], [none, few]]) expect(stretchRowFeatures(order, 'amPeak').map(r => r.headsign)).toEqual(['few']);
+    });
+    it('a pattern that runs regularly beats a longer one with one or two trips (CIV-4797, Calgary MAX Purple weekday AM)', () => {
+      const chestermere = f({ headsign: 'Chestermere', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(26), headwayByPeriod: { amPeak: null }, periodCoverageHeadway: { amPeak: 126 }, departuresByHour: { 5: 1, 6: 1, 17: 1, 18: 1 } });
+      const eastHills = f({ headsign: 'East Hills', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(16), headwayByPeriod: { amPeak: 20 }, periodCoverageHeadway: { amPeak: 41 }, departuresByHour: { 6: 2, 7: 2, 8: 3 } });
+      for (const order of [[chestermere, eastHills], [eastHills, chestermere]]) {
+        expect(stretchRowFeatures(order, 'amPeak').map(r => r.headsign)).toEqual(['East Hills']);
+      }
+      // As the card sees them (readCardAtMapStop): the stretch's figures on both, own figures on own*.
+      const mapped = [chestermere, eastHills].map(p => ({ ...p, ownHeadwayByPeriod: p.headwayByPeriod, ownDeparturesByHour: p.departuresByHour, headwayByPeriod: { amPeak: 20 }, departuresByHour: { 6: 3, 7: 3, 8: 3 } }) as typeof p);
+      expect(stretchRowFeatures(mapped, 'amPeak').map(r => r.headsign)).toEqual(['East Hills']);
+      // Three trips is a schedule (MIN_SCHEDULE_DEPARTURES): then more stops wins again.
+      const three = { ...chestermere, departuresByHour: { 6: 1, 7: 1, 8: 1 } } as typeof chestermere;
+      expect(stretchRowFeatures([three, eastHills], 'amPeak').map(r => r.headsign)).toEqual(['Chestermere']);
+    });
+    // Guard: rows an agency setting names keep the order Ryan approved (SFMTA 38 origin rows CIV-3964, GO Lakeshore West
+    // end sections CIV-3802, converging origins CIV-3808, Brampton branch lines CIV-3777).
+    for (const flag of ['originRowStays', 'originRowOwnTrips', 'stretchNamedRow', 'branchLinesUnderNoNumberTrunk']) {
+      it(`leaves rows an agency setting names alone (${flag})`, () => {
+        const [scottRd, surreyCentral] = pair({ [flag]: true });
+        expect(agencyNamedRow(scottRd)).toBe(true);
+        for (const order of [[scottRd, surreyCentral], [surreyCentral, scottRd]]) {
+          expect(stretchRowFeatures(order, 'late').map(r => r.headsign)).toEqual(['Scott Rd']);
+        }
+      });
+    }
   });
 });
 

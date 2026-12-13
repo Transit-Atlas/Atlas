@@ -5,7 +5,7 @@
  */
 import { liveFiles } from './liveFiles.js';
 import { LIVE_POLLING_ROUTES, hasLiveAnalysis, liveFollowsRoute } from '../shared/livePollingConfig.js';
-import { LIVE_ARCHIVE_SLUGS } from '../shared/liveCoverage.js';
+import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess.js';
 import { liveAgencyName } from './agencyName.js';
 import { listedSegmentsFile } from './liveSegmentsFile.js';
 import { routeNames } from './routeNames.js';

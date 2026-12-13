@@ -1,6 +1,7 @@
 {
   "slug": "fort-smith",
   "officialName": "City of Fort Smith",
+  "displayArea": "Fort Smith",
   "websiteUrl": "https://www.fortsmithar.gov/government/departments/transit",
   "center": [
     35.36,
@@ -41,9 +42,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",

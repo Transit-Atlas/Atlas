@@ -3,13 +3,14 @@ import type { Agency } from '../App';
 import { getAgencyArtifactUrls, getAgencyCatalogUrl, ATLAS_MODE } from '../../shared/config';
 import { isAgencyVisibleInBrowser } from '../../shared/agencyVisibility';
 import { markAtlasOnce } from '../lib/performance';
+import { agencyPreviewOnly } from '../../shared/agencyShows';
 
 export type AgenciesLoadState = 'loading' | 'ready' | 'error';
 
 /** Fill in R2 artifact URLs for catalog entries that don't carry their own. */
 export function withArtifactUrls(a: Agency): Agency {
   if (a.url) return a;
-  const arts = getAgencyArtifactUrls(a.slug, { betaOnly: a.betaOnly });
+  const arts = getAgencyArtifactUrls(a.slug, { previewOnly: agencyPreviewOnly(a) });
   return { ...a, url: arts.url, stopsUrl: a.stopsUrl ?? arts.stopsUrl, corridorsUrl: a.corridorsUrl ?? arts.corridorsUrl };
 }
 

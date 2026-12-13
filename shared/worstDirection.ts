@@ -3,9 +3,12 @@ import { DAYTIME_PERIOD_KEYS } from './rules/periods.js';
 import { NO_PERIOD_SERVICE_TILE_VALUE } from './pmtilesProps.js';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency.js';
 import { ownDeparturesInPeriod } from './ownDepartures.js';
+import { mainStretchCoverage } from './measuringStop.js';
 
 /** #899: the longest midday wait at which a direction still runs at midday (the longest all-day threshold). */
 export const ALL_DAY_MIDDAY_MAX_WAIT = 120;
+/** A direction has a real midday reading only when its midday wait is under this (3 hours; MBTA 354). */
+export const MIDDAY_READING_MAX_WAIT = 3 * 60;
 
 export type WorstDirectionFeature = {
   properties: {
@@ -282,6 +285,12 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
         const siblings = group.filter(f => f.properties.directionId === direction);
         // Mixed old/new artifacts cannot establish a complete bound.
         if (siblings.some(f => f.properties.periodCoverageHeadway === undefined)) return null;
+        // CIV-4408 (#2230, the CIV-4247 rule Ryan OK'd 2026-12-07: "A branch counts in a period only if it runs steadily
+        // through it. Stray trips and bursts never set the value."): where the direction's main stretch runs steadily in
+        // the period, its longest gap is the direction's coverage, so a branch with a hole in the window never sets it
+        // (SEPTA T5 weekday Overnight: Elmwood-Island's 139-minute hole read 139 beside a main stretch every 32).
+        const mainGap = mainStretchCoverage(siblings[0]?.properties as Parameters<typeof mainStretchCoverage>[0], period);
+        if (mainGap != null) return mainGap;
         const pool = selectDirectionCoveragePool(dirMap?.get(direction)?.get(period) ?? []);
         const poolWaits = pool.map(c => c.coverage).filter((v): v is number => v != null);
         // The pool's members that report a coverage value speak for it. A member without one (a
@@ -326,7 +335,7 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
         // judged by the sustained and coverage rules as before (GO 94 to Pickering: 09:35, 11:40,
         // then hourly, a 125 wait). A reading from two trips at the edge of the window does not
         // count: MBTA 354's AM run leaves at 09:10 and 09:40, then nothing until 16:00 (wait 320).
-        const hasReading = dirList.map((direction, i) => waits[i] != null && waits[i]! < 3 * 60 && group.some(f =>
+        const hasReading = dirList.map((direction, i) => waits[i] != null && waits[i]! < MIDDAY_READING_MAX_WAIT && group.some(f =>
           f.properties.directionId === direction && f.properties.headwayByPeriod?.midday != null));
         const runs = waits.map((v, i) => hasReading[i] || (v != null && v <= ALL_DAY_MIDDAY_MAX_WAIT));
         if (complete && runs.some(Boolean) && !runs.every(Boolean)) {
@@ -386,7 +395,10 @@ export function clearTooFewNoStretchPeriods(features: WorstDirectionFeature[]): 
     const directions = new Set(group.map(f => f.properties.directionId as number));
     const cleared = PERIOD_KEYS.filter(period => [...directions].some(direction => {
       const counts = group
-        .filter(f => f.properties.directionId === direction && f.properties.departuresByHour != null)
+        // CIV-4820: a partial-weekday row (service on fewer than 3 weekdays) keeps no timetable, so it never took part in this
+        // count; its one trip, now counted in its trips by hour, must not read as a direction too thin to have a cadence and
+        // empty the sibling direction's figure (Bangor O, Broome 3, Yakima 9).
+        .filter(f => f.properties.directionId === direction && f.properties.departuresByHour != null && f.properties.partialWeekdayServiceByPeriod == null)
         .map(f => ownDeparturesInPeriod(f.properties.departuresByHour as Record<string, number>, period))
         .filter(n => n > 0);
       return counts.length > 0 && counts.every(n => n < MIN_SCHEDULE_DEPARTURES);

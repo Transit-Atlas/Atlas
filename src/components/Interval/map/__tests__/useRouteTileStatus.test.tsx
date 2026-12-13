@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { Agency } from '../../../../App';
 import { routeFilterColourHeadway } from '../../../../../shared/routeHeadwayFilter';
 import { localRouteHeadwayColor } from '../routeStyle';
@@ -40,6 +40,41 @@ describe('useRouteTileStatus (CIV-4091)', () => {
       period: 'all', colorMode: 'default', onTileLoadingChangeRef: { current: undefined },
     }));
     expect(result.current.localRouteData.features.map(f => f.properties?.routeId)).toEqual(['map']);
+  });
+
+  // CIV-4184 (#2188): each search keystroke restyles the map, and the 'idle' after it ran the tile check (tens of ms of tile
+  // reads) at once, right as the next key landed. It now waits for a free moment, and a burst of idles runs it once.
+  it('runs the tile check after map idle only when the browser is free, once per burst', () => {
+    const handlers: Record<string, Array<() => void>> = {};
+    const querySourceFeatures = vi.fn(() => []);
+    const map = {
+      on: (event: string, fn: () => void) => { (handlers[event] ??= []).push(fn); },
+      off: (event: string, fn: () => void) => { handlers[event] = (handlers[event] ?? []).filter(h => h !== fn); },
+      querySourceFeatures,
+      queryRenderedFeatures: vi.fn(() => []),
+      getLayer: () => undefined,
+      isSourceLoaded: () => false,
+      getZoom: () => 10,
+    };
+    const pending: Array<() => void> = [];
+    const original = { ric: window.requestIdleCallback, cic: window.cancelIdleCallback };
+    window.requestIdleCallback = ((fn: () => void) => pending.push(fn)) as typeof window.requestIdleCallback;
+    window.cancelIdleCallback = (() => {}) as typeof window.cancelIdleCallback;
+    try {
+      const { unmount } = renderHook(() => useRouteTileStatus({ current: map as never }, true, {
+        agencies: [], period: 'all', colorMode: 'default', onTileLoadingChangeRef: { current: undefined },
+      }));
+      for (let i = 0; i < 3; i++) handlers.idle.forEach(h => h());
+      expect(querySourceFeatures).not.toHaveBeenCalled();
+      expect(pending).toHaveLength(1);
+      act(() => pending.shift()!());
+      expect(querySourceFeatures).toHaveBeenCalledTimes(2); // the overview and detailed sources, once
+      unmount();
+      expect(handlers.idle).toHaveLength(0);
+    } finally {
+      window.requestIdleCallback = original.ric;
+      window.cancelIdleCallback = original.cic;
+    }
   });
 });
 

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { type DirectionTrip } from '../tripSets';
 import { stampStretchShadow } from '../tripSetShadow';
 import { directionStretches } from '../stretchDirections';
-import { endSectionKeys, type EndSectionRow } from '../endSectionRows';
+import { endSectionKeys, endSectionTrips, withEndSections, type EndSectionRow, type EndSectionTrips } from '../endSectionRows';
+import type { DirectionStretches, Stretch } from '../tripSets';
 
 const every = (from: number, to: number, step: number) => { const out: number[] = []; for (let m = from; m <= to; m += step) out.push(m); return out; };
 
@@ -100,5 +101,114 @@ describe('endSectionRows (CIV-3802): a named direction-day\'s rows stand for the
       const other = JSON.parse(readFileSync(new URL(`../../config/agencies/${slug}.json`, import.meta.url), 'utf8')) as { endSectionRows?: EndSectionRow[] };
       expect(other.endSectionRows).toBeUndefined();
     }
+  });
+
+  it('RIPTA names only route 20 southbound on weekdays (CIV-4198): the Airport row reads its own trips, not the Elmwood Ave stretch', () => {
+    const config = JSON.parse(readFileSync(new URL('../../config/agencies/ripta.json', import.meta.url), 'utf8')) as { endSectionRows?: EndSectionRow[] };
+    expect([...endSectionKeys(config.endSectionRows)]).toEqual(['20::1::Weekday']);
+    for (const row of config.endSectionRows ?? []) expect(row.issue && row.date && row.reason).toBeTruthy();
+  });
+
+  it('only RIPTA 20 southbound chooses which trips a section reads; GO names no choice, so its rule is unchanged (CIV-4198)', () => {
+    const rows = (slug: string) => (JSON.parse(readFileSync(new URL(`../../config/agencies/${slug}.json`, import.meta.url), 'utf8')) as { endSectionRows?: EndSectionRow[] }).endSectionRows;
+    expect([...endSectionTrips(rows('go')).keys()]).toEqual([]);
+    expect([...endSectionTrips(rows('ripta')).keys()]).toEqual(['20::1::Weekday']);
+  });
+});
+
+/**
+ * CIV-4198: RIPTA 20 southbound. Every bus runs the trunk and then the airport road; 7 end at the Airport, 17 go on through it to
+ * Job Lot. The Airport pattern ends on no tail of its own (its tail, the airport road, is the one the Job Lot buses share), so its row
+ * fell back to the trunk's figure. Opt-in `trips` on the row: 'ending' reads only the buses that end on a section, 'reaching' every bus
+ * that reaches it. Both leave one row per section.
+ */
+describe('endSectionRows trips (CIV-4198): which trips an end section reads', () => {
+  const coords = new Map<string, [number, number]>();
+  const trunk = Array.from({ length: 11 }, (_, i) => `t${i}`);
+  // The main stretch runs to r0 (a third pattern, the short turn, ends there); the airport road is what the other two add.
+  const road = ['r1', 'r2', 'r3', 'r4', 'ap'];
+  const lot = ['j0', 'j1', 'j2'];
+  const main = [...trunk, 'r0'];
+  [...main, ...road, ...lot].forEach((id, i) => coords.set(id, [43.6 + i * 0.01, -79.4 + i * 0.01]));
+  const key = '20::1::Weekday';
+  const stamp = (mode?: EndSectionTrips) => {
+    const trips: DirectionTrip[] = [];
+    const add = (prefix: string, stops: string[], starts: number[]) => {
+      for (const m of starts) trips.push({ tripId: `${prefix}${m}`, visits: stops.map((stopId, i) => ({ stopId, minutes: m + i * 2, ...(i === stops.length - 1 ? { final: true } : {}) })) });
+    };
+    // 7 Airport buses (hourly), 17 Job Lot buses (every 30), and 8 short turns that end at the main stretch's last stop.
+    add('a', [...main, ...road], every(480, 840, 60));
+    add('j', [...main, ...road, ...lot], every(360, 840, 30));
+    add('s', main, every(600, 810, 30));
+    const d = directionStretches(key, trips, id => coords.get(id));
+    const rows = [
+      { properties: { dirId: '1', headsign: 'Airport', stopOrder: [...main, ...road] } as Record<string, unknown> },
+      { properties: { dirId: '1', headsign: 'Job Lot', stopOrder: [...main, ...road, ...lot] } as Record<string, unknown> },
+    ];
+    const keys = endSectionKeys([{ routeShortName: '20', directionId: 1, day: 'Weekday', reason: 'test', ...(mode ? { trips: mode } : {}) }]);
+    const modes = endSectionTrips([{ routeShortName: '20', directionId: 1, day: 'Weekday', reason: 'test', ...(mode ? { trips: mode } : {}) }]);
+    stampStretchShadow(rows, new Map([[key, d]]), f => ({ group: '20', dirId: '1', day: 'Weekday' }), f => f.properties.stopOrder as string[], undefined, undefined, undefined, undefined, keys, modes);
+    return { d, props: rows.map(r => r.properties) };
+  };
+  type Meta = { tails: Array<{ refStop: string; trips: number }> };
+  const stoodFor = (props: Array<Record<string, unknown>>, i: number) => (props[i].stretchMeta as Meta).tails[props[i].stretchIndex as number];
+
+  it('the fixture: the Airport buses share the airport road with the Job Lot buses, so the road is one tail', () => {
+    const { d } = stamp();
+    expect(d.tails.map(t => t.stops)).toEqual([road]);
+  });
+
+  const tailsOf = (props: Array<Record<string, unknown>>) => (props[0].stretchMeta as Meta).tails;
+
+  it('no choice: the sections are added beside the tail, as before', () => {
+    const { props } = stamp(undefined);
+    expect(tailsOf(props).map(t => t.refStop)).toHaveLength(3);
+    expect(props.map(p => p.stretchRole)).toEqual(['tail', 'tail']);
+  });
+
+  it('ending: the Airport row reads only the buses that end at the Airport; the tail on its run stays but gets no card line, one row per section', () => {
+    const { props } = stamp('ending');
+    const tails = tailsOf(props);
+    expect(tails).toHaveLength(3);
+    expect(tails.slice(1).map(t => t.refStop)).toEqual(['ap', 'j2']);
+    expect(props.map(p => p.stretchIndex)).toEqual([1, 2]);
+    expect(stoodFor(props, 0)).toMatchObject({ refStop: 'ap', trips: 7 });
+    expect(stoodFor(props, 1)).toMatchObject({ refStop: 'j2', trips: 17 });
+  });
+
+  it('reaching: the Airport row reads every bus that reaches it, through buses included, as the existing tail does; no second row for the same stops', () => {
+    const { props } = stamp('reaching');
+    const tails = tailsOf(props);
+    expect(tails).toHaveLength(2);
+    expect(tails[1].refStop).toBe('j2');
+    expect(props.map(p => p.stretchRole)).toEqual(['tail', 'tail']);
+    expect(props.map(p => p.stretchIndex)).toEqual([0, 1]);
+    expect(stoodFor(props, 0).trips).toBe(24);
+    expect(props[0].stretchNamedRow).toBe(true);
+  });
+
+  it('every choice leaves the direction\'s own figures and the main row unchanged', () => {
+    const base = stamp(undefined).props;
+    for (const mode of ['ending', 'reaching'] as const) {
+      const after = stamp(mode).props;
+      for (const field of ['stretchPeriodHeadway', 'stretchPeriodCoverage', 'routeFilterHeadwayByPeriod', 'directionFilterHeadwayByPeriod', 'routeRunsByPeriod']) {
+        expect(after.map(p => p[field])).toEqual(base.map(p => p[field]));
+      }
+    }
+  });
+
+  it('reaching drops a by-trips tail that a section repeats, and keeps every other tail', () => {
+    const stretch = (stops: string[], extra: Partial<Stretch> = {}): Stretch => ({ kind: 'tail', stops, refStop: stops[0], lengthKm: 1, times: [], nightTimes: [], tripCount: 1, ...extra });
+    const reads = () => ({ times: [1], nightTimes: [1], tripCount: 1, countedTrips: new Set(['x']) });
+    const d = {
+      key, main: stretch(['m0', 'm1'], { kind: 'main' }), regularPatternCount: 2, variantTripCount: 0, timesAtStop: reads,
+      tails: [stretch(['e0', 'e1']), stretch(['j0', 'j1'], { byTrips: true }), stretch(['k0', 'k1'], { byTrips: true })],
+    } as unknown as DirectionStretches;
+    const patterns = [['m0', 'm1', 'e0', 'e1'], ['m0', 'm1', 'e0', 'e1', 'j0', 'j1']];
+    const out = withEndSections(d, patterns, 'reaching');
+    expect(out.tails.map(t => t.stops.join())).toEqual(['e0,e1', 'k0,k1', 'j0,j1']);
+    expect(out.tails.map(t => !!t.endSection)).toEqual([false, false, true]);
+    const ending = withEndSections(d, patterns, 'ending');
+    expect(ending.tails.map(t => [t.stops.join(), !!t.coveredByEndSection, !!t.endSection])).toEqual([['e0,e1', true, false], ['k0,k1', false, false], ['e0,e1', false, true], ['j0,j1', false, true]]);
   });
 });

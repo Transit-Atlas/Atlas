@@ -2,6 +2,7 @@ import type { ShapeProperties } from './cardTypes';
 import { headwayAboutMinutes } from './headwayText';
 import { directionStretch } from './measuringStop';
 import { headwayInHour, type WithHours } from './routeReadingFields';
+import { TIME_PERIODS } from './rules/periods';
 
 type HourFields = Pick<ShapeProperties, 'maxGapByHour' | 'departuresByHour'> & WithHours;
 
@@ -10,7 +11,8 @@ type HourFields = Pick<ShapeProperties, 'maxGapByHour' | 'departuresByHour'> & W
  * them (forCrossMidnightWindow): TTC 100's 5:34 AM first trip runs in the period, so the card never says "no scheduled
  * trips from 2-6 AM" for it. Rule 5 (D8) still keeps such first trips from counting as service through the period.
  */
-const morningHour = (hour: number): number | null => (hour >= 26 ? hour - 24 : null);
+const OVERNIGHT_START_HOUR = TIME_PERIODS.find(p => p.key === 'overnight')!.startHour;
+const morningHour = (hour: number): number | null => (hour >= OVERNIGHT_START_HOUR ? hour - 24 : null);
 const departuresAt = (d: Partial<HourFields>, hour: number): number => {
   const morning = morningHour(hour);
   return (d.departuresByHour?.[hour] ?? 0) + (morning != null ? d.departuresByHour?.[morning] ?? 0 : 0);
@@ -53,16 +55,6 @@ export function activeHourRanges(
   const byHeadway = hourRuns(hour => directions.some(direction => headwayAt(direction, hour) != null), scanStart, endHour);
   if (byHeadway.length === 0 || !directions.some(direction => direction.departuresByHour)) return byHeadway;
   return hourRuns(hour => directions.some(direction => departuresAt(direction, hour) > 0), scanStart, endHour);
-}
-
-/**
- * True when one active run spans every hour of the selected period (#995). The
- * part-period notice ("but not throughout the selected period") is only true when
- * this is false; a route that runs the whole period but misses the frequency
- * filter gets the outside-filter notice instead.
- */
-export function activeRangesCoverPeriod(ranges: Array<[number, number]>, startHour: number, endHour: number): boolean {
-  return ranges.some(([start, end]) => start <= startHour && end >= endHour);
 }
 
 /**

@@ -5,8 +5,8 @@ import { PAGE_NAMES, tabTitle } from './pageNames';
 
 /**
  * CIV-1796: a Live report page's tab title, in the one tab format every other page uses (tabTitle): "Live: 504 King |
- * Transit Atlas", "Live: TTC | Transit Atlas". Was "504 King · Live · Atlas". A route page (`route`) is a Live Report
- * (CIV-284): "Live Reports: 504 King | Transit Atlas".
+ * Atlas", "Live: TTC | Atlas". Was "504 King · Live · Atlas". A route page (`route`) is a Live Report
+ * (CIV-284): "Live Reports: 504 King | Atlas".
  */
 export const liveTabTitle = (name: string, route = false): string => tabTitle(route ? PAGE_NAMES.liveReports : 'Live', name);
 

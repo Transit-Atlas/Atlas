@@ -7,15 +7,25 @@
  */
 import type { DashboardBand, LiveV3, UncertainStart } from '../../../../shared/liveDashboard';
 import { nameCase } from '../../../../shared/format';
-import { stretchLabel } from '../../../utils/stopLabel';
+import { stretchLabel } from '../../../../shared/stopLabel';
 import { delayHeatPoints } from './delayHeatModel';
 import { BUNCHING_STEP_LIMITS } from './routeStripModel';
 import { BUNCHING_LABEL, EXTRA_WAIT_LABEL, LATE_LABEL, TRIP_TIME_LABEL } from '../../../../shared/liveWording';
 import { DELAY_STARTS_LABEL, STUDIO_LIVE_PENDING } from '../../../../shared/liveWording';
+import { SPEED_MAP_STEPS_KMH_PENDING, STUCK_MAP_STEPS_MIN_PENDING, STUCK_VIEW_SHOWN } from '../../../../shared/rules/live';
+import type { SpeedFile } from '../../../../shared/liveSpeed';
+import { lineEndStops, touchesLineEnd } from '../../../../shared/liveSpeedRank';
 import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/timeLossReport';
 
-/** `fallsBehind` (CIV-1828, Studio's Live page): each stop pair by how much longer it takes than scheduled (the time-loss report's rows). */
-export type MapMeasure = 'late' | 'runTime' | 'extraWait' | 'bunching' | 'delayStarts' | 'fallsBehind';
+/**
+ * `fallsBehind` (CIV-1828, Studio's Live page): each stop pair by how much longer it takes than scheduled (the time-loss report's rows).
+ * `speed` (CIV-4074, Studio only): each Speed stretch by vehicles' average km/h (the route's Speed file, shared/liveSpeed.ts).
+ * `stuck` (CIV-4074, Studio only): each Speed stretch by the minutes per trip vehicles stood still there (STUCK_TIME).
+ */
+export type { MapMeasure } from '../../../../shared/liveTypes';
+import type { MapMeasure } from '../../../../shared/liveTypes';
+/** CIV-4074: the measures read from a route's Speed file (its stretches, not stop pairs); no one figure per route. */
+export const SPEED_FILE_MEASURES: ReadonlySet<MapMeasure> = new Set(['speed', 'stuck']);
 /** The measure switch, in order, with the labels the tiles already use. */
 export const MEASURES: ReadonlyArray<readonly [MapMeasure, string]> = [['late', LATE_LABEL], ['runTime', TRIP_TIME_LABEL], ['extraWait', EXTRA_WAIT_LABEL], ['bunching', BUNCHING_LABEL]];
 /** "Delays start" is the CIV-942 heatmap: its own toggle on the map, not in the switch (the top bar has no room for a fifth pill). Its name is DELAY_STARTS_LABEL (CIV-1602). */
@@ -24,8 +34,8 @@ export { DELAY_STARTS_LABEL };
  * CIV-1828: Studio's Live page leads with the stop-to-stop timetable measure (where vehicles fall behind the schedule).
  * CIV-2924 (Ryan, 2026-11-27, "1"): it is Studio's one "Lateness" entry, so the delay-starts heatmap leaves Studio's menu.
  */
-export const STUDIO_MAP_MEASURES: ReadonlyArray<readonly [MapMeasure, string]> = [['fallsBehind', STUDIO_LIVE_PENDING.fallsBehindPill], ...MEASURES];
-export const measureLabel = (m: MapMeasure): string => (m === 'delayStarts' ? DELAY_STARTS_LABEL : m === 'fallsBehind' ? STUDIO_LIVE_PENDING.fallsBehindPill : MEASURES.find(([k]) => k === m)![1]);
+export const STUDIO_MAP_MEASURES: ReadonlyArray<readonly [MapMeasure, string]> = [['fallsBehind', STUDIO_LIVE_PENDING.fallsBehindPill], ['speed', STUDIO_LIVE_PENDING.speedPill], ...(STUCK_VIEW_SHOWN ? [['stuck', STUDIO_LIVE_PENDING.stuckPill] as const] : []), ...MEASURES];
+export const measureLabel = (m: MapMeasure): string => (m === 'delayStarts' ? DELAY_STARTS_LABEL : m === 'fallsBehind' ? STUDIO_LIVE_PENDING.fallsBehindPill : m === 'speed' ? STUDIO_LIVE_PENDING.speedPill : m === 'stuck' ? STUDIO_LIVE_PENDING.stuckPill : MEASURES.find(([k]) => k === m)![1]);
 
 /** Step cutoffs per measure: below the first is step 0, below the second step 1, else step 2. Late and bunching are shares; run time and extra wait are minutes. */
 export const MAP_STEP_LIMITS: Record<MapMeasure, readonly [number, number]> = {
@@ -38,12 +48,19 @@ export const MAP_STEP_LIMITS: Record<MapMeasure, readonly [number, number]> = {
   delayStarts: [0.25, 0.5],
   // The time-loss report's own steps: listed (amber) from 30 s, red from 60 s, in minutes.
   fallsBehind: [TIME_LOSS_LIST_FROM_SEC / 60, TIME_LOSS_RED_FROM_SEC / 60],
+  // km/h, the other way round: slower is worse, so under the first is red and under the second amber (mapStep).
+  speed: [SPEED_MAP_STEPS_KMH_PENDING.red, SPEED_MAP_STEPS_KMH_PENDING.amber],
+  // Minutes stood still per trip: from the first amber, from the second red.
+  stuck: [STUCK_MAP_STEPS_MIN_PENDING.amber, STUCK_MAP_STEPS_MIN_PENDING.red],
 };
+/** Measures where a lower value is worse (their steps count down). */
+const LOWER_IS_WORSE: ReadonlySet<MapMeasure> = new Set(['speed']);
 
 export type MapStep = 0 | 1 | 2;
 export const mapStep = (measure: MapMeasure, value: number | null): MapStep | null => {
   if (value == null || Number.isNaN(value)) return null;
   const [a, b] = MAP_STEP_LIMITS[measure];
+  if (LOWER_IS_WORSE.has(measure)) return value < a ? 2 : value < b ? 1 : 0;
   return value < a ? 0 : value < b ? 1 : 2;
 };
 
@@ -63,8 +80,11 @@ function stopPairs(v3: LiveV3, directionId: number, mainOrder: string[]): Array<
   return out;
 }
 
-/** `timeLoss`: for `fallsBehind`, each measured stop pair's typical extra running time in seconds, keyed "from>to" (timeLossBySegment). */
-export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBand, measure: MapMeasure, uncertain: readonly UncertainStart[] = [], timeLoss?: ReadonlyMap<string, number>): RouteMapModel {
+/**
+ * `timeLoss`: for `fallsBehind`, each measured stop pair's typical extra running time in seconds, keyed "from>to" (timeLossBySegment).
+ * `speed`: for `speed`, the route's Speed file; its stretches (several stops long, with their own lines) replace the stop pairs.
+ */
+export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBand, measure: MapMeasure, uncertain: readonly UncertainStart[] = [], timeLoss?: ReadonlyMap<string, number>, speed?: SpeedFile): RouteMapModel {
   const bandData = v3.bands[band];
   const stopsHere = bandData.stops.filter(s => s.directionId === directionId);
   const byId = new Map(stopsHere.map(s => [s.stopId, s]));
@@ -94,9 +114,10 @@ export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBa
   };
 
   const stops: MapStop[] = stopsHere.filter(s => s.lonLat && (mainOrder.includes(s.stopId) || v3.patterns?.[String(directionId)]?.some(p => p.stops.some(x => x.stopId === s.stopId)))).map(s => {
-    const value = measure === 'runTime' || measure === 'fallsBehind' ? null : stopValue(s.stopId);
+    const value = measure === 'runTime' || measure === 'fallsBehind' || SPEED_FILE_MEASURES.has(measure) ? null : stopValue(s.stopId);
     return { stopId: s.stopId, name: nameCase(s.name, 'liveStop'), lonLat: s.lonLat as [number, number], value, step: mapStep(measure, value), n: s.n };
   });
+  if (SPEED_FILE_MEASURES.has(measure)) return { directionId, segments: speed ? speedSegments(speed, directionId, band, measure === 'stuck' ? 'stuck' : 'speed') : [], stops };
   const segments: MapSegment[] = [];
   for (const [from, to] of stopPairs(v3, directionId, mainOrder)) {
     const a = byId.get(from), b = byId.get(to);
@@ -105,4 +126,22 @@ export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBa
     segments.push({ label: stretchLabel(nameCase(a.name, 'liveStop'), nameCase(b.name, 'liveStop')), fromStopId: from, toStopId: to, coordinates: lines.get(key(from, to)) ?? [a.lonLat as [number, number], b.lonLat as [number, number]], value, step: mapStep(measure, value) });
   }
   return { directionId, segments, stops };
+}
+
+/**
+ * CIV-4074: one direction's Speed stretches as map segments, each its average km/h for the time of day. A stretch with no
+ * figure there (too short, too few weekdays or trips, or too few in this part of the day) has no step and draws dashed.
+ */
+export function speedSegments(file: SpeedFile, directionId: number, band: DashboardBand, measure: 'speed' | 'stuck' = 'speed'): MapSegment[] {
+  const out: MapSegment[] = [];
+  // CIV-4234 (Ryan, 2026-12-07: "grey out line-end stretches on Studio's Speed map too"): a stretch at a line end shows
+  // the no-figure colour on the Speed map, by the slowest-stretches list's own line-end rule.
+  const ends = measure === 'speed' ? lineEndStops(file.stretches) : null;
+  for (const s of file.stretches) {
+    if (s.directionId !== directionId || s.coordinates.length < 2) continue;
+    // CIV-4074 Stuck: the minutes per trip stood still there (null where the file has no stuck figure for that part of the day).
+    const value = s.notMeasured || band === 'all' || (ends && touchesLineEnd(s, ends)) ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band];
+    out.push({ label: stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop')), fromStopId: s.fromStopId, toStopId: s.toStopId, coordinates: s.coordinates, value, step: mapStep(measure, value) });
+  }
+  return out;
 }

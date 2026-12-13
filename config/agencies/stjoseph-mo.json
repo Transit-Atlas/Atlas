@@ -1,12 +1,12 @@
 {
   "slug": "stjoseph-mo",
   "officialName": "St. Joseph Transit",
+  "displayArea": "St. Joseph",
   "websiteUrl": "https://www.stjosephmo.gov/310/St-Joseph-Transit-Go-St-Joe",
   "dataLicense": {
-    "url": "https://www.stjosephmo.gov/310/St-Joseph-Transit-Go-St-Joe",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-27"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Missouri",
   "center": [
@@ -490,7 +490,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11982/google_transit.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271101",
@@ -514,7 +514,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20261109-11e50076b2556fd8",
   "lastFeedContentKey": "770b47b309431c48",

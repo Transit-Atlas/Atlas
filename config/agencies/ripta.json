@@ -1,6 +1,7 @@
 {
   "slug": "ripta",
   "officialName": "Rhode Island Public Transit Authority",
+  "displayArea": "Rhode Island",
   "commonName": "RIPTA",
   "websiteUrl": "http://www.ripta.com/",
   "center": [
@@ -16,6 +17,17 @@
       "reason": "Job Lot and TF Green Airport trips both run inbound to Kennedy Plaza via Elmwood Ave; the Job Lot line is 27 of the Airport's 50 stops, so only the Airport pattern drew and the weekday PM card read it alone as Irregular with no row for the every-15 Elmwood Ave stretch."
     }
   ],
+  "endSectionRows": [
+    {
+      "routeShortName": "20",
+      "directionId": 1,
+      "day": "Weekday",
+      "trips": "reaching",
+      "issue": "CIV-4198",
+      "date": "2026-12-05",
+      "reason": "Route 20 southbound weekdays: the TF Green Airport row counts every bus that stops at the airport (7 end there, 17 more pass it on the way to Job Lot), so it reads every 30/40/Irregular/Irregular, not the Elmwood Ave stretch's every 15 (#2162)."
+    }
+  ],
   "lastFeedExpiry": "20270115",
   "lastFeedVersion": null,
   "region": "Rhode Island",
@@ -27,7 +39,7 @@
     "Cranston, Rhode Island",
     "Fall River, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270115",
@@ -49,7 +61,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,5 +75,10 @@
   "feedObtainedAt": "20261028",
   "lastFeedStart": "20261101",
   "lastTimetableKey": "ebb4890bcf2b882b",
-  "timetableChangedAt": "20261028"
+  "timetableChangedAt": "20261028",
+  "dataLicense": {
+    "url": "https://www.ripta.com/mobile-applications",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
+  }
 }

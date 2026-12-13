@@ -10,10 +10,11 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import JSZip from 'jszip';
 import '../../pipeline/loadEnv.js';
-import { parseCsv } from '../../pipeline/parseGtfs.js';
+import { zipCsvRows } from '../../pipeline/zipRows.js';
 import { latestAdvertisedServiceDate } from '../../pipeline/feedFreshness.js';
 import { resolveFeedUrl } from '../../pipeline/feedUrl.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
+import { agencyShowsPublicly, type ShowsSetting } from '../../shared/agencyShows.js';
 
 interface Agency {
   slug: string;
@@ -23,7 +24,7 @@ interface Agency {
   feedApiKeyParam?: string;
   mdbFeedUrl?: string | null;
   staged?: boolean;
-  hiddenInProduction?: boolean;
+  shows?: ShowsSetting;
 }
 
 interface FeedAudit {
@@ -56,14 +57,7 @@ async function download(url: string): Promise<Buffer> {
 
 async function readMetadata(buffer: Buffer): Promise<{ expiry: string | null; version: string | null }> {
   const zip = await JSZip.loadAsync(buffer);
-  const findEntry = (name: string) => zip.file(name) ?? zip.file(
-    Object.keys(zip.files).find(file => file.endsWith(`/${name}`) && !zip.files[file].dir) ?? ''
-  );
-  const readRows = async (name: string) => {
-    const entry = findEntry(name);
-    if (!entry) return [] as Array<Record<string, string>>;
-    return parseCsv<Record<string, string>>(await entry.async('text'));
-  };
+  const readRows = (name: string) => zipCsvRows(zip, name);
   const feedInfo = (await readRows('feed_info.txt'))[0] ?? {};
   const calendar = await readRows('calendar.txt');
   const calendarDates = await readRows('calendar_dates.txt');
@@ -110,7 +104,7 @@ async function auditAgency(agency: Agency, today: string): Promise<FeedAudit> {
 
 async function main() {
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Agency[] };
-  const agencies = index.agencies.filter(agency => !agency.staged && !agency.hiddenInProduction);
+  const agencies = index.agencies.filter(agency => agencyShowsPublicly(agency));
   const queue = [...agencies];
   const results: FeedAudit[] = [];
   const concurrency = 8;

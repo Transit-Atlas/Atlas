@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/offre-de-transports-sibra-a-annecy-gtfs/20260706-091802/gtfs-sibra-1-.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.sibra.fr/",
   "cities": [

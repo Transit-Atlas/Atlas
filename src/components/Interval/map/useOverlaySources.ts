@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react';
+import { setSourceData } from './setSourceData';
 import * as maplibregl from 'maplibre-gl';
 import type { DayType } from '../../../../shared/dayTypes';
 import { frequentServiceBand, frequentServiceFeatureKey, frequentServiceQueryKey, type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../../shared/frequentService';
 import { effectiveMode } from '../../../../shared/modes';
 import { clipToStopIds } from '../../../../shared/lineClip';
-import { rowNightGrade, rowPassesNightGrade, type NightServiceFrequency } from '../../../../shared/nightService';
+import { NIGHT_GRADE_STRICTEST, rowNightGrade, rowPassesNightGrade, type NightServiceFrequency } from '../../../../shared/nightService';
 
 type MapRef = React.RefObject<maplibregl.Map | null>;
 
@@ -15,8 +16,8 @@ export function useGeoJsonFeaturesSource(mapRef: MapRef, mapLoaded: boolean, sou
     if (!map || !mapLoaded) return;
     const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features });
-  }, [features, mapLoaded]);
+    setSourceData(source, { type: 'FeatureCollection', features });
+  }, [features, mapLoaded, mapRef, sourceId]);
 }
 
 /** On-demand zones and stops, shown whenever there is any to draw. */
@@ -42,7 +43,7 @@ export function useOnDemandSources(
     for (const id of ['on-demand-service-area-fill', 'on-demand-service-area-line', 'on-demand-stop-points']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible);
     }
-  }, [mapLoaded, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug]);
+  }, [mapLoaded, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug, mapRef]);
 }
 
 /** The route features the Night Service overlay draws: service in the chosen night window. */
@@ -60,7 +61,7 @@ export function selectNightServiceFeatures(
     // A route that runs at night on only part of it draws just the stops it serves (the part is set at the
     // loosest grade the route passes, 60 or 90).
     const p = feature.properties as Record<string, any> | null;
-    if (nightServiceFrequency === 30 || p?.nightServicePartOfRoute !== true || !Array.isArray(p.nightServiceStops)) return [feature];
+    if (nightServiceFrequency === NIGHT_GRADE_STRICTEST || p?.nightServicePartOfRoute !== true || !Array.isArray(p.nightServiceStops)) return [feature];
     const pieces = clipToStopIds((feature.geometry as GeoJSON.LineString).coordinates, p.stopOrder, p.stopPositions, p.nightServiceStops);
     if (!pieces) return [feature];
     return pieces.map(coordinates => ({ ...feature, geometry: { type: 'LineString', coordinates } }));
@@ -87,14 +88,25 @@ export function useNightServiceLayer(
     if (!map || !mapLoaded) return;
     const source = map.getSource('night-service-routes') as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features: nightServiceFeatures });
+    setSourceData(source, { type: 'FeatureCollection', features: nightServiceFeatures });
     if (map.getLayer('night-service-routes-layer')) {
       map.setLayoutProperty('night-service-routes-layer', 'visibility', nightServiceView ? 'visible' : 'none');
     }
     if (map.getLayer('night-service-routes-hit-layer')) {
       map.setLayoutProperty('night-service-routes-hit-layer', 'visibility', nightServiceView ? 'visible' : 'none');
     }
-  }, [nightServiceFeatures, nightServiceView, mapLoaded]);
+  }, [nightServiceFeatures, nightServiceView, mapLoaded, mapRef]);
+}
+
+/** The Night and Frequent Service views' choices and the chosen modes, as the map, its overlays and the export read them. */
+export interface ServiceViewChoices {
+  nightServiceView: boolean;
+  nightServiceFrequency: NightServiceFrequency;
+  frequentServiceView: boolean;
+  frequentServiceDays: DayType[];
+  frequentServiceFrequency: FrequentServiceFrequency;
+  frequentServiceWindow: FrequentServiceWindow;
+  selectedModes: Set<number>;
 }
 
 /** The route features the Frequent Service overlay draws: frequent on every chosen day, with their band. */
@@ -163,9 +175,9 @@ export function useFrequentServiceLayer(
     if (!map || !mapLoaded) return;
     const source = map.getSource('frequent-service-routes') as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
-    source.setData({ type: 'FeatureCollection', features: frequentServiceFeatures });
+    setSourceData(source, { type: 'FeatureCollection', features: frequentServiceFeatures });
     for (const id of ['frequent-service-routes-layer', 'frequent-service-routes-hit-layer']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', frequentServiceView ? 'visible' : 'none');
     }
-  }, [frequentServiceFeatures, frequentServiceView, mapLoaded]);
+  }, [frequentServiceFeatures, frequentServiceView, mapLoaded, mapRef]);
 }

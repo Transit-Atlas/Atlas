@@ -9,7 +9,7 @@ import { LIVE_DASHBOARD_UNCERTAIN_START, type DashboardBand, type LiveV3, type U
 import { nameCase } from '../../../../shared/format';
 import { HOLDS_STOPS } from '../../../../shared/stopDelay';
 
-/** The analysis's own minimum: a stretch with fewer runs is listed but never ranked (shared/stopDelay.ts MIN_SAMPLES). */
+/** The analysis's own minimum: a stretch with fewer runs is listed but never ranked (LIVE_MIN_SAMPLE, shared/rules/live.ts). */
 export const HEAT_MIN_TRIPS = 30;
 
 export interface HeatPoint {

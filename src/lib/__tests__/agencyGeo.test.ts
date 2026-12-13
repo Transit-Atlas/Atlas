@@ -111,7 +111,7 @@ describe('fetchAgencyGeo', () => {
   it('keeps the fallback for beta-only agencies, whose bucket has no release pointer', async () => {
     vi.stubEnv('PROD', true);
     vi.stubGlobal('fetch', mockFetch());
-    await expect(fetchAgencyGeo({ ...agency, slug: 'beta-agency', betaOnly: true })).resolves.toBeTruthy();
+    await expect(fetchAgencyGeo({ ...agency, slug: 'beta-agency', previewOnly: true })).resolves.toBeTruthy();
   });
 
   // #1899: a file that isn't in the data (404) is told apart from a load that failed.

@@ -26,11 +26,9 @@ import { agencyShortLabel } from '../../shared/agencyPages.js';
 import { metresBetween } from '../../shared/geoDistance.js';
 import { earliestFeedExpiry, todayUtcYmd } from '../../shared/feedAvailability.js';
 import { DAY_TYPES, DAYS_SUNDAY_FIRST, type DayType } from '../../shared/rules/days.js';
+import { agencyShowsPublicly, type ShowsSetting } from '../../shared/agencyShows.js';
+import { arg } from '../lib/cliArg.js';
 
-const arg = (name: string): string | undefined => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
 const HUB = arg('--hub') ?? 'bustang';
 const ZIPS = arg('--zips') ?? 'tmp/connections/zips';
 const FROM = arg('--from') ?? todayUtcYmd();
@@ -47,7 +45,7 @@ interface AgencyConfig {
   excludeRouteShortNames?: string[];
   onDemandRoutes?: string[];
   staged?: boolean;
-  hiddenInProduction?: boolean;
+  shows?: ShowsSetting;
   lastFeedVersion?: string | null;
   lastFeedExpiry?: string | null;
   lastSupplementalFeeds?: Array<{ feedExpiry: string | null; feedVersion: string | null; rawArchiveKey: string | null }>;
@@ -60,7 +58,7 @@ const hub = configs.find(c => c.slug === HUB);
 if (!hub) throw new Error(`no agency ${HUB}`);
 // Every agency in the hub's region, the hub and its family included (CIV-1353, Ryan 2026-11-13: same-agency routes
 // count; Bustang Outrider is CDOT too). A hub bus never connects to its own route (isOwnRoute).
-const locals = configs.filter(c => c.region === hub.region && !c.staged && !c.hiddenInProduction
+const locals = configs.filter(c => c.region === hub.region && agencyShowsPublicly(c)
   && (c.slug === hub.slug || !(c.lastSupplementalFeeds?.length)));
 
 async function zipFor(c: AgencyConfig): Promise<Buffer> {

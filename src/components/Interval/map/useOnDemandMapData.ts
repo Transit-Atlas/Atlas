@@ -5,7 +5,7 @@ import type { DayType } from '../../../../shared/dayTypes';
 import { useReportOnDemandVisible } from '../../../hooks/useOnDemandData';
 import { resolveOnDemandLinkTarget } from '../../../utils/onDemandSelection';
 import { isOnDemandStopFocused, isOnDemandZoneFocused, ON_DEMAND_FOCUSED_PROP, type OnDemandFocusTarget } from './onDemandFocus';
-import { isOnDemandStopShown, isOnDemandZoneShown, localDateIn, onDemandHoursConfirmed, onDemandStopZoneNames } from '../../../../shared/onDemandAvailability';
+import { isFridayServiceDayIn, isOnDemandStopShown, isOnDemandZoneShown, localDateIn, onDemandHoursConfirmed, onDemandStopZoneNames } from '../../../../shared/onDemandAvailability';
 
 function featureAreaName(feature: GeoJSON.Feature): string | undefined {
   return (feature.properties as { areaName?: string } | undefined)?.areaName;
@@ -17,7 +17,7 @@ function featureAreaName(feature: GeoJSON.Feature): string | undefined {
  * are drawn muted so they never read as confirmed service.
  */
 export function useOnDemandMapData({
-  agencies, selectedAgencies, onDemandShown, selectedOnDemandSlug, selectedOnDemandZoneId, day, period,
+  agencies, selectedAgencies, onDemandShown, selectedOnDemandSlug, selectedOnDemandZoneId, day, period, periodFollowsNow = false,
 }: {
   agencies: Agency[];
   selectedAgencies?: Set<string>;
@@ -26,6 +26,8 @@ export function useOnDemandMapData({
   selectedOnDemandZoneId: string | null;
   day: DayType;
   period: TimePeriod;
+  /** CIV-4798: Time is on Now, so a Friday reads each zone's Friday hours. */
+  periodFollowsNow?: boolean;
 }) {
   useReportOnDemandVisible(onDemandShown);
   const onDemandAgencies = useMemo(() => (
@@ -46,8 +48,9 @@ export function useOnDemandMapData({
     features: onDemandAgencies.flatMap(agency => {
       const service = agency.onDemandServiceArea!;
       const today = localDateIn(agency.timezone);
+      const friday = periodFollowsNow && day === 'Weekday' && isFridayServiceDayIn(agency.timezone);
       return service.features
-        .filter(feature => isOnDemandZoneShown(service, featureAreaName(feature), day, period, today))
+        .filter(feature => isOnDemandZoneShown(service, featureAreaName(feature), day, period, today, friday))
         .map(feature => {
           const areaName = featureAreaName(feature);
           return {
@@ -57,20 +60,21 @@ export function useOnDemandMapData({
               agencySlug: agency.slug,
               agencyName: agency.name,
               onDemandZoneId: areaName ?? feature.id,
-              hoursConfirmed: onDemandHoursConfirmed(service, areaName ? [areaName] : [], day),
+              hoursConfirmed: onDemandHoursConfirmed(service, areaName ? [areaName] : [], day, friday),
               ...(onDemandFocus ? { [ON_DEMAND_FOCUSED_PROP]: isOnDemandZoneFocused(onDemandFocus, agency.slug, areaName ?? feature.id) } : {}),
             },
           };
         });
     }),
-  }), [day, onDemandAgencies, onDemandFocus, period]);
+  }), [day, onDemandAgencies, onDemandFocus, period, periodFollowsNow]);
   const onDemandStopData = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => ({
     type: 'FeatureCollection',
     features: onDemandAgencies.flatMap(agency => {
       const service = agency.onDemandServiceArea!;
       const today = localDateIn(agency.timezone);
+      const friday = periodFollowsNow && day === 'Weekday' && isFridayServiceDayIn(agency.timezone);
       return (service.stopFeatures ?? [])
-        .filter(feature => isOnDemandStopShown(service, feature.properties, day, period, today))
+        .filter(feature => isOnDemandStopShown(service, feature.properties, day, period, today, friday))
         .map(feature => {
           const zones = onDemandStopZoneNames(service, feature.properties);
           return {
@@ -81,12 +85,12 @@ export function useOnDemandMapData({
               agencyName: agency.name,
               // A stop inside exactly one zone opens that zone's card when clicked.
               ...(zones.length === 1 ? { onDemandZoneId: zones[0] } : {}),
-              hoursConfirmed: onDemandHoursConfirmed(service, zones, day),
+              hoursConfirmed: onDemandHoursConfirmed(service, zones, day, friday),
               ...(onDemandFocus ? { [ON_DEMAND_FOCUSED_PROP]: isOnDemandStopFocused(onDemandFocus, agency.slug, zones) } : {}),
             },
           };
         });
     }),
-  }), [day, onDemandAgencies, onDemandFocus, period]);
+  }), [day, onDemandAgencies, onDemandFocus, period, periodFollowsNow]);
   return { onDemandFocus, onDemandServiceAreaData, onDemandStopData };
 }

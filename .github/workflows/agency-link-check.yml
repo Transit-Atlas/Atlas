@@ -1,0 +1,40 @@
+name: "Links: monthly agency website check"
+
+# CIV-4652: once a month, check every agency website link and every on-demand config link (read-only), and keep one issue
+# in the issues repo, "Agency website links that no longer work", listing dead and redirected links. The run goes red while
+# any link is dead. Feed links are checked by the weekly refresh, not here. No data writes.
+on:
+  schedule:
+    - cron: '0 14 1 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the result and what it would post; post nothing.'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agency-link-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check the links
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/agency-link-check.ts --dry-run; else npx tsx scripts/ops/agency-link-check.ts; fi

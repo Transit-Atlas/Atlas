@@ -1,5 +1,5 @@
 /**
- * Data and wording for the /agency/<slug> pages. Pure and DOM-free so the build scripts, the
+ * Data and wording for the /agencies/<slug> pages. Pure and DOM-free so the build scripts, the
  * browser page and the tests all share one definition. Every number on a page is counted from
  * the per-route headways already published in the data release (see
  * scripts/build/build-agency-page-summaries.ts); nothing here measures anything new.

@@ -1,6 +1,7 @@
 import type { Key, ReactNode } from 'react';
 import { percentText } from '../../../shared/numberText';
 import { ACTIVE_BG, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** The two series of a dot-pair chart: the solid dots (first) and the rings (second). */
 export type DotPairSeriesKey = 'first' | 'second';
@@ -63,7 +64,7 @@ export function DotPairKey({ first, second, series }: { first: string; second: s
         {items.map(item => (
           <li key={item.key} data-active={series?.active === item.key ? 'true' : undefined}
             {...(series ? { tabIndex: 0, 'aria-label': item.label, ...series.partEvents(item.key) } : {})}
-            className={`-mx-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 transition-colors ${series ? 'cursor-pointer select-none outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]' : ''}`}
+            className={`-mx-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 ${HOVER_TRANSITION} ${series ? 'cursor-pointer select-none outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]' : ''}`}
             style={series?.active === item.key ? { background: ACTIVE_BG } : undefined}>
             <span className={`h-3 w-3 rounded-full ${item.swatch}`} aria-hidden="true" />{item.label}
           </li>
@@ -110,7 +111,7 @@ export default function DotPairs({ groups, label, details, firstHeader, secondHe
         </span>
         {([['first', firstHeader], ['second', secondHeader]] as const).map(([key, header]) => (
           // Pointer only: the key's items are the keyboard and screen-reader way in.
-          <span key={key} className={`justify-self-end whitespace-nowrap rounded-md transition-colors ${series ? 'cursor-pointer' : ''}`}
+          <span key={key} className={`justify-self-end whitespace-nowrap rounded-md ${HOVER_TRANSITION} ${series ? 'cursor-pointer' : ''}`}
             style={series?.active === key ? { background: ACTIVE_BG } : undefined}
             onMouseEnter={series ? () => series.partEvents(key).onMouseEnter() : undefined}
             onMouseLeave={series?.clear}
@@ -138,7 +139,7 @@ export default function DotPairs({ groups, label, details, firstHeader, secondHe
                   className={`${ROW_GRID} w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT} ${pair.reference ? 'border-b border-solid border-[var(--border-primary)] pb-2' : ''}`}
                 >
                   <span className={NAME_CELL}>
-                    <span data-active={active === pair.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 transition-colors ${pair.reference ? GROUP_HEADING : ''}`}
+                    <span data-active={active === pair.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 ${HOVER_TRANSITION} ${pair.reference ? GROUP_HEADING : ''}`}
                       style={active === pair.key ? { background: ACTIVE_BG } : undefined}>{pair.label}</span>
                   </span>
                   <span className="relative block h-4 transition-opacity" style={{ opacity: isFaded ? FADED_OPACITY : undefined }} aria-hidden="true">

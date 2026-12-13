@@ -7,7 +7,7 @@
  * already holding the slot; each is named after the case that introduced it. They are a pure
  * function of the two patterns' summaries, so the order and the exceptions are in one place.
  */
-import { computeDepartureSpan, computeHourDepartureCounts, computeHourHeadways, computeHourMaxGaps, computePeriodCoverageHeadways, computePeriodHeadwayRanges, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, countDayDepartures, HEADLINE_WINDOWS, MIN_ALL_DAY_TERMINAL_DEPARTURES, sparseOvernightHeadway } from './headway-utils.js';
+import { computeDepartureSpan, computeHourDepartureCounts, computeHourFigures, computeHourMaxGaps, computePeriodCoverageHeadways, computePeriodHeadwayRanges, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, countDayDepartures, HEADLINE_WINDOWS, MIN_ALL_DAY_TERMINAL_DEPARTURES, sparseOvernightHeadway } from './headway-utils.js';
 import { haversineDistance } from './utils.js';
 import { WEEKDAYS, type AnalysisResult, type DayName, type GtfsData } from '../types/gtfs.js';
 import { PERIOD_KEYS, SPARKLINE_HOURS } from '../shared/config.js';
@@ -20,7 +20,8 @@ import { projectStopsOntoShape } from './geometry.js';
 import { joinsAsLeg, type ShapeSelectionContext } from './shape-selection.js';
 import { readsPoolReadOnly } from './sharedStretch.js';
 import { periodSustainedMid } from './stretchPeriods.js';
-import { representativeStopSequence, routeGroupName } from './terminalReadings.js';
+import { routeGroupName } from './terminalReadings.js';
+import { createShapeLegLookup } from './shapeLegLookup.js';
 import type { createMetricHeadsign } from './originRows.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import type { ProcessOptions } from './process-core.js';
@@ -35,6 +36,23 @@ import type { ProcessOptions } from './process-core.js';
  */
 export const MIN_THIN_REPLACING_DEPARTURES = 8;
 
+/**
+ * CIV-4218 (Ryan, 2026-12-06, "1" to the rule word for word, the 3-minute number included): in an unrated tie, a pattern
+ * two of whose own trips arrive less than this many minutes apart does not take the slot on trip count.
+ */
+export const UNRATED_TIE_CLOSE_TRIPS_MINUTES = 3;
+
+/** CIV-4218: the shortest gap in minutes between two of a pattern's own trips, null with fewer than two. */
+export function closestTripsMinutes(times: readonly number[]): number | null {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best: number | null = null;
+  for (let i = 1; i < sorted.length; i++) {
+    const gap = sorted[i] - sorted[i - 1];
+    if (best == null || gap < best) best = gap;
+  }
+  return best;
+}
+
 /** What dedupe knows about a pattern, candidate or incumbent. */
 export interface DedupePattern {
   /** Drawn as a LineString (a route shape), not a mapless Point. */
@@ -45,6 +63,12 @@ export interface DedupePattern {
   headway: number | null;
   /** Unique departure times at the pattern's terminal sample. */
   departures: number;
+  /** #2195: the trips the row shows for the day (departuresInDay), read only by the unratedTieMoreTrips tie-break. */
+  dayDepartures?: number;
+  /** CIV-4218: the pattern's stops in order (its shape's trips, or the mapless sequence), read only by the unratedTieMoreTrips tie-break. */
+  stops?: readonly string[];
+  /** CIV-4218: the shortest gap in minutes between two of the pattern's own trips (its times), null with fewer than two; read only by the unratedTieMoreTrips tie-break. */
+  closestTripsMinutes?: number | null;
   /** Any departure 09:00-19:00. */
   hasDaytime: boolean;
   /** A period value in the AM peak, midday, PM peak or evening (#746). */
@@ -98,6 +122,12 @@ function readsAsSameService(midday: number | null, other: number | null): boolea
   return midday != null && other != null && midday <= other * SAME_SERVICE_HEADWAY_RATIO;
 }
 
+/** CIV-4218: the pattern's line ends at a stop the other pattern never reaches (false when either's stops are unknown). */
+function endsOffOther(pattern: DedupePattern, other: DedupePattern): boolean {
+  if (!pattern.stops?.length || !other.stops?.length) return false;
+  return !other.stops.includes(pattern.stops[pattern.stops.length - 1]);
+}
+
 /** #746: the pattern has a period value somewhere in the day (AM peak to evening). */
 export function runsInDay(p: Partial<{ amPeak: number | null; midday: number | null; pmPeak: number | null; evening: number | null }> | undefined): boolean {
   return p != null && (p.amPeak != null || p.midday != null || p.pmPeak != null || p.evening != null);
@@ -109,6 +139,11 @@ export function isThinNoDaytime(pattern: Pick<DedupePattern, 'hasDaytime' | 'dep
 }
 
 export type DedupeDecision = 'keep' | 'replace';
+/** Agency-level dedupe settings (config/agencies/{slug}.json). */
+export interface DedupeRules {
+  /** #2195: with neither side rated, the pattern whose row shows more trips holds the slot. */
+  unratedTieMoreTrips?: boolean;
+}
 
 /** Whether `winner` beats `loser` under one dedupe step. */
 type DedupeTest = (winner: DedupePattern, loser: DedupePattern) => boolean;
@@ -135,8 +170,9 @@ export function decideDedupe(
   incumbent: DedupePattern | undefined,
   candidate: DedupePattern,
   repWeekday: DayName | undefined,
+  rules?: DedupeRules,
 ): DedupeDecision {
-  return explainDedupe(incumbent, candidate, repWeekday).decision;
+  return explainDedupe(incumbent, candidate, repWeekday, rules).decision;
 }
 
 /**
@@ -147,8 +183,11 @@ export function explainDedupe(
   incumbent: DedupePattern | undefined,
   candidate: DedupePattern,
   repWeekday: DayName | undefined,
+  rules?: DedupeRules,
 ): DedupeExplanation {
   if (!incumbent) return { decision: 'replace', reason: 'empty-slot' };
+  // #2195: read before #720 unrates a rush-hour-only side, which must not then win on trip count.
+  const neitherRated = incumbent.dedupeHeadway == null && candidate.dedupeHeadway == null;
   // #720: steady rush-hour-only service is rated, but that changes how it is classed, not which
   // pattern draws a slot. Against a pattern that is not rush-hour-only it competes unrated, as it
   // did when it was one-off: otherwise its peak headway wins the slot from the all-day line under
@@ -241,6 +280,19 @@ export function explainDedupe(
   // Step 5 (#772): otherwise the slot goes to the better plain-median headway. A span result
   // (null) never beats a rated one, and the incumbent keeps an equal headway; the plain median
   // decides so that reading alternating gaps honestly never swaps which shape is drawn.
+  // #2195 (agency setting unratedTieMoreTrips): when neither side is rated, the pattern whose row shows
+  // more trips holds the slot, whichever arrives first (SEPTA 130 Saturday drew 2 trips and dropped 6); an
+  // equal count keeps the incumbent. Agency-level: across every agency it moved 13 rated headlines (dry run
+  // 47589731123). Elsewhere the incumbent keeps an unrated tie, as before.
+  // CIV-4218 (Ryan, 2026-12-06, word for word): "When neither kind of trip has a rating, the row shows the kind with more trips,
+  // unless that kind's line ends at a stop the other kind never reaches, or two of its own trips arrive less than 3 minutes apart."
+  // Either exception leaves the tie to the incumbent, as without the setting.
+  if (neitherRated && rules?.unratedTieMoreTrips) {
+    const trips = (p: DedupePattern) => p.dayDepartures ?? p.departures;
+    if (trips(candidate) > trips(incumbent) && !endsOffOther(candidate, incumbent)
+      && !((candidate.closestTripsMinutes ?? Infinity) < UNRATED_TIE_CLOSE_TRIPS_MINUTES)) return { decision: 'replace', reason: 'headway' };
+    return { decision: 'keep', reason: 'headway' };
+  }
   const keepsOnHeadway = candidate.dedupeHeadway == null
     || (incumbent.dedupeHeadway != null && incumbent.dedupeHeadway <= candidate.dedupeHeadway);
   return { decision: keepsOnHeadway ? 'keep' : 'replace', reason: 'headway' };
@@ -250,7 +302,7 @@ export function explainDedupe(
 export interface FeatureDedupeContext {
   results: AnalysisResult[];
   gtfs: GtfsData;
-  options: Pick<ProcessOptions, 'slug'> | undefined;
+  options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips'> | undefined;
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>;
   stopsById: Map<string, { lat: number; lon: number }>;
   stopTimesByTripId: Map<string, GtfsData['stopTimes']>;
@@ -269,6 +321,10 @@ export interface FeatureDedupeContext {
   readsRushPool: (feature: GeoJsonFeature) => boolean;
   maplessStopSequence: Map<GeoJsonFeature, string[]>;
   featureShapeId: Map<GeoJsonFeature, string>;
+  /** CIV-3943: each row's absorbed patterns (shape id and the headsigns the slot took it under), and the drawn shape's headsigns, filled here. */
+  absorbedShapesOf: Map<GeoJsonFeature, AbsorbedPatterns>;
+  /** CIV-4215: a route direction's short-turn shapes, which the analysis left out (shape-selection.ts shortTurnShapes). */
+  shortTurnShapesOf: (routeDirKey: string) => string[];
   sparseOvernightBranchHw: Map<GeoJsonFeature, number>;
   featureGroupName: Map<GeoJsonFeature, string>;
   featureBranchTripCount: Map<GeoJsonFeature, number>;
@@ -284,6 +340,10 @@ export interface FeatureDedupeContext {
  * Builds one route feature per dedupe slot (moved from process-core, CIV-4151). Returns the features;
  * the maps and sets in ctx are filled in place, so every later reader in process-core sees the same objects.
  */
+/** CIV-3943: a row's absorbed patterns, each with the headsigns its slot took it under, and the drawn shape's headsigns. */
+/** `shortTurn` (CIV-4215): a short-turn shape the analysis left out; its trips give values only at stops no rated pattern serves. */
+export type AbsorbedPatterns = { shapes: { shapeId: string; headsigns: string[]; shortTurn?: true }[]; drawnHeadsigns: string[] };
+
 export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   const {
     results,
@@ -307,6 +367,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     readsRushPool,
     maplessStopSequence,
     featureShapeId,
+    absorbedShapesOf,
     sparseOvernightBranchHw,
     featureGroupName,
     featureBranchTripCount,
@@ -317,30 +378,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     rushEligibleHeadsigns,
     readOnlyEligibleHeadsigns,
   } = ctx;
-  // Routes whose feed has no usable shape are published as a Point with noRouteShape. Their stop
-  // order comes from one representative trip's stop_sequence (the matching trip that serves the
-  // most stops), not from the order stops happen to appear in stop_times.txt.
-  const tripsByRouteDir = new Map<string, NonNullable<typeof gtfs.trips>>();
-  for (const trip of gtfs.trips ?? []) {
-    const key = `${trip.route_id}::${String(trip.direction_id ?? '0')}`;
-    const list = tripsByRouteDir.get(key) ?? [];
-    list.push(trip);
-    tripsByRouteDir.set(key, list);
-  }
-  const maplessStopSequenceForResult = (result: AnalysisResult): string[] => {
-    const serviceIds = new Set(result.serviceIds ?? []);
-    const route = routeById.get(result.route);
-    const shortName = route?.route_short_name ?? result.route;
-    const longName = route?.route_long_name?.trim() ?? null;
-    const wantedHeadsign = result.headsign ? resolveDisplayHeadsign(result.headsign, shortName, longName) : null;
-    const candidates = (tripsByRouteDir.get(`${result.route}::${String(result.dir)}`) ?? []).filter(candidate => {
-      if (serviceIds.size > 0 && !serviceIds.has(candidate.service_id)) return false;
-      if (wantedHeadsign == null) return true;
-      const rawHeadsign = candidate.trip_headsign?.trim() || null;
-      return resolveDisplayHeadsign(rawHeadsign, shortName, longName) === wantedHeadsign;
-    });
-    return representativeStopSequence(candidates, stopTimesByTripId, stopId => stopsById.has(stopId));
-  };
+  const { maplessStopSequenceForResult, stopSequenceOfShape, legRunsOnOtherPatterns, endsOnOwnStop, shapeIsLoop }
+    = createShapeLegLookup(gtfs.trips, stopTimesByTripId, stopsById, routeById);
   // Build route features; deduplicate by (routeShortName, directionId, day) so feeds with
   // multiple schedule-period route IDs (e.g. GO Transit 04260626-LW / 06260926-LW) don't
   // emit two overlapping features per line. When duplicates exist, keep the lower headway
@@ -354,49 +393,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   // rush-hour-only counts, as GO KI's Kitchener trains do) with their stop sequences, to give the kept
   // row a display-only full line. The colours along it count only the trains that run there, per period.
   const fullLineCandidates = new Map<string, Set<string>>();
-  const shapeStopSequence = new Map<string, string[]>();
-  const stopSequenceOfShape = (routeId: string, dir: string | number, shapeId: string): string[] => {
-    const cacheKey = `${routeId}::${dir}::${shapeId}`;
-    let hit = shapeStopSequence.get(cacheKey);
-    if (!hit) {
-      const trips = (tripsByRouteDir.get(`${routeId}::${String(dir)}`) ?? []).filter(trip => trip.shape_id === shapeId);
-      hit = representativeStopSequence(trips, stopTimesByTripId, stopId => stopsById.has(stopId));
-      shapeStopSequence.set(cacheKey, hit);
-    }
-    return hit;
-  };
-  /** CIV-1723: every stop of the leg is on another shape of the route in that direction. */
-  const legRunsOnOtherPatterns = (routeId: string, dir: string | number, legShapeId: string, exclude: string[]): boolean => {
-    const leg = stopSequenceOfShape(routeId, dir, legShapeId);
-    if (leg.length === 0) return false;
-    const others = new Set<string>();
-    const shapeIds = new Set((tripsByRouteDir.get(`${routeId}::${String(dir)}`) ?? []).map(trip => trip.shape_id).filter((id): id is string => !!id && !exclude.includes(id)));
-    for (const id of shapeIds) for (const stopId of stopSequenceOfShape(routeId, dir, id)) others.add(stopId);
-    return leg.every(stopId => others.has(stopId));
-  };
-  /**
-   * CIV-1723: no other shape of the route that way ends at the leg's last stop, so a row read there
-   * does not read another pattern's arrivals as its own (TTC 63B at St Clair). South Bend 7's legs
-   * all end at MTC, and an evening-only row read there showed the other patterns' daytime "every 60".
-   */
-  const endsOnOwnStop = (routeId: string, dir: string | number, legShapeId: string, exclude: string[]): boolean => {
-    const leg = stopSequenceOfShape(routeId, dir, legShapeId);
-    const end = leg[leg.length - 1];
-    if (end == null) return false;
-    const shapeIds = new Set((tripsByRouteDir.get(`${routeId}::${String(dir)}`) ?? []).map(trip => trip.shape_id).filter((id): id is string => !!id && !exclude.includes(id)));
-    for (const id of shapeIds) if (stopSequenceOfShape(routeId, dir, id).at(-1) === end) return false;
-    return true;
-  };
-  /**
-   * CIV-1723: a shape whose trips end where they start is a loop, never where the route goes on to
-   * (Cascades East 20: Indian Head back to Indian Head; its stop sequence drops the repeated stop).
-   */
-  const shapeIsLoop = (routeId: string, dir: string | number, legShapeId: string): boolean =>
-    (tripsByRouteDir.get(`${routeId}::${String(dir)}`) ?? []).some(trip => {
-      if (trip.shape_id !== legShapeId) return false;
-      const times = [...(stopTimesByTripId.get(trip.trip_id) ?? [])].sort((x, y) => Number(x.stop_sequence) - Number(y.stop_sequence));
-      return times.length > 1 && times[0].stop_id === times[times.length - 1].stop_id;
-    });
+  // CIV-3943: the headsigns each candidate shape came into its slot under, so an absorbed pattern's stops read only the
+  // trips signed for the row's destination, never another row's trips that happen to run the same shape.
+  const slotShapeHeadsigns = new Map<string, Map<string, Set<string>>>();
   const dedupeKeyRoute = new Map<string, { routeId: string; dir: string | number }>();
   /** CIV-1719: the shape drawing each dedupe slot, to tell two legs of one route apart. */
   const dedupedShapeId = new Map<string, string>();
@@ -468,6 +467,12 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       dedupeHeadway: newDedupeHeadway,
       headway: newHeadway,
       departures: new Set(result.times).size,
+      dayDepartures: countDayDepartures(result.times),
+      // CIV-4218: read only by the unratedTieMoreTrips tie-break, so worked out only where the agency has it on.
+      ...(options?.unratedTieMoreTrips ? {
+        stops: hasRouteShape && shapeId ? stopSequenceOfShape(result.route, result.dir, shapeId) : maplessSequence,
+        closestTripsMinutes: closestTripsMinutes(result.times),
+      } : {}),
       hasDaytime: result.times.some(t => t >= HEADLINE_WINDOWS.midday.start && t < HEADLINE_WINDOWS.pmPeak.end),
       runsInDay: runsInDay(initialPeriodHeadways),
       runsMidday: initialPeriodHeadways.midday != null,
@@ -480,6 +485,13 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       const list = fullLineCandidates.get(dedupeKey) ?? new Set<string>();
       list.add(shapeId);
       fullLineCandidates.set(dedupeKey, list);
+      // The trip index's own headsign key (metricHeadsign of the cleaned headsign), as the weekday lookups above read it.
+      const tripHeadsign = cleanedForDedup ? metricHeadsign(result.route, cleanedForDedup, result.routeVariant, result.dir) : null;
+      if (tripHeadsign) {
+        const byShape = slotShapeHeadsigns.get(dedupeKey) ?? new Map<string, Set<string>>();
+        byShape.set(shapeId, (byShape.get(shapeId) ?? new Set<string>()).add(tripHeadsign));
+        slotShapeHeadsigns.set(dedupeKey, byShape);
+      }
       dedupeKeyRoute.set(dedupeKey, { routeId: result.route, dir: result.dir });
     }
     // CIV-1719 (#1546), CIV-1723 (#1550): of two legs of one route (one ends where the other
@@ -505,7 +517,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
           && !shapeIsLoop(result.route, result.dir, nextLeg)))) legOrder = order;
     }
     if (legOrder === 'incumbent') continue;
-    if (legOrder !== 'candidate' && decideDedupe(incumbent, candidate, repWeekday) === 'keep') continue;
+    if (legOrder !== 'candidate' && decideDedupe(incumbent, candidate, repWeekday, { unratedTieMoreTrips: options?.unratedTieMoreTrips }) === 'keep') continue;
 
     const newFeature: GeoJsonFeature = {
       type: 'Feature',
@@ -540,12 +552,12 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
         partialWeekdayServiceByPeriod: result.partialWeekday
           ? Object.fromEntries(PERIOD_KEYS.map(key => [key, result.partialWeekdayPeriods?.includes(key) ?? false]))
           : undefined,
-        headwayByHour: computeHourHeadways(result.times, SPARKLINE_HOURS),
+        headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
-        departuresByHour: computeHourDepartureCounts(result.times, SPARKLINE_HOURS),
-        departuresInDay: countDayDepartures(result.times),
+        departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),
+        departuresInDay: countDayDepartures(result.ownTripTimes ?? result.times),
         // CIV-1611: the first and last of those same departures (minutes), for the agency page's hours bar.
-        departureSpan: computeDepartureSpan(result.times, SPARKLINE_HOURS),
+        departureSpan: computeDepartureSpan(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),
         routeShortName: shortName,
         routeVariant: result.routeVariant ?? null,
         routeLongName: route?.route_long_name ?? null,
@@ -606,6 +618,30 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     feature.properties.fullLine = points.map(([lat, lon]) => [Math.round(lon * 100000) / 100000, Math.round(lat * 100000) / 100000]);
     feature.properties.fullStopOrder = projected.map(p => p.stopId);
     feature.properties.fullStopPositions = projected.map(p => Math.round(p.t * 10000) / 10000);
+  }
+  // CIV-3943 (#2149, option 1): the other rated patterns each row's slot absorbed (a branch or an extension under the same
+  // destination). Their stops off the drawn shape get stop values on the row (absorbedStopValues in process-core), so the stop
+  // card lists the route there; the row's drawn line, stop list and every row figure stay its own.
+  // CIV-4215 (#1372): the direction's short-turn shapes count too. The analysis leaves them out (shorter than the line), so
+  // they never reach the slot's candidates, and a stop only they leave from had no row for the route (RTD 15 weekday's
+  // 7 trips from 13th Ave & Lisbon St). They read the row's own destination's trips only (its drawn headsigns), on its day.
+  for (const [dedupeKey, feature] of dedupedFeatures) {
+    const keptShape = featureShapeId.get(feature);
+    if (!keptShape) continue;
+    const headsignsOf = (shapeId: string) => [...(slotShapeHeadsigns.get(dedupeKey)?.get(shapeId) ?? [])].sort();
+    const drawnHeadsigns = headsignsOf(keptShape);
+    const candidates = fullLineCandidates.get(dedupeKey);
+    const rated = candidates && candidates.size >= 2 ? [...candidates].filter(shapeId => shapeId !== keptShape) : [];
+    const shortTurns = drawnHeadsigns.length === 0 ? [] : ctx.shortTurnShapesOf(`${feature.properties.routeId}::${feature.properties.directionId ?? '0'}`)
+      .filter(shapeId => shapeId !== keptShape && !rated.includes(shapeId));
+    if (rated.length === 0 && shortTurns.length === 0) continue;
+    absorbedShapesOf.set(feature, {
+      shapes: [
+        ...rated.map(shapeId => ({ shapeId, headsigns: headsignsOf(shapeId) })),
+        ...shortTurns.map(shapeId => ({ shapeId, headsigns: drawnHeadsigns, shortTurn: true as const })),
+      ].sort((a, b) => a.shapeId.localeCompare(b.shapeId)),
+      drawnHeadsigns,
+    });
   }
   const features = [...dedupedFeatures.values()];
 

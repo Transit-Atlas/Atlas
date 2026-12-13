@@ -91,7 +91,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE/i;
+const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE|InternalError|ServiceUnavailable|SlowDown|Please try again/i;
 
 /**
  * Node's AggregateError from internalConnectMultiple (dual-stack IPv4/IPv6 connect
@@ -102,12 +102,40 @@ const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREA
  */
 export function isRetryableR2Error(err: unknown): boolean {
   if (err == null) return false;
-  const e = err as { message?: unknown; code?: unknown; name?: unknown; errors?: unknown };
+  const e = err as { message?: unknown; code?: unknown; name?: unknown; errors?: unknown; $metadata?: { httpStatusCode?: unknown } };
+  // R2 answers a passing fault with a 5xx such as InternalError ("We encountered an internal error. Please try
+  // again."); a retry succeeds, while failing the agency broke 7 agencies in one dry run (CIV-4901).
+  const status = e.$metadata?.httpStatusCode;
+  if (typeof status === 'number' && status >= 500) return true;
   const haystack = [e.message, e.code, e.name].filter(v => typeof v === 'string').join(' ');
   if (RETRYABLE_PATTERN.test(haystack)) return true;
   if (Array.isArray(e.errors)) return e.errors.some(isRetryableR2Error);
   return false;
 }
+
+/**
+ * CIV-5210: one R2 request, tried up to maxAttempts times while its error is retryable (isRetryableR2Error), waiting
+ * 0.5, 1 and 2 s between tries; any other error, or the last try's, is thrown. Every R2 call here retries through it.
+ */
+export async function withR2Retries<T>(run: () => Promise<T>, maxAttempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (err) {
+      if (attempt < maxAttempts && isRetryableR2Error(err)) {
+        await sleep(500 * 2 ** (attempt - 1));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+/** A read's missing key as null; any other error thrown on. */
+const nullIfMissing = (err: unknown): null => {
+  if ((err as { name?: unknown })?.name === 'NoSuchKey') return null;
+  throw err;
+};
 
 /**
  * Cache-Control for objects whose key never gets new content, such as the PMTiles archives under
@@ -177,25 +205,9 @@ function skipWrite(kind: 'put' | 'delete', bucket: string, key: string, bytes?: 
 async function r2PutRaw(key: string, body: string | Buffer | import('fs').ReadStream, contentType: string, bucket: string, contentLength?: number, options: R2PutOptions = {}): Promise<void> {
   if (skipWrite('put', bucket, key, contentLength ?? (typeof body === 'string' || Buffer.isBuffer(body) ? Buffer.byteLength(body) : undefined))) return;
   const client = getR2Client();
-  const maxAttempts = 4;
-  let lastErr: unknown;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const params: any = { Bucket: bucket, Key: key, Body: body, ...r2ObjectHeaders(contentType, options) };
-      if (contentLength != null) params.ContentLength = contentLength;
-      await client.send(new PutObjectCommand(params));
-      return;
-    } catch (err) {
-      lastErr = err;
-      if (attempt < maxAttempts && isRetryableR2Error(err)) {
-        await sleep(500 * 2 ** (attempt - 1));
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastErr;
+  const params: any = { Bucket: bucket, Key: key, Body: body, ...r2ObjectHeaders(contentType, options) };
+  if (contentLength != null) params.ContentLength = contentLength;
+  await withR2Retries(() => client.send(new PutObjectCommand(params)));
 }
 
 export async function r2Put(key: string, body: string, contentType = 'application/json', options: R2PutOptions = {}): Promise<string> {
@@ -290,24 +302,12 @@ export async function r2PutArchiveJson(key: string, body: string): Promise<void>
 
 async function r2GetRaw(key: string, bucket: string): Promise<string | null> {
   const client = getR2Client();
-  const maxAttempts = 4;
-  let lastErr: unknown;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  return withR2Retries(async () => {
     try {
       const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
       return await res.Body!.transformToString();
-    } catch (err: any) {
-      if (err.name === 'NoSuchKey') return null;
-      lastErr = err;
-      if (attempt < maxAttempts && isRetryableR2Error(err)) {
-        await sleep(500 * 2 ** (attempt - 1));
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastErr;
+    } catch (err) { return nullIfMissing(err); }
+  });
 }
 
 /** Read text from the private archive bucket. */
@@ -318,24 +318,12 @@ export async function r2GetArchive(key: string): Promise<string | null> {
 /** Read binary (e.g. an archived GTFS zip) from the private archive bucket. */
 export async function r2GetArchiveBuffer(key: string): Promise<Buffer | null> {
   const client = getR2Client();
-  const maxAttempts = 4;
-  let lastErr: unknown;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  return withR2Retries(async () => {
     try {
       const res = await client.send(new GetObjectCommand({ Bucket: requireEnv('R2_ARCHIVE_BUCKET_NAME'), Key: key }));
       return Buffer.from(await res.Body!.transformToByteArray());
-    } catch (err: any) {
-      if (err.name === 'NoSuchKey') return null;
-      lastErr = err;
-      if (attempt < maxAttempts && isRetryableR2Error(err)) {
-        await sleep(500 * 2 ** (attempt - 1));
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastErr;
+    } catch (err) { return nullIfMissing(err); }
+  });
 }
 
 export async function r2Get(key: string): Promise<string | null> {
@@ -357,23 +345,7 @@ async function r2ListAllObjects(bucket: string, prefix: string): Promise<R2Objec
   const keys: R2ObjectInfo[] = [];
   let token: string | undefined;
   do {
-    const maxAttempts = 4;
-    let res: any;
-    let lastErr: unknown;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        res = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }));
-        break;
-      } catch (err) {
-        lastErr = err;
-        if (attempt < maxAttempts && isRetryableR2Error(err)) {
-          await sleep(500 * 2 ** (attempt - 1));
-          continue;
-        }
-        throw err;
-      }
-    }
-    if (!res) throw lastErr;
+    const res: any = await withR2Retries(() => client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token })));
     for (const obj of res.Contents ?? []) {
       if (!obj.Key) continue;
       keys.push({

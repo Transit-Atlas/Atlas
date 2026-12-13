@@ -1,10 +1,13 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): outputs. Runs when the entry imports it; code moved verbatim.
 import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type SpeedFile } from '../../../shared/liveSpeed.js';
+import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
+import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
+import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { writeFileSync, existsSync, mkdirSync, rmSync } from 'fs';
 import { dirname, join } from 'path';
-import { TRIP_STOP_STATUS_LABELS, segmentKey } from '../../../shared/segmentDelay.js';
+import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../shared/segmentDelay.js';
 import { stopGapsRow, type StopGapsRow } from '../../../shared/bunching.js';
-import { AGENCY, FEEDS, GTFS, OBS_OUT, OUT, ROUTE, RUNTIMES_OUT, SPEED_OUT, SPEED_SUMMARY_OUT, STRINGS_DIR, TZ, hourOf, readCsvFile, serviceDayStart } from './setup.js';
+import { AGENCY, FEEDS, GTFS, OBS_OUT, OUT, ROUTE, RUNTIMES_OUT, SPEED_OUT, SPEED_SUMMARY_OUT, STRINGS_DIR, STUCK_SPOTS_OUT, TZ, hourOf, readCsvFile, serviceDayStart } from './setup.js';
 import { MULTI, directionLabels, rawShapeIdOf, rawTripIdOf, rawTripId_, stopsById, trips } from './gtfs.js';
 import { delaysExcluded, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
 import { busiest, dates, headwayByStop, headways, nextStop, segGeom, sharedSectionStats, slice, stats, terminalStops, windowsKept, windowsTotal } from './headways.js';
@@ -32,10 +35,14 @@ if (STRINGS_DIR) {
   }
 }
 if (OBS_OUT) writeFileSync(OBS_OUT, JSON.stringify(windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) }))));
-if (SPEED_OUT || SPEED_SUMMARY_OUT) {
+if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
+  // CIV-4074/4075: each traversal at its run's own pattern's first or last stop is marked lineEnd as it is built; here,
+  // before any figure or file uses them, dropLineEnds leaves those out of Speed and Stuck alike and settles stuckSec.
   // The same days and feed checks as every other window figure.
-  const kept = speedRuns.filter(t => inGoodDays.has(t.date) && !feedDown(t.departT) && !feedDown(t.departT + t.sec));
-  if (SPEED_OUT) writeFileSync(SPEED_OUT, JSON.stringify(kept.map(({ key, departT, sec, date }) => [key, departT, sec, date])));
+  const inWindow = speedRuns.filter(t => inGoodDays.has(t.date) && !feedDown(t.departT) && !feedDown(t.departT + t.sec));
+  const kept = dropLineEnds(inWindow);
+  if (STUCK_SPOTS_OUT) writeStuckSpots(STUCK_SPOTS_OUT, countedSpells(inWindow));
+  if (SPEED_OUT) writeFileSync(SPEED_OUT, JSON.stringify(kept.map(({ key, departT, sec, date, stuckSec }) => (stuckSec == null ? [key, departT, sec, date] : [key, departT, sec, date, stuckSec]))));
   if (SPEED_SUMMARY_OUT) {
     // CIV-4070: the route's Speed file (shared/liveSpeed.ts SpeedFile): the figures plus stop names and each stretch's line,
     // drawn along the busiest pattern that runs it.
@@ -48,10 +55,14 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT) {
       if (j > i) geom.set(k, slice(p.shape, p.stops[i].along, p.stops[j].along));
     }
     const name = (id: string) => stopsById.get(id)?.stop_name ?? id;
+    const weekdayDates = goodWindowDates.filter(isWeekday).sort();
+    // CIV-4488: a Mac-only demo minimum (Spokane, 4) while the route has fewer recorded weekdays than SPEED_MINIMUMS.weekdays.
+    const minWeekdays = speedMinWeekdays(AGENCY, weekdayDates.length);
     const file: SpeedFile = {
       schema: SPEED_FILE_SCHEMA, agency: AGENCY, route: ROUTE, generatedAt: new Date().toISOString(), timeZone: TZ,
-      dates: goodWindowDates.filter(isWeekday).sort(), directionLabels,
-      stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf)
+      dates: weekdayDates, directionLabels,
+      ...(minWeekdays < SPEED_MINIMUMS.weekdays ? { minWeekdays } : {}),
+      stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf, undefined, minWeekdays)
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),
     };
     writeFileSync(SPEED_SUMMARY_OUT, JSON.stringify(file));
@@ -60,6 +71,34 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT) {
 }
 if (RUNTIMES_OUT) writeFileSync(RUNTIMES_OUT, JSON.stringify(windowRunTimes.map(r => { const x = r as typeof r & { tripId: string; patternId: string }; return { ...r, tripId: rawTripId_(x.tripId), patternId: rawShapeIdOf(x.patternId) }; })));
 console.log(`v3: window ${windowDates.length} days (${windowDates[0]}..${windowDates[windowDates.length - 1]}), runs ${windowRuns.length}, stop passages ${v3.totals.stopPassages}, dropped off-timetable ${delaysExcluded}`);
+
+/**
+ * CIV-4173 trial (review only, never published): every stuck spot the count uses (line ends dropped; weekdays and the
+ * daytime periods, as summarizeStuck counts), tagged when it meets the red-light test. Tagged spots stay in the count.
+ */
+function writeStuckSpots(path: string, counted: ReturnType<typeof countedSpells>) {
+  const name = (id: string) => stopsById.get(id)?.stop_name ?? id;
+  const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
+  const spots = counted.flatMap(({ traversal: t, spell: s }) => {
+    const band = bandForHour(hourOf(t.departT)), dir = t.key.split('|')[0];
+    if ((!STUCK_TIME.weekends && !isWeekday(t.date)) || !(DAYTIME_PERIOD_KEYS as readonly string[]).includes(band)) return [];
+    const weekday = new Date(`${t.date}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', timeZone: 'UTC' });
+    return [{
+      date: t.date, weekday, band, dir: directionLabels[dir] ?? dir, sec: Math.round(s.end - s.start), lat: round5(s.lat), lon: round5(s.lon),
+      between: `${name(s.beforeStopId)} → ${name(s.afterStopId)}`, redLight: !!s.signal, ...(s.signal ? { signal: s.signal } : {}),
+    }];
+  });
+  const tagged = spots.filter(x => x.signal);
+  const bySignal = new Map<string, number>();
+  for (const x of tagged) bySignal.set(x.signal!, (bySignal.get(x.signal!) ?? 0) + 1);
+  const [top, topN] = [...bySignal].sort((a, b) => b[1] - a[1])[0] ?? ['none', 0];
+  writeFileSync(path, JSON.stringify({
+    route: ROUTE,
+    meta: { agency: AGENCY, generatedAt: new Date().toISOString(), dates: goodWindowDates.slice().sort(), tag: 'red light, stop just past it', redLight: STUCK_TIME.redLight, spots: spots.length, tagged: tagged.length },
+    spots,
+  }));
+  console.log(`stuck-spots: ${spots.length} spots, ${tagged.length} tagged red light; top signal ${top} (${tagged.length ? Math.round((topN / tagged.length) * 100) : 0}% of tagged)`);
+}
 
 /** A stop pair as the output writes it: its figures, whether it touches a pattern end, its stop names and its line. */
 const segmentOut = (s: (typeof stats)[number]) => ({
@@ -123,8 +162,9 @@ writeFileSync(OUT.replace(/-segments\.json$/, '-gaps.json'), JSON.stringify({ sc
 console.log(`dates ${usedDates.length} (${usedDates[0]}..${usedDates[usedDates.length - 1]}), runs matched ${runsMatched}/${runsTotal} (no timetable trip: ${runsUnmatched}${runsExcluded ? `, left out on purpose: ${runsExcluded}` : ""}), passes ${observations.length}, segments ${stats.length}, headway windows ${windowsKept}/${windowsTotal}, outages ${outages.length}`);
 
 // The agency page reads one summary of every route's analysis. Any run of this script rebuilds it, and drops it if the
-// rebuild fails, so a summary can never be older than the route files beside it (CIV-305).
-{
+// rebuild fails, so a summary can never be older than the route files beside it (CIV-305). live-analyze.sh's parallel TTC
+// run sets LIVE_SKIP_AGENCY_SUMMARY=1 and builds it once after every route (CIV-5248).
+if (process.env.LIVE_SKIP_AGENCY_SUMMARY !== '1') {
   const dir = dirname(OUT);
   try {
     const { writeAgencySummary } = await import('../live-agency-summary');

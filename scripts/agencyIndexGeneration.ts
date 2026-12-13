@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { indexEntryFromConfig } from '../shared/agencyRegistryName.js';
 import type { AtlasMode } from '../shared/config.js';
+import { SHOWS_PLACES, SHOWS_WORDS } from '../shared/agencyShows.js';
 
 export const CATALOG_MODES: AtlasMode[] = ['public', 'preview', 'beta', 'dev'];
 
@@ -71,6 +72,50 @@ export function generateAgencyShortNames(agencies: Array<Record<string, unknown>
     byName[String(agency.name).trim()] = short;
   }
   return { contents: `${JSON.stringify({ byName }, null, 2)}\n`, count: Object.keys(byName).length };
+}
+
+/**
+ * Every agency's config `shows` setting that differs from "public" (CIV-4187; a staged agency, which the refresh writes until its data is live, is "nowhere"), into shared/data/agency-shows.json, the file
+ * shared/agencyShows.ts reads (the Workers cannot read config files). Words and places are checked against the shared lists.
+ */
+export function generateAgencyShows(agencies: Array<Record<string, unknown>>): { contents: string; count: number } {
+  const words: readonly string[] = SHOWS_WORDS;
+  const places: readonly string[] = [...SHOWS_PLACES, 'default'];
+  const byAgency: Record<string, unknown> = {};
+  for (const agency of agencies) {
+    const shows = agency.staged ? 'nowhere' : agency.shows;
+    if (shows === undefined) continue;
+    const slug = String(agency.slug);
+    if (typeof shows === 'string') {
+      if (!words.includes(shows)) throw new Error(`${slug}: shows must be one of ${SHOWS_WORDS.join(', ')}`);
+    } else if (shows && typeof shows === 'object' && !Array.isArray(shows)) {
+      for (const [place, word] of Object.entries(shows)) {
+        if (!places.includes(place)) throw new Error(`${slug}: shows has an unknown place "${place}" (${places.join(', ')})`);
+        if (typeof word !== 'string' || !words.includes(word)) throw new Error(`${slug}: shows.${place} must be one of ${SHOWS_WORDS.join(', ')}`);
+      }
+    } else {
+      throw new Error(`${slug}: shows must be one word or an object of places`);
+    }
+    byAgency[slug] = shows;
+  }
+  return { contents: `${JSON.stringify({ byAgency }, null, 2)}\n`, count: Object.keys(byAgency).length };
+}
+
+/**
+ * The time zone of every agency Live knows (CIV-4526), from the agency index (its config's timezoneOverride, else its
+ * timezone), into shared/data/agency-timezones.json, the file shared/livePollingConfig.ts reads (the Workers cannot
+ * read config files). `slugs` is LIVE_ZONE_SLUGS; an agency with no zone, or no config, is an error.
+ */
+export function generateAgencyTimezones(agencies: Array<Record<string, unknown>>, slugs: readonly string[]): { contents: string; count: number } {
+  const bySlug: Record<string, string> = {};
+  for (const slug of [...slugs].sort()) {
+    const agency = agencies.find(a => a.slug === slug);
+    if (!agency) throw new Error(`${slug}: Live lists it but config/agencies has no such agency`);
+    const zone = agency.timezoneOverride || agency.timezone;
+    if (typeof zone !== 'string' || !zone) throw new Error(`${slug}: Live needs its time zone (timezone or timezoneOverride)`);
+    bySlug[slug] = zone;
+  }
+  return { contents: `${JSON.stringify({ bySlug }, null, 2)}\n`, count: Object.keys(bySlug).length };
 }
 
 /** Route modes a config modeOverrides entry may assign (100 = light rail). */

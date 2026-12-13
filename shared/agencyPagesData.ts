@@ -1,11 +1,15 @@
 import summaries from './data/agency-pages.json';
 import type { AgencyPageSummaries, AgencyPageSummary } from './agencyPages';
 import { BETA_BUILD } from './config';
+import { agencyPagesWhere, agencyShowsOf } from './agencyShows';
+import { agencyTodayYmd, endedScheduleHidden } from './feedAvailability';
 
 export const AGENCY_PAGE_DATA = summaries as unknown as AgencyPageSummaries;
 
-/** The same visibility rule as the map: beta-only agencies exist on beta, preview and dev builds, never on public. */
-const visible = (a: AgencyPageSummary) => !a.betaOnly || BETA_BUILD;
+/** The same visibility rule as the map, read from the agency's `agencyPages` setting: preview-only agencies exist on beta, preview and dev builds, never on public. */
+// CIV-4830 (accuracy first): an agency whose schedule (validThrough) has been over 90 days ended (CIV-4443's cut-off) gets no
+// page, sitemap entry or area listing; History keeps it.
+const visible = (a: AgencyPageSummary) => agencyShowsOf(a, 'agencyPages', agencyPagesWhere(BETA_BUILD)) && !endedScheduleHidden(a.validThrough, agencyTodayYmd(a));
 const VISIBLE_AGENCIES = AGENCY_PAGE_DATA.agencies.filter(visible);
 const bySlug = new Map(VISIBLE_AGENCIES.map(a => [a.slug, a]));
 

@@ -4,11 +4,7 @@
  * expired) and TTC sat on its last timetable for two months. A rejected source falls through to the next one.
  */
 import JSZip from 'jszip';
-import { parseCsv } from './parseGtfs.js';
-
-function findEntry(zip: JSZip, name: string): JSZip.JSZipObject | null {
-  return zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '') ?? null;
-}
+import { zipCsvRows, zipEntry } from './zipRows.js';
 
 /** True when the file has a data row after its header, read from the start of the entry only (stop_times is large). */
 async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
@@ -46,13 +42,12 @@ export async function feedZipProblem(buf: Buffer): Promise<string | null> {
   } catch (error) {
     return `unreadable zip (${buf.length} bytes: ${error instanceof Error ? error.message : String(error)})`;
   }
-  const stopTimes = findEntry(zip, 'stop_times.txt');
+  const stopTimes = zipEntry(zip, 'stop_times.txt');
   if (!stopTimes) return `no stop_times.txt (${buf.length}-byte zip with ${Object.keys(zip.files).length} files)`;
   if (!(await hasDataRow(stopTimes))) return 'stop_times.txt has no rows';
   let serviceRows = 0;
   for (const name of ['calendar.txt', 'calendar_dates.txt']) {
-    const entry = findEntry(zip, name);
-    if (entry) serviceRows += parseCsv<Record<string, string>>(await entry.async('text')).length;
+    serviceRows += (await zipCsvRows(zip, name)).length;
   }
   if (serviceRows === 0) return 'no service dates (calendar.txt and calendar_dates.txt are missing or empty)';
   return null;

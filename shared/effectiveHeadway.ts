@@ -1,13 +1,14 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
+import { medianHeadway } from './segmentStats';
 import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { isHourInPeriod, PERIOD_KEYS, type PeriodKey } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
-import { copyPeriodEdge } from './periodEdge';
+import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
-import { routeCardLowestHeadway, routeCardRange, type RouteCardRange } from './routeListRange';
+import { routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayEvery, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
@@ -87,7 +88,9 @@ function directionSharedHeadway(rows: readonly ShapeProperties[], period: TimePe
       .map(stop => stop.periods![index] as number)
       .sort((a, b) => a - b);
     if (values.length === 0 || values.length * 2 < stops.length) continue;
-    return values[Math.floor((values.length - 1) / 2)];
+    // CIV-4879: the shared median (two middle values averaged), not the lower middle value; 0 of 205,272 route-periods change
+    // (Atlas-Internal studies/2026-12-11-civ-4879-shared-median).
+    return medianHeadway(values);
   }
   return null;
 }
@@ -348,14 +351,14 @@ function widenToMapWait(display: RouteListDisplay, card: RouteCardRange, wait: n
  * card showing no number keeps the shared value. Null when there is no lower number. History stores this (CIV-1227) and
  * applies the same rule when it shows a row.
  */
-export function routeListLowEnd(features: readonly ShapeProperties[], period: TimePeriod): number | null {
+export function routeListLowEnd(features: readonly ShapeProperties[], period: TimePeriod, reading: RangeReading = 'mainStretch'): number | null {
   const { headway, shared } = routeListCadence(features, period);
-  return lowEndBelow(features, period, headway, shared);
+  return lowEndBelow(features, period, headway, shared, reading);
 }
 
-function lowEndBelow(features: readonly ShapeProperties[], period: TimePeriod, headway: number | null, shared: number | null | undefined): number | null {
+function lowEndBelow(features: readonly ShapeProperties[], period: TimePeriod, headway: number | null, shared: number | null | undefined, reading: RangeReading = 'mainStretch'): number | null {
   if (shared == null || headway == null) return null;
-  const lowest = routeCardLowestHeadway(features, period);
+  const lowest = routeCardLowestHeadway(features, period, reading);
   const low = lowest === undefined ? shared : lowest;
   return low < headway ? low : null;
 }
@@ -371,7 +374,7 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
   for (const p of features) {
     if (p.directionFilterHeadwayByPeriod?.[period] !== value) continue;
     const edge = p.stretchPeriodEdge?.[period];
-    if (!edge || (edge.from == null && edge.until == null) || edge.every >= value) continue;
+    if (!edgeHasTimes(edge) || edge.every >= value) continue;
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
     const partOfRoute = typeof edge.stretch === 'number';
     edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });

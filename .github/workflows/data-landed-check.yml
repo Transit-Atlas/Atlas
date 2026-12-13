@@ -1,0 +1,86 @@
+name: "Data: check refreshed data went live"
+
+# CIV-4642 (Ryan, 2026-12-08: "need to make sure this does not happen again"): the 12-07 weekly refresh built 208 agencies'
+# data that never went live (its publish stopped, its config pull request was closed), and nothing said so for a day.
+# Every day this fails, and files one issue in Atlas-Internal, when a data run's publish failed or was skipped, a data
+# pull request was closed unmerged or is stuck conflicting, or the live release is older than the weekly refresh allows.
+# Read-only (.github/scripts/check-data-landed.mjs).
+
+# Right when a refresh, rebuild or pending publish finishes (then again once its data pull requests are 3 hours old, so a
+# conflicting one is seen the same day), and daily as a backstop (this repo's crons can run hours late, CIV-3277).
+on:
+  workflow_run:
+    workflows: ["Feeds: download new feeds", "Data: rebuild and publish", "Data: publish a pending release after the daily deploy"]
+    types: [completed]
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: data-landed-check-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      # CIV-4943: GitHub runners get HTTP 403 from the public data URL (CIV-3971), so the live pointer is read through the
+      # R2 API (a read-only GET) into a file the check reads. If this step fails, the check says why it couldn't read it.
+      - run: npm ci
+      - name: Read the live data pointer through the R2 API
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/release.json'); if (!t) { console.error('No atlas/release.json'); process.exit(1); } require('fs').writeFileSync(process.env.RUNNER_TEMP + '/release.json', t); })"
+
+      - name: Check the last day's data runs went live
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_POINTER_FILE: ${{ runner.temp }}/release.json
+        run: node .github/scripts/check-data-landed.mjs
+
+      # After a data run: wait until its open data pull requests are past the conflict grace period (the run's own
+      # rebuild gets the first try, CIV-4641), then check them again. Skipped when the first check already failed.
+      - name: Wait for the run's data pull requests, then check again
+        id: recheck
+        if: ${{ github.event_name == 'workflow_run' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_POINTER_FILE: ${{ runner.temp }}/release.json
+        run: |
+          newest=$(for b in automation/weekly-gtfs-refresh automation/reprocess-metadata automation/agency-pages; do
+            gh pr list --repo "$GITHUB_REPOSITORY" --head "$b" --state open --json createdAt --jq '.[].createdAt'; done | sort | tail -1)
+          if [ -z "$newest" ]; then echo "No open data pull requests."; exit 0; fi
+          wait=$(( $(date -d "$newest" +%s) + 3*3600 + 300 - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then echo "Waiting ${wait}s for the pull requests' grace period."; sleep "$wait"; fi
+          node .github/scripts/check-data-landed.mjs
+
+      - name: File or update the issue
+        if: ${{ failure() && (steps.check.outputs.problems != '' || steps.recheck.outputs.problems != '') }}
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          PROBLEMS: ${{ steps.recheck.outputs.problems || steps.check.outputs.problems }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Refreshed data didn't go live"
+          body=$(printf 'The daily check found data that was built and gated but is not live (CIV-4642):\n\n%s\n\nCheck run: %s\n\nRefreshed feed versions and dates exist only in the open config pull request: never close one because it conflicts.' "$PROBLEMS" "$RUN_URL")
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

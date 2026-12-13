@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAgencies } from './useAgencies';
 import { fetchAgencyGeo, getCachedAgencyGeo } from '../lib/agencyGeo';
+import { agencyPreviewOnly } from '../../shared/agencyShows';
 
 const GEO_TRIES = 5;
 const GEO_RETRY_MS = 15_000;
@@ -22,7 +23,7 @@ export function useAgencyGeo(slug: string): GeoJSON.FeatureCollection | undefine
     if (!agency || layer?.slug === slug) return;
     let live = true;
     let retry: number | undefined;
-    fetchAgencyGeo({ slug: agency.slug, name: agency.name, url: agency.url ?? '', betaOnly: agency.betaOnly })
+    fetchAgencyGeo({ slug: agency.slug, name: agency.name, url: agency.url ?? '', previewOnly: agencyPreviewOnly(agency) })
       .then(fc => { if (live) setLayer({ slug, fc }); })
       .catch(() => { if (live && tries < GEO_TRIES) retry = window.setTimeout(() => setTries(t => t + 1), GEO_RETRY_MS); });
     return () => { live = false; window.clearTimeout(retry); };

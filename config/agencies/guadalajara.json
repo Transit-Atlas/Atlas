@@ -2,11 +2,12 @@
   "slug": "guadalajara",
   "officialName": "Mi Transporte",
   "nameQualifier": "Guadalajara",
-  "websiteUrl": "https://setrans.jalisco.gob.mx/",
+  "websiteUrl": "https://rutastransporte.jalisco.gob.mx/",
   "dataLicense": {
-    "url": "https://datos.jalisco.gob.mx/dataset/actualizacion-de-rutas-de-transporte-publico-colectivo-y-masivo-en-la-zona-metropolitana-de",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "url": "https://web.archive.org/web/20250317054408/https://datos.jalisco.gob.mx/dataset/actualizacion-de-rutas-de-transporte-publico-colectivo-y-masivo-en-la-zona-metropolitana-de",
+    "attribution": "none",
+    "name": "Creative Commons CCZero (CC0)",
+    "checkedOn": "2026-12-10"
   },
   "region": "Jalisco",
   "center": [
@@ -32,7 +33,7 @@
   "lastFeedExpiry": null,
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-07-16",
-  "hiddenInProduction": true,
+  "shows": "mac",
   "timezone": "America/Mexico_City",
   "internalNote": "CIV-3712 (2026-12-01): mdb-3632 also carries Puerto Vallarta (PV, PVMT), Lagos de Moreno (LGM) and Tepatitlán (TEP); agencyId excludes them. Processing needs a 9 GB Node heap (--max-old-space-size=9216)."
 }

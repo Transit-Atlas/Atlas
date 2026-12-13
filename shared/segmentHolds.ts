@@ -7,19 +7,35 @@ export interface HoldEvent {
   end: number;
 }
 
+/** One spell a vehicle stood still: where along the shape, when, and the nearest stop within `nearM` (null: between stops). */
+export interface StandStill {
+  stopId: string | null;
+  along: number;
+  start: number;
+  end: number;
+}
+
+export interface StandStillOpts {
+  /** Shortest spell counted (seconds from the first sample in place to the last). */
+  minSec: number;
+  /** Most the vehicle may move along the shape from the spell's first sample and still be standing still (metres). */
+  stillM: number;
+  /** A spell centred within this many metres of a stop is at that stop. */
+  nearM: number;
+  maxPerpM: number;
+  maxGapSec: number;
+}
+
+const HOLD_DEFAULTS: StandStillOpts = { minSec: 120, stillM: 25, nearM: 60, maxPerpM: SEGMENT_DEFAULTS.maxPerpM, maxGapSec: SEGMENT_DEFAULTS.maxBracketGapSec };
+
 /**
- * Times a vehicle sat still (moved under `stillM` along the shape) for at
- * least `minSec`, within `nearM` of a stop. Reported per stop, not folded into
- * running time. With ~1-minute positions, 2+ minutes means 3+ samples in place.
- * This can't tell a deliberate hold from a breakdown or blocked track ahead.
+ * Every spell a vehicle sat still (moved under `stillM` along the shape) for at least `minSec`, at a stop or between stops.
+ * With ~1-minute positions, 2+ minutes means 3+ samples in place. This can't tell a deliberate hold from a breakdown, a
+ * red light or blocked road ahead.
  */
-export function detectHolds(
-  projected: Projected[],
-  pattern: Pattern,
-  opts = { minSec: 120, stillM: 25, nearM: 60, maxPerpM: SEGMENT_DEFAULTS.maxPerpM, maxGapSec: SEGMENT_DEFAULTS.maxBracketGapSec },
-): HoldEvent[] {
+export function detectStandStills(projected: Projected[], pattern: Pattern, opts: StandStillOpts = HOLD_DEFAULTS): StandStill[] {
   const pts = projected.filter(p => p.perpM <= opts.maxPerpM);
-  const out: HoldEvent[] = [];
+  const out: StandStill[] = [];
   let i = 0;
   while (i < pts.length) {
     let j = i;
@@ -34,13 +50,22 @@ export function detectHolds(
       for (const s of pattern.stops) {
         if (Math.abs(s.along - at) <= opts.nearM && (!best || Math.abs(s.along - at) < Math.abs(best.along - at))) best = s;
       }
-      if (best) out.push({ stopId: best.stopId, start: pts[i].t, end: pts[j].t });
+      out.push({ stopId: best?.stopId ?? null, along: at, start: pts[i].t, end: pts[j].t });
       i = j + 1;
     } else {
       i++;
     }
   }
   return out;
+}
+
+/**
+ * Times a vehicle sat still for at least `minSec` within `nearM` of a stop. Reported per stop, not folded into running time.
+ */
+export function detectHolds(projected: Projected[], pattern: Pattern, opts: StandStillOpts = HOLD_DEFAULTS): HoldEvent[] {
+  return detectStandStills(projected, pattern, opts)
+    .filter((s): s is StandStill & { stopId: string } => s.stopId != null)
+    .map(({ stopId, start, end }) => ({ stopId, start, end }));
 }
 
 /**

@@ -1,4 +1,8 @@
 #!/bin/sh
 # $3 is 1 for a branch checkout, 0 for a file checkout (nothing to regenerate then).
 [ "$3" = "1" ] || exit 0
+# CIV-4724: a worktree `git worktree add` just made (old head all zeros) links .env.local and node_modules first.
+# The script beside this hook runs (core.hooksPath may resolve from the checkout that ran `git worktree add`); it acts on
+# the new worktree, git's current folder here.
+case "$1" in *[!0]*) ;; *) s="$(dirname "$0")/../scripts/ops/setup-worktree.sh"; [ -f "$s" ] && sh "$s" ;; esac
 exec "$(dirname "$0")/agency-data"

@@ -1,13 +1,15 @@
 {
   "slug": "jump-around-carson",
   "officialName": "Jump Around Carson",
+  "displayArea": "Carson City",
   "commonName": "JAC",
-  "websiteUrl": "https://www.carson.org/",
+  "websiteUrl": "https://www.carsoncity.gov/government/departments-g-z/public-works/transportation/jac-jump-around-carson",
   "dataLicense": {
-    "url": "https://www.carson.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.carsoncity.gov/our-city/city-media-news/copyright-and-privacy-policy",
+    "attribution": "required",
+    "name": "Carson City Copyright and Privacy Policy",
+    "credit": "Source: Carson City.",
+    "checkedOn": "2026-12-10"
   },
   "region": "Nevada",
   "center": [
@@ -19,7 +21,7 @@
   "timezoneOverride": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-688/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20321030",
@@ -40,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20321030-25e00375318d4308",
@@ -57,5 +60,12 @@
   "lastServiceWeek": "05b4455b9710b330",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "6dadd114d5a5e726",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

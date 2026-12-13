@@ -25,12 +25,13 @@ import { resolve } from 'path';
 import { DRY_RUN_ENV_LABEL, LOADED_ENV_FILE, isProductionPublicR2Bucket } from './loadEnv.js';
 import { loadSupplementalFeeds, processAgencyFeeds, type AgencyFeedConfig } from './agencyFeeds.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
-import { r2Put, r2Get, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { r2Put, r2PutArchive, rawFeedArchiveKey } from './r2.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import {
   formatOverrideResolvedLog,
   formatOverrideUserFacingClearedLog,
+  issueBacksCorrectionNotices,
   reconcileExcludeRouteShortNames,
   routeShortNamesInGtfsZip,
   upstreamFeedChanged,
@@ -48,11 +49,12 @@ import {
   resolveAgencyCountry,
   type AgencyCountrySource,
 } from './countryLaunchGate.js';
-import { buildHiddenRoutesForAgency, mergeHiddenRoutes, type HiddenRoutesFile } from './hiddenRoutes.js';
+import { buildHiddenRoutesForAgency } from './hiddenRoutes.js';
+import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { clearDataRefreshHandoff, writeDataRefreshMarker } from './dataRefreshMarker.js';
 import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { assertKnownFlags } from './cliFlags.js';
-import { timetableUploadOn } from './runArtifacts.js';
+import { agencyUploadList } from './runArtifacts.js';
 import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
 
 console.log(LOADED_ENV_FILE === DRY_RUN_ENV_LABEL
@@ -197,7 +199,7 @@ async function main() {
   // Supplemental feeds (e.g. a separate rail zip) always come from the agency's
   // configured URLs; any failure aborts rather than publishing a main-only artifact.
   const supplementalFeeds = await loadSupplementalFeeds(agencyConfig, downloadToBuffer);
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, featureCount, center: computedCenter, timezone, livePollingSidecar, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, featureCount, center: computedCenter, timezone, livePollingSidecar, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
     process.stdout.write(`  ${msg.padEnd(60, ' ')}\r`);
   });
   for (const supp of supplementalFeatureCounts) {
@@ -235,6 +237,7 @@ async function main() {
       [`${slug}-trips.json`]: tripsJson,
       [`${slug}-stops-meta.json`]: stopsMetaJson,
       [`${slug}-sections.json`]: sectionsJson,
+      [`${slug}-stop-edges.json`]: stopEdgesJson,
       [`${slug}-timetable.json`]: timetableJson,
     };
     if (livePollingSidecar) {
@@ -258,19 +261,11 @@ async function main() {
     return;
   }
 
-  const uploads: Promise<any>[] = [
-    r2Put(`atlas/${slug}.json`, geojson),
-    r2Put(`atlas/${slug}-stops.json`, stopsJson),
-    r2Put(`atlas/${slug}-corridors.json`, corridorsGeojson),
-    r2Put(`atlas/${slug}-trips.json`, tripsJson),
-    r2Put(`atlas/${slug}-stops-meta.json`, stopsMetaJson),
-    r2Put(`atlas/${slug}-sections.json`, sectionsJson),
-  ];
-  // CIV-3205: off until the CIV-3213 rebuild (ATLAS_TIMETABLE_UPLOAD, runArtifacts.ts).
-  if (timetableUploadOn()) uploads.push(r2Put(`atlas/${slug}-timetable.json`, timetableJson));
-  if (livePollingSidecar) {
-    uploads.push(r2Put(`atlas/live-polling/${slug}.json`, JSON.stringify(livePollingSidecar, null, 2)));
-  }
+  // CIV-5043: the one upload list, shared with refreshAgency (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  const uploads = agencyUploadList(slug, {
+    '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
+    '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
+  }, livePollingSidecar).map(([key, body]) => r2Put(key, body));
   const [url] = await Promise.all(uploads);
   console.log(`  Uploaded → ${url}`);
   await bumpPublicDataVersion(`process ${slug}`);
@@ -303,7 +298,7 @@ async function main() {
     if (upstreamFeedChanged(prev, calendarExpiry, feedVersion)) {
       updated.feedReviewStatus = reviewStatusForNewFeed(readFeedReviewHistory().agencies[slug] ?? [], updated.reviewFeedVersion, feedVersion);
       if (updated.reviewFeedVersion && updated.reviewFeedVersion !== feedVersion) delete updated.reviewFeedVersion;
-      delete updated.issueUrl;
+      if (prev.overrideNote && !issueBacksCorrectionNotices(prev)) delete updated.issueUrl; // CIV-4799: only with its note
       delete updated.overrideNote;
       if (prev.issueUrl || prev.overrideNote) console.log(`  ${formatOverrideUserFacingClearedLog(slug)}`);
     }
@@ -316,20 +311,10 @@ async function main() {
   if (savedAgency) writeAgencySource(savedAgency);
   console.log(`  index.json updated\n`);
 
-  try {
-    let existing: HiddenRoutesFile | null = null;
-    const raw = await r2Get('atlas/hidden-routes.json');
-    if (raw) existing = JSON.parse(raw) as HiddenRoutesFile;
-    const hiddenRoutes = mergeHiddenRoutes(
-      existing,
-      [{ agencySlug: slug, routes: buildHiddenRoutesForAgency({ slug, name: agencyName, region: savedAgency?.region ?? null }, geojson) }],
-      new Set(index.agencies.filter(a => !a.staged && !a.hiddenInProduction).map(a => a.slug)),
-    );
-    await r2Put('atlas/hidden-routes.json', JSON.stringify(hiddenRoutes));
-    console.log(`  hidden-routes.json → R2 (${hiddenRoutes.routeCount} routes)`);
-  } catch (e) {
-    console.warn(`  [warn] hidden-routes.json write failed — ${e instanceof Error ? e.message : e}`);
-  }
+  await writeHiddenRoutes(
+    [{ agencySlug: slug, routes: buildHiddenRoutesForAgency({ slug, name: agencyName, region: savedAgency?.region ?? null }, geojson) }],
+    index.agencies,
+  );
   writeDataRefreshMarker('process', [slug]);
 }
 

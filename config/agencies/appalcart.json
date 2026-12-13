@@ -2,7 +2,7 @@
   "slug": "appalcart",
   "officialName": "AppalCART",
   "websiteUrl": "https://www.appalcart.com/",
-  "hiddenInProduction": true,
+  "shows": "mac",
   "internalNote": "CIV-3245 (Ryan, 2026-11-30, picked 1): kept hidden. Timetable ended; waiting for a current file (asked in CIV-3246). CIV-3711 (2026-12-01): feed switched to AppalCART's ETA Spot feed (24 routes, calendar 2023-07-05 to 2040-02-29). CIV-3729: its six Game Day routes (G1, GY1, GDO, POP1, R1, GR1) are left out: the feed gives them Mon-Sun services for years with no calendar_dates, so the real game dates can't be told and a plain read overstated daily service (G1 weekday 'every 15'). Stays hidden: the licence check couldn't read appalcart.com (HTTP 403).",
   "excludeRouteShortNames": [
     "G1",
@@ -13,10 +13,9 @@
     "GR1"
   ],
   "dataLicense": {
-    "url": "https://www.appalcart.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-28"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "North Carolina",
   "center": [
@@ -27,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/appalcart.etaspot.net/gtfs.zip",
-  "lastFeedCheckAt": "20261203",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20400229",
@@ -52,7 +51,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-03"
+    "checkedAt": "2026-12-03",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20400229-b21e6711a0b88f8d",
   "lastFeedContentKey": "bfa9eaedb0ce229c",
@@ -66,5 +66,12 @@
   "lastServiceWeek": "28536b8d68b0e117",
   "feedObtainedAt": "20261203",
   "lastTimetableKey": "82565e32f6c37169",
-  "timetableChangedAt": "20261203"
+  "timetableChangedAt": "20261203",
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-11"
+    }
+  }
 }

@@ -1,12 +1,13 @@
 {
   "slug": "madera",
   "officialName": "Madera County Connection",
+  "displayArea": "Madera County",
   "websiteUrl": "https://mcctransit.com/",
   "dataLicense": {
-    "url": "https://mcctransit.com/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://mcctransit.com/about/open-gtfs-data/",
+    "attribution": "none",
+    "name": "Terms and Guidelines for Use of GTFS Data",
+    "checkedOn": "2026-12-10"
   },
   "region": "California",
   "center": [
@@ -15,10 +16,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-572/latest.zip",
   "timezone": "America/Los_Angeles",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-572/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -39,21 +39,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastRawArchiveKey": "20270101-4340773c555f8e18",
-  "lastFeedContentKey": "a679445194fa92e6",
+  "lastRawArchiveKey": "20270101-1c9dc7f692898abf",
+  "lastFeedContentKey": "3fcca80fe76251c6",
   "lastFeedExpiry": "20270101",
   "lastPeekedExpiry": "20270101",
-  "lastFeedStart": "20260828",
-  "lastFeedVersion": "UTC: 28-Aug-2026 16:00",
-  "lastRefreshedAt": "2026-11-27",
+  "lastFeedStart": "20261210",
+  "lastFeedVersion": "UTC: 10-Dec-2026 16:29",
+  "lastRefreshedAt": "2026-12-11",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9c75de1387c9c606",
-  "feedObtainedAt": "20261127",
-  "lastTimetableKey": "a2ed9342ccc176ba",
-  "timetableChangedAt": "20261127"
+  "lastServiceWeek": "5bc047122d84e348",
+  "feedObtainedAt": "20261211",
+  "lastTimetableKey": "b1d7e5854e3216ad",
+  "timetableChangedAt": "20261211"
 }

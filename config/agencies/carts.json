@@ -1,13 +1,13 @@
 {
   "slug": "carts",
   "officialName": "Chautauqua Area Regional Transit System",
+  "displayArea": "Chautauqua County",
   "commonName": "CARTS",
   "websiteUrl": "http://www.co.chautauqua.ny.us/",
   "dataLicense": {
-    "url": "http://www.co.chautauqua.ny.us/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://chautauquacountyny.gov/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "New York",
   "center": [
@@ -16,10 +16,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-304/latest.zip",
   "timezone": "America/New_York",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-304/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -40,7 +39,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "unknown-8de0e0ceb668c0fc",
   "lastFeedContentKey": "50207370cef6ca96",

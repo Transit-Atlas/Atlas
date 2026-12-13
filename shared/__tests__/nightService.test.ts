@@ -48,5 +48,8 @@ describe('routeRunsThroughNight (CIV-1331): every direction must run through the
     expect(routeRunsThroughNight([{ directionId: 0, nightService60: true }, { directionId: 1, nightService90: true }])).toBe(false);
     expect(routeRunsThroughNight([{ nightService30: true }])).toBe(true);
     expect(routeRunsThroughNight([])).toBe(false);
+    // CIV-4368: at a wider grade, still every direction.
+    expect(routeRunsThroughNight([{ directionId: 0, nightService60: true }, { directionId: 1, nightService90: true }], 90)).toBe(true);
+    expect(routeRunsThroughNight([{ directionId: 0, nightService60: true }, { directionId: 1 }], 90)).toBe(false);
   });
 });

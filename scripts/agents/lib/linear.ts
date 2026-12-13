@@ -6,6 +6,10 @@
 
 const ENDPOINT = 'https://api.linear.app/graphql';
 
+/** The team and project every Atlas background agent files its Linear issues under. */
+export const LINEAR_TEAM = 'CIV';
+export const LINEAR_PROJECT = 'Atlas';
+
 export interface LinearComment {
   id: string;
   body: string;
@@ -27,21 +31,56 @@ export interface LinearIssue {
   comments: LinearComment[];
 }
 
+/**
+ * CIV-4330: a rate-limited request waits and tries again, so several issues filed within seconds (each starting its own
+ * triage run) never need a person to rerun one. Waits follow Linear's Retry-After when it sends one, else double from 2 s
+ * with jitter; after the last try the error is thrown as before.
+ */
+export const RATE_LIMIT_RETRIES = 6;
+const RATE_LIMIT_BASE_MS = 2000;
+const RATE_LIMIT_MAX_WAIT_MS = 60_000;
+
+type GraphQLError = { message: string; extensions?: { code?: string } };
+
+/** True for Linear's rate-limit answer: HTTP 429, or a GraphQL error coded RATELIMITED. */
+function isLinearRateLimited(status: number, errors?: GraphQLError[]): boolean {
+  return status === 429 || (errors ?? []).some((e) => e.extensions?.code === 'RATELIMITED' || /rate ?limit/i.test(e.message));
+}
+
+/** Milliseconds to wait before try number `attempt` (1-based retry count). */
+export function rateLimitWaitMs(attempt: number, retryAfter: string | null, random: () => number = Math.random): number {
+  const seconds = retryAfter != null ? Number(retryAfter) : NaN;
+  const base = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : RATE_LIMIT_BASE_MS * 2 ** (attempt - 1);
+  return Math.min(RATE_LIMIT_MAX_WAIT_MS, Math.round(base + random() * 1000));
+}
+
 export class LinearClient {
   constructor(
     private readonly apiKey: string,
-    private readonly fetchImpl: typeof fetch = fetch,
+    // CIV-4359: a wrapper, not the bare global; Cloudflare Workers throw "Illegal invocation" when fetch is called as a method.
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {
     if (!apiKey) throw new Error('Linear API key missing');
   }
 
   async query<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
-    const res = await this.fetchImpl(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: this.apiKey },
-      body: JSON.stringify({ query, variables }),
-    });
-    const body = (await res.json()) as { data?: T; errors?: { message: string }[] };
+    for (let attempt = 0; ; attempt++) {
+      const res = await this.fetchImpl(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: this.apiKey },
+        body: JSON.stringify({ query, variables }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { data?: T; errors?: GraphQLError[] };
+      if (attempt < RATE_LIMIT_RETRIES && isLinearRateLimited(res.status, body.errors)) {
+        await this.sleep(rateLimitWaitMs(attempt + 1, res.headers?.get?.('retry-after') ?? null));
+        continue;
+      }
+      return LinearClient.unwrap<T>(res, body);
+    }
+  }
+
+  private static unwrap<T>(res: Response, body: { data?: T; errors?: GraphQLError[] }): T {
     if (!res.ok || body.errors?.length) {
       throw new Error(`Linear ${res.status}: ${body.errors?.map((e) => e.message).join('; ') ?? 'request failed'}`);
     }

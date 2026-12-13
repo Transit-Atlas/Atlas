@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vitest';
  * CIV-984: route lists show the label from route facts (`facts.label`), never a label built from `shortName`, which is
  * the route's identity and is the route ID when the feed has none (#1099). Every other place in the list code that still
  * builds a label is listed here with why; a new one fails this test until it is checked and added.
+ * CIV-4886 (2026-12-09): every listed call already goes through the one label helper (routeLabels); none has the map
+ * feature buildRouteFacts needs (night data, History, Live, Studio, search recents, raw tile names). A sweep of 1,553
+ * routes at 12 agencies (RIPTA, Barrie, CapMetro, Kingston, SMART, Calgary, CTtransit, TTC, STM, BART, SFMTA, MBTA)
+ * found no label that differs when the agency, mode or route type is left out as these callers do, so they stay.
  */
 const ALLOWED_LABEL_CALLS: Record<string, { count: number; why: string }> = {
   'shared/routeFacts.ts': { count: 1, why: 'builds facts.label, the one label every route row carries' },
@@ -20,7 +24,6 @@ const ALLOWED_LABEL_CALLS: Record<string, { count: number; why: string }> = {
   'src/components/Interval/map/useMapExport.ts': { count: 1, why: 'raw tile names, no ID fallback' },
   'src/hooks/useNearbyRoutes.ts': { count: 1, why: 'raw feed names (Near You), no ID fallback' },
   'src/utils/stopBack.ts': { count: 1, why: 'raw feed names for the stop card back link' },
-  'src/apps/NightService.tsx': { count: 1, why: 'raw feed names from the night data' },
   'src/apps/history/HistoryAgencyPanel.tsx': { count: 1, why: 'History route names' },
   'src/apps/history/RouteHistoryCard.tsx': { count: 1, why: 'the chart window title (CIV-1128)' },
   'src/pages/pageParts.tsx': { count: 3, why: 'agency pages (RouteNameCell), from the page data; one more for summaries that store the feed short name (CIV-984 3B)' },

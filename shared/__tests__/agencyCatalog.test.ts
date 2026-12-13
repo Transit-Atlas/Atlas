@@ -5,7 +5,7 @@ describe('buildAgencyCatalog', () => {
   it('keeps only agencies visible in the requested mode', () => {
     const catalog = buildAgencyCatalog([
       { slug: 'public', name: 'Public', center: [1, 2] },
-      { slug: 'beta', name: 'Beta', center: [1, 2], hiddenInProduction: true, betaOnly: true },
+      { slug: 'beta', name: 'Beta', center: [1, 2], shows: 'preview' },
       { slug: 'staged', name: 'Staged', center: [1, 2], staged: true },
     ], 'beta');
 

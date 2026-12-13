@@ -9,6 +9,8 @@
  * without hardcoding a per-agency slug map (see Civic-Minds/Transit-Stats#152).
  */
 
+import { agencyShowsPublicly, type ShowsSetting } from '../shared/agencyShows.js';
+
 export interface AgencyIndexSourceEntry {
   slug: string;
   name: string;
@@ -16,7 +18,7 @@ export interface AgencyIndexSourceEntry {
   region?: string | null;
   bbox?: [number, number, number, number];
   staged?: boolean;
-  hiddenInProduction?: boolean;
+  shows?: ShowsSetting;
 }
 
 export interface AgencyIndexEntry {
@@ -41,7 +43,7 @@ export interface AgencyIndexFile {
  */
 export function buildAgencyIndex(source: AgencyIndexSourceEntry[]): AgencyIndexFile {
   const agencies = source
-    .filter(a => !a.staged && !a.hiddenInProduction)
+    .filter(a => agencyShowsPublicly(a))
     .map(a => ({
       slug: a.slug,
       name: a.name,

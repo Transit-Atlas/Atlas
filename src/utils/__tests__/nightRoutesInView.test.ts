@@ -61,3 +61,17 @@ describe('the 90 grade (CIV-1329)', () => {
     expect(countNightRoutesInView(owl, 90, downtown)).toEqual({ routes: 2, agencies: 1 });
   });
 });
+
+describe('a night route runs through the night in every direction (CIV-4368, #2230)', () => {
+  it('leaves out a route with only one direction lit, as SEPTA T5 was listed', () => {
+    const t5: Record<string, GeoJSON.FeatureCollection> = { septa: { type: 'FeatureCollection', features: [
+      line([[-79.39, 43.65], [-79.38, 43.66]], { routeShortName: 'T5', directionId: 0, nightService60: true }),
+      line([[-79.38, 43.66], [-79.39, 43.65]], { routeShortName: 'T5', directionId: 1 }),
+      line([[-79.39, 43.655], [-79.38, 43.665]], { routeShortName: 'N1', directionId: 0, nightService60: true }),
+      line([[-79.38, 43.665], [-79.39, 43.655]], { routeShortName: 'N1', directionId: 1, nightService90: true }),
+    ] } };
+    expect(nightRoutesInView(t5, 60, downtown).map(r => r.properties.routeShortName)).toEqual([]);
+    expect(nightRoutesInView(t5, 90, downtown).map(r => r.properties.routeShortName)).toEqual(['N1', 'N1']);
+  });
+});
+

@@ -8,7 +8,7 @@
     -120.99
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2273/latest.zip",
-  "hiddenInProduction": true,
+  "shows": "mac",
   "internalNote": "CIV-3238: kept hidden. Its feed (mdb-2273) is the same Stanislaus Regional Transit feed the public 'modesto' agency already shows (agency.txt: 'The S'), so making it public would show the agency twice.",
   "pmtilesPending": true,
   "lastFeedExpiry": "20270630",
@@ -20,7 +20,7 @@
     "Turlock, California",
     "Manteca, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",

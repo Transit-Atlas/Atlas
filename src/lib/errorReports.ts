@@ -4,8 +4,11 @@
  * address goes without its query string. The DSN comes from VITE_SENTRY_DSN; without it (dev, preview, tests) the SDK
  * is never fetched. Sentry's own global handlers catch window errors and unhandled rejections; ErrorBoundary reports
  * what it catches through reportError, so there is one catcher per kind of error.
+ * CIV-4934: the SDK is fetched after the page loads; until then window errors and unhandled rejections are held here
+ * from the first moment and sent once it arrives, so start-up errors are still reported.
  */
 import type { ErrorEvent as SentryEvent } from '@sentry/browser';
+import { runAfterLoad } from './afterLoad';
 
 type Sentry = typeof import('./sentryClient');
 
@@ -49,26 +52,48 @@ let sentry: Sentry | null = null;
 let loading = false;
 const queue: { error: unknown; view?: string }[] = [];
 
+function hold(error: unknown, view?: string) {
+  if (queue.length < QUEUE_LIMIT) queue.push({ error, view });
+}
+
+/** Before the SDK arrives: hold window errors and unhandled rejections; Sentry's own handlers take over after. */
+function onEarlyError(e: Event) {
+  const { error, message } = e as ErrorEvent;
+  hold(error ?? message);
+}
+function onEarlyRejection(e: Event) {
+  hold((e as PromiseRejectionEvent).reason);
+}
+function stopHolding() {
+  window.removeEventListener('error', onEarlyError);
+  window.removeEventListener('unhandledrejection', onEarlyRejection);
+}
+
 export function loadErrorReports(): void {
   const dsn = errorReportsDsn();
   if (loading || sentry || typeof window === 'undefined' || !shouldLoadErrorReports(import.meta.env.PROD, dsn)) return;
   loading = true;
-  import('./sentryClient')
-    // Named here, not read off the module later, so the unused-exports check (knip) sees both used.
-    .then(({ init, captureException }) => {
-      init({
-        dsn,
-        // No personal data: no user fields, cookies, bodies or query strings; of the headers, only the browser type.
-        dataCollection: { userInfo: false, cookies: false, httpHeaders: { allow: ['User-Agent'] }, httpBodies: [], urlQueryParams: false },
-        // Errors only: the default set minus breadcrumbs (clicks, console and fetch addresses); no tracing or replay integrations.
-        integrations: defaults => defaults.filter(i => i.name !== 'Breadcrumbs'),
-        maxBreadcrumbs: 0,
-        beforeSend: scrubEvent,
-      });
-      sentry = { init, captureException };
-      for (const item of queue.splice(0)) send(item.error, item.view);
-    })
-    .catch(() => { loading = false; });
+  window.addEventListener('error', onEarlyError);
+  window.addEventListener('unhandledrejection', onEarlyRejection);
+  runAfterLoad(() => {
+    import('./sentryClient')
+      // Named here, not read off the module later, so the unused-exports check (knip) sees both used.
+      .then(({ init, captureException }) => {
+        init({
+          dsn,
+          // No personal data: no user fields, cookies, bodies or query strings; of the headers, only the browser type.
+          dataCollection: { userInfo: false, cookies: false, httpHeaders: { allow: ['User-Agent'] }, httpBodies: [], urlQueryParams: false },
+          // Errors only: the default set minus breadcrumbs (clicks, console and fetch addresses); no tracing or replay integrations.
+          integrations: defaults => defaults.filter(i => i.name !== 'Breadcrumbs'),
+          maxBreadcrumbs: 0,
+          beforeSend: scrubEvent,
+        });
+        stopHolding();
+        sentry = { init, captureException };
+        for (const item of queue.splice(0)) send(item.error, item.view);
+      })
+      .catch(() => { loading = false; stopHolding(); queue.length = 0; });
+  });
 }
 
 function send(error: unknown, view?: string) {
@@ -78,12 +103,12 @@ function send(error: unknown, view?: string) {
 /** ErrorBoundary's report: what broke and which view it was in. A no-op where error reports are off. */
 export function reportError(error: unknown, view?: string): void {
   if (sentry) { send(error, view); return; }
-  if (!loading) return;
-  if (queue.length < QUEUE_LIMIT) queue.push({ error, view });
+  if (loading) hold(error, view);
 }
 
 /** Tests only. */
 export function resetErrorReports(): void {
+  if (typeof window !== 'undefined') stopHolding();
   sentry = null;
   loading = false;
   queue.length = 0;

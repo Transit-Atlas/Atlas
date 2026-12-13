@@ -1,0 +1,304 @@
+{
+  "byAgency": {
+    "quinte": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "grt": {
+      "liveMap": "nowhere"
+    },
+    "kingston": {
+      "liveMap": "mac"
+    },
+    "miway": {
+      "liveMap": "nowhere"
+    },
+    "gost": "mac",
+    "cata-lansing": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "mbta": {
+      "liveMap": "mac"
+    },
+    "hocts": "mac",
+    "hudsonlink": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "trimet": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "spokane": {
+      "default": "public",
+      "liveMap": "mac",
+      "liveAnalysis": "mac",
+      "mcp": "mac",
+      "studio": "mac"
+    },
+    "columbia-county-rider": "mac",
+    "siskiyou": "mac",
+    "lax-flyaway": "mac",
+    "start": "mac",
+    "rtcsnv": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "rtcwashoe": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "embark": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "norta": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "elmonte": "mac",
+    "broward-transit": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "wmata": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "vre": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "tor": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "part": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "dutchess": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "chemung-county": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "max-transit": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "sun-tran": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "stcloud": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "wvu-prt": "mac",
+    "des-moines": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "roswell": "mac",
+    "tangipahoa-parish": "mac",
+    "gocomo": "mac",
+    "appalcart": "mac",
+    "whitehorse": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "citybus-lafayette": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "jfk-airtrain": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "nyc-ferry": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "guadalajara": "mac",
+    "mexico-city-metro": "mac",
+    "metz": "preview",
+    "nancy": "mac",
+    "rennes": "mac",
+    "tours": "mac",
+    "bordeaux": "mac",
+    "grenoble": "mac",
+    "dijon": "mac",
+    "angers": "mac",
+    "chambery": "mac",
+    "nantes": "mac",
+    "le-mans": "mac",
+    "besancon": "mac",
+    "annecy": "mac",
+    "amiens": "mac",
+    "annemasse": "mac",
+    "avignon": "mac",
+    "bayonne": "mac",
+    "beziers": "mac",
+    "bourges": "mac",
+    "brest": "mac",
+    "caen": "mac",
+    "chartres": "mac",
+    "cholet": "mac",
+    "clermont": "mac",
+    "dunkirk": "mac",
+    "la-rochelle": "mac",
+    "laval": "mac",
+    "le-havre": "mac",
+    "lorient": "mac",
+    "lyon": "mac",
+    "marseille": "mac",
+    "mulhouse": "mac",
+    "nice-fr": "mac",
+    "nimes": "mac",
+    "orleans": "mac",
+    "pau": "mac",
+    "perpignan": "mac",
+    "poitiers": "mac",
+    "quimper": "mac",
+    "reims": "mac",
+    "rouen": "mac",
+    "saint-etienne": "mac",
+    "saint-nazaire": "mac",
+    "toulon": "mac",
+    "toulouse": "mac",
+    "troyes": "mac",
+    "valence": "mac",
+    "vannes": "mac",
+    "aix-en-provence": "mac",
+    "arles": "mac",
+    "beauvais": "mac",
+    "belfort": "mac",
+    "bergerac": "mac",
+    "blois": "mac",
+    "boulogne-sur-mer": "mac",
+    "bourgoin": "mac",
+    "brive": "mac",
+    "cahors": "mac",
+    "cannes": "mac",
+    "carcassonne": "mac",
+    "castres": "mac",
+    "charleville": "mac",
+    "chateauroux": "mac",
+    "colmar": "mac",
+    "compiegne": "mac",
+    "concarneau": "mac",
+    "creil": "mac",
+    "dieppe": "mac",
+    "douai": "mac",
+    "epinal": "mac",
+    "evreux": "mac",
+    "fougeres": "mac",
+    "grasse": "mac",
+    "laon": "mac",
+    "lens": "mac",
+    "limoges": "mac",
+    "menton": "mac",
+    "mont-de-marsan": "mac",
+    "montbeliard": "mac",
+    "morlaix": "mac",
+    "nevers": "mac",
+    "niort": "mac",
+    "quimperle": "mac",
+    "romans": "mac",
+    "saint-brieuc": "mac",
+    "saint-malo": "mac",
+    "saint-omer": "mac",
+    "saintes": "mac",
+    "tarbes": "mac",
+    "valenciennes": "mac",
+    "vierzon": "mac",
+    "albi": "mac",
+    "ales": "mac",
+    "angouleme": "mac",
+    "arcachon": "mac",
+    "argentan": "mac",
+    "auch": "mac",
+    "beaune": "mac",
+    "cavaillon": "mac",
+    "chamonix": "mac",
+    "cherbourg": "mac",
+    "coutances": "mac",
+    "dinan": "mac",
+    "gap": "mac",
+    "guingamp": "mac",
+    "libourne": "mac",
+    "louviers": "mac",
+    "montauban": "mac",
+    "moulins": "mac",
+    "oyonnax": "mac",
+    "porto-vecchio": "mac",
+    "privas": "mac",
+    "saint-quentin": "mac",
+    "selestat": "mac",
+    "vichy": "mac",
+    "villeneuve-sur-lot": "mac",
+    "aix-les-bains": "mac",
+    "amberieu": "mac",
+    "chalons": "mac",
+    "cosne": "mac",
+    "dole": "mac",
+    "draguignan": "mac",
+    "dreux": "mac",
+    "fecamp": "mac",
+    "figeac": "mac",
+    "flers": "mac",
+    "haguenau": "mac",
+    "la-roche-sur-yon": "mac",
+    "lannion": "mac",
+    "manosque": "mac",
+    "mende": "mac",
+    "narbonne": "mac",
+    "oloron": "mac",
+    "pont-audemer": "mac",
+    "redon": "mac",
+    "rumilly": "mac",
+    "sarlat": "mac",
+    "saumur": "mac",
+    "sete": "mac",
+    "thiers": "mac",
+    "vendome": "mac",
+    "vesoul": "mac",
+    "rochester-mn": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "gatra": "mac",
+    "flint-hills": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
+    "link-transit": "mac",
+    "academy-bus": "mac",
+    "norwalk-transit-district": "mac",
+    "jaunt": "mac",
+    "somerset-county-nj": "mac",
+    "prita": "mac",
+    "via-boulder": "mac",
+    "star-transit-tx": "mac",
+    "parta": "mac",
+    "pee-dee-rta": "mac",
+    "hartransit": "mac",
+    "trans-bridge-lines": "mac",
+    "lebanon-transit": "mac",
+    "amtran": "mac",
+    "max-holland": "mac",
+    "lake-erie-transit": "mac",
+    "connect-douglas": "mac",
+    "adirondack-trailways": "mac",
+    "milford-transit": "mac",
+    "seastreak": "mac",
+    "casco-bay-lines": "mac",
+    "hy-line-cruises": "mac",
+    "m-line-dallas": "mac",
+    "lathrop-transit": "mac"
+  }
+}

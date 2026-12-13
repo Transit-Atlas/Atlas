@@ -1,0 +1,85 @@
+name: Agency page files follow main
+
+# CIV-4914 (#2336): after agency-pages.json changes on main (a bot agency-pages PR merging), rewrite the files that follow
+# from it (atlas-coverage.json, the slug lists, vercel.json's redirects) with main's code. The bot PRs already do this on
+# their branch before CI (rederive-agency-files.sh); this catches main moving between that and the merge. Nothing
+# changes when they already match. A difference goes in as a small PR, like the agency pages PR: CI is dispatched on
+# the branch and auto-merge finishes it, so main's suite fixes itself instead of waiting for a hand fix (074da026a).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - shared/data/agency-pages.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: agency-derived-files
+  cancel-in-progress: false
+
+jobs:
+  rederive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Rewrite the files that follow from agency-pages.json
+        run: npx tsx scripts/build/build-agency-page-summaries.ts --derived-only
+
+      - name: Clear a stale automation/agency-derived-files branch
+        # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/clear-stale-automation-branch.sh automation/agency-derived-files
+
+      - name: Open a pull request if they differed
+        id: pr
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          add-paths: |
+            shared/data/agency-page-slugs.json
+            shared/data/agency-page-renames.json
+            shared/data/atlas-coverage.json
+            shared/data/area-page-slugs.json
+            shared/data/former-slugs.json
+            vercel.json
+          commit-message: "Rederive the agency page files with main's code (CIV-4914)"
+          title: "Rederive the agency page files with main's code"
+          body: |
+            Automated: the files that follow from shared/data/agency-pages.json no longer matched main's code after it changed, so main's suite would fail (CIV-4914).
+          branch: automation/agency-derived-files
+          delete-branch: true
+          labels: data-quality,pipeline
+
+      - name: Run CI on the branch
+        if: steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run ci.yml --ref automation/agency-derived-files
+          bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-derived-files
+
+      - name: Auto-merge once checks pass
+        if: steps.pr.outputs.pull-request-number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge "${{ steps.pr.outputs.pull-request-number }}" --auto --squash

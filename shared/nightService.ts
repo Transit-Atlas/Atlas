@@ -7,13 +7,18 @@ export type NightServiceFrequency = (typeof NIGHT_GRADES)[number];
 /** The strictest and loosest grades (30 and 90), named so screens don't retype them (CIV-3743). */
 export const NIGHT_GRADE_STRICTEST: NightServiceFrequency = NIGHT_GRADES[0];
 export const NIGHT_GRADE_WIDEST: NightServiceFrequency = NIGHT_GRADES[NIGHT_GRADES.length - 1];
+/** The grade the Night Service page and its map open at, and the one a link leaves out (60). */
+export const DEFAULT_NIGHT_GRADE: NightServiceFrequency = 60;
 /** The night hours the grades read, "2–5 AM" (docs/style/TEXT.md's time format), from the pipeline's own window. */
+/** The Overnight map view's name: its map key, back links and list title read it (its story's words are in Atlas-Editorial, CIV-5082). */
+export const OVERNIGHT_TITLE = 'Overnight service';
+
 export const NIGHT_HOURS_LABEL = hourRange(STRETCH_NIGHT_START_MIN / 60 - 24, STRETCH_NIGHT_END_MIN / 60 - 24);
 
 /** CIV-1329: the loosest grade the Overnight mode counts; 90 is the Night Service page's alone. */
 export const OVERNIGHT_NIGHT_GRADE: NightServiceFrequency = 60;
 
-type NightFlags = { nightService30?: unknown; nightService60?: unknown; nightService90?: unknown; nightService?: unknown };
+export type NightFlags = { nightService30?: unknown; nightService60?: unknown; nightService90?: unknown; nightService?: unknown };
 
 /**
  * A row's best night grade, or null when it does not run through the night. The grades come from one verdict
@@ -70,9 +75,10 @@ export function tileNightServiceExpr(): unknown[] {
  * route's every-direction verdict; rows without stretch data are graded one by one, so this is where their directions
  * are combined.
  */
-export function routeRunsThroughNight(rows: ReadonlyArray<NightFlags & { directionId?: unknown }>): boolean {
+export function routeRunsThroughNight(rows: ReadonlyArray<NightFlags & { directionId?: unknown }>, grade: NightServiceFrequency = OVERNIGHT_NIGHT_GRADE): boolean {
   if (rows.length === 0) return false;
+  // CIV-4368 (#2230): at a grade (the Night page and night_service list routes at 90 or better), every direction too.
   const byDirection = new Map<unknown, boolean>();
-  for (const row of rows) byDirection.set(row.directionId ?? null, (byDirection.get(row.directionId ?? null) ?? false) || rowRunsThroughNight(row));
+  for (const row of rows) byDirection.set(row.directionId ?? null, (byDirection.get(row.directionId ?? null) ?? false) || rowPassesNightGrade(row, grade));
   return [...byDirection.values()].every(Boolean);
 }

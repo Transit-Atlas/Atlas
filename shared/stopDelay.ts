@@ -32,8 +32,6 @@ export interface RunDelays {
   stops: RunStopDelay[];
 }
 
-/** A stop needs this many passages before it is ranked or a stretch before its start is called. */
-export const MIN_SAMPLES = LIVE_MIN_SAMPLE;
 /** A stretch "adds" delay when the delay grows by more than this many minutes between two stops. */
 export const ADDED_DELAY_MIN = 1;
 /** ...and it is where delays start when that happens in at least this share of runs. */
@@ -126,7 +124,7 @@ export interface StopDelayStat {
   p90Min: number;
   lateShare: number;
   earlyShare: number;
-  /** False when n < MIN_SAMPLES: listed, but not ranked. */
+  /** False when n < LIVE_MIN_SAMPLE: listed, but not ranked. */
   ranked: boolean;
 }
 
@@ -140,7 +138,7 @@ export function stopDelayStats(runs: readonly RunDelays[], window: OnTimeWindow 
   return [...by].map(([k, m]) => {
     const [stopId, dir] = k.split('|');
     const t = tally(m, window);
-    return { stopId, directionId: Number(dir), n: m.length, medianMin: median(m)!, p90Min: percentile(m, 0.9)!, lateShare: t.lateShare, earlyShare: t.earlyShare, ranked: m.length >= MIN_SAMPLES };
+    return { stopId, directionId: Number(dir), n: m.length, medianMin: median(m)!, p90Min: percentile(m, 0.9)!, lateShare: t.lateShare, earlyShare: t.earlyShare, ranked: m.length >= LIVE_MIN_SAMPLE };
   });
 }
 
@@ -217,7 +215,7 @@ export function delayBuildup(runs: readonly RunDelays[], order: ReadonlyMap<numb
         ...(atTerminal(a) || atTerminal(b) ? { terminal: true } : {}),
       });
     }
-    const enough = stretches.filter(s => s.n >= MIN_SAMPLES);
+    const enough = stretches.filter(s => s.n >= LIVE_MIN_SAMPLE);
     const nameable = enough.filter(s => !s.terminal);
     // The delay before each stretch is what the previous stretch left it at (or the route's starting delay).
     let forms: Stretch | null = null;
@@ -229,21 +227,21 @@ export function delayBuildup(runs: readonly RunDelays[], order: ReadonlyMap<numb
       const a0 = alongM?.get(`${directionId}|${s.toStopId}`);
       if (a0 != null) while (end < stretches.length && (alongM!.get(`${directionId}|${stretches[end - 1].toStopId}`) ?? a0) < a0 + HOLDS_M) end++;
       const after = stretches.slice(i + 1, end);
-      if (after.every(f => f.n < MIN_SAMPLES || f.medianDelayMin >= before + 0.5 * s.medianAddedMin) && (!forms || s.medianAddedMin > forms.medianAddedMin)) forms = s;
+      if (after.every(f => f.n < LIVE_MIN_SAMPLE || f.medianDelayMin >= before + 0.5 * s.medianAddedMin) && (!forms || s.medianAddedMin > forms.medianAddedMin)) forms = s;
     }
     // The climb runs from where the first non-terminal stretch starts to where the last one ends: the run out of and into
     // a terminal is loop and layover time, not delay.
     const firstStretch = nameable.length ? nameable[0] : null;
-    const startDelay = firstStretch && (firstStretch !== enough[0] || first.length < MIN_SAMPLES)
+    const startDelay = firstStretch && (firstStretch !== enough[0] || first.length < LIVE_MIN_SAMPLE)
       ? firstStretch.medianDelayMin - firstStretch.medianAddedMin
-      : first.length >= MIN_SAMPLES ? median(first)! : null;
+      : first.length >= LIVE_MIN_SAMPLE ? median(first)! : null;
     const lastStretch = nameable.length ? nameable[nameable.length - 1] : null;
     const climbMin = startDelay != null && lastStretch ? lastStretch.medianDelayMin - startDelay : null;
     out.push({
       kind: climbMin == null && !forms ? null : forms ? 'forms' : (climbMin ?? 0) >= GRADUAL_MIN ? 'gradual' : 'none',
       forms, climbMin,
       directionId,
-      startingDelayMin: first.length >= MIN_SAMPLES ? median(first) : null,
+      startingDelayMin: first.length >= LIVE_MIN_SAMPLE ? median(first) : null,
       stretches,
       start: nameable.find(s => s.addedShare >= ADDED_DELAY_SHARE) ?? null,
       biggest: nameable.length ? nameable.reduce((best, s) => (s.medianAddedMin > best.medianAddedMin ? s : best)) : null,
@@ -311,9 +309,21 @@ export interface LastStopDelay {
 export function lastStopDelay(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay | null {
   if (samples.length < 2 || !times.length) return null;
   const sorted = [...samples].sort((a, b) => a.t - b.t);
+  const rows = tripStopDelays(sorted, pattern, times, serviceDayStartSec);
+  return rows.length ? rows[rows.length - 1] : null;
+}
+
+/**
+ * CIV-5300 (Ryan: "for a vehicle should i be able to see on time/status etc for prior stops on the trip too"): the delay at
+ * every timetabled stop the vehicle left within the positions, in the order it left them, measured as lastStopDelay
+ * measures the last one (its last row is lastStopDelay's answer).
+ */
+export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay[] {
+  if (samples.length < 2 || !times.length) return [];
+  const sorted = [...samples].sort((a, b) => a.t - b.t);
   const deps = stopPassages(projectRun(sorted, pattern), pattern, SEGMENT_DEFAULTS, DEPARTURE_OFFSET_M).flat();
-  const rows = stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec).filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC);
-  if (!rows.length) return null;
-  const last = rows.reduce((a, b) => (b.p.t > a.p.t ? b : a));
-  return { stopId: last.p.stopId, t: last.p.t, delaySec: last.delaySec };
+  return stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec)
+    .filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC)
+    .sort((a, b) => a.p.t - b.p.t)
+    .map(r => ({ stopId: r.p.stopId, t: r.p.t, delaySec: r.delaySec }));
 }

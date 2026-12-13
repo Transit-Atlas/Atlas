@@ -1,6 +1,7 @@
 {
   "slug": "chemung-county",
   "officialName": "Chemung County C-TRAN",
+  "displayArea": "Chemung County",
   "websiteUrl": "https://ridectran.com/",
   "center": [
     42.21,
@@ -42,9 +43,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -59,5 +61,23 @@
   "feedObtainedAt": "20250626",
   "lastFeedStart": "20250414",
   "lastTimetableKey": "a99252b1e357b9eb",
-  "timetableChangedAt": "20250626"
+  "timetableChangedAt": "20250626",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-11-22"
+    }
+  },
+  "dataLicense": {
+    "url": "https://511ny.org/developers/daa",
+    "attribution": "optional",
+    "name": "New York Developer's Access Agreement",
+    "credit": "powered by 511NY",
+    "checkedOn": "2026-12-09"
+  }
 }

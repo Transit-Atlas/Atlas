@@ -19,18 +19,31 @@ export function saveStudioAgency(slug: string): void {
 export function studioAgencyInView(
   search: string,
   agencies: ReadonlyArray<{ slug: string; bbox?: [number, number, number, number]; center?: [number, number] }>,
-  listed: ReadonlySet<string>,
+  listed: ReadonlySet<string> | null,
 ): string | null {
   const q = new URLSearchParams(search);
   const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
   if (!q.get('lat') || !q.get('lon') || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   let best: { slug: string; d: number } | null = null;
   for (const a of agencies) {
-    if (!a.bbox || !a.center || !listed.has(a.slug)) continue;
+    if (!a.bbox || !a.center || (listed && !listed.has(a.slug))) continue;
     const [s, w, n, e] = a.bbox;
     if (lat < s || lat > n || lon < w || lon > e) continue;
     const d = metresBetween({ lat, lon }, { lat: a.center[0], lon: a.center[1] });
     if (!best || d < best.d) best = { slug: a.slug, d };
   }
   return best?.slug ?? null;
+}
+
+/**
+ * CIV-4420 (#2268): the agency a Studio page opens on when the address names none: the listed agency the map is on, else
+ * any catalog agency the map is on (Calgary, which no Studio page lists, then reads "no Live data" for Calgary), else null.
+ * Before, a map on an unlisted agency fell through to the remembered one: Live and Fleet over Calgary opened YRT.
+ */
+export function studioAgencyAtMap(
+  search: string,
+  agencies: ReadonlyArray<{ slug: string; bbox?: [number, number, number, number]; center?: [number, number] }>,
+  listed: ReadonlySet<string>,
+): string | null {
+  return studioAgencyInView(search, agencies, listed) ?? studioAgencyInView(search, agencies, null);
 }

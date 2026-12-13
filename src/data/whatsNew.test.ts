@@ -37,4 +37,16 @@ describe('what\'s new per site (CIV-1999)', () => {
       expect(`${feature.lead ?? ''} ${feature.public!.text}`.toLowerCase()).not.toMatch(/\bbeta\b|public map/);
     }
   });
+
+  // CIV-4224: `updated` is set per site line, so one site can call a feature updated while the other has it new.
+  it('carries a line\'s updated flag to that site only', () => {
+    const features = [{ lead: 'Route cards', public: { version: RELEASES[0].version, text: 'a', updated: true }, beta: { version: RELEASES[0].version, text: 'b' } }];
+    expect(visibleWhatsNew(false, features)[0].items[0].updated).toBe(true);
+    expect(visibleWhatsNew(true, features)[0].items[0].updated).toBeUndefined();
+  });
+
+  it('never marks a big launch as updated, so no line shows New and Updated together', () => {
+    for (const f of WHATS_NEW) if (f.isNew) expect([f.public?.updated, f.beta?.updated], f.lead).toEqual([undefined, undefined]);
+  });
 });
+

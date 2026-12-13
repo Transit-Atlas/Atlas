@@ -1,7 +1,7 @@
 {
   "slug": "cdta",
   "officialName": "Capital District Transportation Authority",
-  "displayArea": "Albany",
+  "displayArea": "Capital District",
   "websiteUrl": "http://www.cdta.org",
   "dataLicense": {
     "url": "https://www.cdta.org/developer-license-agreement/169",
@@ -24,7 +24,7 @@
     "Schenectady, New York",
     "Albany, New York"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -47,7 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -63,5 +64,13 @@
   "lastRawArchiveKey": "20270220-7ba31d3de5a6b57b",
   "lastFeedContentKey": "9bcbd2470aeaf61b",
   "lastTimetableKey": "e38eea993acba34a",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "unratedTieMoreTrips": true,
+  "exceptionNotes": {
+    "unratedTieMoreTrips": {
+      "reason": "CDTA had a slot where an unrated thin pattern drew the line over a busier one (#2195 sample). With the setting, the row showing more trips draws it.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1354",
+      "date": "2026-12-05"
+    }
+  }
 }

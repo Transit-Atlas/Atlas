@@ -5,6 +5,9 @@ import { clockTime } from '../timeText';
 import { dayInSentence } from '../dayTypes';
 import { plural } from '../overflowText';
 import { searchPlaceholder } from './emptyStates';
+import { agencyPreviewOnly, type ShowsEntry } from '../agencyShows';
+import { FEATURE_NAMES } from '../pageNames';
+import { devPlaceholder } from '../devPlaceholder';
 
 // ---- Route card ----
 // N1 weekday-variation. CIV-2896: the full sentence opens E8; the card shows it too until Ryan picks its short line.
@@ -43,8 +46,8 @@ export const BETA_SERVICE_ROLLOUT_NOTICE = onlyOnBetaText('On-demand service');
 export const VIEW_ON_BETA = 'View';
 
 /** The agency's rollout notice: its own (an on-demand service's), else the beta-only agency one. */
-export function getRolloutNotice(agency: { betaOnly?: boolean; rolloutNotice?: string }): string | undefined {
-  return agency.betaOnly ? (agency.rolloutNotice ?? BETA_ROLLOUT_NOTICE) : agency.rolloutNotice;
+export function getRolloutNotice(agency: ShowsEntry & { rolloutNotice?: string }): string | undefined {
+  return agencyPreviewOnly(agency) ? (agency.rolloutNotice ?? BETA_ROLLOUT_NOTICE) : agency.rolloutNotice;
 }
 
 // N4 new-schedule (route), N21 new-schedule (agency)
@@ -69,23 +72,46 @@ export const ON_DEMAND_NOT_MAPPED_NOTE = "This agency’s on-demand service runs
 
 // N32 zone-part-not-mapped
 /** "This service's north zone isn't on the map yet." */
-export const notOnMapYetNotice = (missing: string) => `This service’s ${missing.replace(/^the /, '')} isn’t on the map yet.`;
+// CIV-4918: several parts read "aren't" ("Sherwood, Conway and Hensley zones aren't on the map yet").
+export const notOnMapYetNotice = (missing: string) => {
+  const part = missing.replace(/^the /, '');
+  const plural = /\b(zones|areas)$/.test(part) || /\band\b/.test(part);
+  return `This service’s ${part} ${plural ? 'aren’t' : 'isn’t'} on the map yet.`;
+};
 
 // N70 report-form-hint
 /** The report form's line under its title (CIV-1814 item 6, Ryan): where a card's numbers can be clicked to flag them (beta,
  * FEATURES.cardClickToFlag), it says so; elsewhere it doesn't promise what the card can't do. */
 export const reportFormHint = (cardClickToFlag: boolean) => (cardClickToFlag ? 'Choose what’s wrong, or click the number on the card that’s wrong.' : 'Choose what’s wrong.');
 
+// N135 report-map-spot-question
+/** The question over the report form's choices when it opens from the map's right-click menu (CIV-4660). */
+export const REPORT_MAP_SPOT_QUESTION = 'What’s wrong at this spot?';
+
 // N69 report-needs-detail
 export const REPORT_NEEDS_FREQUENCY_DETAIL = 'Select at least one frequency detail.';
 
 // N69 report-needs-reason
-export const REPORT_NEEDS_REASON = 'Select a reason or describe what is wrong.';
+export const REPORT_NEEDS_REASON = 'Select a reason or describe what’s wrong.';
+/** N143 report-form-question (CIV-4697, moved from reportButton; "what’s wrong", as the form's hint says): the question above a category's reasons. */
+export const REPORT_CATEGORY_QUESTION = {
+  route: 'What’s wrong with this route?',
+  stop: 'What’s wrong with this stop?',
+  filter: 'What’s wrong with the map, filter or search?',
+  live: 'What’s wrong with the Live vehicle information?',
+} as const;
+/** N144 report-details: the details box's label note and placeholder. */
+export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----
 // N53 history-trip-time
 /** Ryan's wording, 2026-11-12 (CIV-1127): about the length of the frequency box's sentence. */
 export const HISTORY_TRIP_TIME_NOTE = 'This compares one typical weekday trip, end to end, over the same stops and path.';
+
+// CIV-4851: the note on a History row whose figure was read the older way. Editorial writes the wording later; until then
+// the dev-only placeholder holds its place (empty on beta, preview and public, so nothing shows there).
+export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-4851: Editorial wording for a schedule read the older way');
 
 // N56 history-order
 export const HISTORY_ROUTE_ORDER_NOTE = 'Biggest changes first';
@@ -95,7 +121,7 @@ export const HISTORY_ROUTE_ORDER_NOTE = 'Biggest changes first';
 export const HISTORY_TITLE = 'Historical service';
 
 /** The History button's screen-reader name, off and on. */
-export const HISTORY_BUTTON_LABEL = 'History';
+export const HISTORY_BUTTON_LABEL = FEATURE_NAMES.history;
 
 export const HISTORY_BUTTON_ACTIVE_LABEL = backLinkLabel(BACK_PLACES.frequencyMap);
 

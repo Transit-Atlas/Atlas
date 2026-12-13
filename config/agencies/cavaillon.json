@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://app.pysae.com/api/v2/groups/cavaillon/gtfs/pub",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Cavaillon, France"

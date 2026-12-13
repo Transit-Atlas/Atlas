@@ -1,0 +1,278 @@
+name: "Merge checks (cloud)"
+
+# CIV-4856: merge-ready.sh --cloud runs its merge checks here instead of on the Mac. It pushes a check/<name> tag at a
+# detached merge of the batch on local main; the tag's message names the base and each branch tip:
+#   base=<sha>
+#   merge=<sha> <branch> <CIV-ID>
+# scripts/ops/merge-check-cloud.sh merges the tips onto the base and runs the MANAGER.md §5 list, the UI guard suites,
+# the guard and related tests and the .vercelignore build (merge-batch-lib.sh, the code merge-ready.sh runs locally),
+# bisecting on a failure. The merge-check-result artifact holds pass/fail per branch; merge-ready.sh reads it and moves
+# local main. Then the tag deletes itself.
+#
+# Speed (CIV-4856; the first real run took 70 min, 7 rounds of ~10 min, half of each in related tests): the four check
+# groups (types, static, tests, build) run side by side on the whole batch, from a node_modules cache for the batch's
+# lockfile. If one fails, every branch is checked alone on the failing groups, side by side; the ones that pass alone
+# are then checked together (bisecting only if they still fail together). When all pass, the result job only merges for
+# the tree line.
+#
+# Nothing here pushes a branch, deploys or reads a secret: a tag is not a branch, so Vercel builds nothing
+# (scripts/vercel-ignore-build.sh also skips every ref but main), and ci.yml / batch-check.yml run on branches only.
+on:
+  push:
+    tags:
+      - 'check/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [types, static, tests, build]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: Check ${{ matrix.group }} on the whole batch
+        env:
+          CHECK_ONLY: '1'
+          CHECK_GROUPS: ${{ matrix.group }}
+          MERGE_CHECK_INSTALLED: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/${{ matrix.group }}.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: merge-check-group-${{ matrix.group }}
+          path: ${{ runner.temp }}/out/${{ matrix.group }}.txt
+          retention-days: 1
+
+  # Which groups failed on the whole batch, and the batch's branch indexes for the per-branch jobs.
+  plan:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      failed: ${{ steps.groups.outputs.failed }}
+      stop: ${{ steps.groups.outputs.stop }}
+      indexes: ${{ steps.groups.outputs.indexes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: merge-check-group-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/groups
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: Which groups failed
+        id: groups
+        run: |
+          set -euo pipefail
+          failed="" stop=""
+          for g in types static tests build; do
+            f="$RUNNER_TEMP/groups/$g.txt"
+            if [ ! -s "$f" ]; then echo "::error::No result for $g"; failed="$failed $g"; continue; fi
+            grep -q '^stop' "$f" && stop="$(head -1 "$f")"
+            grep -q '^ok' "$f" || failed="$failed $g"
+          done
+          n="$(grep -c '^merge=' "$RUNNER_TEMP/tag-message.txt")"
+          echo "Failed groups:${failed:- none}"
+          {
+            echo "failed=${failed# }"
+            echo "stop=$stop"
+            echo "indexes=$(seq 0 $((n - 1)) | jq -cs .)"
+          } >> "$GITHUB_OUTPUT"
+
+  # Only when a group failed: each branch alone on the base, the failing groups only, all side by side, so every branch
+  # that breaks a check on its own is found in one round instead of a bisect round per culprit.
+  alone:
+    needs: plan
+    if: needs.plan.outputs.failed != '' && needs.plan.outputs.stop == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        index: ${{ fromJSON(needs.plan.outputs.indexes) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: This branch alone, the failing groups
+        env:
+          CHECK_ONLY: '1'
+          CHECK_GROUPS: ${{ needs.plan.outputs.failed }}
+          MERGE_ONLY: ${{ matrix.index }}
+          MERGE_CHECK_INSTALLED: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/alone-${{ matrix.index }}.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: merge-check-alone-${{ matrix.index }}
+          path: ${{ runner.temp }}/out/alone-${{ matrix.index }}.txt
+          retention-days: 1
+
+  # The branches that passed alone, merged together and checked on the failing groups (bisecting only if they still fail
+  # together); with nothing failed, it only merges for the tree line.
+  result:
+    name: Check the rest together, or merge for the tree
+    needs: [plan, alone]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - uses: actions/download-artifact@v8
+        if: needs.alone.result != 'skipped'
+        with:
+          pattern: merge-check-alone-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/alone
+      - name: Check the rest together
+        env:
+          STOP: ${{ needs.plan.outputs.stop }}
+          FAILED_GROUPS: ${{ needs.plan.outputs.failed }}
+          MERGE_CHECK_INSTALLED: '1'
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/result"
+          out="$RUNNER_TEMP/result/result.txt"
+          if [ -n "$STOP" ]; then echo "$STOP" > "$out"; exit 0; fi
+          n="$(grep -c '^merge=' "$RUNNER_TEMP/tag-message.txt")"
+          rest="" left=""
+          for i in $(seq 0 $((n - 1))); do
+            f="$RUNNER_TEMP/alone/alone-$i.txt"
+            if [ -n "$FAILED_GROUPS" ] && { [ ! -s "$f" ] || ! grep -q '^ok' "$f"; }; then
+              left="${left}fail $i $(sed -n 's/^fail //p' "$f" 2>/dev/null | head -1)"$'\n'
+            else
+              rest="$rest $i"
+            fi
+          done
+          if [ -n "${rest# }" ]; then
+            MERGE_ONLY="${rest# }" CHECK_GROUPS="${FAILED_GROUPS:-none}" \
+              bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$out"
+          else
+            : > "$out"
+          fi
+          printf '%s' "$left" | sed '/^$/d; s/^fail \([0-9]*\) *$/fail \1 a check (on its own)/' >> "$out"
+          cat "$out"
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: merge-check-result
+          path: ${{ runner.temp }}/result/result.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  delete-tag:
+    needs: [check, plan, alone, result]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete this run's check/ tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in check/*) ;; *) echo "Not a check/ tag: $TAG"; exit 1 ;; esac
+          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
+            echo "Deleted tag $TAG"
+          elif grep -q "Reference does not exist" err.txt; then
+            echo "Tag $TAG was already gone"
+          else
+            cat err.txt; exit 1
+          fi

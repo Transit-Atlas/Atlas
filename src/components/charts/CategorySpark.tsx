@@ -3,6 +3,7 @@ import { withCount } from './chartCategories';
 import { AXIS_W, SPARK_BAR, SparkTicks } from './sparkParts';
 import { ACTIVE_BG, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
 import { countText } from '../../../shared/numberText';
+import { HOVER_TRANSITION } from '../../styles';
 
 /** One column: its name under the axis, its count and fill, and a sentence for screen readers. */
 export interface SparkColumn {
@@ -55,7 +56,7 @@ export default function CategorySpark({ columns: allColumns, keepEmpty = false, 
                   </>}
                 </span>
                 <span className="mt-1 block break-words text-center" aria-hidden="true">
-                  <span data-active={active === c.key ? 'true' : undefined} className={`inline-block rounded-md px-0 py-0.5 leading-4 transition-colors sm:px-1.5 ${CHART_TEXT}`}
+                  <span data-active={active === c.key ? 'true' : undefined} className={`inline-block rounded-md px-0 py-0.5 leading-4 ${HOVER_TRANSITION} sm:px-1.5 ${CHART_TEXT}`}
                     style={active === c.key ? { background: ACTIVE_BG } : undefined}>{c.label}</span>
                 </span>
               </>

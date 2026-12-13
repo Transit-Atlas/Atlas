@@ -1,0 +1,50 @@
+ok: true
+{
+ "agency": "Fresno County Rural Transit Agency (FCRTA)",
+ "day": "Weekday",
+ "matched": "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)",
+ "stopsRead": 1,
+ "reads": "Departures at Fresno Downtown (Amtrak/Greyhound Station Bus Shelter), toward each destination, as the map's stop card shows them.",
+ "routes": [],
+ "noCardRow": [
+  "Coalinga Transit",
+  "Orange Cove Transit",
+  "Southeast Transit",
+  "Westside Transit"
+ ],
+ "noCardRowNote": "The map's stop card has no row for routes Coalinga Transit, Orange Cove Transit, Southeast Transit, Westside Transit at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "allRoutes": {
+  "stops": [
+   {
+    "towards": [
+     "Fresno",
+     "Kingsburg",
+     "Firebaugh",
+     "Orange Cove"
+    ],
+    "periods": {
+     "AM peak (6–9 AM)": {
+      "trips": 2,
+      "departures": 2,
+      "every": "too few trips for a regular frequency"
+     },
+     "Midday (9 AM–3 PM)": {
+      "trips": 5,
+      "departures": 5,
+      "every": "every 71–196 min"
+     },
+     "PM peak (3–7 PM)": {
+      "trips": 4,
+      "departures": 4,
+      "every": "every 39 min"
+     }
+    }
+   }
+  ],
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+ },
+ "mapLink": "https://www.transitatlas.fyi/?agencies=fresno-rural&day=Weekday",
+ "scheduleValidThrough": "2026-12-31",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
+ "source": "Atlas's published schedule data for this agency."
+}

@@ -67,16 +67,27 @@ export function upstreamFeedChanged(
 
 /** Drop rider-facing override copy when a new upstream GTFS file arrives; keep excludeRouteShortNames. */
 export function clearOverrideUserFacingOnFeedChange(
-  agency: FeedVersionSnapshot & { issueUrl?: string; overrideNote?: string },
+  agency: FeedVersionSnapshot & { issueUrl?: string; overrideNote?: string; correctionNotices?: unknown[] },
   peekedExpiry: string | null,
   peekedVersion: string | null,
   contentsChanged: boolean | null = null,
 ): boolean {
-  if (!agency.issueUrl && !agency.overrideNote) return false;
+  const clearsIssue = Boolean(agency.issueUrl && agency.overrideNote) && !issueBacksCorrectionNotices(agency);
+  if (!clearsIssue && !agency.overrideNote) return false;
   if (!upstreamFeedChanged(agency, peekedExpiry, peekedVersion, contentsChanged)) return false;
-  delete agency.issueUrl;
+  if (clearsIssue) delete agency.issueUrl;
   delete agency.overrideNote;
   return true;
+}
+
+/**
+ * CIV-4799: issueUrl goes only with the override note it backs. An agency with Atlas's own correction notes
+ * (correctionNotices, CIV-1639) links their GitHub issue there (CIV-4175), and Atlas re-applies those corrections to every
+ * new feed, so that link stays; so does a link with no override note beside it (GoCOMO's). The weekly refresh of
+ * 2026-12-08 dropped five of them.
+ */
+export function issueBacksCorrectionNotices(agency: { correctionNotices?: unknown[] }): boolean {
+  return Array.isArray(agency.correctionNotices) && agency.correctionNotices.length > 0;
 }
 
 export function formatOverrideUserFacingClearedLog(slug: string): string {

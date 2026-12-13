@@ -7,6 +7,7 @@ import { countryForRegion } from '../regionCountry';
 import { hasMiddayService, rushHourOnlyAgency } from './bands';
 import { agencyPlaces } from './places';
 import type { AgencyPageSummary } from './types';
+import { agencyPagesWhere, agencyShowsOf } from '../agencyShows';
 
 /** The rush-hour-only agencies (rushHourOnlyAgency) whose routes stop in a state or province, by the state pages' rule (agencyPlaces). */
 export function regionRushHourOnly<T extends Pick<AgencyPageSummary, 'region' | 'routes'>>(country: string, region: string, all: readonly T[]): T[] {
@@ -65,7 +66,7 @@ export function areaAgencySummaries(area: { slug: string; agencies: readonly str
   if (!tagged) return withParents(area.agencies.map(s => all.get(s)).filter((a): a is AgencyPageSummary => !!a && hasPage(a)), all.values());
   const out: AgencyPageSummary[] = [];
   for (const a of all.values()) {
-    if ((a.betaOnly && !betaBuild) || !hasPage(a)) continue;
+    if (!agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild)) || !hasPage(a)) continue;
     const routes = agencyPlaces(a).areas.find(x => x.slug === area.slug)?.routes ?? [];
     if (routes.length > 0) out.push({ ...a, routes, routeCount: routes.length });
   }
@@ -75,7 +76,7 @@ export function areaAgencySummaries(area: { slug: string; agencies: readonly str
 /** The rush-hour-only agencies (rushHourOnlyAgency) in an area, by the area pages' rule (areaAgencySummaries). */
 export function areaRushHourOnly(area: { slug: string; agencies: readonly string[] }, all: ReadonlyMap<string, AgencyPageSummary>, betaBuild: boolean = BETA_BUILD): AgencyPageSummary[] {
   const tagged = [...all.values()].some(a => a.routes.some(r => r.areas !== undefined));
-  return [...all.values()].filter(a => !(a.betaOnly && !betaBuild) && rushHourOnlyAgency(a)
+  return [...all.values()].filter(a => agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild)) && rushHourOnlyAgency(a)
     && (tagged ? agencyPlaces(a).areas.some(x => x.slug === area.slug) : area.agencies.includes(a.slug)));
 }
 

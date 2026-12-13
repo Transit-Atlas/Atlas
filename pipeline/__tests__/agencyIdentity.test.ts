@@ -113,7 +113,7 @@ describe('sharedFeeds (CIV-3282)', () => {
   it('passes a shared feed whose copy is hidden', () => {
     const configs = [
       { slug: 'portlandme', feedUrl: 'https://x.test/feed.zip' },
-      { slug: 'southportlandme', feedUrl: 'https://x.test/feed.zip', hiddenInProduction: true },
+      { slug: 'southportlandme', feedUrl: 'https://x.test/feed.zip', shows: 'mac' },
     ];
     expect(sharedFeeds(configs)).toHaveLength(1);
     expect(visibleSharedFeeds(configs)).toEqual([]);

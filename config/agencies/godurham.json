@@ -1,6 +1,7 @@
 {
   "slug": "godurham",
   "officialName": "GoDurham",
+  "displayArea": "Durham",
   "websiteUrl": "https://godurhamtransit.org/",
   "region": "North Carolina",
   "stopRenames": [
@@ -434,22 +435,23 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 112,
-      "feedExpiry": "20270131",
+      "feedExpiry": "20270630",
       "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-11"
   },
-  "lastFeedExpiry": "20270131",
-  "lastFeedVersion": "20261102",
-  "lastRefreshedAt": "2026-11-09",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedExpiry": "20270630",
+  "lastFeedVersion": "20261210",
+  "lastRefreshedAt": "2026-12-11",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270131",
+  "expiredFeedCheckExpiry": "20270630",
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -457,16 +459,18 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://godurham.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
-  "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "dee53ee0ce5048af",
-  "feedObtainedAt": "20261109",
-  "lastFeedStart": "20261102",
+  "lastPeekedExpiry": "20270630",
+  "lastServiceWeek": "eceda2b64bbf80d5",
+  "feedObtainedAt": "20261211",
+  "lastFeedStart": "20261210",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "411aa28014a89e6b",
-  "timetableChangedAt": "20261109"
+  "lastTimetableKey": "a029bc52709341fc",
+  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20270630-90ff97d926e0fceb",
+  "lastFeedContentKey": "6df10781af64b1ba"
 }

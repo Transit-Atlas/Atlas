@@ -8,9 +8,11 @@
  * legends run outward from the direction's first station (Ryan: "Well outward from the first station").
  */
 import { SPARKLINE_HOURS } from '../../shared/config';
+import { addTripsToWait, hourlyCombinedWait } from '../../shared/combinedService';
 import { branchStackColor } from '../../shared/colors';
 import { nameCase } from '../../shared/nameCase';
 import type { TripTimeSeries } from './tripTime';
+import { minutesPerTrip } from '../../shared/hourWait';
 
 /** One direction and day as published: `p` the patterns, `s` each hour's longest trip as [pattern index, minutes] pieces. */
 interface PublishedPatterns {
@@ -72,11 +74,10 @@ export function patternChartsFor(
       const trips = patterns[i].n?.[String(h)];
       if (!trips) continue;
       const same = segs.find(seg => seg.label === freqLabel(i));
-      if (same) same.headway = 60 / (60 / same.headway + trips);
-      else segs.push({ label: freqLabel(i), headway: 60 / trips, color: colorOf(i) });
+      if (same) same.headway = addTripsToWait(same.headway, trips);
+      else segs.push({ label: freqLabel(i), headway: minutesPerTrip(trips), color: colorOf(i) });
     }
-    const total = segs.reduce((n, seg) => n + 60 / seg.headway, 0);
-    byHour[h] = total > 0 ? 60 / total : null;
+    byHour[h] = hourlyCombinedWait(segs.map(seg => seg.headway));
     if (segs.length) stackedByHour[h] = segs;
   }
   const freqLegend = dedupe(lineOrder.filter(i => Object.values(patterns[i].n ?? {}).some(Boolean)).map(i => ({ label: freqLabel(i), color: colorOf(i) })));

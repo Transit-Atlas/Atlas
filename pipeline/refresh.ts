@@ -35,7 +35,8 @@ import { runWithConcurrency } from './utils.js';
 import { logGateRun } from './gateHoldLog.js';
 import { shouldClearStaged } from './refreshMeta.js';
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
-import { mergeHiddenRoutes, type HiddenRoutesFile, type HiddenRouteRecord } from './hiddenRoutes.js';
+import { type HiddenRouteRecord } from './hiddenRoutes.js';
+import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
 import { gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, setGateRegistry } from './refresh/state.js';
@@ -215,20 +216,7 @@ async function main() {
     }
   }
 
-  try {
-    let existing: HiddenRoutesFile | null = null;
-    const raw = await r2Get('atlas/hidden-routes.json');
-    if (raw) existing = JSON.parse(raw) as HiddenRoutesFile;
-    const hiddenRoutes = mergeHiddenRoutes(
-      existing,
-      [...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })),
-      new Set(index.agencies.filter(a => !a.staged && !a.hiddenInProduction).map(a => a.slug)),
-    );
-    await r2Put('atlas/hidden-routes.json', JSON.stringify(hiddenRoutes));
-    console.log(`  hidden-routes.json → R2 (${hiddenRoutes.routeCount} routes)`);
-  } catch (e) {
-    console.warn(`  [warn] hidden-routes.json write failed — ${e instanceof Error ? e.message : e}`);
-  }
+  await writeHiddenRoutes([...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })), index.agencies);
 
   // Public agency directory (slug/name/region/center/bbox only) — lets consumers
   // discover slugs instead of hardcoding a per-agency map. Reflects the full

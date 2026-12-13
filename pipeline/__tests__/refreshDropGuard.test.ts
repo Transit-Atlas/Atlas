@@ -50,7 +50,7 @@ describe('refresh drop guard', () => {
     const guard = refreshSource.indexOf('evaluateRun(');
     expect(guard).toBeGreaterThan(0);
     for (const write of [
-      'r2Put(`atlas/${agency.slug}.json`',
+      'agencyUploadList(agency.slug,', // CIV-5043: the artifact uploads
       'r2PutArchiveJson(stopSnapshotKey',
       'r2PutArchive(`gtfs/archive/${agency.slug}/',
       'stampFeedMeta(agency,',
@@ -65,7 +65,9 @@ describe('refresh drop guard', () => {
   });
 
   it('reprocess keeps refusing when live data cannot be read, and gates the whole batch before any R2 write', () => {
-    expect(reprocessSource).toMatch(/evaluateRun\(\{[\s\S]*?allowMissingLive: false,/);
+    // CIV-4317: only a named dry run with --include-unrefreshed may build an agency with no live data; a write never can
+    // (reprocessAllowsMissingLive is false with --write, archiveSelection.test.ts).
+    expect(reprocessSource).toMatch(/evaluateRun\(\{[\s\S]*?allowMissingLive: reprocessAllowsMissingLive\(includeUnrefreshed, writeToR2\),/);
     const gate = reprocessSource.indexOf('await gateProcessedRows(rows');
     const publish = reprocessSource.indexOf('publishRow(row,');
     expect(gate).toBeGreaterThan(0);

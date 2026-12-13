@@ -2,7 +2,7 @@
   "slug": "mont-de-marsan",
   "officialName": "TMA",
   "nameQualifier": "Mont-de-Marsan",
-  "websiteUrl": "https://bustma.com/fr/",
+  "websiteUrl": "https://www.busmovima.com/",
   "region": "Nouvelle-Aquitaine",
   "center": [
     43.8902,
@@ -10,7 +10,7 @@
   ],
   "feedUrl": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_marsan-aggregated-gtfs.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Mont-de-Marsan, France"

@@ -28,7 +28,8 @@ describe('route reading from each row\'s own reading (#1825)', () => {
   });
   it('AC Transit 40 weekday AM peak: Eastmont\'s 7 uneven trips get no number (rule D), so the list never reads "every 45"', () => {
     const reading = routeReading(rows(ac40json), 'amPeak');
-    expect(reading.text(false)).toBe('every 10–21 min');
+    // CIV-4165: rows read at their stretch's measuring stop, not their end stop (was "every 10–21 min").
+    expect(reading.text(false)).toBe('every 10–20 min');
   });
   it('TTC 52 Saturday evening: the Sunnybrook branch\'s "every 20 min until 7:45 PM" counts as 20, not its full-window 195, so the list reads the card\'s 7–22', () => {
     expect(routeReading(rows(ttc52json), 'evening').text(false)).toBe('every 7–22 min');

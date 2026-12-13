@@ -19,6 +19,7 @@ import {
   LIVE_ARCHIVE_TRIP_FEEDS,
 } from '../../../shared/liveArchiveFeeds';
 import { liveRecorderFeed, type LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
+import { withFeedKey } from '../../../shared/rtFeed';
 import { packRun, recordRun } from './v2';
 
 interface Env {
@@ -133,6 +134,23 @@ function readField(buf: Uint8Array, pos: number): ParsedField | null {
   return null;
 }
 
+/** A TripDescriptor's trip_id (field 1), route_id (field 5) and direction_id (field 6); the last of a repeated field wins. */
+function readTripDescriptor(tripBytes: Uint8Array): { tripId: string; routeId: string; directionId: number | null } {
+  let tripPos = 0;
+  let tripId = '';
+  let routeId = '';
+  let directionId: number | null = null;
+  while (tripPos < tripBytes.length) {
+    const field = readField(tripBytes, tripPos);
+    if (!field) break;
+    tripPos = field.nextPos;
+    if (field.fieldNum === 1 && field.bytes) tripId = str(field.bytes);
+    else if (field.fieldNum === 5 && field.bytes) routeId = str(field.bytes);
+    else if (field.fieldNum === 6 && field.varint !== undefined) directionId = Number(field.varint);
+  }
+  return { tripId, routeId, directionId };
+}
+
 /**
  * Parse a raw GTFS-RT TripUpdates protobuf and return compact trip summaries.
  *
@@ -189,18 +207,7 @@ export function parseTripUpdates(raw: ArrayBuffer): TripSummary[] {
     }
     if (!tripBytes) continue;
 
-    let tripPos = 0;
-    let tripId = '';
-    let routeId = '';
-    let directionId: number | null = null;
-    while (tripPos < tripBytes.length) {
-      const field = readField(tripBytes, tripPos);
-      if (!field) break;
-      tripPos = field.nextPos;
-      if (field.fieldNum === 1 && field.bytes) tripId = str(field.bytes);
-      else if (field.fieldNum === 5 && field.bytes) routeId = str(field.bytes);
-      else if (field.fieldNum === 6 && field.varint !== undefined) directionId = Number(field.varint);
-    }
+    const { tripId, routeId, directionId } = readTripDescriptor(tripBytes);
     if (!tripId) continue;
 
     // Prefer trip-level delay (field 5); fall back to first stop's arrival delay
@@ -323,18 +330,7 @@ export function parseVehiclePositions(raw: ArrayBuffer, routeFilter: RegExp): Ve
     }
     if (!tripBytes || !posBytes) continue;
 
-    let tripPos = 0;
-    let tripId = '';
-    let routeId = '';
-    let directionId: number | null = null;
-    while (tripPos < tripBytes.length) {
-      const field = readField(tripBytes, tripPos);
-      if (!field) break;
-      tripPos = field.nextPos;
-      if (field.fieldNum === 1 && field.bytes) tripId = str(field.bytes);
-      else if (field.fieldNum === 5 && field.bytes) routeId = str(field.bytes);
-      else if (field.fieldNum === 6 && field.varint !== undefined) directionId = Number(field.varint);
-    }
+    const { tripId, routeId, directionId } = readTripDescriptor(tripBytes);
     if (!routeFilter.test(routeId)) continue;
 
     let posPos = 0;
@@ -392,12 +388,9 @@ export function parseVehiclePositions(raw: ArrayBuffer, routeFilter: RegExp): Ve
 }
 
 function headersFor(apiKeyHeader: keyof Env | undefined, env: Env): Record<string, string> {
-  const headers: Record<string, string> = { 'User-Agent': USER_AGENT };
-  if (apiKeyHeader) {
-    const key = env[apiKeyHeader] as string | undefined;
-    if (key) headers.apikey = key;
-  }
-  return headers;
+  const key = apiKeyHeader ? env[apiKeyHeader] as string | undefined : undefined;
+  // shared/rtFeed.ts's key rule: a key goes in the apikey header (only the headers are used; the URL is not touched).
+  return withFeedKey('', { apiKeyHeader: key }, { 'User-Agent': USER_AGENT }).headers;
 }
 
 async function archivePositions(

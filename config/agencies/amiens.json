@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/ametis/20260703-135019/gtfs-ametis-du-04-07-2026-au-30-08-2026.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.ametis.fr/",
   "cities": [

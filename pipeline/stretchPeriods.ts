@@ -4,13 +4,14 @@
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, SPARKLINE_HOURS, MINUTES_PER_DAY, type PeriodKey } from '../shared/config.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY, periodFilterValue } from '../shared/periodEligibility.js';
-import { edgeWaitFailMask } from './edgeWaits.js';
+import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
-import { departuresInWindow, computeHourDepartureCounts, computeDepartureSpan, type DepartureSpan, computeHourHeadways, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
+import { departuresInWindow, hourReadingWithNextMorning, computeDepartureSpan, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
 import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
+import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
 import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
@@ -55,7 +56,7 @@ export const PERIOD_WINDOWS = PERIOD_KEYS.map(key => ({ key, ...PERIOD_MINUTES[k
 /**
  * CIV-2013: the weekday windows the frequent-service chart may judge on, read exactly as a period is (the same value,
  * D1, CIV-238 edges): rule 9's Frequent Service window (07:00-19:00) and the weekday grading window (07:00-22:00).
- * Additive: nothing on screen reads them; the coverage study's window rules do (Atlas-Editorial research/canada-transit-coverage-2026-09).
+ * Additive: nothing on screen reads them; the coverage study's window rules do (Transit-Atlas/Atlas-Population).
  */
 export const CHART_WINDOWS = [
   { key: 'frequentServiceWindow', start: FREQUENT_SERVICE_WINDOW_START_MIN, end: FREQUENT_SERVICE_WINDOW_END_MIN },
@@ -172,13 +173,24 @@ function unevenWait(times: readonly number[], start: number, end: number, covera
   return Math.ceil(worst);
 }
 
-export function stretchFilterValue(p: StretchPeriod): number | null {
+/**
+ * The filter's value for a period, with capWait the wait the coverage cap reads. A card row's edge passes its own exact
+ * coverage (rowPeriodValues, CIV-4862); a stretch reads its clock-minute wait (stretchFilterValue). They differ on purpose.
+ */
+export function filterValueWithCap(
+  p: Pick<StretchPeriod, 'headway' | 'coverage' | 'sustained'> & Partial<Pick<StretchPeriod, 'uneven' | 'value'>>,
+  capWait: number | null | undefined,
+): number | null {
   // An uneven period reads its value: its longest wait, leaving out a true start or end of service
   // (unevenWait).
-  if (p.uneven) return p.value;
+  if (p.uneven) return p.value ?? null;
+  return periodFilterValue({ headway: p.headway, coverage: p.coverage, sustained: p.sustained === true, capWait: capWait ?? null }) ?? null;
+}
+
+/** One argument only: callers pass it to .map(), whose index must never reach capWait (CIV-4862). */
+export function stretchFilterValue(p: StretchPeriod): number | null {
   // CIV-1958: the cap's yes/no reads the wait in clock minutes (coverageClock); the published wait stays exact, rounded up.
-  const capWait = p.coverageClock !== undefined ? p.coverageClock : p.coverage;
-  return periodFilterValue({ headway: p.headway, coverage: p.coverage, sustained: p.sustained === true, capWait }) ?? null;
+  return filterValueWithCap(p, p.coverageClock !== undefined ? p.coverageClock : p.coverage);
 }
 
 /**
@@ -231,14 +243,18 @@ export function stretchRowValues(s: Stretch): StretchRowValues {
     if (inner[key] != null) longestGap[key] = inner[key]!;
     if (p.sustained === true) consistent.push(key);
   }
-  const hourly = Object.fromEntries(Object.entries(computeHourHeadways([...s.times], SPARKLINE_HOURS)).filter(([, v]) => v != null)) as StretchRowValues['hourly'];
-  return { cadence, longestGap, consistent, hourly };
+  const hourly = Object.fromEntries(Object.entries(computeHourFigures([...s.times], SPARKLINE_HOURS)).filter(([, v]) => v != null)) as StretchRowValues['hourly'];
+  // CIV-4731: the stretch's gap spread, read at the map stop like longestGap, for the card's range in place of Irregular.
+  const gapSpread = computePeriodGapSpread(s.times);
+  // CIV-4831: the three longest inner gaps per period (the same gaps as longestGap), for the card's gap words.
+  const topGaps = computePeriodTopGaps(s.times, false);
+  return { cadence, longestGap, consistent, hourly, ...(Object.keys(gapSpread).length > 0 ? { gapSpread } : {}), ...(Object.keys(topGaps).length > 0 ? { topGaps } : {}) };
 }
 
 /**
  * CIV-3694 (Strategy, 2026-12-01): the card says when service starts or stops whenever the wait before a period's first
  * departure or after its last one fails the public grade the row's value reads at (or a slower one), as the filter's CIV-238 edge-wait mask
- * reads it (edgeWaits.ts), not only when that wait is the row's value: the stretch reader leaves a true start or end of
+ * reads it (shared/edgeWaits.ts), not only when that wait is the row's value: the stretch reader leaves a true start or end of
  * service out of the value. Existing words only, so the filter value and the map are unchanged:
  * - a period that slows and then ends the day (no departure after it): slowEndEdge's "every N min until <T>, then every M
  *   min", M being the longest gap after T (OC Transpo 1 to Blair, weekday late: every 8 to 12:11 AM, every 15 to 1:11 AM);
@@ -262,8 +278,9 @@ export function periodEdgeWithEdgeWaits(times: readonly number[], start: number,
   return slowEnd ?? periodEdge(times, start, end, Math.ceil(Math.max(open, close)));
 }
 
-export function stretchMetaPeriods(s: Stretch): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan } {
+export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = []): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan } {
   const own = stretchPeriods(s);
+  const night = hourReadingWithNextMorning(s.times, nextMorning);
   // CIV-1069: the longest gap between the same departures the value reads, so a card row never pairs
   // the stretch's value with a gap measured over one headsign's trips.
   const gaps = computePeriodMaxGaps([...s.times]);
@@ -292,10 +309,12 @@ export function stretchMetaPeriods(s: Stretch): { period: Record<PeriodKey, numb
     // through a period (runsThroughPeriod). The card names a part-period's hours from these, not from the row's
     // end-of-line counts (Bustang South's last evening bus passes mid-route about 8:45 PM but reaches Colorado Springs
     // at 10:20, so the card said "runs only from 7–11 PM").
-    departuresByHour: computeHourDepartureCounts([...s.times], SPARKLINE_HOURS),
+    // CIV-4514 (#2316): the counts and span run on into the next morning's night trips as a row's do (hourReadingWithNextMorning), so
+    // a row and its stretch agree on the after-midnight hours (CTA Brown's 4 AM trips); the periods above keep the stretch's own times.
+    departuresByHour: night.byHour,
     // CIV-1611: the first and last departure at the same reference stop, from the same times as the edges and the hour
     // counts above (one calculation per fact), so the agency page's hours bar ends on exact times.
-    ...stretchDepartureSpan(s.times),
+    ...(night.span ? { span: night.span } : {}),
   };
 }
 
@@ -368,10 +387,13 @@ export function featureStretchMeta(
   role: 'main' | 'tail' | 'variant' | undefined,
   index: number | undefined,
   rowsOf: (s: Stretch) => StretchRowValues = stretchRowValues,
+  /** CIV-4514: the morning after the day at a stretch's reference stop, as a row reads it (nextMorningAt); none leaves the counts on the day's own times. */
+  nextMorningAt?: (stopId: string, own: readonly number[]) => readonly number[],
 ) {
+  const nightOf = (s: Stretch) => nextMorningAt?.(s.refStop, s.times) ?? [];
   return {
-    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
-    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
+    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
+    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
   };
 }
 
@@ -479,7 +501,8 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
     const countsSettled = runs && regularHere && (s.kind === 'main' || (steady && sustainedWithMidpoint(ordered, sustained[key], start, end) === true));
     out[key] = {
       // A tail speaks for the direction only where it runs steadily through the period.
-      counts: countsSettled && (s.kind === 'main' || tailSteady),
+      // CIV-4083: a tail an agency names in quietTails never speaks for it; CIV-4405: nor does a thin part of the main stretch.
+      counts: countsSettled && (s.kind === 'main' || (tailSteady && !s.quiet && !s.thin)),
       countsSettled,
       value,
       headway: headways[key] ?? null,

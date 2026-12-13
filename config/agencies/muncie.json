@@ -1,13 +1,14 @@
 {
   "slug": "muncie",
   "officialName": "Muncie Indiana Transit System",
+  "displayArea": "Muncie",
   "commonName": "MITS",
   "websiteUrl": "http://www.mitsbus.org/",
   "dataLicense": {
-    "url": "http://www.mitsbus.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.mitsbus.org/gtfs-terms-of-use/",
+    "attribution": "none",
+    "name": "MPTC GTFS Terms of Use",
+    "checkedOn": "2026-12-10"
   },
   "region": "Indiana",
   "center": [
@@ -16,10 +17,9 @@
   ],
   "feedUrl": "https://www.mitsbus.org/wp-content/uploads/2026/04/MITS2026GTFS.zip",
   "timezone": "US/Eastern",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.mitsbus.org/wp-content/uploads/2026/04/MITS2026GTFS.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,7 +40,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20271231-121fb24d43dd3a0c",
   "lastFeedContentKey": "68165acff80b3bb1",

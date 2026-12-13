@@ -1,0 +1,8 @@
+ok: true
+{
+ "agency": "Steamboat Springs Transit (SST)",
+ "zones": [],
+ "note": "Atlas has no on-demand zones for Steamboat Springs Transit (SST).",
+ "scheduleValidThrough": "2027-04-11",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027."
+}

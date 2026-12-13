@@ -25,7 +25,7 @@
     "Highland, California",
     "San Bernardino, California"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -52,7 +52,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,5 +63,10 @@
   "feedObtainedAt": "20260629",
   "lastFeedStart": "20260629",
   "lastTimetableKey": "612ef2cebc272b0a",
-  "timetableChangedAt": "20260629"
+  "timetableChangedAt": "20260629",
+  "dataLicense": {
+    "url": "https://mountaintransit.org/developers-gtfs-data/",
+    "attribution": "none",
+    "checkedOn": "2026-12-09"
+  }
 }

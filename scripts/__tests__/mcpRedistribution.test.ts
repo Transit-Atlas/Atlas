@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import * as data from '../mcp/atlasData';
-import { handlers } from '../mcp/tools';
-import { NO_REDISTRIBUTION, mayRedistribute, redistributionExclusion } from '../../shared/rules/redistribution';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as data from '../../mcp/atlasData';
+import { handlers } from '../../mcp/tools';
+import { REDISTRIBUTION_REASONS, mayRedistribute, redistributionExcludedSlugs, redistributionExclusion } from '../../shared/rules/redistribution';
 import type { AtlasStore } from '../../shared/mcpStore';
 
 // #1693 (CIV-2121): WMATA's terms bar an API to its data, so no MCP tool answers for it; the map and History keep it.
@@ -15,14 +15,19 @@ const store = {
 describe('agencies the MCP may not serve', () => {
   it('lists WMATA with its reason', () => {
     // CIV-2124 (Whitehorse from CIV-2125, St. Cloud from CIV-3245, the 511NY six, Broward, Sun Tran and Flint Hills from CIV-3500):
-    // group A (terms bar sharing) and group C (out until written permission), each with its own reason.
-    expect(NO_REDISTRIBUTION.map(x => x.slug)).toEqual(['wmata', 'des-moines', 'nyc-ferry', 'beeline', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'mta-flint', 'max-transit', 'citybus-lafayette', 'cherriots', 'embark', 'uta', 'indygo', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']);
+    // group A (terms bar sharing) and group C (out until written permission), each with its own reason. Quinte, RTC Southern
+    // Nevada and Rochester Public Transit from CIV-4687.
+    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['quinte', 'rtcsnv', 'rochester-mn', 'wmata', 'des-moines', 'nyc-ferry', 'norta', 'cata-lansing', 'spokane', 'trimet', 'vre', 'rtcwashoe', 'max-transit', 'citybus-lafayette', 'embark', 'whitehorse', 'stcloud', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county', 'broward-transit', 'sun-tran', 'flint-hills']));
     for (const slug of ['part', 'jfk-airtrain', 'broward-transit', 'sun-tran', 'flint-hills']) expect(redistributionExclusion(slug)?.reason).toMatch(/permission is given\.$|until the agency gives written permission\.$/);
-    expect(new Set(NO_REDISTRIBUTION.map(x => x.reason)).size).toBe(NO_REDISTRIBUTION.length);
-    for (const slug of ['norta', 'trimet', 'cherriots']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
-    for (const slug of ['des-moines', 'nyc-ferry', 'beeline']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
+    expect(new Set(Object.values(REDISTRIBUTION_REASONS)).size).toBe(redistributionExcludedSlugs().length);
+    // CIV-4187: the reasons are kept beside the setting, never deciding it: exactly the agencies whose MCP setting is "nowhere" have one.
+    expect(Object.keys(REDISTRIBUTION_REASONS).sort()).toEqual([...redistributionExcludedSlugs()].sort());
+    for (const slug of ['norta', 'trimet', 'vre']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
+    for (const slug of ['des-moines', 'nyc-ferry']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
     expect(mayRedistribute('wmata')).toBe(false);
     expect(mayRedistribute('ttc')).toBe(true);
+    // CIV-4845: terms that allow use (Strategy's re-check, 2026-12-09) put these four on the MCP.
+    for (const slug of ['cherriots', 'mta-flint', 'uta', 'beeline', 'indygo']) expect(mayRedistribute(slug)).toBe(true);
     // CIV-3051: C-TRAN's agreement grants redistribution to anyone who uses the data, with its notice shown.
     expect(mayRedistribute('ctran')).toBe(true);
     expect(redistributionExclusion('wmata')?.reason).toMatch(/terms don’t allow an API/);
@@ -60,5 +65,48 @@ describe('agencies the MCP may not serve', () => {
     expect(listed.matches).toBe(1);
     expect(listed.leftOutAgencies).toMatch(/CityBus of Greater Lafayette \(CityBus’s data terms/);
     expect((await handlers.list_agencies({ query: 'Santa Rosa' }) as { leftOutAgencies?: string }).leftOutAgencies).toBeUndefined();
+  });
+});
+
+// CIV-4187: the MCP reads the one per-city setting. "mac" in the mcp place shows on the local dev MCP and not on the hosted one;
+// "nowhere" (a terms exclusion) shows on neither.
+describe('the MCP reads the per-city setting', () => {
+  afterEach(() => { vi.resetModules(); vi.doUnmock('../../shared/data/agency-shows.json'); });
+  const fixtureCatalog = ['ttc', 'fixture-mac', 'fixture-nowhere'].map(slug => ({ slug, name: slug }));
+  async function agenciesWhere(where: 'hosted' | 'dev'): Promise<{ list: string[]; leftOut: string[]; mayDev: boolean; live: boolean }> {
+    vi.resetModules();
+    vi.doMock('../../shared/data/agency-shows.json', () => ({ default: { byAgency: {
+      'fixture-mac': { default: 'public', mcp: 'mac', liveAnalysis: 'mac' },
+      'fixture-nowhere': { default: 'public', mcp: 'nowhere' },
+    } } }));
+    if (where === 'dev') await import('../../shared/agencyShowsMac');
+    const fresh = await import('../../mcp/atlasData');
+    const shows = await import('../../shared/agencyShows');
+    const red = await import('../../shared/rules/redistribution');
+    fresh.useStore({
+      catalog: async () => fixtureCatalog, available: async () => new Set(fixtureCatalog.map(a => a.slug)), meta: async () => new Map(),
+      index: async () => fixtureCatalog.map(a => ({ ...a, region: '', country: 'US', railRoutes: 0, days: {} })),
+    } as unknown as AtlasStore);
+    return {
+      list: (await fresh.publicAgencies()).map(a => a.slug), leftOut: (await fresh.excludedCatalog()).map(a => a.slug),
+      mayDev: red.mayRedistribute('fixture-mac'), live: shows.agencyShows('fixture-mac', 'liveAnalysis'),
+    };
+  }
+  it('the hosted MCP leaves a "mac" agency out; the dev MCP answers for it', async () => {
+    const hosted = await agenciesWhere('hosted');
+    expect(hosted.list).toEqual(['ttc']);
+    expect(hosted.mayDev).toBe(false);
+    expect(hosted.live).toBe(false);
+    const dev = await agenciesWhere('dev');
+    expect(dev.list).toEqual(['ttc', 'fixture-mac']);
+    expect(dev.mayDev).toBe(true);
+    expect(dev.live).toBe(true);
+  });
+  it('a "nowhere" agency is left out of both and named as left out by its terms; a "mac" one is not', async () => {
+    for (const where of ['hosted', 'dev'] as const) {
+      const r = await agenciesWhere(where);
+      expect(r.list).not.toContain('fixture-nowhere');
+      expect(r.leftOut).toEqual(['fixture-nowhere']);
+    }
   });
 });

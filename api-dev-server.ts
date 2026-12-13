@@ -3,12 +3,15 @@
  * The Live endpoints live in local-api/, outside api/, so they never deploy as Vercel functions.
  * Run alongside `npm run dev` via `npm run dev:api`
  */
+// CIV-4187: this server runs only on the Mac, so the agencies' `shows` settings read "mac" (first import: before any list is built).
+import './shared/agencyShowsMac.js';
 import { createServer } from 'http';
 import { config } from 'dotenv';
 import { resolve } from 'path';
 config({ path: resolve('.env.local') });
 // CIV-2072: the Live feed keys (only those) come from the main checkout's .env.local when this checkout has none.
 const { loadLiveFeedKeys } = await import('./local-api/liveFeedKeys.js');
+const { devFetchRequest } = await import('./local-api/devRequest.js');
 loadLiveFeedKeys();
 
 const API_PORT = Number(process.env.ATLAS_API_PORT ?? 5001);
@@ -18,7 +21,7 @@ const handlers: Record<string, (req: Request) => Promise<Response>> = {};
 async function loadHandlers() {
   const { default: liveVehicles } = await import('./local-api/live-vehicles.js');
   const { default: cartoTiles } = await import('./local-api/carto-tiles.js');
-  const { privacyRegionResponse } = await import('./shared/privacyRegion.js');
+  const { privacyRegionResponse } = await import('./shared/privacyRegionResponse.js');
   const { default: liveSegments } = await import('./local-api/live-segments.js');
   const { default: liveRecent } = await import('./local-api/live-recent.js');
   const { default: liveDashboard } = await import('./local-api/live-dashboard.js');
@@ -33,6 +36,9 @@ async function loadHandlers() {
   handlers['/api/live-studio-agencies'] = liveStudioAgencies.fetch;
   const { default: liveGaps } = await import('./local-api/live-gaps.js');
   handlers['/api/live-gaps'] = liveGaps.fetch;
+  // CIV-4074: Studio's Speed map (local only; the public cloud reader never serves Speed files).
+  const { default: liveSpeed } = await import('./local-api/live-speed.js');
+  handlers['/api/live-speed'] = liveSpeed.fetch;
   handlers['/api/live-vehicles'] = liveVehicles.fetch;
   handlers['/api/carto-tiles'] = cartoTiles.fetch;
   const { default: mcpCoverage } = await import('./local-api/mcp-coverage.js');
@@ -69,10 +75,8 @@ createServer(async (req, res) => {
   }
 
   try {
-    // Headers go through (CIV-2202: the MCP page's tester-link changes check Origin and their own header); bodies don't.
-    const headers = new Headers();
-    for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
-    const request = new Request(`http://localhost:${API_PORT}${req.url}`, { method: req.method ?? 'GET', headers });
+    // Headers (CIV-2202: the MCP page's link changes check Origin and their own header) and bodies (CIV-4923) go through.
+    const request = await devFetchRequest(req, API_PORT);
     const response = await handler(request);
     const body = Buffer.from(await response.arrayBuffer());
     response.headers.forEach((value, name) => res.setHeader(name, value));

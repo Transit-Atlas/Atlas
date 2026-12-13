@@ -1,0 +1,59 @@
+name: "Feeds: check a feed URL"
+
+# CIV-4443: does the cloud runner get the same answer from a feed URL as the Mac (Evansville's feed returns 403 there)?
+# Read-only and run by hand only: it fetches the URL's headers and first bytes, then prints the status code, the content
+# type and whether the body starts like a zip. No secrets, no checkout, no writes. With upload ticked it also lists the
+# zip's files and line counts and keeps the file as a run artifact for 3 days (to read a feed the Mac cannot download).
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Feed URL to check (http or https)'
+        required: true
+        type: string
+      upload:
+        description: 'Also list the zip and keep it as a run artifact (3 days)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the headers and first bytes
+        env:
+          # The URL reaches the shell only through this variable, never pasted into the script.
+          FEED_URL: ${{ inputs.url }}
+        run: |
+          set -uo pipefail
+          case "$FEED_URL" in http://*|https://*) ;; *) echo "Not an http(s) URL"; exit 1 ;; esac
+          curl -sS -L --max-time 60 -o /dev/null -D head.txt -w 'status %{http_code}\ncontent type %{content_type}\nfinal url %{url_effective}\n' "$FEED_URL" || echo "curl failed (exit $?)"
+          echo "--- response headers ---"
+          cat head.txt || true
+          curl -sS -L --max-time 60 "$FEED_URL" 2>/dev/null | head -c 64 > first.bin || true
+          echo "--- first bytes (hex) ---"
+          od -A n -t x1 first.bin | head -4 || true
+          if [ "$(head -c 4 first.bin | od -A n -t x1 | tr -d ' \n')" = "504b0304" ]; then echo "looks like a zip: yes"; else echo "looks like a zip: no"; fi
+      - name: Download the whole file and list it
+        if: inputs.upload
+        env:
+          FEED_URL: ${{ inputs.url }}
+        run: |
+          set -uo pipefail
+          mkdir -p feed && curl -sS -L --max-time 120 -o feed/feed.zip "$FEED_URL" || echo "curl failed (exit $?)"
+          ls -l feed/feed.zip || true
+          mkdir -p unzipped && unzip -q -o feed/feed.zip -d unzipped && (cd unzipped && wc -l -- *.txt) || echo "not a readable zip"
+          if [ -f unzipped/stops.txt ]; then echo "--- stops.txt first bytes ---"; head -c 300 unzipped/stops.txt | od -c | head -8; fi
+      - name: Keep the file as an artifact (3 days)
+        if: inputs.upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-file
+          path: feed/feed.zip
+          retention-days: 3
+          if-no-files-found: warn

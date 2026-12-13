@@ -4,12 +4,19 @@ import type { Agency } from '../../App';
 import type { ViewportBounds } from '../useIntervalStats';
 
 const fetchAgencyGeo = vi.fn();
+const fetchAgencyGeoForDay = vi.fn();
+const fetchAgencyGeoOtherDays = vi.fn();
+/** CIV-5061: the collections a test hands back as one day's data. */
+const dayOnly = new WeakMap<object, string>();
 
 class AgencyFileNotFoundError extends Error {}
 
 vi.mock('../../lib/agencyGeo', () => ({
   AgencyFileNotFoundError,
   fetchAgencyGeo: (...args: unknown[]) => fetchAgencyGeo(...args),
+  fetchAgencyGeoForDay: (...args: unknown[]) => fetchAgencyGeoForDay(...args),
+  fetchAgencyGeoOtherDays: (...args: unknown[]) => fetchAgencyGeoOtherDays(...args),
+  agencyGeoDayOnly: (data: object) => dayOnly.get(data) ?? null,
   getCachedAgencyGeo: () => undefined,
   fetchAgencyCorridors: vi.fn(),
   getCachedAgencyCorridors: () => undefined,
@@ -204,7 +211,7 @@ describe('useAgencyData failure handling', () => {
   // #1899: Ontario Northland is hidden and was never published, so the dev map's "1 agency couldn't load" pill was wrong.
   it('does not count a hidden agency with no published route file as failed, and does not retry it', async () => {
     fetchAgencyGeo.mockRejectedValue(new AgencyFileNotFoundError('ontario-northland geo 404'));
-    const agencies = [{ ...agency('ontario-northland'), hiddenInProduction: true }];
+    const agencies = [{ ...agency('ontario-northland'), shows: 'mac' as const }];
     const { result } = renderHook(() => useAgencyData(agencies, viewport));
 
     await waitFor(() => expect(result.current.unpublishedSlugs.has('ontario-northland')).toBe(true));
@@ -224,10 +231,82 @@ describe('useAgencyData failure handling', () => {
 
   it('still counts a hidden agency as failed when its load fails for another reason', async () => {
     fetchAgencyGeo.mockRejectedValue(new Error('network down'));
-    const agencies = [{ ...agency('hidden-agency'), hiddenInProduction: true }];
+    const agencies = [{ ...agency('hidden-agency'), shows: 'mac' as const }];
     const { result } = renderHook(() => useAgencyData(agencies, viewport));
 
     await waitFor(() => expect(result.current.failedSlugs.has('hidden-agency')).toBe(true));
     expect(fetchAgencyGeo).toHaveBeenCalledTimes(2);
+  });
+});
+
+// CIV-4184 (#2188): agencies that finish loading close together (search prefetches while typing) join the map in one update,
+// so the layers object (and every filter, overlay and map style reading it) changes once, not once per agency.
+describe('agencies finishing together join the map in one update', () => {
+  beforeEach(() => {
+    fetchAgencyGeo.mockReset();
+  });
+
+  it('three agencies resolving a few ms apart change the layers object once, and loading ends with their routes in', async () => {
+    // Each fetch lands in its own task, as real network responses do, so React can't fold them into one render by itself.
+    let delay = 0;
+    fetchAgencyGeo.mockImplementation(() => { delay += 15; const ms = delay; return new Promise(resolve => setTimeout(() => resolve(emptyFc), ms)); });
+    const agencies = [agency('a1'), agency('a2', 43.66, -79.37), agency('a3', 43.67, -79.36)];
+    const seen: object[] = [];
+    const { result } = renderHook(() => {
+      const data = useAgencyData(agencies, viewport, { urgentViewport: true });
+      if (Object.keys(data.layers).length > 0 && seen.at(-1) !== data.layers) seen.push(data.layers);
+      return data;
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(Object.keys(result.current.layers).sort()).toEqual(['a1', 'a2', 'a3']);
+    // One update holding all three, not one per agency.
+    expect(seen.length).toBe(1);
+  });
+});
+
+// CIV-5061 (Ryan, picked 1): the regular map reads the viewport's agencies for its one day; their other days are read only
+// when needed (another day, a card waiting for the agency), counted as loading so the view never shows a short list.
+describe('one day first, the other days when needed (CIV-5061)', () => {
+  const oneAgency = [agency('a1')];
+  const weekdayOnly = () => { const fc = { type: 'FeatureCollection' as const, features: [] }; dayOnly.set(fc, 'Weekday'); return fc; };
+  beforeEach(() => {
+    fetchAgencyGeo.mockReset();
+    fetchAgencyGeoForDay.mockReset();
+    fetchAgencyGeoOtherDays.mockReset();
+  });
+
+  it('reads one day for the viewport and nothing more until something needs the agency', async () => {
+    const all = { type: 'FeatureCollection' as const, features: [] };
+    fetchAgencyGeoForDay.mockResolvedValue(weekdayOnly());
+    fetchAgencyGeoOtherDays.mockResolvedValue(all);
+    const { result, rerender } = renderHook(({ priority }) => useAgencyData(oneAgency, viewport, { urgentViewport: true, days: ['Weekday'], priorityAgencySlugs: priority }), { initialProps: { priority: [] as string[] } });
+    await waitFor(() => expect(result.current.layers.a1).toBeDefined());
+    expect(fetchAgencyGeoForDay).toHaveBeenCalledWith(expect.objectContaining({ slug: 'a1' }), 'Weekday');
+    expect(fetchAgencyGeo).not.toHaveBeenCalled();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(fetchAgencyGeoOtherDays).not.toHaveBeenCalled();
+    rerender({ priority: ['a1'] });
+    await waitFor(() => expect(result.current.layers.a1).toBe(all));
+    expect(fetchAgencyGeoOtherDays).toHaveBeenCalledTimes(1);
+  });
+
+  it('switching day reads the other days at once, shown as loading', async () => {
+    fetchAgencyGeoForDay.mockResolvedValue(weekdayOnly());
+    let finish!: (fc: GeoJSON.FeatureCollection) => void;
+    fetchAgencyGeoOtherDays.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const { result, rerender } = renderHook(({ days }) => useAgencyData(oneAgency, viewport, { urgentViewport: true, days }), { initialProps: { days: ['Weekday'] as const as readonly ('Weekday' | 'Saturday')[] } });
+    await waitFor(() => expect(result.current.layers.a1).toBeDefined());
+    rerender({ days: ['Saturday'] });
+    await waitFor(() => expect(fetchAgencyGeoOtherDays).toHaveBeenCalledTimes(1));
+    expect(result.current.isLoading).toBe(true);
+    finish({ type: 'FeatureCollection', features: [] });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+
+  it('reads whole agencies when the view needs several days', async () => {
+    fetchAgencyGeo.mockResolvedValue(emptyFc);
+    const { result } = renderHook(() => useAgencyData(oneAgency, viewport, { urgentViewport: true }));
+    await waitFor(() => expect(result.current.layers.a1).toBeDefined());
+    expect(fetchAgencyGeoForDay).not.toHaveBeenCalled();
   });
 });

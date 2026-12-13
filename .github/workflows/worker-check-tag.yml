@@ -1,0 +1,138 @@
+name: "Worker checks (cloud)"
+
+# A worker chat's own check (one vitest or tsc run), run here instead of on the Mac, whose local check queue ran hours
+# deep. ../_tools/run-checks.sh --cloud pushes a wcheck/<name> tag at a snapshot commit of the worktree (HEAD plus its
+# uncommitted changes); the tag's message names the command, one word per line:
+#   tool=vitest            (vitest or tsc only)
+#   env=ATLAS_FOO=1        (optional; ATLAS_* names only)
+#   arg=related
+#   arg=src/foo.ts
+# The words are passed to npx as an array, never through a shell. The output and exit code come back as the
+# worker-check-output artifact, which run-checks.sh summarizes as it does a local run. Then the tag deletes itself.
+#
+# Nothing here pushes a branch, deploys or reads a secret: a tag is not a branch, so Vercel builds nothing
+# (scripts/vercel-ignore-build.sh also skips every ref but main), and ci.yml / batch-check.yml run on branches only.
+on:
+  push:
+    tags:
+      - 'wcheck/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      # The agency index and catalogs aren't committed (CIV-2975) and a cached node_modules skips postinstall.
+      - name: Write the agency data
+        run: node_modules/.bin/tsx scripts/write-agency-data.ts
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: Run the check
+        shell: bash
+        run: |
+          # Not bash -e: a failing check must still write its exit code for run-checks.sh.
+          set +e -uo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          out="$RUNNER_TEMP/out"
+          tool="" args=() envs=()
+          while IFS= read -r line; do
+            case "$line" in
+              tool=*) tool="${line#tool=}" ;;
+              # A line holding several paths ("a.ts b.ts", from zsh passing an unsplit $VAR) is split into words: paths here
+              # have no spaces, and as one argument vitest matched no file (2026-12-10).
+              arg=*) read -r -a words <<< "${line#arg=}"; args+=(${words[@]+"${words[@]}"}) ;;
+              env=*)
+                kv="${line#env=}"
+                [[ "$kv" =~ ^ATLAS_[A-Z0-9_]*= ]] || { echo "::error::Only ATLAS_* variables may be set: ${kv%%=*}"; exit 2; }
+                envs+=("$kv") ;;
+              '') ;;
+              *) echo "::error::Unknown line in the tag message: $line"; exit 2 ;;
+            esac
+          done < "$RUNNER_TEMP/tag-message.txt"
+          case "$tool" in vitest|tsc) ;; *) echo "::error::Only vitest or tsc may run here, not '$tool'"; exit 2 ;; esac
+          ci=()
+          if [ "$tool" = vitest ] && ! printf '%s\n' ${args[@]+"${args[@]}"} | grep -qxE -- '-u|--update'; then ci=(CI=true); fi
+          echo "Running: $tool ${args[*]}"
+          env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx "$tool" "${args[@]}" > "$out/output.txt" 2>&1
+          code=$?
+          # A `vitest related` over changed files that finds no test file is not a pass: vitest exits 0, and chats read it
+          # as green. Fail it, with the reason in the output.
+          if [ "$tool" = vitest ] && [ "${args[0]:-}" = related ] && grep -q 'No affected test files found' "$out/output.txt"; then
+            echo "worker-check: vitest related found no test files for ${#args[@]} words; failing instead of passing silently." >> "$out/output.txt"
+            code=1
+          fi
+          # CIV-5074: every vitest check also runs the guard set (scripts/ops/guard-tests.txt), which `vitest related` never
+          # finds, so a worker meets each guard before merge does. Not for a whole-suite run (it has them) or when
+          # ATLAS_SKIP_GUARD_SET=1 (the merge checks run the set themselves).
+          files=$(printf '%s\n' ${args[@]+"${args[@]}"} | grep -v -e '^-' -e '^run$' || true)
+          if [ "$tool" = vitest ] && [ -n "$files" ] && [ -f scripts/ops/guard-tests.txt ] \
+            && ! printf '%s\n' ${envs[@]+"${envs[@]}"} | grep -qx 'ATLAS_SKIP_GUARD_SET=1'; then
+            # A read loop, not mapfile: workerCheckWorkflow.test.ts runs this step under the Mac's bash 3.2, which lacks it.
+            guards=()
+            while IFS= read -r g; do guards+=("$g"); done < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' scripts/ops/guard-tests.txt)
+            echo "Running the guard set: ${#guards[@]} files" | tee -a "$out/output.txt"
+            env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx vitest run ${guards[@]+"${guards[@]}"} >> "$out/output.txt" 2>&1
+            gcode=$?
+            if [ "$gcode" != 0 ] && [ "$code" = 0 ]; then code=$gcode; fi
+          fi
+          echo "$code" > "$out/exit-code.txt"
+          tail -40 "$out/output.txt"
+          exit "$code"
+      - name: Upload the output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-check-output
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 3
+
+  delete-tag:
+    needs: [check]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete this run's wcheck/ tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in wcheck/*) ;; *) echo "Not a wcheck/ tag: $TAG"; exit 1 ;; esac
+          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
+            echo "Deleted tag $TAG"
+          elif grep -q "Reference does not exist" err.txt; then
+            echo "Tag $TAG was already gone"
+          else
+            cat err.txt; exit 1
+          fi

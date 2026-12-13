@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noNumberRowLabel } from '../../../shared/noticeCopy';
-import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
+import { buildStopRoutes, headlineStandIn, stopCardAgencies, stopRouteBestHeadway, stopRouteDirectionGap, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../shared/stopRoutes';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 import ttc102json from './fixtures/ttc-102-weekday-dir1.json';
 import bartYellowJson from './fixtures/bart-yellow-weekday.json';
@@ -26,6 +26,12 @@ describe('stopRowHeadway: never overstate', () => {
 
   it("uses the stop's value when the branch's route-wide value counts trips that don't reach this stop (503 to Victoria Park)", () => {
     expect(stopRowHeadway(branch(10, 6), 'midday')).toBe(10);
+  });
+
+  it("CIV-3928: a row whose stop value counts only its own destination shows it, even below its own figure (NJT 40 at 2240)", () => {
+    expect(stopRowHeadway(branch(35, 37, { ownDestinationStop: true }), 'midday')).toBe(35);
+    expect(stopRowHeadway(branch(35, 37), 'midday')).toBe(37);
+    expect(stopRowHeadway(branch(null, 37, { ownDestinationStop: true }), 'midday')).toBe(37);
   });
 
   it('falls back to whichever value exists', () => {
@@ -79,6 +85,20 @@ describe('stopRouteLineHeadway', () => {
     const billings = branch(20, 20, { headsign: 'Billings Bridge', periodText: 'every 20 min from 4:46 PM' });
     const greenboro = branch(14, 15, { headsign: 'Greenboro', periodText: 'every 38 min, then every 17 min from 4:46 PM', poolsWithWords: true });
     expect(stopRouteLineHeadway([billings, greenboro], 'midday')).toBe(14);
+  });
+});
+
+// CIV-5163 (Atlas-Internal#1594): stop_now and route_now judge live gaps by the gap between any of the route's trips one way.
+describe('stopRouteDirectionGap', () => {
+  it("is the stop's own value where the card shows its rows alone, the line's where it has one", () => {
+    // TTC 504 east at King & Spadina, PM peak: Distillery every 5, Broadview every 10, the stop every 5 (no line: not better).
+    expect(stopRouteDirectionGap([branch(5, 10), branch(5, 5, { headsign: 'Distillery' })], 'midday')).toBe(5);
+    expect(stopRouteDirectionGap([branch(5, 10), branch(5, 10, { headsign: 'Distillery' })], 'midday')).toBe(5);
+    expect(stopRouteDirectionGap([branch(null, 10), branch(null, 5, { headsign: 'Distillery' })], 'midday')).toBeNull();
+  });
+  it("is the row's own figure for one row, words included", () => {
+    expect(stopRouteDirectionGap([branch(5, 10)], 'midday')).toBe(stopRowHeadway(branch(5, 10), 'midday'));
+    expect(stopRouteDirectionGap([branch(10, 10, { periodText: 'Irregular' })], 'midday')).toBeNull();
   });
 });
 
@@ -186,6 +206,45 @@ describe('buildStopRoutes: one destination served by two patterns (CIV-1080)', (
     const north = fc.features.filter(f => f.properties?.directionId === 1);
     north[0].properties!.headsign = 'Lawrence West';
     expect(rows(fc, 'midday').map(([, hw]) => hw)).toEqual([16, 16]);
+  });
+});
+
+// CIV-4223: rtcsnv 110 Saturday PM: two patterns to one destination with the same value at the stop. The row read the short
+// pattern's "2 trips from 6-7 PM" for a destination with 9 trips; it now reads the pattern with more trips in the period.
+describe('buildStopRoutes: two patterns to one destination, the same value at the stop (CIV-4223)', () => {
+  const pattern = (shapeId: string, atStop: number, departuresByHour: Record<number, number>) => ({
+    type: 'Feature', geometry: null,
+    properties: {
+      routeId: '110', routeShortName: '110', shapeId, day: 'Saturday', directionId: 0, headsign: 'Downtown', tier: 'span',
+      stopHeadways: { S1: atStop }, stopPeriodHeadways: { S1: { pmPeak: atStop } }, departuresByHour,
+      departuresInDay: Object.values(departuresByHour).reduce((a, b) => a + b, 0),
+    },
+  });
+  const short = { 18: 2 };
+  const long = { 15: 2, 16: 2, 17: 2, 18: 1 };
+  const row = (features: unknown[]) => {
+    const branches = buildStopRoutes({
+      siblingIdsByAgency: { x: new Set(['S1']) }, routesByAgency: { x: new Set(['110']) },
+      layers: { x: { type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period: 'pmPeak',
+    })[0]?.branches ?? [];
+    expect(branches).toHaveLength(1);
+    return { words: branches[0].tripsText, value: branches[0].service.value };
+  };
+
+  it('the row\'s words count the pattern with more trips, whichever comes first', () => {
+    for (const features of [[pattern('a', 30, short), pattern('b', 30, long)], [pattern('b', 30, long), pattern('a', 30, short)]]) {
+      const { words, value } = row(features);
+      expect(value).toBe(30);
+      expect(words).toMatch(/\b7 trips\b/);
+    }
+  });
+
+  it('where the values differ, the lower value still wins, even with fewer trips', () => {
+    for (const features of [[pattern('a', 20, short), pattern('b', 30, long)], [pattern('b', 30, long), pattern('a', 20, short)]]) {
+      const { words, value } = row(features);
+      expect(value).toBe(20);
+      expect(words).toMatch(/\b2 trips\b/);
+    }
   });
 });
 

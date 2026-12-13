@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import '../../pipeline/loadEnv.js';
-import { parseCsv } from '../../pipeline/parseGtfs.js';
+import { zipCsvRows } from '../../pipeline/zipRows.js';
 import { latestAdvertisedServiceDate } from '../../pipeline/feedFreshness.js';
 import { resolveFeedUrl } from '../../pipeline/feedUrl.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
@@ -21,6 +21,7 @@ import {
   type FeedCandidate,
   type FeedCandidateResult,
 } from '../../pipeline/expiredSourceAudit.js';
+import { agencyShowsPublicly, type ShowsSetting } from '../../shared/agencyShows.js';
 
 interface Agency {
   slug: string;
@@ -32,7 +33,7 @@ interface Agency {
   mdbFeedUrl?: string | null;
   lastFeedExpiry?: string | null;
   staged?: boolean;
-  hiddenInProduction?: boolean;
+  shows?: ShowsSetting;
 }
 
 interface FeedMetadata {
@@ -65,14 +66,7 @@ async function download(url: string): Promise<Buffer> {
 
 async function readMetadata(buffer: Buffer): Promise<FeedMetadata> {
   const zip = await JSZip.loadAsync(buffer);
-  const findEntry = (name: string) => zip.file(name) ?? zip.file(
-    Object.keys(zip.files).find(file => file.endsWith(`/${name}`) && !zip.files[file].dir) ?? '',
-  );
-  const readRows = async (name: string) => {
-    const entry = findEntry(name);
-    if (!entry) return [] as Array<Record<string, string>>;
-    return parseCsv<Record<string, string>>(await entry.async('text'));
-  };
+  const readRows = (name: string) => zipCsvRows(zip, name);
   const feedInfo = (await readRows('feed_info.txt'))[0] ?? {};
   const calendar = await readRows('calendar.txt');
   const calendarDates = await readRows('calendar_dates.txt');
@@ -138,7 +132,7 @@ async function main(): Promise<void> {
   // Expired in each agency's own local date (agencyTodayYmd); `today` is the run date in the report.
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const agencies = index.agencies.filter(agency =>
-    !agency.staged && !agency.hiddenInProduction && agency.lastFeedExpiry && agency.lastFeedExpiry < agencyTodayYmd(agency),
+    agencyShowsPublicly(agency) && agency.lastFeedExpiry && agency.lastFeedExpiry < agencyTodayYmd(agency),
   );
   const queue = [...agencies];
   const results: Array<{

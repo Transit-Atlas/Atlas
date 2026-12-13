@@ -1,0 +1,2 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+JUNE26-D15CAR-2_Saturday,0,0,0,0,0,1,0,20260613,20261212

@@ -35,7 +35,7 @@ describe('on-demand R2 round trip (CIV-50)', () => {
     const agencies = applyOnDemand([], index, geometries);
     // CIV-3189: the data carries only the rollout flags; the app adds the beta notice's words from noticeCopy.
     for (const original of STANDALONE_ON_DEMAND_AGENCIES) {
-      const expected = { ...JSON.parse(JSON.stringify(original)), ...(original.betaOnly ? { rolloutNotice: BETA_SERVICE_ROLLOUT_NOTICE } : {}) };
+      const expected = { ...JSON.parse(JSON.stringify(original)), ...(original.shows === 'preview' ? { rolloutNotice: BETA_SERVICE_ROLLOUT_NOTICE } : {}) };
       expect(agencies.find(a => a.slug === original.slug), original.slug).toEqual(expected);
     }
   });

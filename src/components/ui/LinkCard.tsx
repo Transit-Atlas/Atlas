@@ -1,11 +1,12 @@
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
 import { ChevronRight, ExternalLink, Mail } from 'lucide-react';
 import AppLink from './AppLink';
+import { HOVER_TRANSITION } from '../../styles';
 
 const ICONS = { chevron: ChevronRight, external: ExternalLink, mail: Mail } as const;
 
-const CARD = 'flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--bg-app)] border border-[var(--border-primary)] hover:border-[var(--accent)] transition-colors group';
-const LABEL = 'text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors';
+const CARD = `flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--bg-app)] border border-[var(--border-primary)] hover:border-[var(--accent)] ${HOVER_TRANSITION} group`;
+const LABEL = `text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] ${HOVER_TRANSITION}`;
 
 type LinkCardProps<T extends ElementType> = {
   /** What it renders as: a link (default), a button, or OutboundLink for leaving Atlas. */

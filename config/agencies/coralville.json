@@ -9,8 +9,8 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-196/latest.zip",
   "lastFeedExpiry": "20270601",
-  "lastFeedVersion": "UTC: 14-Sep-2026 22:58",
-  "lastRefreshedAt": "2026-10-03",
+  "lastFeedVersion": "UTC: 19-Oct-2026 21:32",
+  "lastRefreshedAt": "2026-12-09",
   "region": "Iowa",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-196/latest.zip",
   "bbox": [
@@ -22,7 +22,7 @@
   "cities": [
     "Iowa City, Iowa"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -37,15 +37,16 @@
       "validationWarnings": 1,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 12,
+      "featureCount": 10,
       "feedExpiry": "20270601",
-      "routeCount": 6,
+      "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-09",
+    "scoredAt": "2026-12-11"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -55,8 +56,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-196/latest.zip",
   "lastPeekedExpiry": "20270601",
-  "refusedFeedSha256": "e231dafbbb77d7b574af81d96a2f30fa42c02e6531230b0a83ebbb105face947",
   "lastFeedStart": "20260914",
-  "lastTimetableKey": "ff3e1e18add6261a",
-  "timetableChangedAt": "20261128"
+  "lastTimetableKey": "1029b6a6f50f1b2e",
+  "timetableChangedAt": "20261209",
+  "lastRawArchiveKey": "20270601-2501ca072b81c195",
+  "lastFeedContentKey": "107b4726623aee38",
+  "lastServiceWeek": "d7dec2bd299cc826",
+  "feedObtainedAt": "20261209"
 }

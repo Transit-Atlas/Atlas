@@ -60,9 +60,9 @@ describe('a figure on fewer than 3 good days is dimmed', () => {
   it('dims the Full analysis day tiles that rest on 1 or 2 days, with the tile hover text', () => {
     render(<LateByHourSection chart="bars" v3={v3} data={v3.bands.all as unknown as DashboardBandData} band="all" dir={null} />);
     const tile = (label: string) => screen.getAllByText(label).map(e => e.closest('[class*="opacity-60"]')).find(Boolean);
-    expect(tile('All days')?.getAttribute('title')).toBe('Few measurements: treat with care.'); // 2 good days
-    expect(tile('Weekends')?.getAttribute('title')).toBe('Few measurements: treat with care.'); // 1 good day
-    expect(tile('Weekdays')?.getAttribute('title')).toBe('Few measurements: treat with care.'); // 2026-10-09 only
+    expect(tile('All days')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 2 good days
+    expect(tile('Weekends')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 1 good day
+    expect(tile('Weekdays')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 2026-10-09 only
   });
   it('hides the planner chart on fewer than 3 days and shows it on 3 (Ryan, 2026-11-27: "1")', () => {
     const { container, rerender } = render(<LateByHourSection chart="mini" hours={DAY} band="all" overall={0.2} days={2} />);
@@ -114,7 +114,7 @@ describe('thin figures say why, and one scale serves the row', () => {
   it('writes the hover text as a visible line on dimmed cards', () => {
     render(<LateByHourSection chart="bars" v3={v3} data={v3.bands.all as unknown as DashboardBandData} band="all" dir={null} />);
     // Every card of this fixture rests on 1 or 2 good days: a tile line and a chart line each.
-    expect(screen.getAllByText('Few measurements: treat with care.').length).toBeGreaterThanOrEqual(6);
+    expect(screen.getAllByText('Few measurements. Treat with care.').length).toBeGreaterThanOrEqual(6);
   });
   it('sets one scale from the bars with enough departures, and marks a thin bar that runs past it', () => {
     expect(rowMax([{ hour: 1, value: 0.12, n: 50 }, { hour: 2, value: 0.7, n: 5 }])).toBe(0.2); // the 5-departure hour does not count

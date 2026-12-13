@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { SPEED_FILE_SUFFIX, isSpeedFileName, isWeekday, speedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile, speedStretches, speedTraversals, summarizeSpeed, type SpeedTraversal } from '../liveSpeed';
-import { SPEED_MINIMUMS } from '../rules/live';
+import { SPEED_FILE_SUFFIX, isSpeedFileName, isWeekday, speedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile, speedStretches, speedTraversals, summarizeSpeed, summarizeStuck, type SpeedTraversal } from '../liveSpeed';
+import { dropLineEnds, stuckSecIn } from '../liveStuck';
+import { SPEED_MINIMUMS, STUCK_TIME } from '../rules/live';
 import type { Pattern } from '../segmentDelay';
 
 // CIV-2919: Speed, average speed by stretch and time of day, with Ryan's starting minimums (SPEED_MINIMUMS).
@@ -51,6 +52,13 @@ describe('summarizeSpeed (CIV-2919)', () => {
     expect(s.totalTrips).toBe(42);
   });
 
+  // CIV-5053: Spokane 1's first and last stretches record no trip (dropLineEnds) and read "line end", never "too few weekdays".
+  it('a line-end stretch with no recorded trip says lineEnd; a middle one with none still says weekdays', () => {
+    const route = [stretch, { fromStopId: 'b', toStopId: 'c', directionId: 0, metres: 1000 }, { fromStopId: 'c', toStopId: 'd', directionId: 0, metres: 1000 }];
+    const out = summarizeSpeed(route, trips(weekdays7, 6, 7, 300), hourOf);
+    expect(out.map(x => x.notMeasured)).toEqual([undefined, 'weekdays', 'lineEnd']);
+  });
+
   it('shows nothing below the weekday, trip and per-slot minimums', () => {
     const six = summarizeSpeed([stretch], trips(weekdays7.slice(0, 6), 6, 7, 300), hourOf)[0];
     expect(six).toMatchObject({ notMeasured: 'weekdays', kmh: { amPeak: null } });
@@ -62,6 +70,14 @@ describe('summarizeSpeed (CIV-2919)', () => {
     expect(slot.notMeasured).toBeUndefined();
     expect(slot.kmh.amPeak).toBe(12);
     expect(slot.kmh.midday).toBeNull();
+  });
+
+  it("CIV-4074: a run whose own pattern ends on the stretch doesn't count toward its speed; through runs still do", () => {
+    const through = trips(weekdays7, 6, 7, 300);
+    const lineEnd = trips(weekdays7, 6, 7, 900).map(t => ({ ...t, lineEnd: true as const }));
+    const [s] = summarizeSpeed([stretch], dropLineEnds([...through, ...lineEnd]), hourOf, null);
+    expect(s.kmh.amPeak).toBe(12);
+    expect(s.totalTrips).toBe(through.length);
   });
 });
 
@@ -108,5 +124,34 @@ describe('the network Speed file (CIV-4070)', () => {
   it('has a name no route Speed file can take', () => {
     expect(speedNetworkFileName('sta')).toBe('sta-speed-network.json');
     expect(isSpeedFileName(speedNetworkFileName('sta'))).toBe(false);
+  });
+});
+
+describe('stuck time (CIV-4070 M4, CIV-4075)', () => {
+  it('is on as a trial (CIV-4075)', () => {
+    expect(STUCK_TIME.enabled).toBe(true);
+  });
+  it('counts only the part of a stand-still inside the traversal', () => {
+    const spells = [{ stopId: null, along: 0, start: 100, end: 220 }, { stopId: null, along: 0, start: 500, end: 560 }];
+    expect(stuckSecIn(spells, 150, 520)).toBe(70 + 20);
+    expect(stuckSecIn([], 0, 1000)).toBe(0);
+  });
+  it('gives minutes per trip and the share of trips stuck per slot, weekends only when asked', () => {
+    // 2026-11-04 is a Wednesday, 2026-11-07 a Saturday; hour 17 is the PM peak.
+    const mk = (date: string, stuckSec: number): SpeedTraversal => ({ key: 'k', departT: 0, sec: 300, date, stuckSec });
+    const n = SPEED_MINIMUMS.tripsPerSlot;
+    const list = [...Array.from({ length: n }, (_, i) => mk('2026-11-04', i < 4 ? 150 : 0)), ...Array.from({ length: n }, () => mk('2026-11-07', 600))];
+    const wd = summarizeStuck(list, () => 17, false).pmPeak!;
+    expect(wd).toEqual({ minPerTrip: 1, share: 0.4, trips: 10 });
+    const all = summarizeStuck(list, () => 17, true).pmPeak!;
+    expect(all).toEqual({ minPerTrip: 5.5, share: 0.7, trips: 20 });
+    expect(summarizeStuck(list.slice(0, 5), () => 17, false).pmPeak).toBeNull();
+  });
+  it('gives the share of stuck time at a red light with the stop just past it, only when there is some (CIV-4074)', () => {
+    const n = SPEED_MINIMUMS.tripsPerSlot;
+    const mk = (stuckSec: number, redLightSec: number): SpeedTraversal => ({ key: 'k', departT: 0, sec: 300, date: '2026-11-04', stuckSec, redLightSec });
+    const list = Array.from({ length: n }, (_, i) => mk(i < 4 ? 150 : 0, i < 2 ? 150 : 0));
+    expect(summarizeStuck(list, () => 17, false).pmPeak).toEqual({ minPerTrip: 1, share: 0.4, trips: 10, redLightShare: 0.5 });
+    expect(summarizeStuck(list.map(t => ({ ...t, redLightSec: 0 })), () => 17, false).pmPeak).not.toHaveProperty('redLightShare');
   });
 });

@@ -1,13 +1,13 @@
 {
   "slug": "ulster-county",
   "officialName": "Ulster County Area Transit",
+  "displayArea": "Ulster County",
   "commonName": "UCAT",
   "websiteUrl": "https://ulstercountyny.gov/ucat/bus-schedules",
   "dataLicense": {
-    "url": "https://ulstercountyny.gov/ucat/bus-schedules",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "none",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "New York",
   "center": [
@@ -17,10 +17,9 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-526/latest.zip",
   "headsignFromLastStop": true,
   "timezone": "America/New_York",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-526/latest.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280531",
@@ -43,7 +42,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "unknown-72caccb4cb0775dd",
   "lastFeedContentKey": "a600d0d2194f022d",

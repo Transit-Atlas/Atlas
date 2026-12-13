@@ -17,6 +17,7 @@
  * (CIV-82): the shared-stretch overlay judges each stop with featurePassesHeadwayFilter below,
  * and the route's own pass/fail never changes.
  */
+import { stampSteadyRowHeadways } from './steadyCardRows';
 import { TRUNK_FILTER_ENABLED, type PeriodKey } from './config.js';
 import { flattenPeriodHeadwayProps, NO_PERIOD_SERVICE_TILE_VALUE } from './pmtilesProps.js';
 import { buildTileHeadwayFilterClause, tileEffectiveHeadwayExpr, tileFilterColourHeadwayExpr } from './tileFilterExprs.js';
@@ -26,6 +27,8 @@ import { edgeWaitBit, PUBLIC_TIER_MAXES } from './rules/frequency.js';
 export type HeadwayFilterPeriod = PeriodKey | 'all';
 
 type Props = Record<string, unknown>;
+
+const tileViewCache = new WeakMap<object, Props>();
 
 /**
  * Bring loaded route features in line with what the PMTiles build writes, so the in-memory and
@@ -41,9 +44,12 @@ export function normalizeRouteFilterFeatures(features: Array<{ properties?: Prop
   }
   stampWorstDirectionHeadways(features as Parameters<typeof stampWorstDirectionHeadways>[0]);
   clearTooFewNoStretchPeriods(features as Parameters<typeof clearTooFewNoStretchPeriods>[0]);
+  // CIV-3748: steady card rows' own numbers, after the route values they are measured against.
+  stampSteadyRowHeadways(features as Parameters<typeof stampSteadyRowHeadways>[0]);
+  // The stamp reads the card's model, which caches each line's tile view; drop those so the next read sees the stamp.
+  for (const f of features) if (f.properties) tileViewCache.delete(f.properties);
 }
 
-const tileViewCache = new WeakMap<object, Props>();
 
 /**
  * The feature's properties as a PMTiles feature carries them: period maps flattened to

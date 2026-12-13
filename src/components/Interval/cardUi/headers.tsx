@@ -1,7 +1,7 @@
 import React from 'react';
 import { CardBackLink } from '../../CardBack';
 // The section label lives in styles.ts with the other shared text styles (CIV-395), so non-card panels use it too.
-import { CARD_SECTION } from '../../../styles';
+import { CARD_SECTION, HOVER_TRANSITION } from '../../../styles';
 import { CARD_EYEBROW, CARD_TITLE } from './cardStyles';
 
 export function CardEyebrow({
@@ -17,7 +17,7 @@ export function CardEyebrow({
     return (
       <button
         onClick={onClick}
-        className={`${CARD_EYEBROW} hover:text-[var(--accent)] transition-colors text-left block ${className}`}
+        className={`${CARD_EYEBROW} hover:text-[var(--accent)] ${HOVER_TRANSITION} text-left block ${className}`}
       >
         {children}
       </button>
@@ -40,7 +40,7 @@ export function CardTitle({
   const cls = `${CARD_TITLE}${clamp ? ' line-clamp-2' : ''} ${className}`;
   if (onClick) {
     return (
-      <button onClick={onClick} className={`${cls} hover:text-[var(--accent)] transition-colors text-left mb-1.5 block`}>
+      <button onClick={onClick} className={`${cls} hover:text-[var(--accent)] ${HOVER_TRANSITION} text-left mb-1.5 block`}>
         {children}
       </button>
     );

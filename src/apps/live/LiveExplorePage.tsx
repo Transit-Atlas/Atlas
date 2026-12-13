@@ -11,9 +11,9 @@ import { minutesText } from '../../../shared/liveFormat';
 import { useLiveRouteSeo } from '../../hooks/useLiveRouteSeo';
 import { useLiveDashboard, liveAgencyPath } from '../../hooks/useLiveDashboard';
 import { devOnly } from '../../lib/liveReportData';
-import { syncUrlParams } from '../../utils/syncUrlParams';
-import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readLink } from '../../utils/urlSchema';
-import { stretchLabel } from '../../utils/stopLabel';
+import { syncUrlParams } from '../../../shared/syncUrlParams';
+import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readLink } from '../../../shared/urlSchema';
+import { stretchLabel } from '../../../shared/stopLabel';
 import Card from '../../components/ui/Card';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import PageShell from '../../components/ui/PageShell';
@@ -36,8 +36,10 @@ import DeliveredSection from './components/sections/DeliveredSection';
 import ExtraWaitSection from './components/sections/ExtraWaitSection';
 import BunchingSection from './components/sections/BunchingSection';
 import BuildupSection from './components/sections/BuildupSection';
-import { PERIOD_BANDS_ONLY, DAYS, dirsOf, mins } from './components/sections/figures';
-import { liveBandNow } from './components/liveBandNow';
+import { DAYS, dirsOf, mins } from './components/sections/figures';
+import { LIVE_BAND_KEYS, useLiveBand, type LiveBandSetting } from './components/liveBandNow';
+import { periodChoices } from '../../components/Interval/pickers';
+import { NOW_PERIOD } from '../../utils/nowPeriod';
 import { useAgencies } from '../../hooks/useAgencies';
 import { BOUNDARY, FullAnalysisSections, type FullAnalysisPart, RouteReportHeader, withNiceNames } from './LiveRoutePage';
 import { ALONG_ROUTE_TITLE, BOTH_DIRECTIONS_LABEL, BUNCHING_FORMS_TITLE, DELAY_LEGEND_TITLE, DELAY_STARTS_TITLE, DIRECTION_LABEL, EXTRA_WAIT_LABEL, GAPS_OFF_SCHEDULE_LABEL, GROWS_LABEL, LATE_BY_HOUR_TITLE, LATE_LABEL, LATE_STOPS_TITLE, LINKED_LABEL, LINKED_TO_TITLE, NOT_LINKED_LABEL, NOT_MEASURED_LABEL, NOT_MEASURED_VALUE, OPEN_LIVE_LABEL, SERVICE_DELIVERED_TITLE, TIME_OF_DAY_LABEL, TOO_CLOSE_LABEL, TOO_FAR_LABEL, TRIP_TIME_LABEL, TYPICAL_ADDED, METHOD_TITLE } from '../../../shared/liveWording';
@@ -205,7 +207,9 @@ export default function LiveExplorePage() {
   const [dir, setDir] = useState<number | null>(() => link.dir ?? null);
   const [day, setDay] = useState<Day>(() => link.day ?? 'all');
   const { agencies } = useAgencies();
-  const [band, setBand] = useState<DashboardBand>(() => link.band ?? liveBandNow(agencies.find(a => a.slug === agency)?.timezone));
+  // CIV-4422: Time opens on Now (band=now, or no band), which follows the clock as the map's Now does; picking a band holds it.
+  const [bandSetting, setBand] = useState<LiveBandSetting>(() => link.band ?? NOW_PERIOD);
+  const band = useLiveBand(bandSetting, agencies.find(a => a.slug === agency)?.timezone);
   const [picked, setPicked] = useState<Selection | null>(null);
   // CIV-2156: the topic tab showing, and a part to scroll to once its tab has drawn.
   const [openTopic, setOpenTopic] = useState<TopicKey>(() => ANCHOR_TOPIC[window.location.hash.slice(1)] ?? 'route');
@@ -220,7 +224,7 @@ export default function LiveExplorePage() {
     document.getElementById(jump.id)?.scrollIntoView(jump.smooth ? { behavior: 'smooth', block: 'start' } : undefined);
     setJump(null);
   }, [jump, openTopic]);
-  useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', dir, day, band })); }, [dir, day, band]);
+  useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', dir, day, band: bandSetting })); }, [dir, day, bandSetting]);
   // A link to a part of the page (the Summary's "Every stop", an old ?view=analysis#b2) lands on it once the page has drawn.
   useEffect(() => {
     if (state.kind !== 'done' || !window.location.hash) return;
@@ -340,7 +344,7 @@ export default function LiveExplorePage() {
       <div className={`mt-6 ${PILL_ROW}`} role="group" aria-label={FILTERS_LABEL}>
         <Group label={DIRECTION_LABEL} value={dir == null ? 'both' : String(dir)} onChange={v => setDir(v === 'both' ? null : Number(v))}
           options={[['both', BOTH_DIRECTIONS_LABEL], ...dirsOf(v3, null).map(d => [String(d), v3.directionLabels[String(d)]] as const)]} />
-        <Group label={TIME_OF_DAY_LABEL} value={band} onChange={v => setBand(v as DashboardBand)} options={PERIOD_BANDS_ONLY} />
+        <Group label={TIME_OF_DAY_LABEL} value={bandSetting} onChange={v => setBand(v as LiveBandSetting)} options={periodChoices(LIVE_BAND_KEYS, band).map(([key, , name]) => [key, name] as [string, string])} />
       </div>
 
       <ReportTopicTabs topics={topics} open={openTopic} setOpen={setOpenTopic} label={routeTitle || title} />

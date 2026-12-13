@@ -1,7 +1,7 @@
 import type { RouteProperties as ShapeProperties } from './routeProperties';
 import type { HeadwayByHour } from './routeProperties';
 import { hourlyHeadways } from './routeReadingFields';
-import { PERIOD_KEYS, TIME_PERIODS, periodKeyForHour, type PeriodKey } from './config';
+import { PERIOD_KEYS, periodKeyForHour, type PeriodKey } from './config';
 import { getPooledStop, type SharedStopIndex } from './sharedStops';
 import { pairedTripPeriodFloor, pairedTripSafeHeadway } from './pairedTripFloor';
 import { routeLabels } from './format';
@@ -53,21 +53,6 @@ function metric(
   return { value, byPeriod, byHour, provenance };
 }
 
-function periodHeadwayFromByHour(
-  byHour: HeadwayByHour | undefined,
-  period: PeriodKey,
-): number | null {
-  if (!byHour) return null;
-  const config = TIME_PERIODS.find(item => item.key === period);
-  if (!config) return null;
-  let best: number | null = null;
-  for (let hour = config.startHour; hour < config.endHour; hour++) {
-    const value = byHour[hour];
-    if (value != null && (best == null || value < best)) best = value;
-  }
-  return best;
-}
-
 // Published artifacts from before the late/overnight split used `lateNight`.
 // Keep this compatibility map until those artifacts have all been replaced;
 // an explicit legacy null must remain null rather than falling through to a
@@ -90,7 +75,10 @@ export function metricValueForPeriod(metricValue: HeadwayMetric, period: Service
     if (legacyPeriod && metricValue.byPeriod && Object.prototype.hasOwnProperty.call(metricValue.byPeriod, legacyPeriod)) {
       return metricValue.byPeriod[legacyPeriod as keyof NonNullable<typeof metricValue.byPeriod>] ?? null;
     }
-    return periodHeadwayFromByHour(metricValue.byHour, period) ?? metricValue.value;
+    // CIV-4880: no second period reader. The lowest hour in the period (a bunching spike could win) is gone; every published
+    // row carries all its periods (6,143 rows at 12 agencies, 2026-12-09: none lacked one), so only data without the period
+    // reaches here, and it reads the metric's own value as before.
+    return metricValue.value;
   }
   return metricValue.value;
 }
@@ -124,7 +112,7 @@ function computeRouteServiceSummary(p: ShapeProperties): RouteServiceSummary {
 
   return {
     display: metric(displayValue, p.headwayByPeriod, hourlyHeadways(p), displayProvenance),
-    branch: metric(branchValue, p.headwayByPeriod, hourlyHeadways(p), branchProvenance),
+    branch: metric(branchValue, p.headwayByPeriod, hourlyHeadways(p, 'row'), branchProvenance),
     shared: {
       ...metric(p.minStopHeadway ?? null, p.minStopHeadwayByPeriod, undefined,
         p.minStopHeadway != null ? 'minimum-stop' : 'none'),

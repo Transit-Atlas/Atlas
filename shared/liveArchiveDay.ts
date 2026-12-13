@@ -1,20 +1,21 @@
 /**
  * CIV-2217: one UTC day of an agency's recorded positions, for the readers that still took the v1 archive
  * (positions/<slug>/<day>/<unix>.json): the weekly Live report and Studio Live (scripts/live/live-fetch-archive.ts), the
- * MCP's reliability and bunching data (scripts/mcp/releaseLivePrivate.ts) and the streetcar scripts.
+ * MCP's reliability and bunching data (mcp/releaseLivePrivate.ts) and the streetcar scripts.
  *
  * An agency on the cloud recorder (RECORDER_SLUGS) is read from its v2 snapshots, slot by slot from the clock
- * (shared/liveSlots.ts, no LIST), as route_now reads them (scripts/mcp/liveNowData.ts withV2). The v1 archive is read
+ * (shared/liveSlots.ts, no LIST), as route_now reads them (mcp/liveNowData.ts withV2). The v1 archive is read
  * only for the part of the day before the first v2 snapshot, so a day the recorder started on, and every day before it,
  * still reads in full until v1's files expire (60 days). Any other agency reads v1 as before. Every snapshot comes back
  * in the v1 shape, so the analysis after it is unchanged.
  */
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, livePaceSec } from './rules/live.js';
-import { RECORDER_SLUGS } from './liveArchiveFeeds.js';
+import { RECORDER_SLUGS } from './liveAccess.js';
 import { liveSlotKey, slotsBack } from './liveSlots.js';
 import { parseSnapshot } from './liveSource.js';
 import type { LiveSnapshotV2 } from './liveContract.js';
 import { dayHours, hourSlotKeys, livePackKey, unpackFrames } from './liveArchivePack.js';
+import { roundTenth } from './liveFormat.js';
 
 /** Where the cloud recorder writes its v2 snapshots (workers/gtfs-rt-archiver/wrangler.recorder.toml binds it). */
 export const LIVE_V2_BUCKET = DEFAULT_LIVE_ARCHIVE_BUCKET;
@@ -28,15 +29,18 @@ export interface ArchiveVehicle {
 /** A snapshot in the v1 shape: `ts` and `vehicles` as the readers take them. */
 export interface ArchiveSnapshot { capturedAt: number; ts: number; vehicles: ArchiveVehicle[] }
 
+/** A feed speed in m/s as the v1 archive keeps it: km/h to one decimal, as the v1 archiver writes it (gtfs-rt-archiver). */
+const kmhOf = (ms: number | undefined): number | null => (ms != null ? roundTenth(ms * 3.6) : null);
+
 /**
- * A v2 snapshot in the v1 shape. v2 kept no speed, stop id or stop sequence before CIV-4070 (records since carry them
- * when the feed does), and the readers that move here don't use them, so those stay null here.
+ * A v2 snapshot in the v1 shape. Records since CIV-4070 carry the feed's speed (m/s, kept here as km/h like v1), stop id
+ * and stop sequence when the feed sends them (#2192: these were dropped); older records and feeds without them give null.
  */
 export function archiveSnapshotFromV2(s: LiveSnapshotV2): ArchiveSnapshot {
   return {
     capturedAt: s.capturedAt,
     ts: s.capturedAt,
-    vehicles: s.records.map(r => ({ id: r.id, r: r.r, tripId: r.tripId, d: r.d, lat: r.lat, lon: r.lon, spd: null, brg: r.brg, stopId: null, stopSequence: null, currentStatus: r.currentStatus, t: r.t })),
+    vehicles: s.records.map(r => ({ id: r.id, r: r.r, tripId: r.tripId, d: r.d, lat: r.lat, lon: r.lon, spd: kmhOf(r.spd), brg: r.brg, stopId: r.stopId ?? null, stopSequence: r.stopSequence ?? null, currentStatus: r.currentStatus, t: r.t })),
   };
 }
 
@@ -90,13 +94,13 @@ async function inBatches<A, R>(items: readonly A[], concurrency: number, f: (a: 
 }
 
 /**
- * Reads one UTC day of an agency's snapshots and maps each, in time order, through `use` (a snapshot is dropped once
+ * Reads one UTC day of an agency's snapshots and maps each, in time order, through `mapSnapshot` (a snapshot is dropped once
  * mapped, so a whole TTC day never sits in memory). `v1Prefix` is the agency's v1 day prefix (shared/liveAgencyConfig.ts
  * positionsPrefix).
  */
 export async function mapArchiveDay<T>(
   slug: string, day: string, v1Prefix: string, store: ArchiveDayStore,
-  use: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number } = {},
+  mapSnapshot: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number } = {},
 ): Promise<ArchiveDayResult<T>> {
   const concurrency = opts.concurrency ?? 12, tries = opts.tries ?? 3;
   const read: { at: number; value: T }[] = [];
@@ -106,7 +110,7 @@ export async function mapArchiveDay<T>(
     if (!snap) return;
     firstV2 = Math.min(firstV2, snap.capturedAt);
     fromV2++;
-    read.push({ at: snap.capturedAt, value: use(archiveSnapshotFromV2(snap)) });
+    read.push({ at: snap.capturedAt, value: mapSnapshot(archiveSnapshotFromV2(snap)) });
   };
   if (onRecorder(slug)) {
     // #1815: an hour with a pack is read from it (one read instead of up to 120); its snapshots are the same stored bytes,
@@ -141,7 +145,7 @@ export async function mapArchiveDay<T>(
     try { raw = JSON.parse(await retry(tries, () => store.getV1(key))) as Partial<ArchiveSnapshot>; } catch { failed++; return; }
     const ts = raw.capturedAt ?? raw.ts ?? keySec(key);
     fromV1++;
-    read.push({ at: ts, value: use({ capturedAt: ts, ts, vehicles: raw.vehicles ?? [] }) });
+    read.push({ at: ts, value: mapSnapshot({ capturedAt: ts, ts, vehicles: raw.vehicles ?? [] }) });
   });
   read.sort((a, b) => a.at - b.at);
   return { results: read.map(r => r.value), failed, fromV2, fromV1 };

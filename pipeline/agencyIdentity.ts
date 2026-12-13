@@ -14,6 +14,7 @@
  */
 import { pointsExtent } from '../shared/agencyBbox.js';
 import { nearestPointKm, type LatLon } from '../shared/agencyPlace.js';
+import { agencyShowsPublicly, type ShowsSetting } from '../shared/agencyShows.js';
 
 /**
  * How far (km) a config center outside its stops' extent may sit from the nearest stop. Calibrated on the live release
@@ -175,7 +176,7 @@ export interface FeedConfig {
   agencyName?: unknown;
   routeTypes?: unknown;
   preprocess?: unknown;
-  hiddenInProduction?: unknown;
+  shows?: ShowsSetting;
   staged?: unknown;
 }
 
@@ -209,6 +210,6 @@ export function sharedFeeds(configs: FeedConfig[]): Array<{ feedUrl: string; slu
  * southportlandme), so a group with at most one visible member passes.
  */
 export function visibleSharedFeeds(configs: FeedConfig[]): Array<{ feedUrl: string; slugs: string[] }> {
-  const hidden = new Set(configs.filter(c => c.hiddenInProduction || c.staged).map(c => c.slug));
+  const hidden = new Set(configs.filter(c => !agencyShowsPublicly({ slug: c.slug, shows: c.shows, staged: !!c.staged })).map(c => c.slug));
   return sharedFeeds(configs).filter(group => group.slugs.filter(slug => !hidden.has(slug)).length > 1);
 }

@@ -10,7 +10,6 @@ interface Agency {
   lastFeedExpiry?: string | null;
   lastRefreshedAt?: string | null;
   staged?: boolean;
-  hiddenInProduction?: boolean;
 }
 
 async function main(): Promise<void> {

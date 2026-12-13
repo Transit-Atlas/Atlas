@@ -1,5 +1,8 @@
 import { localDateIn } from './onDemandAvailability.js';
 import { runNow } from './runClock.js';
+import { agencyShowsPublicly, type ShowsEntry } from './agencyShows';
+import { ENDED_SCHEDULE_HIDE_DAYS, PLACEHOLDER_EXPIRY_YEARS } from './rules/limits';
+import { addDaysYmd } from './ymdDates';
 
 /**
  * Today's date (YYYYMMDD) where the agency is: every check of whether its feed has ended reads this
@@ -14,6 +17,58 @@ export function agencyTodayYmd(agency: { timezone?: string | null }, now: Date =
 /** Whether the agency's published service (every feed, earliestFeedExpiry) has ended, in its own local date. */
 export function isAgencyFeedExpired(agency: SupplementalFeedExpiryEntry & { timezone?: string | null }, now: Date = runNow()): boolean {
   return isExpiredFeedExpiry(earliestFeedExpiry(agency), agencyTodayYmd(agency, now));
+}
+
+/** YYYYMMDD (or YYYY-MM-DD) plus whole years, as YYYYMMDD. */
+export function addYearsYmd(ymd: string, years: number): string {
+  const d = ymd.replace(/-/g, '');
+  return `${Number(d.slice(0, 4)) + years}${d.slice(4, 8)}`;
+}
+
+/**
+ * CIV-5281 (Atlas-Internal#1640): whether a schedule gives no real end date. The weekly refresh flags it (noFeedEnd,
+ * CIV-3115), but a feed_info end far in the future wins over the calendar (#875) and was stored as it stands: Petaluma
+ * read "valid through 2099-12-31". An end past today + PLACEHOLDER_EXPIRY_YEARS, the refresh's own placeholder cap, is
+ * never a real one, so it reads as no end date too. `todayYmd` YYYYMMDD; the end YYYYMMDD or YYYY-MM-DD.
+ */
+export function givesNoEndDate(a: { noFeedEnd?: boolean; end?: string | null }, todayYmd: string): boolean {
+  if (a.noFeedEnd) return true;
+  const end = a.end?.replace(/-/g, '');
+  return isYmd(end) && end > addYearsYmd(todayYmd, PLACEHOLDER_EXPIRY_YEARS);
+}
+
+/**
+ * CIV-4443 (Ryan picked 1): whether a schedule that ended on `endYmd` has been over ENDED_SCHEDULE_HIDE_DAYS days ended on
+ * `todayYmd` (both YYYYMMDD). The one test the map, the cards, the agency page and the MCP all use to stop showing figures.
+ * An undated schedule never counts; exactly 90 days after the end date still shows figures, the 91st hides them.
+ */
+export function endedScheduleHidden(endYmd: string | null | undefined, todayYmd: string): boolean {
+  return isYmd(endYmd) && todayYmd > addDaysYmd(endYmd, ENDED_SCHEDULE_HIDE_DAYS);
+}
+
+/** Whether the agency's schedule (earliestFeedExpiry) has been over ENDED_SCHEDULE_HIDE_DAYS days ended, in its own local date. */
+export function scheduleEndedLong(agency: SupplementalFeedExpiryEntry & { timezone?: string | null }, now: Date = runNow()): boolean {
+  return endedScheduleHidden(earliestFeedExpiry(agency), agencyTodayYmd(agency, now));
+}
+
+/** The slugs of the agencies whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended (CIV-4443): the ones the map draws and counts no lines for. */
+export function longEndedSlugs<A extends SupplementalFeedExpiryEntry & { slug: string; timezone?: string | null }>(agencies: readonly A[], now: Date = runNow()): Set<string> {
+  return new Set(agencies.filter(a => scheduleEndedLong(a, now)).map(a => a.slug));
+}
+
+/** The slugs of `selected` that aren't long-ended: the agencies the map draws and counts (CIV-4443). The agencies themselves stay listed. */
+export function slugsWithFigures<A extends SupplementalFeedExpiryEntry & { slug: string; timezone?: string | null }>(selected: ReadonlySet<string>, agencies: readonly A[], now: Date = runNow()): Set<string> {
+  const hidden = longEndedSlugs(agencies, now);
+  return hidden.size === 0 ? new Set(selected) : new Set([...selected].filter(slug => !hidden.has(slug)));
+}
+
+/**
+ * CIV-4830 (accuracy first, 2026-12-12): the agencies that still belong on the map, its search, the lists and the agency
+ * pages: every one but those over ENDED_SCHEDULE_HIDE_DAYS days ended (scheduleEndedLong, CIV-4443's cut-off). History
+ * keeps them; an agency returns by itself once a renewed feed moves its end date.
+ */
+export function withoutLongEnded<A extends SupplementalFeedExpiryEntry & { timezone?: string | null }>(agencies: readonly A[], now: Date = runNow()): A[] {
+  return agencies.filter(a => !scheduleEndedLong(a, now));
 }
 
 /** Whether a value is a GTFS date (YYYYMMDD). */
@@ -64,16 +119,14 @@ export function earliestFeedExpiry(agency: SupplementalFeedExpiryEntry): string 
   return dated[0] ?? agency.lastFeedExpiry ?? null;
 }
 
-export interface FeedAvailabilityEntry extends SupplementalFeedExpiryEntry {
+export interface FeedAvailabilityEntry extends SupplementalFeedExpiryEntry, ShowsEntry {
   timezone?: string | null;
   lastRefreshedAt?: string | null;
-  staged?: boolean;
-  hiddenInProduction?: boolean;
 }
 
 /** Production-visible excludes staged and explicitly hidden agencies. */
 export function isProductionVisibleFeed(agency: FeedAvailabilityEntry): boolean {
-  return !agency.staged && !agency.hiddenInProduction;
+  return agencyShowsPublicly(agency);
 }
 
 /** The latest snapshot Atlas has published, whether current or stale. */

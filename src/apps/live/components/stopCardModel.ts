@@ -21,8 +21,9 @@ export const STOP_CARD_WORDS = {
   // Number first (CIV-3185, Ryan's pick A1): "1.2 min extra wait", not "Extra wait: 1.2 min".
   extraWait: (min: string) => `${min} min ${EXTRA_WAIT_LABEL.toLowerCase()} beyond the scheduled gap`,
   noExtraWait: `No ${EXTRA_WAIT_LABEL.toLowerCase()} beyond the scheduled gap`,
-  gaps: (close: string, far: string) => `Bunching: ${close} too close · ${far} too far apart`,
-  gapsTotal: (total: string) => `Bunching: ${total} too close or too far apart`,
+  // CIV-4777: number first, no colon (TEXT.md), as extraWait: "7% of gaps too close · 21% too far apart".
+  gaps: (close: string, far: string) => `${close} of gaps too close · ${far} too far apart`,
+  gapsTotal: (total: string) => `${total} of gaps too close or too far apart`,
   notMeasured: DELAY_NOT_MEASURED,
   lessExact: LIVE_LESS_EXACT_HERE,
 } as const;

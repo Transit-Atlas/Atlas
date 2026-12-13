@@ -9,6 +9,12 @@
   "account_id": "334f99db1478f9e95eaea65b3b9e1fdd",
   "compatibility_date": "2026-11-18",
   "compatibility_flags": ["nodejs_compat"],
+  // CIV-4245 (Ryan picked 1): served on our own address, shared/mcpTesters.ts MCP_PILOT_ORIGIN (guard:
+  // mcpDailyDeploy.test.ts). workers.dev stays on so links made before it keep working.
+  "routes": [
+    { "pattern": "mcp.transitatlas.fyi", "custom_domain": true }
+  ],
+  "workers_dev": true,
   // Invocation logs would record each request URL, and a tester's link carries their token in the path: keep them off.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": {
@@ -16,8 +22,7 @@
     "DATA_ORIGIN": "https://data.transitatlas.fyi",
     // Fair use per tester (placeholders for the manager to confirm): calls a day, and the burst limit below.
     "DAILY_CALL_CAP": "300",
-    // Testers with their own daily cap (src/dailyCap.ts). Ryan, via MCP Breaker (2026-11-22): the internal testing link gets about 2,000.
-    "TESTER_DAILY_CAPS": { "MCP check": 2000 },
+    // A link's own daily cap is on its record, set on the MCP page (CIV-4222: no link is named here).
     // Ryan, 2026-11-21: "turn on live vehicles for cloud too".
     "LIVE_TOOLS": "on"
   },
@@ -38,8 +43,11 @@
   "services": [{ "binding": "LIVE_READ", "service": "atlas-live-read" }],
   "ratelimits": [
     // 30 calls a minute per tester, per Cloudflare location (approximate). The namespace id is a placeholder.
-    { "name": "TESTER_LIMIT", "namespace_id": "184001", "simple": { "limit": 30, "period": 60 } }
+    { "name": "TESTER_LIMIT", "namespace_id": "184001", "simple": { "limit": 30, "period": 60 } },
+    // CIV-4354: requests for more use (the request_more_use tool and the /more page): 3 a minute per link, past the daily cap.
+    { "name": "REQUEST_MORE_LIMIT", "namespace_id": "184002", "simple": { "limit": 3, "period": 60 } }
   ]
   // Secret, set with `wrangler secret put ADMIN_TOKEN` (locally in .dev.vars): ADMIN_TOKEN guards /admin/*.
+  // Secret LINEAR_API_KEY_MCP_REQUESTS (CIV-4354): files each request for more use (the request_more_use tool and the /more/<ref> form) as a Linear item for Ryan; unset, the form says it couldn't be sent.
   // Local testing only: MCP_DATA_BASE (in .dev.vars) points the data reader at a folder served over HTTP.
 }

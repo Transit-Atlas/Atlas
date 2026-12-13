@@ -62,9 +62,9 @@ test('the grid counts people at each distance, tier or better, and keeps the who
 test('agencies not shown publicly are listed by name, with why, and the rest counted', () => {
   const { counted, notCounted } = countedAndNot([
     { slug: 'a', name: 'A', region: 'Ontario' },
-    { slug: 'b', name: 'B', region: 'Texas', hiddenInProduction: true, hiddenReason: 'no route lines' },
-    { slug: 'c', name: 'C', region: 'Île-de-France', hiddenInProduction: true },
-    { slug: 'd', name: 'D', region: 'Ohio', hiddenInProduction: true },
+    { slug: 'b', name: 'B', region: 'Texas', shows: 'mac', hiddenReason: 'no route lines' },
+    { slug: 'c', name: 'C', region: 'Île-de-France', shows: 'mac' },
+    { slug: 'd', name: 'D', region: 'Ohio', shows: 'mac' },
   ]);
   assert.deepEqual(counted.map(a => a.slug), ['a']);
   assert.deepEqual(notCounted.map(a => [a.slug, a.reason]), [['d', 'hidden on the public map'], ['b', 'no route lines']]);

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Atlas, please report it privately by emailing **ryan@ryanisnota.pro** rather than opening a public issue.
+If you discover a security vulnerability in Atlas, please report it privately by emailing **ryan@transitatlas.fyi** rather than opening a public issue.
 
 Please include as much detail as possible:
 - A description of the vulnerability

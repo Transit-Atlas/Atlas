@@ -3,12 +3,15 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/
 import {
   publicAgenciesExcludedFromRelease,
   publicAgenciesMissingFromRelease,
+  readMcpHealth,
+  MCP_HEALTH_RETRY_MS,
+  MCP_HEALTH_TRIES,
   releaseFileExists,
   releasePublishError,
-  tileRulesFingerprint,
   type PublishEvidence,
   type ReleaseManifest,
 } from '../releaseGuard';
+import { TILE_RULES_PIN, tileRulesFingerprint } from './tileRulesBehaviour';
 
 const manifest: ReleaseManifest = {
   releaseId: 'release-b',
@@ -81,14 +84,13 @@ describe('releasePublishError', () => {
 });
 
 describe('tile rules fingerprint', () => {
-  // These files decide what build-pmtiles bakes into the map tiles, and the app
-  // re-applies them to agency JSON at load. If this hash changes:
-  //  - if the change can alter any tile property (for example the
-  //    worst-direction rule in #601), bump TILE_RULES_VERSION in
-  //    shared/artifactSchema.ts. The deployed app then shows no route data
-  //    until a release built with the new rules is published
-  //    (npm run refresh-release, or the Refresh GTFS feeds workflow);
-  //  - if it cannot (comments, types, refactors), just update the hash here.
+  // CIV-5078: the fingerprint hashes what the tile rules produce over fixed inputs (tileRulesBehaviour.ts), so comments,
+  // types, refactors and file moves leave it alone. If it changes, a tile value would change:
+  //  - if older apps or older tiles would read it differently (for example the worst-direction rule in #601), bump
+  //    TILE_RULES_VERSION in shared/artifactSchema.ts. The deployed app then shows no route data until a release built
+  //    with the new rules is published (npm run refresh-release, or the "Feeds: download new feeds" workflow);
+  //  - if they wouldn't (a new key older apps ignore, as for #710), update the fingerprint in TILE_RULES_PIN only.
+  // The notes below are the history of the old source-text hash, kept for the version decisions they record.
   // #710 added pws_<period> (partial-weekday service) keys and the overview allowlist entry.
   // No version bump: older tiles lack pws and evaluate exactly as before, and older apps
   // ignore the new keys.
@@ -138,6 +140,8 @@ describe('tile rules fingerprint', () => {
   // for #899: older tiles lack the key and evaluate on their 30/60 flags, and older apps ignore it. Hash only.
   // CIV-1579 adds the tv_<period> keys (the trunk's filter value, shadow: nothing reads them yet). No version bump, as for
   // #710: older tiles lack the keys and older apps ignore them; rv_ and every other tile value are unchanged. Hash only.
+  // CIV-4437 makes build-pmtiles copy the per-stop edges file into the release (a sidecar the stop card fetches). No tile
+  // property changes: hash only.
   // CIV-1811 moves the daytime period list into shared/rules/periods.ts; worstDirection.ts now imports it instead of
   // typing it. Same four keys, no tile value changes (checked against the previous tree): hash only.
   // CIV-1822: the beta and dev filter reads tv_ (TRUNK_FILTER_ENABLED). No version bump: the tiles are unchanged, tiles
@@ -158,11 +162,20 @@ describe('tile rules fingerprint', () => {
   // with 5 still accepted until the first version-6 release is published (the CIV-3213 rebuild batch).
   // CIV-4128 moved STRETCH_SHADOW_KEYS from tripSets to tripSetShadow; prepareAgencyRoutesForTiles only changes
   // its import path, and the dry run compared identical tiles: hash only.
+  // CIV-4408 (#2230) reads a direction's period coverage at its main stretch where that stretch runs steadily through the
+  // period, which changes worstDirectionPeriodCoverageHeadway in tiles (21 route-periods on Dec 6 data): version 7, with 6
+  // still accepted until the first version-7 release is published.
+  // worstDirection.ts names its under-3-hours midday reading check MIDDAY_READING_MAX_WAIT (same 3 * 60, same <): hash only.
+  // CIV-3748 adds the srv_<period> keys (a steady card row's own number) and a filter clause that reads them first. No
+  // version bump, as for CIV-238: no existing tile value changes, older tiles lack the keys and evaluate exactly as before,
+  // and older apps ignore them. Hash only.
+  // CIV-4820 skips partial-weekday rows in clearTooFewNoStretchPeriods. No version bump: on today's releases those rows read
+  // 0 trips and never took part, so every tile value evaluates as before; the newer one-trip rows evaluate as main did. Hash only.
+  // CIV-5044 moves build-pmtiles' Feature/FeatureCollection types to pmtilesFeatures.ts (types only, no tile value). Hash only.
+  // CIV-4813 moves edgeWaits.ts and tierDeterminer.ts from pipeline/ to shared/ (file move, no tile value); only
+  // pmtilesProps.ts' comment naming edgeWaits' path changes here. Hash only.
   it('changes only together with a deliberate TILE_RULES_VERSION decision', () => {
-    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual({
-      version: 6,
-      fingerprint: '68c24dccd0b1d81d77d208751a9caf4516d1f265e3664dc0a819cd3beef1d9b4',
-    });
+    expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual(TILE_RULES_PIN);
   });
 });
 
@@ -172,18 +185,18 @@ describe('public agencies without a release file (#759)', () => {
     { slug: 'ttc', ...refreshed },
     { slug: 'yrt', ...refreshed },
     { slug: 'fort-bend', ...refreshed, pmtilesPending: true },
-    { slug: 'mexico-city-metro' },
-    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, hiddenInProduction: true, issueUrl: 'https://github.com/Civic-Minds/Atlas/issues/492' },
+    { slug: 'unregistered-city' },
+    { slug: 'siskiyou', ...refreshed, pmtilesPending: true, shows: 'mac', issueUrl: 'https://github.com/Transit-Atlas/Atlas/issues/492' },
     { slug: 'new-feed', ...refreshed, staged: true },
   ];
 
   it('fails a public agency with no file in the release', () => {
     const releaseFiles = new Set(['ttc']);
-    expect(publicAgenciesMissingFromRelease(agencies, slug => releaseFiles.has(slug))).toEqual(['yrt', 'fort-bend', 'mexico-city-metro']);
+    expect(publicAgenciesMissingFromRelease(agencies, slug => releaseFiles.has(slug))).toEqual(['yrt', 'fort-bend', 'unregistered-city']);
   });
 
   it('passes hidden and staged agencies that have no file', () => {
-    const releaseFiles = new Set(['ttc', 'yrt', 'fort-bend', 'mexico-city-metro']);
+    const releaseFiles = new Set(['ttc', 'yrt', 'fort-bend', 'unregistered-city']);
     expect(publicAgenciesMissingFromRelease(agencies, slug => releaseFiles.has(slug))).toEqual([]);
   });
 
@@ -193,7 +206,7 @@ describe('public agencies without a release file (#759)', () => {
   });
 
   it('flags public agencies build-pmtiles never copies into a release', () => {
-    expect(publicAgenciesExcludedFromRelease(agencies)).toEqual(['fort-bend', 'mexico-city-metro']);
+    expect(publicAgenciesExcludedFromRelease(agencies)).toEqual(['fort-bend', 'unregistered-city']);
   });
 });
 
@@ -241,5 +254,45 @@ describe('releaseFileExists', () => {
     const stub = respond(403);
     await expect(releaseFileExists(url, { ...stub, sleep })).rejects.toThrow(/HTTP 403/);
     expect(stub.calls.length).toBe(1);
+  });
+});
+
+// A blip in the hosted MCP's /health at the end of a refresh held a whole release (run 47890821056).
+describe('readMcpHealth', () => {
+  const answering = (...answers: unknown[]) => {
+    const calls: number[] = [];
+    return { calls, ask: async () => { calls.push(calls.length); return answers[calls.length - 1] ?? null; } };
+  };
+  const waits: number[] = [];
+  const wait = async (ms: number) => { waits.push(ms); };
+
+  it('asks again after no answer and returns the first answer', async () => {
+    waits.length = 0;
+    const health = { ok: true, build: 'abc1234' };
+    const stub = answering(null, null, health);
+    await expect(readMcpHealth(stub.ask, MCP_HEALTH_TRIES, MCP_HEALTH_RETRY_MS, wait)).resolves.toBe(health);
+    expect(stub.calls.length).toBe(3);
+    expect(waits).toEqual([MCP_HEALTH_RETRY_MS, MCP_HEALTH_RETRY_MS]);
+  });
+
+  it('gives up with null after every try fails, so the guard still refuses', async () => {
+    waits.length = 0;
+    const stub = answering();
+    await expect(readMcpHealth(stub.ask, MCP_HEALTH_TRIES, MCP_HEALTH_RETRY_MS, wait)).resolves.toBeNull();
+    expect(stub.calls.length).toBe(MCP_HEALTH_TRIES);
+    expect(waits.length).toBe(MCP_HEALTH_TRIES - 1);
+  });
+
+  it('does not retry an answer, even one from an older MCP that does not say what it reads', async () => {
+    waits.length = 0;
+    const stub = answering({ ok: true });
+    await expect(readMcpHealth(stub.ask, MCP_HEALTH_TRIES, MCP_HEALTH_RETRY_MS, wait)).resolves.toEqual({ ok: true });
+    expect(stub.calls.length).toBe(1);
+    expect(waits).toEqual([]);
+  });
+
+  it('tries 3 times, 30 seconds apart', () => {
+    expect(MCP_HEALTH_TRIES).toBe(3);
+    expect(MCP_HEALTH_RETRY_MS).toBe(30_000);
   });
 });

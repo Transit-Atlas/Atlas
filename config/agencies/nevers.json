@@ -9,12 +9,12 @@
   ],
   "feedUrl": "https://static.data.gouv.fr/resources/versions-des-horaires-theoriques-des-lignes-du-reseau-de-bus-au-format-gtfs/20260717-055745/gtfs-2026-ete.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Nevers, France"
   ],
-  "websiteUrl": "https://www.taneo-nevers.fr/",
+  "websiteUrl": "https://www.taneo-bus.fr/",
   "timezone": "Europe/Paris",
   "dataLicense": {
     "url": "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",

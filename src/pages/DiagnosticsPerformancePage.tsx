@@ -1,10 +1,11 @@
+import { tabTitle } from '../../shared/pageNames';
 import { agencyEntryCount } from '../../shared/agencyGroups';
 import { LOADING_LABEL } from '../../shared/noticeCopy';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAgencies } from '../hooks/useAgencies';
 import { ATLAS_MODE } from '../../shared/config';
 import { getAtlasMark, markAtlasOnce } from '../lib/performance';
-import DocsPageLayout from '../components/ui/DocsPageLayout';
+import DiagnosticsPageLayout from './DiagnosticsPageLayout';
 import PageSection, { PageTable, PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
@@ -38,7 +39,7 @@ function readMetrics(): PerformanceMetric[] {
     { label: 'DOM interactive', value: formatMs(navigation?.domInteractive) },
     { label: 'DOMContentLoaded', value: formatMs(navigation?.domContentLoadedEventEnd) },
     { label: 'Page load event', value: formatMs(navigation?.loadEventEnd), detail: 'The browser finished loading the document.' },
-    { label: 'Largest contentful paint', vital: 'lcp', value: 'Refresh to capture', detail: 'LCP is observed while this page is open.' },
+    { label: 'Largest contentful paint', vital: 'lcp', value: 'Refresh to capture', detail: 'How long the biggest item on the page took to appear, measured while this page is open.' },
     { label: 'Interaction to next paint', vital: 'inp', value: 'Click or type to capture', detail: 'The slowest response to a click, tap or key press on this page so far.' },
     { label: 'Cumulative layout shift', vital: 'cls', value: 'Not available', detail: 'How much the page jumped around while loading, as a score, not a time.' },
     { label: 'App ready', value: formatMs(getAtlasMark('app-ready')) },
@@ -47,6 +48,12 @@ function readMetrics(): PerformanceMetric[] {
     { label: 'Document transfer', value: navigation?.transferSize ? `${Math.round(navigation.transferSize / 1024)} KB` : 'Not available' },
   ];
 }
+
+/** The page's sections, for their headings and the side menu. */
+const SECTIONS = [
+  { id: 'performance-page', label: 'This Page' },
+  { id: 'performance-metrics-heading', label: 'Timings' },
+] as const;
 
 export default function DiagnosticsPerformancePage() {
   const { agencies, agenciesLoadState } = useAgencies();
@@ -121,7 +128,7 @@ export default function DiagnosticsPerformancePage() {
   );
 
   const page = INTERNAL_GROUPS.flatMap(g => g.pages).find(x => x.path === DIAGNOSTICS_PERFORMANCE_PATH)!;
-  useEffect(() => { document.title = `${page.title} | Atlas`; }, [page.title]);
+  useEffect(() => { document.title = tabTitle(page.title); }, [page.title]);
   const facts: Array<{ label: string; value: ReactNode }> = [
     { label: 'Mode', value: ATLAS_MODE },
     { label: 'Visible agencies', value: agenciesLoadState === 'ready' ? agencyEntryCount(agencies) : LOADING_LABEL },
@@ -130,7 +137,8 @@ export default function DiagnosticsPerformancePage() {
     { label: 'Captured', value: new Date().toLocaleTimeString() },
   ];
   const factColumns: DataTableColumn<(typeof facts)[number]>[] = [
-    { key: 'label', header: 'This Page', rowHeader: true, width: 16, className: 'font-normal', cell: f => f.label },
+    // The section is titled This Page, so its label column doesn't say it again on screen (CIV-4346).
+    { key: 'label', header: <span className="sr-only">This Page</span>, rowHeader: true, width: 16, className: 'font-normal', cell: f => f.label },
     { key: 'value', header: 'Value', cell: f => f.value },
   ];
   const metricColumns: DataTableColumn<PerformanceMetric>[] = [
@@ -142,22 +150,22 @@ export default function DiagnosticsPerformancePage() {
   ];
 
   return (
-    <DocsPageLayout width="wide">
+    <DiagnosticsPageLayout path={DIAGNOSTICS_PERFORMANCE_PATH} title={page.title} items={SECTIONS}>
       <PageTitle>{page.title}</PageTitle>
       <p className={PAGE_LEAD}>{page.description}</p>
       <div className="mt-6">
         <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>Reload and measure</Pill>
       </div>
-      <PageSection id="performance-page" title="This Page">
+      <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
         <PageTable>
-          <DataTable variant="ruled" layout="page" caption="This Page" columns={factColumns} rows={facts} rowKey={f => f.label} />
+          <DataTable layout="page" caption={SECTIONS[0].label} columns={factColumns} rows={facts} rowKey={f => f.label} />
         </PageTable>
       </PageSection>
-      <PageSection id="performance-metrics-heading" title="Timings" intro="Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.">
+      <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label} intro="Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.">
         <PageTable>
-          <DataTable variant="ruled" layout="page" caption="Timings" columns={metricColumns} rows={rows} rowKey={m => m.label} />
+          <DataTable layout="page" caption={SECTIONS[1].label} columns={metricColumns} rows={rows} rowKey={m => m.label} />
         </PageTable>
       </PageSection>
-    </DocsPageLayout>
+    </DiagnosticsPageLayout>
   );
 }

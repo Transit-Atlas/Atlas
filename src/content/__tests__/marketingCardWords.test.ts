@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
+  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText,
+} from '../../../shared/noticeCopy';
+import { FEATURE_NAMES, PAGE_NAMES } from '../../../shared/pageNames';
+import { LIVE_MAP_TITLE } from '../../../shared/liveWording';
+import { RESEARCH_STORIES } from '../../../shared/researchStories';
+
+// CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in all these marketing style cards essentially to
+// avoid this shit". Every marketing card's words live in shared/noticeCopy/marketingCards.ts; this guard fails on
+// (1) a page or feature name typed there instead of taken from shared/pageNames.ts, and (2) setup or planning jargon in
+// any marketing card. PENDING lists what is on the page today and gets reworded in CIV-4304's review (or CIV-4287's);
+// it must match exactly, so a fixed entry has to come off the list too.
+
+const ROOT = join(__dirname, '../../..');
+const CARDS_FILE = 'shared/noticeCopy/marketingCards.ts';
+const INVENTORY_FILE = 'shared/featureInventory.ts';
+const INVENTORY_WORDING_START = '// ---- Each feature\'s wording';
+const INVENTORY_WORDING_END = 'type WayKey<';
+
+/** Single words that are also everyday title-case words ("One Map", "About"), so they can't be told apart from a name. */
+const TOO_COMMON = new Set<string>([PAGE_NAMES.map, PAGE_NAMES.about, PAGE_NAMES.betaLink, PAGE_NAMES.termsLink, PAGE_NAMES.privacyLink]);
+const NAMES = [...new Set([...Object.values(PAGE_NAMES), ...Object.values(FEATURE_NAMES), LIVE_MAP_TITLE])].filter(n => !TOO_COMMON.has(n));
+
+/** The file's string literals as typed: comments and ${...} interpolations removed, import paths skipped. */
+function typedLiterals(source: string): string[] {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  const literals = [...code.matchAll(/'([^'\n]*)'|`([^`]*)`/g)].map(m => (m[1] ?? m[2]).replace(/\$\{[^}]*\}/g, ' '));
+  return literals.filter(l => !l.startsWith('.') && l.trim());
+}
+
+/** A name in a literal. A one-word name at the start of a sentence ("Compare cities") reads as an ordinary word, so it's skipped. */
+function namesIn(literal: string): string[] {
+  return NAMES.filter(name => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lead = name.includes(' ') ? '' : '(?<!^)(?<![.?!“]\\s)';
+    return new RegExp(`${lead}(?<![\\w’])${escaped}(?![\\w’])`).test(literal.trim());
+  });
+}
+
+/** Every marketing card's words, by where they live. */
+const CARD_STRINGS: Record<string, string> = {
+  ABOUT_HEADLINE, ABOUT_CLOSER_HEADING, ABOUT_RESEARCH_HEADING, DATA_SOURCE_TITLE,
+  dataSourceText: dataSourceText('100', 'Canada'),
+  ...Object.fromEntries(ABOUT_QUESTIONS.flatMap((q, i) => [[`ABOUT_QUESTIONS.${i}.title`, q.title], [`ABOUT_QUESTIONS.${i}.body`, q.body]])),
+  'PLANNERS_COPY.intro': PLANNERS_COPY.intro, 'PLANNERS_COPY.demo': PLANNERS_COPY.demo, 'RESEARCHERS_COPY.demo': RESEARCHERS_COPY.demo,
+  'AI_ASSISTANT_COPY.intro': AI_ASSISTANT_COPY.intro, 'AI_ASSISTANT_COPY.access': AI_ASSISTANT_COPY.access,
+  'LIVE_PRODUCT_COPY.intro': LIVE_PRODUCT_COPY.intro, 'LIVE_PRODUCT_COPY.demo': LIVE_PRODUCT_COPY.demo,
+  ...Object.fromEntries(Object.entries({
+    ...Object.fromEntries(Object.entries(PLANNERS_COPY.cards).map(([k, c]) => [`PLANNERS_COPY.cards.${k}`, c])),
+    ...Object.fromEntries(Object.entries(RESEARCHERS_COPY.cards).map(([k, c]) => [`RESEARCHERS_COPY.cards.${k}`, c])),
+    ...Object.fromEntries(Object.entries(AI_ASSISTANT_COPY.cards).map(([k, c]) => [`AI_ASSISTANT_COPY.cards.${k}`, c])),
+    ...Object.fromEntries(Object.entries(LIVE_PRODUCT_COPY.cards).map(([k, c]) => [`LIVE_PRODUCT_COPY.cards.${k}`, c])),
+    'AI_ASSISTANT_COPY.coverage': AI_ASSISTANT_COPY.coverage('100', 'two agencies'),
+  }).flatMap(([key, c]) => [[`${key}.title`, c.title], [`${key}.text`, c.text]])),
+  'AI_ASSISTANT_COPY.aboutCard.title': AI_ASSISTANT_COPY.aboutCard.title,
+  'AI_ASSISTANT_COPY.aboutCard.text': AI_ASSISTANT_COPY.aboutCard.text,
+  'AI_ASSISTANT_COPY.aboutCard.link': AI_ASSISTANT_COPY.aboutCard.link,
+  ...Object.fromEntries(RESEARCH_STORIES.flatMap(s => (['cardTitle', 'cardBody', 'cardLink'] as const).map(f => [`${s.path} ${f}`, s[f]]))),
+};
+
+/** Words a rider wouldn't know, from setup and transit planning. */
+const JARGON = /\b(headways?|span|gtfs|bunch(?:ed|ing)|connectors?|mcp|api|endpoints?|pmtiles|geojson|cadence|deadhead)\b/gi;
+
+/** On the page today, still waiting on review. Must match exactly. */
+const PENDING_NAMES: string[] = [];
+const PENDING_JARGON = [
+  'LIVE_PRODUCT_COPY.cards.gaps.title: bunching', // not pending: Ryan approved it word for word (CIV-4301, 2026-12-06)
+];
+
+describe('marketing card words (CIV-4304)', () => {
+  it('takes every page and feature name from shared/pageNames.ts, never typing one', () => {
+    // CIV-5327: the feature cards' words moved to the feature inventory's wording section; it is read too.
+    const inventory = readFileSync(join(ROOT, INVENTORY_FILE), 'utf8');
+    const wording = inventory.slice(inventory.indexOf(INVENTORY_WORDING_START), inventory.indexOf(INVENTORY_WORDING_END));
+    expect(wording.length).toBeGreaterThan(1000);
+    const typed = typedLiterals(readFileSync(join(ROOT, CARDS_FILE), 'utf8') + wording);
+    expect(typed.length).toBeGreaterThan(20);
+    const hits = typed.flatMap(l => namesIn(l).map(n => `${l.trim()}: ${n}`));
+    expect(hits.sort()).toEqual([...PENDING_NAMES].sort());
+  });
+
+  it('keeps setup and planning jargon out of every marketing card', () => {
+    const hits = Object.entries(CARD_STRINGS).flatMap(([key, text]) => [...new Set([...text.matchAll(JARGON)].map(m => m[1].toLowerCase()))].map(w => `${key}: ${w}`));
+    expect(hits.sort()).toEqual([...PENDING_JARGON].sort());
+  });
+
+  it('catches what it is meant to catch', () => {
+    expect(namesIn('Open the Fleet page')).toEqual([PAGE_NAMES.studioVehicles]);
+    expect(namesIn('See it in Studio first')).toEqual([PAGE_NAMES.studio]);
+    expect(namesIn('Compare cities side by side')).toEqual([]);
+    expect(namesIn('Every Agency on One Map')).toEqual([]);
+    expect(typedLiterals("const a = `Explore Our ${PAGE_NAMES.research}`; // Research\nconst b = 'x';")).toEqual(['Explore Our  ', 'x']);
+    expect('every 10 min headway'.match(JARGON)).toEqual(['headway']);
+  });
+});
+
+// Ryan, 2026-12-07 (CIV-4364): "like just no : or ; in themarketing cards". A clock time ("7:37 AM") is not a colon.
+describe('marketing cards have no colons or semicolons (CIV-4364)', () => {
+  it.each(Object.entries(CARD_STRINGS))('%s', (_key, text) => {
+    expect(String(text).replace(/\d:\d\d/g, '')).not.toMatch(/[:;]/);
+  });
+});

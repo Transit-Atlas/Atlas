@@ -54,7 +54,8 @@ describe('MapAttribution', () => {
     rerender(<MapAttribution />);
     expect(screen.queryByRole('link', { name: 'U.S. Census Bureau' })).toBeNull();
     expect(container.querySelector('p.truncate')).toBeNull();
-    expect(container.innerHTML).not.toContain('5.75rem');
+    // CIV-5010: the row clears the map controls on phones with the shading off too.
+    expect(container.querySelector('[data-map-attribution]')!.className).toContain('max-sm:max-w-[calc(100vw-5.75rem)]');
   });
 
   it('shows "Data provided by 511.org", linked to 511.org, while a 511-fed agency is in view (#1692)', () => {
@@ -96,6 +97,33 @@ describe('MapAttribution', () => {
     expect(screen.queryByText(/full legal name/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'and 2 other agencies' }));
     expect(opened).toEqual([null]);
+  });
+
+  it('never cuts off a required agency credit: on a pill too narrow for any name, a count opens every one (CIV-5010)', () => {
+    const c = (slug: string, shortName: string) => ({ slug, name: `${shortName} full legal name`, shortName, url: `https://example.org/${slug}`, text: `${shortName} credit.`, label: { primary: shortName }, licenceName: 'CC BY 4.0', words: null });
+    const credits = [c('lametro', 'LA Metro'), c('metra', 'Metra'), c('miway', 'MiWay')];
+    // Every box overflows, as on a phone whose row stops short of the map controls.
+    const sw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() { return 9999; } });
+    try {
+      const opened: (readonly string[] | undefined)[] = [];
+      render(<MapAttribution agencyCredits={credits} feedCredits={['511']} onCreditOpen={(_s, onMap) => opened.push(onMap)} />);
+      // No name is half shown: each is either named in full or counted in the button that opens them all.
+      const named = credits.filter(cr => screen.queryByRole('button', { name: cr.shortName }));
+      const more = screen.getByRole('button', { name: '3 agencies' });
+      expect(named).toHaveLength(0);
+      // Still too wide for "3 agencies": the count shortens to "+3", keeping its spoken name.
+      expect(more.textContent).toBe('+3');
+      expect(more).toHaveAccessibleName('3 agencies');
+      fireEvent.click(more);
+      expect(opened).toEqual([credits.map(cr => cr.slug)]);
+      // The feed's required credit stays a link on the pill.
+      expect(screen.getByRole('link', { name: 'Data provided by 511.org' })).toBeInTheDocument();
+      expect(document.querySelector('[data-map-attribution] p')!.className).not.toMatch(/truncate/);
+    } finally {
+      if (sw) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', sw);
+      else delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
+    }
   });
 
   it('names a single agency left over instead of "and 1 other agency" (#1920)', () => {

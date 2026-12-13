@@ -118,7 +118,7 @@ export function useContextLayer(
       map.off('click', onClick);
       map.getCanvas().removeEventListener('mouseleave', onLeave);
     };
-  }, [mapLoaded, active]);
+  }, [mapLoaded, active, mapRef]);
 
   const closePopup = () => { pinnedRef.current = false; setPopup(null); };
   return { popup, year, closePopup };

@@ -86,6 +86,27 @@ describe('hand-checked headsign renames (CIV-3124, #1908)', () => {
     expect(out.stale).toEqual([issaquah]);
   });
 
+  // CIV-4351 (Ryan picked 1): Foothill's four cut-off names, restored from its own text; the other 12 wait for its full names.
+  it("Foothill's list restores its four cut-off names (CIV-4351)", () => {
+    const cfg = JSON.parse(readFileSync(new URL('../../../config/agencies/foothill.json', import.meta.url), 'utf8')) as { headsignRenames: HeadsignRename[]; stopRenames: StopRename[] };
+    const out = renameHeadsigns(trips([
+      ['20707', 'West: Silver Streak DTLA via Cal Poly P'],
+      ['20493', 'East: Rowland Heights via PuenteHillsMal'],
+      ['10482', 'East: Pomona via Golden Springs EB: Pomona via Gol'],
+      ['10482', 'East: Pomona via Diamond Bar'],
+    ]), cfg.headsignRenames);
+    expect(out.gtfs.trips.map(t => t.trip_headsign)).toEqual([
+      'West: Silver Streak DTLA via Cal Poly Pomona',
+      'East: Rowland Heights via Puente Hills Mall',
+      'East: Pomona via Golden Springs',
+      'East: Pomona via Diamond Bar',
+    ]);
+    const stops = renameStops({ stops: [{ stop_id: '2035-a2', stop_name: 'Montebello Blvd and The Shops at Montebe', stop_lat: 34, stop_lon: -118 }] } as unknown as GtfsData, cfg.stopRenames);
+    expect(stops.gtfs.stops[0].stop_name).toBe('Montebello Blvd and The Shops at Montebello');
+    const keys = cfg.headsignRenames.map(r => `${r.routeId}|${r.from}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it("King County Metro's list: one entry per route and headsign, and each name changes", () => {
     const cfg = JSON.parse(readFileSync(new URL('../../../config/agencies/kingcountymetro.json', import.meta.url), 'utf8')) as { headsignRenames: HeadsignRename[] };
     const keys = cfg.headsignRenames.map(r => `${r.routeId}|${r.from}`);

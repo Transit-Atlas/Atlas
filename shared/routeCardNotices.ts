@@ -1,10 +1,11 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
-import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS } from './config';
+import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS, type PeriodKey } from './config';
 import { ROUTE_DATA_QUALITY_WARNING } from './routeDataQuality';
 import { joinList } from './overflowText';
+import { ownDeparturesInPeriod } from './ownDepartures';
 import {
-  BOOKING_REQUIRED_NOTICE, expiredFeedNotice, noServiceInPeriodText, listingEndedNotice, NO_ROUTE_SHAPE_NOTICE, periodServiceNotice,
+  expiredFeedNotice, noServiceInPeriodText, listingEndedNotice, NO_ROUTE_SHAPE_NOTICE, periodServiceNotice,
   ROUTE_DATA_QUALITY_WARNING_MESSAGE, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopRunsOnlyText,
   selectedRoutePartMeetsFilterNotice, unevenServiceNotice, variantsIncludedNotice, WEEKDAY_VARIATION_NOTICE,
 } from './noticeCopy';
@@ -55,10 +56,10 @@ export interface RouteCardNoticeInput {
   listingEnded: boolean;
 }
 
-export type CardNoticeCode = 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N7' | 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N16' | 'N25' | 'N123';
+export type CardNoticeCode = 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N7' | 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N25' | 'N123';
 export interface CardNotice { code: CardNoticeCode; text: string; place: NoticePlace; /** CIV-1199 case 1: N12 opens the Route rating explainer (E9). */ learnMore?: true; /** CIV-2896: the full sentence its Learn more page opens with, when the card shows a short line. */ pageText?: string; /** N9: the hours it names, for the stop card's own words (CIV-1251). */ activeRange?: string; /** N9: the trips each way inside those hours (CIV-3421), when the data has the counts. */ trips?: number }
 /** N4 and N5 render through their own components (they carry the agency's own wording and Learn more), so they have no text here. */
-export interface CardFooterNotice { code: Exclude<CardNoticeCode, 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N16' | 'N123'>; text?: string; place: 3 }
+export interface CardFooterNotice { code: Exclude<CardNoticeCode, 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N123'>; text?: string; place: 3 }
 /** A note under one direction's heading: it has no rows in the period, or only its shared section meets the filter. */
 export interface CardDirectionNotice { dirId: number; kind: 'no-service'; text: string; place: 2 }
 
@@ -69,8 +70,6 @@ export interface RouteCardNotices {
   filter: CardNotice | null;
   /** Below the rows (place 3): when the route runs in the period, or how uneven its gaps are. */
   period: CardNotice | null;
-  /** Below the rows (place 3): rides must be booked ahead. */
-  booking: CardNotice | null;
   /** On the rows (place 2): a direction with no service in the period, or only its shared section passing. */
   directions: CardDirectionNotice[];
   /** Data and schedule notices, and N1: below the rows (place 3), where every Learn more goes (CIV-1142, #1838). */
@@ -279,6 +278,20 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
     return null;
   };
 
+  // CIV-4820: a row whose whole service is one trip on a partial-weekday day has trips in the period (Calgary 699 toward School
+  // Service, one 7:36 AM trip) but no figure, so the card's other rows leave it reading "no trips". It runs: the period line
+  // says when and how many, in the stop card's own words (stopRunsOnlyText, CIV-3966), and the no-trips line goes.
+  if (filter?.code === 'N11' && periodNotice == null && selectedPeriod && !input.hideFilterNotices) {
+    const ownTrips = directions.filter(d => d.partialWeekdayServiceByPeriod != null && d.departuresByHour);
+    const ranges = periodTripRanges(ownTrips.filter(d => ownDeparturesInPeriod(d.departuresByHour as Record<string, number>, period as PeriodKey) > 0), selectedPeriod.startHour, selectedPeriod.endHour);
+    if (ranges.length > 0) {
+      const activeRange = joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end)));
+      const trips = Math.max(...ownTrips.map(d => ownDeparturesInPeriod(d.departuresByHour as Record<string, number>, period as PeriodKey)));
+      periodNotice = { code: 'N9', place: 3, text: periodServiceNotice(periodRange!, true, activeRange), activeRange, trips };
+      filter = drop(filter, 'a one-trip row runs in the period; the period line says when');
+    }
+  }
+
   if (periodNotice?.code === 'N10') {
     const gap = model.unevenGap();
     // A row naming a smaller gap doesn't say this one (CTA 74 overnight: rows name 24–25 min, the route's gap is 116).
@@ -302,6 +315,14 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
   // CIV-1241 (Ryan, 2026-11-01): "Only part of this route runs every 60 minutes or better" says what a falling-short row's
   // "every 30 min until 9:18 PM" already does (OC Transpo 11 evening, CIV-1241 crops). It stays while any falling-short row has no such time.
   if (filter?.code === 'N123' && shortRows > 0 && everyShortRowGivesEdge) filter = drop(filter, 'every row that falls short gives its until or from time');
+  // #2194: with no frequency filter the out-of-filter line is "This route has no trips from …", which is wrong beside the
+  // period line saying when it does run in the period (a route with trips in only part of it: Caltrain Express, CARTA XP1).
+  if (filter?.code === 'N11' && periodNotice?.code === 'N9') filter = drop(filter, 'the period line says when it runs');
+  // #1552: "This route has no trips" is only true when the card's own directions have none in the period. The map's
+  // out-of-filter flag reads the clicked route id alone, while the card reads every route id of the line: MTD 130 Silver
+  // weekday Late read "This route has no trips from 11 PM–2 AM" under rows every 20 and 40 min, because its SILVER EVENING
+  // id ends at 11:42 PM and the 9 trips to 2:46 AM run as SILVER LATE NIGHT.
+  if (filter?.code === 'N11' && allDirectionRanges.length > 0) filter = drop(filter, "the card's directions have trips in the period");
   if (filter?.code === 'N12') {
     // The rows or the period line already say why the route misses the filter.
     if (periodNotice && (periodNotice.code === 'N8' || periodNotice.code === 'N9')) filter = drop(filter, 'the period line says when it runs');
@@ -331,7 +352,6 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
     directions: directionNotices,
     filter,
     period: periodNotice,
-    booking: directions.some(direction => direction.bookingRequired === true) ? { code: 'N16', text: BOOKING_REQUIRED_NOTICE, place: 3 } : null,
     footer,
     dropped,
   };

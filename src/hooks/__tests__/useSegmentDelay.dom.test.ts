@@ -8,6 +8,7 @@ vi.mock('../../../shared/config', async importOriginal => {
 });
 
 import { useSegmentDelayStatus } from '../useSegmentDelay';
+import { LIVE_READ_ORIGIN } from '../../../shared/rules/paths';
 
 const reading = { agency: 'ttc', route: '506', segments: [], headways: [], directionLabels: { 0: 'Westbound' } };
 
@@ -24,6 +25,6 @@ describe('route reading with Live mode off (#1750)', () => {
   it('reads the route when the caller turns it on', async () => {
     const { result } = renderHook(() => useSegmentDelayStatus('ttc', '506', true));
     await waitFor(() => expect(result.current.data).toEqual(reading));
-    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain('https://atlas-live-read.rhanna-334.workers.dev/live/segments?agency=ttc&route=506');
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain(`${LIVE_READ_ORIGIN}/live/segments?agency=ttc&route=506`);
   });
 });

@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { FEATURES } from '../../shared/config';
-import { syncUrlParams } from '../utils/syncUrlParams';
-import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../utils/urlSchema';
+import { syncUrlParams } from '../../shared/syncUrlParams';
+import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
 
 /** The persisted general settings (theme, low-quality filter, legend, data saver) and the bundle Studio and Live read. */
 export function useAppSettings() {
@@ -12,17 +11,17 @@ export function useAppSettings() {
     return true;
   });
   const [hideLowQuality, setHideLowQuality] = useState(() => {
-    if (!FEATURES.persistedSettings || typeof window === 'undefined') return false;
+    if (typeof window === 'undefined') return false;
     const fromLink = readUrlParam(currentSearch(), APP_URL.hideLowQuality);
     if (fromLink != null) return fromLink;
     return localStorage.getItem('atlas_pref_hide_low_quality') === 'true';
   });
   const [showMapLegend, setShowMapLegend] = useState(() => (
-    FEATURES.persistedSettings && typeof window !== 'undefined' && localStorage.getItem('atlas_pref_map_legend') === 'true'
+    typeof window !== 'undefined' && localStorage.getItem('atlas_pref_map_legend') === 'true'
   ));
   const [dataSaver, setDataSaver] = useState(() => (
     (() => {
-      if (!FEATURES.persistedSettings || typeof window === 'undefined') return false;
+      if (typeof window === 'undefined') return false;
       return localStorage.getItem('atlas_pref_data_saver') === 'true';
     })()
   ));
@@ -30,16 +29,16 @@ export function useAppSettings() {
   const studioSettings = useMemo(() => ({ lightMode, setLightMode, showMapLegend, setShowMapLegend, dataSaver, setDataSaver }), [lightMode, showMapLegend, dataSaver]);
 
   useEffect(() => {
-    if (FEATURES.persistedSettings) localStorage.setItem('atlas_pref_hide_low_quality', String(hideLowQuality));
-    syncUrlParams(urlParamUpdate(APP_URL.hideLowQuality, FEATURES.persistedSettings && hideLowQuality));
+    localStorage.setItem('atlas_pref_hide_low_quality', String(hideLowQuality));
+    syncUrlParams(urlParamUpdate(APP_URL.hideLowQuality, hideLowQuality));
   }, [hideLowQuality]);
 
   useEffect(() => {
-    if (FEATURES.persistedSettings) localStorage.setItem('atlas_pref_map_legend', String(showMapLegend));
+    localStorage.setItem('atlas_pref_map_legend', String(showMapLegend));
   }, [showMapLegend]);
 
   useEffect(() => {
-    if (FEATURES.persistedSettings) localStorage.setItem('atlas_pref_data_saver', String(dataSaver));
+    localStorage.setItem('atlas_pref_data_saver', String(dataSaver));
   }, [dataSaver]);
   return {
     lightMode, setLightMode, hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, setDataSaver, studioSettings,

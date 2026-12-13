@@ -61,22 +61,34 @@ interface OnDemandHoursProps {
  * day is bold. Falls back to the agency's own wording, unbolded, when no
  * structured hours exist.
  */
-export function OnDemandHoursText({
-  availability,
-  serviceHours,
-  day,
-  className,
-}: OnDemandHoursProps) {
-  const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) {
-    return serviceHours ? <p className={className}>{serviceHours}</p> : null;
-  }
+/** CIV-5046: the selected day's line, bold, in both the text and the rows. */
+const SELECTED_DAY = 'font-bold text-[var(--text-primary)]';
+const isSelectedDay = (line: { dayTypes: readonly string[] }, day: OnDemandHoursProps['day']) => !!day && line.dayTypes.includes(day);
+
+/** The agency's own wording, unbolded, when no structured hours exist. */
+function ownWording(serviceHours: OnDemandHoursProps['serviceHours'], className: OnDemandHoursProps['className']) {
+  return serviceHours ? <p className={className}>{serviceHours}</p> : null;
+}
+
+/**
+ * CIV-5431: both views' start, the hours lines, or the agency's own wording in their place where there are none, so the
+ * two components no longer repeat the same opening.
+ */
+function hoursOrWording(props: OnDemandHoursProps): { lines: ReturnType<typeof formatOnDemandHoursLines>; wording?: undefined } | { lines?: undefined; wording: React.ReactElement | null } {
+  const lines = formatOnDemandHoursLines(props.availability);
+  return lines.length ? { lines } : { wording: ownWording(props.serviceHours, props.className) };
+}
+
+export function OnDemandHoursText(props: OnDemandHoursProps) {
+  const { lines, wording } = hoursOrWording(props);
+  if (!lines) return wording;
+  const { day, className } = props;
   return (
     <>
       {lines.map(line => (
         <p
           key={line.text}
-          className={`${className} ${day && line.dayTypes.includes(day) ? 'font-bold text-[var(--text-primary)]' : ''}`}
+          className={`${className} ${isSelectedDay(line, day) ? SELECTED_DAY : ''}`}
         >
           {line.text}
         </p>
@@ -96,16 +108,10 @@ const HOURS_TICKS: [number, string][] = Object.entries(SPARKLINE_HOUR_LABELS).ma
  * on a shared day scale and the times in words; the row covering the selected day is bold. Falls back to the agency's
  * own wording when no structured hours exist.
  */
-export function OnDemandHoursRows({
-  availability,
-  serviceHours,
-  day,
-  className,
-}: OnDemandHoursProps) {
-  const lines = formatOnDemandHoursLines(availability);
-  if (lines.length === 0) {
-    return serviceHours ? <p className={className}>{serviceHours}</p> : null;
-  }
+export function OnDemandHoursRows(props: OnDemandHoursProps) {
+  const { lines, wording } = hoursOrWording(props);
+  if (!lines) return wording;
+  const { day } = props;
   const windows = lines.flatMap(line => line.windows);
   const start = Math.min(HOURS_SCALE_START, ...windows.map(w => Math.floor(w.startHour)));
   const end = Math.max(HOURS_SCALE_END, ...windows.map(w => Math.ceil(w.endHour)));
@@ -113,8 +119,7 @@ export function OnDemandHoursRows({
   return (
     <div className="mt-1 grid grid-cols-[3.5rem_1fr] gap-x-2 text-xs leading-snug" data-testid="on-demand-hours-rows">
       {lines.map(line => {
-        const selected = !!day && line.dayTypes.includes(day);
-        const tone = selected ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]';
+        const tone = isSelectedDay(line, day) ? SELECTED_DAY : 'text-[var(--text-muted)]';
         return (
           <React.Fragment key={line.text}>
             {/* The days line up with the bar: a line box the bar's height. */}

@@ -5,6 +5,8 @@ import { directionBranchFallback, isRedundantWithRouteName } from './headsignDis
 import { headwayAbout, headwayAmount } from './headwayText';
 import { countOf } from './overflowText';
 import { feedPlaceName, nameCase } from './nameCase';
+import { stopMatchText } from './stopNameText';
+import { LOOPS_BACK_HERE_ROW_LABEL } from './noticeCopy/routeLabels';
 import { ROUTE_TYPE, VIRTUAL_LRT_MODE } from './rules/modes';
 export { cleanHeadsign, getRouteLabel };
 // Name casing lives in nameCase.ts (CIV-1001); these keep the older import path working.
@@ -203,6 +205,15 @@ export function branchRepeatsRouteName(headsign: string | null | undefined, shor
   return !!raw && isRedundantWithRouteName(raw, shortName, longName ?? '');
 }
 
+/**
+ * #2233: the headsign, once cleaned, names the stop being read (RFTA's BG at Rubey Park, "Rubey Park"): a loop that comes
+ * back here, so it names no other destination for a rider at this stop.
+ */
+export function branchNamesStop(headsign: string | null | undefined, shortName: string, longName: string | null, stopName: string): boolean {
+  const place = branchPlaceName(headsign, shortName, longName);
+  return !!place && !!stopName.trim() && stopMatchText(place) === stopMatchText(stopName);
+}
+
 export function formatBranchLabel(
   headsign: string | null | undefined,
   shortName: string,
@@ -224,11 +235,16 @@ export function resolveBranchLabel(opts: {
   multipleDirections?: boolean;
   /** When the card already shows NORTHBOUND/SOUTHBOUND etc., omit row labels that repeat it. */
   sectionBoundLabel?: string;
+  /** CIV-4392 (#2233): the stop being read. A headsign naming this stop is a loop back here, not a destination. */
+  stopName?: string;
 }): string {
   const hasSection = !!opts.sectionBoundLabel;
   const fallback = opts.multipleDirections && opts.directionId != null && !hasSection
     ? directionBranchFallback(opts.directionId, opts.boundLabel)
     : '';
+  if (opts.stopName && branchNamesStop(opts.headsign, opts.shortName, opts.longName, opts.stopName)) {
+    return withToPrefix(fallback) || LOOPS_BACK_HERE_ROW_LABEL;
+  }
   let label = formatBranchLabel(opts.headsign, opts.shortName, opts.longName, fallback);
   if (hasSection && label) {
     const dest = label.replace(/^to\s+/i, '').trim().toLowerCase();

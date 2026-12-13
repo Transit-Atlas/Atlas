@@ -29,9 +29,10 @@ describe('planRollback (CIV-521)', () => {
     expect(plan.summary).toContain('from release-new2 to release-old1');
   });
 
-  it('checks the manifest, both tile archives and every agency file of the target', () => {
+  it('checks the manifest, its MCP files (CIV-4939), both tile archives and every agency file of the target', () => {
     expect(rollbackFileKeys(older, ['ttc'])).toEqual([
       'atlas/releases/release-old1/manifest.json',
+      'atlas/releases/release-old1/mcp/manifest.json',
       'atlas/releases/release-old1/atlas.pmtiles',
       'atlas/releases/release-old1/atlas-overview.pmtiles',
       'atlas/releases/release-old1/agencies/ttc.json',

@@ -9,9 +9,9 @@
   ],
   "feedUrl": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
-  "websiteUrl": "https://www.tul-laval.fr/",
+  "websiteUrl": "https://www.tul-laval.com/",
   "cities": [
     "Laval, France"
   ],

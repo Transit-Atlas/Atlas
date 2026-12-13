@@ -1,0 +1,2 @@
+service_id,date,exception_type
+JUNE26-D15CAR-2_Saturday,20260704,2

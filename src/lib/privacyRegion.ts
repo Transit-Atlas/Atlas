@@ -1,3 +1,4 @@
+import { apiPath } from '../../shared/rules/paths';
 /**
  * The visitor's country for the consent prompt (/api/privacy-region), remembered in this browser for 30 days so a
  * repeat visit makes no request to Vercel (CIV-977). Storage that throws or is empty falls back to the request.
@@ -30,7 +31,7 @@ function remember(country: string, now: number): void {
 export async function privacyRegionCountry(now = Date.now()): Promise<string> {
   const known = remembered(now);
   if (known) return known;
-  const response = await fetch('/api/privacy-region');
+  const response = await fetch(apiPath('privacy-region'));
   if (!response.ok) throw new Error(`privacy-region ${response.status}`);
   const { country } = await response.json() as { country?: string };
   const value = country ?? 'XX';

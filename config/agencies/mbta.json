@@ -2,12 +2,13 @@
   "slug": "mbta",
   "officialName": "Massachusetts Bay Transportation Authority",
   "shortName": "MBTA",
-  "displayArea": "Boston",
+  "displayArea": "Greater Boston",
   "websiteUrl": "https://www.mbta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
-    "attribution": "unread",
-    "checkedOn": "2026-11-21"
+    "attribution": "required",
+    "name": "MassDOT Developers License Agreement",
+    "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
   "center": [
@@ -59,17 +60,18 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270403",
   "feedQuality": {
-    "status": "review",
-    "score": 86,
+    "status": "degraded",
+    "score": 51,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "6 route shapes needed adjustment before display.",
-      "6 route have stops whose frequency differs from the overall route schedule."
+      "6 route have stops whose frequency differs from the overall route schedule.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -84,7 +86,8 @@
       "mismatchRoutes": 6,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-13"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -135,12 +138,23 @@
       "directionId": 1,
       "day": "Weekday",
       "period": "pmPeak",
-      "issue": "https://github.com/Civic-Minds/Atlas/issues/1514",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/813",
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
   "lastRawArchiveKey": "20261212-10b653ec53ade630",
   "lastFeedContentKey": "d60a8ffdd49b826a",
   "lastTimetableKey": "7da84352a0c54351",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "shows": {
+    "liveMap": "mac"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its Live map is held back from the public site (set on its Live map place).",
+      "issue": "CIV-4187",
+      "date": "2026-12-05"
+    }
+  },
+  "refusedFeedSha256": "0d00996ac5ec6f71fb4e64ede700aa198c78aae0382e6b037d424b6e77f733a1"
 }

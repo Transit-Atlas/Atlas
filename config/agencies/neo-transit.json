@@ -1,12 +1,12 @@
 {
   "slug": "neo-transit",
   "officialName": "Northeast Oregon Public Transit",
-  "websiteUrl": "http://www.neotransit.org/",
+  "displayArea": "Northeast Oregon",
+  "websiteUrl": "https://ccno.org/public-transit/",
   "dataLicense": {
-    "url": "http://www.neotransit.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://ccno.org/public-transit/",
+    "attribution": "none",
+    "checkedOn": "2026-12-10"
   },
   "region": "Oregon",
   "center": [
@@ -22,10 +22,9 @@
   "feedUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/northeast-or-us/northeast-or-us--flex-v2.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3652/latest.zip",
   "timezone": "America/Los_Angeles",
-  "hiddenInProduction": false,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/northeast-or-us/northeast-or-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261130",
+  "lastFeedCheckAt": "20261211",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -48,7 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04"
+    "checkedAt": "2026-12-04",
+    "scoredAt": "2026-12-11"
   },
   "lastRawArchiveKey": "20270301-3ec1a749782b3287",
   "lastFeedContentKey": "3f66c97c79e1371a",

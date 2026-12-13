@@ -16,6 +16,12 @@ export interface RouteRename {
   from: { shortName: string; longName: string };
   /** The names the route reads. Routes given the same short name read as one route. */
   to: { shortName: string; longName: string };
+  /**
+   * CIV-4838: the direction this route's trips run in once folded, for a feed that lists each direction as its own route
+   * and marks every trip direction 0 (LAX FlyAway: "VN to LAX" 0, "LAX to VN" 1). Set only where the feed's own
+   * direction_id can't tell the two apart; applied only while the entry matches.
+   */
+  directionId?: '0' | '1';
 }
 
 export interface RouteRenameResult {
@@ -38,6 +44,7 @@ export function renameRoutes(gtfs: GtfsData, renames: readonly RouteRename[]): R
   const applied = new Set<RouteRename>();
   const keep = new Map<string, string>();
   const mergedInto = new Map<string, string>();
+  const directionOf = new Map<string, '0' | '1'>();
   const routes = [];
   for (const route of gtfs.routes ?? []) {
     const r = byId.get(route.route_id);
@@ -46,6 +53,7 @@ export function renameRoutes(gtfs: GtfsData, renames: readonly RouteRename[]): R
       continue;
     }
     applied.add(r);
+    if (r.directionId) directionOf.set(route.route_id, r.directionId);
     const line = `${r.to.shortName}\u0000${r.to.longName}`;
     const first = keep.get(line);
     if (first) {
@@ -55,8 +63,12 @@ export function renameRoutes(gtfs: GtfsData, renames: readonly RouteRename[]): R
     keep.set(line, route.route_id);
     routes.push({ ...route, route_short_name: r.to.shortName, route_long_name: r.to.longName });
   }
-  const trips = mergedInto.size
-    ? (gtfs.trips ?? []).map(t => (mergedInto.has(t.route_id) ? { ...t, route_id: mergedInto.get(t.route_id)! } : t))
+  const trips = mergedInto.size || directionOf.size
+    ? (gtfs.trips ?? []).map(t => {
+      const direction = directionOf.get(t.route_id);
+      const moved = mergedInto.has(t.route_id) ? { ...t, route_id: mergedInto.get(t.route_id)! } : t;
+      return direction ? { ...moved, direction_id: direction } : moved;
+    })
     : gtfs.trips;
   return { gtfs: { ...gtfs, routes, trips }, renamed: applied.size, merged: mergedInto.size, stale: renames.filter(r => !applied.has(r)) };
 }

@@ -45,7 +45,7 @@ export async function loadOnDemandGeometry(index: OnDemandIndex, slug: string, b
 }
 
 function rollout(isPublic: boolean): Partial<Agency> {
-  return isPublic ? {} : { hiddenInProduction: true, betaOnly: true, rolloutNotice: BETA_SERVICE_ROLLOUT_NOTICE };
+  return isPublic ? {} : { shows: 'preview', rolloutNotice: BETA_SERVICE_ROLLOUT_NOTICE };
 }
 
 /**

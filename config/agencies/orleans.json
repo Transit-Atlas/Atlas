@@ -9,9 +9,9 @@
   ],
   "feedUrl": "https://chouette.enroute.mobi/api/v1/datas/keolis_orleans/gtfs.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
-  "websiteUrl": "https://www.reseau-tao.fr/",
+  "websiteUrl": "https://www.tao-mobilites.fr/fr/",
   "cities": [
     "Orléans, France"
   ],

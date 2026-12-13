@@ -205,6 +205,7 @@ export const StopCard: React.FC<StopCardProps> = ({
             label={route.label}
             longName={route.longName}
             branches={route.branches}
+            stopName={currentStop.stopName}
             period={period}
             onOpenRoute={openRoute}
             hoveredBranch={hoveredBranch}

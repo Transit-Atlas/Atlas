@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import ArrowLink from './ui/ArrowLink';
 import { PageTitle } from './ui/PageTitle';
+import { DOCS_PROSE_WIDTH, DOCS_TOP_GAP } from './ui/DocsPageLayout';
 import ThemedPicture from './ui/ThemedPicture';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { coverageAgenciesText, coverageCountriesText } from '../../shared/atlasCoverage';
 import { DATA_SOURCE_TITLE, MAP_LINK, READ_HOW_ATLAS_WORKS, dataSourceText } from '../../shared/noticeCopy';
+import { HOME_PATH } from '../../shared/rules/paths';
 
 /**
  * The sections the About, For Transit Planners and For Researchers pages share (CIV-1793), so each is built once: the
@@ -18,14 +20,16 @@ import { DATA_SOURCE_TITLE, MAP_LINK, READ_HOW_ATLAS_WORKS, dataSourceText } fro
  * in the bold lead style instead of grey (For Researchers, Ryan's CIV-1793 Q10 pick).
  */
 /** `picture` left out: the hero is the text alone, across the page (CIV-3254: no placeholder picture). */
-export function PageHero({ title, intro, picture, actions, boldIntro = false }: { title: ReactNode; intro: ReactNode; picture?: string; actions?: ReactNode; boldIntro?: boolean }) {
+/** `subtitle`: a one-line subheading under the title (CIV-5019: the product pages say what each product lets you do). */
+export function PageHero({ title, subtitle, intro, picture, actions, boldIntro = false }: { title: ReactNode; subtitle?: ReactNode; intro: ReactNode; picture?: string; actions?: ReactNode; boldIntro?: boolean }) {
   return (
-    <section className={`grid gap-12 border-b border-[var(--border-primary)] pb-20 pt-16 sm:pt-24 ${picture ? 'lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14' : ''}`}>
+    <section className={`grid gap-12 border-b border-[var(--border-primary)] pb-20 ${DOCS_TOP_GAP} ${picture ? 'lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14' : ''}`}>
       <div>
         <PageTitle level="hero">{title}</PageTitle>
-        <p className={`mt-8 max-w-2xl text-lg leading-8 ${boldIntro ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}>{intro}</p>
+        {subtitle && <p className={`mt-4 ${DOCS_PROSE_WIDTH} text-xl font-semibold leading-8 text-[var(--text-primary)]`}>{subtitle}</p>}
+        <p className={`mt-8 ${DOCS_PROSE_WIDTH} text-lg leading-8 ${boldIntro ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}>{intro}</p>
         <div className="mt-9 flex flex-wrap gap-3">
-          <ArrowLink href="/">{MAP_LINK}</ArrowLink>
+          <ArrowLink href={HOME_PATH}>{MAP_LINK}</ArrowLink>
           {actions}
         </div>
       </div>

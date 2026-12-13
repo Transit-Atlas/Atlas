@@ -19,7 +19,7 @@ import type { OnDemandArea } from '../onDemandAvailability';
 import { loadOnDemandSources, type OnDemandSource } from './onDemandSources';
 
 /** Rollout fields are rebuilt from `public` on load, so they never travel in the files. */
-const ROLLOUT_FIELDS = new Set(['hiddenInProduction', 'betaOnly', 'rolloutNotice', 'onDemandServiceArea']);
+const ROLLOUT_FIELDS = new Set(['shows', 'rolloutNotice', 'onDemandServiceArea']);
 
 export interface OnDemandRelease {
   manifest: OnDemandManifest;

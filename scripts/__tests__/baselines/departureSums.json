@@ -1,12 +1,5 @@
 {
   "about": "CIV-3616: lines outside shared/combinedService.ts that add up departures, trips or hourly counts by hand (a summing reduce or +=), per file. Moving a site onto a named combinedService function lowers its count; a new site fails.",
-  "counts": {
-    "pipeline/frequencyTemplates.ts": 1,
-    "pipeline/stopDepartureIndex.ts": 1,
-    "pipeline/terminalReadings.ts": 1
-  },
-  "notes": {
-    "pipeline/stopDepartureIndex.ts": "CIV-4149 moved process-core's last site (counts[index] += departures, held by CIV-3864 until Phase 4) here unchanged; process-core's count dropped to zero, so the total stays 3.",
-    "pipeline/terminalReadings.ts": "CIV-4120 moved process-core's counts[index] += departuresByTrip site here unchanged; process-core's count dropped by one, so the total stays 3."
-  }
+  "counts": {},
+  "notes": {}
 }

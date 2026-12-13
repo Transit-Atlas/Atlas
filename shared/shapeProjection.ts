@@ -60,18 +60,20 @@ export interface ShapeProjection {
 /**
  * Project a point onto a shape by nearest *segment* (with interpolation),
  * not nearest vertex. Returns the distance along the shape and the
- * perpendicular distance from it, or null if the shape has fewer than 2 points.
+ * perpendicular distance from it, or null if the shape has fewer than 2 points. `minAlong` (CIV-4446) reads only the
+ * shape from that distance on, so a trip's stops taken in order never step back (a loop's last stop, at its first).
  */
-export function projectOntoShape(shape: Shape, lat: number, lon: number): ShapeProjection | null {
+export function projectOntoShape(shape: Shape, lat: number, lon: number, minAlong = 0): ShapeProjection | null {
   if (shape.pts.length < 2) return null;
   let bestPerp = Infinity;
-  let bestAlong = 0;
+  let bestAlong = minAlong;
   for (let i = 0; i < shape.pts.length - 1; i++) {
+    if (shape.cum[i + 1] < minAlong) continue;
     const { t, offM: perp } = projectOntoSegment({ lat, lon }, shape.pts[i], shape.pts[i + 1]);
     if (perp < bestPerp) {
       bestPerp = perp;
       const segLen = shape.cum[i + 1] - shape.cum[i];
-      bestAlong = shape.cum[i] + t * segLen;
+      bestAlong = Math.max(minAlong, shape.cum[i] + t * segLen);
     }
   }
   return { along: bestAlong, perpDistM: bestPerp };

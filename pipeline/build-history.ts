@@ -34,6 +34,7 @@ import { mergeBaseHistory } from './historyBuildSeeds.js';
 import { artifactDirectionSplits, loadAllCurrentHeadways } from './historyBuildCurrent.js';
 import { applyRouteIdentitySplits } from './historyBuildIdentitySplit.js';
 import { buildHistoryData, type HistoryRegistryEntry } from './historyBuildAgencies.js';
+import { agencyShows } from '../shared/agencyShows.js';
 
 config({ path: resolve('.env.local') });
 
@@ -120,6 +121,8 @@ async function main() {
     archiveRoutes[slug] ??= {};
     for (const key of Object.keys(routes)) archiveRoutes[slug][key] ??= [];
   }
+  // CIV-4187: an agency whose setting says nowhere for History is left out (every agency says public today, hidden ones included).
+  for (const slug of Object.keys(archiveRoutes)) if (!agencyShows(slug, 'history', 'public')) delete archiveRoutes[slug];
   // 3. Load current headways from the public Atlas artifact. This keeps the
   // history endpoint aligned with the current map after route redesigns or
   // refreshes, rather than trusting the archive diff baseline. Loaded before the

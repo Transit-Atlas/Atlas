@@ -54,7 +54,7 @@ export const ROUTE_DATA_QUALITY_LEAD = "Part of this route’s line on the map m
 // E6: N7's full sentence (CIV-2896: its own, not the card line).
 export const NO_ROUTE_SHAPE_LEAD = NO_ROUTE_SHAPE_SENTENCE;
 
-// E7: N14's full sentence, then the allowance (CIV-1077); 10 minutes is EDGE_GAP_ALLOWANCE_MINUTES (pipeline/tierDeterminer.ts).
+// E7: N14's full sentence, then the allowance (CIV-1077); 10 minutes is EDGE_GAP_ALLOWANCE_MINUTES (shared/tierDeterminer.ts).
 export const EDGE_GAP_ALLOWANCE_LEAD = `${FIRST_LAST_TRIP_ALLOWANCE_SENTENCE} That trip can come up to 10 minutes later than usual.`;
 
 // E8: N1's full sentence, then one more sentence.
@@ -82,11 +82,11 @@ export const serviceChangeP2 = (d: LiveDiversion, agencyName: string): string =>
 
 /** E12 paragraph 3's last two sentences, after X17. The first is Ryan's own words (2026-11-30), with what runs instead from the stored diversion. */
 export const serviceChangeP3After = (d: LiveDiversion): string =>
-  `Because the replacement ${d.replacement} are not included in the schedule, we are unable to match them to their scheduled departures. We’ll bring the comparison back when the change ends.`;
+  `Because the replacement ${d.replacement} aren’t included in the schedule, we’re unable to match them to their scheduled departures. We’ll bring the comparison back when the change ends.`;
 
 // ---- Explainer pieces (CIV-1061): every paragraph 2 and 3 sentence, written once ----
 /** Where a paragraph-3 piece's links go, in order. */
-export type ExplainerLink = 'agency-website' | 'report-schedule' | 'report-data';
+export type ExplainerLink = 'agency-website' | 'report-schedule' | 'report-data' | 'technical-details';
 
 type ExplainerPieceDef = {
   /** Permanent code (X1, X2…), never reused, like N and E codes. */
@@ -114,7 +114,7 @@ export const EXPLAINER_PIECES = {
   AGENCY_WEBSITE_NEWER: { code: 'X10', text: "A newer schedule may be on the agency’s website.", links: ['agency-website', 'report-schedule'] },
   AGENCY_WEBSITE_CURRENT: { code: 'X11', text: "The agency’s website has its current schedule.", links: ['agency-website'], needsWebsite: true },
   AGENCY_WEBSITE_EACH_DAY: { code: 'X12', text: "The agency’s website has each day’s schedule.", links: ['agency-website'], needsWebsite: true },
-  REPORT_BELOW: { code: 'X13', text: "If something still looks wrong, report it below.", links: ['report-data'] },
+  REPORT_BELOW: { code: 'X13', text: "If something still looks wrong, report it below.", links: ['report-data', 'technical-details'] },
   REPORT_WITH_FLAG: { code: 'X14', text: "If something looks wrong, report it with the flag on this card." },
   // Paragraph 2 of E9 (CIV-1199), after X9.
   STRETCH_AND_BRANCHES_SEPARATE: { code: 'X15', text: "We check the shared stretch and each branch separately, which means one busier part can’t make the whole route look more frequent than it is." },
@@ -171,6 +171,7 @@ export const NOTICE_EXPLAINERS = {
   /** CIV-2222 line B: an agency with no published on-time window (Live's week figures). */
   N133: 'late-limit',
   /** CIV-3478: a diversion-held route's line (Studio's Live card). */
+  // N134 diversion-held (DIVERSION_LINE, shared/liveDashboard.ts)
   N134: 'service-change',
   /** An agency's own rollout note from its config (none set today); the beta-only notices link to beta instead. */
   N19: 'beta-rollout',

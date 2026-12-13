@@ -29,6 +29,7 @@ export function useInfoPanel() {
       expiredFeedCheckSince: opts.expiredFeedCheckSince,
       websiteUrl: opts.websiteUrl,
       overrideNote: opts.overrideNote,
+      issueUrl: opts.issueUrl,
       rolloutNotice: opts.rolloutNotice,
       filterNotice: opts.filterNotice,
       diversionKey: opts.diversionKey,

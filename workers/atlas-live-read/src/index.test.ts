@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index';
-import { liveCloudServes, liveCloudServesVehicles } from '../../../shared/liveCloud';
+import { liveCloudServes, liveCloudServesVehicles, RECORDER_SLUGS } from '../../../shared/liveAccess';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../../shared/liveContract';
 import { LIVE_POLLING_ROUTES } from '../../../shared/livePollingConfig';
-import { RECORDER_ANALYSIS_ONLY_SLUGS, RECORDER_SLUGS } from '../../../shared/liveArchiveFeeds';
-import { isLivePrivate } from '../../../shared/rules/live';
+import { agencyShows } from '../../../shared/agencyShows';
+import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // CIV-2914 (manager's condition, CIV-1716): the public Live reader never serves an analysis-only agency, whatever its
 // buckets hold: Kingston (the Studio demo) is on the recorder and has Live analysis files, and must still read as 404.
@@ -19,20 +19,37 @@ describe('atlas-live-read serves only agencies Live shows', () => {
       expect(res.status, path).toBe(404);
     }
   });
+  // CIV-4089: the 404 says what is true: a recorder agency Live doesn't show is kept for analysis; any other has no recording.
+  it('says an analysis-only agency is recorded for analysis, and any other has no recording', async () => {
+    for (const agency of ['kingston', 'mbta']) {
+      const res = await worker.fetch(new Request(`https://x.test/live/vehicles?agency=${agency}`), env);
+      expect([agency, res.status, (await res.json() as { error: string }).error]).toEqual([agency, 404, LIVE_READ_ANALYSIS_ONLY]);
+    }
+    const none = await worker.fetch(new Request('https://x.test/live/vehicles?agency=not-an-agency'), env);
+    expect((await none.json() as { error: string }).error).toBe(LIVE_READ_NOT_RECORDED);
+  });
   it('serves the agencies Live shows', () => {
     expect(liveCloudServesVehicles('ttc')).toBe(true);
     expect(liveCloudServes('hamilton')).toBe(true);
   });
-  // CIV-4076: one list (the recorder's, minus analysis-only and private). Guard: it serves exactly the recorder agencies on
-  // Live's map, so a new recorder agency must either join Live or be listed analysis-only; and no stale analysis-only entry.
+  // CIV-4076, CIV-4187: one list (the recorder's agencies whose `liveMap` setting is public). Guard: it serves exactly the
+  // recorder agencies on Live's map, so a new recorder agency must either join Live or say "mac" or "nowhere" for liveMap.
   it('serves exactly the recorder agencies on Live\'s map', () => {
     const onLive = new Set(LIVE_POLLING_ROUTES.map(r => r.slug));
-    for (const slug of RECORDER_SLUGS) expect(liveCloudServes(slug), slug).toBe(onLive.has(slug) && !isLivePrivate(slug));
-    for (const slug of RECORDER_ANALYSIS_ONLY_SLUGS) {
-      expect(RECORDER_SLUGS, slug).toContain(slug);
-      expect(onLive.has(slug), slug).toBe(false);
+    for (const slug of RECORDER_SLUGS) {
+      expect(liveCloudServes(slug), slug).toBe(onLive.has(slug) && agencyShows(slug, 'liveMap', 'public'));
+      if (!agencyShows(slug, 'liveMap', 'public')) expect(onLive.has(slug), slug).toBe(false);
     }
-    for (const slug of ['kingston', 'mbta', 'drt', 'brampton', 'spokane']) expect(liveCloudServes(slug), slug).toBe(false);
+    for (const slug of ['kingston', 'mbta', 'spokane']) expect(liveCloudServes(slug), slug).toBe(false);
+  });
+});
+
+describe('the per-mode count (CIV-4421)', () => {
+  it('passes the snapshot\'s per-mode split through with the count', async () => {
+    const body = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } } });
+    const env = { LIVE_ARCHIVE: { get: async (key: string) => (key.startsWith('live/ttc/') ? { arrayBuffer: async () => new TextEncoder().encode(body(key)).buffer } : null) }, MCP_LIVE: {} } as never;
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), env);
+    expect(await res.json()).toMatchObject({ vehicles: 1100, byMode: { '0': 150, '3': 900 } });
   });
 });
 

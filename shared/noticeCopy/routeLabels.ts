@@ -42,6 +42,10 @@ export const OTHER_REGION_LABEL = 'Other';
 // The row for the shared main stretch above a direction's branch rows (route card, stop card).
 export const SHARED_STRETCH_LABEL = 'Shared stretch';
 
+// CIV-4392 (#2233): a stop card row whose trips loop back to the stop being read (RFTA BG at Rubey Park), where no
+// direction word is shown. Wording pending Editorial and Ryan (CIV-4304).
+export const LOOPS_BACK_HERE_ROW_LABEL = 'loops back here';
+
 // The frequency heading and button (full-day chart, filter chip, Frequency picker).
 export const FREQUENCY_LABEL = 'Frequency';
 

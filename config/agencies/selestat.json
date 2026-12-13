@@ -12,7 +12,7 @@
   "feedApiKeyEnvVar": "GRAND_EST_API_KEY",
   "feedApiKeyParam": "Key",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "cities": [
     "Sélestat, France"

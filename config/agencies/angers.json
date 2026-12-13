@@ -9,7 +9,7 @@
   ],
   "feedUrl": "https://chouette.enroute.mobi/api/v1/datas/Irigo/gtfs.zip",
   "mdbFeedUrl": null,
-  "hiddenInProduction": true,
+  "shows": "mac",
   "pmtilesPending": true,
   "websiteUrl": "https://www.irigo.fr/",
   "cities": [

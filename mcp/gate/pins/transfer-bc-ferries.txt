@@ -1,0 +1,43 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "from": "West Van - Sunshine Coast (Horseshoe Bay-Langdale)",
+ "to": "Bowen Island - Vancouver (Snug Cove-Horseshoe Bay)",
+ "stop": "Horseshoe Bay (Vancouver)",
+ "day": "Weekday",
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+ "scheduleRead": "Thursday",
+ "byPeriod": [
+  {
+   "period": "AM peak (6–9 AM)",
+   "arrivals": 1,
+   "shortestWait": 65,
+   "typicalWait": 65,
+   "longestWait": 65
+  },
+  {
+   "period": "Midday (9 AM–3 PM)",
+   "arrivals": 3,
+   "shortestWait": 0,
+   "typicalWait": 15,
+   "longestWait": 40
+  },
+  {
+   "period": "PM peak (3–7 PM)",
+   "arrivals": 2,
+   "shortestWait": 0,
+   "typicalWait": 0,
+   "longestWait": 65
+  },
+  {
+   "period": "Evening (7–11 PM)",
+   "arrivals": 2,
+   "shortestWait": 45,
+   "typicalWait": 45,
+   "longestWait": 55
+  }
+ ],
+ "note": "Scheduled waits at this stop: for each West Van - Sunshine Coast (Horseshoe Bay-Langdale) trip arriving here, the minutes until the next Bowen Island - Vancouver (Snug Cove-Horseshoe Bay) trip leaves, grouped by the part of the day the West Van - Sunshine Coast (Horseshoe Bay-Langdale) trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Bowen Island - Vancouver (Snug Cove-Horseshoe Bay) trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

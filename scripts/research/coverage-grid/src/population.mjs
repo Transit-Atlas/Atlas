@@ -18,7 +18,6 @@ export const PRUID = {
   'Northwest Territories': '61', Nunavut: '62',
 };
 
-export const tigerBlocksUrl = fips => `https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_${fips}_tabblock20.zip`;
 export const stateFips = name => US_STATE_FIPS[name === 'Washington DC' ? 'District of Columbia' : name];
 
 /** A dBASE III table as rows of trimmed strings (TIGER/Line .dbf files; no memo fields). */
@@ -97,7 +96,7 @@ export async function dbRepresentativePoints(code, { fetchImpl = fetch, page = 5
     let body;
     for (let attempt = 0; ; attempt++) {
       try {
-        const res = await fetchImpl(url, { headers: { 'User-Agent': 'Atlas coverage study (github.com/Civic-Minds/Atlas)' } });
+        const res = await fetchImpl(url, { headers: { 'User-Agent': 'Atlas coverage study (github.com/Transit-Atlas/Atlas)' } });
         if (!res.ok) throw new Error(`${res.status} ${url}`);
         body = await res.json(); if (body.error) throw new Error(JSON.stringify(body.error)); break;
       } catch (error) { if (attempt >= 4) throw error; await new Promise(done => setTimeout(done, 5000 * 2 ** attempt)); }
