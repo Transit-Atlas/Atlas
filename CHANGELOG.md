@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **A combined frequency never reads worse than one of its routes alone**: Halifax's Mumford Terminal read "waits up to 19 min" for routes 3 and 29 together while route 29 alone ran every 15.
+-- **Atlas Studio's combined frequency keeps the agency asked for when others are added**: TTC from Kipling Station to Dundas St West at Aukland Rd, with MiWay and GO added, listed only MiWay routes and dropped TTC's 49; each agency's own routes are now read, and a stop a short walk from both ends counts only for the nearer one.
+ **A combined frequency never reads worse than one of its routes alone**: Halifax's Mumford Terminal read "waits up to 19 min" for routes 3 and 29 together while route 29 alone ran every 15.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
