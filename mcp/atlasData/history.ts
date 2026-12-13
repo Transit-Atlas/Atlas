@@ -14,7 +14,8 @@ import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisp
 import { findRoute, routeList } from './routes';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
-import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
+import { publicTierOf } from '../../shared/rules/frequency';
+import { isoDate } from '../../shared/dateText';
 import { periodForAnswer } from './figures';
 import { compareHistorySides, parseAskedDate, pickSchedule, type DatedSchedule } from './historyDates';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -131,7 +132,7 @@ export function historyRouteIndex(names: Array<[string, string | null]>, query: 
 export function todayHistoryCell(f: PeriodFigure): string | null {
   if (f.waitMinutes == null) return f.shown === 'no service' ? 'no service' : null;
   const keptAt = periodForAnswer(f).filter?.keptAt ?? null;
-  const ownTier = PUBLIC_TIER_MAXES.find(t => f.waitMinutes! <= t) ?? null;
+  const ownTier = publicTierOf(f.waitMinutes);
   return keptAt != null && (ownTier == null || keptAt > ownTier)
     ? `${frequencyWithLowText(f.waitMinutes, todayTrunk(f))} (the map's frequency filter keeps it at ≤${keptAt} min)`
     : frequencyWithLowText(f.waitMinutes, todayTrunk(f));
@@ -233,7 +234,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       if (v.kind === 'value') { const bad = suspect(sn, k); cells[k] = { text: bad ? `${historyText(sn, k, v.min)} (doubtful: likely a data error, being checked)` : historyText(sn, k, v.min), minutes: v.min, trunk: shownMainStretch(trunkOf(sn, k), v.min), none: false, doubtful: bad }; }
       else if (v.kind === 'none') cells[k] = { text: 'no service', minutes: null, none: true, doubtful: false };
     }
-    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? `${ref.slice(0, 4)}-${ref.slice(4, 6)}-${ref.slice(6, 8)}` : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, cells };
+    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? isoDate(ref) : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, cells };
   });
   const todayIso = clockToday();
   if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, cells: todayFigures });

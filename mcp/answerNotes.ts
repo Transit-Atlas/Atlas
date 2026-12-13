@@ -33,6 +33,8 @@ export const MCP_ANSWER_NOTES = {
   noRegion: (reg: string) => `Atlas has no agency in a state or province named "${reg}". Give its full name or its short form, such as "Ontario" or "ON".`,
   filterAgencies: 'Filter by name or city, region or country to list them.',
   noAgencyOfMode: (query: unknown, nearest: string, kind: string | null | undefined) => `No agency matches "${query}". The closest is ${nearest}${kind ? ` (a ${kind} agency in Atlas)` : ''}, and Atlas has none of the mode asked for there.`,
+  // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
+  alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
   agencyInRouteNames: (query: unknown, agencies: readonly string[]) => `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
   operatorRuns: (operator: string, members: readonly string[]) => `${operator} runs ${members.join(' and ')}; Atlas lists each as its own agency.`,
   firstAgenciesShown: 'First 40 shown; narrow the filter for the rest.',
@@ -115,6 +117,8 @@ export const MCP_ANSWER_NOTES = {
 
   // CIV-4790 (Ryan's pick, 2026-12-09): totals, shares and ranks come from the server, each share naming its base.
   busesTotalFormedBy: (vehicles: string, groups: number, routes: number) => `The agency total is Studio's Fleet page's own figure: the ${groups} groups of routes that share ${vehicles} (${routes} routes) added up, each group counted once, so none is counted twice. Give this total as Atlas's; never add the groups yourself. A target for which any group has no figure has no total.`,
+  // CIV-5386 (#1659, stress3 W41): "how many of the TTC's AM-peak vehicles are streetcars" was answered by adding routes.
+  busesByMode: `byMode splits this same total by mode: each group of routes sharing vehicles is in one row, so the rows add up to the total. For one mode's count, give its row as Atlas's; never add routes up yourself.`,
   busesTotalMissing: (every: number) => `Studio has no figure for the whole agency at ${headwayEvery(every)}: at least one group of routes has none. Say so; don't add the others up.`,
   shareBase: (n: number, base: number, day: string, periodWithHours: string) => base === 0
     // Transit-Atlas/Atlas-Internal#1564: Ontario Northland's coaches run at midday, a few trips each, but none has a frequency figure then.
@@ -196,6 +200,9 @@ export const MCP_ANSWER_NOTES = {
   noComparison: 'Atlas has not built a schedule comparison for this agency.',
   // CIV-5243: schedule_changes for one route.
   changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
+  // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.
+  changesAddedRemovedTrips: 'tripsPerDay is the route\'s trips on the day it ran: the older day for a removed route (the trips it lost), the newer day for an added one.',
+  historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
   changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
   changesRouteUnchanged: 'No change in this schedule.',
   changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,

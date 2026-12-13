@@ -1,4 +1,5 @@
 import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
+import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { closestByName, hasAllNameWords, hasSameInitials, modesLeftOver } from '../../shared/agencyNameMatch';
@@ -70,7 +71,8 @@ export async function directionLabelsOf(slug: string, routeShortName: string): P
   return routeDirectionOverrides(agencies, slug, routeShortName).directionLabels;
 }
 
-const escapeRegExp = (q: string) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The text with every character a regular expression reads as syntax escaped, so it matches itself (CIV-5339: the one escape the MCP's word matchers share). */
+export { escapeRegExp } from '../../shared/escapeRegExp';
 /** True when the text has the words asked at the start of one of its words ("go transit" is not in "Chicago Transit", #1682). */
 export function hasWordsAt(text: string, query: string): boolean {
   const q = query.trim().toLowerCase();

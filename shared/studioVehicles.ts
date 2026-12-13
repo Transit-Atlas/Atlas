@@ -6,6 +6,7 @@
 import { type PeriodKey } from './rules/periods';
 import { PUBLIC_TIER_MAXES, publicTierOf } from './rules/frequency';
 import type { DayType } from './rules/days';
+import { modeSortIndex } from './modes';
 
 /**
  * Studio's target headways (minutes): the map's public scale, the same for every group, rail included, never a copy of
@@ -150,5 +151,22 @@ export interface StudioVehiclesFile {
 
 /** An agency's buses-needed file name, in tmp/studio/ (scripts/studio/vehicles-needed.ts writes it; Studio and the MCP read it). */
 export const studioVehiclesFileName = (slug: string) => `${slug}-vehicles.json`;
+
+/**
+ * CIV-5386 (Atlas-Internal#1659): the agency's groups split by mode, so "how many are streetcars" is Atlas's figure, not a sum
+ * of routes. Each group goes in exactly one part, by its own modes (a group whose routes run more than one mode is its own
+ * part), so the parts add up to the agency total. A group's modes come from the file, or `modesOf` for files written before
+ * groups carried them. Parts are ordered as the map's mode list orders them.
+ */
+export function fleetPartsByMode(groups: readonly StudioVehicleGroup[], modesOf: (g: StudioVehicleGroup) => number[]): Array<{ modes: number[]; groups: StudioVehicleGroup[] }> {
+  const parts = new Map<string, { modes: number[]; groups: StudioVehicleGroup[] }>();
+  for (const g of groups) {
+    const modes = [...new Set(g.modes ?? modesOf(g))].sort((x, y) => modeSortIndex(x) - modeSortIndex(y) || x - y);
+    const key = modes.join(',');
+    if (!parts.has(key)) parts.set(key, { modes, groups: [] });
+    parts.get(key)!.groups.push(g);
+  }
+  return [...parts.values()].sort((x, y) => x.modes.length - y.modes.length || modeSortIndex(x.modes[0] ?? -1) - modeSortIndex(y.modes[0] ?? -1));
+}
 /** Where the Vite dev server serves an agency's file (tmp/studio/<slug>-vehicles.json). */
 export const studioVehiclesDevUrl = (slug: string) => `/dev-studio/${studioVehiclesFileName(slug)}`;

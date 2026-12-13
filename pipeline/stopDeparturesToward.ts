@@ -10,7 +10,8 @@ import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
 import { periodHeadwayInWindow } from './headway-utils.js';
 import { departuresInWindow } from './headway/windows.js';
 import type { PeriodEdge } from '../shared/periodEdge.js';
-import type { StopPeriodEdge } from '../shared/stopEdges.js';
+import type { StopEdgesByPeriod, StopPeriodEdge } from '../shared/stopEdges.js';
+import { ownEdgesAtStop } from './stretchPeriods.js';
 import type { TripVisit } from './tripSets.js';
 
 type Visit = TripVisit & { seq: number };
@@ -122,16 +123,22 @@ export function stopPeriodEdges(
   measuringStop: string,
   measuringEdges: Partial<Record<PeriodKey, PeriodEdge>>,
   stopIds: readonly string[],
-): Record<string, Partial<Record<PeriodKey, StopPeriodEdge>>> | null {
+): Record<string, StopEdgesByPeriod> | null {
   const atMeasuring = periodSpans(depsAtStop.get(measuringStop) ?? []);
-  const out: Record<string, Partial<Record<PeriodKey, StopPeriodEdge>>> = {};
+  const out: Record<string, StopEdgesByPeriod> = {};
   for (const stopId of stopIds) {
     if (stopId === measuringStop) continue;
     const deps = depsAtStop.get(stopId);
     if (!deps || deps.length === 0) continue;
     const spans = periodSpans(deps);
+    let own: ReturnType<typeof ownEdgesAtStop> | undefined;
     for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
       if (wordsDiffer(span, atMeasuring[pk], measuringEdges[pk])) (out[stopId] ??= {})[pk] = span;
+      // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
+      if (!atMeasuring[pk]) {
+        const edge = (own ??= ownEdgesAtStop(deps))[pk];
+        if (edge) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;
+      }
     }
     for (const pk of Object.keys(atMeasuring) as PeriodKey[]) if (!spans[pk]) (out[stopId] ??= {})[pk] = [0, 0, 0];
   }
