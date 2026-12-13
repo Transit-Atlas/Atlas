@@ -327,6 +327,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     stopsRead: at.length,
     // #2228: the route ids read (the route asked for, or every route at the stop), so the every-route reading uses the same.
     routeIdsRead: [...routeIds],
+    // CIV-5288: the stops read, so the every-route reading reads the same ones (a station's bays and platforms by id).
+    stopIdsRead: at.map(s => s.id),
     ...(withoutDepartures.length ? {
       servedWithoutDepartures: withoutDepartures,
       servedWithoutDeparturesNote: MCP_ANSWER_NOTES.servedWithoutDepartures(withoutDepartures),

@@ -137,21 +137,24 @@ export async function routeTripStarts(slug: string, routeIds: readonly string[],
  * station), from the published timetable, so both servers give stop_frequency's every-route reading. Null when the agency
  * has no timetable yet or no departures there.
  */
-export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null): Promise<StopDepartures[] | null> {
-  const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes);
+export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<StopDepartures[] | null> {
+  const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes, stopIds);
   const longNames = raw ? await routeLongNames(slug) : null;
   const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start) })).filter(e => e.starts.length);
   return out?.length ? out : null;
 }
 
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
-export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
+export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
   const store = currentStore();
   const index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard) return null;
   const want = stopMatchText(stopName);
   // #2181: with a stop ID, only that one stop (one side of the street), not every stop of its name.
-  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : stopMatchText(s.name) === want);
+  // CIV-5288 (#1647): with the stops the answer matched (a station's bays and platforms, "Kipling Station at Bus Bay 2"), those
+  // stops: matching their name again found none at TTC Kipling and Vaughan Metropolitan Centre, so no combined figure.
+  const ids = stopIds?.length ? new Set(stopIds) : null;
+  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
   const places = [...new Set(at.map(placeOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
