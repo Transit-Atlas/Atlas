@@ -86,7 +86,7 @@ export const RELEASES: { version: string; date: string }[] = [
 
 export const WHATS_NEW: WhatsNewFeature[] = [
   { lead: 'Opens on Now', isNew: true, public: { version: '3.6.0', text: 'the map and Compare open on the current time of day and follow the clock, and a link keeps the time you picked', highlight: true } },
-  { lead: 'Report a problem on the map', isNew: true, public: { version: '3.6.0', text: 'right-click (or press and hold on a phone) any spot to send a report about it, with a few choices for what is wrong', highlight: true } },
+  { lead: 'Report a problem on the map', isNew: true, public: { version: '3.6.0', text: 'on a computer, right-click any spot to send a report about it, with a few choices for what is wrong', highlight: true } },
   { lead: 'Clearer stop cards', public: { version: '3.6.0', text: 'each destination shows how often its own vehicles come at that stop, and stops shared by several agencies list routes under each one', highlight: true, updated: true } },
   { lead: 'Branches in colour', beta: { version: '3.6.0', text: 'a route with branches draws each part in its own colour, so a thin branch no longer hides a busier one', highlight: true, updated: true } },
   { lead: 'Faster start', public: { version: '3.6.0', text: 'the map opens lighter on phones and the page shows its text straight away' } },
