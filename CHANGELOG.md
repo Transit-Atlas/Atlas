@@ -7,14 +7,19 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.
+- **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
+- **The MCP explains a missing delivered-trips figure**: routes whose trips are all very short (Viva Yellow) gave a bare blank; the answer now says Atlas has no figure and why
 - **Atlas Studio's AI tools give each route card line's longest scheduled wait beside its typical one**: "every 42 min" on YRT 85 on Sunday midday comes with its longest wait of 51 min, read from the same gaps the card uses.
 - **Live vehicles point the way they're going on every feed**: vehicles from feeds that send no heading (YRT on Yonge) were plain circles beside other routes' arrows; they now point along their route, or the way they last moved
+- **Live shows Durham Region Transit's 900 series (PULSE 900, 901, 915, 916 and routes 902, 905, 917)**: Atlas recorded them, but the map left them out; 920 and 921 stay off while their trip numbers don't match the schedule.
 - **Live shows Brampton Transit's five Züm routes, credited to Brampton Transit**: Atlas recorded them, but the map left them out.
 - **Live shows every York Region Viva line (Blue, Purple, Orange and Yellow)**: it showed only Blue, so York Region's rapid network looked like one line.
 - **A route's weekday line reads its own weekday trips when weekend trips share its destination name**: Ulster's UPL to Poughkeepsie Train Station would have lost its every 120, because longer weekend trips with the same name decided which weekday trips were read ([#1607](https://github.com/Transit-Atlas/Atlas-Internal/issues/1607))
 - **Live figures find a line by its full name**: asking for "Viva Yellow" now gives Viva Yellow's figures, not a note that Atlas doesn't record it.
 - **Live route cards say in words when bus locations are old**: the orange clock icon is gone; a grey "Locations last updated at 2:04 PM" line under the route name says it instead
 - **Studio's Live route card is the Live app's card**: a route's panel in Studio now shows the same card as the Live map, hour chart and all, so the two can't drift apart
+- **Old Night Service links open the map**: /apps/night led to a missing page since the research pages aren't public.
+- **Atlas Studio's route table shows each time of day's longest scheduled wait under its figure**: a route that runs every 42 min with one 51 min wait now says so.
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
 - **An agency's data credit reads as separate lines again**: the licence name no longer runs straight into the sentence the licence requires.

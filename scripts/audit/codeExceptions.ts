@@ -162,6 +162,7 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "shared/frequencySegments.ts",
   "shared/liveArchiveFeeds.ts",
   "shared/livePollingConfig.ts",
+  "shared/liveRecorderRouteConfigs.ts",
   "shared/liveStudioAgencies.ts",
   "shared/mcpRelease.ts",
   "shared/modes.ts",

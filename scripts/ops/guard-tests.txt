@@ -18,6 +18,7 @@ mcp/docsMethods.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/liveGaps-1594.test.ts
+mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
@@ -252,6 +253,7 @@ src/content/__tests__/xHandle.test.ts
 src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
+src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts

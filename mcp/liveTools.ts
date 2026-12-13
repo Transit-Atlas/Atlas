@@ -30,6 +30,12 @@ const bandLabel = (k: string) => (k === 'all' ? ALL_DAY_LABEL : periodWithHours(
  * CIV-5166 (Atlas-Internal#1597): the days a route's late stops are counted over (every good recorded day of both weeks), where
  * any part of the day lists them, so their departures aren't read against one week's route count.
  */
+/** CIV-5311: no part of the day, this week or last, has a delivered figure, while the route has other figures (its trips all too short). */
+export function noDeliveredAnywhere(bands: Record<string, { thisWeek?: { delivered?: unknown; lateShare?: unknown } | null; lastWeek?: { delivered?: unknown } | null } | null | undefined>): boolean {
+  const weeks = Object.values(bands).flatMap(b => (b ? [b.thisWeek, b.lastWeek] : [])).filter(w => w != null);
+  return weeks.length > 0 && weeks.every(w => w!.delivered == null);
+}
+
 export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
   if (!dates?.length || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
   const sorted = [...dates].sort();
@@ -186,7 +192,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       e.partsOfDay.push(part);
     }
     const lateStopsEveryPart = [...everyPart.values()].sort((x, y) => y.mostDelayMin - x.mostDelayMin);
-    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE };
+    return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), directions: f.file.reliability.directions, weeksComparable: f.file.reliability.weeksComparable, days: MCP_ANSWER_NOTES.reliabilityDays, byPartOfDay: bands, ...(band ? { onePartOfDay: MCP_ANSWER_NOTES.reliabilityOnePart(bandLabel(band)) } : {}), ...lateStopsDaysOf(bands, f.file.reliability.dates), ...(lateStopsEveryPart.length ? { lateStopsEveryPart, lateStopsNote: MCP_ANSWER_NOTES.lateStopsEveryPart } : {}), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalDelayMin: MCP_ANSWER_NOTES.typicalDelayMin }, ...(custom.length ? { cutoffs: `atYourCutoffs gives each figure at the cut-off asked for, worded beside it: share, and count of outOf (count meets the cut-off; outOf is every departure or gap counted); give it with that wording. ${STANDARD_RANKING}` } : {}), ...(noDeliveredAnywhere(f.file.reliability.bands) ? { deliveredNote: MCP_ANSWER_NOTES.noDelivered } : {}), source: LIVE_SOURCE };
   },
   route_bunching: async ({ agency: q, route, period: p, bunched_within_min, gapped_factor }) => {
     const band = liveBand(p);
