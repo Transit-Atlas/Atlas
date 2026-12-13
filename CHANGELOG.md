@@ -11,6 +11,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's route card shows each destination like Studio does**: buses, the gap now and the timetable's gap on each destination's row, in place of the Vehicles / Longest gap / Shortest gap grid.
 - **Studio Live's route card is shorter**: trips not seen show as a bar per hour only when some were missed, unchanged weeks fold into one line, the left-out days say why, and the fine print moved behind Learn more.
 - **Studio Live names its agency once**: the back link already says "York Region Transit", so the heading under it is gone, and the Views chip names the view shown ("Late").
+- **The home page's product cards read Map, Live, Studio and MCP**: the cards drop "Atlas" from their names and links, matching the footer, and each card takes its own clearly different pale colour.
+
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
