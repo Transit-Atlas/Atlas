@@ -384,3 +384,11 @@ export const LIVE_TRIP_START_SLACK_SEC = 300;
  */
 export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
 export const LIVE_SHORT_TRIP_MIN_SEC = 720;
+
+/**
+ * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
+ * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
+ */
+export const LIVE_CARD_CHANGE_MS = 300;
+/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
+export const LIVE_CARD_STRIP_ROWS = 6;

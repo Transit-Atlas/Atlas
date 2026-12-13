@@ -9,6 +9,7 @@ import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
 import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
 import { CARD_NOTE } from '../../../styles';
+import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
 import type { ColorMode, RouteGroup } from './types';
 
@@ -76,7 +77,8 @@ export function LiveVehicleCard({
                   {layout.direction && <span>{layout.direction.value}</span>}
                 </p>
                 {layout.status && (
-                  <span style={{ color: colour(layout.status.status) }} className="ml-auto shrink-0 text-xs font-black whitespace-nowrap">{layout.status.value}</span>
+                  // Fades to each new reading (CIV-5299, "But 1").
+                  <span key={layout.status.value} style={{ color: colour(layout.status.status), ...fadeIn }} className="ml-auto shrink-0 text-xs font-black whitespace-nowrap">{layout.status.value}</span>
                 )}
               </div>
               {layout.endsAt && (
@@ -92,22 +94,9 @@ export function LiveVehicleCard({
               )}
               {layout.stops.length > 0 && (
                 // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
-                <ol className="relative max-h-48 overflow-y-auto pl-4" data-testid="vehicle-stop-strip">
-                  <span aria-hidden="true" className="absolute left-1 top-2 bottom-2 w-0.5 bg-[var(--border-primary)]" />
-                  {layout.stops.map((st, k) => (
-                    <li key={`${st.name}:${k}`} className="relative flex items-baseline gap-2 py-0.5 text-xs leading-snug">
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-4 top-[5px] h-2.5 w-2.5 rounded-full"
-                        style={st.next ? { background: 'var(--bg-primary)', border: '1.5px solid var(--text-dim)' } : { background: colour(st.status) ?? 'var(--text-dim)' }}
-                      />
-                      <span className={`min-w-0 ${st.next ? 'font-bold' : ''} text-[var(--text-primary)]`}>{st.next && st.label ? `${st.label}: ` : ''}{st.name}</span>
-                      {st.value && <span style={{ color: colour(st.status) }} className="ml-auto shrink-0 font-black whitespace-nowrap">{st.value}</span>}
-                    </li>
-                  ))}
-                </ol>
+                <LiveStopStrip stops={layout.stops} colour={colour} />
               )}
-              {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.join(' · ')}</p>}
+              {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
             </div>
           );
         })()}

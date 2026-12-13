@@ -111,6 +111,19 @@ export interface VehicleCardLayout {
 }
 
 /**
+ * CIV-5299 ("But 1": smooth changes): a stable key per strip stop, its name and which time that name comes on the trip, so
+ * a stop keeps its row when it turns from the next stop into one it left, and only stops new to the strip slide in.
+ */
+export function vehicleStopKeys(stops: readonly Pick<VehicleCardStop, 'name'>[]): string[] {
+  const seen = new Map<string, number>();
+  return stops.map(st => {
+    const n = seen.get(st.name) ?? 0;
+    seen.set(st.name, n + 1);
+    return `${st.name}#${n}`;
+  });
+}
+
+/**
  * CIV-5299 (Ryan: "should this be improved at all bc right now its just a list", picked 1): the vehicle card laid out as
  * a header (vehicle, direction, status), a stop strip from the trip's earlier stops to the next one (CIV-5300: each left
  * stop with its own status), and speed and update time as small print. Built from vehicleCardRows, so every word and
