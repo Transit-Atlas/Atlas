@@ -17,7 +17,7 @@ import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
 import { metresBetween } from '../shared/geoDistance';
-import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
+import { STATION_STOPS_MAX_APART_M, TRANSFER_STOP_NAMES_SHOWN } from '../shared/rules/limits';
 
 /** The part of the day a minute of the service day falls in; a time past midnight is read as the night it ends. */
 function periodOf(m: number): PeriodKey | null {
@@ -51,6 +51,12 @@ export function waitsByPeriod(waits: ReadonlyArray<{ arrive: number; wait: numbe
     });
   }
   return out;
+}
+
+/** CIV-5508 (D11): the parts of the day no trip arrives in, by name with hours, or "none"; a part missing from byPeriod is never left unsaid. */
+export function noArrivalsIn(rows: ReadonlyArray<{ period: string }>): string[] | 'none' {
+  const missing = PERIOD_KEYS.map(k => periodWithHours(k)).filter(label => !rows.some(r => r.period === label));
+  return missing.length ? missing : 'none';
 }
 
 const text = (v: unknown) => String(v ?? '').trim();
@@ -190,7 +196,14 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
     const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
     const scheduleRead = inRead.index.days[day];
-    const stopsRead = oneStation || cross ? { fromStops: [...new Set(fromAt.map(s => s.name))].slice(0, 4), toStops: [...new Set(toAt.map(s => s.name))].slice(0, 4), stopsNote: N.transferOwnStops } : {};
+    const fromNames = [...new Set(fromAt.map(s => s.name))], toNames = [...new Set(toAt.map(s => s.name))];
+    const stopsRead = oneStation || cross ? {
+      fromStops: fromNames.slice(0, TRANSFER_STOP_NAMES_SHOWN), toStops: toNames.slice(0, TRANSFER_STOP_NAMES_SHOWN),
+      // CIV-5508 (D9): the stop names past the ones listed are counted; all of them are read.
+      ...(fromNames.length > TRANSFER_STOP_NAMES_SHOWN ? { fromStopsMore: N.shownOf(TRANSFER_STOP_NAMES_SHOWN, fromNames.length, 'every one of them is read for the waits') } : {}),
+      ...(toNames.length > TRANSFER_STOP_NAMES_SHOWN ? { toStopsMore: N.shownOf(TRANSFER_STOP_NAMES_SHOWN, toNames.length, 'every one of them is read for the waits') } : {}),
+      stopsNote: N.transferOwnStops,
+    } : {};
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
@@ -208,11 +221,11 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     return {
       ...base, scheduleRead,
       ...(oneStation || cross ? stopsRead : at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
-      ...(one ? { byPeriod: waitsByPeriod(waits) } : {
-        byDirection: pairs.map(p => ({ arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod: waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))) })),
+      ...(one ? (() => { const byPeriod = waitsByPeriod(waits); return { byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; })() : {
+        byDirection: pairs.map(p => { const byPeriod = waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))); return { arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; }),
         byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
       }),
-      note: N.transferReading(from!.name, to!.name), source: SOURCE,
+      note: N.transferReading(from!.name, to!.name), leftOut: N.transferLeftOut(from!.name, to!.name), source: SOURCE,
     };
   },
 };

@@ -185,8 +185,12 @@ export const LIVE_TOOLS: readonly string[] = ['route_reliability', 'route_bunchi
  * CIV-5442 (#1693): a part of the day's direction rows with each worst stop that counts fewer departures than Live's
  * minimum (thinEvidence) marked thin, and the note that says so where any is.
  */
-export function withThinStops<S extends { departures?: number | null }, D extends { worstStops: S[] }>(byDirection: D[]): { byDirection: Array<D & { worstStops: Array<S & { thin?: true }> }>; thinStopsNote?: string } {
-  const rows = byDirection.map(d => ({ ...d, worstStops: d.worstStops.map(st => (thinEvidence(st.departures) ? { ...st, thin: true as const } : st)) }));
+export function withThinStops<S extends { departures?: number | null }, D extends { worstStops: S[]; stopsMeasured?: number }>(byDirection: D[]): { byDirection: Array<Omit<D, 'stopsMeasured'> & { worstStops: Array<S & { thin?: true }>; worstStopsMore?: string }>; thinStopsNote?: string } {
+  // CIV-5508 (D12): worstStops is the worst few of the stops measured; where the file counts them, a cut says how many were.
+  const rows = byDirection.map(({ stopsMeasured, ...d }) => ({
+    ...d, worstStops: d.worstStops.map(st => (thinEvidence(st.departures) ? { ...st, thin: true as const } : st)),
+    ...(stopsMeasured != null && stopsMeasured > d.worstStops.length ? { worstStopsMore: MCP_ANSWER_NOTES.shownOf(d.worstStops.length, stopsMeasured, 'these are the stops with the largest share of bunched or gapped departures; Atlas gives no list of the rest') } : {}),
+  }));
   return { byDirection: rows, ...(rows.some(d => d.worstStops.some(st => 'thin' in st)) ? { thinStopsNote: MCP_ANSWER_NOTES.bunchingThinStops } : {}) };
 }
 

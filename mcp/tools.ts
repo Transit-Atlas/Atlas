@@ -792,6 +792,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const startsAfter = args.starts_after != null ? data.parseClock(args.starts_after) : null;
     if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    // CIV-5508 (D14): routes with no trips that day can't be placed against a clock time; they are counted, not dropped unsaid.
+    const onDay = await data.routeList(a, dayType);
+    const noTrips = onDay.filter(r => !r.bounds).length;
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: onDay.length, count: routes.length, routes, ...(noTrips ? { routesWithoutTrips: MCP_ANSWER_NOTES.routesWithoutTrips(noTrips) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

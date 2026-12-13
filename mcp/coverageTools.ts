@@ -11,6 +11,7 @@ import { stopMatchText } from '../shared/stopNameText';
 import { decimalText } from '../shared/numberText';
 import type { Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { COVERAGE_METROS_SHOWN } from '../shared/rules/limits';
 
 const coverageMetros = coverageFile.windows[0];
 /** #2282: the weekday hours the served run reads (7 AM–7 PM), from the file, for the answer and the tool's description. */
@@ -50,8 +51,8 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
       return { city: q, metros: [], note: MCP_ANSWER_NOTES.noCoverage(q), source: SOURCE };
     }
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
-    const shownCountries = new Set(hits.slice(0, 5).map(h => h.country));
+    const shownCountries = new Set(hits.slice(0, COVERAGE_METROS_SHOWN).map(h => h.country));
     const comparison = coverageMetros.countries.filter(c => shownCountries.has(COUNTRY_LABEL[c.country])).map(countryRow);
-    return { city: q, metros: hits.slice(0, 5), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, source: SOURCE };
+    return { city: q, metros: hits.slice(0, COVERAGE_METROS_SHOWN), ...(hits.length > COVERAGE_METROS_SHOWN ? { metrosMore: MCP_ANSWER_NOTES.shownOf(COVERAGE_METROS_SHOWN, hits.length, 'ask with a longer name, such as the metro and its country, to read one of the rest') } : {}), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, source: SOURCE };
   },
 };

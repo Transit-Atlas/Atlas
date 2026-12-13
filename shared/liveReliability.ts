@@ -13,6 +13,7 @@ import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, 
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
 import { round3, roundTenth } from './liveFormat';
+import { BUNCHING_WORST_STOPS_SHOWN } from './rules/limits';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 import type { DeliveredHourDirection } from './routeMetrics';
 
@@ -101,6 +102,8 @@ export interface DirectionBunching {
   /** The stretch where bunching forms, or where it rises most. */
   formsAt: BunchingStretch | null;
   worstStops: BunchingStop[];
+  /** CIV-5508 (#1710): how many stops were measured, of which worstStops lists the worst; absent in files built before. */
+  stopsMeasured?: number;
 }
 
 export interface RouteBunching {
@@ -160,7 +163,7 @@ export const thinEvidence = (departures: number | null | undefined): boolean => 
 
 /** Bunching for one route, by time of day and direction: how much, where it forms, and the stops where gaps go most wrong. */
 export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): RouteBunching {
-  const n = opts.worstStops ?? 3;
+  const n = opts.worstStops ?? BUNCHING_WORST_STOPS_SHOWN;
   const bands: RouteBunching['bands'] = {};
   for (const band of RELIABILITY_BANDS) {
     const week = weekForBand(v3.weekly, band);
@@ -175,6 +178,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
         startShare: b.baselineBadShare != null ? round3(b.baselineBadShare) : null,
         pattern: b.kind,
         formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: roundTenth(at.rise * 100) } : null,
+        stopsMeasured: b.stops.length,
         worstStops: [...b.stops].sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
           stopId: s.stopId, name: s.name, badShare: round3(s.badShare), bunchedShare: round3(s.bunchedShare), gappedShare: round3(s.gappedShare),
           typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null,

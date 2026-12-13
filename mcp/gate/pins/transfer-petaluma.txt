@@ -32,7 +32,13 @@ ok: true
    "noLaterDeparture": 2
   }
  ],
+ "noArrivalsIn": [
+  "Evening (7–11 PM)",
+  "Late (11 PM–2 AM)",
+  "Overnight (2–6 AM)"
+ ],
  "note": "Scheduled waits at this stop: for each 11 trip arriving here, the minutes until the next 2 trip leaves, grouped by the part of the day the 11 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 2 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "leftOut": "Left out: a 11 trip that starts at this stop doesn't arrive here, and a 2 trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no 11 arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "[Data provided by 511.org](https://511.org/)",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."

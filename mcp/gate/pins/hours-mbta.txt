@@ -343,6 +343,7 @@ ok: true
    "last": "7:50 PM"
   }
  ],
+ "routesWithoutTrips": "3 of the routes counted in routesOnDay have no trips on this day, so no first or last trip to compare with the time asked; they are not in routes and not in count.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",
