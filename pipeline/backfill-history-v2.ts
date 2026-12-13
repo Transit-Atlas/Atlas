@@ -72,6 +72,7 @@ import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2
 import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
 import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
+import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 
 function arg(name: string): string | undefined {
@@ -91,8 +92,10 @@ async function main(): Promise<void> {
   if (!slug || !zipDir) throw new Error('Usage: backfill-history-v2.ts --slug <slug> --zip-dir <dir> [--out-dir <dir>] [--overwrite] [--bus-only]');
   const outDir = resolve(arg('--out-dir') ?? 'tmp/history-v2');
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
-  const agency = index.agencies.find(a => a.slug === slug);
-  if (!agency) throw new Error(`unknown slug ${slug}`);
+  const listed = index.agencies.find(a => a.slug === slug);
+  if (!listed) throw new Error(`unknown slug ${slug}`);
+  // CIV-5447: History keeps routes the map leaves out only so they aren't drawn twice (historyKeepsExcludedRoutes).
+  const agency = historyFeedConfig(listed);
   const policy = backfillSupplementalPolicy(slug, agency.supplementalFeedUrls, process.argv.includes('--bus-only'), args('--supplemental-zip-dir'));
   if (policy.busOnly) console.log(`${slug}: ${policy.note} (${policy.supplementalExcluded.join(', ')})`);
   const supplementalDirs = Object.entries(policy.supplementalDirs);

@@ -21,6 +21,7 @@
     "South Lake Union Streetcar",
     "First Hill Streetcar"
   ],
+  "historyKeepsExcludedRoutes": true,
   "headsignRenames": [
     {
       "routeId": "100451",
