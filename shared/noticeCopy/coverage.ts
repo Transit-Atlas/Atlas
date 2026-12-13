@@ -21,6 +21,12 @@ export const COVERAGE_COLUMNS = {
 export const COVERAGE_HISTORY = {
   public: '10+ years',
   years: (n: number) => (n === 1 ? '1 year' : `${n} years`),
+  /**
+   * CIV-5352: an agency whose History has a reading at every schedule change (the MBTA pilot), not one a year. Editorial's
+   * words under the CIV-4304 rule, from Ryan's own for the pilot (2026-12-11: "every single schedule u know").
+   */
+  everySchedule: 'Every schedule',
+  everyScheduleHover: 'History has a reading for every schedule the agency published, not one a year.',
 } as const;
 
 /** What a Live cell lists, as small tags in the agencies-page style. */
