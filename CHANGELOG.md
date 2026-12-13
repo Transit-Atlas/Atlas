@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
+## [Unreleased]
+
+- **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
+- **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
+- **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
+
 ## [3.6.0] - 2026-12-13
 
 ### Map and route behavior

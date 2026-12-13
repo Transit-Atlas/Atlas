@@ -142,7 +142,7 @@ export function loneTripTowards(rows: readonly NowRouteRow[], stopId: string, na
 
 /**
  * The route's patterns for a "right now" answer, from its rows on the day: each regular pattern (a row with a stop
- * list) per direction, with each stop's scheduled gap for the period. A direction is named after its longest pattern.
+ * list) per direction, with each stop's scheduled gap for the period. A direction is named after its main pattern (CIV-5388).
  */
 export function nowDirections(
   rows: readonly NowRouteRow[],
@@ -163,7 +163,10 @@ export function nowDirections(
       const s = stops.get(id);
       return s ? [{ stopId: id, name: s.name, lat: s.lat, lon: s.lon, scheduledGapMin: (period && r.stopPeriodHeadways?.[id]?.[period]) ?? null }] : [];
     })).filter(p => p.length >= 2);
-    if (patterns.length) out.push({ directionId: d, label: directionBranchFallback(d, names ? names.get(d) : longestFirst[0].headsign ? towardHeadsignLabel(longestFirst[0].headsign) : undefined), patterns });
+    // CIV-5388 (#1610): named after the pattern its stops list, so the label and the stops are the same branch (TTC 29's
+    // Dufferin Gate stops were labelled after the longer Princes' Gates pattern).
+    const lead = mine[0];
+    if (patterns.length) out.push({ directionId: d, label: directionBranchFallback(d, names ? names.get(d) : lead.headsign ? towardHeadsignLabel(lead.headsign) : undefined), patterns });
   }
   return out;
 }

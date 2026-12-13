@@ -156,6 +156,17 @@ export function pooledReading(read: WindowReaders, times: readonly number[], sta
   return { value, worstWait: null };
 }
 
+/**
+ * CIV-1092 (Atlas-Internal#1686): a combined wait held to the best of its parts alone: adding a route's trips can't make
+ * anyone wait longer, so where a merged list reads worse (an uneven list's longest gap against a route's even every 10),
+ * the best part's own wait stands (#690's rule for pooled stops, by whole routes). Null parts are ignored; returns the
+ * wait and whether a part's wait replaced it.
+ */
+export function heldToBestPart(combined: number | null, parts: readonly (number | null)[]): { wait: number | null; fromPart: boolean } {
+  const best = Math.min(...parts.map(w => w ?? Infinity));
+  return best !== Infinity && (combined == null || combined > best) ? { wait: best, fromPart: true } : { wait: combined, fromPart: false };
+}
+
 // ---- averageRiderWait: a random rider's average wait ----
 
 /**
