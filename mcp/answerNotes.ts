@@ -78,7 +78,8 @@ export const MCP_ANSWER_NOTES = {
 
   // routes_at_frequency
   shownSlower: (minutes: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their route list shows "Irregular" or nothing that often. If you name them, give what "shown" says.`,
-  noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).`,
+  noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
+  someTripsOnly: (more: boolean) => `routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency${more ? ' (someTripsOnly names the first of them)' : ' (someTripsOnly names them)'}: give them, and never say these routes have no service.`,
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,
 
   // compare_agencies
