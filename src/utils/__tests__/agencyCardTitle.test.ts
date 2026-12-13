@@ -18,10 +18,10 @@ describe('agency card place name: one source for the map and History (CIV-1428, 
     }
   });
 
-  // CIV-5338: the place that runs it, not the state (MARTA runs across Fulton, DeKalb and Clayton).
-  it('names the place that runs it, not the state: MARTA is Metro Atlanta', () => {
+  // CIV-5338: the place that runs it, not the state (MARTA's governing counties).
+  it('names the place that runs it, not the state: MARTA is Fulton, DeKalb and Clayton', () => {
     const marta = agencies.find(a => a.slug === 'marta');
     expect(marta).toBeDefined();
-    expect(agencyCardTitle(marta!).secondary).toBe('Metro Atlanta');
+    expect(agencyCardTitle(marta!).secondary).toBe('Fulton, DeKalb and Clayton');
   });
 });

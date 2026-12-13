@@ -178,7 +178,7 @@ export function placeAlreadyInName(agency: string, place: string): boolean {
   const tokens = p.split(/[\s\-–—,/]+/).filter(w => w.length > 2);
   if (tokens.length === 0) return a.includes(p);
   // Require the distinctive place token(s), not stopwords
-  const stop = new Set(['the', 'and', 'des', 'les', 'sur', 'area', 'region', 'county', 'city', 'metro', 'greater']);
+  const stop = new Set(['the', 'and', 'des', 'les', 'sur', 'area', 'region', 'county', 'city', 'counties', 'metro', 'greater']);
   const meaningful = tokens.filter(t => !stop.has(t));
   if (meaningful.length === 0) return false;
   return meaningful.every(t => a.includes(t));
