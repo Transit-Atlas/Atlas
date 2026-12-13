@@ -2,17 +2,15 @@ import React from 'react';
 import type { NavigateFunction } from 'react-router';
 import { Search, Info, History as HistoryIcon, ChevronDown } from 'lucide-react';
 import { LiveIcon } from '../apps/live/components/LiveIcon';
-import { CompareTab } from '../components/Interval/CompareControl';
 import { MODE_EASE, ModeCrossFadeText } from '../components/ModeTransition';
 import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
 import { MAP_TOP_BAR_SLOT, TOP_BAR_PILL_SURFACE, TOP_BAR_ICON_BTN, FLOATING_CARD, SEARCH_BAR_WIDTH, SEARCH_BAR_MIN_WIDTH, TOP_BAR_KEEP_WIDTH, Z_HEADER, Z_MODAL_TOP, SEARCH_ICON, CARD_NOTE, TOP_BAR_DIVIDER } from '../styles';
 import { compareSearchMaxWidth } from '../mapOverlayLayout';
-import { FEATURES } from '../../shared/config';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
-import { COMPARE_PATH, type AppId } from '../../shared/appGate';
+import { type AppId } from '../../shared/appGate';
 import { preloadHistory } from '../utils/historyConfig';
 import { HOME_PATH } from '../../shared/rules/paths';
 
@@ -98,7 +96,7 @@ export function AppHeaderBar({
             stops short of the divider, so the cards keep their width (CIV-844). */}
         {/* CIV-2001: Studio uses this same box for its page's routes (StudioSearch.tsx); the map's own search stays off there. */}
         <div ref={searchBarRef} className={`${SEARCH_BAR_WIDTH} min-w-0 relative ${phoneSearchCollapsed ? 'hidden' : ''}`} style={isPhone ? undefined : { minWidth: SEARCH_BAR_MIN_WIDTH }}>
-        <div data-focus-ring className={`relative w-full min-w-0 ${TOP_BAR_PILL_SURFACE} pl-1 pr-3 ${FEATURES.modeTransitions ? `transition-[max-width] ${MODE_EASE}` : ''}`} style={compareActive && !isPhone ? { maxWidth: compareSearchMaxWidth(sidebarLeft) } : FEATURES.modeTransitions ? { maxWidth: '100%' } : undefined}>
+        <div data-focus-ring className={`relative w-full min-w-0 ${TOP_BAR_PILL_SURFACE} pl-1 pr-3 transition-[max-width] ${MODE_EASE}`} style={compareActive && !isPhone ? { maxWidth: compareSearchMaxWidth(sidebarLeft) } : { maxWidth: '100%' }}>
           <Search className={`absolute left-2 top-1/2 -translate-y-1/2 ${SEARCH_ICON} pointer-events-none`} />
           <input
             ref={searchInputRef}
@@ -129,7 +127,7 @@ export function AppHeaderBar({
               {/* The search pill is narrow on phones: a one-word hint stays on one line. */}
               <span className="sm:hidden">{SEARCH_SHORT_PLACEHOLDER}</span>
               {/* CIV-1567 (beta): a mode's new hint cross-fades with the old one. */}
-              <span className="hidden sm:inline"><ModeCrossFadeText text={searchPlaceholder} enabled={FEATURES.modeTransitions} /></span>
+              <span className="hidden sm:inline"><ModeCrossFadeText text={searchPlaceholder} enabled /></span>
             </span>
           )}
           {query !== '' && <SearchClearButton variant="bar" onClear={handleSearchClear} />}
@@ -163,14 +161,7 @@ export function AppHeaderBar({
         {/* Compare (beta) portals in here from Interval. Phones reach it from the filter panel. */}
         <div ref={viewTabsPortalRef} className="hidden sm:contents" />
         {/* Live and History have no compare view: keep the tab (as an icon); it opens Compare's own address on the map. */}
-        {/* CIV-1567 (beta): Interval keeps its own tab mounted there instead, so it folds rather than being swapped. */}
-        {compareOn && (inLive || inHistory) && !FEATURES.modeTransitions && (
-          <CompareTab
-            active={false}
-            onStart={() => setActiveApp('frequency', COMPARE_PATH)}
-            onExit={() => {}}
-          />
-        )}
+        {/* CIV-1567: Interval keeps its own tab mounted there instead, so it folds rather than being swapped. */}
 
         {/* Phones fold Live and History into one menu. Research is reached from the About page,
             not the map's top bar (#651). */}

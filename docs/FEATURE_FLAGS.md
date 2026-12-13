@@ -74,7 +74,7 @@ Every `VITE_*` switch read by `envFlag` needs a row in a table in this doc, and 
 - Map image export is on in every deployment; its `VITE_MAP_EXPORT_ENABLED` flag ([#642](https://github.com/Transit-Atlas/Atlas/pull/642)) and the always-on `FEATURES.mapExport` were removed.
 - Agency, area and state pages and the `/agencies` index are built for every deployment (Ryan, 2026-10-13); the public build still drops beta-only agencies. The `AGENCY_PAGES_ENABLED` flag was removed.
 - "What's new" (the map's bottom-bar link, its panel and `/changelog`) is on in every deployment since 3.4 (CIV-1359); entries tagged beta stay beta-only through `FEATURES.whatsNewBetaItems`. The `WHATS_NEW_ENABLED` flag was removed.
-- The mode transitions (`ModeTransition.tsx`: Compare's split slides in and out, History fades in and out, each map's label changes when its map redraws) are on in every deployment (Ryan, 2026-11-17, CIV-1567, after trying Compare close and History on beta). `MODE_TRANSITIONS_ENABLED` stays as a constant set to on, read as `FEATURES.modeTransitions`; Live does not use it.
+- The mode transitions (`ModeTransition.tsx`: Compare's split slides in and out, History fades in and out, each map's label changes when its map redraws) are on in every deployment (Ryan, 2026-11-17, CIV-1567, after trying Compare close and History on beta). Its `MODE_TRANSITIONS_ENABLED` flag (`FEATURES.modeTransitions`) was retired (on in every deployment since 2026-11-17, CIV-1567; retired CIV-5342): the code keeps the "on" behaviour and no switch is read. Live does not use the transitions.
 - Research is no longer in the map's top bar in any mode; on the local dev server it is reached from the About page ([#652](https://github.com/Transit-Atlas/Atlas/pull/652)).
 
 ## Atlas modes
