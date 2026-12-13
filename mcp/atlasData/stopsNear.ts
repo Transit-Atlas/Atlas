@@ -99,8 +99,37 @@ export function wholeNameFirst<S extends { name: string }>(named: S[], place: st
 /** The parts of a stop name, each as matching text: "Yonge St at Finch Ave West - Finch Station" is "yonge street", "finch ave west", "finch station". */
 const nameParts = (name: string) => name.split(/\s+-\s+|\s+at\s+|@|\/|,|\(|\)/i).map(stopMatchText).filter(Boolean);
 
+/**
+ * CIV-5445 (Atlas-Internal#1696): a place typed with its city or agency after a comma ("King and James, Hamilton",
+ * "Union Station, Toronto, ON") is the place without them, where each trailing part names one of the agency's cities, its
+ * region or a word of its own name (a two-letter code counts only beside such a part). The place as typed where no trailing
+ * part does, so a corner written with a comma ("King, Bay") keeps both streets.
+ */
+export function withoutPlaceSuffix(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>, place: string): string {
+  const names = new Set([agency.slug, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0])].map(stopMatchText).filter(Boolean));
+  const own = ` ${stopMatchText(agency.name)} `;
+  const namesAgency = (t: string) => names.has(t) || own.includes(` ${t} `);
+  const parts = place.split(',');
+  let end = parts.length;
+  while (end > 1) {
+    const t = stopMatchText(parts[end - 1]);
+    if (t && namesAgency(t)) { end--; continue; }
+    if (/^[a-z]{2}$/.test(t) && end > 2 && namesAgency(stopMatchText(parts[end - 2]))) { end -= 2; continue; }
+    break;
+  }
+  const kept = parts.slice(0, end).join(',').trim();
+  return end < parts.length && kept ? kept : place;
+}
+
 /** The stops a place names: every stop whose name holds each part, else the closest pair on each street of a corner. routes_near and on_demand_zones both place a corner this way. */
 export async function placeStops(agency: CatalogAgency, place: string) {
+  const found = await placeStopsAs(agency, place);
+  // CIV-5445: a trailing city or agency ("King and James, Hamilton") is dropped only where the place as typed finds nothing.
+  const bare = found.seeds.length ? place : withoutPlaceSuffix(agency, place);
+  return bare === place ? found : placeStopsAs(agency, bare);
+}
+
+async function placeStopsAs(agency: CatalogAgency, place: string) {
   const parts = placeParts(place);
   const stops = await stopsOf(agency);
   const named = wholeNameFirst(stopsNamed(stops, parts), place);
@@ -210,6 +239,14 @@ const STOP_CHOICES_SHOWN = 8;
  * and stop_now find them; or the names to choose from when the place matches several.
  */
 export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
+  const found = await matchStopPlaceAs(agency, place);
+  // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
+  if (found.matched !== null || found.choices.length) return found;
+  const bare = withoutPlaceSuffix(agency, place);
+  return bare === place ? found : matchStopPlaceAs(agency, bare);
+}
+
+async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
   const stops = await stopsOf(agency);
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
