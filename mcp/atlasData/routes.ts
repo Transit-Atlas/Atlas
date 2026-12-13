@@ -52,6 +52,20 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
 }
 
 /**
+ * CIV-5361 (#1672): a "route" that is another agency's own name (UP Express asked for under GO Transit) points to that
+ * agency, instead of reading as a route the schedule doesn't have. Only a whole-name match: its name, its short name, or
+ * its name before a bracketed place ("UP Express" of "UP Express (Toronto)").
+ */
+async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
+  const q = route.trim().toLowerCase();
+  if (!q) return null;
+  const meta = await store.meta();
+  const names = (a: CatalogAgency) => [meta.get(a.slug)?.shortName ?? '', a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')].map(n => n.trim().toLowerCase());
+  const hits = (await availableAgencies()).filter(a => a.slug !== agency.slug && names(a).includes(q));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/**
  * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route that runs on other days says which; one
  * on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
@@ -59,6 +73,8 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
   const other = await routeInOtherFileNote(agency, route, day);
   if (other) return other;
+  const ownAgency = await agencyNamedAsRoute(agency, route);
+  if (ownAgency) return N.routeIsAgency(route, agency.name, ownAgency.name);
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
