@@ -25,6 +25,7 @@ const mcpWorker = mcp.default;
 const { sessionIdFor } = mcp;
 const { linkToken } = await load<{ linkToken(request: Request, url: URL): string | undefined }>('../atlas-mcp/src/' + 'linkToken');
 const { linkTokenOf } = await load<{ linkTokenOf(link: string, origin: string): string | null }>('../atlas-mcp/src/' + 'linkRecords');
+const { BLOCKED_MINUTE_SQL } = await load<{ BLOCKED_MINUTE_SQL: string }>('../atlas-mcp/src/' + 'blockedCalls');
 const liveRead = (await load<{ default: { fetch(request: Request, env: unknown): Promise<Response> } }>('../atlas-live-read/src/' + 'index')).default;
 const { LIVE_TOOLS, stampedVersion } = await load<{ LIVE_TOOLS: string[]; stampedVersion(sha?: string): string }>('../../mcp/' + 'tools');
 const { SERVER_TOOLS } = await load<{ SERVER_TOOLS: { name: string }[] }>('../../mcp/' + 'serverTools');
@@ -314,7 +315,8 @@ describe('the hosted MCP call log and admin reads', () => {
     const over = setup({ tester: { ...row, used: 305 } });
     const res = await over.send(rpc(tool, { question: 'q', question_id: 'i' }));
     expect((await res.json() as { result: { isError: boolean } }).result.isError).toBe(true);
-    expect(over.calls).toEqual([{ sql: TESTER_SQL, args: [SINCE, HASH] }, { sql: FREEING_SQL, args: ['bob', SINCE, 5] }]);
+    // CIV-5453: the turned-away call adds one to the link's blocked minute.
+    expect(over.calls).toEqual([{ sql: TESTER_SQL, args: [SINCE, HASH] }, { sql: FREEING_SQL, args: ['bob', SINCE, 5] }, { sql: BLOCKED_MINUTE_SQL, args: ['bob', NOW.toISOString().slice(0, 16)] }]);
   });
 
   it('writes a session ID of base64url text, and reads the app back out of it', () => {
