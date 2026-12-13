@@ -104,10 +104,18 @@ export function statusLine(md: string): string | null {
 export const newestFirst = (rows: readonly ResearchRow[]): ResearchRow[] =>
   [...rows].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
 
+/**
+ * CIV-5233 (Ryan: "how is trimet and kcm history archives (civ 1485) a public story or public facing database"): the page
+ * lists only the Editorial index's "Public stories and datasets" section (Editorial 94196c5); every other section stays
+ * in the index only.
+ */
+export const PUBLIC_RESEARCH_SECTION = 'Public stories and datasets';
+export const publicResearch = <R extends { kind: string }>(rows: readonly R[]): R[] => rows.filter(r => r.kind === PUBLIC_RESEARCH_SECTION);
+
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
-  card: 'Every story’s research, study and dataset, with its write-up.',
-  lead: 'Every story’s research, study and dataset, newest first, from the Atlas-Editorial index.',
+  card: 'Atlas’s public stories and datasets, each with its research.',
+  lead: 'Atlas’s public stories and datasets, newest first, from the Atlas-Editorial index.',
   /** Each tile's link (CIV-5233). */
   open: 'Read the write-up',
   sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,

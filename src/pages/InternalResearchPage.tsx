@@ -12,7 +12,7 @@ import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, type ResearchIndexResponse } from '../../shared/internalResearch';
+import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, publicResearch, type ResearchIndexResponse } from '../../shared/internalResearch';
 import { tabTitle } from '../../shared/pageNames';
 
 export default function InternalResearchPage() {
@@ -31,7 +31,7 @@ export default function InternalResearchPage() {
             <>
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
               <div className={`mt-6 grid gap-5 ${RESEARCH_ROW_COLUMNS}`}>
-                {newestFirst(data.rows).map(r => (
+                {newestFirst(publicResearch(data.rows)).map(r => (
                   <ResearchTile key={`${r.source}:${r.path}:${r.title}`} entry={{ href: r.href, kind: r.kind, title: r.title, body: r.summary, linkText: C.open }} />
                 ))}
               </div>
