@@ -523,6 +523,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   // CIV-4813: first and last waits the map's filter doesn't already count: a frequency it doesn't grade, or a cut part of a period.
   const edgesToRead = edgeWaitBit(every) == null || (span != null && (span.start < Math.min(...periods.map(k => PERIOD_MINUTES[k].start)) || span.end > Math.max(...periods.map(k => PERIOD_MINUTES[k].end))));
   let edgesUnread = 0;
+  const partialUnread: string[] = [];
   const someTripsOnly: string[] = [];
   for (const r of list) {
     const figs = periods.map(k => ({ k, f: r.figures[k] }));
@@ -555,7 +556,8 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     // CIV-5419: the covered hours of a partly covered period, each direction against the same standard.
     if (span && partial.periods.length) {
       const readings = await partial.readingsOf(r);
-      if (readings) for (const m of partialPeriodMisses(readings, partial.periods, span, every, day, r.mode)) why.push(N.routeStandardsPartMiss(m, every, periodWithHours(m.period)));
+      if (!readings) partialUnread.push(r.name);
+      else for (const m of partialPeriodMisses(readings, partial.periods, span, every, day, r.mode)) why.push(N.routeStandardsPartMiss(m, every, periodWithHours(m.period)));
     }
     rows.push({
       route: r.name, name: mapRouteName(agency, r.name, r.longName), mode: r.mode, result: why.length ? 'fail' as const : 'pass' as const,
@@ -564,7 +566,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     });
   }
   rows.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
-  return { routesOnDay: list.length, rows, notRunning, someTripsOnly, open, close, edgesRead: edgesToRead, edgesUnread };
+  return { routesOnDay: list.length, rows, notRunning, someTripsOnly, open, close, edgesRead: edgesToRead, edgesUnread, partialUnread };
 }
 
 /**

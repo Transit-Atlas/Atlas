@@ -769,6 +769,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay),
       periodsNote: MCP_ANSWER_NOTES.routeStandardsPeriods(minutes, periods.map(periodWithHours).join(', '), w ? `the clock span ${w.label}` : 'the span of the periods asked for', res.edgesRead),
       ...(res.edgesUnread ? { edgeWaitsNote: MCP_ANSWER_NOTES.routeStandardsEdgeWaitsUnchecked(res.edgesUnread) } : {}),
+      // CIV-5419: never a silent skip: the routes whose covered hours couldn't be read are named.
+      ...(res.partialUnread.length ? { partlyCoveredNotGraded: res.partialUnread, partlyCoveredNotGradedNote: MCP_ANSWER_NOTES.routeStandardsPartUnread(res.partialUnread.length) } : {}),
       ...(split?.edge.length ? { partlyCoveredPeriodsNote: MCP_ANSWER_NOTES.routeStandardsPartPeriods(split.edge.map(periodWithHours)) } : {}),
       ...(split?.wholeOverlap ? { wholeOverlapNote: MCP_ANSWER_NOTES.routeStandardsWhole } : {}),
       edgeNote: split ? (split.edge.length ? MCP_ANSWER_NOTES.routeStandardsSpanEdge(split.edge.map(periodWithHours).join(', ')) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly,

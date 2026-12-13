@@ -12,13 +12,12 @@
  * (CIV-4787: late starts and early ends are named, never failed); its edge waits are still checked.
  */
 import { determineTierWithEdgeGapAllowance } from '../../shared/tierDeterminer';
-import { GRACE_MINUTES, GRACE_PERCENT, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
+import { GRACE_MINUTES, GRACE_PERCENT, MAX_GRACE_VIOLATIONS, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../../shared/rules/frequency';
 import { PERIOD_MINUTES, type PeriodKey } from '../../shared/config';
 import type { DayName, DayType } from '../../shared/rules/days';
 
 // The pipeline's DEFAULT_CRITERIA values, from the shared rules: pipeline/ and types/ are not in the Vercel build, so the
-// MCP can't import DEFAULT_CRITERIA itself. Its maxGraceViolations is the literal 0 (pipeline/defaults.ts).
-const MAX_GRACE_VIOLATIONS = 0;
+// MCP can't import DEFAULT_CRITERIA itself; it reads the same shared values (shared/rules/frequency), as pipeline/defaults.ts does.
 
 /** One direction's departures on the day at the stop it is read at, sorted; `label` names where it goes. */
 export interface DirectionTimes { label: string; times: readonly number[]; source: 'measuring stop' | 'trip starts' }

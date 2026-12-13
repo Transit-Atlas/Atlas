@@ -2,8 +2,9 @@
  * CIV-5419: a route's departures for route_standards' partly covered periods, one list per direction. Each direction is read
  * at the stop the map grades it at (shared/measuringStop.ts: the direction's main stretch's stop), from the published
  * timetable as stop_frequency reads a stop, never both directions pooled. Where that can't be read (no timetable, a
- * direction with no measuring stop, or two directions sharing one stop id, which a stop reading can't tell apart), the
- * route's own trip starts per headsign stand in, and each reading says which it is.
+ * direction with no measuring stop, or two directions sharing one stop id, which a stop reading can't tell apart), it is
+ * null: the route is named as not graded on those hours, never graded from trip starts per headsign, which split a direction
+ * across its short turns and would fail it falsely.
  */
 import type { McpAgency, RouteSummary } from '../shared/mcpStore';
 import type { DayType } from '../shared/rules/days';
@@ -34,8 +35,5 @@ export async function partialPeriodReadings(agency: McpAgency, day: DayType, r: 
     }
     if (read.length === stops.length) return read;
   }
-  // Fallback: the route's own trip starts per headsign (the first stop of each trip), when no measuring stop can be read.
-  const byHeadsign = await trips.routeStartsByHeadsign(agency.slug, r.routeIds, day);
-  if (!byHeadsign?.size) return null;
-  return [...byHeadsign].map(([headsign, times]) => ({ label: `towards ${headsign}`, times: [...times].sort((a, b) => a - b), source: 'trip starts' as const }));
+  return null;
 }
