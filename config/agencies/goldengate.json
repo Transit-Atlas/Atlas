@@ -28,16 +28,17 @@
     "Santa Rosa, California",
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261212",
+  "expiredFeedCheckExpiry": "20270109",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
-    "status": "review",
-    "score": 93,
+    "status": "degraded",
+    "score": 58,
     "reasons": [
-      "1 route shape needed adjustment before display."
+      "1 route shape needed adjustment before display.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -53,7 +54,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-13"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +67,6 @@
   "feedObtainedAt": "20260904",
   "lastFeedStart": "20260913",
   "lastTimetableKey": "cb63ab31bb6c4f95",
-  "timetableChangedAt": "20260904"
+  "timetableChangedAt": "20260904",
+  "heldFeedStart": "20261213"
 }

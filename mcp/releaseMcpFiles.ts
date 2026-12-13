@@ -22,7 +22,7 @@ import { IMMUTABLE_CACHE_CONTROL, getR2Client, privateLiveBucketName, r2Get, r2P
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { splitPaths } from '../shared/mcpSplitStore';
+import { MCP_ROUTE_SIDECARS, splitPaths } from '../shared/mcpSplitStore';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
@@ -38,6 +38,7 @@ const timetablePrefix = opt('--timetable-prefix');
 const liveRelease = args.includes('--live-release');
 if (timetablePrefix && !/^atlas\/runs\/[A-Za-z0-9_-]+$/.test(timetablePrefix)) throw new Error(`--timetable-prefix must be atlas/runs/<run id>, got ${timetablePrefix}.`);
 let timetables = 0;
+let stopEdgeFiles = 0;
 const work = resolve('tmp/mcp-release');
 const routes = join(work, 'routes');
 const out = join(work, 'out');
@@ -92,8 +93,11 @@ if (dataDir) {
   for (const slug of catalog) {
     const file = [join(dataDir, slug, `${slug}.json`), join(dataDir, `${slug}.json`)].find(f => existsSync(f));
     if (file) symlinkSync(resolve(file), join(routes, `${slug}.json`)); else missing.push(slug);
-    const tt = file?.replace(/\.json$/, '-timetable.json');
-    if (tt && existsSync(tt)) symlinkSync(resolve(tt), join(routes, `${slug}-timetable.json`));
+    // CIV-3205 timetables; CIV-5390 stop edges (stop_frequency's own trips and from / until words at each stop).
+    for (const sidecar of MCP_ROUTE_SIDECARS) {
+      const side = file?.replace(/\.json$/, `-${sidecar}.json`);
+      if (side && existsSync(side)) symlinkSync(resolve(side), join(routes, `${slug}-${sidecar}.json`));
+    }
   }
 } else {
   await runWithConcurrency(catalog.map(slug => async () => {
@@ -103,9 +107,13 @@ if (dataDir) {
     // CIV-3205: the timetable this run staged (--timetable-prefix, the run prefix), else the published one; none is fine.
     const tt = (timetablePrefix ? await r2Get(`${timetablePrefix}/${slug}-timetable.json`) : null) ?? await r2Get(`atlas/${slug}-timetable.json`);
     if (tt != null) { writeFileSync(join(routes, `${slug}-timetable.json`), tt); timetables++; }
+    // CIV-5390: the stop-edges file the app reads beside the agency file; without it stop_frequency read each row's trips
+    // at its measuring stop (YRT 85 at Rutherford GO Platform 5, Evening: "5 trips" where 2 leave).
+    const edges = await r2Get(`${release!.agencyPrefix}/${slug}-stop-edges.json`);
+    if (edges != null) { writeFileSync(join(routes, `${slug}-stop-edges.json`), edges); stopEdgeFiles++; }
   }), 6);
 }
-console.log(`Route files: ${catalog.length - missing.length} of ${catalog.length} public agencies${missing.length ? ` (none for ${missing.sort().join(', ')})` : ''}.${dataDir ? '' : ` Timetables: ${timetables}.`}`);
+console.log(`Route files: ${catalog.length - missing.length} of ${catalog.length} public agencies${missing.length ? ` (none for ${missing.sort().join(', ')})` : ''}.${dataDir ? '' : ` Timetables: ${timetables}. Stop edges: ${stopEdgeFiles}.`}`);
 
 // 2. History: the file this run built, else the public one.
 let historyFile = opt('--history-file');

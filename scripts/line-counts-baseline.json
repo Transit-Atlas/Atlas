@@ -1260,7 +1260,7 @@
     "src/pages/AgencyGroupSection.tsx": 89,
     "src/pages/AgencyPage.tsx": 259,
     "src/pages/AnalyticsPage.tsx": 232,
-    "src/pages/AreaPage.tsx": 94,
+    "src/pages/AreaPage.tsx": 85,
     "src/pages/ChangelogPage.tsx": 39,
     "src/pages/DiagnosticsPerformancePage.tsx": 163,
     "src/pages/InternalHomePage.tsx": 38,
@@ -1268,7 +1268,7 @@
     "src/pages/McpDocsPage.tsx": 273,
     "src/pages/NotFoundPage.tsx": 23,
     "src/pages/PlannersPage.tsx": 57,
-    "src/pages/RegionPage.tsx": 83,
+    "src/pages/RegionPage.tsx": 74,
     "src/pages/ResearchersPage.tsx": 50,
     "src/pages/StudioCoveragePage.tsx": 156,
     "src/pages/agenciesIndexDevData.ts": 8,
@@ -1360,7 +1360,7 @@
     "workers/atlas-mcp/src/usage.ts": 20,
     "workers/daily-deploy-cron/src/index.ts": 67,
     "workers/gtfs-rt-archiver/src/fetchFeed.ts": 68,
-    "workers/gtfs-rt-archiver/src/index.ts": 534,
+    "workers/gtfs-rt-archiver/src/index.ts": 527,
     "workers/gtfs-rt-archiver/src/v2.ts": 138
   }
 }
