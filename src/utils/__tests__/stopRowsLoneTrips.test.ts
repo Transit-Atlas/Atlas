@@ -96,3 +96,20 @@ describe("the stop's first bus counts the lone trips there (CIV-4659)", () => {
   });
 });
 
+
+// CIV-5486 (#1700): lone trips are left off only where their own destination has a row at the stop, not wherever the direction does.
+// TTC 320 weekday at 11902: Eglinton's 4:53 and 5:08 AM lone trips vanished once the Steeles row reached the stop.
+describe('lone trips of a destination beside another destination\'s row (CIV-5486)', () => {
+  it('keep their own row', () => {
+    const fc = structuredClone(ttc29);
+    const base = fc.features.find(f => f.properties?.directionId === 1 && (f.properties as { stopId?: unknown }).stopId == null)!;
+    const other = structuredClone(base);
+    Object.assign(other.properties!, { headsign: 'Eglinton', stopLoneDepartures: { '2108': [730, 790] } });
+    fc.features.push(other);
+    const rows = buildStopRoutes({
+      siblingIdsByAgency: { ttc: new Set(['2108']) }, routesByAgency: { ttc: new Set(['29']) }, layers: { ttc: fc }, day: 'Weekday', period: 'midday',
+    }).flatMap(r => r.branches).filter(b => b.directionId === 1);
+    expect(rows.map(b => b.headsign)).toContain('Eglinton');
+    expect(rows.map(b => b.headsign)).toContain(base.properties!.headsign);
+  });
+});

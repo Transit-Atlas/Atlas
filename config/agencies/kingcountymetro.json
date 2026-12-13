@@ -21,6 +21,14 @@
     "South Lake Union Streetcar",
     "First Hill Streetcar"
   ],
+  "historyKeepsExcludedRoutes": true,
+  "exceptionNotes": {
+    "historyKeepsExcludedRoutes": {
+      "reason": "History keeps the two streetcars the map excludes only so they aren't drawn twice (seattle-streetcar has no History).",
+      "issue": "CIV-5447",
+      "date": "2026-12-13"
+    }
+  },
   "headsignRenames": [
     {
       "routeId": "100451",

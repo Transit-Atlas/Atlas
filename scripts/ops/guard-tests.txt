@@ -64,6 +64,8 @@ pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
 pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
+pipeline/__tests__/pipelineCopies-5344.test.ts
+pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
@@ -72,6 +74,7 @@ pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
+pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
@@ -252,6 +255,7 @@ src/components/__tests__/measurementsLateRow.test.ts
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
@@ -320,6 +324,7 @@ src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
+workers/atlas-mcp/src/blockedCalls.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts

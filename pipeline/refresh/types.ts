@@ -37,6 +37,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   mdbFeedUrl?: string | null;
   /** CIV-1485: the History sidecar keeps route_desc for routes with no long name (historyRefreshSidecar). */
   historyNameFromDesc?: boolean;
+  /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
+  historyKeepsExcludedRoutes?: boolean;
   /**
    * CIV-2335: the refresh on `refreshedAt` let a red headway-shift through because the output matched the
    * feed from the same date last year; publish-data-release accepts that flag while lastRefreshedAt matches.
@@ -52,6 +54,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   agencyName?: string;
   /** CIV-4235: Live counts a trip as run only when its vehicle passed a timed stop (scripts/live/live-agency-config.ts). */
   liveDeliveredNeedsTimedStop?: boolean;
+  /** CIV-5258: Live's timetable gives the map's stop IDs as stop_code (shared/liveStopIds.ts). */
+  liveTimetableStopCodes?: boolean;
   staged?: boolean;
   shows?: ShowsSetting;
   issueUrl?: string;

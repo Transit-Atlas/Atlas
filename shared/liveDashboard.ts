@@ -157,6 +157,8 @@ export interface LiveV3 {
   window: { days: number; dates: string[]; requestedDays: number; goodDates?: string[] };
   thresholds: { earlyAtOrBelowMin: number; lateAtOrAboveMin: number; bunchedGapSec: number; /** CIV-2222: the agency's own published on-time window (older files: absent, Atlas's). */ onTimeWindowPublished?: boolean };
   method: string;
+  /** CIV-5258: every stop ID is the map's (shared/liveStopIds.ts); older files: absent (the TTC's were its Live timetable's own IDs). */
+  stopIdsOnMap?: true;
   /** The good-prefixed fields count the good days (window.goodDates) only; older files lack them (CIV-910). */
   swaps: { reassigned: number; dropped: number; /** CIV-5312: runs far off their own trip that fit no other (not swaps); older files: absent. */ farOff?: number; /** CIV-5312: runs on another day's timetable, left out (feed-quality flag); older files: absent. */ otherDay?: number; rate: number; goodReassigned?: number; goodDropped?: number; goodRate?: number };
   /** Runs the analysis does not use, with why (old files do not have this). */

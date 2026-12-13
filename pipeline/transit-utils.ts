@@ -19,16 +19,6 @@ export const t2m = (s: string): number | null => {
 };
 
 /**
- * Converts minutes from beginning of day to HH:MM string.
- */
-export const m2t = (m: number): string => {
-    const whole = Math.floor(m);
-    const h = Math.floor(whole / 60);
-    const mm = String(whole % 60).padStart(2, '0');
-    return `${String(h).padStart(2, '0')}:${mm}`;
-};
-
-/**
  * Computes the median of an array of numbers.
  */
 export const computeMedian = (arr: number[]): number => {
