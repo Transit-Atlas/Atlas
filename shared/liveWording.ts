@@ -84,6 +84,9 @@ export const AT_STOP_LABEL = 'At';
  */
 export const LEFT_STOP_LABEL = 'Last stop passed';
 export const UPDATED_LABEL = 'Updated';
+/** CIV-5301: the vehicle card's Follow button, an icon beside the flag (Ryan picked the icon only); these are its hover word and aria-label, "Following" while on. */
+export const LIVE_FOLLOW_LABEL = 'Follow';
+export const LIVE_FOLLOWING_LABEL = 'Following';
 /** How long ago the feed placed the vehicle: "25 sec ago" under a minute, then whole minutes, "2 min ago" (CIV-2024). */
 export const updatedAgoText = (ageSec: number): string => {
   const sec = Math.max(0, Math.round(ageSec));
