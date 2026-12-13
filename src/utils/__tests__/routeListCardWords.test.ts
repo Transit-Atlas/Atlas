@@ -43,7 +43,8 @@ describe('a change partway through a period reads the slower number only where i
     expect(routeListCellText(routeListDisplay(rowsOf(stm1json), 'midday'))).toBe('every 4 min');
   });
   // #1825: with the branch readings always on, Ford City's row reads its own "every 18 min until 12:13 AM", so its number is 18, not 20.
-  it('CTA 53 Saturday late reads "every 18–31 min" (was "every 7–20"; every 7 only until 11:33 PM, then every 31)', () => {
-    expect(routeListCellText(routeListDisplay(rowsOf(cta53json), 'late'))).toBe('every 18–31 min');
+  // CIV-5403 (Ryan, 2026-12-13, "1 and next"): the range's fast end (Ford City's 18) runs only until 12:13 AM, so the list keeps its "until".
+  it('CTA 53 Saturday late reads "every 18 min until 12:13 AM, then every 31 min" (was "every 18–31"; every 7 only until 11:33 PM, then every 31)', () => {
+    expect(routeListCellText(routeListDisplay(rowsOf(cta53json), 'late'))).toBe('every 18 min until 12:13 AM, then every 31 min');
   });
 });

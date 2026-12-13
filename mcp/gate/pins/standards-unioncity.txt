@@ -61,7 +61,7 @@ ok: true
    "name": "2 — Whipple",
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 40 min (every 20–40 min), not every 15 min or better"
+    "Evening: every 40 min (every 20 min until 7:40 PM, then every 33–40 min), not every 15 min or better"
    ],
    "first": "5:01 AM",
    "last": "10:10 PM",

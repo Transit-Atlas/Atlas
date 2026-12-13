@@ -107,6 +107,7 @@ scripts/__tests__/issuesRepoGuard.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
+scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
@@ -164,6 +165,7 @@ shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
+shared/__tests__/listPartPeriod-5403.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts

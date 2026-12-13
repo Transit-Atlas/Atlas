@@ -297,7 +297,7 @@ ok: true
    "name": "701 — Express - King's Crossing - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 15–30 min), not every 15 min or better"
+    "Evening: every 30 min (every 15 min until 8:45 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "5:45 AM",
    "last": "12:05 AM (after midnight)"
@@ -307,7 +307,7 @@ ok: true
    "name": "702 — Express - Cataraqui Centre - King's Crossing",
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 15–30 min), not every 15 min or better"
+    "Evening: every 30 min (every 15 min until 9:26 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "6:05 AM",
    "last": "11:40 PM"
