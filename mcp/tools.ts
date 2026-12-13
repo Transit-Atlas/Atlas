@@ -689,7 +689,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const h = await data.routeHistory(a, String(route ?? ''), dayType, { from_date, to_date });
     // CIV-4791: said plainly, with where today's figures are (OC Transpo, Calgary: no History at all).
     if (!h) return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryAgency(a.name), useInstead: { tool: 'route_frequency', agency: a.name, route: String(route ?? '') } };
-    if ('routes' in h) return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryRoute(h.routes, route) };
+    if ('routes' in h) {
+      // Atlas-Internal#1650 (CIV-5377): a route the latest schedule comparison names (TTC 508, removed) is said to be there,
+      // so route_history and schedule_changes never seem to disagree on whether it ran.
+      const file = await data.scheduleComparison(a.slug).catch(() => null);
+      const inComparison = file ? data.comparisonRoutes(file, String(route)).find((m): m is typeof m & { kind: 'added' | 'removed' } => m.kind === 'removed' || m.kind === 'added') : undefined;
+      const ymd = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+      return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryRoute(h.routes, route) + (file && inComparison ? MCP_ANSWER_NOTES.historyRouteInComparison(inComparison.route, inComparison.kind, ymd(file.before.date), ymd(file.after.date)) : '') };
+    }
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
     const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
