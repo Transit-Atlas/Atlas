@@ -1,0 +1,229 @@
+# CIV-5482 study, read-only: people within a 10-minute walk of stops with weekday service every 15 minutes or better
+# across 07:00-19:00, fall-2019 service against today's, on today's population. Each agency's fall-2019 GTFS runs through
+# today's pipeline as a dry run (local disk only); the coverage runs per state or province. Method and terms:
+# scripts/research/coverage-grid/src/pop-2019*.mjs and catalog/pop-2019-feeds.json.
+# Runs only on a pushed study/civ-5482-pop* tag (never on main): a tag with "smoke" in it runs the catalog's smoke
+# agencies, any other runs them all. Results never land in this public repo: artifacts keep for 1 day, nothing goes on
+# the run page, and the workflow can't commit or push. Secrets: the read-only R2 keys only.
+name: "Study: CIV-5482 population near frequent service, 2019 and now"
+
+on:
+  push:
+    tags: ['study/civ-5482-pop*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-civ5482-pop2019
+  cancel-in-progress: false
+
+env:
+  STUDY: scripts/research/coverage-grid
+  NODE_OPTIONS: --max-old-space-size=12288
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      agencies: ${{ steps.plan.outputs.agencies }}
+      areas: ${{ steps.plan.outputs.areas }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:agency-index
+      - name: The agencies and areas to run
+        id: plan
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mode=full; [[ "$REF" == *smoke* ]] && mode=smoke
+          plan=$(cd $STUDY && node src/pop-2019-plan.mjs --mode "$mode" --index ../../../public/data/index.json)
+          echo "agencies=$(node -e 'console.log(JSON.stringify(JSON.parse(process.argv[1]).agencies))' "$plan")" >> "$GITHUB_OUTPUT"
+          echo "areas=$(node -e 'console.log(JSON.stringify(JSON.parse(process.argv[1]).areas))' "$plan")" >> "$GITHUB_OUTPUT"
+          echo "$mode: $plan"
+
+  process:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        slug: ${{ fromJSON(needs.plan.outputs.agencies) }}
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      SLUG: ${{ matrix.slug }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:agency-index
+      - name: The agency's fall-2019 GTFS
+        run: npx tsx $STUDY/src/pop-2019-zip.ts --slug "$SLUG" --out "$RUNNER_TEMP/zip"
+      - name: Today's pipeline on it, as a dry run (writes tmp/process-preview only)
+        run: |
+          set -euo pipefail
+          at=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).readAt)' "$RUNNER_TEMP/zip/$SLUG.source.json")
+          # Today's supplemental feeds (GRT, LA Metro, NFTA, SEPTA) would merge 2026 service into the 2019 read: the
+          # 2019 read uses the main feed only, and source.json says so.
+          node -e '
+            const fs = require("fs"), [idx, src] = process.argv.slice(1), j = JSON.parse(fs.readFileSync(idx, "utf8"));
+            const a = j.agencies.find(x => x.slug === process.env.SLUG);
+            if (a?.supplementalFeedUrls?.length) {
+              delete a.supplementalFeedUrls; fs.writeFileSync(idx, JSON.stringify(j));
+              const s = JSON.parse(fs.readFileSync(src, "utf8")); s.supplementalLeftOut = true; fs.writeFileSync(src, JSON.stringify(s, null, 2));
+              console.log("2019 read without today'"'"'s supplemental feed");
+            }' public/data/index.json "$RUNNER_TEMP/zip/$SLUG.source.json"
+          ATLAS_RUN_AT="${at:0:4}-${at:4:2}-${at:6:2}T12:00:00Z" npx tsx pipeline/process-gtfs.ts "$RUNNER_TEMP/zip/$SLUG.zip" "$SLUG" --dry-run 2>&1 | tr '\r' '\n' | grep -E 'Service week|DRY RUN|Error|error' || true
+          mkdir -p "y2019/$SLUG"
+          cp "tmp/process-preview/$SLUG/$SLUG.json" "tmp/process-preview/$SLUG/$SLUG-stops-meta.json" "$RUNNER_TEMP/zip/$SLUG.source.json" "y2019/$SLUG/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: y2019-${{ matrix.slug }}
+          path: y2019
+          retention-days: 1
+
+  area:
+    needs: [plan, process]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.areas) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The study reads Atlas's rule files through tsx, so every job that runs it installs packages.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Free disk space and install osmium
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo grep -l -s 'packages.microsoft.com' /etc/apt/sources.list.d/* | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: y2019-*
+          path: y2019
+          merge-multiple: true
+      - name: Name the area's files
+        id: names
+        env:
+          AREA: ${{ matrix.area }}
+        run: |
+          cd $STUDY
+          node --input-type=module -e "
+            const { PRUID, stateFips } = await import('./src/population.mjs');
+            const a = process.env.AREA, slug = a.toLowerCase().replace(/ /g, '-'), ca = PRUID[a] != null;
+            // As coverage-grid.yml: Geofabrik, with openstreetmap.fr as Canada's second source; US people from the state's TIGER block zip.
+            const osm = ca ? 'https://download.geofabrik.de/north-america/canada/' + slug + '/' + slug + '-latest.osm.pbf' : 'https://download.geofabrik.de/north-america/us/' + slug + '-latest.osm.pbf';
+            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : '';
+            const pop = ca ? '' : 'https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_' + stateFips(a) + '_tabblock20.zip';
+            (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['slug=' + slug, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
+          "
+      - name: Cache the area's inputs (OSM per month; census files never change)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STUDY }}/data/grid
+          key: grid-${{ steps.names.outputs.slug }}-${{ steps.names.outputs.month }}
+      - name: Get the inputs
+        env:
+          COUNTRY: ${{ steps.names.outputs.country }}
+          OSM_URL: ${{ steps.names.outputs.osm }}
+          OSM_URL_2: ${{ steps.names.outputs.osm2 }}
+          POP_URL: ${{ steps.names.outputs.pop }}
+          SLUG: ${{ steps.names.outputs.slug }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          d=$STUDY/data/grid; mkdir -p "$d"
+          ua="Atlas coverage study (github.com/Transit-Atlas/Atlas)"
+          if [ ! -s "$d/$SLUG.osm.pbf" ]; then
+            curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" \
+              || { [ -n "$OSM_URL_2" ] && echo "Geofabrik failed; trying $OSM_URL_2" && curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_2"; }
+          fi
+          if [ "$COUNTRY" = us ]; then
+            [ -s "$d/blocks.zip" ] || curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/blocks.zip" "$POP_URL"
+          else
+            f=2021_92-150-X_eng.zip
+            [ -s "$d/$f" ] || curl -fsSL --retry 2 -A "$ua" -o "$d/$f" "https://www12.statcan.gc.ca/census-recensement/2021/geo/aip-pia/geosuite/files-fichiers/$f" \
+              || aws s3 cp --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" "s3://$R2_ARCHIVE_BUCKET_NAME/research/coverage-inputs/$f" "$d/$f"
+            ln -sf "$f" "$d/blocks.zip"
+          fi
+          ls -la "$d"
+      - name: Run the area
+        env:
+          AREA: ${{ matrix.area }}
+          AGENCIES: ${{ matrix.agencies }}
+          SLUG: ${{ steps.names.outputs.slug }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_RO_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_RO_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          # An agency whose 2019 file didn't process has no folder: run the rest and name the missing ones.
+          have=$(for s in ${AGENCIES//,/ }; do [ -s "y2019/$s/$s.json" ] && printf '%s,' "$s" || echo "no 2019 files for $s" >&2; done)
+          [ -n "$have" ] || { echo "no agency in $AREA has 2019 files"; exit 1; }
+          cd $STUDY
+          node src/pop-2019.mjs --area "$AREA" --agencies "${have%,}" --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" \
+            --y2019 ../../../y2019 --out "output/pop-2019/$SLUG"
+          rm -f output/pop-2019/$SLUG/*.osm.pbf output/pop-2019/$SLUG/*.geojsonseq
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pop2019-area-${{ steps.names.outputs.slug }}
+          path: ${{ env.STUDY }}/output/pop-2019
+          retention-days: 1
+          if-no-files-found: warn
+
+  summarize:
+    needs: [plan, area]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pop2019-area-*
+          path: reports
+      - name: Agency and area tables
+        # Not on the run page: it is public and outlives the 1-day artifact. The figures are in the artifact only.
+        run: node $STUDY/src/pop-2019-summary.mjs --out merged $(find reports -name pop-2019.json | sort)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pop2019-summary
+          path: merged
+          retention-days: 1
