@@ -41,7 +41,7 @@ describe('Docs page Notices section (CIV-1236)', () => {
   it('defines Irregular and Occasional', () => {
     const { container } = render(<AboutDocsPage />);
     const glossary = container.querySelector('#glossary')!.textContent!;
-    expect(glossary).toContain('Irregular. Shown for a time period when a route runs but its trips don’t come at a consistent gap, so there is no frequency to give. Route cards, tables and lists say “Irregular”.');
+    expect(glossary).toContain('Irregular. Shown for a time period when a route runs but has fewer than 3 trips, or its trips don’t come at a consistent gap, so there is no frequency to give. Route cards, tables and lists say “Irregular”.');
     expect(glossary).toContain('Occasional. School runs, a few trips a day, on-demand. “Hide occasional routes” hides them.');
   });
 });
