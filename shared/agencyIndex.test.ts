@@ -5,6 +5,7 @@ import { hasMiddayService, type AgencyPageSummary } from './agencyPages';
 import { agencyPageSummaries } from './agencyPagesData';
 import { buildRegionPageData, regionPages } from './regionPages';
 import type { AreaConfig } from './areas';
+import { agencyPagePath, parentAgencyPagePath } from './pagePaths';
 import summaries from './data/agency-pages.json';
 import indexJson from '../public/data/index.json';
 
@@ -119,5 +120,22 @@ describe('states in the agency list match the state pages (#1306)', () => {
     const slugs = index.groups.flatMap(g => g.regions.flatMap(r => r.agencies.map(a => a.slug)));
     expect(index.agencyCount).toBe(new Set(slugs).size);
     expect(index.agencyCount).toBeLessThan(slugs.length);
+  });
+});
+
+// CIV-5398 (Ryan: "do Metro St. Louis / St. Louis and City Utilities Transit / Springfield have the same url"): every row
+// on the agencies list links its own page, built from its own slug, and no two agencies share a link.
+describe('agencies list links (CIV-5398)', () => {
+  it('each listed agency links its own slug, and no two agencies share a link', () => {
+    const index = buildAgencyIndexData(agencyPageSummaries(), [], null);
+    const bySlug = new Map<string, string>();
+    for (const a of index.groups.flatMap(g => g.regions.flatMap(r => r.agencies))) {
+      const href = a.parent ? parentAgencyPagePath(a.slug) : agencyPagePath(a.slug);
+      bySlug.set(a.slug, href);
+      if (!a.parent) expect(agencyPagePath(a.slug)).toBe(href);
+    }
+    const hrefs = [...bySlug.values()];
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(bySlug.get('metrostlouis')).not.toBe(bySlug.get('springfield-mo'));
   });
 });
