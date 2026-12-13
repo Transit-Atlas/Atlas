@@ -1,6 +1,7 @@
 {
   "slug": "bloomington",
   "officialName": "Bloomington Transit",
+  "displayArea": "Bloomington",
   "websiteUrl": "https://bloomingtontransit.com/",
   "center": [
     39.17,

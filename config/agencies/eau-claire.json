@@ -1,6 +1,7 @@
 {
   "slug": "eau-claire",
   "officialName": "Eau Claire Transit",
+  "displayArea": "Eau Claire",
   "websiteUrl": "https://www.eauclairewi.gov/transit",
   "dataLicense": {
     "url": "https://www.eauclairewi.gov/transit",

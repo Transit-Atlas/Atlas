@@ -1,6 +1,7 @@
 {
   "slug": "commerce",
   "officialName": "City of Commerce Transit",
+  "displayArea": "Commerce",
   "websiteUrl": "https://www.commerceca.gov/435/Bus-Rider-Guides",
   "dataLicense": {
     "url": "https://www.commerceca.gov/435/Bus-Rider-Guides",

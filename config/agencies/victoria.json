@@ -1,6 +1,7 @@
 {
   "slug": "victoria",
   "officialName": "BC Transit",
+  "displayArea": "Greater Victoria",
   "nameQualifier": "Victoria",
   "region": "British Columbia",
   "center": [

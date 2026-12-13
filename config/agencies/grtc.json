@@ -1,6 +1,7 @@
 {
   "slug": "grtc",
   "officialName": "GRTC Transit",
+  "displayArea": "Greater Richmond",
   "nameQualifier": "Richmond, VA",
   "center": [
     37.445,

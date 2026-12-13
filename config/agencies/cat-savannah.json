@@ -1,6 +1,7 @@
 {
   "slug": "cat-savannah",
   "officialName": "Chatham Area Transit",
+  "displayArea": "Chatham County",
   "commonName": "CAT",
   "center": [
     32.0542,

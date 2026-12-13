@@ -1,6 +1,7 @@
 {
   "slug": "sherbrooke",
   "officialName": "Société de transport de Sherbrooke",
+  "displayArea": "Sherbrooke",
   "websiteUrl": "http://www.sts.qc.ca/",
   "dataLicense": {
     "url": "https://www.donneesquebec.ca/licence/#cc-by",

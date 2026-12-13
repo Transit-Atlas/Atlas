@@ -1,6 +1,7 @@
 {
   "slug": "marintransit",
   "officialName": "Marin Transit",
+  "displayArea": "Marin County",
   "labelPlace": "Marin County",
   "websiteUrl": "https://marintransit.gov",
   "center": [

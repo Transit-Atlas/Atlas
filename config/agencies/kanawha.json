@@ -1,6 +1,7 @@
 {
   "slug": "kanawha",
   "officialName": "Kanawha Valley Regional Transportation Authority",
+  "displayArea": "Kanawha Valley",
   "commonName": "KRT",
   "websiteUrl": "http://www.rideonkrt.com",
   "dataLicense": {

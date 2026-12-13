@@ -1,6 +1,7 @@
 {
   "slug": "brampton",
   "officialName": "Brampton Transit",
+  "displayArea": "Brampton",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1385",
   "websiteUrl": "http://www.bramptontransit.com",
   "dataLicense": {

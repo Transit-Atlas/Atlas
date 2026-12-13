@@ -1,6 +1,7 @@
 {
   "slug": "pvta",
   "officialName": "Pioneer Valley Transit Authority",
+  "displayArea": "Pioneer Valley",
   "labelPlace": "Pioneer Valley",
   "websiteUrl": "https://www.pvta.com",
   "dataLicense": {

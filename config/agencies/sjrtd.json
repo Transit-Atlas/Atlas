@@ -1,6 +1,7 @@
 {
   "slug": "sjrtd",
   "officialName": "San Joaquin RTD",
+  "displayArea": "San Joaquin County",
   "websiteUrl": "http://sanjoaquinrtd.com",
   "dataLicense": {
     "url": "http://sanjoaquinrtd.com/preview/terms-of-use/",

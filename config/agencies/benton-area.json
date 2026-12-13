@@ -1,6 +1,7 @@
 {
   "slug": "benton-area",
   "officialName": "Benton Area Transit",
+  "displayArea": "Benton County",
   "websiteUrl": "https://www.co.benton.or.us/ridethebat",
   "dataLicense": {
     "url": "http://www.bentoncountyor.gov/",

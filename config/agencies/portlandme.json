@@ -1,6 +1,7 @@
 {
   "slug": "portlandme",
   "officialName": "Greater Portland Metro",
+  "displayArea": "Portland",
   "websiteUrl": "https://www.gpmetro.org",
   "dataLicense": {
     "url": "https://www.gpmetro.org/about-us/projects-initiatives/developers/",
