@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -159,5 +159,18 @@ describe('a hand-run round in Claude on the web (CIV-4922)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tally-4922-'));
     const row = buildTally(dir, log).apps.find(a => a.app === 'Claude');
     expect(row).toMatchObject({ rounds: 1, questions: 7, scored: 0, bankGraded: 0, meetsBar: false, lastRound: '2026-12-09' });
+  });
+});
+
+// CIV-5229: the MCP Analytics page builds its tally from the saved rounds with this one builder; no second copy of the counting.
+describe('one builder (CIV-5229)', () => {
+  const read = (p: string) => readFileSync(join(import.meta.dirname, '..', p), 'utf8');
+  it('serves the live tally from buildTally and the page reads it through the one hook', () => {
+    expect(read('local-api/mcpTestTallyLive.ts')).toMatch(/buildTally\(defaultReportsDir\(\)/);
+    expect(read('src/hooks/useLiveMcpTestTally.ts')).toContain('MCP_TEST_TALLY_DEV_URL');
+    expect(read('src/pages/McpAnalyticsPage.tsx')).toContain('useLiveMcpTestTally()');
+  });
+  it('keeps the public pages on the committed tally', () => {
+    for (const p of ['src/pages/McpSetupPage.tsx', 'src/pages/ProductPage.tsx']) expect(read(p)).not.toContain('useLiveMcpTestTally');
   });
 });

@@ -32,6 +32,14 @@ export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 
 /**
+ * CIV-5229 (Ryan, 2026-12-12: "should it auto update then would that not be easier/better"): the dev server builds the
+ * tally from the saved rounds with the same builder (mcp/testTally.ts) and serves it here. Only the internal MCP
+ * Analytics page reads it; the public pages (Studio's AI page, the app-naming bar) read the committed MCP_TEST_TALLY,
+ * since a public build has no dev server and no saved rounds (_reports is git-excluded).
+ */
+export const MCP_TEST_TALLY_DEV_URL = '/dev-mcp-test-tally.json';
+
+/**
  * CIV-4287 (Ryan, 2026-12-06: "Whichever ones have reached a certain amount of testing", "300 with 9 in 10 right"): an AI
  * app is named on cards, pages and help only once it has 300 graded questions with at least 9 in 10 right. Each question
  * counts once per MCP version ("it can be asked in different rounds but only on different versions of the MCP"), so the
