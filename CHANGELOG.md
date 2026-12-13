@@ -5,7 +5,17 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
+-- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
+- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
+
+- **Stop cards list MiWay's express routes**: at Kipling Terminal the card listed 7 of the 13 MiWay routes there, because express routes have no destination in their schedule; such a row is now named after its last stop.
+
+- **Atlas Studio names where a route goes when its schedule gives no destination**: MiWay 108 at Kipling Terminal had no destination in the stop tool's answer; it now names the route's last stop, as the route tool does.
+- **Atlas Studio's AI tools give each agency's time zone and its UTC offset today**: with no zone to go by, assistants called British Columbia "Pacific" time from memory, though BC has stayed on UTC-7 since November 2026.
+-- **Atlas Studio flags a bunching stop resting on too few departures**: TTC 510's worst-bunching stops each counted only 4 to 11 departures and read as firm; a worst stop under Live's minimum of 30 is now marked thin, with a note to say how few.
+ **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 - **Atlas Studio's AI tools read a stop whose name is written two ways as one stop**: TTC's Dundas St West at McCaul St couldn't be read at all, because a copy spelled "Mccaul" made every request ask which was meant.
 -- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
 -- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
@@ -14,6 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio explains vehicle targets on routes that share a stretch**: TTC 504's late evening priced every 10 at 12 vehicles beside 22 running at its every 10; the answer now says the target is the shared stretch's, with each branch less often.
 
 - **DRT 900's hour chart keeps its 5 PM bar**: eastbound on Saturdays the chart left 5–6 PM empty while buses ran every 15 on the shared stretch; an hour with one trip on the row's own branch now reads the shared stretch, as the card does.
+- **Atlas Studio's AI tools read a whole station when asked about it**: a trip from TTC's Lawrence West Station read one stop with 2 early trips and missed the station's bus bay with 74.
 -- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
  **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 -- **Atlas Studio says when a schedule has just ended**: an agency whose schedule ended under 90 days ago (NFTA, ended December 5) read as current in compare_agencies and list_agencies; every answer now says it has ended, a missing route no longer calls an ended schedule "current", and list_agencies' two agency counts agree.

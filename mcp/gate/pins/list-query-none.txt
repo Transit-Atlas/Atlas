@@ -2,5 +2,5 @@ ok: true
 {
  "matches": 0,
  "agencies": [],
- "columns": "name | region | schedule valid through"
+ "columns": "name | region | schedule valid through | time zone (UTC offset now)"
 }
