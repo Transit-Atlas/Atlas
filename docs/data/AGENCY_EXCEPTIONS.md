@@ -10,7 +10,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 211 | 211 | 64 | 64 | 59 |
+| Not shown everywhere | `shows` | 210 | 210 | 63 | 63 | 58 |
 | Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
@@ -18,7 +18,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 45 | 0 | 0 | 0 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
@@ -146,7 +146,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | boulogne-sur-mer | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourges | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | bourgoin | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
-| brampton | liveMap nowhere | Its Live map is held back from the public site (set on its Live map place). | CIV-4187 | 2026-12-05 |
 | brest | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | brive | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | broward-transit | mcp nowhere | Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-11-22 |
@@ -1107,6 +1106,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| niagara | 115 | The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign "… | CIV-5114 | 2026-12-12 |
 | ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |

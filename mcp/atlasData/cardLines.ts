@@ -1,4 +1,5 @@
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
+import type { PeriodKey } from '../../shared/config';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from '../../shared/routeCardRows';
 import { labelDirectionGroups } from '../../shared/directionLabel';
@@ -35,7 +36,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at. */ readAt?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at. */ readAt?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -55,7 +56,16 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
   };
   return model.groups
     .map((g, gi) => {
-      const lines = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      // CIV-5240 (Ryan, 2026-12-12, picked 1): each row line's longest scheduled wait beside its typical one, from the gap
+      // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
+      // part of the day, never the wait before its first or after its last), so no new measure. The shared stretch line has
+      // no spread of its own and gets none. Row lines follow the shared line, in the group's row order (cardGroupLines).
+      const rowStart = g.shared ? 1 : 0;
+      g.rows.forEach((row, i) => {
+        const high = row.night ? undefined : row.feature.periodGapSpread?.[period as PeriodKey]?.high;
+        if (high != null && high > 0 && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = Math.round(high);
+      });
       const at = lines.some(l => CLOCK_IN_LINE.test(l.value)) ? readAtOf(g.dirId) : null;
       return { direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}) };
     })

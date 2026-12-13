@@ -13,7 +13,7 @@ import * as data from './atlasData';
 import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { routesHoldingWords } from './atlasData/routes';
-import { headwayEvery, headwayEveryList } from '../shared/headwayText';
+import { headwayEvery } from '../shared/headwayText';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { closestByName } from '../shared/agencyNameMatch';
 import { DAY_TYPES } from '../shared/rules/days';
@@ -28,12 +28,12 @@ import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
-import { withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
+import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
 import { isNow } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
-import { STUDIO_TARGETS, groupAtTarget, agencyFleet } from '../shared/studioVehicles';
+import { STUDIO_TARGETS, groupAtTarget, agencyFleet, isStudioMinute } from '../shared/studioVehicles';
 import { routeName } from './routeName';
 import { rankEntries, countRankEntries, sharePercent } from './rankCounts';
 import { vsRouteLists } from './compareVs';
@@ -525,24 +525,26 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   buses_needed: async (args) => {
     const a = await needAgency(args.agency, args.route);
-    // period "now" (#1627): the agency's current part of the day. The figures are for a representative weekday.
-    const { key, now } = await periodOrNow(a, args.period, null);
+    // period "now" (#1627): the agency's current part of the day and day type; CIV-5234: a day (Weekday, Saturday, Sunday) is asked for, or today's.
+    const { key, dayType, now } = await periodOrNow(a, args.period, args.day);
     // #2302 (CIV-4497): the figures are Studio's Fleet page's, named by that page, not as "buses" for every mode.
     const figuresName = `${PAGE_NAMES.studioVehicles} figures`;
-    const nowInfo = now ? { ...nowBlock(now), ...(now.day !== 'Weekday' ? { nowDayNote: MCP_ANSWER_NOTES.nowDay(now.day, figuresName) } : {}) } : {};
+    const nowInfo = now ? nowBlock(now) : {};
     const route = String(args.route ?? '').trim();
     const every = args.every != null ? Number(args.every) : null;
+    if (every != null && !isStudioMinute(every)) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesEveryOutOfRange(args.every) };
     const list = await data.routeList(a, 'Weekday');
+    const mapTier = busesMapTier(every); // CIV-5234: the map tier a typed target would be drawn in
     // CIV-4790 (B6: an assistant's hand-added 91 was wrong): the agency's own total, worked out by the same function Studio's
     // Fleet page reads (agencyFleet), for the period and, when asked, the one target.
     const totalFor = async (): Promise<Record<string, unknown> | null> => {
-      const all = await data.agencyBusesNeeded(a.slug, key);
+      const all = await data.agencyBusesNeeded(a.slug, key, dayType);
       if (!all.cached || !all.groups.length) return null;
       const fleet = agencyFleet({ slug: a.slug, feed: all.feed, referenceDate: all.referenceDate, periods: { [key]: all.groups } }, key)!;
       const names = all.groups.flatMap(g => g.routes);
       const modes = names.flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
       const word = vehiclesWordForLabels(modes);
-      const wanted = every != null && STUDIO_TARGETS.includes(every) ? [every] : [...STUDIO_TARGETS];
+      const wanted = every != null ? [every] : [...STUDIO_TARGETS];
       return {
         period: periodWithHours(key), vehicles: word, groups: all.groups.length, routes: names.length,
         scheduledNow: fleet.scheduled, neededAtCurrentFrequency: fleet.implied,
@@ -553,18 +555,18 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     };
     if (!route) {
       const total = await totalFor();
-      if (!total) return { agency: a.name, period: periodWithHours(key), ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())} yet. Don't estimate a number yourself.` };
-      return { agency: a.name, ...nowInfo, day: 'A representative weekday.', scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
+      if (!total) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: (await data.agencyBusesNeeded(a.slug, key, dayType) as { noDayFigure?: true }).noDayFigure ? MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) : `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())} yet. Don't estimate a number yourself.` };
+      return { agency: a.name, ...nowInfo, day: dayType, ...mapTier, scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
     const named = data.findRoute(list, route);
-    const tried = named ? await data.busesNeeded(a.slug, named.shortName, key) : null;
-    const res = tried?.cached && tried.groups.length ? tried : await data.busesNeeded(a.slug, route, key);
+    const tried = named ? await data.busesNeeded(a.slug, named.shortName, key, dayType) : null;
+    const res = tried?.cached && tried.groups.length ? tried : await data.busesNeeded(a.slug, route, key, dayType);
     const period = periodWithHours(key);
     if (!res.cached) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} yet. They are worked out once per agency ahead of time, not while you wait. Don't estimate a number yourself.` };
+    if (res.noDayFigure) return { agency: a.name, route, period, day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) };
     if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())}: it may not run then, or its number is written differently.` };
-    const missing = every != null && !STUDIO_TARGETS.includes(every);
-    const targets = every != null && !missing ? [every] : [...STUDIO_TARGETS];
+    const targets = every != null ? [every] : [...STUDIO_TARGETS], missing = every != null && res.groups.some(g => g.atTarget[every] == null);
     // #2302: the routes' own vehicle word (shared/modeVehicles.ts): TTC Line 1 counts trains, not buses. The field names
     // keep "Buses" for every mode (they are the tool's API); 'vehicles' says what they count.
     const groupModes = res.groups.flatMap(g => g.routes).flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
@@ -574,8 +576,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // #1688: the schedule's end date, as every schedule tool gives it (and the ends-within-a-week warning reads).
       agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a),
       ...(res.olderSchedule ? { note: MCP_ANSWER_NOTES.olderSchedule(res.feed) } : {}),
-      day: `A representative weekday in the week of ${res.referenceDate}.`,
-      vehicles,
+      day: MCP_ANSWER_NOTES.busesDay(dayType, res.referenceDate), ...mapTier, vehicles,
       groups: res.groups.map(g => ({
         routesSharingBuses: g.routes,
         scheduledNow: g.scheduled,
@@ -589,7 +590,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
-      ...(missing ? { warning: `${MCP_SERVER_TITLE} works these out only for ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes, not ${headwayEveryList([every])}. Give the nearest of those and today's counts (scheduledNow and neededAtCurrentFrequency); don't work out ${every} yourself.` } : {}),
+      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!) } : {}),
       // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
       howToRead: MCP_ANSWER_NOTES.busesHowToRead(vehicles),
       source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.`,

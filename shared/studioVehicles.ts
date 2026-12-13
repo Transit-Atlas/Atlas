@@ -4,7 +4,8 @@
  * from there by the dev server (STUDIO_VEHICLES_DEV_URL) and the MCP; never in a public deployment.
  */
 import { type PeriodKey } from './rules/periods';
-import { PUBLIC_TIER_MAXES } from './rules/frequency';
+import { PUBLIC_TIER_MAXES, publicTierOf } from './rules/frequency';
+import type { DayType } from './rules/days';
 
 /**
  * Studio's target headways (minutes): the map's public scale, the same for every group, rail included, never a copy of
@@ -12,6 +13,25 @@ import { PUBLIC_TIER_MAXES } from './rules/frequency';
  * doubling that list would be chaotic"). The internal 5 and 8 are never shown.
  */
 export const STUDIO_TARGETS: readonly number[] = PUBLIC_TIER_MAXES;
+
+/**
+ * CIV-5234 (Ryan, 2026-12-12, picked 1: "Well this is different because it is planners planning a change to the service
+ * right"; "if a planner is changing service (or mocking it) in Studio then we arne't going to say "no you can't do every 9
+ * minutes" if they want to"): a planner can price any whole-minute target in this range. The file carries every one
+ * (atTarget is keyed by each); STUDIO_TARGETS stays the five preset choices. The range lives only here.
+ */
+export const STUDIO_MINUTE_RANGE = { min: 1, max: 60 } as const;
+export const STUDIO_MINUTES: readonly number[] = Array.from({ length: STUDIO_MINUTE_RANGE.max - STUDIO_MINUTE_RANGE.min + 1 }, (_, i) => STUDIO_MINUTE_RANGE.min + i);
+/** Whether a target is a whole minute Studio prices. */
+export const isStudioMinute = (n: number): boolean => Number.isInteger(n) && n >= STUDIO_MINUTE_RANGE.min && n <= STUDIO_MINUTE_RANGE.max;
+/**
+ * The map tier (minutes) a target falls in when a simulated change is drawn on a frequency map: the map's own rule
+ * (publicTierOf, shared/rules/frequency.ts), so every 9 is drawn as every 10. Only the drawing uses it; the figure stays the typed target's.
+ */
+export const studioTargetMapTier = (minutes: number): number | null => publicTierOf(minutes);
+
+/** The days the file has figures for; Weekday is `periods`, the others are `days`. */
+export type StudioDay = DayType;
 
 /** Routes that share buses (an interlined group), or one route on its own. */
 export interface StudioVehicleGroup {
@@ -34,7 +54,7 @@ export interface StudioVehicleGroup {
   runningMin: number;
   layoverMin: number | null;
   /**
-   * Vehicles needed at each of STUDIO_TARGETS (key: minutes), rounded up once for the group. Where branches share
+   * Vehicles needed at each whole minute of STUDIO_MINUTES (key: minutes; files built before CIV-5234 have only the five of STUDIO_TARGETS), rounded up once for the group. Where branches share
    * a middle section, the target is for that middle, and its trips go to the branches in their current shares.
    */
   atTarget: Partial<Record<number, number>>;
@@ -58,11 +78,11 @@ export function groupAtTarget(g: StudioVehicleGroup, split: StudioBranchSplit): 
  * no bus counts twice), as one group the buses table reads. A target where any group has no figure has none. Nothing is
  * calculated again here: each number is the engine's (scripts/studio/vehicles-needed.ts).
  */
-export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey): StudioVehicleGroup | null {
-  const groups = vehicles.periods[period];
+export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey, day: StudioDay = 'Weekday'): StudioVehicleGroup | null {
+  const groups = studioGroups(vehicles, day, period);
   if (!groups?.length) return null;
   const atTarget: StudioVehicleGroup['atTarget'] = {};
-  for (const hw of STUDIO_TARGETS) {
+  for (const hw of STUDIO_MINUTES) {
     const figures = groups.map(g => g.atTarget[hw]);
     if (figures.every((n): n is number => typeof n === 'number')) atTarget[hw] = figures.reduce((x, n) => x + n, 0);
   }
@@ -71,12 +91,22 @@ export function agencyFleet(vehicles: StudioVehiclesFile, period: PeriodKey): St
   return { routes: [], ...(groups.every(g => g.modes) ? { modes } : {}), scheduled: groups.reduce((x, g) => x + g.scheduled, 0), implied: groups.reduce((x, g) => x + g.implied, 0), runningMin: 0, layoverMin: null, atTarget };
 }
 
+/** The groups for a day and period: Weekday is `periods`; Saturday and Sunday are `days` (absent from files built before CIV-5234, so undefined: no figure, never an estimate). */
+export function studioGroups(vehicles: StudioVehiclesFile, day: StudioDay, period: PeriodKey): StudioVehicleGroup[] | undefined {
+  return day === 'Weekday' ? vehicles.periods[period] : vehicles.days?.[day]?.[period];
+}
+
 export interface StudioVehiclesFile {
   slug: string;
   /** The feed zip's file name. */
   feed: string;
   referenceDate: string;
   periods: Partial<Record<PeriodKey, StudioVehicleGroup[]>>;
+  /**
+   * CIV-5234: Saturday's and Sunday's rows, built the same way from that day's own service (each route's rows come from that
+   * day). Absent from files built before it: Atlas has no weekend figure there yet, and says so.
+   */
+  days?: Partial<Record<Exclude<StudioDay, 'Weekday'>, Partial<Record<PeriodKey, StudioVehicleGroup[]>>>>;
   /**
    * CIV-4421: every route's mode by GTFS route_id (the map's effective mode), so the Live recorder can count the vehicles on the
    * road by mode for Fleet. Absent in files built before it.
