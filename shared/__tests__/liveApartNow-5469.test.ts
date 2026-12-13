@@ -16,9 +16,14 @@ describe('Live rows say the space between vehicles (CIV-5469)', () => {
   it('no source writes the old "live N min" or "schedule N min" words', () => {
     const root = join(__dirname, '../..');
     const files: string[] = [];
-    const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.') || f === '__tests__' || f.endsWith('.test.ts') || f.endsWith('.test.tsx')) continue; if (statSync(p).isDirectory()) walk(p); else if (/\\.(ts|tsx)$/.test(f)) files.push(p); } };
+    const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (f === 'node_modules' || f.startsWith('.') || f === '__tests__' || f.endsWith('.test.ts') || f.endsWith('.test.tsx')) continue; if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f)) files.push(p); } };
     for (const d of ['shared', 'src', 'mcp']) walk(join(root, d));
-    const hits = files.filter(p => /["'`]live \\d|["'`]schedule \\d|\\blive \\$\\{|\\bschedule \\$\\{/.test(readFileSync(p, 'utf8')));
+    expect(files.length).toBeGreaterThan(100);
+    // Code only (comments may quote the old words as history): a string that starts "live N min" / "schedule N min", or a
+    // template that starts "live ${" / "schedule ${".
+    const code = (p: string) => readFileSync(p, 'utf8').split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+    const OLD = /["'`](live|schedule) \d[\d.–]* (min|sec)\b|`(live|schedule) \$\{/;
+    const hits = files.filter(p => OLD.test(code(p)));
     expect(hits.map(p => p.slice(root.length + 1))).toEqual([]);
   });
 });
