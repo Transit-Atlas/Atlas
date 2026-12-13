@@ -13,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
 -- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
 - **Atlas Studio's AI tools list routes by their hours as the answer shows them**: a route shown ending 10:15 PM was listed as ending before 10 PM, and night routes were listed as starting after 5 AM.
+- **Atlas Studio's AI tools list REM Montréal's lines when asked for "REM"**: the REM read as an agency with no routes, and "REM" as a route as one that had ended; asking by an agency's own name now lists its routes (A1, A3-A1, A4-A1).
 
 - **Atlas Studio says which line a slow grade comes from**: TTC 504's morning was graded every 13 beside card lines every 4 and 10, with no word why; the answer now names the line the grade comes from (the 504C to Roncesvalles).
 

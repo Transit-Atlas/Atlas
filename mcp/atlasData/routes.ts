@@ -17,6 +17,7 @@ import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
 import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
+import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
 import { periodFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
@@ -61,10 +62,28 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
 async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
   const q = route.trim().toLowerCase();
   if (!q) return null;
-  const meta = await store.meta();
-  const names = (a: CatalogAgency) => [meta.get(a.slug)?.shortName ?? '', a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')].map(n => n.trim().toLowerCase());
+  const names = await agencyOwnNames();
   const hits = (await availableAgencies()).filter(a => a.slug !== agency.slug && names(a).includes(q));
   return hits.length === 1 ? hits[0] : null;
+}
+
+/** An agency's own names, lower-cased: its short name, its name, and its name before a bracketed place. */
+async function agencyOwnNames(): Promise<(a: CatalogAgency) => string[]> {
+  const meta = await store.meta();
+  return a => [meta.get(a.slug)?.shortName ?? '', a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')].map(n => n.trim().toLowerCase()).filter(Boolean);
+}
+
+/**
+ * CIV-5283 (Atlas-Internal#1642): a "route" that is the asked agency's own name (route "REM" at REM (Montréal), whose
+ * lines are A1, A3-A1 and A4-A1) lists the agency's routes, instead of reading as a seasonal or ended route.
+ */
+async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
+  const q = route.trim().toLowerCase();
+  if (!q || !(await agencyOwnNames())(agency).includes(q)) return null;
+  const seen = new Set<string>();
+  for (const d of DAY_TYPES) for (const r of await routeList(agency, d)) seen.add(r.shortName || r.name);
+  const names = [...seen].sort(compareRouteNumber);
+  return N.routeIsAskedAgency(route, agency.name, names.length <= FIND_ROUTE_FAMILY_MAX ? names : [], names.length);
 }
 
 /**
@@ -77,6 +96,8 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (other) return other;
   const ownAgency = await agencyNamedAsRoute(agency, route);
   if (ownAgency) return N.routeIsAgency(route, agency.name, ownAgency.name);
+  const ownName = await agencyOwnNameNote(agency, route);
+  if (ownName) return ownName;
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
