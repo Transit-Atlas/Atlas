@@ -230,7 +230,10 @@ function rowsHourSeries(
   const trunk = trunkSparklineByHour(group.realTier, hours, sharedFor);
   return Object.fromEntries(hours.map(h => {
     const pk = periodKeyForHour(h);
-    return [h, pk && sharedFor(pk) && merged[h] != null ? trunk[h] : merged[h]];
+    // CIV-5314 follow-up: a lone row covering the main stretch counts the main stretch's trips that hour, not its own (DRT 900
+    // Saturday 5 PM: one Centennial Circle trip of its own, four on the shared stretch, so no bar while the card read every 15).
+    const runs = merged[h] != null || (loneCoversMain && mainStretchTripsInHour(group.realTier, h) > 0);
+    return [h, pk && sharedFor(pk) && runs ? trunk[h] : merged[h]];
   })) as Record<number, number | null>;
 }
 

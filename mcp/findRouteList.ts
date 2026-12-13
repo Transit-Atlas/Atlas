@@ -1,0 +1,28 @@
+/**
+ * find_route's routes for one agency: the route matching the name asked, every route holding its words and the closest
+ * names; split from tools.ts (CIV-5283, line-count limit).
+ */
+import { closestByName } from '../shared/agencyNameMatch';
+import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN } from '../shared/rules/limits';
+import { compareRouteNumber } from '../shared/sortCompare';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import * as data from './atlasData';
+import { routesHoldingWords } from './atlasData/routes';
+import { routeName } from './routeName';
+
+type FoundRoute = { route: string; name: string; mode: string };
+
+export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string } {
+  const shown = (x: data.RouteSummary): FoundRoute => ({ route: x.shortName || x.name, name: routeName(a, x.shortName || x.name, x.longName), mode: x.mode });
+  const best = data.findRoute(all, r);
+  const near = closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, FIND_ROUTE_SHOWN);
+  // CIV-4980 (#1535): every route holding the words typed is listed (Brampton's five Zum routes), not only the first three.
+  const family = routesHoldingWords(all, r);
+  const routes = [...new Set([...(best ? [best] : []), ...family, ...near])].slice(0, Math.max(FIND_ROUTE_SHOWN, Math.min(family.length, FIND_ROUTE_FAMILY_MAX))).map(shown);
+  if (routes.length || !all.length) return { routes };
+  // CIV-5283 (Atlas-Internal#1642): no route close to the name asked never reads as an agency with no routes ("REM" at
+  // REM (Montréal), whose lines are A1, A3-A1 and A4-A1): a small network lists all its routes, a big one says how many.
+  if (all.length > FIND_ROUTE_FAMILY_MAX) return { routes, routesNote: MCP_ANSWER_NOTES.findRouteNoneClose(r, a.name, all.length) };
+  const every = [...all].sort((x, y) => compareRouteNumber(x.shortName || x.name, y.shortName || y.name)).map(shown);
+  return { routes: every, routesNote: MCP_ANSWER_NOTES.findRouteNoneMatch(r, a.name) };
+}

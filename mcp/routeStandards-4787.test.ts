@@ -30,7 +30,7 @@ describe('route_standards (CIV-4787)', () => {
   it('pass plus fail is the routes running, and the routes not running are counted apart', async () => {
     const r = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday'], ...ALL });
     expect(r.pass + r.fail).toBe(r.tested);
-    expect(r.tested + r.notRunningInSpan).toBe(r.routesOnDay);
+    expect(r.tested + r.notRunningInSpan + (r.someTripsOnlyRoutes?.length ?? 0)).toBe(r.routesOnDay);
     expect(r.passing).toHaveLength(r.pass);
     expect(r.failingRoutes).toHaveLength(r.fail);
     expect(r.failing).toEqual((r.failingRoutes as Row[]).map(x => x.route));
