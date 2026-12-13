@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1181 config exceptions across 374 agencies (175 with reason, link and date); 39 in code.
+1182 config exceptions across 374 agencies (176 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -67,6 +67,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
 | Feed kept by hand | `manualFeedSource` | 3 | 3 | 0 | 0 | 0 |
 | Live: a trip counts as run only after a timed stop | `liveDeliveredNeedsTimedStop` | 1 | 1 | 1 | 1 | 1 |
+| Live: stops keyed by the timetable's stop_code | `liveTimetableStopCodes` | 1 | 1 | 1 | 1 | 1 |
 
 ## In code
 
@@ -1577,3 +1578,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ttc | — | Live's service-delivered figure counts a trip as run only when its vehicle passed at least one timed stop: TTC trip numbers that only sent GPS reports were cou… | CIV-4235 | 2026-12-06 |
+
+## Live: stops keyed by the timetable's stop_code (`liveTimetableStopCodes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| ttc | — | Live reads the TTC's surface GTFS (its trip numbers match the vehicle feed), which keys stops by its own stop_id and gives the map's stop_id as stop_code: Live… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1615 | 2026-12-13 |

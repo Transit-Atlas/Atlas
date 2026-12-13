@@ -54,6 +54,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   agencyName?: string;
   /** CIV-4235: Live counts a trip as run only when its vehicle passed a timed stop (scripts/live/live-agency-config.ts). */
   liveDeliveredNeedsTimedStop?: boolean;
+  /** CIV-5258: Live's timetable gives the map's stop IDs as stop_code (shared/liveStopIds.ts). */
+  liveTimetableStopCodes?: boolean;
   staged?: boolean;
   shows?: ShowsSetting;
   issueUrl?: string;
