@@ -22,6 +22,7 @@ import { liveAgencyPath } from '../hooks/useLiveDashboard';
 import { studioPath } from '../../shared/studioAgencies';
 import { coverageRows, MCP_COVERAGE_API_URL, type CoverageRow } from '../../shared/coverageRows';
 import historyAgencyList from '../../shared/data/history-agencies.json';
+import { HISTORY_EVERY_SCHEDULE_CHANGE } from '../../shared/historyScheduleChanges';
 import { COVERAGE_COLUMNS as H, COVERAGE_HISTORY as HY, COVERAGE_LIVE_PROGRESS as LP, COVERAGE_LIVE_TAGS as L, COVERAGE_MCP_TAGS as M, COVERAGE_STUDIO_TAGS as S, COVERAGE_TEXT as T } from '../../shared/noticeCopy';
 import { agencyNames } from '../../shared/agencyName';
 
@@ -39,9 +40,13 @@ const RECORDED_COLUMN_REM = WIDE + 2;
 
 type CoveragePill = TagListItem;
 
-const historyPills = (r: CoverageRow): CoveragePill[] => {
+export const historyPills = (r: CoverageRow): CoveragePill[] => {
   const to = historyAgencyPath(r.slug);
-  return r.history ? [{ label: HY.public, to }] : r.historyYears > 0 ? [{ label: HY.years(r.historyYears), to }] : [];
+  const years = r.history ? [{ label: HY.public, to }] : r.historyYears > 0 ? [{ label: HY.years(r.historyYears), to }] : [];
+  // CIV-5352 (Ryan: "differentiate normal 10 year history agencies from 10 year plus more than onve per year agencies"):
+  // agencies read at every schedule change, from the one list History itself uses; Editorial's words.
+  const every = HISTORY_EVERY_SCHEDULE_CHANGE[r.slug];
+  return years.length && every ? [...years, { label: HY.everySchedule, to, title: HY.everyScheduleHover(every.sinceYear) }] : years;
 };
 // CIV-2205: "Lateness" while lateness is recorded and computed for the agency: it has Live route analyses (each carries the
 // on-time figures, LIVE_METHOD.md), the same files as the days-recorded bar; it opens the agency on Studio's Live page.
@@ -73,7 +78,7 @@ const recordedCell = (r: CoverageRow, live: LiveDays | null) => {
 
 const columns = (live: LiveDays | null): DataTableColumn<CoverageRow>[] => [
   { key: 'name', header: H.agency, rowHeader: true, width: 11, className: 'font-normal', cell: r => <><AppLink className={LINK} to={agencyPagePath(r.slug)}>{r.name}</AppLink>{r.place && <span className="text-[var(--text-muted)]">{' · '}{r.place}</span>}</> },
-  { key: 'history', header: H.history, width: PAGE_FIGURE_COLUMN_REM, cell: r => <TagList tags={historyPills(r)} /> },
+  { key: 'history', header: H.history, width: TWO_TAG_COLUMN_REM, cell: r => <TagList tags={historyPills(r)} /> },
   // #1816, CIV-3190: two tags a line; Live's four wrap onto two lines, both Studio tags fit one; the MCP column holds one tag.
   { key: 'live', header: H.live, width: TWO_TAG_COLUMN_REM, cell: r => <TagList tags={livePills(r, live)} /> },
   { key: 'recorded', header: LP.label, width: RECORDED_COLUMN_REM, cell: r => recordedCell(r, live) },
