@@ -71,6 +71,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
 - **A stop's only destination reads every bus that goes there**: RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15; a row two patterns share now counts both.
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
+- **Washington State Ferries routes show both sailing directions**: each crossing was listed twice, once per direction, so Seattle–Bainbridge read as one-way with all 23 sailings toward Seattle.
 - **A route no longer loses a direction on a day its trips start from several places**: GO Lakeshore West's 21 Saturday trips toward Union and SEPTA 68's weekday trips toward Broad-Oregon were missing, so the route read as one-way that day.
 - **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
