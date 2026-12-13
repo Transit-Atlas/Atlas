@@ -7,7 +7,7 @@ import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import AppLink from '../components/ui/AppLink';
 import { PageHero } from '../components/FeaturePageSections';
-import { newestResearch } from '../data/research';
+import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
@@ -55,7 +55,7 @@ export default function AboutPage() {
           title={ABOUT_HEADLINE}
           intro={ATLAS_MAP_SUMMARY}
           picture="/assets/about/atlas-routes-toronto"
-          actions={FEATURES.researchApps && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
+          actions={showResearchLinks() && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
         />
 
         <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
@@ -78,7 +78,7 @@ export default function AboutPage() {
         {/* Ryan (2026-12-10, picked 1): "explore our research should be below a couple feature cards": the research row sits
             below the three feature cards, above the MCP card; the hero's "Explore our research" button stays. */}
         {/* CIV-5082: with every story back in drafts, there is no row to show. */}
-        {FEATURES.researchApps && newestResearch(KEEP_LOOKING_COUNT).length > 0 && <section className="pb-16 sm:pb-20">
+        {showResearchLinks() && <section className="pb-16 sm:pb-20">
           <h2 id="research-heading" className="text-3xl font-black tracking-tight sm:text-4xl">{ABOUT_RESEARCH_HEADING}</h2>
           {/* Phones: one row to swipe, the next story peeking at the edge and each snapping into place (Ryan: "a carousel").
               While it scrolls it is a keyboard stop, so the arrow keys move it; wider screens show the stories three across.
