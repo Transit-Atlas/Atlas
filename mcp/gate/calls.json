@@ -1,6 +1,7 @@
 [
  {"id": "route-mbta-1-sat", "tool": "route_frequency", "args": {"agency": "MBTA", "route": "1", "day": "Saturday"}, "why": "a big network's bus route, one day"},
  {"id": "route-mbta-4-sat-not-40", "tool": "route_frequency", "args": {"agency": "MBTA", "route": "4", "day": "Saturday"}, "why": "#1657: a number with no route that day never answers with a longer number (4 is not 40)"},
+ {"id": "amounts-sif-sunday-all-night", "tool": "service_amounts", "args": {"agency": "Staten Island Ferry", "day": "Sunday"}, "why": "#1658: a route that runs all night has no first or last trip, and the network span says so"},
  {"id": "route-mbta-1-sat-window", "tool": "route_frequency", "args": {"agency": "MBTA", "route": "1", "day": "Saturday", "from_time": "10 AM", "to_time": "6 PM"}, "why": "a clock window"},
  {"id": "route-kingston-12", "tool": "route_frequency", "args": {"agency": "Kingston Transit", "route": "12"}, "why": "mid-size route, every period"},
  {"id": "route-go-lw", "tool": "route_frequency", "args": {"agency": "GO Transit", "route": "Lakeshore West"}, "why": "regional rail line by name"},

@@ -82,6 +82,8 @@ export const MCP_ANSWER_NOTES = {
   sameAgency: (names: readonly string[], agency: string) => `${names.map(n => `"${n}"`).join(' and ')} are the same agency (${agency}), shown once.`,
 
   // service_amounts (CIV-4446, CIV-4728 W3: Editorial's line, in plain words)
+  // #1658 (CIV-5385): a route that runs all night has no first or last trip (#1867).
+  spanWithoutAllNight: 'The routes in allNightRoutes run all night, so the network has service through the night: they have no first or last trip of the day, and agencyTotal.span is the first and last trip of the other routes (null when every route runs all night). Say so beside the span.',
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
