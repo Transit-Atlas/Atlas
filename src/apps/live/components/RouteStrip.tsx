@@ -2,7 +2,7 @@ import { Fragment, useCallback, useId, useMemo, useState, type CSSProperties, ty
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { LEGEND_LAST_STEP_TAIL, LEGEND_TITLE, LESS_EXACT, MIN_N, NOT_MEASURED_CELL, NOT_MEASURED_KEY, SHOW_KEY_STOPS, STRIP_COLUMNS, STRIP_ROLE, TRACK_NAME, fewerThanText, gapsOffText, showAllStopsText, stripTableCaption, bunchParts, delayText, legendSteps, shownDelayMin, stepLabel, keyStops, labelLines, labelWidth, pickLabels, stepColor, stopDetail, stopStep, stopN, stopValue, stretchSpan, stripSummary, type RouteStripMode, type RouteStripStop, type RouteStripStretch, type Step, type StretchSpan, stripLegendFlags } from './routeStripModel';
+import { LEGEND_LAST_STEP_TAIL, LEGEND_TITLE, LESS_EXACT, MIN_N, NOT_MEASURED_CELL, NOT_MEASURED_KEY, SHOW_KEY_STOPS, STRIP_COLUMNS, STRIP_ROLE, TRACK_NAME, fewerThanText, gapsOffText, showAllStopsText, stripTableCaption, bunchParts, delayText, legendSteps, shownDelayMin, stepLabel, keyStops, labelLines, labelWidth, pickLabels, stepColor, stopDetail, stopStep, isFadedStop, stopValue, stretchSpan, stripSummary, type RouteStripMode, type RouteStripStop, type RouteStripStretch, type Step, type StretchSpan, stripLegendFlags } from './routeStripModel';
 import { shortStopName, stretchLabel, stripStopName } from '../../../../shared/stopLabel';
 import { percentText, countText } from '../../../../shared/numberText';
 import { NOTE_COLUMN } from '../../../../shared/noticeCopy';
@@ -130,7 +130,7 @@ export default function RouteStrip({ stops, modes = ['delay', 'bunching'], direc
     mode,
     steps: stops.map(s => stopStep(s, mode)),
     stretch: mode === 'delay' ? stretchSpan(stops, delaysStart, 'delaysStart') : stretchSpan(stops, bunchingForms, 'bunchingForms'),
-    faded: (s: RouteStripStop) => stopN(s, mode) > 0 && stopN(s, mode) < minN,
+    faded: (s: RouteStripStop) => isFadedStop(s, mode, minN),
   })), [modes, stops, delaysStart, bunchingForms, minN]);
   const summary = useMemo(() => tracks.map((t, k) => {
     const text = stripSummary(stops, t.mode, directionLabel, t.stretch);

@@ -8,6 +8,7 @@ import { agencyNames } from '../../shared/agencyName';
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { isInCardLayer } from './cardLayer';
+import { lonLatBboxInViewport } from './searchResults';
 
 export interface MapContextRoute {
   key: string;
@@ -136,7 +137,7 @@ function featureIntersectsBounds(feature: GeoJSON.Feature, bounds: ViewportBound
     maxLat = Math.max(maxLat, lat);
   }
 
-  return maxLon >= bounds.w && minLon <= bounds.e && maxLat >= bounds.s && minLat <= bounds.n;
+  return lonLatBboxInViewport([minLon, minLat, maxLon, maxLat], bounds);
 }
 
 /** Count unique route shapes that intersect the current map viewport. */

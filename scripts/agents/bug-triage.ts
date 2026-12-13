@@ -23,7 +23,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { hasLeakedMarkup, runAgent, type AgentTool, type RunAgentResult } from './lib/claude';
 import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, type GithubIssue } from './lib/github';
-import { LinearClient } from './lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from './lib/linear';
+import { arg } from '../lib/cliArg';
 import { runSummaryLines, writeSummary } from './lib/summary';
 
 // Spending caps for one run (one issue). With Sonnet 5.5 a run is a few cents.
@@ -42,8 +43,6 @@ export const SYNC_WAIT_MS = 10_000;
 
 /** Where visitors report: the public repo. Earlier reports are searched in ISSUES_REPO. */
 export const REPO = CODE_REPO;
-export const LINEAR_TEAM = 'CIV';
-export const LINEAR_PROJECT = 'Atlas';
 /** Every new item: Lead Claude, and Bug (its GitHub issue is linked in the description). */
 export const BASE_LABELS = ['Claude', 'Bug'];
 /** The Atlas worker chats' Linear labels (chats-linear.md). Data and Data 2 share "Chat: Data". */
@@ -201,11 +200,6 @@ export async function findSyncedItem(
     }
   }
   return null;
-}
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
 function env(name: string): string {

@@ -6,6 +6,7 @@ mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
 mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
+mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
@@ -31,6 +32,7 @@ mcp/routesByHoursFirst-2284.test.ts
 mcp/serverTools-4239.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
+mcp/stopEdgesStaged-5390.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts
 mcp/stopNowCardGap-4975.test.ts
 mcp/stopNowTowards-5102.test.ts
@@ -113,6 +115,7 @@ scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
+scripts/__tests__/moveTeamIssue-5399.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
@@ -127,6 +130,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/routeNameGuard.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts
+scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/studioDrift.test.ts
@@ -202,6 +206,7 @@ src/__tests__/retiredLiveTool.test.ts
 src/__tests__/selfHostedFonts.test.ts
 src/__tests__/siteMode.test.ts
 src/__tests__/sparklineWordingGuard.test.ts
+src/__tests__/srcCopies-5346.test.ts
 src/__tests__/studio.test.tsx
 src/__tests__/studioRouteRightNow.test.tsx
 src/__tests__/thousandsCommaGuard.test.ts
@@ -306,6 +311,7 @@ src/utils/__tests__/sidebarFrameGuard.test.ts
 src/utils/__tests__/stripUtm.test.ts
 src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
+workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts

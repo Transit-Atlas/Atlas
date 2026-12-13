@@ -2,7 +2,8 @@ import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, RawRouteDepartures } from '../../types/gtfs';
-import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency, windowedDepartureTimes } from './auditFeeds';
+import { increment, tierRank as rank } from './auditShared';
 import { TIME_PERIODS } from '../../shared/config';
 import {
   CURRENT_INTERNAL_POLICY,
@@ -200,18 +201,6 @@ const summaries = new Map<string, CandidateSummary>(candidatesToRun.map(candidat
   reviewExamples: {},
 }]));
 
-const rank = (tier: string): number => tier === 'span' ? Number.POSITIVE_INFINITY : Number(tier);
-const increment = (record: Record<string, number>, key: string) => { record[key] = (record[key] ?? 0) + 1; };
-
-const productionWindow = (raw: RawRouteDepartures): number[] => {
-  const dayType = DAY_TO_TYPE[raw.day];
-  const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
-  if (!dayConfig) return [];
-  const { start, end } = dayConfig.timeWindow;
-  let windowed = raw.departureTimes.filter(time => time >= start && time <= end);
-  if (windowed.length < 2) windowed = [...raw.departureTimes].sort((a, b) => a - b);
-  return windowed;
-};
 
 const gapBucket = (times: number[]): string => {
   const gaps = times.length - 1;
@@ -249,7 +238,7 @@ for (let index = 0; index < allArchives.length; index++) {
   agencies.add(feed.agency);
   rawRows += rawRowsForFeed.length;
   for (const raw of rawRowsForFeed) {
-    const times = productionWindow(raw);
+    const times = windowedDepartureTimes(raw);
     if (times.length < 2) continue;
     const routeKey = `${feed.agency}::${raw.route}`;
     routeKeys.add(routeKey);
