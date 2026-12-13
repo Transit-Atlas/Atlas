@@ -403,6 +403,15 @@ export function figurePasses(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, ev
 export const hasPeriodWait = (f: Pick<PeriodFigure, 'waitMinutes'>): boolean => f.waitMinutes != null;
 
 /**
+ * CIV-5271 (Atlas-Internal#1630): a part of the day with departures but no regular frequency (route_frequency's "some trips
+ * (12), but no regular frequency"): no wait, yet the route runs. GO 21 Weekday Overnight, while routesRunningInPeriod read 0.
+ */
+/** The trips a "some trips (12), ..." figure names, 0 where it names none; the routes with the most trips are listed first. */
+const tripsIn = (shown: string) => Number(/\((\d+)\)/.exec(shown)?.[1] ?? 0);
+
+export const hasSomeTripsOnly = (f: Pick<PeriodFigure, 'waitMinutes' | 'shown'>): boolean => f.waitMinutes == null && !!f.shown && f.shown !== 'no service';
+
+/**
  * CIV-2086: a route whose figure is within "every N" but which the map's filter rule still leaves out (some waits in
  * the period run longer, such as OC Transpo 34 on a Sunday midday). Listed so an answer doesn't read as if the route
  * runs less often.
@@ -425,7 +434,7 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
-  return { routesOnDay: all.length, routesRunningInPeriod: running.length, meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
+  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
 }
 
 /** The routes at or under `every` minutes in a period on a day, best first. */
