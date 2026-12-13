@@ -13,6 +13,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools give the trips a removed or added route ran, and explain a removed route with no history**: TTC's schedule change removed 124, 202 and 508 with no trip counts, and route history said it had no 508 without saying why.
 - **A destination with one or two buses at a stop gets its own row**: RIPTA 54's Greystone trips at Canal after Smith were counted for the route but listed nowhere on the stop card; such a row now names its trips and their hours, with no number.
 
+- **Busy hours show their real frequency on the hour chart**: TTC 505's 7–9 AM read every 10, the morning's slowest wait, while streetcars came every 5; each hour now shows its own figure, on the card and in Atlas Studio's AI tools.
+
 - **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
 - **A stop's only destination reads every bus that goes there**: RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15; a row two patterns share now counts both.
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
