@@ -56,10 +56,10 @@ export const PLANNERS_COPY = {
     // Ryan: "Probably need to be edited later ngl"; CIV-5325 (Editorial, 2026-12-12) shortened it.
     dayTime: { title: 'Service by Day and Time', text: `See ${joinList(DAY_TYPES.map(dayInSentence))} service, from ${PERIOD_LABELS.amPeak} to ${PERIOD_LABELS.overnight.toLowerCase()}, each on its own map. Any route opens an hour-by-hour chart of how often it comes.` },
     agencies: { title: 'Every Agency on One Map', text: 'Transit doesn’t stop at an agency’s border, and neither does the map. See every agency’s routes together, or filter to just one.' },
-    beforeAfter: { title: 'Before and After a Schedule Change', text: `See what a schedule change does to each route, in ${PAGE_NAMES.studioProduct}.`, beta: true },
-    vehiclesNeeded: { title: 'Vehicles Needed at Every Frequency', text: `Find out how many more vehicles more frequent service would take, in ${PAGE_NAMES.studioProduct}.`, beta: true },
-    delays: { title: 'Where Delays Build Up', text: `See where delays start and which stops run late most often, in ${PAGE_NAMES.liveProduct}.`, beta: true },
-    share: { title: 'Share What You Find', text: 'Send a link that opens the same view, or save the map as an image with its source and date, ready for a report.' },
+    beforeAfter: { title: 'Before and After a Schedule Change', text: 'See what a schedule change does to each route. The biggest changes come first.', beta: true },
+    vehiclesNeeded: { title: 'Vehicles Needed at Every Frequency', text: 'Find out how many more vehicles more frequent service would take. Routes that share vehicles are counted together.', beta: true },
+    delays: { title: 'Where Delays Build Up', text: 'See where delays start and which stops run late most often. It’s measured from each vehicle’s recorded position.', beta: true },
+    share: { title: 'Share What You Find', text: 'Send a link that opens the same view. Or save the map as an image with its source and date, ready for a report.' },
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll explore your network with you and show how the map can back up your next service review.',
 };
@@ -68,8 +68,8 @@ export const PLANNERS_COPY = {
 export const RESEARCHERS_COPY = {
   cards: {
     history: { title: 'How Service Changed, Year by Year', text: `Map an agency’s routes as they were scheduled in past years, with at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown. Open any route to see its frequency over time.`, beta: true },
-    compareCities: { title: 'Compare Cities on One Map', text: 'Put two maps side by side, each with its own city, day and time of day.' },
-    cite: { title: 'Maps You Can Cite', text: 'Every saved map carries its source and date, so it’s ready to cite.' },
+    compareCities: { title: 'Compare Cities on One Map', text: 'Put two maps side by side, each with its own city, day and time of day. Set one network’s weekday against its Sunday.' },
+    cite: { title: 'Maps You Can Cite', text: 'Every saved map carries its source and date, so it’s ready to cite. A link opens the same view.' },
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll explore your research question with you and show how the map can back up your next study.',
 };
@@ -83,7 +83,7 @@ export const RESEARCHERS_COPY = {
 export const AI_ASSISTANT_COPY = {
   // CIV-4633 (Editorial, 2026-12-08, CIV-4304 rule; Ryan: "but ai sounds like we offer a ai assistant"): the reader's own
   // AI tool, in the words of Ryan's hosted card ("your existing workplace AI solutions"), never "your AI assistant".
-  intro: `${PAGE_NAMES.aiAssistant} connects the AI tool you already use to the same published schedules as the map.`,
+  intro: 'Connect the AI tool you already use to the same published schedules as the map.',
   cards: {
     // CIV-5325 (Editorial, 2026-12-12; Ryan on the old card: "so fucking bad"): no quoted question, no dated answer.
     ask: { title: 'Ask in Your Own Words', text: 'Ask about a route the way you’d ask a colleague. You get the figures and the hours they cover.' },
@@ -167,8 +167,8 @@ export const LIVE_PRODUCT_COPY = {
 export const STUDIO_PRODUCT_COPY = {
   intro: `${PAGE_NAMES.studioProduct} is a set of tools for one agency at a time, built on the same data as the map.`,
   cards: {
-    fleet: { title: PAGE_NAMES.studioVehicles, text: 'Pick a route and a time of day to see the vehicles it runs now and at each more frequent level. Routes that share vehicles are counted once.' },
-    schedules: { title: PAGE_NAMES.studioSchedules, text: 'Compare two schedules route by route, for frequency, trips, first and last trips and trip time, sorted by how much each route changed.' },
+    fleet: { title: PAGE_NAMES.studioVehicles, text: 'Pick a route and a time of day to see the vehicles it runs now and at each more frequent level.' },
+    schedules: { title: PAGE_NAMES.studioSchedules, text: 'Compare two schedules route by route, for frequency, trips, first and last trips and trip time.' },
     slowest: { title: 'Slowest Stretches', text: 'See where a route slows down, stretch by stretch and by time of day.' },
     // CIV-4633: the same card as the AI page's, so the same title.
     ai: { title: AI_ASSISTANT_COPY.cards.hosted.title, text: AI_ASSISTANT_COPY.cards.hosted.text, emphasis: AI_ASSISTANT_COPY.cards.hosted.emphasis },

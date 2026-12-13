@@ -21,7 +21,7 @@ describe('Live product page (CIV-4301)', () => {
   });
 
   it('says how late is Late in his words, from the shared limit', () => {
-    expect(LIVE_PRODUCT_COPY.cards.week.text).toBe('Each route’s page shows how many trips ran late this week against last week, and at which hours. Late means more than 5.5 minutes behind schedule.');
+    expect(LIVE_PRODUCT_COPY.cards.week.text).toBe('See how many trips ran late this week compared with last week, hour by hour. Late means more than 5.5 minutes behind schedule.'); // CIV-5325 draft
   });
 
   it('alternates the picture side of every card', () => {
@@ -41,9 +41,10 @@ describe('Studio product page (CIV-4301)', () => {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
   });
-  it('opens with Editorial\'s line and reuses the shared card text', () => {
+  it('opens with Editorial\'s line and reuses the AI card text', () => {
     expect(STUDIO_PRODUCT_COPY.intro).toBe('Atlas Studio is a set of tools for one agency at a time, built on the same data as the map.');
-    expect(STUDIO_PRODUCT_COPY.cards.schedules.text).toBe(PLANNERS_COPY.cards.beforeAfter.text);
+    // CIV-5325: Studio says how the tool works and Planners what you can find out, so the two no longer share text.
+    expect(STUDIO_PRODUCT_COPY.cards.schedules.text).not.toBe(PLANNERS_COPY.cards.beforeAfter.text);
     expect(STUDIO_PRODUCT_COPY.cards.ai.text).toBe(AI_ASSISTANT_COPY.cards.hosted.text);
     expect(PAGE_NAMES.studioVehicles).toBe('Fleet');
   });
