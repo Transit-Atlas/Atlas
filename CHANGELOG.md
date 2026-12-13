@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Docs describe the stop card and Report a problem as they work today**: a stop's row reads its own destination's trips at that stop, and right-clicking the map opens the report form.
 - **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
 
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
