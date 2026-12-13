@@ -1,6 +1,6 @@
 import { PUBLIC_TIER_MAXES } from '../../shared/config';
 import { publicTierOf } from '../../shared/rules/frequency';
-import { STUDIO_MINUTES, STUDIO_MINUTE_RANGE, STUDIO_TARGETS, studioTargetMapTier } from '../../shared/studioVehicles';
+import { STUDIO_MINUTES, STUDIO_MINUTE_RANGE, STUDIO_TARGETS, groupVehiclesAt, studioTargetMapTier, vehiclesAtMinutes } from '../../shared/studioVehicles';
 import { describe, expect, it } from 'vitest';
 import type { TripRun } from '../vehiclesNeeded.js';
 import { periodPatterns, type Places } from '../vehiclePatterns.js';
@@ -82,6 +82,18 @@ describe('Studio route groups (CIV-1693)', () => {
     }
     expect(STUDIO_MINUTES[0]).toBe(STUDIO_MINUTE_RANGE.min);
     expect(STUDIO_MINUTES.at(-1)).toBe(STUDIO_MINUTE_RANGE.max);
+  });
+
+  // CIV-5334 (accuracy first: "do planners schedule 7.5 mins etc"): one rule for every target, whole or fractional.
+  it('carries the vehicle-minutes every whole minute comes from, so 7.5 is worked out the same way', () => {
+    for (const row of rows) {
+      expect(row.vehicleMinutes).toBeGreaterThan(0);
+      for (const m of STUDIO_MINUTES) expect(groupVehiclesAt(row, m)).toBe(row.atTarget[m]);
+      const at75 = groupVehiclesAt(row, 7.5)!;
+      expect(at75).toBe(vehiclesAtMinutes(row.vehicleMinutes!, 7.5));
+      expect(at75).toBeGreaterThanOrEqual(row.atTarget[8]!);
+      expect(at75).toBeLessThanOrEqual(row.atTarget[7]!);
+    }
   });
 
   it('keeps the five presets the map\'s public scale, and a typed target takes its map tier from the shared rule', () => {

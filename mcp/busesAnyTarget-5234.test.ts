@@ -58,7 +58,8 @@ describe('buses_needed any whole-minute target (CIV-5234)', () => {
 
   it('says plainly when the target is not a whole minute in the range', async () => {
     store(file);
-    for (const bad of [0, 61, 7.5, -3]) expect((await ask({ route: '29', every: bad })).answer).toMatch(/whole minutes from 1 to 60/);
+    // CIV-5334: 7.5 is now a target; what is out of range or not a time still gets no figure.
+    for (const bad of [0, 61, -3, '7:75', 'soon']) expect((await ask({ route: '29', every: bad })).answer).toMatch(/from 1 to 60 minutes/);
   });
 
   it('takes the tier from the shared rule, never a retyped list', () => {
