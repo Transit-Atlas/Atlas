@@ -81,6 +81,7 @@ scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
+scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
