@@ -43,7 +43,7 @@ ok: true
     "Midday: every 30 min (every 15 min until 9:55 AM, then every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
-   "first": "12 AM",
+   "first": null,
    "last": null
   }
  ],

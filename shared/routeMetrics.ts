@@ -178,6 +178,22 @@ export function weekSplit(dates: readonly string[], health: readonly DayHealth[]
   return { thisWeek, lastWeek, thisHealthy: thisWeek.filter(d => ok.has(d)), lastHealthy: lastWeek.filter(d => ok.has(d)) };
 }
 
+/**
+ * CIV-5237 (Ryan, "1": "a week-by-week trend"): every calendar week the dates reach, newest first, cut the way weekSplit
+ * cuts this week and last (each ends a whole week before the next), so the trend's newest two weeks are those two.
+ */
+export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): Array<{ dates: string[]; healthy: string[] }> {
+  if (!lastDay) return [];
+  const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
+  const first = [...dates].sort()[0];
+  const out: Array<{ dates: string[]; healthy: string[] }> = [];
+  for (let end = lastDay; first && end >= first; end = daysAfter(end, -LIVE_WINDOW_DAYS)) {
+    const week = weekEndingOn(end).filter(d => has.has(d));
+    if (week.length) out.push({ dates: week, healthy: week.filter(d => ok.has(d)) });
+  }
+  return out;
+}
+
 /** The window's dates that are healthy days: the days every Live section counts, in the window's order. Empty when none is healthy. */
 export function goodDates(windowDates: readonly string[], health: readonly DayHealth[]): string[] {
   const ok = new Set(health.filter(h => h.healthy).map(h => h.date));

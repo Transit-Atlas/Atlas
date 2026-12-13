@@ -171,7 +171,19 @@ export function directionHourSeries(
   const named = group.realTier.some(d => d.stretchNamedRow === true);
   if (named) group = { ...group, realTier: unsplitRows(group.realTier) };
   const sharedFor = !named && sharedIn && group.dirId != null ? (p: PeriodKey) => sharedIn(group.dirId!, p) : undefined;
-  const series = rowsHourSeries(group, period, hours, sharedFor);
+  const unshared = rowsHourSeries(group, period, hours, sharedFor);
+  // CIV-5247 (#1683): a named direction whose card shows a Shared stretch line (RIPTA 20 southbound: two named end sections,
+  // the card "every 15" on the shared stretch) drew its farthest section's own bars (every 30). Each hour with a bar reads
+  // the card's Shared stretch line for that hour's period, as an unnamed direction does (#2131); a named direction with no
+  // Shared stretch line keeps its bars (CIV-3802).
+  const namedShared = named && sharedIn && group.dirId != null ? (p: PeriodKey) => sharedIn(group.dirId!, p) : undefined;
+  const series = namedShared
+    ? Object.fromEntries(hours.map(h => {
+      const pk = periodKeyForHour(h);
+      const shared = pk && unshared[h] != null ? namedShared(pk) : null;
+      return [h, shared ? sharedReadingInHour(shared, h) : unshared[h]];
+    })) as Record<number, number | null>
+    : unshared;
   const idle = group.realTier.length === 0 ? group.idleStretchFeatures : undefined;
   if (!sharedFor || !idle) return series;
   // CIV-3923 (#2142): a direction with no row in the period, whose card line is read from its stretch features (TTC 131

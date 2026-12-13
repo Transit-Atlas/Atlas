@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { useParams } from 'react-router';
 import {
@@ -23,10 +23,9 @@ import AgencyGroupSection from './AgencyGroupSection';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ArrowLink from '../components/ui/ArrowLink';
 import { PageTitle } from '../components/ui/PageTitle';
-import EmptyPage from '../components/ui/EmptyPage';
-import { AREA_PAGE_NOT_FOUND_TITLE, NO_FREQUENCY_PAGE_BODY, MAP_LINK, VIEW_ON_MAP } from '../../shared/noticeCopy';
+import { MissingPage, useEmbeddedPageData } from './pageShell';
+import { AREA_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
-import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): AreaPageData | null {
@@ -34,16 +33,13 @@ function readEmbeddedData(slug: string | undefined): AreaPageData | null {
   return data && data.area.slug === slug ? data : null;
 }
 
+/** Dev server only: no prerendered HTML there, so the page's numbers are built from the area configs. */
+const loadDevData = (slug: string | undefined) => import('./areaPageDevData').then(m => m.devAreaPageData(slug));
+
 /** One metro area: its agencies side by side, with the numbers added up from the agency pages. */
 export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
   const params = useParams();
-  const [data, setData] = useState<AreaPageData | null>(() => dataProp ?? readEmbeddedData(params.slug));
-  // Not found is only shown once the lookup has finished; until then the page is blank, never a 404 flash.
-  const [lookedUp, setLookedUp] = useState(() => !!data || !import.meta.env.DEV);
-  useEffect(() => {
-    if (data || !import.meta.env.DEV) return;
-    void import('./areaPageDevData').then(m => { setData(m.devAreaPageData(params.slug)); setLookedUp(true); });
-  }, [data, params.slug]);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
 
   useEffect(() => {
     if (!data) return;
@@ -53,13 +49,7 @@ export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
     }));
   }, [data]);
 
-  if (!data && !lookedUp) return <main className="min-h-screen bg-[var(--bg-app)]" aria-busy="true" />;
-
-  if (!data) {
-    return (
-      <EmptyPage title={AREA_PAGE_NOT_FOUND_TITLE} body={NO_FREQUENCY_PAGE_BODY} action={<ArrowLink href={HOME_PATH}>{MAP_LINK}</ArrowLink>} />
-    );
-  }
+  if (!data) return <MissingPage lookedUp={lookedUp} title={AREA_PAGE_NOT_FOUND_TITLE} />;
 
   const subtitle = areaSubtitleParts(data);
   const intro = areaIntroParts(data);

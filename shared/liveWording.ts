@@ -5,7 +5,7 @@ import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
 import { gapText, minutesText, tenth } from './liveFormat.ts';
-import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
 
 /**
  * Approved Live wording used in more than one place (tiles, page subtitles, link previews), kept here so the copies
@@ -608,6 +608,20 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
+
+/**
+ * CIV-5237 (Ryan, "1": "Build all four in the MCP and Studio's Live page ... Add a small-sample note where weekday figures
+ * are thin"): the extra week tables on Studio's Live route card.
+ */
+export const STUDIO_WEEK_EXTRA_TEXT = {
+  weekdaysLabel: 'Weekdays only, Monday to Friday',
+  thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
+  trendTitle: 'Week by week',
+  weekColumn: 'Week',
+  gapColumn: 'Typical gap',
+  /** A typical gap cell: the recorded gap, then the timetable's. */
+  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+} as const;
 
 /**
  * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
