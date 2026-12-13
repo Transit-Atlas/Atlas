@@ -191,6 +191,8 @@ export interface LimitCounts {
   dropped: number;
   /** CIV-5312: runs 15+ min off their own trip that fit no other trip, kept on their own trip (not swaps). */
   farOff: number;
+  /** CIV-5312: runs that fit another service day's trip, left out as a timetable mismatch (a feed-quality flag). */
+  otherDay: number;
   swapRate: number;
   /** Share of trip-start departures within `withinMin` of an on-time limit. */
   nearCutoffShare: number;
@@ -200,8 +202,11 @@ export interface LimitCounts {
  * The Limits counts over `days` (CIV-910): the analysis writes them over the whole window and over the good days, and the
  * pages show the good-day ones, so a bad-recording day is left out of these shares as it is of every other figure.
  */
-/** What the swap check did with a run 15+ min off its own trip (CIV-5312: 'far_off' fits no other trip and stays on its own). */
-export type SwapOutcome = 'reassigned' | 'dropped' | 'far_off';
+/**
+ * What the swap check did with a run 15+ min off its own trip. CIV-5312: 'far_off' fits no other trip and stays on its own;
+ * 'other_day' fits a trip of another service day and is left out as a timetable mismatch (neither counts as a swap).
+ */
+export type SwapOutcome = 'reassigned' | 'dropped' | 'far_off' | 'other_day';
 
 export function limitCounts(
   input: {
@@ -219,6 +224,7 @@ export function limitCounts(
   const reassigned = swaps.filter(x => x.outcome === 'reassigned').length;
   const dropped = swaps.filter(x => x.outcome === 'dropped').length;
   const farOff = swaps.filter(x => x.outcome === 'far_off').length;
+  const otherDay = swaps.filter(x => x.outcome === 'other_day').length;
   const starts = runs.flatMap(r => r.stops.filter(s => s.tripStart).map(s => s.delaySec / 60));
   const near = starts.filter(m => Math.abs(m - limits.earlyAtOrBelowMin) < limits.withinMin || Math.abs(m - limits.lateAtOrAboveMin) < limits.withinMin).length;
   return {
@@ -228,6 +234,7 @@ export function limitCounts(
     reassigned,
     dropped,
     farOff,
+    otherDay,
     // CIV-5312: only runs that fit another trip's slot (or older dropped ones) are swaps; far-off runs ran their own trip.
     swapRate: runs.length + dropped ? (reassigned + dropped) / (runs.length + dropped) : 0,
     nearCutoffShare: starts.length ? near / starts.length : 0,

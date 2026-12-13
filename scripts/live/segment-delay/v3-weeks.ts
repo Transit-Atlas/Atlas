@@ -159,7 +159,7 @@ export const v3 = {
     goodNoTimetableTrip: goodLimits.noTimetableTrip, goodExcluded: goodLimits.excluded, goodKept: goodLimits.kept,
   },
   swaps: {
-    reassigned: windowLimits.reassigned, dropped: windowLimits.dropped, farOff: windowLimits.farOff, rate: r3(windowLimits.swapRate),
+    reassigned: windowLimits.reassigned, dropped: windowLimits.dropped, farOff: windowLimits.farOff, otherDay: windowLimits.otherDay, rate: r3(windowLimits.swapRate),
     goodReassigned: goodLimits.reassigned, goodDropped: goodLimits.dropped, goodRate: r3(goodLimits.swapRate),
   },
   uncertainty: { nearCutoffShare: r3(nearCutoffShare), goodNearCutoffShare: r3(goodLimits.nearCutoffShare), withinMin: 0.75, note: 'Share of terminal departures within 0.75 min of an on-time cutoff; positions are about a minute apart, so those can land on either side.' },

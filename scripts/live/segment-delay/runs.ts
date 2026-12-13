@@ -218,9 +218,19 @@ for (const [key, samples] of runs) {
           if (share >= SWAP_FIT_SHARE && (!best || share > best.share)) best = { id: c.trip_id, share };
         }
         if (best) { assigned = best.id; rows = delaysFor(best.id); swapLog.push({ date: svcDate, outcome: 'reassigned' }); }
-        // CIV-5312 (accuracy first): a run 15+ min off its own trip that fits no other trip ran its own trip, far off the
-        // timetable (DRT 920/921's very late buses), so it stays on it and counts as late or early; it is no swap.
-        else swapLog.push({ date: svcDate, outcome: 'far_off' });
+        else {
+          // CIV-5312 (accuracy first): a run that fits a trip of another service day ran another day's timetable (TTC 55's
+          // steady 30-60 min offsets), so it is left out as a timetable mismatch, neither late nor a swap. A run that fits
+          // nothing ran its own trip far off the timetable (DRT 920/921's very late buses): it stays on it, late or early.
+          const otherDay = trips.some(c => {
+            if (c.trip_id === tripId || services.includes(c.service_id)) return false;
+            if (startedPartway ? c.direction_id !== trip.direction_id : c.shape_id !== trip.shape_id) return false;
+            const cr = delaysFor(c.trip_id);
+            return cr.length >= 5 && cr.filter(r => Math.abs(r.delaySec) <= SWAP_FIT_SEC).length / cr.length >= SWAP_FIT_SHARE;
+          });
+          if (otherDay) { rows = []; swapLog.push({ date: svcDate, outcome: 'other_day' }); }
+          else swapLog.push({ date: svcDate, outcome: 'far_off' });
+        }
       }
       runsWithDelays++;
       // #1789 (CIV-2907): a run seen first partway along its trip (a short turn re-entering service, or no position at the
