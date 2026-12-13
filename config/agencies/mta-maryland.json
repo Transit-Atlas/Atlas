@@ -1,6 +1,7 @@
 {
   "slug": "mta-maryland",
   "officialName": "Maryland Transit Administration",
+  "displayArea": "Maryland",
   "commonName": "MTA Maryland",
   "websiteUrl": "https://mta.maryland.gov/",
   "center": [

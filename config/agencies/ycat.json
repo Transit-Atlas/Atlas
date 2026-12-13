@@ -1,6 +1,7 @@
 {
   "slug": "ycat",
   "officialName": "Yuma County Area Transit",
+  "displayArea": "Yuma County",
   "commonName": "YCAT",
   "websiteUrl": "http://www.ycipta.org",
   "center": [

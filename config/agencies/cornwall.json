@@ -1,6 +1,7 @@
 {
   "slug": "cornwall",
   "officialName": "Cornwall Transit",
+  "displayArea": "Cornwall",
   "region": "Ontario",
   "center": [
     45.018,

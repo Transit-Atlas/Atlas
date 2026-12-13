@@ -1,6 +1,7 @@
 {
   "slug": "rimouski",
   "officialName": "Société des transports de Rimouski",
+  "displayArea": "Rimouski",
   "websiteUrl": "https://www.rimouskibus.com/",
   "dataLicense": {
     "url": "https://www.donneesquebec.ca/recherche/dataset/transport-collectif",

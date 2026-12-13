@@ -30,7 +30,7 @@ describe('one owner of the map view (CIV-4911)', () => {
   it('has no reason for opening a mode or page: only the user, a first visit or a following map moves it', () => {
     const owner = readFileSync(join(SRC, OWNER), 'utf8');
     const reasons = [...owner.matchAll(/^\s*\| '([a-z-]+)'/gm)].map(m => m[1]);
-    expect(reasons).toEqual(['first-visit', 'user-pick', 'user-zoom', 'user-locate', 'user-reset', 'follow-map', 'story-step', 'own-map']);
+    expect(reasons).toEqual(['first-visit', 'user-pick', 'user-zoom', 'user-locate', 'user-reset', 'follow-map', 'story-step', 'own-map', 'user-follow']);
     expect(reasons.some(r => /mode|page|open/.test(r))).toBe(false);
   });
 });

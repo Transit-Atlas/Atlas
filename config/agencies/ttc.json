@@ -1,6 +1,7 @@
 {
   "slug": "ttc",
   "officialName": "Toronto Transit Commission",
+  "displayArea": "Toronto",
   "shortName": "TTC",
   "websiteUrl": "https://www.ttc.ca",
   "dataLicense": {

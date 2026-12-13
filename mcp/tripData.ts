@@ -21,7 +21,7 @@ import { closePairs, departureMerge } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { currentStore, routeLongNames, findRoute } from './atlasData';
+import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
 
@@ -273,8 +273,10 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
   const toPts = loaded.flatMap(l => named(l.stops, toQuery));
   const names = agencies.map(a => a.label).join(', ');
-  if (!fromPts.length) throw inputError(`No stop matching "${fromQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
-  if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}. Try a station or stop name as the agency writes it.`);
+  // #1671 (CIV-5360): the closest stop names to try, from the stops already loaded.
+  const closest = (q: string) => MCP_ANSWER_NOTES.closestNames(closestNamesIn(loaded.flatMap(l => l.stops.map(s => s.name)), q));
+  if (!fromPts.length) throw inputError(`No stop matching "${fromQuery}" in ${names}.${closest(fromQuery) || ' Try a station or stop name as the agency writes it.'}`);
+  if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}.${closest(toQuery) || ' Try a station or stop name as the agency writes it.'}`);
   const many = agencies.length > 1;
   const want = new Set(routes.map(r => r.trim().toLowerCase()));
   const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();

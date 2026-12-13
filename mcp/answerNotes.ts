@@ -7,7 +7,7 @@
 import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
-import { LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
+import { BASELINE_STOPS, LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
 import { joinList } from '../shared/overflowText';
 import { CLOSE_PAIR_MAX_MINUTES } from '../shared/combinedService';
 import { NIGHT_HOURS_LABEL } from '../shared/nightService';
@@ -146,6 +146,9 @@ export const MCP_ANSWER_NOTES = {
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
+  // #1671 (CIV-5360): every not-found answer lists the closest names the same way, so the next call can use one.
+  closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
+  noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
 
   // route_history and network_history
@@ -232,9 +235,12 @@ export const MCP_ANSWER_NOTES = {
   lateStopsEveryPart: "lateStopsEveryPart joins every part of the day's late stops, also the parts not asked about, most delayed first; partsOfDay names the parts each stop is late in. direction is where the trips are headed, not the street the stop is on. Check any claim about every late stop (where they are, how late) against this list.",
   // #1679 (CIV-5368): TTC 504 Spadina to Sumach read "every 3 min" here and "every 5 min" on the route card's Shared stretch line, with no word why.
   combinedVsCard: (route: string, card: string, here: string, spread: { shortest: number; longest: number } | null) => `${route}'s route card reads this stretch as ${card} (its Shared stretch line), while ${route} alone reads ${here} here.${spread ? ` Its trips here come ${spread.shortest === spread.longest ? headwayAmount(spread.longest) : `${spread.shortest}–${headwayAmount(spread.longest)}`} apart.` : ''} Both read the route's scheduled trips; the card and this tool measure how often they come differently (explain_method describes each). Give both figures with that gap range, never one as the other's mistake.`,
-  bunchingStart: 'startShare is the share of bunched or gapped gaps where the route starts; formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.',
+  // #1678 (CIV-5336 Cursor round X31): two models read startShare as the share of the route's gaps that were bunched.
+  bunchingStart: `startShare is for one direction's first ${BASELINE_STOPS} stops with enough gaps only (where the route starts), not the whole route: of the gaps at those stops, the share bunched or gapped. The route's own share is badShare in thisWeek and lastWeek; never give startShare as the route's. formsAt is the stretch where it forms (pattern "forms") or rises most; risePoints is how many percentage points it rises across that stretch.`,
 
   // atlasData/stopsNear.ts
+  // #1677 (CIV-5336 U15): Line 1's 1:20 AM last trip, from its first stop, was given as the time at Bloor-Yonge.
+  weekdayServiceWholeRoute: 'Each weekdayService is the whole route\'s first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.',
   within: `Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.`,
   // CIV-4449 (Atlas-Internal#1366): RIPTA 20 at Elmwood & Reservoir: one row every 30, thisRoute every 15, the other trips' destinations unnamed.
   destinationsWithoutRow: (names: readonly string[]) => `Trips toward ${names.join(', ')} also leave this stop, but have no destination row above. thisRoute counts every trip of the route here, so it can read more often than any row. Say so; don't call the figures contradictory or add the rows up.`,

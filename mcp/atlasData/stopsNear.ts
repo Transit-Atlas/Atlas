@@ -85,8 +85,16 @@ export function stopsNamed<S extends { name: string }>(stops: S[], parts: string
 export function wholeNameFirst<S extends { name: string }>(named: S[], place: string): S[] {
   const want = stopMatchText(place);
   const exact = named.filter(s => stopMatchText(s.name) === want);
-  return exact.length ? exact : named;
+  if (exact.length) return exact;
+  // #1637: next, stops where one part of the name (split at " - ", " at ", "@", "/", ",", brackets) begins with the place
+  // as whole words: "Finch Station" finds "Finch Station - Southbound Platform" and "Yonge St at Finch Ave West - Finch
+  // Station", not "Jane and Finch Station - Eastbound Platform" (Line 6, about 8 km west, read at 0 m).
+  const startsPart = named.filter(s => nameParts(s.name).some(n => n === want || n.startsWith(`${want} `)));
+  return startsPart.length ? startsPart : named;
 }
+
+/** The parts of a stop name, each as matching text: "Yonge St at Finch Ave West - Finch Station" is "yonge street", "finch ave west", "finch station". */
+const nameParts = (name: string) => name.split(/\s+-\s+|\s+at\s+|@|\/|,|\(|\)/i).map(stopMatchText).filter(Boolean);
 
 /** The stops a place names: every stop whose name holds each part, else the closest pair on each street of a corner. routes_near and on_demand_zones both place a corner this way. */
 export async function placeStops(agency: CatalogAgency, place: string) {
@@ -121,7 +129,7 @@ export async function routesNear(agency: CatalogAgency, place: string, metres = 
     }
   }
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
-  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, routes: (await Promise.all([...byRoute.entries()].map(async ([name, at]) => { const w = weekday.get(name); const closest = [...at.entries()].sort((x, y) => x[1] - y[1]); return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], stops: closest.slice(0, 4).map(([n]) => n), weekdayService: w ? await weekdayServiceOf(agency, w) : 'none: this route does not run on weekdays', ...(w && isNightRoute(w) ? { nightRoute: true } : {}) }; }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name)) };
+  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, weekdayServiceNote: MCP_ANSWER_NOTES.weekdayServiceWholeRoute, routes: (await Promise.all([...byRoute.entries()].map(async ([name, at]) => { const w = weekday.get(name); const closest = [...at.entries()].sort((x, y) => x[1] - y[1]); return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], stops: closest.slice(0, 4).map(([n]) => n), weekdayService: w ? await weekdayServiceOf(agency, w) : 'none: this route does not run on weekdays', ...(w && isNightRoute(w) ? { nightRoute: true } : {}) }; }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name)) };
 }
 
 /**

@@ -1,6 +1,7 @@
 {
   "slug": "casper",
   "officialName": "Casper Area Transit",
+  "displayArea": "Casper",
   "region": "Wyoming",
   "center": [
     42.8501,

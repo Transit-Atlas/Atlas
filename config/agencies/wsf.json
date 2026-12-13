@@ -1,6 +1,7 @@
 {
   "slug": "wsf",
   "officialName": "Washington State Ferries",
+  "displayArea": "Washington State",
   "websiteUrl": "https://www.wsdot.wa.gov/ferries/",
   "center": [
     47.9248,

@@ -1,6 +1,7 @@
 {
   "slug": "nyct-bus-si",
   "officialName": "MTA NYCT Bus",
+  "displayArea": "Staten Island",
   "nameQualifier": "Staten Island",
   "websiteUrl": "http://www.mta.info",
   "dataLicense": {

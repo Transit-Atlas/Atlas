@@ -1,6 +1,7 @@
 {
   "slug": "midland",
   "officialName": "Midland Transit",
+  "displayArea": "Midland",
   "websiteUrl": "https://www.midland.ca/en/living-in-midland/transit.aspx",
   "dataLicense": {
     "url": "https://www.midland.ca/disclaimer/",

@@ -1,6 +1,7 @@
 {
   "slug": "sttr",
   "officialName": "Société de transport de Trois-Rivières",
+  "displayArea": "Trois-Rivières",
   "websiteUrl": "https://www.sttr.qc.ca/",
   "dataLicense": {
     "url": "https://www.donneesquebec.ca/recherche/dataset/gtsf",

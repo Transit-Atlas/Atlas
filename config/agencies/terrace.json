@@ -1,6 +1,7 @@
 {
   "slug": "terrace",
   "officialName": "BC Transit",
+  "displayArea": "Terrace",
   "nameQualifier": "Terrace/Kitimat/Hazelton",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {

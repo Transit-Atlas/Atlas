@@ -1,6 +1,7 @@
 {
   "slug": "translink",
   "officialName": "TransLink",
+  "displayArea": "Metro Vancouver",
   "nameQualifier": "Vancouver",
   "websiteUrl": "https://www.translink.ca",
   "dataLicense": {

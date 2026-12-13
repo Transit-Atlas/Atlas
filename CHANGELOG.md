@@ -5,13 +5,24 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas is smaller on a computer**: text, pills, buttons and panels open at the size they had at 80% browser zoom, so nobody has to zoom out to see the map; phones are unchanged.
+- **Where the Data Comes From says what readers get, not the fine print**: the agencies' own schedules, kept current. How often Atlas checks for new schedules is now in the Docs.
 - **Atlas Studio's AI tools say which routes a combined frequency pairs, and can keep to one mode**: between two stops on the 505, the answer no longer silently counts the Line 2 subway with the streetcars.
+- **Atlas Studio's AI tools list the closest names when a route, stop or agency isn't found**: an AI tool can try again with one of them instead of giving up with no figures.
 
 - **Atlas Studio's AI tools explain when a combined stretch reads differently from the route card**: asked how often the 504 runs from Spadina to Sumach, the tool's "every 3 min" now comes with the card's "every 5 min" and how far apart the trips really come, instead of two unexplained figures
+- **Atlas Studio's AI tools say a nearby route's first and last trips are the whole route's**: Line 1's 1:20 AM last trip, timed at its first stop, was given as the last train at Bloor-Yonge.
+- **Agencies whose schedule ended over 90 days ago leave the map, search and agency pages, and stay in History**: listing them only pointed planners at service that no longer runs; one comes back by itself when its agency publishes a new schedule
+- **Agency lists keep each place in one piece and space rows evenly**: "Waterloo Region" no longer splits across lines, and a row with a Live or History tag is no taller than one without.
+- **Atlas Studio's AI tools no longer give a route's start-of-line bunching as the whole route's**: route_bunching's starting share now says it covers only the first few stops of a direction, after two AI models read it as the route's figure
+- **Every agency names the place that runs it**: Durham Region Transit no longer reads "Oshawa" or YRT "Vaughan"; city agencies name their city, regional ones their region or county, and no place shows where the name already says it.
+- **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.
 - **New schedules found by the daily feed check go live again**: since Dec 5 the check found them but published none, so they waited for the weekly refresh (MARTA's new timetable among them)
+- **Live vehicles move smoothly along their route**: between updates each vehicle glides along its line to where it was last reported, instead of jumping every 15 seconds, and never runs ahead of that point
+- **Follow a vehicle on the Live map**: a Follow icon on the vehicle card keeps the map on that vehicle until you drag the map or close the card
 - **The Live vehicle card shows how the trip has gone, stop by stop**: the plain list is now a header with the vehicle, its direction and status, a strip of the stops it has left, each coloured on time, early or late, up to its next stop, and speed and update time in small print; on each update new stops slide in and figures fade, so the card no longer jumps
 - **Studio's Status page marks agencies History reads at every schedule**: MBTA's History has a reading for every schedule since 2023, not one a year, and the History column now says so.
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).

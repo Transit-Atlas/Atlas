@@ -1,6 +1,7 @@
 {
   "slug": "london",
   "officialName": "London Transit",
+  "displayArea": "London",
   "websiteUrl": "http://www.londontransit.ca",
   "dataLicense": {
     "url": "https://www.londontransit.ca/open-data/ltcs-open-data-terms-of-use/",

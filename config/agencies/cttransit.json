@@ -1,6 +1,7 @@
 {
   "slug": "cttransit",
   "officialName": "CTtransit",
+  "displayArea": "Connecticut",
   "region": "Connecticut",
   "mergeIdenticalShapeIds": true,
   "center": [

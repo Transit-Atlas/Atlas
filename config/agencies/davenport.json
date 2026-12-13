@@ -1,6 +1,7 @@
 {
   "slug": "davenport",
   "officialName": "Davenport CitiBus",
+  "displayArea": "Davenport",
   "websiteUrl": "https://www.davenportiowa.com/services/citibus_transit",
   "center": [
     41.5468,

@@ -1,6 +1,7 @@
 {
   "slug": "sdmts",
   "officialName": "Metropolitan Transit System",
+  "displayArea": "Southern San Diego County",
   "commonName": "San Diego MTS",
   "websiteUrl": "http://www.sdmts.com",
   "dataLicense": {

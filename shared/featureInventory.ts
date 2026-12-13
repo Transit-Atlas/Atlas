@@ -264,3 +264,18 @@ export const cardWords = (card: PageCard): FeatureCardCopy & { link?: string } =
 /** The pages that show a feature's wording, from PAGE_CARDS. */
 export const pagesShowingWay = (feature: string, way: string): FeaturePage[] =>
   (Object.entries(PAGE_CARDS) as [FeaturePage, readonly PageCard[]][]).filter(([, cards]) => cards.some(c => c.feature === feature && c.way === way)).map(([p]) => p);
+
+// ---- Words shared by the audience and product pages ----
+
+/** The "Where the Data Comes From" section on For Transit Planners, For Researchers and the product pages (CIV-1724). */
+export const DATA_SOURCE_TITLE = 'Where the Data Comes From';
+
+/**
+ * CIV-5375 (Ryan, 2026-12-12, on the old "Every Monday it checks ... usually shows on the map within a week": "why does it
+ * say monday lol", "Feels like we put the fine print in the marketing blurb lol", "'usually shows on the map within a week'
+ * sounds unsure too"): what the reader gets, the agencies' own schedules kept current, with no weekday or hedged timing.
+ * The checks themselves (weekly for nearly every agency, daily for schedules about to end) are in Docs, Source and
+ * Freshness Checks. Counts come from the caller's coverage figures, never typed.
+ */
+export const dataSourceText = (agencies: string, countries: string) =>
+  `Atlas covers ${agencies} transit agencies in ${countries}, read from each agency’s own published schedules. When an agency publishes a new schedule, the map moves to it.`;

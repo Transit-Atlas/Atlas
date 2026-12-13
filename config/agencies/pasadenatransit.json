@@ -1,6 +1,7 @@
 {
   "slug": "pasadenatransit",
   "officialName": "Pasadena Transit",
+  "displayArea": "Pasadena",
   "websiteUrl": "https://www.cityofpasadena.net/pasadena-transit/",
   "dataLicense": {
     "url": "https://www.cityofpasadena.net/pasadena-transit/real-time-applications/",
