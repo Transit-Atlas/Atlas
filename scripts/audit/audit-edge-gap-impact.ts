@@ -124,6 +124,10 @@ const candidateTierFor = (
 
 
 
+/** CIV-5218: this audit's tier for a window with no edge allowance (candidateTierFor, neither end trimmed), for the baseline check. */
+const baselineTierOf = (times: number[], tiers: readonly number[]): string =>
+  candidateTierFor(times, tiers as number[], false, false, 'both', tier => tier, 'trim-both').tier;
+
 const results = new Map<string, EdgeResult>();
 for (const treatment of impactTreatments) {
   for (const amount of amountsToRun) {
@@ -141,7 +145,9 @@ for await (const { index, routeNames, raw, window, dayConfig } of edgeGapPeriods
   const tiers = dayConfig.tiers;
   const gaps = window.times.slice(1).map((time, gapIndex) => time - window.times[gapIndex]);
   const currentTier = defaultCriteriaTier(window.times, tiers);
-  if (currentTier !== defaultCriteriaTier(window.times, tiers)) baselineMismatches++;
+  // CIV-5218: the check is this audit's own tier reader with no edge allowance (no opening or closing trimmed) against the
+  // pipeline's (defaultCriteriaTier); it compared defaultCriteriaTier with itself, so it always read 0.
+  if (baselineTierOf(window.times, tiers) !== currentTier) baselineMismatches++;
 
   for (const treatment of impactTreatments) {
     for (const amount of amountsToRun) {
