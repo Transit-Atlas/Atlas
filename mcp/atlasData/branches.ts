@@ -118,7 +118,12 @@ function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties
     // The stop the card read the row at: its stretch's measuring stop where readCardAtMapStop moved it, else its own.
     const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? (rowStretch(row) as { refStop?: string | null } | null)?.refStop ?? null : null;
     const mainTrips = own ? (directionStretch(row) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour : undefined;
-    return { hourly, counts: ((mainTrips ?? read.departuresByHour ?? row.departuresByHour) as Record<string, number> | undefined) ?? {}, stop };
+    // #1621: the column is read at the main stretch's stop, so an hour with fewer than two trips there has no gap of its own to
+    // give (TTC 304 Saturday 1-2 AM: one trip at its branch end read "every 9", the gap to its next trip, while none passed
+    // Church St); it says its trips instead, as the column's counts give them.
+    const counts = ((mainTrips ?? read.departuresByHour ?? row.departuresByHour) as Record<string, number> | undefined) ?? {};
+    const shown = hourly ? Object.fromEntries(Object.entries(hourly).map(([h, v]) => [h, (counts[h] ?? 0) < 2 ? null : v])) : hourly;
+    return { hourly: shown, counts, stop };
   };
 }
 
