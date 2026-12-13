@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
@@ -154,6 +155,18 @@ export function processConfigKey(agency: AgencyFeedConfig): string {
     ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sorted((v as Record<string, unknown>)[k])]).filter(([, x]) => x !== undefined))
     : v);
   return createHash('sha256').update(JSON.stringify(sorted(agencyProcessOptions(agency)))).digest('hex').slice(0, 16);
+}
+
+/**
+ * CIV-5516 (b): the commit (and workflow run, in the cloud) an agency file was built from, so "which code built this
+ * agency" is read from the file, not from run logs. Empty when neither is known (a test).
+ */
+export function buildStamp(env: Record<string, string | undefined> = process.env, head: () => string | null = gitHead): { builtFrom?: { commit: string; runId?: string } } {
+  const commit = env.GITHUB_SHA || head();
+  return commit ? { builtFrom: { commit, ...(env.GITHUB_RUN_ID ? { runId: env.GITHUB_RUN_ID } : {}) } } : {};
+}
+function gitHead(): string | null {
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 }
 
 /** The single ProcessOptions builder, so the main feed and every supplemental get identical options. */
@@ -373,7 +386,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),

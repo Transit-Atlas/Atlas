@@ -45,6 +45,7 @@ pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
+pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
