@@ -1,6 +1,7 @@
 {
   "slug": "seat",
   "officialName": "South East Area Transit",
+  "displayArea": "Muskingum County",
   "region": "Ohio",
   "center": [
     39.9403,

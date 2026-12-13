@@ -1,7 +1,6 @@
 import { useIntervalStats, type ViewportBounds, type TimePeriod, type DayType } from '../../hooks/useIntervalStats';
 import { MapCanvas } from '../../components/Interval/MapCanvas';
 import { Z_PANEL_RAISED } from '../../styles';
-import { FEATURES } from '../../../shared/config';
 import type * as maplibregl from 'maplibre-gl';
 import { CompareSideBar, CompareLinkToggle, type CompareSide } from '../../components/Interval/CompareControl';
 import { ModeEnter, ModeLoadingLabel, ModeSplitPane, modeFadeWhen } from '../../components/ModeTransition';
@@ -76,7 +75,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
     <>
       <div className={`absolute inset-0 flex ${split ? 'flex-col sm:flex-row gap-1 bg-[var(--text-primary)]' : ''}`}>
         {/* Map A: while Compare's split eases in, it glides to the centre of its half and resizes once at the end. */}
-        <ModeSplitPane enabled={FEATURES.modeTransitions} anchor="center" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
+        <ModeSplitPane enabled anchor="center" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
           overlay={historyCompare ? <HistoryCompareSide side="A" sides={historyCompare} /> : compareActive && (
             <CompareSideSlot side="A" className={modeFadeWhen(compareTransitions, compareSideAShown)}>
               <CompareSideBar

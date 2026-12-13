@@ -1,6 +1,7 @@
 {
   "slug": "rivercities",
   "officialName": "RiverCities Transit",
+  "displayArea": "Longview and Kelso",
   "websiteUrl": "http://rctransit.org",
   "center": [
     45.9434,

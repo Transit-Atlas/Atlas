@@ -1,6 +1,7 @@
 {
   "slug": "simcoe",
   "officialName": "Simcoe County LINX",
+  "displayArea": "Simcoe County",
   "websiteUrl": "https://www.simcoe.ca/dpt/linx",
   "region": "Ontario",
   "center": [

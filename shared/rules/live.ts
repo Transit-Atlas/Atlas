@@ -392,6 +392,20 @@ export const LIVE_TRIP_START_SLACK_SEC = 300;
 export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
 export const LIVE_SHORT_TRIP_MIN_SEC = 720;
 
+// ---- Motion (CIV-5331) ----
+
+/**
+ * CIV-5331 (Ryan: smooth movement between reported positions): a Live vehicle glides from where it is drawn to its newest
+ * report over this long, the time until the next poll, and then stops there: it never runs past the newest point.
+ */
+export const LIVE_GLIDE_MS = LIVE_POLL_SEC * 1000;
+/** A jump longer than this between two reports (a vehicle that vanished and came back, a feed error) snaps, never glides. */
+export const LIVE_GLIDE_MAX_JUMP_M = 3000;
+/** Both points must lie this close to the vehicle's route line for the glide to follow the line; else it runs straight. */
+export const LIVE_GLIDE_ON_LINE_M = 60;
+/** The way along the line may run at most this many times the straight distance (a loop or a wrong match runs straight). */
+export const LIVE_GLIDE_DETOUR_MAX = 3;
+
 /**
  * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
  * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.

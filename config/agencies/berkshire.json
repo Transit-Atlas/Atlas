@@ -1,6 +1,7 @@
 {
   "slug": "berkshire",
   "officialName": "Berkshire Regional Transit Authority",
+  "displayArea": "Berkshire County",
   "commonName": "BRTA",
   "websiteUrl": "http://www.berkshirerta.com/",
   "dataLicense": {

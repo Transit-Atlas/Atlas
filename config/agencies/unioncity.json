@@ -1,6 +1,7 @@
 {
   "slug": "unioncity",
   "officialName": "Union City Transit",
+  "displayArea": "Union City",
   "center": [
     37.5967,
     -122.0526

@@ -1,6 +1,7 @@
 {
   "slug": "marthas-vineyard",
   "officialName": "Martha's Vineyard Transit Authority",
+  "displayArea": "Martha's Vineyard",
   "commonName": "VTA",
   "websiteUrl": "http://www.vineyardtransit.com",
   "dataLicense": {

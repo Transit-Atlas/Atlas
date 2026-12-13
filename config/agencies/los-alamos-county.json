@@ -1,6 +1,7 @@
 {
   "slug": "los-alamos-county",
   "officialName": "Atomic City Transit",
+  "displayArea": "Los Alamos County",
   "websiteUrl": "http://www.atomiccitytransit.com",
   "center": [
     35.84,

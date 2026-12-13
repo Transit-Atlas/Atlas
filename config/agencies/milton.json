@@ -1,6 +1,7 @@
 {
   "slug": "milton",
   "officialName": "Milton Transit",
+  "displayArea": "Milton",
   "websiteUrl": "http://www.miltontransit.ca/",
   "dataLicense": {
     "url": "https://discover-milton.hub.arcgis.com/pages/disclaimer-and-terms-of-use",

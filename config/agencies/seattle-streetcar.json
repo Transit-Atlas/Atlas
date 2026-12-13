@@ -1,6 +1,7 @@
 {
   "slug": "seattle-streetcar",
   "officialName": "Seattle Streetcar",
+  "displayArea": "Seattle",
   "websiteUrl": "https://www.seattlestreetcar.org/",
   "region": "Washington",
   "center": [

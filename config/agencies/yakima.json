@@ -1,6 +1,7 @@
 {
   "slug": "yakima",
   "officialName": "Yakima Transit",
+  "displayArea": "Yakima",
   "websiteUrl": "http://www.yakimatransit.org",
   "center": [
     46.6,

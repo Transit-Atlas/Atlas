@@ -1,6 +1,7 @@
 {
   "slug": "neo-transit",
   "officialName": "Northeast Oregon Public Transit",
+  "displayArea": "Northeast Oregon",
   "websiteUrl": "https://ccno.org/public-transit/",
   "dataLicense": {
     "url": "https://ccno.org/public-transit/",

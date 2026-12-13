@@ -1,6 +1,7 @@
 {
   "slug": "watertowncitibus",
   "officialName": "Watertown Citibus",
+  "displayArea": "Watertown",
   "center": [
     43.97,
     -75.91

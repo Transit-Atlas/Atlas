@@ -1,6 +1,7 @@
 {
   "slug": "octa",
   "officialName": "Orange County Transportation Authority",
+  "displayArea": "Orange County",
   "commonName": "OCTA",
   "websiteUrl": "http://www.octa.net/Bus-Transit/Overview",
   "dataLicense": {

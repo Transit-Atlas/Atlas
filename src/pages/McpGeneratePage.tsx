@@ -10,19 +10,18 @@ import { CardDivider, CardSectionLabel } from '../components/Interval/cardUi';
 import { CARD_NOTICE, FORM_FIELD, FORM_FIELD_NARROW, FORM_FIELD_WIDE } from '../styles';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { MCP_DAILY_CALL_CAP_DEFAULT } from '../../shared/mcpTesters';
-import { MCP_LINK_EXPIRY_CHOICES, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_LINK_KINDS, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, type McpLinkKind } from '../../shared/mcpLinks';
+import { MCP_LINK_EXPIRY_CHOICES, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, type McpLinkKind } from '../../shared/mcpLinks';
 import { MCP_GENERATE_PATH } from '../../shared/rules/paths';
 import { tabTitle } from '../../shared/pageNames';
 import { changeLink } from './mcpLinkChange';
+import { ACTION_PILL, KIND_OPTIONS } from './McpDocsPage';
 
 const GENERATE_ID = 'mcp-generate';
 const T = C.testers;
 const N = T.newLink;
-const KIND_OPTIONS = MCP_LINK_KINDS.map(k => [k, T.kinds[k]] as const);
 /** CIV-4992: the expiry pills, by days ('never' for none). */
 const EXPIRY_OPTIONS = MCP_LINK_EXPIRY_CHOICES.map(d => [d == null ? 'never' : String(d), N.expiryChoice(d)] as const);
 const expiryKey = (d: number | null) => (d == null ? 'never' : String(d));
-const ACTION_PILL = { tone: 'control', size: 'segment', 'aria-pressed': undefined, className: 'disabled:opacity-40 disabled:cursor-default' } as const;
 
 /** One labelled part of the form, as the route and agency cards lay theirs out: the shared label over its content. */
 function Part({ label, children, first = false }: { label: string; children: React.ReactNode; first?: boolean }) {

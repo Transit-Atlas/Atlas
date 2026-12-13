@@ -1,6 +1,7 @@
 {
   "slug": "kingcountymetro",
   "officialName": "King County Metro",
+  "displayArea": "King County",
   "nameQualifier": "Seattle",
   "websiteUrl": "https://kingcounty.gov/en/dept/metro",
   "center": [

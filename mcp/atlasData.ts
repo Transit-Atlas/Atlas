@@ -11,11 +11,12 @@
  */
 
 export { currentStore, forget, useStore } from './atlasData/state';
+export { CLOSEST_NAMES_SHOWN, closestNamesIn, closestRouteNames, closestStopNames, noStopAnswer } from './atlasData/closestNames';
 export { AgencyChoiceError, SERVICE_OPERATORS, agenciesMatching, agencyNotOnThisServer, availableAgencies, closestAgencies, coveredAgencies, creditsFor, excludedAgencies, excludedAgencyNote, excludedCatalog, findAgency, formerNames, hasEveryWord, hasWholeWords, hasWordsAt, heldNamed, noAgencyMatching, notOnThisServerNote, operatorNamed, parentNamed, publicAgencies, shortNames, timeZoneOf } from './atlasData/catalog';
 export { type AgencyEntry, ROUTES_IN_OTHER_FILES, type RouteRows, runsRouteNamed, allNightServiceOf, daysRunningEveryHour, entryRoutesMeeting, figurePasses, failingStandardRow, hasPeriodWait, findAgencyEntry, findRoute, leftOutByRule, letterVariants, otherExactMatches, parseDay, parsePeriod, routeIdNames, routeInOtherFileNote, routeList, routeNotFoundNote, routeWithRows, routeStandards, periodsForSpan, routesByHours, routesMeeting, routesOn, runsOneDirection, sameNameRoutes, summarize } from './atlasData/routes';
 export { allNightService, isNightRoute, runsThroughNight } from './atlasData/night';
 export { edgeBehindWait, edgeOnlyInCards, edgeWait, exactFirstMinutes, periodFigure, periodForAnswer, serviceClock, serviceClockMinutes, serviceSpan, shownMeets, someTripsText, waitAboveShown, waitBelowShown, withTimetableFirst, withTimetableLast } from './atlasData/figures';
-export { parseClock, periodsIn, startsInWindow, windowHas } from './atlasData/timeWindows';
+export { parseClock, periodsIn, serviceNightClock, startsInWindow, windowHas } from './atlasData/timeWindows';
 export { HOURLY_NOTE, branchGroupKey, cardDirectionContext, branchesOf, endOfRows, hourlyFrequency, rowEndStop, stopCount, stopsInOrderOf, stopNameOfRows, stopsOf } from './atlasData/branches';
 export { CORNER_MAX_APART_M, agenciesNear, agencyPlacesOf, cornerSeeds, matchStopPlace, otherAgenciesAlong, placeStops, routesNear, stopCardGaps, stopCardGapsAt, stopFrequency, stopsNamed } from './atlasData/stopsNear';
 export { RAIL_MODE_LABELS, agenciesWithRouteName, agencyIndex, kindOfAgency, modesMaybeRun, labelsOf, rankAgencies, rankAgencyOf, rankLabels, rankWaitPasses, rankWaitReading, rankWaitRuns, rankWaitValue, rankWaits, routeLongNames, routeNameLine, waitsOf } from './atlasData/ranking';
