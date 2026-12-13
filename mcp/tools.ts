@@ -15,7 +15,7 @@ import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { routesHoldingWords } from './atlasData/routes';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
-import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { closestByName } from '../shared/agencyNameMatch';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
@@ -29,7 +29,7 @@ import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome } from '../shared/agencyGroups';
-import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, stopIdNameNote } from './toolHelpers';
+import { busesMapTier, withoutCredit, needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote } from './toolHelpers';
 import { isNow } from './nowClock';
 import { sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
@@ -140,7 +140,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   list_agencies: async ({ query, region, country, near, km, include_parts }) => {
     if (near != null) {
-      const res = await data.agenciesNear(String(near), km != null ? Number(km) : 60);
+      const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
       if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
       const { serverHas, atlasHas, ...rest } = res;
       // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
@@ -267,7 +267,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const KIND_TEXT = { bus: 'buses only', rail: 'rail only', ferry: 'ferries only' };
     const kindText = (x: { kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean }) => x.kind === 'bus' && x.hasRail ? 'buses and some rail' : KIND_TEXT[x.kind];
     const KIND_FILTER_TEXT = { bus: 'agencies that run buses (some also run rail)', rail: 'agencies whose every route is rail', ferry: 'agencies whose every route is a ferry' };
-    const ends = new Map((await data.publicAgencies()).map(x => [x.slug, validThrough(x)]));
+    const ends = await scheduleEnds();
     const waits = await data.rankWaits(dayType);
     const at = PERIOD_KEYS.indexOf(key);
     // One entry per agency or region, counted from the waits alone (mcp/rankCounts.ts, shared with compare_agencies).
@@ -295,7 +295,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       && (!kind || a.kind === kind));
     const countedAll = await countRankEntries(pool, waits, dayType, at, minutes);
     // CIV-4443 (Ryan picked 1): an agency whose every schedule has been over 90 days ended is left out of the ranking, with a note.
-    const endedLongOut = countedAll.filter(c => c.a.members.every(m => endedLongIso(ends.get(m.slug)))).map(c => c.a.name).sort();
+    const endedLongOut = countedAll.filter(c => endedLongEntry(c.a.members, ends)).map(c => c.a.name).sort();
     const kept = countedAll.filter(c => !endedLongOut.includes(c.a.name));
     // CIV-4971 (Transit-Atlas/Atlas-Internal#1532): order fewest reads the same counts the other way up. An agency with no
     // route with a frequency figure in the part of the day is not ranked fewest (Ontario Northland at weekday midday: 0 of 0,
@@ -469,8 +469,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       try {
         const feeds = await data.rankAgencies();
         if (!feeds) return null;
-        const ends = new Map((await data.publicAgencies()).map(x => [x.slug, validThrough(x)]));
-        const counted = (await countRankEntries(await rankEntries(feeds, false), await data.rankWaits(dayType), dayType, PERIOD_KEYS.indexOf(key), minutes)).filter(c => !c.a.members.every(m => endedLongIso(ends.get(m.slug))));
+        const ends = await scheduleEnds();
+        const counted = (await countRankEntries(await rankEntries(feeds, false), await data.rankWaits(dayType), dayType, PERIOD_KEYS.indexOf(key), minutes)).filter(c => !endedLongEntry(c.a.members, ends));
         return counted;
       } catch { return null; }
     })();
@@ -520,7 +520,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const total = (list: typeof rows) => ({ routes: list.length, trips: totalDepartures(list.map(x => x.trips)), tripHours: hours(addUp(list.map(x => x.minutes))), ...(amounts.kmMeasured ? { km: addUp(list.map(x => x.km ?? 0)) } : {}) });
     const firsts = rows.map(x => x.firstMin).filter((x): x is number => x != null), lasts = rows.map(x => x.lastMin).filter((x): x is number => x != null);
     const modes = [...new Set(rows.map(x => x.mode))];
-    const from = args.offset != null ? Math.max(0, Number(args.offset)) : 0, size = args.limit != null ? Math.max(1, Math.min(200, Number(args.limit))) : 40;
+    const { from, size } = pageOf(args);
     return {
       agency: a.name, day: dayType, readOn: amounts.date,
       figures: `Scheduled service on that date: trips (each departure once), trip-hours (each trip from its first departure to its last arrival, a train counting as one vehicle)${amounts.kmMeasured ? ' and km along each trip\'s shape' : ''}.`,
@@ -683,8 +683,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return { agency: a.name, day: dayType, ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   route_history: async ({ agency: q, route, day: d, from_date, to_date }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+    const a = await needPublicAgency(q);
     const dayType = data.parseDay(d);
     const h = await data.routeHistory(a, String(route ?? ''), dayType, { from_date, to_date });
     // CIV-4791: said plainly, with where today's figures are (OC Transpo, Calgary: no History at all).
@@ -704,8 +703,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   // CIV-3206: the agency-wide History view, year by year, by History's own frequency limit.
   network_history: async ({ agency: q, period: p, every: n, day: d }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+    const a = await needPublicAgency(q);
     const key = needPeriod(p);
     const dayType = data.parseDay(d);
     const minutes = Number(n);
@@ -742,7 +740,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;
     // #1511: the answer is totals and notes first, the failing routes a page at a time, passing routes by name.
-    const from = args.offset != null ? Math.max(0, Number(args.offset)) : 0, size = args.limit != null ? Math.max(1, Math.min(200, Number(args.limit))) : 40;
+    const { from, size } = pageOf(args);
     const page = fail.slice(from, from + size);
     const shown = fail.length ? `${Math.min(from + 1, fail.length)}–${Math.min(from + size, fail.length)} of ${fail.length}` : 'none';
     return {

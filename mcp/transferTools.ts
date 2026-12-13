@@ -10,6 +10,7 @@ import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { stopById } from './atlasData/stopsNear';
+import { routesByName } from './atlasData/routes';
 import { needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
@@ -77,11 +78,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     // The two routes, through the shared route matcher (findRoute), each with every route id of its name.
     const idNames = await data.routeIdNames(a);
-    const byName = new Map<string, { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }>();
-    for (const [id, v] of idNames) {
-      const c = byName.get(v.name);
-      if (c) c.routeIds.push(id); else byName.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
-    }
+    const byName = routesByName(idNames);
     const from = data.findRoute([...byName.values()], fromRoute), to = data.findRoute([...byName.values()], toRoute);
     const notFound = [...(from ? [] : [fromRoute]), ...(to ? [] : [toRoute])];
     if (notFound.length) return { agency: a.name, stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };

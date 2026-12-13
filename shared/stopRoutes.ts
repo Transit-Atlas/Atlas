@@ -492,6 +492,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const words = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
+      // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
+      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) : undefined;
       const existing = entry.branches.get(branchKey);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
@@ -522,7 +524,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           ...(ownTrips !== undefined ? { ownTripsAtStop: true as const } : {}),
           // The card's Overnight row has no part-period words (DECISIONS 2026-10-31), so neither does the stop's.
           // CIV-4437: the stop's own first / last bus where the stop-edges file has it; else CIV-4430's rule (words above).
-          ...(!overnight && (words ?? periodText) ? { periodText: (periodText ? rowOwnEdgeTextAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined) ?? words } : {}),
+          ...(!overnight && (words ?? periodText ?? ownEdgeWords) ? { periodText: (periodText ? rowOwnEdgeTextAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined) ?? words ?? ownEdgeWords } : {}),
           ...(words && !overnight && rowRuleWords(trips) == null && lastStopEdgeText(p, period) == null ? { poolsWithWords: true as const } : {}),
           stopId: matchingStopId,
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
@@ -708,6 +710,17 @@ export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string |
     return edgeHasTimes(own) ? periodEdgeText(own) : undefined;
   }
   return lastStopEdgeText(p, period);
+}
+
+/**
+ * CIV-5390 (Atlas-Internal#1613): the row's own late start or early end at this stop, for a period its measuring stop has no
+ * trips in (stopPeriodEdges' ownEdge), in the card's from / until words: YRT 85 toward Leslie Street at Rutherford GO Platform 4,
+ * weekday Evening, "every 16 min until 7:34 PM" (was a bare "every 16 min" for its 3 trips, 7:02-7:34 PM). The stop card and
+ * the MCP's stop_frequency both read it here.
+ */
+export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, stopId: string, period: TimePeriod): string | undefined {
+  const edge = period === 'all' ? undefined : p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
+  return edge && edgeHasTimes(edge) ? periodEdgeText(edge) : undefined;
 }
 
 /** CIV-4437 (#2272): the row's own departures at a stop in a period, [first, last, count], where they differ from its measuring stop's. */

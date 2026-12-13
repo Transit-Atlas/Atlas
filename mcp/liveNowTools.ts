@@ -33,7 +33,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import type { Args } from './toolHelpers';
+import { needPublicAgency, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -112,8 +112,7 @@ function pairedCore(core: readonly DirectionNow[], ids: readonly string[]): Dire
  * (not in LIVE_ARCHIVE_SLUGS), paused (archived but not in RECORDING_SLUGS) or recording. Each tool keeps its own words.
  */
 async function liveToolAgency(q: unknown) {
-  const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-  if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+  const a = await needPublicAgency(q);
   const recording = !LIVE_ARCHIVE_SLUGS.includes(a.slug) ? 'notRecorded' as const : !RECORDING_SLUGS.includes(a.slug) ? 'paused' as const : 'recording' as const;
   return { a, liveMap: isLiveEligibleSlug(a.slug), recording };
 }

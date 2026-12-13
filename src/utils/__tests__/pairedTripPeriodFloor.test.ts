@@ -123,11 +123,11 @@ describe('paired-trip floor: fallback order and boundary (#761)', () => {
 });
 
 describe('paired-trip floor on hourly, trunk, stop and ranking surfaces (#761)', () => {
-  it('sparkline caps Niagara 105 hours at the floored period value, not 2', () => {
+  // CIV-5406: the bars read each hour as its hover row does (#91's period floor is gone), so the paired-trip floor still holds.
+  it('sparkline reads Niagara 105 hours at the paired-trip floor, not 2', () => {
     const byHour = sparklineHeadwayByHour([niagara105Dir0], [7, 9, 12, 15]);
-    expect(byHour[7]).toBe(55);
-    expect(byHour[9]).toBe(58);
-    expect(byHour[15]).toBe(63);
+    for (const h of [7, 9, 15]) expect(byHour[h]).toBe(branchDisplayHourHeadway(niagara105Dir0, h));
+    expect(byHour[7]).toBeGreaterThan(2);
     expect(byHour[12]).toBeNull();
   });
 

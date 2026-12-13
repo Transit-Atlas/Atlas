@@ -629,7 +629,7 @@
     "shared/historyV2.ts": 181,
     "shared/historyV2Reader.ts": 338,
     "shared/historyYearMap.ts": 205,
-    "shared/hourChartModel.ts": 361,
+    "shared/hourChartModel.ts": 359,
     "shared/http.ts": 17,
     "shared/internalPages.ts": 53,
     "shared/irregularRoutes.ts": 30,

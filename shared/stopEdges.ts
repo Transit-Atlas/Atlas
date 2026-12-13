@@ -9,10 +9,17 @@
  */
 import type { PeriodKey } from './config.js';
 import { sectionKeys } from './agencySections.js';
+import type { PeriodEdge } from './periodEdge.js';
 
 /** [first, last, count]: first and last departure in minutes since midnight (GTFS, past 1440 after midnight), and the trips. */
 export type StopPeriodEdge = [number, number, number];
-export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>>;
+/**
+ * CIV-5390 (Atlas-Internal#1613): `ownEdge` is the row's own late start or early end read at this stop from its own trips there,
+ * for a period its measuring stop has no trips in (YRT 85 "Leslie Street via Rutherford GO Station" is measured at a stop only
+ * its morning trips pass; at Rutherford GO Platform 4 its evening runs every 16 until 7:34 PM). Same rule as the measuring
+ * stop's (ownEdgesAtStop), so the stop card words it the same way.
+ */
+export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & { ownEdge?: Partial<Record<PeriodKey, PeriodEdge>> };
 
 export interface AgencyStopEdges {
   /** Bumped when the entry shape changes. */

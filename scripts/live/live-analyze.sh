@@ -88,9 +88,11 @@ analyse_route() {
   [ "$AGENCY" = "ttc" ] || SPOTS="$DATA/review/stuck-spots-$AGENCY-$route.json"
   EXTRA+=(--stuck-spots-out "$SPOTS")
   # CIV-5248: TTC routes run side by side, so each skips the agency summary rebuild; the summary is built once below.
-  LIVE_SKIP_AGENCY_SUMMARY=$([ "$AGENCY" = "ttc" ] && echo 1 || echo 0) NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
-    --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
-    --out "$DATA/out/$AGENCY-$route-segments.json" | grep -E "^(v3|dates|#1789|stuck-spots)" || { echo "$route" >> "$FAILED"; return 1; }
+  # pipefail: a crash after the first log lines (a missing import, 2026-12-13) fails the route, not only grep finding nothing.
+  ( set -o pipefail
+    LIVE_SKIP_AGENCY_SUMMARY=$([ "$AGENCY" = "ttc" ] && echo 1 || echo 0) NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
+      --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
+      --out "$DATA/out/$AGENCY-$route-segments.json" | grep -E "^(v3|dates|#1789|stuck-spots)" ) || { echo "$route" >> "$FAILED"; return 1; }
 }
 running=0
 for route in "${ROUTES[@]}"; do
@@ -116,4 +118,4 @@ fi
 # The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page
 # (live-segment-delay.ts still rebuilds <slug>-agency.json after each route).
 [ "$AGENCY" = "ttc" ] || exit 0
-npx tsx scripts/live/live-agency-summary.ts ttc || exit 1
+npx tsx scripts/live/live-agency-summary.ts ttc --check-share || exit 1
