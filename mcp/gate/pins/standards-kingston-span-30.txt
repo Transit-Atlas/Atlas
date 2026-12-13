@@ -303,7 +303,7 @@ ok: true
    "route": "501",
    "name": "501 — Express - Cataraqui Centre - Downtown",
    "why": [
-    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 11–24 min); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
+    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 24 min, then every 11 min from 6:43 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "5:30 AM",
    "last": "11:22 PM",
