@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
