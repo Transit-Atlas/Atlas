@@ -15,10 +15,12 @@ import { s3ArchiveDayStore } from '../live/liveArchiveStore.js';
 import { getR2Client } from '../../pipeline/r2.js';
 import { EARTH_RADIUS_M } from '../../shared/rules/limits.js';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET } from '../../shared/rules/live.js';
+import { localDate, localHour } from '../../shared/liveAgencyConfig.js';
 
 const BUCKET = process.env.R2_LIVE_BUCKET_NAME ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
 const MAX_PAIR_GAP_SEC = 180;   // ignore pairs across archiver outages
 const MAX_SANE_KMH = 80;        // GPS jumps
+const TORONTO = 'America/Toronto';
 
 interface Snapshot {
   ts: number;
@@ -34,14 +36,8 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-function torontoHour(epochSec: number): number {
-  return Number(new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23',
-  }).format(new Date(epochSec * 1000)));
-}
-
 async function main() {
-  const date = process.argv[2] ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  const date = process.argv[2] ?? localDate(Date.now(), TORONTO);
   const client: S3Client = getR2Client();
 
   // The day's snapshots: the cloud recorder's v2 once the TTC is on it, the v1 archive before (CIV-2217).
@@ -74,7 +70,7 @@ async function main() {
       if (dt <= 0 || dt > MAX_PAIR_GAP_SEC || a.r !== b.r) continue;
       const dist = haversineM(a.lat, a.lon, b.lat, b.lon);
       if ((dist / dt) * 3.6 > MAX_SANE_KMH) continue;
-      const key = `${a.r}::${torontoHour(a.ts)}`;
+      const key = `${a.r}::${localHour(a.ts * 1000, TORONTO)}`;
       const cur = acc.get(key) ?? { m: 0, s: 0 };
       cur.m += dist; cur.s += dt;
       acc.set(key, cur);

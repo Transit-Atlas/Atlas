@@ -86,6 +86,21 @@ export function delivered(rows: readonly TripOutcome[]): Delivered {
   return { seen, notSeen, unknown, share: seen + notSeen ? seen / (seen + notSeen) : null };
 }
 
+/** One hour and direction of a week's trips (CIV-5242): seen and not seen, by the hour the trip is scheduled to start. */
+export interface DeliveredHourDirection { hour: number; directionId: number; seen: number; notSeen: number }
+
+/** A week's trips by start hour and direction, in hour then direction order; trips that can't be judged are left out. */
+export function deliveredByHourDirection(rows: readonly (TripOutcome & { startHour: number })[]): DeliveredHourDirection[] {
+  const cells = new Map<string, DeliveredHourDirection>();
+  for (const r of rows) {
+    if (r.outcome === 'unknown') continue;
+    const k = `${r.startHour}|${r.directionId}`;
+    const c = cells.get(k) ?? cells.set(k, { hour: r.startHour, directionId: r.directionId, seen: 0, notSeen: 0 }).get(k)!;
+    if (r.outcome === 'seen') c.seen++; else c.notSeen++;
+  }
+  return [...cells.values()].sort((a, b) => a.hour - b.hour || a.directionId - b.directionId);
+}
+
 /**
  * Minutes covered per service date for the health rule (CIV-3866): the distinct clock minutes (ts in seconds) holding a
  * snapshot that carries at least one vehicle. A day recorded once a minute and one recorded every 30 seconds both read about
@@ -161,6 +176,22 @@ export function weekSplit(dates: readonly string[], health: readonly DayHealth[]
   const lastWeek = lastDay ? weekEndingOn(daysAfter(lastDay, -LIVE_WINDOW_DAYS)).filter(d => has.has(d)) : [];
   const ok = new Set(health.filter(h => h.healthy).map(h => h.date));
   return { thisWeek, lastWeek, thisHealthy: thisWeek.filter(d => ok.has(d)), lastHealthy: lastWeek.filter(d => ok.has(d)) };
+}
+
+/**
+ * CIV-5237 (Ryan, "1": "a week-by-week trend"): every calendar week the dates reach, newest first, cut the way weekSplit
+ * cuts this week and last (each ends a whole week before the next), so the trend's newest two weeks are those two.
+ */
+export function trendWeekSplit(dates: readonly string[], health: readonly DayHealth[], lastDay: string | undefined = [...dates].sort().at(-1)): Array<{ dates: string[]; healthy: string[] }> {
+  if (!lastDay) return [];
+  const has = new Set(dates), ok = new Set(health.filter(h => h.healthy).map(h => h.date));
+  const first = [...dates].sort()[0];
+  const out: Array<{ dates: string[]; healthy: string[] }> = [];
+  for (let end = lastDay; first && end >= first; end = daysAfter(end, -LIVE_WINDOW_DAYS)) {
+    const week = weekEndingOn(end).filter(d => has.has(d));
+    if (week.length) out.push({ dates: week, healthy: week.filter(d => ok.has(d)) });
+  }
+  return out;
 }
 
 /** The window's dates that are healthy days: the days every Live section counts, in the window's order. Empty when none is healthy. */

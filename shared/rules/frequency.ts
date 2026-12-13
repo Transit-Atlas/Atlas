@@ -203,3 +203,13 @@ export const RANGE_MAX_RATIO = 4;
  * same 8 for a start's own "from" row.
  */
 export const OWN_ROW_MIN_DAY_TRIPS = 8;
+
+// ---- Combined shared stretches (CIV-1092) ----
+
+/**
+ * CIV-1092 (Ryan, 2026-10-28/29, "1"; DECISIONS 2026-12-12): a shared stretch, coloured by the service of all its routes
+ * together where the "Combine shared stretches" switch is on, is where at least this many route numbers run together...
+ */
+export const COMBINED_STRETCH_MIN_ROUTES = 2;
+/** ...for at least this many stops in a row, in the same direction (two routes that only cross share one or two). */
+export const COMBINED_STRETCH_MIN_STOPS = 3;

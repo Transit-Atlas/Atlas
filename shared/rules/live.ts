@@ -86,6 +86,9 @@ export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 /** Live's figures cover the last this many service days, bad-recording days left out and named ("Rolling 7 days only", docs/product/decisions/rules-live.md; Studio's stop pairs too, CIV-1828). */
 export const LIVE_WINDOW_DAYS = 7;
 
+/** CIV-5237: the most weeks a route's published trend keeps, newest first (a year). */
+export const LIVE_TREND_MAX_WEEKS = 52;
+
 /**
  * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
  * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the

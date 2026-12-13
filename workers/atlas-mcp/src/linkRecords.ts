@@ -1,5 +1,6 @@
 import { mcpDataKindsOf, type McpLinkRow } from '../../../shared/mcpLinks';
 import { mcpTesterPathPattern, MCP_TESTER_PATH_PREFIX } from '../../../shared/rules/paths';
+import { TOKEN_SOURCE } from './linkToken';
 
 /** CIV-4237: one link's rows from the link_rows table (kinds stored as a JSON list), in the order they were added. */
 export function rowsOf(all: ReadonlyArray<{ id: number; tester: string; city: string; kinds: string }>, tester: string): McpLinkRow[] {
@@ -16,5 +17,5 @@ export function rowsOf(all: ReadonlyArray<{ id: number; tester: string; city: st
  */
 export function linkTokenOf(link: string, origin: string): string | null {
   if (!link.startsWith(`${origin}${MCP_TESTER_PATH_PREFIX}`)) return null;
-  return mcpTesterPathPattern('[A-Za-z0-9_-]{20,128}').exec(link.slice(origin.length))?.[1] ?? null;
+  return mcpTesterPathPattern(TOKEN_SOURCE).exec(link.slice(origin.length))?.[1] ?? null;
 }

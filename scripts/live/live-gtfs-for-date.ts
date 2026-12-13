@@ -23,6 +23,7 @@ import { peekFeedDates } from '../../pipeline/archiveSelection.js';
 import { resolveArchiveZip } from '../handcheck/resolve-archive-zip.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { torontoDate } from './live-fetch-archive.js';
+import { daysAfter } from '../../shared/routeMetrics.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
 
 /**
@@ -110,7 +111,7 @@ async function main() {
   const args: Record<string, string> = {};
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[++i] ?? '';
   const today = torontoDate(Date.now());
-  const date = args.date ?? new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+  const date = args.date ?? daysAfter(today, -1);
   const minShare = Number(args['min-share'] ?? 0.9);
   const archiveDir = resolve(args.archive ?? join(process.env.LIVE_DATA ?? '../_live-data', 'archive'));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { console.error('live-gtfs: --date must be YYYY-MM-DD'); process.exit(2); }

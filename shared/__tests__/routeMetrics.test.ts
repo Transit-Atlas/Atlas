@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { adherenceReport, delayBuildup, stopDelayStats, type RunDelays } from '../stopDelay';
 import { headwayBandStat } from '../segmentDelay';
 import { stopBunching, stopGapsRow } from '../bunching';
-import { dayHealth, delivered, goodDates, goodDayTotals, limitCounts, snapshotsPerDate, HEALTHY_DAY_SHARE, MIN_SAME_TYPE_DAYS, keepGoodDays, runTimeStat, tripOutcomeOf, weekSplit, type RunTimeRow, type TripOutcome } from '../routeMetrics';
+import { dayHealth, delivered, deliveredByHourDirection, goodDates, goodDayTotals, limitCounts, snapshotsPerDate, HEALTHY_DAY_SHARE, MIN_SAME_TYPE_DAYS, keepGoodDays, runTimeStat, tripOutcomeOf, weekSplit, type RunTimeRow, type TripOutcome } from '../routeMetrics';
 
 const row = (sched: number, actual: number): RunTimeRow => ({ date: 'd', directionId: 0, startHour: 8, schedSec: sched * 60, actualSec: actual * 60 });
 
@@ -270,5 +270,16 @@ describe('good days: one count, one yardstick (CIV-318 follow-up)', () => {
     expect(dayHealth(new Map([['a', 5]]))[0].healthy).toBe(true);
     expect(dayHealth(new Map([['a', 0]]))[0].healthy).toBe(false);
     expect(dayHealth(new Map())).toEqual([]);
+  });
+});
+
+describe('deliveredByHourDirection (CIV-5242)', () => {
+  it('splits trips by start hour and direction, leaving out trips that cannot be judged', () => {
+    const o = (startHour: number, directionId: number, outcome: 'seen' | 'not_seen' | 'unknown') => ({ date: '2026-12-08', startHour, directionId, outcome });
+    expect(deliveredByHourDirection([o(17, 1, 'not_seen'), o(7, 0, 'seen'), o(17, 1, 'seen'), o(17, 0, 'seen'), o(7, 0, 'not_seen'), o(7, 0, 'unknown')])).toEqual([
+      { hour: 7, directionId: 0, seen: 1, notSeen: 1 },
+      { hour: 17, directionId: 0, seen: 1, notSeen: 0 },
+      { hour: 17, directionId: 1, seen: 1, notSeen: 1 },
+    ]);
   });
 });

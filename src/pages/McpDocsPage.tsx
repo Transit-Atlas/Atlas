@@ -109,11 +109,11 @@ function CardSection({ label, children }: { label?: string; children: React.Reac
   );
 }
 /** The shared outline pill as the card's action button (Save, Rename, Add row, Remove, Stop link). */
-const ACTION_PILL = { tone: 'control', size: 'segment', 'aria-pressed': undefined, className: 'disabled:opacity-40 disabled:cursor-default' } as const;
+export const ACTION_PILL = { tone: 'control', size: 'segment', 'aria-pressed': undefined, className: 'disabled:opacity-40 disabled:cursor-default' } as const;
 /** CIV-4819: tools with a failed call come first, so "+X more" never hides a failure; the rest keep their order. */
 export const failedFirst = <T extends { failed: number }>(tools: readonly T[]): T[] => [...tools.filter(t => t.failed), ...tools.filter(t => !t.failed)];
 const kindOf = (t: McpTester): McpLinkKind => t.kind ?? MCP_LINK_KIND_DEFAULT;
-const KIND_OPTIONS = MCP_LINK_KINDS.map(k => [k, T.kinds[k]] as const);
+export const KIND_OPTIONS = MCP_LINK_KINDS.map(k => [k, T.kinds[k]] as const);
 
 /**
  * CIV-4222, CIV-4237 (Ryan, 2026-12-05: "I don't think any links should be hardcoded right"): a link's own settings, kept

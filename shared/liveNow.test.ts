@@ -210,10 +210,11 @@ describe('the stop list follows the pattern most trips run, and names the other 
     { directionId: 0, headsign: 'Queen', stopOrder: [...trunk, ...north].map(s => s.stopId), departuresInDay: 20 },
     { directionId: 0, headsign: 'King', stopOrder: [...trunk, ...south.slice(0, 2)].map(s => s.stopId), departuresInDay: 180 },
   ];
-  it('leads with the busiest pattern, keeping the direction\'s name', () => {
+  // CIV-5388: the direction takes the busiest pattern's name too, so its name and its stops are the same branch.
+  it('leads with the busiest pattern, and names the direction after it', () => {
     const [d] = nowDirections(rows, stops, null);
     expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('South 2');
-    expect(d.label).toBe('To Queen');
+    expect(d.label).toBe('To King');
   });
   it('lists where each other pattern leaves the list, its own stops, and where it rejoins', () => {
     const [d] = nowDirections(rows, stops, null);
@@ -224,5 +225,20 @@ describe('the stop list follows the pattern most trips run, and names the other 
   it('keeps the longest first when the rows have no trip counts', () => {
     const [d] = nowDirections(rows.map(({ departuresInDay: _n, ...r }) => r), stops, null);
     expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('North 3');
+  });
+});
+
+// CIV-5388 (Transit-Atlas/Atlas-Internal#1610): TTC 29's main pattern ends at Dufferin Gate, but the direction was named
+// after the longer Princes' Gates pattern, so 45 stops sat under the wrong branch's name.
+describe('a direction is named after the pattern its stops list (CIV-5388)', () => {
+  it('takes the main pattern\'s headsign, not the longest pattern\'s', () => {
+    const stops = new Map(['a', 'b', 'c', 'dg', 'pg', 'pg2'].map(id => [id, { name: id, lat: 0, lon: 0 }] as const));
+    const rows: NowRouteRow[] = [
+      { directionId: 0, headsign: "Exhibition (Princes' Gates)", stopOrder: ['a', 'b', 'c', 'pg', 'pg2'], departuresInDay: 20 },
+      { directionId: 0, headsign: 'Exhibition (Dufferin Gate)', stopOrder: ['a', 'b', 'c', 'dg'], departuresInDay: 90 },
+    ];
+    const [d] = nowDirections(rows, stops, null);
+    expect(d.patterns[0].map(s => s.stopId)).toEqual(['a', 'b', 'c', 'dg']);
+    expect(d.label).toBe(directionBranchFallback(0, towardHeadsignLabel('Exhibition (Dufferin Gate)')));
   });
 });

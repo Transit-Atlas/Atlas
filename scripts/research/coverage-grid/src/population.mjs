@@ -18,7 +18,6 @@ export const PRUID = {
   'Northwest Territories': '61', Nunavut: '62',
 };
 
-export const tigerBlocksUrl = fips => `https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_${fips}_tabblock20.zip`;
 export const stateFips = name => US_STATE_FIPS[name === 'Washington DC' ? 'District of Columbia' : name];
 
 /** A dBASE III table as rows of trimmed strings (TIGER/Line .dbf files; no memo fields). */

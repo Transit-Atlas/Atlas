@@ -206,8 +206,20 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
     // Limited", 19L) name no route: the answer says no route matched and lists the closest instead. Kept: a number or
     // visible ID that starts with what was typed, and a name holding it as whole words.
     .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || whole(x.r) === 0)
+    // Atlas-Internal#1657 (CIV-5384): a number typed never picks a longer number that starts with it. OC Transpo "13" on
+    // Sunday (13 runs weekdays only) answered with 138's figures, "3" with 30, "15" with 153. A letter after the number
+    // still matches ("13" can be "13A"); with none, the answer says no route matched and when it runs.
+    .filter(x => !longerNumber(x.r.shortName, query))
     .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
+}
+
+/** Whether a route number is a longer number that only starts with the digits typed ("138" for "13"), not the same number. */
+export function longerNumber(shortName: string, query: string): boolean {
+  const q = query.trim().replace(/^0+(?=\d)/, '');
+  if (!/^\d+$/.test(q)) return false;
+  const n = shortName.trim().replace(/^0+(?=\d)/, '');
+  return n.startsWith(q) && /^\d/.test(n.slice(q.length));
 }
 
 /**
