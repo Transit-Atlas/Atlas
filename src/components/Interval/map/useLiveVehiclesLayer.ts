@@ -7,6 +7,7 @@ import { liveVehiclesFingerprint } from '../../../utils/liveVehiclesFingerprint'
 import { useColorVision } from '../../../context/ColorVisionContext';
 import { getVehicleRgb } from '../../../../shared/colors';
 import { vehicleTooltipHtml } from '../../../lib/mapHtml';
+import { vehicleHeading, type HeadingInput } from '../../../../shared/liveHeading';
 import { cardFramePadding, frameRoute } from './routeFraming';
 import { LIVE_VEHICLE_ARROW_EDGE_PX, LIVE_VEHICLE_ARROW_PX, LIVE_VEHICLE_LAYER_IDS, LIVE_VEHICLE_PICK_RADIUS_PX, pickLiveVehicles } from './liveVehiclePick';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
@@ -27,7 +28,7 @@ const ARROW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64
 const ARROW_ATLAS = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ARROW_SVG)}`;
 const ARROW_MAPPING = { arrow: { x: 0, y: 0, width: 64, height: 64, mask: true } };
 /** A heading the feed actually gives: a number in 0–360. */
-export const hasHeading = (v: Pick<LiveVehicle, 'bearing'>): boolean => typeof v.bearing === 'number' && Number.isFinite(v.bearing) && v.bearing >= 0 && v.bearing <= 360;
+export const hasHeading = (v: HeadingInput): boolean => vehicleHeading(v) != null;
 
 /**
  * The Live context lines' filter (CIV-326): the routes with a vehicle on the map, today's shapes only, like the route
@@ -129,7 +130,7 @@ export function useLiveVehiclesLayer(
       const arrows = vehicles.filter(hasHeading);
       const dots = vehicles.filter(v => !hasHeading(v));
       // deck.gl turns icons anticlockwise; a heading is clockwise from north.
-      const angle = (v: LiveVehicle) => -(v.bearing ?? 0);
+      const angle = (v: LiveVehicle) => -(vehicleHeading(v) ?? 0);
       const arrowLayer = (id: string, size: number, getColor: (v: LiveVehicle) => [number, number, number, number], pickable: boolean) => new IconLayer({
         id,
         data: arrows,
