@@ -21,6 +21,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio says which nearby agencies it can't serve**: asking for agencies near Poughkeepsie left out Dutchess County Public Transit without saying its data terms keep it out, as a search by name already did.
 - **Atlas Studio's schedule changes no longer give a wait that contradicts the route card**: YRT 320's evening read "every 11 min until 9:39 PM" beside "typical wait 81 → 11 min"; a route running part of a period now gives the card's words alone.
 - **History keeps King County Metro's streetcars**: a rebuild of its past periods would have dropped them, because the rule that keeps the map from drawing them twice also applied to History, where no other agency carries them.
+- **Atlas Studio's AI tools name a short turn for where it ends**: the TTC 510's trips that end at College St were listed as going to King, because they keep the full run's sign.
 - **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 
 - **Stop cards list MiWay's express routes**: at Kipling Terminal the card listed 7 of the 13 MiWay routes there, because express routes have no destination in their schedule; such a row is now named after its last stop.
