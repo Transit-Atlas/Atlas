@@ -1,6 +1,7 @@
 {
   "slug": "cape-cod",
   "officialName": "Cape Cod Regional Transit Authority",
+  "displayArea": "Cape Cod",
   "commonName": "CCRTA",
   "websiteUrl": "https://capecodrta.org/",
   "dataLicense": {

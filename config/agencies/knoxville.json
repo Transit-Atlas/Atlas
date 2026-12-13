@@ -1,6 +1,7 @@
 {
   "slug": "knoxville",
   "officialName": "Knoxville Area Transit",
+  "displayArea": "Knoxville",
   "websiteUrl": "https://katbus.com/",
   "dataLicense": {
     "url": "https://katbus.com/gtfs-data",

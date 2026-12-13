@@ -1,6 +1,7 @@
 {
   "slug": "moose-jaw",
   "officialName": "Moose Jaw Transit",
+  "displayArea": "Moose Jaw",
   "region": "Saskatchewan",
   "center": [
     50.3983,

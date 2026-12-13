@@ -1,6 +1,7 @@
 {
   "slug": "caltrain",
   "officialName": "Caltrain",
+  "displayArea": "San Francisco Peninsula",
   "labelPlace": "Bay Area",
   "websiteUrl": "http://www.caltrain.com",
   "center": [

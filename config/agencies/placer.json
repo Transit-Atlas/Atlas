@@ -1,6 +1,7 @@
 {
   "slug": "placer",
   "officialName": "Placer County Transit",
+  "displayArea": "Placer County",
   "websiteUrl": "https://www.placer.ca.gov/",
   "dataLicense": {
     "url": "https://reports.dds.dot.ca.gov/gtfs_schedule/2026/06/251/index.html",

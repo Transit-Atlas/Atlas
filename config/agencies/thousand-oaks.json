@@ -1,6 +1,7 @@
 {
   "slug": "thousand-oaks",
   "officialName": "Thousand Oaks Transit",
+  "displayArea": "Thousand Oaks",
   "region": "California",
   "center": [
     34.1875,

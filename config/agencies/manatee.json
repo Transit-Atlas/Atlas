@@ -1,6 +1,7 @@
 {
   "slug": "manatee",
   "officialName": "Manatee County Area Transit",
+  "displayArea": "Manatee County",
   "commonName": "MCAT",
   "websiteUrl": "https://www.mymanatee.org/departments/mcat",
   "dataLicense": {

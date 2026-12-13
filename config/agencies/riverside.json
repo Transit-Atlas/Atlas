@@ -1,6 +1,7 @@
 {
   "slug": "riverside",
   "officialName": "Riverside Transit Agency",
+  "displayArea": "Western Riverside County",
   "websiteUrl": "http://www.riversidetransit.com",
   "center": [
     33.98,

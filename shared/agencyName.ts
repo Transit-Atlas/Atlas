@@ -28,7 +28,12 @@ function displayParts(
   displayArea?: string,
 ): { primary: string; secondary?: string } {
   const result = displayPartsFromName(name);
-  if (displayArea) return { ...result, secondary: displayArea };
+  // CIV-5338 (Ryan picked 1): the place is the one that runs the agency, hand-set; no label where the name as shown
+  // already says it (King County Metro, not "King County Metro · King County"; TTC still reads "TTC · Toronto").
+  if (displayArea) {
+    if (placeAlreadyInName(result.primary, displayArea)) return { primary: result.primary };
+    return { ...result, secondary: displayArea };
+  }
   // `cities` is derived from real GTFS stop coordinates (pipeline/deriveCities.ts),
   // so it's authoritative over whatever the name-parsing heuristics above guessed —
   // prefer it whenever the primary city isn't already spelled out in the name.

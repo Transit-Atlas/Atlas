@@ -1,6 +1,7 @@
 {
   "slug": "drummondville",
   "officialName": "Ville de Drummondville",
+  "displayArea": "Drummondville",
   "websiteUrl": "https://www.drummondville.ca/mobilite/transport-en-commun/",
   "dataLicense": {
     "url": "https://www.drummondville.ca/wp-content/uploads/2019/02/Politique_donnees_ouvertes.pdf",

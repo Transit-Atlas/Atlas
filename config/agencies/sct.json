@@ -1,6 +1,7 @@
 {
   "slug": "sct",
   "officialName": "Suffolk County Transit",
+  "displayArea": "Suffolk County",
   "commonName": "SCT",
   "websiteUrl": "https://sctbus.org/",
   "region": "New York",

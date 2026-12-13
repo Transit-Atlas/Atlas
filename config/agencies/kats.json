@@ -1,6 +1,7 @@
 {
   "slug": "kats",
   "officialName": "Kingsport Area Transit Service",
+  "displayArea": "Kingsport",
   "commonName": "KATS",
   "websiteUrl": "https://kingsporttransit.org/",
   "dataLicense": {

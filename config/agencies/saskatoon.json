@@ -1,6 +1,7 @@
 {
   "slug": "saskatoon",
   "officialName": "Saskatoon Transit",
+  "displayArea": "Saskatoon",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1391",
   "websiteUrl": "http://transit.saskatoon.ca",
   "center": [

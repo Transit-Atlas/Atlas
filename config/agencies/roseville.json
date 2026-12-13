@@ -1,6 +1,7 @@
 {
   "slug": "roseville",
   "officialName": "Roseville Transit",
+  "displayArea": "Roseville",
   "websiteUrl": "http://www.roseville.ca.us/transit",
   "dataLicense": {
     "url": "http://www.sacrt.com/gtfs.stm",

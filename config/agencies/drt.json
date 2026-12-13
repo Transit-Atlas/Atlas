@@ -1,6 +1,7 @@
 {
   "slug": "drt",
   "officialName": "Durham Region Transit",
+  "displayArea": "Durham Region",
   "websiteUrl": "https://www.durhamregiontransit.com",
   "region": "Ontario",
   "center": [

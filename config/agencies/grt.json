@@ -1,6 +1,7 @@
 {
   "slug": "grt",
   "officialName": "Grand River Transit",
+  "displayArea": "Waterloo Region",
   "nameQualifier": "Waterloo Region",
   "websiteUrl": "http://www.grt.ca",
   "searchAliases": [
