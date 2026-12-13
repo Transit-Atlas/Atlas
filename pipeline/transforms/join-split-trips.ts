@@ -10,8 +10,12 @@ import type { GtfsData } from '../../types/gtfs.js';
  * - the next trip in the block starts at the very stop the previous one ended at,
  * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there (the 63's are 0-3 minutes),
  * - and the two share no stop but that one, and the first doesn't end where it began (so a loop's laps stay apart).
- * A frequency-based trip is never joined. The first half keeps its trip_id and headsign; the shared stop becomes one stop
- * time (the first half's arrival, the second half's departure); the second half's shape is appended to the first's.
+ * A frequency-based trip is never joined. The first half keeps its trip_id; the joined run takes its last half's headsign,
+ * the place it ends (CIV-5205: Niagara 115's halves read "Morrison/Dorchester - Bus Terminal" then "Bus Terminal", so the
+ * joined run kept the first half's name beside the Victoria/Queen-to-Terminal-only trips' "Bus Terminal" row; with one name
+ * the direction is one row read on the whole route, weekday AM peak "every 30 from 7:22", where the first full run reaches
+ * it; the old "every 30" came only from two short trips on a one-stop stretch); the shared stop becomes one stop time (the first half's
+ * arrival, the second half's departure); the second half's shape is appended to the first's.
  */
 export const JOIN_SPLIT_MAX_GAP_MINUTES = 5;
 
@@ -55,6 +59,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
   const absorbedInto = new Map<string, string>();
   const merged = new Map<string, StopTime[]>();
   const shapeParts = new Map<string, string[]>();
+  const lastHeadsign = new Map<string, string>();
   const byRoute: Record<string, number> = {};
   for (const ids of blocks.values()) {
     ids.sort((a, b) => secondsOf(rows.get(a)![0].departure_time || rows.get(a)![0].arrival_time)! - secondsOf(rows.get(b)![0].departure_time || rows.get(b)![0].arrival_time)!);
@@ -83,6 +88,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
           ];
           merged.set(head, joinedRows);
           absorbedInto.set(id, head);
+          if (t.trip_headsign) lastHeadsign.set(head, t.trip_headsign); else lastHeadsign.delete(head);
           if (t.shape_id) shapeParts.set(head, [...(shapeParts.get(head) ?? (h.shape_id ? [h.shape_id] : [])), t.shape_id]);
           byRoute[t.route_id] = (byRoute[t.route_id] ?? 0) + 1;
           continue;
@@ -107,7 +113,11 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
   return {
     gtfs: {
       ...gtfs,
-      trips: gtfs.trips.filter(t => !absorbedInto.has(t.trip_id)).map(t => (shapeOfTrip.has(t.trip_id) ? { ...t, shape_id: shapeOfTrip.get(t.trip_id) } : t)),
+      trips: gtfs.trips.filter(t => !absorbedInto.has(t.trip_id)).map(t => ({
+        ...t,
+        ...(shapeOfTrip.has(t.trip_id) ? { shape_id: shapeOfTrip.get(t.trip_id) } : {}),
+        ...(lastHeadsign.has(t.trip_id) ? { trip_headsign: lastHeadsign.get(t.trip_id) } : {}),
+      })),
       stopTimes: [
         ...gtfs.stopTimes.filter(st => !absorbedInto.has(st.trip_id) && !merged.has(st.trip_id)),
         ...[...merged.values()].flat(),
