@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
+## [Unreleased]
+- **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
+
+- **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
+- **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
+- **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
+- **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
+- **Atlas Studio's Live figures give the scheduled gap beside the recorded one, weekdays on their own, a week-by-week trend and Late (11 PM–2 AM)**: a planner's reliability case came from three tools, with weekday figures blended with weekends and nothing older than last week.
+- **RIPTA 20's hour chart matches its card**: southbound, the chart drew one branch's every 30 while the card read the shared stretch's every 15; a direction split into named sections now charts the card's shared stretch.
+- **Atlas Studio's AI tools give a route's first trip as the earliest of its directions**: GO Barrie on a Saturday read "first 3:17 PM", a time partway along the line, beside its 2:05 PM southbound train from Allandale Waterfront.
+
 ## [3.6.0] - 2026-12-13
 
 ### Map and route behavior

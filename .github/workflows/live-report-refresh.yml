@@ -27,6 +27,10 @@ on:
         options:
           - no-publish
           - publish
+      days:
+        description: 'Service dates to read (15 normally). CIV-5237 trend backfill only: up to 56, once, to fill every kept week.'
+        required: false
+        default: '15'
   # Daily (Ryan, 2026-11-15, CIV-1690: "Can rebuild daily"), recorded agencies only (TTC streetcars today).
   # 09:17 UTC = 04:17 or 05:17 Toronto, after the 4 a.m. end of the service date, off the :00/:30 rush.
   # A scheduled run publishes; the publish job writes only the report JSON under atlas/live/ttc/.
@@ -134,7 +138,14 @@ jobs:
       # into the repo root first. LIVE_SEGMENTS_DIR is where live-publish.ts reads the analysis from.
       - name: Set up the work folder
         id: day
+        env:
+          DAYS_INPUT: ${{ inputs.days }}
         run: |
+          # CIV-5237: the window is 15 service dates; a one-off trend backfill passes days (at most 56, what the recorder keeps).
+          days="${DAYS_INPUT:-15}"
+          case "$days" in ''|*[!0-9]*) echo "days must be a number"; exit 1;; esac
+          if [ "$days" -lt 15 ] || [ "$days" -gt 56 ]; then echo "days must be 15 to 56"; exit 1; fi
+          echo "LIVE_DAYS=$days" >> "$GITHUB_ENV"
           echo "LIVE_DATA=$RUNNER_TEMP/live-data" >> "$GITHUB_ENV"
           echo "LIVE_SEGMENTS_DIR=$RUNNER_TEMP/live-data/out" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/live-data/archive" "$RUNNER_TEMP/live-data/gtfs/candidates" "$RUNNER_TEMP/live-data/review"
@@ -150,9 +161,9 @@ jobs:
 
       # A day already in the cache is skipped only when it was fetched whole; yesterday's run left today's folder cut
       # at 4 a.m., and that one is fetched again. Fails when a day loses more than 2% of its snapshots.
-      - name: Fetch archived positions (last 15 service dates)
+      - name: Fetch archived positions (last 15 service dates, or the backfill's days)
         run: >-
-          npx tsx scripts/live/live-fetch-archive.ts --days 15 --out "$LIVE_DATA/archive" --prune
+          npx tsx scripts/live/live-fetch-archive.ts --days "$LIVE_DAYS" --out "$LIVE_DATA/archive" --prune
           --routes all --report "$LIVE_DATA/review/fetch.json"
 
       # Saved even when a later step fails, so a failed run doesn't throw away the fetched days.
@@ -168,7 +179,7 @@ jobs:
       # report, when a day's positions match its timetable below 90%.
       - name: Get the timetable for each service date and check it matches the positions
         run: >-
-          npx tsx scripts/live/live-gtfs-for-window.ts --days 15
+          npx tsx scripts/live/live-gtfs-for-window.ts --days "$LIVE_DAYS"
           --feeds-dir "$LIVE_DATA/gtfs/candidates/surface-feeds" --surface "$LIVE_DATA/gtfs/candidates/surface"
           --archive "$LIVE_DATA/archive" --report "$LIVE_DATA/review/timetable-match.json"
 
@@ -176,20 +187,24 @@ jobs:
       - name: Analyse every route
         env:
           LIVE_ANALYZE_JOBS: '3'
-        run: bash scripts/live/live-analyze.sh all --days 15
+        run: bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"
+
+      # Plain public downloads (no keys): every file published now, so each route keeps its trend weeks (CIV-5237) and the
+      # summary can put the new numbers beside what is published now.
+      - name: Download the published files
+        run: |
+          mkdir -p "$LIVE_DATA/review/published"
+          cd "$LIVE_DATA/review/published"
+          curl -fsS -o manifest.json "$R2_PUBLIC_URL/atlas/live/ttc/manifest.json" || { echo "nothing published now"; exit 0; }
+          curl -fsS -o agency.json "$R2_PUBLIC_URL/atlas/live/ttc/agency.json" || echo "not published now: agency.json"
+          for r in $(node -e 'for (const r of require("./manifest.json").routes ?? []) console.log(encodeURIComponent(r))'); do
+            curl -fsS -o "$(node -e 'console.log(decodeURIComponent(process.argv[1]))' "$r").json" "$R2_PUBLIC_URL/atlas/live/ttc/$r.json" || echo "not published now: $r"
+          done
 
       # No --upload: writes $LIVE_DATA/publish/atlas/live/ttc/ only.
       - name: Build the report files
-        run: npx tsx scripts/live/live-publish.ts ttc
+        run: npx tsx scripts/live/live-publish.ts ttc --previous "$LIVE_DATA/review/published"
 
-      # Plain public downloads (no keys), so the summary can put the new numbers beside what is published now.
-      - name: Download the published files for the comparison
-        run: |
-          mkdir -p "$LIVE_DATA/review/published"
-          for f in "$LIVE_DATA"/publish/atlas/live/ttc/*.json; do
-            name="$(basename "$f")"
-            curl -fsS -o "$LIVE_DATA/review/published/$name" "$R2_PUBLIC_URL/atlas/live/ttc/$name" || echo "not published now: $name"
-          done
 
       - name: Write the summary
         if: always()

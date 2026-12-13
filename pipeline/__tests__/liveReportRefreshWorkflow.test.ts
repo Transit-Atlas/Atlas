@@ -61,9 +61,9 @@ describe('live report refresh workflow contract', () => {
   });
 
   it('fetches 15 days, gets each date its timetable, analyses, then builds, in the layout live-analyze.sh reads', () => {
-    const fetch = buildJob.indexOf('scripts/live/live-fetch-archive.ts --days 15');
-    const gtfs = buildJob.indexOf('scripts/live/live-gtfs-for-window.ts --days 15');
-    const analyse = buildJob.indexOf('bash scripts/live/live-analyze.sh all --days 15');
+    const fetch = buildJob.indexOf('scripts/live/live-fetch-archive.ts --days "$LIVE_DAYS"');
+    const gtfs = buildJob.indexOf('scripts/live/live-gtfs-for-window.ts --days "$LIVE_DAYS"');
+    const analyse = buildJob.indexOf('bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"');
     const build = buildJob.indexOf('npx tsx scripts/live/live-publish.ts ttc');
     expect(fetch).toBeGreaterThan(0);
     expect(gtfs).toBeGreaterThan(fetch);

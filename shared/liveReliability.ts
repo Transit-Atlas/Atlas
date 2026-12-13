@@ -7,8 +7,8 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, withMainPatternTrip, type DashboardBand, type LiveV3, type WeekMetrics } from './liveDashboard';
-import { DAYTIME_PERIOD_KEYS } from './rules/periods';
+import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { LIVE_PERIOD_KEYS } from './rules/periods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
@@ -17,7 +17,7 @@ import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type Cut
 import type { DeliveredHourDirection } from './routeMetrics';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then the map's daytime periods. */
-export const RELIABILITY_BANDS: readonly DashboardBand[] = ['all', ...DAYTIME_PERIOD_KEYS];
+export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
 
 /** The definitions every figure uses, from shared/rules/live.ts. */
 export const RELIABILITY_DEFINITIONS = {
@@ -57,7 +57,7 @@ export interface WeekFigures {
   /** Share of scheduled trips that were seen running. */
   delivered: { share: number; seen: number; notSeen: number; /** CIV-5242: by the hour trips are scheduled to start and direction; older files: absent. */ byHourDirection?: DeliveredHourDirection[] } | null;
   /** Share of gaps between vehicles that were bunched (under BUNCHED_GAP_SEC) or gapped (over GAPPED_FACTOR × the scheduled gap). */
-  bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number } | null;
+  bunching: { badShare: number; bunchedShare: number | null; gappedShare: number | null; gaps: number; /** CIV-5237: typical recorded and scheduled gap, minutes; absent in older files. */ typicalGapMin?: number | null; scheduledGapMin?: number | null } | null;
   /** Average wait added at stops served every 15 minutes or better, in minutes. */
   extraWaitMin: number | null;
   /** How late each departure was and how big each gap was, for figures at a planner's own cut-offs (CIV-1869). Absent in older files. */
@@ -71,6 +71,8 @@ export interface BandReliability {
   lastWeek: WeekFigures | null;
   /** The stops most often late in this time of day, worst first (the Live page's ranked stops). */
   lateStops: LateStop[];
+  /** CIV-5237: the same two weeks over weekdays only (Monday to Friday); absent in older files. */
+  weekdays?: { thisWeek: WeekFigures | null; lastWeek: WeekFigures | null };
 }
 
 export interface RouteReliability {
@@ -79,12 +81,12 @@ export interface RouteReliability {
   directions: Record<string, string>;
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
-  bands: Partial<Record<DashboardBand, BandReliability>>;
+  bands: Partial<Record<LiveFigureBand, BandReliability>>;
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
 export interface BunchingStretch { fromStopId: string; fromName: string; toStopId: string; toName: string; risePoints: number }
-export interface BunchingStop { stopId: string; name: string; badShare: number; bunchedShare: number; gappedShare: number; typicalGapMin: number | null; departures: number }
+export interface BunchingStop { stopId: string; name: string; badShare: number; bunchedShare: number; gappedShare: number; typicalGapMin: number | null; /** CIV-5237: the timetable's typical gap at the stop, beside the recorded one; absent in older files. */ scheduledGapMin?: number | null; departures: number }
 
 export interface DirectionBunching {
   directionId: number;
@@ -103,7 +105,7 @@ export interface DirectionBunching {
 
 export interface RouteBunching {
   dates: string[];
-  bands: Partial<Record<DashboardBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
+  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237: weekdays only; absent in older files. */ weekdays?: { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching'] }; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
@@ -116,7 +118,7 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
     tripTime: w.tripTime ? { scheduledMin: roundTenth(w.tripTime.scheduledMin), typicalMin: roundTenth(w.tripTime.typicalMin), trips: w.tripTime.n } : null,
     delivered: w.delivered ? { share: round3(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen, ...(w.delivered.byHourDirection ? { byHourDirection: w.delivered.byHourDirection } : {}) } : null,
     // bunched and gapped are already shares of the gaps (shared/liveAgency.ts reads them the same way).
-    bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps } : null,
+    bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps, ...(b.typicalGapMin !== undefined ? { typicalGapMin: b.typicalGapMin, scheduledGapMin: b.scheduledGapMin ?? null } : {}) } : null,
     extraWaitMin: w.extraWait ? roundTenth(w.extraWait.minutes) : null,
     ...(w.cutoffCounts ? { cutoffCounts: w.cutoffCounts } : {}),
   };
@@ -137,10 +139,17 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
+      ...weekdaysOf(v3, band, weekFigures),
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
   return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, definitions: RELIABILITY_DEFINITIONS };
+}
+
+/** CIV-5237: a band's weekday-only weeks, through `f`; nothing for a file without them. */
+function weekdaysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): { weekdays?: { thisWeek: T; lastWeek: T } } {
+  const wd = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
+  return wd ? { weekdays: { thisWeek: f(wd.thisWeek), lastWeek: f(wd.lastWeek) } } : {};
 }
 
 /** Bunching for one route, by time of day and direction: how much, where it forms, and the stops where gaps go most wrong. */
@@ -162,7 +171,8 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
         formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: roundTenth(at.rise * 100) } : null,
         worstStops: [...b.stops].sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
           stopId: s.stopId, name: s.name, badShare: round3(s.badShare), bunchedShare: round3(s.bunchedShare), gappedShare: round3(s.gappedShare),
-          typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null, departures: s.n,
+          typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null,
+          ...(s.scheduledMedianGapSec !== undefined ? { scheduledGapMin: s.scheduledMedianGapSec != null ? roundTenth(s.scheduledMedianGapSec / 60) : null } : {}), departures: s.n,
         })),
       });
     }
@@ -170,6 +180,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
     const [tw, lw] = [weekFigures(week?.thisWeek), weekFigures(week?.lastWeek)];
     bands[band] = {
       thisWeek: tw?.bunching ?? null, lastWeek: lw?.bunching ?? null, byDirection,
+      ...weekdaysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }
