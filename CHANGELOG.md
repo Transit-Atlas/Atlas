@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's AI tools say a nearby route's first and last trips are the whole route's**: Line 1's 1:20 AM last trip, timed at its first stop, was given as the last train at Bloor-Yonge.
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Atlas Studio's AI tools say whether one route changed in an agency's latest schedule**: checking a route meant paging through every change the agency had; give the route and the answer is that route alone (added, removed, its frequency before and after, or no change).
