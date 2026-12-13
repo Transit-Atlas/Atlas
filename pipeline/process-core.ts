@@ -600,7 +600,7 @@ export async function processGtfsBuffer(
       ownCoverageStopsOf, shortTurnStopsOf, computeStopValues,
     });
     const publishStopData = () => publishStopDataFor({
-      feature, isMapless, maplessStopProjection, stopListHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
+      feature, isMapless, maplessStopProjection, stopListHw, allStopPeriodHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
       departureValues, loneDepartureValues, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent, stopSharersFor,
       poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
       stopDeparturesToward: (stopIds, published) => stopDeparturesToward(gKey, featureMetricHeadsign(feature), stopIds, published),

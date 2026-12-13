@@ -1,0 +1,12 @@
+stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,stop_code
+UN,Union Station GO,43.645195,-79.3806,02,https://www.gotransit.com/find-a-station-or-stop/UN/station-details,0,,1,
+RU,Rutherford GO,43.838487,-79.498819,61,https://www.gotransit.com/find-a-station-or-stop/RU/station-details,0,,1,
+NE,Newmarket GO,44.060426,-79.459289,64,https://www.gotransit.com/find-a-station-or-stop/NE/station-details,0,,1,
+MP,Maple GO,43.859481,-79.506984,61,https://www.gotransit.com/find-a-station-or-stop/MP/station-details,0,,1,
+KC,King City GO,43.920037,-79.526886,62,https://www.gotransit.com/find-a-station-or-stop/KC/station-details,0,,1,
+EA,East Gwillimbury GO,44.077996,-79.455776,44,https://www.gotransit.com/find-a-station-or-stop/EA/station-details,0,,1,
+DW,Downsview Park GO,43.7536333,-79.47835,19,https://www.gotransit.com/find-a-station-or-stop/DW/station-details,0,,1,
+BD,Bradford GO,44.116513,-79.555394,65,https://www.gotransit.com/find-a-station-or-stop/BD/station-details,0,,1,
+BA,Barrie South GO,44.35112,-79.627441,68,https://www.gotransit.com/find-a-station-or-stop/BA/station-details,0,,1,
+AU,Aurora GO,44.000758,-79.459725,63,https://www.gotransit.com/find-a-station-or-stop/AU/station-details,0,,1,
+AD,Allandale Waterfront GO,44.374139,-79.687858,69,https://www.gotransit.com/find-a-station-or-stop/AD/station-details,0,,1,
