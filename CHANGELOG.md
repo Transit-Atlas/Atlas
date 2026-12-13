@@ -417,6 +417,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
+- **Atlas Studio's AI tools list which agencies Atlas Live records, each recording or paused, with the days kept**: "which agencies does Atlas Live cover" had no answer short of asking about each agency.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
 
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
