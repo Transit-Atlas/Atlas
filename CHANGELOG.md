@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools give a TTC stop the same ID and name in Live answers as in the schedule tools**: Live used its own timetable's stop numbers, so a stop it named couldn't be looked up, some numbers were other stops, and direction numbers ran the other way.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **Route cards show each starting branch on weekdays too**: TransLink's Expo Line westbound read the Production Way branch as "to New Westminster: every 6 min", under a short turn with 5 trips a day, because the branch's trips are split between Production Way and Braid starts and neither alone counted as a starting branch. Trips that start partway along one branch now count with it, so the card reads "from Production Way-University to Waterfront" beside "from King George", as it already did on weekends.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
@@ -472,7 +473,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
-- **Atlas Studio's AI tools give a TTC stop the same ID and name in Live answers as in the schedule tools**: Live used its own timetable's stop numbers, so a stop it named couldn't be looked up, some numbers were other stops, and direction numbers ran the other way.
 - **Atlas Studio's AI tools list which agencies Atlas Live records, each recording or paused, with the days kept**: "which agencies does Atlas Live cover" had no answer short of asking about each agency.
 - **Atlas Studio's AI tools no longer call a route "not running" in a standards check when it has trips then**: a route with a few timetable trips (TTC 505's first trip at 4:14 AM Overnight) was listed as not running, and a route with only some trips was listed both ways.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
