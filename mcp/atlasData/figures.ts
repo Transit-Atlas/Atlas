@@ -297,6 +297,22 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
 }
 
 /**
+ * Atlas-Internal#1653 (CIV-5380): a line's first trip from its directions' own firsts (directionSpansFor), where one is earlier:
+ * GO Barrie on a Saturday read "first 3:17 PM", a time at a stop along the line, beside its southbound's 2:05 PM from Allandale
+ * Waterfront. An hour-only first ("during the 3 PM hour") is replaced by a direction's exact first before that hour ends.
+ */
+export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>): S | null {
+  const exact = directions.map(d => exactFirstMinutes(d)).filter((t): t is number => t != null);
+  if (!span || !exact.length) return span;
+  const earliest = Math.min(...exact);
+  const during = span.first?.startsWith(DURING_HOUR) ?? false;
+  const hour = during ? serviceClockMinutes(span.first!.slice(DURING_HOUR.length).replace(/ hour( after midnight)?$/, '')) : null;
+  const given = during ? (hour == null ? null : hour + (span.first!.endsWith(' after midnight') ? MINUTES_PER_DAY : 0) + 60) : span.first == null ? null : serviceClockMinutes(span.first);
+  if (span.first != null && (given == null || earliest >= given)) return span;
+  return { ...span, first: serviceClock(earliest) };
+}
+
+/**
  * CIV-5164 (Atlas-Internal#1595): a span's last trip from the published timetable, the last start of the day, where it is later
  * than the one the route figures read (King County E Line weekday southbound: its rows stop counting at 8 PM, while its trips run
  * until 3:52 AM, the last one passing 100th St at 4:09 AM). A last said by the hour is replaced by a start in or after that hour.
