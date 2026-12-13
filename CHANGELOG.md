@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Atlas Studio's transfer waits read one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes, the next train either way, from every platform of the station read together. Each pair of directions (the first route arriving one way, the second leaving one way) now has its own row, with a line's branches and short turns one way read as one direction.
 - **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 

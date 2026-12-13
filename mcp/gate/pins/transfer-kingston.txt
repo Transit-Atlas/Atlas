@@ -10,47 +10,175 @@ ok: true
  "scheduleRead": "Monday",
  "stopsRead": 6,
  "stopsNote": "6 stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.",
- "byPeriod": [
+ "byDirection": [
   {
-   "period": "AM peak (6–9 AM)",
-   "arrivals": 12,
-   "shortestWait": 18,
-   "typicalWait": 21,
-   "longestWait": 27
+   "arriving": "1 to Montreal Street",
+   "leaving": "12 to St. Lawrence College",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 6,
+     "shortestWait": 18,
+     "typicalWait": 19,
+     "longestWait": 21
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 17,
+     "typicalWait": 18,
+     "longestWait": 18
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 17,
+     "typicalWait": 17,
+     "longestWait": 19,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    },
+    {
+     "period": "Overnight (2–6 AM)",
+     "arrivals": 1,
+     "shortestWait": 56,
+     "typicalWait": 56,
+     "longestWait": 56
+    }
+   ]
   },
   {
-   "period": "Midday (9 AM–3 PM)",
-   "arrivals": 24,
-   "shortestWait": 17,
-   "typicalWait": 18,
-   "longestWait": 22
+   "arriving": "1 to Montreal Street",
+   "leaving": "12 to CFB Kingston",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 6,
+     "shortestWait": 20,
+     "typicalWait": 20,
+     "longestWait": 352
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 19,
+     "typicalWait": 141,
+     "longestWait": 321
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 18,
+     "typicalWait": 18,
+     "longestWait": 20,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    },
+    {
+     "period": "Overnight (2–6 AM)",
+     "arrivals": 1,
+     "shortestWait": 56,
+     "typicalWait": 56,
+     "longestWait": 56
+    }
+   ]
   },
   {
-   "period": "PM peak (3–7 PM)",
-   "arrivals": 16,
-   "shortestWait": 17,
-   "typicalWait": 19,
-   "longestWait": 23,
-   "noLaterDeparture": 4
+   "arriving": "1 to St. Lawrence College",
+   "leaving": "12 to St. Lawrence College",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 6,
+     "shortestWait": 22,
+     "typicalWait": 24,
+     "longestWait": 27
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 21,
+     "typicalWait": 22,
+     "longestWait": 22
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 20,
+     "typicalWait": 20,
+     "longestWait": 23,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    }
+   ]
   },
   {
-   "period": "Evening (7–11 PM)",
-   "arrivals": 16,
-   "noLaterDeparture": 16
-  },
-  {
-   "period": "Late (11 PM–2 AM)",
-   "arrivals": 2,
-   "noLaterDeparture": 2
-  },
-  {
-   "period": "Overnight (2–6 AM)",
-   "arrivals": 1,
-   "shortestWait": 56,
-   "typicalWait": 56,
-   "longestWait": 56
+   "arriving": "1 to St. Lawrence College",
+   "leaving": "12 to CFB Kingston",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 6,
+     "shortestWait": 22,
+     "typicalWait": 25,
+     "longestWait": 357
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 23,
+     "typicalWait": 145,
+     "longestWait": 325
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 8,
+     "shortestWait": 21,
+     "typicalWait": 21,
+     "longestWait": 24,
+     "noLaterDeparture": 2
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 8,
+     "noLaterDeparture": 8
+    },
+    {
+     "period": "Late (11 PM–2 AM)",
+     "arrivals": 1,
+     "noLaterDeparture": 1
+    }
+   ]
   }
  ],
+ "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each 1 trip arriving here, the minutes until the next 12 trip leaves, grouped by the part of the day the 1 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 12 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",

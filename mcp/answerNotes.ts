@@ -336,6 +336,7 @@ export const MCP_ANSWER_NOTES = {
   transferRouteNotHere: 'The routes in routeNotHere don\'t stop at this stop; routesHere are the ones that do. Atlas gives no wait for a route that doesn\'t stop here.',
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
   transferNoWaits: 'Atlas gives no wait when one of the routes has no trip here on this day. Say so; don\'t estimate one.',
+  transferByDirection: (more: boolean) => `One row per transfer: the first route arriving in one direction, the second leaving in one direction${more ? ' (the pairs with the most arrivals; others are left out)' : ''}. Give the row for the directions asked about, or each row; never merge the rows into one wait.`,
   transferStopsTogether: (n: number) => `${n} stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.`,
 
   // route_standards (CIV-4787: new wording, pending Ryan's OK)
