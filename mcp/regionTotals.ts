@@ -5,7 +5,7 @@ import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { sameRegion } from './places';
 import { rankEntries } from './rankCounts';
-import { validThrough, endedLongIso } from './toolHelpers';
+import { endedLongEntry, scheduleEnds } from './toolHelpers';
 
 /**
  * The site's coverage totals the answers below give. The MCP gate swaps in its frozen copy (mcp/gate/data), so a
@@ -51,9 +51,9 @@ export async function networkTotals(reg: string, ctry: string) {
   const total = sum(rows);
   const countryOf = (e: { country: string | null; region: string | null }) => e.country ?? countryForRegion(e.region) ?? 'Unknown';
   const feeds = await data.rankAgencies();
-  const ends = new Map((await data.publicAgencies()).map(x => [x.slug, validThrough(x)]));
+  const ends = await scheduleEnds();
   const entries = feeds ? (await rankEntries(feeds, false)).filter(e => (!reg || sameRegion(e.region, reg)) && (!ctry || data.sameCountry(countryOf(e), ctry))) : [];
-  const ended = entries.filter(e => e.members.every(m => endedLongIso(ends.get(m.slug))));
+  const ended = entries.filter(e => endedLongEntry(e.members, ends));
   const served = entries.filter(e => !ended.includes(e));
   const count = (xs: typeof entries) => ({ agencies: xs.length, routes: xs.reduce((n, e) => n + e.weekdayRoutes, 0) });
   const here = count(served), over = count(ended);

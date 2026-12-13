@@ -1,6 +1,7 @@
 {
   "slug": "wrta",
   "officialName": "Worcester Regional Transit Authority",
+  "displayArea": "Central Massachusetts",
   "websiteUrl": "https://therta.com/",
   "dataLicense": {
     "url": "https://www.mass.gov/doc/developers-license-agreement-11132009/download",

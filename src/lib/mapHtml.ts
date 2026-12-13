@@ -4,78 +4,32 @@ import { delayLabel } from '../../shared/vehicleCardModel';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { escapeHtml } from './escapeHtml';
 import { speedText } from '../../shared/unitText';
+import { vehicleHeading } from '../../shared/liveHeading';
+
+/** CIV-5431: the heading arrow on a vehicle marker, sized for the dot or the labelled pill; none where the heading is unknown. */
+function headingArrowHtml(heading: number | null, color: string, size: { top: number; origin: number; half: number; tall: number }): string {
+  if (heading === null) return '';
+  return `<div style="position: absolute; top: ${size.top}px; left: 50%; transform: translateX(-50%) rotate(${heading}deg); transform-origin: 50% ${size.origin}px; width: 0; height: 0; border-left: ${size.half}px solid transparent; border-right: ${size.half}px solid transparent; border-bottom: ${size.tall}px solid ${color};"></div>`;
+}
+
+/** CIV-5431: the one marker shell; `shape` is the dot's or the pill's size, `text` the pill's lettering, both styles in order. */
+function markerShellHtml(colors: { bg: string; border: string }, shape: string, text: string, inner: string): string {
+  return `<div class="live-vehicle-marker" style="position: relative; display: inline-flex; align-items: center; justify-content: center; ${shape} background: ${colors.bg}; border: 1.5px solid ${colors.border}; ${text}cursor: pointer;">${inner}</div>`;
+}
 
 export function VehicleMarkerHtml(vehicle: LiveVehicle, hideText: boolean = false): string {
   const colors = STATUS_COLORS[vehicle.status];
-  
+  // CIV-5304: the one marker heading (feed bearing, else its shape's, else its movement); null draws no arrow.
+  const heading = vehicleHeading(vehicle);
   if (hideText) {
-    return `
-      <div class="live-vehicle-marker" style="
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: ${colors.bg};
-        border: 1.5px solid ${colors.border};
-        cursor: pointer;
-      ">
-        ${vehicle.bearing !== null ? `
-          <div style="
-            position: absolute;
-            top: -4px;
-            left: 50%;
-            transform: translateX(-50%) rotate(${vehicle.bearing}deg);
-            transform-origin: 50% 8px;
-            width: 0;
-            height: 0;
-            border-left: 2.5px solid transparent;
-            border-right: 2.5px solid transparent;
-            border-bottom: 4px solid ${colors.border};
-          "></div>
-        ` : ''}
-      </div>
-    `;
+    return markerShellHtml(colors, 'width: 9px; height: 9px; border-radius: 50%;', '', headingArrowHtml(heading, colors.border, { top: -4, origin: 8, half: 2.5, tall: 4 }));
   }
-
-  return `
-    <div class="live-vehicle-marker" style="
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 11px;
-      background: ${colors.bg};
-      border: 1.5px solid ${colors.border};
-      color: white;
-      font-size: 9px;
-      font-weight: 900;
-      font-family: 'Inter', ui-sans-serif, sans-serif;
-      white-space: nowrap;
-      cursor: pointer;
-    ">
-      ${escapeHtml(vehicle.routeShortName)}
-      ${vehicle.bearing !== null ? `
-        <div style="
-          position: absolute;
-          top: -5px;
-          left: 50%;
-          transform: translateX(-50%) rotate(${vehicle.bearing}deg);
-          transform-origin: 50% 16px;
-          width: 0;
-          height: 0;
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-bottom: 6px solid ${colors.border};
-        "></div>
-      ` : ''}
-    </div>
-  `;
+  return markerShellHtml(
+    colors,
+    'min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;',
+    "color: white; font-size: 9px; font-weight: 900; font-family: 'Inter', ui-sans-serif, sans-serif; white-space: nowrap; ",
+    `${escapeHtml(vehicle.routeShortName)}${headingArrowHtml(heading, colors.border, { top: -5, origin: 16, half: 4, tall: 6 })}`,
+  );
 }
 
 /** The Live map's hover tooltip for a vehicle dot. GTFS-RT text must be escaped before innerHTML. */

@@ -1,6 +1,7 @@
 {
   "slug": "snowmass-village",
   "officialName": "Snowmass Village Shuttle",
+  "displayArea": "Snowmass Village",
   "center": [
     39.213,
     -106.937
@@ -66,5 +67,36 @@
   "lastFeedStart": "20261019",
   "lastServiceWeek": "3451d72eb8fa7a31",
   "feedObtainedAt": "20261113",
-  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe"
+  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe",
+  "routeRenames": [
+    {
+      "routeId": "Route 3",
+      "from": {
+        "shortName": "Route 3",
+        "longName": "Summer Route 3"
+      },
+      "to": {
+        "shortName": "Route 3",
+        "longName": ""
+      }
+    },
+    {
+      "routeId": "Route 4",
+      "from": {
+        "shortName": "Route 4",
+        "longName": "Summer Route 4"
+      },
+      "to": {
+        "shortName": "Route 4",
+        "longName": ""
+      }
+    }
+  ],
+  "exceptionNotes": {
+    "routeRenames": {
+      "reason": "The winter feed names routes 3 and 4 \"Summer Route 3\" and \"Summer Route 4\" though every trip runs on its Winter Service calendar; they read by their numbers, as the other routes do, until the feed carries a winter name.",
+      "issue": "CIV-5220",
+      "date": "2026-12-12"
+    }
+  }
 }

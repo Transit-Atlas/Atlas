@@ -9,7 +9,8 @@ import { ON_DEMAND_PARTIAL_COVERAGE } from '../../../../shared/noticeCopy';
 describe('map keys', () => {
   it('frequency key: heading, then one colour bar with each step named under it (CIV-3980)', () => {
     const { container } = render(<PersistentMapLegend />);
-    const text = container.textContent ?? '';
+    // CIV-4910: the key is its own pill; any extra key line sits in a card above it.
+    const text = container.querySelector('[data-legend-pill]')?.textContent ?? '';
     expect(text.startsWith('Frequency')).toBe(true);
     expect(text).toContain('Infrequent');
     // Ryan, 2026-12-04: the selected/other rows and the on-demand coverage note are gone.

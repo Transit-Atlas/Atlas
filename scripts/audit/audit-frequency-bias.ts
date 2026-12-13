@@ -9,10 +9,10 @@
 import { resolve } from 'node:path';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
 import { DAY_TO_TYPE, type RawRouteDepartures } from '../../types/gtfs';
-import { gtfsZips, readGtfsZipWithAgency } from './auditFeeds';
+import { defaultCriteriaTier, gtfsZips, readGtfsZipWithAgency, windowedDepartureTimes } from './auditFeeds';
+import { increment, tierRank } from './auditShared';
 import { median } from '../../shared/segmentStats';
 
 const DATA_DIR = GTFS_FILES_DIR;
@@ -41,34 +41,13 @@ type DailyRow = {
 
 type Example = Record<string, unknown>;
 
-const rank = (tier: string): number => tier === 'span' ? Number.POSITIVE_INFINITY : tier === 'infrequent' ? 1e6 : Number(tier);
-
-const productionTimes = (raw: RawRouteDepartures): number[] => {
-  const dayType = DAY_TO_TYPE[raw.day];
-  const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
-  if (!dayConfig) return [];
-  let times = raw.departureTimes.filter(time => time >= dayConfig.timeWindow.start && time <= dayConfig.timeWindow.end);
-  if (times.length < 2) times = [...raw.departureTimes].sort((a, b) => a - b);
-  return times;
-};
+const rank = (tier: string): number => tier === 'infrequent' ? 1e6 : tierRank(tier);
 
 const tierFor = (times: number[], raw: RawRouteDepartures): string => {
   const dayType = DAY_TO_TYPE[raw.day];
   const dayConfig = DEFAULT_CRITERIA.dayTypes[dayType];
   if (!dayConfig || times.length < 2) return 'span';
-  const tiers = dayConfig.tiers;
-  const gaps = times.slice(1).map((time, index) => time - times[index]);
-  return determineTier(
-    gaps,
-    times.length,
-    times[times.length - 1] - times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-    DEFAULT_CRITERIA.violationPercentByTier,
-  );
+  return defaultCriteriaTier(times, dayConfig.tiers, DEFAULT_CRITERIA.violationPercentByTier);
 };
 
 const readFeed = readGtfsZipWithAgency;
@@ -97,7 +76,7 @@ for (let index = 0; index < archives.length; index++) {
     continue;
   }
   for (const raw of rawRows) {
-    const times = productionTimes(raw);
+    const times = windowedDepartureTimes(raw);
     if (times.length < 2) continue;
     dailyRows.push({
       agency: feed.agency,
@@ -158,9 +137,6 @@ const metric = {
 
 const addExample = (bucket: Example[], example: Example) => {
   if (bucket.length < 50) bucket.push(example);
-};
-const increment = (record: Record<string, number>, key: string) => {
-  record[key] = (record[key] ?? 0) + 1;
 };
 const bucket = (value: number): string => value <= 2 ? '2' : value <= 4 ? '3-4' : value <= 8 ? '5-8' : value <= 15 ? '9-15' : value <= 30 ? '16-30' : value <= 60 ? '31-60' : '61+';
 

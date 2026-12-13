@@ -1,6 +1,7 @@
 {
   "slug": "sfmta",
   "officialName": "San Francisco Municipal Transportation Agency",
+  "displayArea": "San Francisco",
   "commonName": "SFMTA - Muni",
   "shortName": "SFMTA",
   "websiteUrl": "http://www.sfmta.com",

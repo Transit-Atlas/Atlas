@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../apps/Interval', () => ({ default: () => <div data-testid="map" /> }));
 vi.mock('../apps/live/LiveVehicles', () => ({ default: () => null }));
 vi.mock('../apps/History', () => ({ default: () => null }));
-vi.mock('../apps/NightService', () => ({ default: () => null }));
 vi.mock('../components/InfoPanel', () => ({ default: () => null }));
 vi.mock('../../shared/config', async importOriginal => {
   const actual = await importOriginal<typeof import('../../shared/config')>();

@@ -1,6 +1,7 @@
 {
   "slug": "brampton",
   "officialName": "Brampton Transit",
+  "displayArea": "Brampton",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1385",
   "websiteUrl": "http://www.bramptontransit.com",
   "dataLicense": {
@@ -28,11 +29,6 @@
     "511"
   ],
   "exceptionNotes": {
-    "shows": {
-      "reason": "Its Live map is held back from the public site (set on its Live map place).",
-      "issue": "CIV-4187",
-      "date": "2026-12-05"
-    },
     "branchLinesUnderNoNumberTrunk": {
       "reason": "Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each branch gets its own line (#2086). Listed routes only: the routes whose cards change (1, 5, 31, 50, 511).",
       "issue": "CIV-3777",
@@ -44,10 +40,6 @@
       "date": "2026-12-08"
     }
   },
-  "excludeTripHeadsigns": [
-    "DROP OFF ONLY - NOT IN SERVICE",
-    "SORRY...NOT IN SERVICE"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",
@@ -116,9 +108,6 @@
   "lastFeedStart": "20261102",
   "lastTimetableKey": "c8c712fe2366687f",
   "timetableChangedAt": "20261208",
-  "shows": {
-    "liveMap": "nowhere"
-  },
   "lastRawArchiveKey": "20270228-cd6277898aea44de",
   "lastFeedContentKey": "fc7a272f053978d1"
 }

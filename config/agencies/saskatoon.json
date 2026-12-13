@@ -1,6 +1,7 @@
 {
   "slug": "saskatoon",
   "officialName": "Saskatoon Transit",
+  "displayArea": "Saskatoon",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1391",
   "websiteUrl": "http://transit.saskatoon.ca",
   "center": [
@@ -8,10 +9,6 @@
     -106.648
   ],
   "feedUrl": "https://apps5.saskatoon.ca/data/gtfs/google_transit.zip",
-  "excludeTripHeadsigns": [
-    "Not In Service",
-    "Out of Service"
-  ],
   "correctionNotices": [
     {
       "type": "excludedNonRevenueTrips",

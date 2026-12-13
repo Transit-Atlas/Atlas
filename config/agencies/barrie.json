@@ -1,6 +1,7 @@
 {
   "slug": "barrie",
   "officialName": "Barrie Transit",
+  "displayArea": "Barrie",
   "websiteUrl": "https://www.barrie.ca/services-payments/transportation-parking/barrie-transit",
   "dataLicense": {
     "url": "https://www.barrie.ca/services-payments/transportation-parking/barrie-transit/barrie-gtfs",

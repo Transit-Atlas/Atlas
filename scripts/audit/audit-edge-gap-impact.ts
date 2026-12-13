@@ -1,8 +1,8 @@
 import { basename } from 'path';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
-import { determineTier } from '../../shared/tierDeterminer';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
-import { EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
+import { defaultCriteriaTier, EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
+import { increment, tierRank as rank } from './auditShared';
 
 const archives = gtfsZips(GTFS_FILES_DIR);
 
@@ -72,8 +72,6 @@ type EdgeResult = {
 };
 
 const makeResult = (): EdgeResult => ({ changes: 0, upgrades: 0, downgrades: 0, candidates: 0, tierChanges: {}, examples: [] });
-const rank = (tier: string): number => tier === 'span' ? Number.POSITIVE_INFINITY : Number(tier);
-const increment = (record: Record<string, number>, key: string) => { record[key] = (record[key] ?? 0) + 1; };
 
 const qualifiesAtTier = (times: number[], tier: number, frame = times, extraExceptionCount = 0): boolean => {
   if (times.length < 2) return false;
@@ -126,6 +124,10 @@ const candidateTierFor = (
 
 
 
+/** CIV-5218: this audit's tier for a window with no edge allowance (candidateTierFor, neither end trimmed), for the baseline check. */
+const baselineTierOf = (times: number[], tiers: readonly number[]): string =>
+  candidateTierFor(times, tiers as number[], false, false, 'both', tier => tier, 'trim-both').tier;
+
 const results = new Map<string, EdgeResult>();
 for (const treatment of impactTreatments) {
   for (const amount of amountsToRun) {
@@ -142,26 +144,10 @@ const proposalAffectedArchives = new Set<string>();
 for await (const { index, routeNames, raw, window, dayConfig } of edgeGapPeriods(archives, counts)) {
   const tiers = dayConfig.tiers;
   const gaps = window.times.slice(1).map((time, gapIndex) => time - window.times[gapIndex]);
-  const currentTier = determineTier(
-    gaps,
-    window.times.length,
-    window.times[window.times.length - 1] - window.times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-  );
-  if (currentTier !== determineTier(
-    gaps,
-    window.times.length,
-    window.times[window.times.length - 1] - window.times[0],
-    tiers,
-    DEFAULT_CRITERIA.graceMinutes,
-    DEFAULT_CRITERIA.maxGraceViolations,
-    DEFAULT_CRITERIA.gracePercent,
-    DEFAULT_CRITERIA.violationPercent,
-  )) baselineMismatches++;
+  const currentTier = defaultCriteriaTier(window.times, tiers);
+  // CIV-5218: the check is this audit's own tier reader with no edge allowance (no opening or closing trimmed) against the
+  // pipeline's (defaultCriteriaTier); it compared defaultCriteriaTier with itself, so it always read 0.
+  if (baselineTierOf(window.times, tiers) !== currentTier) baselineMismatches++;
 
   for (const treatment of impactTreatments) {
     for (const amount of amountsToRun) {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { frequencyShown, frequencyText, frequencyWithLowText } from '../frequencyDisplay';
 import { headwayAboutRange, headwayEvery, headwayEveryList, headwayEveryRange } from '../headwayText';
 import { joinList } from '../overflowText';
-import { PUBLIC_TIER_MAXES, STEADY_STREAM_MAX_MINUTES } from '../rules/frequency';
+import { PUBLIC_TIER_MAXES } from '../rules/frequency';
 import { expectOnlyShrinks, stripComments } from './onlyShrinks';
 
 // CIV-3746 / CIV-3749: one source for "one number or a range".
@@ -45,7 +45,6 @@ const OWNERS = ['shared/headwayText.ts', 'shared/frequencyDisplay.ts', 'src/util
 // Docs that show a worked example of the range wording itself, with fixed numbers, not a route's figure (CIV-3862). A
 // second call in one of these files still counts.
 const WORKED_EXAMPLES: Record<string, number> = {
-  'src/apps/FrequentServiceStory.tsx': 1, // "When it gives a range, such as every 15–20 min, we used the slower number"
   'src/pages/AboutDocsPage.tsx': 1, // the "Every N min" glossary entry: "A range such as every 8–25 min means ..."
 };
 const RANGE_CALL = /\b(headwayEveryRange|headwayAboutRange|headwayRangeShown)\s*\(/g;
@@ -75,7 +74,7 @@ describe('frequency text goes through frequencyDisplay.ts (CIV-3746)', () => {
   it('names a grade list through headwayEveryList, the same words as before (CIV-3862)', () => {
     expect(headwayEveryList(PUBLIC_TIER_MAXES)).toBe(`every ${joinList(PUBLIC_TIER_MAXES.map(String), { conjunction: 'or' })}`);
     expect(headwayEveryList(PUBLIC_TIER_MAXES, 'comma')).toBe(`every ${PUBLIC_TIER_MAXES.join(', ')}`);
-    expect(headwayEveryList([STEADY_STREAM_MAX_MINUTES])).toBe(`every ${STEADY_STREAM_MAX_MINUTES}`);
+    expect(headwayEveryList([2])).toBe('every 2');
   });
 
   it('catches the slip it was written for', () => {

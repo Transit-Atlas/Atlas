@@ -4,7 +4,7 @@ import { CardBackLink } from '../../../components/CardBack';
 import { CardReportButton, SidebarCardHeaderBlock, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveRouteReportDetails } from '../components/liveReport';
-import LiveStaleClock from '../components/LiveStaleClock';
+import LiveStaleNote from '../components/LiveStaleNote';
 import type { RouteGroup } from './types';
 
 interface Props {
@@ -35,8 +35,8 @@ export function LiveRouteFallbackCard({ selectedGroup, routeCardTitle, reportAge
               {LIVE_TAB_LABEL}
             </CardBackLink>
             {routeCardTitle}
+            <LiveStaleNote slug={selectedGroup.agencySlug} vehicles={selectedGroup.vehicles} />
           </div>
-          <LiveStaleClock slug={selectedGroup.agencySlug} vehicles={selectedGroup.vehicles} />
           <CardReportButton
             title={liveReportFlagTitle(reportAgencyName, hasAgencies, selectedGroup.routeShortName)}
             details={liveRouteReportDetails({ agencySlug: selectedGroup.agencySlug, agencyName: selectedAgencyName ?? selectedGroup.agencySlug, routeShortName: selectedGroup.routeShortName, direction: selectedDirection, vehicles: allListed })}

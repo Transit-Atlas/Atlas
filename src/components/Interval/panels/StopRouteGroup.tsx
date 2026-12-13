@@ -47,8 +47,9 @@ export default function StopRouteGroup({
   const items = branches
     .map(branch => ({
       ...branch,
+      // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
       label: resolveBranchLabel({
-        headsign: branch.headsign,
+        headsign: branch.headsign ?? branch.endStopName ?? null,
         shortName,
         longName,
         directionId: branch.directionId,

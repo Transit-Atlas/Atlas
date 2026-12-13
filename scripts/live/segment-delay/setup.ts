@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
+import { daysAfter } from '../../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from '../live-agency-config.js';
 import { assertDistinctFeeds, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
 
@@ -46,6 +47,13 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+/**
+ * CIV-5312 (CIV-5409): a far-off run that fits another service day's trip is left out as a timetable mismatch only on a
+ * service date where at least this share of the route's runs do so. A late bus fits a weekend trip by chance (5-29% of
+ * far-off runs on busy TTC routes), so one run alone is not enough; a day the feed ran another day's timetable shows it
+ * across most runs.
+ */
+export const OTHER_DAY_DATE_SHARE = 0.5;
 
 export function readCsvFile(path: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/);
@@ -86,7 +94,7 @@ export function serviceDayStart(date: string): number {
   const h = local(noonUtc).hour; // local hour at 12:00Z, e.g. 8 in EDT
   return noonUtc + (12 - h) * 3600 - 12 * 3600;
 }
-export const prevDate = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+export const prevDate = (d: string) => daysAfter(d, -1);
 
 // --- static GTFS ---
 // With one folder this is exactly the single timetable. With several, each feed's trip, service and shape ids are

@@ -1,6 +1,7 @@
 {
   "slug": "greensboro",
   "officialName": "Greensboro Transit Authority",
+  "displayArea": "Greensboro",
   "center": [
     36.0744,
     -79.8048

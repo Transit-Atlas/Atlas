@@ -38,6 +38,8 @@ export function refreshRunAnchor(processedAt: unknown): string | null {
 
 export const REREAD_TICKET = 'CIV-4851';
 export const REREAD_BACKUP_PREFIX = `history-v1-replaced/${REREAD_TICKET}/`;
+/** CIV-5068: the field a re-read save carries (value REREAD_TICKET), so build-history knows it holds the map grade (historyGradeReread.ts). */
+export const GRADE_REREAD_FIELD = 'gradeReread';
 
 type Props = Record<string, unknown>;
 export interface RebuiltFeature { properties: Props }
@@ -50,7 +52,8 @@ export interface FileReport {
   key: string;
   periodKey: string;
   routeKey: string;
-  status: 'changed' | 'unchanged' | 'skipped';
+  /** CIV-5068: 'marked' is a save whose figures already were the grade, written only to add the re-read mark. */
+  status: 'changed' | 'marked' | 'unchanged' | 'skipped';
   reason?: string;
   old?: { headwayByPeriod: PeriodValues | null; trunkHeadwayByPeriod: PeriodValues | null };
   new?: { headwayByPeriod: PeriodValues | null; trunkHeadwayByPeriod: PeriodValues | null };
@@ -64,6 +67,8 @@ export interface SlugTotals {
   reReadable: number;
   skipped: Record<string, number>;
   filesChanged: number;
+  /** CIV-5068: of filesChanged, the files written only to add the re-read mark. */
+  filesMarked: number;
   routePeriods: Record<ChangeKind, number>;
 }
 
@@ -121,9 +126,10 @@ export function rereadBody(body: string, routeKey: string, features: ReadonlyArr
   const newTrunk = (trunk as PeriodValues | undefined) ?? null;
   const changes = diffPeriods(oldHw, newHw);
   const trunkChanged = !sameValues(oldTrunk, newTrunk);
-  const next: Record<string, unknown> = { ...saved, headwayByPeriod: newHw };
+  // CIV-5068: the save says it was re-read, so build-history no longer calls it read the older way; a save missing only the mark is written for it.
+  const next: Record<string, unknown> = { ...saved, headwayByPeriod: newHw, [GRADE_REREAD_FIELD]: REREAD_TICKET };
   if (newTrunk) next.trunkHeadwayByPeriod = newTrunk; else delete next.trunkHeadwayByPeriod;
-  const changed = changes.length > 0 || trunkChanged;
+  const changed = changes.length > 0 || trunkChanged || saved[GRADE_REREAD_FIELD] !== REREAD_TICKET;
   return { newBody: changed ? JSON.stringify(next) : body, old: { headwayByPeriod: oldHw, trunkHeadwayByPeriod: oldTrunk }, new: { headwayByPeriod: newHw, trunkHeadwayByPeriod: newTrunk }, changes };
 }
 
@@ -225,7 +231,8 @@ export async function planReread(deps: PlanDeps, slug: string, opts: { currentPe
     const r = rereadBody(body, f.parsed.routeKey, src.features);
     if ('skip' in r) { reports.push({ ...base, status: 'skipped', reason: r.skip }); continue; }
     const changed = r.newBody !== body;
-    reports.push({ ...base, status: changed ? 'changed' : 'unchanged', old: r.old, new: r.new, changes: r.changes });
+    const marked = changed && r.changes.length === 0 && sameValues(r.old?.trunkHeadwayByPeriod ?? null, r.new?.trunkHeadwayByPeriod ?? null);
+    reports.push({ ...base, status: marked ? 'marked' : changed ? 'changed' : 'unchanged', old: r.old, new: r.new, changes: r.changes });
     if (changed) changes.push({ key: f.key, oldBody: body, newBody: r.newBody });
   }
   const skipped: Record<string, number> = {};
@@ -239,6 +246,7 @@ export async function planReread(deps: PlanDeps, slug: string, opts: { currentPe
       reReadable: reports.filter(r => r.status !== 'skipped').length,
       skipped,
       filesChanged: changes.length,
+      filesMarked: reports.filter(r => r.status === 'marked').length,
       routePeriods,
     },
     files: reports,
@@ -283,7 +291,7 @@ export function summaryMarkdown(plan: RereadPlan): string {
   const t = plan.totals;
   return [
     `### ${plan.slug} (v1 re-read, ${REREAD_TICKET})`,
-    `- Files read: ${t.filesRead}; re-readable: ${t.reReadable}; files that change: ${t.filesChanged}`,
+    `- Files read: ${t.filesRead}; re-readable: ${t.reReadable}; files that change: ${t.filesChanged} (${t.filesMarked} only to add the re-read mark)`,
     `- Route-periods: ${t.routePeriods.longer} longer, ${t.routePeriods.shorter} shorter, ${t.routePeriods.figureToNone} figure to none, ${t.routePeriods.noneToFigure} none to figure`,
     ...Object.entries(t.skipped).sort().map(([k, v]) => `- skipped, ${k}: ${v}`),
     '',

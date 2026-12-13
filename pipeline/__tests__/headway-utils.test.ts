@@ -695,6 +695,14 @@ describe('withNextMorning (CIV-3934, #2147)', () => {
     expect(withNextMorning(day, day)).toEqual(day);
   });
 
+  it('adds a lone trip before 2:00 but not the start-up trips after it (CIV-4587)', () => {
+    const day = [hm(1, 30), hm(4, 30), hm(4, 50), hm(6, 0), hm(22, 0)];
+    expect(withNextMorning(day, day)).toEqual([...day, hm(25, 30)]);
+    // A trip from 2:00 up to 3:30 means the night runs through, so its later trips are night service.
+    const night = [hm(1, 30), hm(2, 40), hm(4, 30), hm(6, 0), hm(22, 0)];
+    expect(withNextMorning(night, night)).toEqual([...night, hm(25, 30), hm(26, 40), hm(28, 30)]);
+  });
+
   it('changes nothing for a day with no trips before 5 AM next morning', () => {
     const day = [hm(6, 0), hm(12, 0), hm(23, 0)];
     expect(withNextMorning(day, [hm(5, 10), hm(6, 0)])).toEqual(day);

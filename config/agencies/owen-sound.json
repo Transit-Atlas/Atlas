@@ -1,6 +1,7 @@
 {
   "slug": "owen-sound",
   "officialName": "Owen Sound Transit",
+  "displayArea": "Owen Sound",
   "region": "Ontario",
   "center": [
     44.5672,

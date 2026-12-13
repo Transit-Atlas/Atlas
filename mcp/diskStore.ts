@@ -13,6 +13,7 @@ import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
 import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop } from '../shared/mcpStore';
 import { agencyShows } from '../shared/agencyShows.js';
+import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
 
 /** The Atlas checkout the server reads (this file's repo by default). */
 export const ATLAS_ROOT = resolve(process.env.ATLAS_ROOT ?? join(import.meta.dirname, '..'));
@@ -133,18 +134,18 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       if (!meta) {
         meta = new Map();
         for (const a of await this.catalog()) {
-          let cfg: { shortName?: string; parentAgency?: string; timezone?: string; formerNames?: string[]; directionLabels?: Record<string, Record<string, string>>; lastOpenStopNames?: boolean } = {};
+          let cfg: { shortName?: string; parentAgency?: string; timezone?: string; formerNames?: string[]; searchAliases?: string[]; directionLabels?: Record<string, Record<string, string>>; lastOpenStopNames?: boolean } = {};
           try { cfg = JSON.parse(readFileSync(join(ATLAS_ROOT, 'config/agencies', `${a.slug}.json`), 'utf8')); } catch { /* no config */ }
-          meta.set(a.slug, { shortName: String(cfg.shortName ?? ''), parentAgency: cfg.parentAgency ? parentAgency(cfg.parentAgency)?.name ?? cfg.parentAgency : null, timezone: cfg.timezone ?? null, ...(cfg.formerNames?.length ? { formerNames: cfg.formerNames } : {}), ...(cfg.directionLabels && Object.keys(cfg.directionLabels).length ? { directionLabels: cfg.directionLabels } : {}), ...(cfg.lastOpenStopNames === true ? { lastOpenStopNames: true } : {}) });
+          meta.set(a.slug, { shortName: String(cfg.shortName ?? ''), parentAgency: cfg.parentAgency ? parentAgency(cfg.parentAgency)?.name ?? cfg.parentAgency : null, timezone: cfg.timezone ?? null, ...(cfg.formerNames?.length ? { formerNames: cfg.formerNames } : {}), ...(cfg.searchAliases?.length ? { searchAliases: cfg.searchAliases } : {}), ...(cfg.directionLabels && Object.keys(cfg.directionLabels).length ? { directionLabels: cfg.directionLabels } : {}), ...(cfg.lastOpenStopNames === true ? { lastOpenStopNames: true } : {}) });
         }
       }
       return meta;
     },
-    async routeFeatures(slug) { return (read(slug)?.filter(f => f.geometry?.type === 'LineString') as McpFeature[] | undefined) ?? null; },
+    async routeFeatures(slug) { return (read(slug)?.filter(isRouteFeature) as McpFeature[] | undefined) ?? null; },
     async stops(slug) {
       const all = read(slug);
       if (!all) return null;
-      return all.filter(f => f.geometry?.type === 'Point').map((f): McpStop => ({
+      return all.filter(isStopFeature).map((f): McpStop => ({
         id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}),
       }));
     },

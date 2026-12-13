@@ -143,7 +143,7 @@ const runsThroughWindow = (list: readonly number[], start: number, end: number):
 /** A member pattern's own reading of a window: its list, 3+ departures (HEADLINE_MIN_DEPARTURES), steady by the settled 15 min / 1.7x test. */
 function memberReading(list: readonly number[] | undefined, start: number, end: number) {
   if (!list) return null;
-  const w = collapseBunched(departuresInWindow(list, start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow(list, start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES) return null;
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return null;
@@ -182,7 +182,7 @@ export interface PieceRead {
  */
 export function readPieceAt(ctx: PieceReadContext, stops: readonly string[], refIdx: number, start: number, end: number): PieceRead {
   const ref = stops[refIdx];
-  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true), end - start);
+  const w = collapseBunched(departuresInWindow([...(ctx.pooledMap.get(ref) ?? [])], start, end, true));
   if (w.length < HEADLINE_MIN_DEPARTURES || !runsThroughWindow(w, start, end)) return { step: 0, value: null, list: w };
   const typical = medianHeadwayInWindow(w, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null) return { step: 0, value: null, list: w };

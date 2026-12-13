@@ -1,6 +1,7 @@
 {
   "slug": "fort-mcmurray",
   "officialName": "Regional Municipality of Wood Buffalo Transit",
+  "displayArea": "Wood Buffalo",
   "websiteUrl": "http://www.rmwb.ca",
   "center": [
     56.72,
@@ -42,9 +43,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-13"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270318",
@@ -62,5 +63,5 @@
   "lastFeedContentKey": "0715f1c16df5b479",
   "lastTimetableKey": "430d77c550d47a6b",
   "timetableChangedAt": "20261102",
-  "refusedFeedSha256": "58a397d451bfbf15e7fb1cd194ccbec735d56986d3554ded0c9bf7340f286a01"
+  "refusedFeedSha256": "b3679051586e3ab031f72c7d832c273b24d34879e29943178bd6b5b6e0b993c4"
 }

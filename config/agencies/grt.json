@@ -1,6 +1,7 @@
 {
   "slug": "grt",
   "officialName": "Grand River Transit",
+  "displayArea": "Waterloo Region",
   "nameQualifier": "Waterloo Region",
   "websiteUrl": "http://www.grt.ca",
   "searchAliases": [
@@ -96,5 +97,15 @@
     "name": "Region of Waterloo Open Data Licence v.2.0",
     "credit": "Contains information provided by the Regional Municipality of Waterloo under licence",
     "checkedOn": "2026-12-09"
+  },
+  "shows": {
+    "liveMap": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Recorded by the Live recorder only (Ryan, 2026-12-12: \"Yes start recording GRT and miway\"); its Live map is held back until he decides, about a week of recordings in.",
+      "issue": "CIV-5313",
+      "date": "2026-12-12"
+    }
   }
 }

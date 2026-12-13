@@ -1,0 +1,2 @@
+ok: false
+Tompkins Consolidated Area Transit has no route matching "10" on Sunday. It runs on Weekday: call again with one of those days.

@@ -67,6 +67,8 @@ export const NEARBY_SEARCH_METERS = 500;
 export const FEED_EXPIRING_DAYS = 7;
 /** A schedule that has been over this many days ended shows no figures anywhere (map, cards, agency page, MCP); the agency stays listed (Ryan picked 1, "u wanna show incorrect info for what reason i really dont understand", CIV-4443, 2026-12-07). Exactly this many days after the end date still shows them. */
 export const ENDED_SCHEDULE_HIDE_DAYS = 90;
+/** Placeholder calendar ends (e.g. 20500101) are capped this far out (CIV-3115); an end past it is no real end date (CIV-5281). */
+export const PLACEHOLDER_EXPIRY_YEARS = 2;
 /** The most agencies one rank_agencies answer lists: each reads a file, and the hosted MCP's plan allows 50 reads a call, shared with the parent agencies' route-name files (30 went over on the live pilot, 2026-11-22; 20 fits). */
 export const RANK_AGENCIES_MAX = 20;
 /** The most routes meeting the bar each rank_agencies row names (Atlas-Internal#1555: full lists ran a PM-peak every-30 ranking to 102,000 characters, which Claude Code refused); the counts stay whole and routes_at_frequency gives one agency's full list. */
@@ -92,6 +94,11 @@ export const EARTH_RADIUS_KM = EARTH_RADIUS_M / 1000;
 /** route_speed and network_slow_spots (CIV-4073): stretches listed when no limit is asked for, and at most. */
 export const SPEED_LIST_DEFAULT = 10;
 export const SPEED_LIST_MAX = 50;
+/** The MCP's paged lists (route_standards, schedule_changes; CIV-5339): the rows one page lists when no limit is asked for, and at most. */
+export const LIST_PAGE_DEFAULT = 40;
+export const LIST_PAGE_MAX = 200;
+/** list_agencies near a place (CIV-5339): the distance in km searched when none is asked for. */
+export const AGENCIES_NEAR_DEFAULT_KM = 60;
 /** on_demand_zones (#2247, CIV-4385): the most zone entries one answer lists, zones with the same hours and rules counted as one entry; the rest are asked for by place. */
 export const ON_DEMAND_ZONES_MAX = 20;
 /**

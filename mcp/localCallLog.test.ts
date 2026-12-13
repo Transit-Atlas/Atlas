@@ -13,7 +13,7 @@ describe('local MCP call log (CIV-4222)', () => {
     recordCall(dir, call('2026-12-05T10:01:00.000Z', false));
     recordCall(dir, call('2027-01-02T10:00:00.000Z', true));
     expect(readFileSync(join(dir, '2026-12.jsonl'), 'utf8').trim().split('\n')).toHaveLength(2);
-    expect(localCallGroups(dir)).toEqual([{ client: 'claude-code', tool: 'route_now', calls: 3, errors: 1, totalMs: 120, maxMs: 40 }]);
+    expect(localCallGroups(dir)).toEqual([{ client: 'claude-code', tool: 'route_now', calls: 3, errors: 1, badInput: 0, totalMs: 120, maxMs: 40 }]);
   });
   it('can be pointed elsewhere or turned off', () => {
     expect(callLogDir({ ATLAS_MCP_CALL_LOG: 'off' })).toBeNull();

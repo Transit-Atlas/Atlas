@@ -7,12 +7,10 @@ import AppLink from '../components/ui/AppLink';
 import ResearchTile from '../components/ResearchTile';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { RESEARCH } from '../data/research';
-import { RESEARCH_DRAFTS } from './researchDrafts';
+import { DRAFTS_NOT_LOADED, RESEARCH_DRAFTS } from './researchDrafts';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { DRAFT_TAG } from '../../shared/noticeCopy';
 import { HOVER_TRANSITION } from '../styles';
-import { researchIndexNewestFirst } from '../../shared/researchIndex';
-import { longDate } from '../../shared/dateText';
 
 /** Published research, then stories still being built where they will go once published (dev server only; CIV-1550). */
 const DRAFT_CARDS: ReadonlyArray<{ href: string; Icon: (typeof RESEARCH)[number]['Icon']; kind: string; title: string; body?: string; linkText?: string; draft?: boolean }> =
@@ -25,6 +23,8 @@ export default function ResearchPage() {
               <PageTitle className="text-[var(--text-primary)]">{PAGE_NAMES.research}</PageTitle>
               <p className="mt-3">Maps, stories and data that look closer at transit service.</p>
             </header>
+            {/* CIV-5082: drafts load from the Atlas-Editorial checkout; without one, the dev server says so. */}
+            {DRAFTS_NOT_LOADED && <p className="text-xs">{RC.draftsNotLoaded}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               {/* CIV-1789 (Ryan's pick): published research shows About's tile, picture on top, kept straight. A draft has no
                   picture yet and keeps the plain card. */}
@@ -45,21 +45,6 @@ export default function ResearchPage() {
                 </Card>
               ))}
             </div>
-            {/* CIV-4897: every study, with or without a page, newest first; dev server only until Ryan picks. */}
-            {import.meta.env.DEV && (
-              <section aria-labelledby="research-every-study" className="mt-10">
-                <SectionTitle id="research-every-study" level="section">{RC.everyStudy}</SectionTitle>
-                <ul className="mt-4 divide-y divide-[var(--border)]">
-                  {researchIndexNewestFirst().map(({ title, line, date, href }) => (
-                    <li key={title} className="py-3">
-                      <p className="text-xs">{longDate(date)}</p>
-                      <p className="mt-1 font-medium text-[var(--text-primary)]">{href ? <AppLink to={href} className="hover:underline">{title}</AppLink> : title}</p>
-                      <p className="mt-1">{line}</p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
     </DocsPageLayout>
   );
 }

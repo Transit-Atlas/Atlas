@@ -57,7 +57,7 @@ export const MCP_LINK_NAME_ERROR = 'Give a name of up to 60 letters, numbers, sp
 export type McpLinkChange =
   | { action: 'make'; name: string; kind: McpLinkKind; dailyCap?: number | null; expiresDays?: number | null }
   | { action: 'stop'; name: string }
-  | { action: 'settings'; name: string; kind?: McpLinkKind; dailyCap?: number | null; link?: string }
+  | { action: 'settings'; name: string; kind?: McpLinkKind; dailyCap?: number | null; link?: string; automated?: boolean }
   | { action: 'rename'; name: string; to: string }
   | { action: 'addRow'; name: string; city: string; kinds: McpDataKind[] }
   | { action: 'removeRow'; name: string; id: number };

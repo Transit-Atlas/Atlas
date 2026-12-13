@@ -5,7 +5,8 @@
  * passes it through the function, so the clause lands before the full stop.
  */
 import { COLOURED_CHANGES } from './liveDashboard.js';
-import { AGENCY_FIGURES_TERM, BUNCHING_LABEL, DELAY_LEGEND_TITLE, DELAY_STEP_LABELS, DELIVERED_LABEL, EARLY_STEP_LABEL, EXTRA_WAIT_LABEL, LATE_DEFINITION, LATE_LABEL, LATE_LIMIT_TEXT, RECORDING_GAPS, TRIP_TIME_LABEL } from './liveWording.js';
+import { TRIP_STOP_STATUS_LABELS } from './segmentTripStatus.js';
+import { AGENCY_FIGURES_TERM, BUNCHING_LABEL, DELAY_LEGEND_TITLE, DELAY_STEP_LABELS, DELIVERED_LABEL, DELIVERED_SHARE_WORDS, EARLY_STEP_LABEL, EXTRA_WAIT_LABEL, LATE_DEFINITION, LATE_LABEL, LATE_LIMIT_TEXT, RECORDING_GAPS, TRIP_TIME_LABEL } from './liveWording.js';
 
 /** `legend`: a chart key rather than a definition, shown as "**Term**: …" (E22) and not on the agency page. */
 export interface LiveTerm { term: string; text: string; legend?: boolean }
@@ -21,9 +22,12 @@ export const RECORDING_GAPS_TERM = 'Recording gaps';
 const sentence = (stem: string, clause = '') => `${stem}${clause}.`;
 
 export const tripTimeText = (clause = '') => sentence('is how long a typical trip takes over the main stretch, compared with the schedule', clause);
-export const EXTRA_WAIT_TEXT = 'is how much longer riders wait than the schedule says, worked out from the gaps between vehicles at each stop.';
+export const EXTRA_WAIT_TEXT = 'is how much longer the wait at a stop is than the schedule says, worked out from the gaps between vehicles at each stop.';
 export const bunchingText = (underMin = 2) => `is when the gap between vehicles is under ${underMin} min, or more than twice the scheduled gap.`;
-export const deliveredText = (clause = '') => sentence('is the share of scheduled trips that actually ran', clause);
+// #1620 (CIV-5242): an unseen trip isn't known not to have run, so the remainder is told in the not_seen status's own words.
+const NOT_SEEN_TEXT = TRIP_STOP_STATUS_LABELS.not_seen;
+export const deliveredText = (clause = '') =>
+  `${sentence(`is the share ${DELIVERED_SHARE_WORDS}`, clause)} The rest: ${NOT_SEEN_TEXT.charAt(0).toLowerCase()}${NOT_SEEN_TEXT.slice(1)}`;
 export const POSITIONS_TEXT = 'are recorded once a minute for each vehicle. The time it left each stop is estimated from those and compared with the schedule.';
 export const tripMatchText = (clause = '') => sentence('links each vehicle to its scheduled trip by trip number', clause);
 export const AGENCY_FIGURES_TEXT = 'combine every trip on every covered route. A route with more trips has more effect on the total.';
@@ -37,7 +41,7 @@ export const PHONE_METHOD_TEXT = {
   late: `${LATE_LIMIT_TEXT} behind schedule.`,
   ahead: (aheadMin: number) => `${aheadMin} min or more early.`,
   tripTime: 'the usual time from end to end.',
-  extraWait: 'how much longer riders wait than scheduled.',
+  extraWait: 'how much longer the wait at a stop is than scheduled.',
   bunching: (underMin = 2) => `a gap under ${underMin} min, or more than twice the scheduled gap.`,
   delivered: 'the share of scheduled trips that ran.',
 } as const;

@@ -1,6 +1,7 @@
 {
   "slug": "duluth-transit",
   "officialName": "Duluth Transit Authority",
+  "displayArea": "Duluth",
   "websiteUrl": "http://www.duluthtransit.com/",
   "center": [
     46.782,

@@ -15,8 +15,17 @@ export function parseClock(text: unknown): number | null {
   return h > 30 || min > 59 ? null : h * 60 + min;
 }
 
+/**
+ * #1629: a cut-off after midnight and before the service day's first part (6 AM) is that night's, as the server
+ * instructions define the service day: ends_before "01:00" is 1 AM after the evening (25:00), never 1 AM before any
+ * trip runs (which gave MiWay and Calgary 0 routes, and SEPTA's "02:00" 0 of 174). Null stays null.
+ */
+export function serviceNightClock(minutes: number | null): number | null {
+  return minutes != null && minutes < TIME_PERIODS[0].startHour * 60 ? minutes + MINUTES_PER_DAY : minutes;
+}
+
 /** Whether a window starts before the first part of the day and ends by midnight (2 AM to 6 AM), so it is read both ways (startsInWindow). */
-const earlyWindow = (w: { start: number; end: number }) => w.start < TIME_PERIODS[0].startHour * 60 && w.end <= MINUTES_PER_DAY;
+const earlyWindow = (w: { start: number; end: number }) => w.start < PERIOD_MINUTES[PERIOD_KEYS[0]].start && w.end <= MINUTES_PER_DAY;
 
 /**
  * A time window for the service day. A clock window that starts before the first part of the day (12 AM–3 AM) can mean

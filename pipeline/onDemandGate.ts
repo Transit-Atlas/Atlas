@@ -14,7 +14,8 @@ export type OnDemandFlag =
   | 'hours-lost'
   | 'leak'
   | 'stale-source'
-  | 'expired-zone';
+  | 'expired-zone'
+  | 'rider-rule';
 
 export interface OnDemandFinding {
   slug: string;
@@ -171,6 +172,10 @@ export function evaluateOnDemandRelease(
       add(entry.slug, 'paratransit', 'red', 'looks eligibility-only; never drawn');
     }
     if (/placeholder/i.test(text)) add(entry.slug, 'placeholder', 'red', 'placeholder zone');
+    // CIV-5097 (#1570): who may ride is a rider rule (CIV-1784), never published, for the service or any zone.
+    const riderArea = entry.area as Record<string, unknown>;
+    const riderZones = Object.values((riderArea.zoneMetadata ?? {}) as Record<string, Record<string, unknown> | undefined>);
+    if ('eligibility' in riderArea || riderZones.some(z => z && 'eligibility' in z)) add(entry.slug, 'rider-rule', 'red', 'has a who-may-ride rule; rider rules are never published');
     // The release build already keeps unpromoted services out of the public audience; this guards
     // files that were hand-edited or carried over from a live release, which skip that build.
     if (options.audience === 'public' && !options.promoted.has(entry.slug)) {

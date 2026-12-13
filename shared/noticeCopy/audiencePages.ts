@@ -63,7 +63,7 @@ export const TRIPS_PER_HOUR_LABEL = 'Trips per hour';
 export const DEFAULT_EXPORT_TITLE = 'Transit map';
 
 // The privacy settings title and the About panel link that opens it.
-export const PRIVACY_SETTINGS_TITLE = 'Privacy & analytics';
+export const PRIVACY_SETTINGS_TITLE = 'Privacy and analytics';
 
 // The button that tries a failed load again.
 export const RETRY_LABEL = 'Retry';

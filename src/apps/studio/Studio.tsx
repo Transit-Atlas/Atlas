@@ -14,6 +14,7 @@ import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap } from '../..
 import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
 import { STUDIO_LEGACY_PARAMS, STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioLegacyLocation, studioPageFor, studioPath, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
+import { agencyFrameBounds } from '../../hooks/useAgencyData';
 import { LIVE_AGENCY_BBOXES, LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../../../shared/livePollingConfig';
 import { LIVE_STUDIO_AGENCIES_URL, liveStudioMenu, liveStudioVehiclesOnly, type LiveStudioCoverage } from '../../../shared/liveStudioAgencies';
 import { STUDIO_PAGE_NAMES } from '../../../shared/studioWording';
@@ -153,13 +154,11 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const [timeShown, setTimeShown] = useState(false);
   const showTime = useCallback(() => { setTimeShown(true); return () => setTimeShown(false); }, []);
   useEffect(() => { if (timeShown) syncUrlParams(urlParamUpdate(MAP_URL.period, time as PeriodSetting)); }, [timeShown, time]);
-  const leaving = useModeLeaving(open, FEATURES.modeTransitions);
-  // CIV-2054: where the no-data note moves the map: the city's Live bounds ([west, south, east, north]), else its catalog area.
+  const leaving = useModeLeaving(open, true);
+  // CIV-2054, #1618: where the no-data note moves the map: the agency's routes' extent (agencyFrameBounds), else its Live area.
   const noDataFrame = useMemo((): [number, number][] | null => {
-    const live = LIVE_AGENCY_BBOXES[slug];
-    if (live) return [[live[0], live[1]], [live[2], live[3]]];
-    const b = agencyCatalog.find(a => a.slug === slug)?.bbox;
-    return b ? [[b[1], b[0]], [b[3], b[2]]] : null;
+    const b = agencyFrameBounds(agencyCatalog, slug, LIVE_AGENCY_BBOXES[slug]);
+    return b ? [[b[0], b[1]], [b[2], b[3]]] : null;
   }, [slug, agencyCatalog]);
   const now = { page, slug, route, noData, agency, fullAgency: fullNameOf(slug), noDataRows, noDataFrame };
   const held = useRef(now);

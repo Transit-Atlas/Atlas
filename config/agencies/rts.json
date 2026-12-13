@@ -1,6 +1,7 @@
 {
   "slug": "rts",
   "officialName": "RTS",
+  "displayArea": "Gainesville",
   "nameQualifier": "Gainesville",
   "center": [
     29.6463,
@@ -13,6 +14,7 @@
     -82.26
   ],
   "feedUrl": "https://go-rts.com/wp-content/uploads/2026/08/RTSGTFS_Fall2026-1.zip",
+  "historyMdbFeedIds": ["mdb-2412", "mdb-345"],
   "region": "Florida",
   "lastFeedExpiry": "20270502",
   "lastFeedVersion": "Updated: Aug 24, 2026, 6:35 AM",

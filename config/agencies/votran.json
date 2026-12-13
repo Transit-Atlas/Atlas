@@ -1,12 +1,14 @@
 {
   "slug": "votran",
   "officialName": "Votran",
+  "displayArea": "Volusia County",
   "nameQualifier": "Volusia County",
   "center": [
     29.1432,
     -81.0746
   ],
   "feedUrl": "https://www.votran.org/file/6120/google_transit_October-2026.zip",
+  "historyMdbFeedIds": ["mdb-349"],
   "lastFeedExpiry": "20271002",
   "lastFeedVersion": "20260916",
   "region": "Florida",

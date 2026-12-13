@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { flushSync } from 'react-dom';
 import type { Agency } from '../../../App';
-import { FEATURES } from '../../../../shared/config';
 import { canCountRenderedRoutes } from '../../../utils/compareSides';
 import { dedupeMapContextByDisplay, drawnAgencySlugs, getMapContextAgenciesFromFeatures, isMapContextOutsideClick, type MapContextAgency } from '../../../utils/mapContext';
 import { drawnRouteLayers, queryDrawnRouteFeatures } from './drawnRoutes';
@@ -60,7 +59,7 @@ export function useMapContext(
     updateMapContext();
     // CIV-1567 (beta): the count reported when the map goes idle is committed inside that event, so it is painted in
     // the same frame and Compare's label, which waits for it, changes with it.
-    const onIdle = FEATURES.modeTransitions ? () => flushSync(updateMapContext) : updateMapContext;
+    const onIdle = () => flushSync(updateMapContext);
     map.on('idle', onIdle);
     map.on('moveend', updateMapContext);
     return () => {

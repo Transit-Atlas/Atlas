@@ -1,6 +1,7 @@
 {
   "slug": "kingcountymetro",
   "officialName": "King County Metro",
+  "displayArea": "King County",
   "nameQualifier": "Seattle",
   "websiteUrl": "https://kingcounty.gov/en/dept/metro",
   "center": [
@@ -15,6 +16,7 @@
     -121.78
   ],
   "feedUrl": "https://metro.kingcounty.gov/gtfs/google_transit.zip",
+  "historyMdbFeedIds": ["mdb-1330", "mdb-267"],
   "excludeRouteShortNames": [
     "South Lake Union Streetcar",
     "First Hill Streetcar"

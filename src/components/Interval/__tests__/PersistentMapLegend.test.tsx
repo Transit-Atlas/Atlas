@@ -44,7 +44,7 @@ describe('the map legend names its unit once (CIV-4077, CIV-4686)', () => {
   it('label is "Frequency (min)" with only "Frequency" bold, and the steps are bare numbers', () => {
     friendly = false;
     const { container } = render(<PersistentMapLegend />);
-    const heading = container.querySelector('p')!;
+    const heading = container.querySelector('[data-legend-bar] p')!;
     expect(heading.textContent).toBe(`${MAP_KEY_FREQUENCY} ${MAP_KEY_FREQUENCY_UNIT}`);
     expect(heading.className).not.toContain('font-bold');
     expect(heading.querySelector('.font-bold')!.textContent).toBe(MAP_KEY_FREQUENCY);

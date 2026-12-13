@@ -22,7 +22,11 @@ let handlers: Record<string, (a: Record<string, unknown>) => Promise<any>>;
 beforeAll(async () => {
   (await import('./atlasData')).useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: features as never } }));
   handlers = (await import('./tools')).handlers as never;
-});
+  // The store reads the large agency's routes once, on its first call (1.5 s alone, over 5 s under a full suite's load), and
+  // every later call reads them back. Read here, with the setup's own timeout, so no test pays it against its 5 s limit; the
+  // tests still check every answer as before (the #1608 budget below already ran warm, as the last test).
+  await handlers.route_standards({ agency: 'FX', every: 10, periods: ['Midday'] });
+}, 30_000);
 
 describe('route_standards answer size (#1511)', () => {
   it('a large agency stays under the size cap, with every count in it', async () => {
@@ -68,3 +72,17 @@ describe('route_standards answer size (#1511)', () => {
     for (const p of r.passing) expect(typeof p).toBe('string');
   });
 });
+
+// #1608 (CIV-5189): a hosted HSR call (every 30, 6 AM to midnight) left its client waiting 1,051 s, though the Worker's call
+// log has it answered in 336 ms (the retry in 396 ms): the wait was after the answer left the Worker. This keeps the
+// server's own share small for a large agency over a span that reaches past the periods (the edge-wait path).
+describe('route_standards time budget (#1608)', () => {
+  const BUDGET_MS = 3_000;
+  it(`answers a large agency over 6 AM to midnight within ${BUDGET_MS / 1000} s`, async () => {
+    const t = performance.now();
+    const r = await handlers.route_standards({ agency: 'FX', every: 30, day: 'Weekday', from_time: '06:00', to_time: 'midnight' });
+    expect(r.routesOnDay).toBeGreaterThan(150);
+    expect(performance.now() - t).toBeLessThan(BUDGET_MS);
+  });
+});
+

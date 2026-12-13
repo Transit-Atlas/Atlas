@@ -1,8 +1,9 @@
 /** Release diff gate: --allow overrides, the gate report and its writers (CIV-4129, split out of releaseDiff.ts). */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GATE_FLAGS, type GateFlag, type HoldSort } from './releaseDiffRules.js';
 import { agencySort } from './releaseDiffEvaluate.js';
+import { pipelineRunDateYmd } from './pipelineTimeZone.js';
 
 export const ALLOW_FLAG = '--allow';
 export const ALLOW_DROP_FLAG = '--allow-drop';
@@ -10,8 +11,48 @@ export const ALLOW_DROP_FLAG = '--allow-drop';
 export interface GateOverrides {
   /** `--allow-drop`: accept a reviewed drop for every agency in the run (unchanged meaning). */
   allowDrop: boolean;
-  /** `slug:flag` pairs from `--allow slug:flag`. */
+  /** `slug:flag` pairs from `--allow slug:flag`, plus the active entries of config/gate-approvals.json. */
   allow: string[];
+  /** CIV-5222: the approvals file's entries behind some of `allow`, by pair, so the gate can log each one it uses. */
+  approvals?: Map<string, GateApproval>;
+}
+
+/** CIV-5222: a hold Ryan approved, kept in config/gate-approvals.json until its data is live. */
+export interface GateApproval {
+  slug: string;
+  flag: string;
+  /** His exact words. */
+  quote: string;
+  /** The Linear item where he gave them. */
+  linear: string;
+  /** YYYY-MM-DD. */
+  approved: string;
+  /** YYYY-MM-DD, the last day the gate takes it. */
+  expires: string;
+}
+
+export const GATE_APPROVALS_FILE = resolve(import.meta.dirname, '..', 'config', 'gate-approvals.json');
+
+/** Every entry in the approvals file, expired or not (the guard test reads them all). */
+export function readGateApprovals(file: string = GATE_APPROVALS_FILE): GateApproval[] {
+  if (!existsSync(file)) return [];
+  return (JSON.parse(readFileSync(file, 'utf8')) as { approvals?: GateApproval[] }).approvals ?? [];
+}
+
+/** The entries the gate takes on `todayYmd` (YYYYMMDD, the run's date): those not yet past their expiry. */
+export function activeGateApprovals(approvals: GateApproval[], todayYmd: string): GateApproval[] {
+  return approvals.filter(a => a.expires.replaceAll('-', '') >= todayYmd);
+}
+
+/** `--allow` and `--allow-drop` from argv plus the approvals file's active entries on the run's date (CIV-5222). */
+export function gateOverridesForRun(argv: string[], todayYmd: string = pipelineRunDateYmd()): ReturnType<typeof parseGateOverrides> {
+  return withGateApprovals(parseGateOverrides(argv), activeGateApprovals(readGateApprovals(), todayYmd));
+}
+
+/** The run's overrides with the active approvals added (CIV-5222); a pair already passed with --allow stays as it was. */
+export function withGateApprovals<T extends GateOverrides>(overrides: T, approvals: GateApproval[]): T {
+  const byPair = new Map(approvals.map(a => [`${a.slug}:${a.flag}`, a]));
+  return { ...overrides, allow: [...new Set([...overrides.allow, ...byPair.keys()])], approvals: byPair };
 }
 
 /**
@@ -42,11 +83,14 @@ export function parseGateOverrides(argv: string[]): GateOverrides & { rest: stri
   return { allowDrop, allow, rest, errors };
 }
 
-/** Errors for overrides that name an agency the registry does not know. */
+/**
+ * Errors for --allow overrides that name an agency the registry does not know. An approvals-file entry is not checked
+ * here (its guard test checks the agency exists), so an agency later dropped from the registry never stops a publish.
+ */
 export function unknownOverrideSlugs(overrides: GateOverrides, knownSlugs: Iterable<string>): string[] {
   const known = new Set(knownSlugs);
   return overrides.allow
-    .filter(pair => !known.has(pair.split(':')[0]))
+    .filter(pair => !overrides.approvals?.has(pair) && !known.has(pair.split(':')[0]))
     .map(pair => `${ALLOW_FLAG} ${pair}: unknown agency`);
 }
 
@@ -69,6 +113,12 @@ export interface GateResult {
 
 export function applyOverrides(flags: GateFlag[], overrides: GateOverrides): GateResult {
   const marked = flags.map(f => (f.level === 'red' && isAllowed(f, overrides) ? { ...f, allowed: true } : f));
+  for (const f of marked) {
+    const approval = f.allowed
+      ? overrides.approvals?.get(`${f.slug}:${f.flag}`) ?? (f.flag === 'line-lost' ? overrides.approvals?.get(`${f.slug}:drop`) : undefined)
+      : undefined;
+    if (approval) console.log(`  Gate approval used: ${f.slug}:${f.flag} (${approval.linear}, Ryan: "${approval.quote}", until ${approval.expires})`);
+  }
   const blocked = [...new Set(marked.filter(f => f.level === 'red' && !f.allowed).map(f => f.slug))].sort();
   return { flags: marked, blocked };
 }

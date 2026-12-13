@@ -10,7 +10,7 @@ const src = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
 
 describe('CIV-4418 round 3 tool fixes', () => {
   it('route_bunching names the days its figures count', () => {
-    expect(src('liveTools.ts')).toMatch(/liveWeeks\(live\.manifest\), days: BUNCHING_DAYS, byPartOfDay/);
+    expect(src('liveTools.ts')).toMatch(/routeWeeks\(f\.file\.reliability\.bands, live\.manifest\), days: BUNCHING_DAYS, byPartOfDay/);
     expect(src('liveTools.ts')).toMatch(/BUNCHING_DAYS = `Every day of each recorded week: \$\{DAY_TYPES\.map\(dayPlural\)/);
   });
 

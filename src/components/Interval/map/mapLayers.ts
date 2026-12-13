@@ -10,7 +10,8 @@ import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../..
 import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
 
 /** Every route click target's paint: an invisible line at the shared hit width (the colour is never seen). */
-const HIT_LAYER_PAINT = { 'line-color': '#000000', 'line-width': ROUTE_HIT_WIDTH_PX, 'line-opacity': 0 } as const;
+/** A click target's paint: invisible, the route lines' hit width (CIV-1092's shared stretches use it too). */
+export const HIT_LAYER_PAINT = { 'line-color': '#000000', 'line-width': ROUTE_HIT_WIDTH_PX, 'line-opacity': 0 } as const;
 
 // Selected on-demand features keep their normal paint; the rest fade like routes behind a selection.
 const ON_DEMAND_FOCUS_MATCH = ['!=', ['get', ON_DEMAND_FOCUSED_PROP], false];

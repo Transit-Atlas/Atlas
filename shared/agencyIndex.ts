@@ -157,7 +157,9 @@ export function agencyIndexTitle(): string {
 }
 
 export function agencyIndexDescription(d: Pick<AgencyIndexData, 'agencyCount' | 'areas'>): string {
-  return `${countText(d.agencyCount)} transit ${plural(d.agencyCount, 'agency', 'agencies')} and ${d.areas.length} ${plural(d.areas.length, 'area')}. Each agency’s page shows how often every route runs.`;
+  // CIV-5396 (Ryan: "652 transit agencies and 0 areas"): no areas clause when there are none.
+  const areas = d.areas.length > 0 ? ` and ${d.areas.length} ${plural(d.areas.length, 'area')}` : '';
+  return `${countText(d.agencyCount)} transit ${plural(d.agencyCount, 'agency', 'agencies')}${areas}. Each agency’s page shows how often every route runs.`;
 }
 
 export function resolveAgencyIndexSeo(

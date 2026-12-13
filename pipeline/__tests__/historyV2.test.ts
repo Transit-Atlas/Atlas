@@ -94,10 +94,19 @@ describe('weekend logic', () => {
   });
 });
 
+// CIV-4881: History's periods are the map filter's reading, which needs the rows' own service flags and headways as real
+// rows carry them; this gives a synthetic stamp those (a period runs where its stamp is a number).
+const mapRow = (p: Record<string, unknown>) => {
+  const by = (p.routeFilterHeadwayByPeriod ?? {}) as Record<string, number | null>;
+  const runs: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(by)) runs[k] = v != null && v < 999999;
+  return { tier: '10', routeRunsByPeriod: runs, headwayByPeriod: by, ...p };
+};
+
 describe('representative value', () => {
   it('reads the route stamp, not the fastest pattern', () => {
     const { rep } = representativeRep([
-      { routeAllDayHeadway: 20, headway: 5, routeFilterHeadwayByPeriod: { amPeak: 15, midday: 20 } },
+      mapRow({ routeAllDayHeadway: 20, headway: 5, routeFilterHeadwayByPeriod: { amPeak: 15, midday: 20 } }),
       { routeAllDayHeadway: 20, headway: 40 },
     ]);
     expect(rep.h).toBe(20);
@@ -151,7 +160,7 @@ describe('representative value', () => {
     expect(representativeRep([{ headway: 10 }, { headway: 5 }]).rep).toEqual({});
   });
   it('period sentinels and nulls are stored as null', () => {
-    const { rep } = representativeRep([{ routeAllDayHeadway: 30, routeFilterHeadwayByPeriod: { midday: 999999, amPeak: null, pmPeak: 12 } }]);
+    const { rep } = representativeRep([mapRow({ routeAllDayHeadway: 30, routeFilterHeadwayByPeriod: { midday: 999999, amPeak: null, pmPeak: 12 } })]);
     expect(rep.p).toEqual({ midday: null, amPeak: null, pmPeak: 12 });
   });
   it('conflicting stamps keep the worst and are counted', () => {
@@ -189,19 +198,21 @@ describe('buildV2Routes', () => {
   });
   describe('weekend periods (CIV-1425)', () => {
     const route = [
-      f({ day: 'Weekday', routeShortName: '5', directionId: 0, routeAllDayHeadway: 12, routeFilterHeadwayByPeriod: { amPeak: 8, midday: 12 } }),
-      f({ day: 'Saturday', routeShortName: '5', directionId: 0, routeAllDayHeadway: 20, routeFilterHeadwayByPeriod: { amPeak: 20, midday: 15, late: 999999 } }),
-      f({ day: 'Saturday', routeShortName: '5', directionId: 1, routeAllDayHeadway: 20, routeFilterHeadwayByPeriod: { amPeak: 25, midday: 15, late: null } }),
-      f({ day: 'Sunday', routeShortName: '5', routeAllDayHeadway: 999999, routeFilterHeadwayByPeriod: { midday: 60 } }),
+      f(mapRow({ day: 'Weekday', routeShortName: '5', directionId: 0, routeAllDayHeadway: 12, routeFilterHeadwayByPeriod: { amPeak: 8, midday: 12 } })),
+      f(mapRow({ day: 'Saturday', routeShortName: '5', directionId: 0, routeAllDayHeadway: 20, routeFilterHeadwayByPeriod: { amPeak: 20, midday: 15, late: 999999 } })),
+      f(mapRow({ day: 'Saturday', routeShortName: '5', directionId: 1, routeAllDayHeadway: 20, routeFilterHeadwayByPeriod: { amPeak: 25, midday: 15, late: null } })),
+      f(mapRow({ day: 'Sunday', routeShortName: '5', routeAllDayHeadway: 999999, routeFilterHeadwayByPeriod: { midday: 60 } })),
     ];
     it('off: weekend days carry only the headline, exactly as before', () => {
       const { routes: out } = buildV2Routes(route);
       expect(out['5'].sat).toEqual({ h: 20 });
       expect(out['5'].sun).toEqual({ lim: true });
     });
-    it('on: each known weekend day carries its own periods, worst direction, no-service as null', () => {
+    // CIV-4881: each day's periods are the map filter's reading of that day's rows (its best row, as the map colours the
+    // route), no longer the largest raw value across directions.
+    it('on: each known weekend day carries its own periods, the map\'s reading, no-service as null', () => {
       const { routes: out } = buildV2Routes(route, undefined, { weekendPeriods: true });
-      expect(out['5'].sat).toEqual({ h: 20, p: { amPeak: 25, midday: 15, late: null } });
+      expect(out['5'].sat).toEqual({ h: 20, p: { amPeak: 20, midday: 15, late: null } });
       expect(out['5'].sun).toEqual({ lim: true, p: { midday: 60 } });
       expect(out['5'].rep.p).toEqual({ amPeak: 8, midday: 12 });
       expect(fingerprintOf(out['5'])).toEqual(fingerprintOf(buildV2Routes(route).routes['5']));

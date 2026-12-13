@@ -2,7 +2,7 @@
   "slug": "metra",
   "officialName": "Metra",
   "nameQualifier": "Chicago",
-  "displayArea": "Chicago",
+  "displayArea": "Northeastern Illinois",
   "websiteUrl": "http://www.metrarail.com/",
   "dataLicense": {
     "url": "https://metra.com/gtfs-realtime-api-key-request-license-agreement",

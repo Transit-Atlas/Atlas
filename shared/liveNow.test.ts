@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
+import { directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, NOW_WINDOW_MIN, type NowDirection, type NowRouteRow, type NowSnapshot } from './liveNow';
 import { DEFAULT_CUTOFFS } from './liveCutoffs';
 import { towardHeadsignLabel } from './cleanHeadsign';
 import { directionBranchFallback } from './headsignDisplay';
@@ -49,6 +49,22 @@ describe('a route right now (CIV-1870)', () => {
     // The south branch saw nothing in the half hour: not called gapped.
     expect(d.noneSeen.map(g => [g.fromStop, g.toStop])).toEqual([['South 1', 'South 3']]);
     expect(d.longestWait!.minutes).toBeGreaterThan(20);
+  });
+
+  it('a wait already gapped counts in the half hour\'s gappedShare (CIV-5277, Atlas-Internal#1636)', () => {
+    // Two vehicles about 25 minutes ago, nothing since: the waits are gapped now, and the half hour says so (it read 0).
+    const d = run([['A', NOW - 1760, 'n'], ['B', NOW - 1500, 'n']]).directions[0];
+    expect(d.gappedNow.length).toBeGreaterThan(0);
+    expect(d.lastHalfHour!.gappedShare).toBeGreaterThan(0);
+    // Every stop listed in gappedNow is a gapped gap in the count.
+    const listed = d.gappedNow.reduce((k, g) => k + g.stops, 0);
+    expect(Math.round(d.lastHalfHour!.gappedShare * d.lastHalfHour!.gaps)).toBeGreaterThanOrEqual(listed);
+  });
+
+  it('a wait not yet gapped adds nothing to the half hour', () => {
+    const d = run([['A', NOW - 1760, 'n']], { cutoffs: { ...DEFAULT_CUTOFFS, gappedFactor: 6 } }).directions[0];
+    expect(d.gappedNow).toHaveLength(0);
+    expect(d.lastHalfHour?.gappedShare ?? 0).toBe(0);
   });
 
   it('a recorded route with no vehicle in the half hour still reports every stop as none seen (CIV-1928)', () => {
@@ -175,5 +191,70 @@ describe('a stop only lone trips serve (CIV-4547)', () => {
   it('names nothing at a stop no lone trip serves', () => {
     expect(loneTripTowards(rows, 'a')).toBeNull();
     expect(loneTripTowards([{ directionId: 0, stopLoneDepartures: { x: [] } }], 'x')).toBeNull();
+  });
+});
+
+describe('stops vehicles went past without being seen (#1573)', () => {
+  // Hamilton's B-Line read a 24-minute wait and "none seen" at stops vehicles had since passed beyond. Here A runs the
+  // trunk but leaves the line (300 m north) between 600 and 1400 m, so Trunk 2 and Trunk 3 are never seen passed.
+  function diverted(startSec: number): NowSnapshot[] {
+    const out: NowSnapshot[] = [];
+    for (let t = NOW - NOW_WINDOW_MIN * 60; t <= NOW; t += 60) {
+      if (t < startSec) { out.push({ capturedAt: t, vehicles: [] }); continue; }
+      const m = Math.min((t - startSec) * SPEED, 3200);
+      const p = m > 600 && m < 1400 ? at(m, 300) : pos(m, 'n');
+      out.push({ capturedAt: t, vehicles: [{ id: 'A', r: '504', tripId: 'A-trip', d: 0, ...p, t }] });
+    }
+    return out;
+  }
+  it('lists them apart, and keeps them out of none seen, gapped and the longest wait', () => {
+    const d = routeNow({ snapshots: diverted(NOW - 900), routeIds: ['504'], directions: [dir0], nowSec: NOW }).directions[0];
+    expect(d.wentPastNow.map(g => [g.fromStop, g.toStop])).toEqual([['Trunk 2', 'Trunk 3']]);
+    expect(d.noneSeen.flatMap(g => g.stopNames)).not.toContain('Trunk 2');
+    expect(d.gappedNow.flatMap(g => g.stopNames)).not.toContain('Trunk 3');
+    expect(['Trunk 2', 'Trunk 3']).not.toContain(d.longestWait?.stop);
+  });
+  it('lists nothing when every vehicle was seen at every stop it went past', () => {
+    expect(run([['A', NOW - 900, 'n']]).directions[0].wentPastNow).toEqual([]);
+  });
+});
+
+describe('the stop list follows the pattern most trips run, and names the other patterns\' own stops (#1562)', () => {
+  // The TTC 504: its longest pattern ran Queen St W (here the north branch, few trips) while most cars ran King St W (south).
+  const stops = new Map([...trunk, ...north, ...south].map(s => [s.stopId, s]));
+  const rows: NowRouteRow[] = [
+    { directionId: 0, headsign: 'Queen', stopOrder: [...trunk, ...north].map(s => s.stopId), departuresInDay: 20 },
+    { directionId: 0, headsign: 'King', stopOrder: [...trunk, ...south.slice(0, 2)].map(s => s.stopId), departuresInDay: 180 },
+  ];
+  // CIV-5388: the direction takes the busiest pattern's name too, so its name and its stops are the same branch.
+  it('leads with the busiest pattern, and names the direction after it', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('South 2');
+    expect(d.label).toBe('To King');
+  });
+  it('lists where each other pattern leaves the list, its own stops, and where it rejoins', () => {
+    const [d] = nowDirections(rows, stops, null);
+    expect(directionOtherPatternStops(d)).toEqual([{ after: 'Trunk 5', stopNames: ['North 1', 'North 2', 'North 3'], then: null }]);
+    const detour = { ...d, patterns: [d.patterns[0], [trunk[0], trunk[1], { ...north[0], stopId: 'q1', name: 'Queen 1' }, trunk[4], trunk[5]]] };
+    expect(directionOtherPatternStops(detour)).toEqual([{ after: 'Trunk 1', stopNames: ['Queen 1'], then: 'Trunk 4' }]);
+  });
+  it('keeps the longest first when the rows have no trip counts', () => {
+    const [d] = nowDirections(rows.map(({ departuresInDay: _n, ...r }) => r), stops, null);
+    expect(directionStopsInOrder(d).stopsInOrder.at(-1)).toBe('North 3');
+  });
+});
+
+// CIV-5388 (Transit-Atlas/Atlas-Internal#1610): TTC 29's main pattern ends at Dufferin Gate, but the direction was named
+// after the longer Princes' Gates pattern, so 45 stops sat under the wrong branch's name.
+describe('a direction is named after the pattern its stops list (CIV-5388)', () => {
+  it('takes the main pattern\'s headsign, not the longest pattern\'s', () => {
+    const stops = new Map(['a', 'b', 'c', 'dg', 'pg', 'pg2'].map(id => [id, { name: id, lat: 0, lon: 0 }] as const));
+    const rows: NowRouteRow[] = [
+      { directionId: 0, headsign: "Exhibition (Princes' Gates)", stopOrder: ['a', 'b', 'c', 'pg', 'pg2'], departuresInDay: 20 },
+      { directionId: 0, headsign: 'Exhibition (Dufferin Gate)', stopOrder: ['a', 'b', 'c', 'dg'], departuresInDay: 90 },
+    ];
+    const [d] = nowDirections(rows, stops, null);
+    expect(d.patterns[0].map(s => s.stopId)).toEqual(['a', 'b', 'c', 'dg']);
+    expect(d.label).toBe(directionBranchFallback(0, towardHeadsignLabel('Exhibition (Dufferin Gate)')));
   });
 });

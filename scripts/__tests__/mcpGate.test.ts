@@ -3,17 +3,18 @@
  * other tools (Atlas is a public repo) and stays under its cap; every call has exactly one pin; pins are written by the
  * gate, not by hand (each pin's text is a tool answer: JSON, or one of the tools' plain-text notes).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mayRedistribute } from '../../shared/rules/redistribution';
-import { GATE_DATA_CAP_BYTES, gateDiff, type GateCall, type GatePin, type GateSnapshot } from '../../mcp/gate/gateFiles';
+import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, parsePin, readPins, type GateCall, type GatePin, type GateSnapshot } from '../../mcp/gate/gateFiles';
 
 const GATE = resolve(import.meta.dirname, '../../mcp/gate');
 const read = <T>(name: string): T => JSON.parse(readFileSync(join(GATE, name), 'utf8')) as T;
 const snapshot = read<GateSnapshot>('snapshot.json');
 const calls = read<GateCall[]>('calls.json');
-const pins = read<GatePin[]>('pins.json');
+const pinNames = readdirSync(join(GATE, PINS_DIR));
+const pins = readPins();
 const dataFiles = readdirSync(join(GATE, 'data'));
 
 describe('MCP answer gate (CIV-3199)', () => {
@@ -42,7 +43,8 @@ describe('MCP answer gate (CIV-3199)', () => {
   it('pins every call once, in the calls\' order, from a rolled release', () => {
     expect(snapshot.releaseId).toMatch(/^release-/);
     expect(new Set(calls.map(c => c.id)).size).toBe(calls.length);
-    expect(pins.map(p => p.id)).toEqual(calls.map(c => c.id));
+    expect(pins.map(p => p.id).sort()).toEqual(calls.map(c => c.id).sort());
+    expect(pinNames.filter(n => !n.endsWith('.txt'))).toEqual([]);
     expect(calls.length).toBeGreaterThanOrEqual(200);
   });
 
@@ -50,6 +52,14 @@ describe('MCP answer gate (CIV-3199)', () => {
     const { SERVER_TOOLS } = await import('../../mcp/serverTools');
     const covered = new Set(calls.map(c => c.tool));
     expect(SERVER_TOOLS.map(t => t.name).filter(n => !covered.has(n))).toEqual([]);
+  });
+
+  it('keeps one plain file per pin, read back exactly as written (CIV-5200)', () => {
+    for (const p of [{ id: 'a', ok: true, text: '{\n "x": 1\n}' }, { id: 'b', ok: false, text: '' }, { id: 'c', ok: true, text: 'two\n\nlines\n' }]) {
+      expect(parsePin(p.id, formatPin(p))).toEqual(p);
+    }
+    expect(() => parsePin('x', '[1]\n')).toThrow(/format/);
+    expect(existsSync(join(GATE, 'pins.json'))).toBe(false);
   });
 
   it('diffs a changed answer, a new call and a dropped one', () => {

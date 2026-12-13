@@ -23,11 +23,7 @@ import {
   HISTORY_SHAPE_DECIMALS, HISTORY_SHAPE_TOLERANCE_M, type RouteShape, type ShapeRouteYear,
 } from '../../pipeline/historyShapes.js';
 import type { HistoryPeriodShapes } from '../../shared/historyV2.js';
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
+import { arg } from '../lib/cliArg.js';
 
 /** Full-resolution extraction for one zip, from the raw cache when present. */
 export async function extractZip(zipPath: string, cacheFile?: string): Promise<Map<string, RouteShape>> {

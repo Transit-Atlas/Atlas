@@ -1,6 +1,7 @@
 {
   "slug": "trimet",
   "officialName": "TriMet",
+  "displayArea": "Portland Metro",
   "nameQualifier": "Portland, OR",
   "shortName": "TriMet",
   "websiteUrl": "https://trimet.org/",

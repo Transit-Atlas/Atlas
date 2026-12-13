@@ -117,6 +117,8 @@ export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 export const ANALYTICS_PATH = '/internal/analytics';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
+/** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
+export const INTERNAL_FEATURES_PATH = '/internal/features';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
 export const AGENCY_CARD_PARAM = 'operator';
@@ -142,6 +144,9 @@ export const BETA_R2_BUCKET = 'atlas-staging';
 
 /** The data release pointer the app reads, and the data version the browsers' caches follow (keys in the bucket). */
 export const RELEASE_POINTER_KEY = 'atlas/release.json';
+/** CIV-1092: the corridors prototype's stretch lines, built into the local public/data only (scripts/corridors/build-local-stretches.ts) and served by the dev server at this path. */
+export const localCorridorsFile = (slug: string) => `${slug}-corridors.json`;
+export const localCorridorsPath = (slug: string) => `/data/${localCorridorsFile(slug)}`;
 export const DATA_VERSION_KEY = 'atlas/data-version.json';
 /** CIV-5026: a data release's folder in the bucket (`atlas/releases/<releaseId>`), and its agency and MCP files' folders. */
 export function releasePrefixOf(manifest: { releaseId: string }): string {

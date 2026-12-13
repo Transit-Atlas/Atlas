@@ -2,7 +2,8 @@ import PageShell from '../components/ui/PageShell';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { ATLAS_INTRO_TEXT, RESEARCHERS_COPY } from '../../shared/noticeCopy';
-import FeatureCard, { featureCardAsset, featureCardColours } from '../components/FeatureCard';
+import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -15,28 +16,26 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
  * picture yet pass null.
  */
 
-const { cards } = RESEARCHERS_COPY;
 
 export default function ResearchersPage() {
   const tiers = useHeadwayTiers();
   // CIV-1873: built cards take the frequency tints in order, a Beta card the one grey (featureCardColours).
-  const [cHistory, cCompare, cCite, cDemo] = featureCardColours(tiers, [!!cards.history.beta, false, false, false]);
+  const colours = featureCardColours(tiers, [...PAGE_CARDS.researchers.map(c => !!cardWords(c).beta), false]);
+  const cDemo = colours[PAGE_CARDS.researchers.length];
   return (
     <PageShell variant="wide">
 
       <PageHero title={PAGE_NAMES.researchers} intro={ATLAS_INTRO_TEXT} picture={featureCardAsset('hero')} boldIntro />
 
-      <div className="grid gap-5 py-16 sm:py-20">
-        {/* History is beta only (FEATURES.history); no picture yet. */}
-        <FeatureCard title={cards.history.title} color={cHistory} picture={null} beta={cards.history.beta}>
-          <p>{cards.history.text}</p>
-        </FeatureCard>
-        <FeatureCard title={cards.compareCities.title} color={cCompare} picture={featureCardAsset('card-compare')} flip>
-          <p>{cards.compareCities.text}</p>
-        </FeatureCard>
-        <FeatureCard title={cards.cite.title} color={cCite} picture={featureCardAsset('card-cite')}>
-          <p>{cards.cite.text}</p>
-        </FeatureCard>
+      <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
+        {PAGE_CARDS.researchers.map((card, i) => {
+          const words = cardWords(card);
+          return (
+            <FeatureCard key={words.title} title={words.title} color={colours[i]} picture={'picture' in card ? featureCardAsset(card.picture) : null} flip={i % 2 === 1} beta={words.beta}>
+              <p>{words.text}</p>
+            </FeatureCard>
+          );
+        })}
       </div>
 
       <DataSourceSection />

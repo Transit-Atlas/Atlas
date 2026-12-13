@@ -2,8 +2,8 @@ import { forwardRef } from 'react';
 import type { Agency } from '../../../App';
 import type { OpenInfoFn } from '../../InfoPanel';
 import type { DayType, TimePeriod } from '../../../hooks/useIntervalStats';
-import { CARD_NOTICE_FOOTER, HOVER_TRANSITION, sidebarFrameStyle } from '../../../styles';
-import Panel, { PanelBody } from '../../ui/Panel';
+import { CARD_NOTICE_FOOTER, HOVER_TRANSITION } from '../../../styles';
+import { SidebarReportPanel, PanelBody } from '../../ui/Panel';
 import RouteRowName from '../../RouteRowName';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue';
 import { isoDate } from '../../../../shared/dateText';
@@ -87,13 +87,7 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
     />
   );
   return (
-    <Panel
-      ref={ref}
-      data-report-anchor="true"
-      sidebar
-      enter
-      style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
-    >
+    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
       <div className={CARD_HEADER_BLOCK}>
         {backToAgency ? (
           // A zone (or a fixed-route agency's service) reads like a route card: "← Agency" back to the agency
@@ -191,6 +185,6 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
           </div>
         )}
       </PanelBody>
-    </Panel>
+    </SidebarReportPanel>
   );
 });

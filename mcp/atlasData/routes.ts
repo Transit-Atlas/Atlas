@@ -1,7 +1,11 @@
+import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
+import { closestRouteNames } from './closestNames';
+import { todayIso } from '../nowClock';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
+import { isHourInPeriod } from '../../shared/rules/periods';
 import { standardEdgeMisses } from './standardEdges';
 import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
@@ -12,11 +16,12 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
-import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank } from '../../shared/routeMatch';
+import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
+import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
-import { availableAgencies, findAgency, operatorNamed, parentNamed } from './catalog';
-import { periodFigure, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
+import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
+import { periodFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
 
@@ -51,6 +56,38 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
 }
 
 /**
+ * CIV-5361 (#1672): a "route" that is another agency's own name (UP Express asked for under GO Transit) points to that
+ * agency, instead of reading as a route the schedule doesn't have. Only a whole-name match: its name, its short name, or
+ * its name before a bracketed place ("UP Express" of "UP Express (Toronto)").
+ */
+async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
+  const q = route.trim().toLowerCase();
+  if (!q) return null;
+  const names = await agencyOwnNames();
+  const hits = (await availableAgencies()).filter(a => a.slug !== agency.slug && names(a).includes(q));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** An agency's own names, lower-cased: its short name, its name, and its name before a bracketed place. */
+async function agencyOwnNames(): Promise<(a: CatalogAgency) => string[]> {
+  const meta = await store.meta();
+  return a => [meta.get(a.slug)?.shortName ?? '', a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')].map(n => n.trim().toLowerCase()).filter(Boolean);
+}
+
+/**
+ * CIV-5283 (Atlas-Internal#1642): a "route" that is the asked agency's own name (route "REM" at REM (Montréal), whose
+ * lines are A1, A3-A1 and A4-A1) lists the agency's routes, instead of reading as a seasonal or ended route.
+ */
+async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
+  const q = route.trim().toLowerCase();
+  if (!q || !(await agencyOwnNames())(agency).includes(q)) return null;
+  const seen = new Set<string>();
+  for (const d of DAY_TYPES) for (const r of await routeList(agency, d)) seen.add(r.shortName || r.name);
+  const names = [...seen].sort(compareRouteNumber);
+  return N.routeIsAskedAgency(route, agency.name, names.length <= FIND_ROUTE_FAMILY_MAX ? names : [], names.length);
+}
+
+/**
  * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route that runs on other days says which; one
  * on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
@@ -58,11 +95,18 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
   const other = await routeInOtherFileNote(agency, route, day);
   if (other) return other;
+  const ownAgency = await agencyNamedAsRoute(agency, route);
+  if (ownAgency) return N.routeIsAgency(route, agency.name, ownAgency.name);
+  const ownName = await agencyOwnNameNote(agency, route);
+  if (ownName) return ownName;
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
+  // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
+  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
   const through = validThrough ? ` (valid through ${validThrough})` : '';
-  return `${agency.name}'s current schedule${through} has no route matching "${route}" on any day. A route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
+  const near = await closestRouteNames(agency, route, day);
+  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
 }
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }
@@ -146,7 +190,15 @@ export async function routeWithRows(agency: CatalogAgency, day: DayType, s: Rout
 export function otherExactMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName' | 'mode'>>(routes: R[], query: string, picked: R): R[] {
   const q = query.trim().toLowerCase();
   if (picked.shortName.toLowerCase() === q) return [];
-  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).includes(q));
+  // CIV-5279 (Atlas-Internal#1638): a name that differs only by the word "Line" is the same name: TTC "Finch West" is bus 36
+  // and Line 6's "Finch West Line", and the answer for the bus names the line too.
+  const sameName = (n: string) => n === q || withoutLine(n) === withoutLine(q);
+  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(sameName));
+}
+
+/** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */
+function withoutLine(name: string): string {
+  return name.trim().replace(/\s+line$/, '').replace(/^line\s+/, '');
 }
 
 /**
@@ -190,17 +242,38 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   if (byId) return byId;
   const line = routes.filter(r => names(r).some(n => n === `${q} line` || n.startsWith(`${q} line`) || n === `line ${q}` || n.startsWith(`line ${q} `)));
   if (line.length) return line[0];
+  // CIV-5279 (Atlas-Internal#1638): "Hudson Line" is Metro-North's "Hudson", a route whose own name leaves off the word
+  // "Line" (find_route already read it so): the name typed without it, matched exactly.
+  const bare = withoutLine(q);
+  const lineLess = bare !== q ? routes.find(r => names(r).includes(bare)) : undefined;
+  if (lineLess) return lineLess;
   // CIV-4981 (#1536): a route named by its number and its name's words in any order ("Line 4 Sheppard" is TTC 4, "Sheppard
   // Line"): every word typed is one of the route's words, and one of them is its number.
   const byWords = routes.find(r => r.shortName && nameWords(q).includes(r.shortName.toLowerCase()) && holdsEveryWord(r, q));
   if (byWords) return byWords;
   // Otherwise the map's route-search rule (shared/routeMatch.ts): best match first, then, among routes matched only by
   // name, one holding the words typed as whole words ("E Line" is METRO E Line, not METRO Blue Line, "bluE LINE").
-  const words = new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`);
-  const whole = (r: R) => (names(r).some(n => words.test(n)) ? 0 : 1);
+  const whole = (r: R) => (names(r).some(n => hasWholeWords(n, q)) ? 0 : 1);
   const ranked = routes.map(r => ({ r, rank: routeTextMatchRank({ shortName: r.shortName, longName: r.longName }, q) }))
-    .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX).sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
+    .filter(x => x.rank <= ROUTE_TEXT_MATCH_MAX)
+    // #1663 (CIV-5318): a pick is never a guess. Letters found inside another word or number ("MI" inside "Emsworth
+    // Limited", 19L) name no route: the answer says no route matched and lists the closest instead. Kept: a number or
+    // visible ID that starts with what was typed, and a name holding it as whole words.
+    .filter(x => x.rank <= ROUTE_TEXT_STARTS_MAX || whole(x.r) === 0)
+    // Atlas-Internal#1657 (CIV-5384): a number typed never picks a longer number that starts with it. OC Transpo "13" on
+    // Sunday (13 runs weekdays only) answered with 138's figures, "3" with 30, "15" with 153. A letter after the number
+    // still matches ("13" can be "13A"); with none, the answer says no route matched and when it runs.
+    .filter(x => !longerNumber(x.r.shortName, query))
+    .sort((a, b) => a.rank - b.rank || whole(a.r) - whole(b.r));
   return ranked[0]?.r ?? afterLinePrefix(routes, query);
+}
+
+/** Whether a route number is a longer number that only starts with the digits typed ("138" for "13"), not the same number. */
+export function longerNumber(shortName: string, query: string): boolean {
+  const q = query.trim().replace(/^0+(?=\d)/, '');
+  if (!/^\d+$/.test(q)) return false;
+  const n = shortName.trim().replace(/^0+(?=\d)/, '');
+  return n.startsWith(q) && /^\d/.test(n.slice(q.length));
 }
 
 /**
@@ -319,6 +392,16 @@ export function runsOneDirection(r: Pick<RouteRows, 'rows'>): boolean {
  * Routes by their hours on a day: those whose last trip leaves before `endsBefore`, or whose first leaves after
  * `startsAfter` (minutes; the last trip of the night after midnight counts as 24:00 and later). Each with its first and last trips.
  */
+/**
+ * #1629 (CIV-5270): a route whose first trip is after midnight (a night route, TTC 301 at 12:55 AM) starts in the early
+ * morning, not late in the day: against a starts_after in the morning hours before the service day's first part (6 AM)
+ * it reads on the clock (0:55), so it is never "starting after 5 AM". From 6 AM on, the service day's minutes are read
+ * as before, so a night route still starts after "22:00".
+ */
+export function startsAfterClock(first: number, startsAfter: number): number {
+  return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
+}
+
 export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
@@ -327,9 +410,12 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     // 5 AM day start counts: PRT 1 at 4:30 AM, Mason Transit 21 at 3:25 AM), and the filter reads that time.
     const span = await spanOf(r);
     const exactFirst = span?.first != null ? serviceClockMinutes(span.first) : null;
-    const first = exactFirst ?? r.bounds.first, last = r.bounds.last;
+    // #1629 (CIV-5270): the last trip is read as the answer gives it too (span.last), so a route listed as ending 10:05 PM
+    // is never kept by one cut-off and left out by another (TTC 960 against 162 and 929 at "22:00").
+    const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
+    const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;
-    if (startsAfter != null && !(first != null && first > startsAfter)) continue;
+    if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
     out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null });
   }
   return out.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
@@ -353,6 +439,15 @@ export function figurePasses(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, ev
 export const hasPeriodWait = (f: Pick<PeriodFigure, 'waitMinutes'>): boolean => f.waitMinutes != null;
 
 /**
+ * CIV-5271 (Atlas-Internal#1630): a part of the day with departures but no regular frequency (route_frequency's "some trips
+ * (12), but no regular frequency"): no wait, yet the route runs. GO 21 Weekday Overnight, while routesRunningInPeriod read 0.
+ */
+/** The trips a "some trips (12), ..." figure names, 0 where it names none; the routes with the most trips are listed first. */
+const tripsIn = (shown: string) => Number(/\((\d+)\)/.exec(shown)?.[1] ?? 0);
+
+export const hasSomeTripsOnly = (f: Pick<PeriodFigure, 'waitMinutes' | 'shown'>): boolean => f.waitMinutes == null && !!f.shown && f.shown !== 'no service';
+
+/**
  * CIV-2086: a route whose figure is within "every N" but which the map's filter rule still leaves out (some waits in
  * the period run longer, such as OC Transpo 34 on a Sunday midday). Listed so an answer doesn't read as if the route
  * runs less often.
@@ -370,11 +465,12 @@ export function leftOutByRule(f: Pick<PeriodFigure, 'waitMinutes' | 'filter'>, e
 export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKey, every: number) {
   const figures = all.map(r => ({ route: r.name, longName: r.longName, mode: r.mode, ...r.figures[period] }));
   const running = figures.filter(hasPeriodWait);
-  const meeting = figures.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
+  // CIV-5196 (#1538): a route meeting the bar is one of the routes running (the share's base), so a share never passes 100%.
+  const meeting = running.filter(f => figurePasses(f, every)).sort((a, b) => (a.waitMinutes ?? a.filter?.wait ?? 0) - (b.waitMinutes ?? b.filter?.wait ?? 0));
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
-  return { routesOnDay: all.length, routesRunningInPeriod: running.length, meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
+  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
 }
 
 /** The routes at or under `every` minutes in a period on a day, best first. */
@@ -400,6 +496,11 @@ function periodOfWindow(w: { start: number; end: number }, span: { start: number
   return k ? periodWithHours(k) : 'the span';
 }
 
+/** CIV-5272: whether any of a route's trip starts (timetable minutes) leaves in one of the periods, by its hour, as
+ *  route_frequency's "some trips, from the timetable" reads a period (a 4:14 AM start is in Overnight, 2–6 AM). */
+export const hasTripIn = (starts: readonly number[] | null, periods: readonly PeriodKey[]): boolean =>
+  (starts ?? []).some(t => periods.some(k => isHourInPeriod(Math.floor(t / 60), k)));
+
 /**
  * CIV-4787 (route_standards): each route on a day against "every N min or better" in the tested periods. A period passes
  * exactly as routes_at_frequency's does (the map's filter, figurePasses, and the shown figure, shownMeets), so the two
@@ -423,9 +524,12 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   for (const r of list) {
     const figs = periods.map(k => ({ k, f: r.figures[k] }));
     if (!figs.some(({ f }) => hasPeriodWait(f))) {
-      notRunning.push(r.name);
       // A route with some trips but no figure in the span is not running by the map's count; it is named apart, not dropped.
-      if (figs.some(({ f }) => f.shown && f.shown !== 'no service')) someTripsOnly.push(r.name);
+      // CIV-5272 (Atlas-Internal#1631): its trips are read from the timetable too, as route_frequency reads a period's
+      // "some trips, from the timetable" (TTC 505's 4:14 AM trip in Overnight, Belleville N's 10:30 PM on Sunday), and the
+      // two lists never share a route: notRunning is only the routes with no trip in the tested periods.
+      const shownTrips = figs.some(({ f }) => f.shown && f.shown !== 'no service');
+      (shownTrips || hasTripIn(await startsOf(r), periods) ? someTripsOnly : notRunning).push(r.name);
       continue;
     }
     const sp = await spanOf(r);
@@ -437,7 +541,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const why: string[] = [];
     const tested = figs.map(({ k, f }) => {
       const meets = figurePasses(f, every) && shownMeets(f.shown, every);
-      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every)));
+      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null));
       return { period: f.period, hours: formatPeriodRange(k), waitMinutes: f.waitMinutes, shown: f.shown, meets };
     });
     if (edgesToRead) {
@@ -495,6 +599,20 @@ export async function entryRoutesMeeting(entry: AgencyEntry, day: DayType, perio
     }
   }
   return meetingFromRoutes(all, period, every);
+}
+
+/** A route as its name groups it: the name's route ids, with the names and mode findRoute reads. */
+interface NamedRoute { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }
+
+/** CIV-5339: routes grouped by name from routeIdNames' map, in the order each name first appears, each with every route id of its name (so findRoute's id match finds a route asked for by id). */
+export function routesByName(idNames: ReadonlyMap<string, { name: string; longName: string | null; mode: string }>): Map<string, NamedRoute> {
+  const byName = new Map<string, NamedRoute>();
+  for (const [id, v] of idNames) {
+    const c = byName.get(v.name);
+    if (c) c.routeIds.push(id);
+    else byName.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
+  }
+  return byName;
 }
 
 /** Each route id's names and mode (the last day a route appears wins, as the map's days run Weekday, Saturday, Sunday): from the store's ready-made list, else from the rows. */

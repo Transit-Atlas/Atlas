@@ -1,6 +1,7 @@
 {
   "slug": "fast-ca",
   "officialName": "Fairfield and Suisun Transit",
+  "displayArea": "Fairfield",
   "commonName": "FAST Transit",
   "center": [
     38.2422,

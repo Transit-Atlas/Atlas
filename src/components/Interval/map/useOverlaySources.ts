@@ -98,6 +98,17 @@ export function useNightServiceLayer(
   }, [nightServiceFeatures, nightServiceView, mapLoaded, mapRef]);
 }
 
+/** The Night and Frequent Service views' choices and the chosen modes, as the map, its overlays and the export read them. */
+export interface ServiceViewChoices {
+  nightServiceView: boolean;
+  nightServiceFrequency: NightServiceFrequency;
+  frequentServiceView: boolean;
+  frequentServiceDays: DayType[];
+  frequentServiceFrequency: FrequentServiceFrequency;
+  frequentServiceWindow: FrequentServiceWindow;
+  selectedModes: Set<number>;
+}
+
 /** The route features the Frequent Service overlay draws: frequent on every chosen day, with their band. */
 export function selectFrequentServiceFeatures(
   layers: Record<string, GeoJSON.FeatureCollection> | undefined,

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { historyOverlaySlugs, useHistoryMapOverlay } from '../../../context/HistoryMapOverlay';
+import { historyOverlaySlugs, useSideHistoryOverlay } from '../../../context/HistoryMapOverlay';
 import { isDrawableLineCoordinates, lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import { selectionFramePadding } from './routeFraming';
@@ -33,8 +33,10 @@ function todaysLinePoints(map: maplibregl.Map, slugs: readonly string[], routeSh
 export function useHistoryLayer(
   mapRef: React.RefObject<maplibregl.Map | null>,
   mapLoaded: boolean,
+  /** CIV-4921: map B of History Compare draws side B's year; its camera follows map A through the linked maps. */
+  secondary = false,
 ) {
-  const { overlay: historyOverlay } = useHistoryMapOverlay();
+  const historyOverlay = useSideHistoryOverlay(secondary);
   const tryZoomHandlerRef = useRef<(() => void) | null>(null);
 
   // History time-scrubber routes (AI-198)

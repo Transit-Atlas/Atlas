@@ -1,7 +1,6 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { dropFeedSeconds } from '../parseGtfs.js';
-import { totalDepartures } from '../../shared/combinedService.js';
-import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes, uncoveredNonPassengerHeadsigns } from '../filterGtfs.js';
+import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes } from '../filterGtfs.js';
 import { synthesizeMissingDirections, synthesizeTripHeadsigns } from '../synthesize-directions.js';
 import { headsignsFromLongName } from '../transforms/long-name-destinations.js';
 import { mergeLetterSuffixBranches } from '../transforms/letter-suffix-branches.js';
@@ -23,6 +22,7 @@ import { pairDirectionRoutes, type DirectionRoutePairs } from '../transforms/dir
 import { fixMountainLineFrequencyWindow } from '../transforms/mountain-line-frequency-fix.js';
 import { addSantaFePickUpWeekendFrequency } from '../transforms/santafe-pickup-schedule.js';
 import { splitTrips, type TripSplit } from '../transforms/trip-splits.js';
+import { joinSplitTrips } from '../transforms/join-split-trips.js';
 import { fixSiskiyouRoute5PmTrip } from '../transforms/siskiyou-route5-pm-trip.js';
 import { fixStopTimes, type StopTimeFix } from '../transforms/stop-time-fixes.js';
 import { fixStopCoordinates, type StopCoordinateFix } from '../transforms/stop-coordinate-fixes.js';
@@ -83,8 +83,11 @@ export interface GtfsTransformOptions {
   routeRenames?: RouteRename[];
   /** CIV-3549: the agency's hand-checked splits of trips listed under one trip_id (transforms/trip-splits.ts). */
   tripSplits?: TripSplit[];
+  /** CIV-4682: routes (route_id) whose runs the feed publishes as two trips at a timing point; joined back into one (transforms/join-split-trips.ts). */
+  joinSplitTripRoutes?: string[];
   /** CIV-3788: route_id suffix pairs that are one route's two directions (STL; transforms/direction-route-pairs.ts). */
   directionRoutePairs?: DirectionRoutePairs;
+  /** Headsigns to drop beyond the every-agency "not in service" / "out of service" rule (CIV-4946); whole text, any case. */
   excludeTripHeadsigns?: string[];
   /** CIV-4766: the agency's correction notices, only to warn when one names a route nothing is removed from. */
   correctionNotices?: CorrectionNotice[];
@@ -147,6 +150,13 @@ export function normalizeGtfs(
     gtfs = result.gtfs;
     onStatus?.(`Trip splits: ${result.split} of ${options.tripSplits.length} applied (CIV-3549)`);
     if (result.stale.length) onStatus?.(`Trip splits: ${result.stale.length} no longer match the feed, left as published: ${result.stale.map(t => t.tripId).join(', ')}`);
+  }
+  if (options?.joinSplitTripRoutes?.length) {
+    const result = joinSplitTrips(gtfs, new Set(options.joinSplitTripRoutes));
+    gtfs = result.gtfs;
+    onStatus?.(`Split trips joined: ${result.joined} second halves folded into the trip before them (${Object.entries(result.byRoute).map(([r, n]) => `${r}: ${n}`).join(', ') || 'none'}) (CIV-4682)`);
+    const stale = options.joinSplitTripRoutes.filter(r => !result.byRoute[r]);
+    if (stale.length) onStatus?.(`Split trips joined: no split trips on ${stale.join(', ')}; the entry can go (CIV-4682)`);
   }
   if (options?.stopIdsFromCodes) {
     // CIV-3976: before every step keyed by stop_id, so the agency's per-stop settings and all output use the code.
@@ -212,18 +222,13 @@ export function normalizeGtfs(
   if (options?.excludeRouteShortNames?.length) {
     gtfs = filterGtfsByExcludedShortNames(gtfs, options.excludeRouteShortNames);
   }
-  // CIV-4491: warn (no change) when headsigns say "not in service" or "out of service" and excludeTripHeadsigns misses them.
-  const uncoveredHeadsigns = uncoveredNonPassengerHeadsigns(gtfs, options?.excludeTripHeadsigns);
-  if (uncoveredHeadsigns.length) {
-    const trips = totalDepartures(uncoveredHeadsigns.map(h => h.trips));
-    onStatus?.(`Headsign check: ${trips} trip(s) say they carry no passengers but excludeTripHeadsigns doesn't list them, kept (CIV-4491): ${uncoveredHeadsigns.map(h => `"${h.headsign}" (${h.trips})`).join(', ')}`);
-  }
   // CIV-4766: warn (no change) when a "Not in Service" correction notice names a route that loses no trip here.
   const staleNoticeRoutes = staleNonRevenueNoticeRoutes(gtfs, options?.excludeTripHeadsigns, options?.correctionNotices);
   if (staleNoticeRoutes.length) onStatus?.(`Correction notice check: the "Not in Service" notice names ${staleNoticeRoutes.join(', ')}, but no trip there is removed, so its card would say trips were removed when none were (CIV-4766)`);
-  if (options?.excludeTripHeadsigns?.length) {
+  {
+    // CIV-4946: every agency loses trips whose headsign says "not in service" or "out of service", plus its own excludeTripHeadsigns.
     const before = gtfs.trips?.length ?? 0;
-    gtfs = filterGtfsByExcludedTripHeadsigns(gtfs, options.excludeTripHeadsigns);
+    gtfs = filterGtfsByExcludedTripHeadsigns(gtfs, options?.excludeTripHeadsigns);
     const removed = before - (gtfs.trips?.length ?? 0);
     if (removed > 0) onStatus?.(`Headsign filter: removed ${removed} non-passenger trip(s)`);
   }

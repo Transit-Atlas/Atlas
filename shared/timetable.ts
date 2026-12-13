@@ -44,6 +44,12 @@ export interface Timetable {
    * bay or platform rather than the whole station. Missing on timetables built before it, and for stations with one stop.
    */
   childStops?: Record<string, number[]>;
+  /**
+   * Transit-Atlas/Atlas-Internal#1654 (CIV-5381): visits where riders can't board (GTFS pickup_type 1, "no pickup") and the
+   * trip goes on to a later stop, as [trip, position in the trip] pairs: a drop-off platform (TTC Kennedy Station Drop-off
+   * Platform, where only 943 picks up). departuresFrom leaves them out. Missing on timetables built before it.
+   */
+  noPickup?: number[];
 }
 
 /** One place's visits in a shard: [trip, position in the trip, departure, arrival] repeated. */
@@ -68,6 +74,8 @@ export interface TimetableIndex {
   placeShards?: Record<string, number>;
   /** CIV-3557: the timetable's flagged legs (Timetable.flagged). */
   flagged?: FlaggedLeg[];
+  /** #1654: the timetable's no-pickup visits (Timetable.noPickup). */
+  noPickup?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -103,7 +111,7 @@ const VISITS_PER_SHARD = 40_000;
 const MAX_SHARDS = 256;
 
 /** CIV-4513: a trip's visits list holds this many numbers per visit: its place index, departure and arrival (pipeline/timetable.ts). */
-const VISIT_FIELDS = 3;
+export const VISIT_FIELDS = 3;
 
 /**
  * The release's index and shards for one timetable. With `coordOf` (a place's position), places are grouped by where
@@ -147,7 +155,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}) },
     shards: out,
   };
 }
@@ -247,6 +255,19 @@ export interface TimetableRun {
 }
 
 type Visit = { trip: number; pos: number; dep: number; arr: number };
+
+/** #1654: each trip's no-pickup positions (Timetable.noPickup), worked out once per index. */
+const noPickupMemo = new WeakMap<object, Map<number, Set<number>>>();
+function noPickupOf(index: Pick<TimetableIndex, 'noPickup'>): Map<number, Set<number>> | null {
+  if (!index.noPickup?.length) return null;
+  let m = noPickupMemo.get(index);
+  if (!m) {
+    m = new Map();
+    for (let k = 0; k < index.noPickup.length; k += 2) (m.get(index.noPickup[k]) ?? m.set(index.noPickup[k], new Set()).get(index.noPickup[k])!).add(index.noPickup[k + 1]);
+    noPickupMemo.set(index, m);
+  }
+  return m;
+}
 const visitsOf = (list: readonly number[] | undefined): Visit[] => {
   const out: Visit[] = [];
   for (let i = 0; list && i < list.length; i += 4) out.push({ trip: list[i], pos: list[i + 1], dep: list[i + 2], arr: list[i + 3] });
@@ -290,9 +311,12 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
 export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null }> {
   const bit = DAY_BIT[day];
   const first = new Map<number, Visit>();
+  const noPickup = noPickupOf(index);
   for (const p of places) for (const v of visitsOf(visitsAt(p))) {
     const t = index.trips[v.trip];
     if (!t || (t[2] & bit) === 0 || v.pos >= t[3] - 1) continue;
+    // #1654: a visit where riders can't board is an arrival, not a departure.
+    if (noPickup?.get(v.trip)?.has(v.pos)) continue;
     if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
@@ -341,6 +365,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   // CIV-3557: the supplemental feed's flagged legs, on its trips' new numbers.
   const flagged: FlaggedLeg[] = [...(main.flagged ?? []), ...(extra.flagged ?? []).map(([t, ...rest]) => [t + tripBase, ...rest] as FlaggedLeg)];
   if (flagged.length) out.flagged = flagged;
+  // #1654: the supplemental feed's no-pickup visits, on its trips' new numbers.
+  const noPickup = [...(main.noPickup ?? []), ...(extra.noPickup ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
+  if (noPickup.length) out.noPickup = noPickup;
   // CIV-4513: the supplemental feed's child stops, on its trips' new numbers.
   if (main.childStops || extra.childStops) {
     const childStops: Record<string, number[]> = {};

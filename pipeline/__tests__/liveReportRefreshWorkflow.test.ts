@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LIVE_TTC_ANALYSED_ROUTES } from '../../shared/rules/live';
 
 describe('live report refresh workflow contract', () => {
   const workflow = readFileSync(resolve('.github/workflows/live-report-refresh.yml'), 'utf8');
@@ -62,15 +61,15 @@ describe('live report refresh workflow contract', () => {
   });
 
   it('fetches 15 days, gets each date its timetable, analyses, then builds, in the layout live-analyze.sh reads', () => {
-    const fetch = buildJob.indexOf('scripts/live/live-fetch-archive.ts --days 15');
-    const gtfs = buildJob.indexOf('scripts/live/live-gtfs-for-window.ts --days 15');
-    const analyse = buildJob.indexOf('bash scripts/live/live-analyze.sh all --days 15');
+    const fetch = buildJob.indexOf('scripts/live/live-fetch-archive.ts --days "$LIVE_DAYS"');
+    const gtfs = buildJob.indexOf('scripts/live/live-gtfs-for-window.ts --days "$LIVE_DAYS"');
+    const analyse = buildJob.indexOf('bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"');
     const build = buildJob.indexOf('npx tsx scripts/live/live-publish.ts ttc');
     expect(fetch).toBeGreaterThan(0);
     expect(gtfs).toBeGreaterThan(fetch);
     expect(analyse).toBeGreaterThan(gtfs);
     expect(build).toBeGreaterThan(analyse);
-    expect(buildJob).toContain(`--routes ${LIVE_TTC_ANALYSED_ROUTES.join(',')}`);
+    expect(buildJob).toContain('--routes all'); // CIV-5248: every TTC route
     expect(buildJob).toContain('--feeds-dir "$LIVE_DATA/gtfs/candidates/surface-feeds" --surface "$LIVE_DATA/gtfs/candidates/surface"');
     expect(buildJob).toContain('LIVE_SEGMENTS_DIR=$RUNNER_TEMP/live-data/out');
     // The summary gets the fetch report, the timetable match and a copy of what is published now.

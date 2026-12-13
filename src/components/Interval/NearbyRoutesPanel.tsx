@@ -6,8 +6,8 @@ import { headwayEvery } from '../../utils/headwayText';
 import { IRREGULAR_PERIOD_SHORT_LABEL, routeListBadgeLabel } from '../../../shared/effectiveHeadway';
 import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import type { NearbyRoute } from '../../hooks/useNearbyRoutes';
-import { HOVER_TRANSITION, sidebarFrameStyle } from '../../styles';
-import Panel, { PanelBody, PanelTitleBar } from '../ui/Panel';
+import { HOVER_TRANSITION } from '../../styles';
+import { SidebarReportPanel, PanelBody, PanelTitleBar } from '../ui/Panel';
 import ListRow from '../ui/ListRow';
 import { ROUTE_ROW_NAME } from '../RouteRowName';
 import PanelEmpty from '../ui/PanelEmpty';
@@ -52,13 +52,7 @@ export const NearbyRoutesPanel = forwardRef<HTMLDivElement, NearbyRoutesPanelPro
 }, ref) {
   return (
     // The left card slot at the shared card width, where the in-view lists open (CIV-930).
-    <Panel
-      sidebar
-      enter
-      ref={ref}
-      data-report-anchor="true"
-      style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}
-    >
+    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
       {/* The list shows data, so it has the report flag (CIV-932), as the Night list does. */}
       <PanelTitleBar title={NEAR_YOU_TITLE} action={(
         <CardReportButton
@@ -121,6 +115,6 @@ export const NearbyRoutesPanel = forwardRef<HTMLDivElement, NearbyRoutesPanelPro
           ))}
         </PanelBody>
       )}
-    </Panel>
+    </SidebarReportPanel>
   );
 });

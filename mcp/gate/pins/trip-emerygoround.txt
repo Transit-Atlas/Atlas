@@ -1,0 +1,91 @@
+ok: true
+{
+ "agency": "Emery Go-Round",
+ "from": [
+  "MacArthur BART Station (Timepoint)"
+ ],
+ "to": [
+  "40th @ Emery EB"
+ ],
+ "day": "Weekday",
+ "scheduleRead": "Monday",
+ "scheduleValidThrough": "2027-11-27",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until November 27, 2027.",
+ "routes": [
+  {
+   "route": "Shell/Pow — Shellmound/Powell WD",
+   "trips": 62,
+   "typicalMinutes": 37,
+   "shortest": 33,
+   "longest": 37,
+   "byHour": [
+    {
+     "leaving": "6–7 AM",
+     "minutes": 33
+    },
+    {
+     "leaving": "7–8 AM",
+     "minutes": 33
+    },
+    {
+     "leaving": "8–9 AM",
+     "minutes": 37
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 37
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 37
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 37
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 35
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 33
+    },
+    {
+     "leaving": "9–10 PM",
+     "minutes": 33
+    }
+   ]
+  }
+ ],
+ "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
+ "source": "Atlas's published schedule data for this agency."
+}

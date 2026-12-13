@@ -83,13 +83,8 @@ const header = `/**
  *   [lon, lat] rings, so a point is matched to the area it's really in, not just a bounding box.
  */
 
-export interface ShareCity {
-  slug: string;
-  name: string;
-  center: [number, number];
-  bbox: [number, number, number, number];
-  rings: Array<Array<[number, number]>>;
-}
+import type { ShareCity } from './shareCityType';
+export type { ShareCity };
 
 export const SHARE_CITIES: readonly ShareCity[] = [
 `;

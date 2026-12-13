@@ -22,4 +22,7 @@ export const LIVE_AGENCIES = {
   halifax: {},
   sfmta: {},
   spokane: {},
+  // CIV-5313 (Ryan, 2026-12-12: "Yes start recording GRT and miway"): recorded only; their Live map place is nowhere.
+  grt: {},
+  miway: {},
 } as const;

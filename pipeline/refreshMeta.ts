@@ -2,7 +2,8 @@
  * Pure helpers for refresh.ts feed-metadata stamping.
  * Separated so unit tests can cover stamp decisions without R2.
  */
-import { isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { addYearsYmd, isExpiredFeedExpiry, isYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
+import { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
 
 export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
@@ -17,6 +18,7 @@ export interface FeedMetaFields {
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
   lastFeedStart?: string | null;
   lastFeedVersion?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** #1423: the processed zip's content key (zipContentKey); decides "unchanged" before the byte hash. */
   lastFeedContentKey?: string | null;
@@ -111,14 +113,8 @@ export function routeLineCount(geojson: string): number {
 }
 
 
-/** Placeholder calendar ends (e.g. 20500101) are capped this far out. */
-export const PLACEHOLDER_EXPIRY_YEARS = 2;
-
-/** YYYYMMDD (or YYYY-MM-DD) plus whole years, as YYYYMMDD. */
-export function addYearsYmd(ymd: string, years: number): string {
-  const d = ymd.replace(/-/g, '');
-  return `${Number(d.slice(0, 4)) + years}${d.slice(4, 8)}`;
-}
+export { PLACEHOLDER_EXPIRY_YEARS } from '../shared/rules/limits.js';
+export { addYearsYmd } from '../shared/feedAvailability.js';
 
 /**
  * The expiry to record for a refreshed feed. The processed expiry comes from
@@ -470,6 +466,7 @@ export function feedContentsChanged(opts: {
   contentKey?: string | null;
   lastFeedContentKey?: string | null;
   zipDigest?: string | null;
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
 }): { changed: boolean; by: 'contents' | 'zip'; key: string } | null {
   if (opts.contentKey && opts.lastFeedContentKey) {
@@ -525,6 +522,7 @@ export function decideRefreshSkipUnchanged(opts: {
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
+  /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
   /** Without a recorded key: the stem of the newest zip in the agency's archive (newestArchivedZipStem). */
   archivedRawKey?: string | null;

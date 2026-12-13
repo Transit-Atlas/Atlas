@@ -1,6 +1,7 @@
 {
   "slug": "actransit",
   "officialName": "Alameda-Contra Costa Transit District",
+  "displayArea": "East Bay",
   "commonName": "AC Transit",
   "shortName": "AC Transit",
   "center": [

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { adherenceReport, delayBuildup, stopDelayStats, type RunDelays } from '../stopDelay';
 import { headwayBandStat } from '../segmentDelay';
 import { stopBunching, stopGapsRow } from '../bunching';
-import { dayHealth, delivered, goodDates, goodDayTotals, limitCounts, snapshotsPerDate, HEALTHY_DAY_SHARE, MIN_SAME_TYPE_DAYS, keepGoodDays, runTimeStat, tripOutcomeOf, weekSplit, type RunTimeRow, type TripOutcome } from '../routeMetrics';
+import { dayHealth, delivered, deliveredByHourDirection, goodDates, goodDayTotals, limitCounts, snapshotsPerDate, HEALTHY_DAY_SHARE, MIN_SAME_TYPE_DAYS, keepGoodDays, runTimeStat, tripOutcomeOf, weekSplit, type RunTimeRow, type TripOutcome } from '../routeMetrics';
 
 const row = (sched: number, actual: number): RunTimeRow => ({ date: 'd', directionId: 0, startHour: 8, schedSec: sched * 60, actualSec: actual * 60 });
 
@@ -113,9 +113,20 @@ describe('good days only (CIV-318)', () => {
     ];
     const input = { leftOut, kept: starts.map(r => r.date), swaps, runs: starts };
     const limits = { earlyAtOrBelowMin: -1.5, lateAtOrAboveMin: 5.5, withinMin: 0.75 };
-    expect(limitCounts(input, good, limits)).toEqual({ noTimetableTrip: 3, excluded: 0, kept: 90, reassigned: 1, dropped: 0, swapRate: 1 / 90, nearCutoffShare: 0 });
+    expect(limitCounts(input, good, limits)).toEqual({ noTimetableTrip: 3, excluded: 0, kept: 90, reassigned: 1, dropped: 0, farOff: 0, otherDay: 0, swapRate: 1 / 90, nearCutoffShare: 0 });
     // Over every day, the bad day moves all three shares.
-    expect(limitCounts(input, new Set(window), limits)).toEqual({ noTimetableTrip: 33, excluded: 2, kept: 120, reassigned: 6, dropped: 10, swapRate: 16 / 130, nearCutoffShare: 0.25 });
+    expect(limitCounts(input, new Set(window), limits)).toEqual({ noTimetableTrip: 33, excluded: 2, kept: 120, reassigned: 6, dropped: 10, farOff: 0, otherDay: 0, swapRate: 16 / 130, nearCutoffShare: 0.25 });
+  });
+
+  it('CIV-5312: a run far off its own trip that fits no other trip is no swap; it stays on its own trip', () => {
+    const runs = Array.from({ length: 100 }, () => ({ date: '2026-10-10', stops: [{ tripStart: true, delaySec: 0 }] }));
+    const swaps = [
+      ...Array.from({ length: 3 }, () => ({ date: '2026-10-10', outcome: 'reassigned' as const })),
+      ...Array.from({ length: 12 }, () => ({ date: '2026-10-10', outcome: 'far_off' as const })),
+      ...Array.from({ length: 4 }, () => ({ date: '2026-10-10', outcome: 'other_day' as const })),
+    ];
+    const c = limitCounts({ leftOut: [], kept: runs.map(r => r.date), swaps, runs }, new Set(['2026-10-10']), { earlyAtOrBelowMin: -1.5, lateAtOrAboveMin: 5.5, withinMin: 0.75 });
+    expect(c).toMatchObject({ reassigned: 3, dropped: 0, farOff: 12, otherDay: 4, swapRate: 3 / 100 });
   });
 
   it('worst stops and a direction late share: the bad day is excluded and the result is the hand-computed value', () => {
@@ -241,18 +252,34 @@ describe('good days: one count, one yardstick (CIV-318 follow-up)', () => {
     expect(dayHealth(ok).find(h => h.date === 'd')!.healthy).toBe(true);
     expect(dayHealth(under).find(h => h.date === 'd')!.healthy).toBe(false);
   });
-  it('falls back to every other day when fewer than two others share its type, and a lone day is its own yardstick', () => {
-    expect(MIN_SAME_TYPE_DAYS).toBe(2);
+  it('holds a weekend day to the one other of its type in the window, and falls back to every other day only with none (CIV-5083)', () => {
+    expect(MIN_SAME_TYPE_DAYS).toBe(1);
     const type = (d: string) => (d.startsWith('sun') ? 'sunday' : 'weekday');
-    const counts = new Map([['mon', 1400], ['tue', 1400], ['wed', 1400], ['sun1', 600], ['sun2', 1300]]);
-    const h = Object.fromEntries(dayHealth(counts, type).map(x => [x.date, x.healthy]));
-    // sun1 has ONE other Sunday: all other days (1400, 1400, 1400, 1300) are its yardstick, so 600 fails.
+    // TTC 504, Nov 25 to Dec 10: two Sundays a little under 84% of a weekday's minutes, as its Sunday service starts later.
+    const pair = Object.fromEntries(dayHealth(new Map([['mon', 1410], ['tue', 1410], ['wed', 1410], ['sun1', 1177], ['sun2', 1174]]), type).map(x => [x.date, x.healthy]));
+    expect(pair).toMatchObject({ sun1: true, sun2: true });
+    // A real outage still fails against the other Sunday.
+    const h = Object.fromEntries(dayHealth(new Map([['mon', 1400], ['tue', 1400], ['wed', 1400], ['sun1', 600], ['sun2', 1300]]), type).map(x => [x.date, x.healthy]));
     expect(h.sun1).toBe(false);
-    expect(h.sun2).toBe(true); // 1300 against the other four days (median 1400): 1300 >= 1260
+    expect(h.sun2).toBe(true);
+    // A Sunday with no other Sunday is held to every other day.
+    const lone = Object.fromEntries(dayHealth(new Map([['mon', 1400], ['tue', 1400], ['sun1', 1100]]), type).map(x => [x.date, x.healthy]));
+    expect(lone.sun1).toBe(false);
   });
   it('a single day is healthy when it has any snapshots, and an empty list gives nothing', () => {
     expect(dayHealth(new Map([['a', 5]]))[0].healthy).toBe(true);
     expect(dayHealth(new Map([['a', 0]]))[0].healthy).toBe(false);
     expect(dayHealth(new Map())).toEqual([]);
+  });
+});
+
+describe('deliveredByHourDirection (CIV-5242)', () => {
+  it('splits trips by start hour and direction, leaving out trips that cannot be judged', () => {
+    const o = (startHour: number, directionId: number, outcome: 'seen' | 'not_seen' | 'unknown') => ({ date: '2026-12-08', startHour, directionId, outcome });
+    expect(deliveredByHourDirection([o(17, 1, 'not_seen'), o(7, 0, 'seen'), o(17, 1, 'seen'), o(17, 0, 'seen'), o(7, 0, 'not_seen'), o(7, 0, 'unknown')])).toEqual([
+      { hour: 7, directionId: 0, seen: 1, notSeen: 1 },
+      { hour: 17, directionId: 0, seen: 1, notSeen: 0 },
+      { hour: 17, directionId: 1, seen: 1, notSeen: 1 },
+    ]);
   });
 });

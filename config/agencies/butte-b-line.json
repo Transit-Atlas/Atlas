@@ -1,6 +1,7 @@
 {
   "slug": "butte-b-line",
   "officialName": "Butte Regional Transit",
+  "displayArea": "Butte County",
   "commonName": "B-Line",
   "websiteUrl": "http://blinetransit.com",
   "dataLicense": {

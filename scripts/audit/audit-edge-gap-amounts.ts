@@ -1,6 +1,7 @@
 import { basename } from 'path';
 import { GTFS_FILES_DIR } from '../../pipeline/gtfsArchivePath';
 import { EDGE_GAP_AMOUNT_RULES, edgeGapPeriods, gtfsZips, type EdgeGapCounts } from './auditFeeds';
+import { increment } from './auditShared';
 import { TIER_MAXES, nearMissGrace } from '../../shared/rules/frequency';
 import { median } from '../../shared/segmentStats';
 
@@ -47,7 +48,6 @@ for (const tier of TIER_MAXES) {
   });
 }
 
-const increment = (record: Record<string, number>, key: string) => { record[key] = (record[key] ?? 0) + 1; };
 
 const quantiles = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);

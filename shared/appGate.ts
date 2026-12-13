@@ -7,6 +7,8 @@ interface GateFlags {
   history: boolean;
   researchApps: boolean;
   studio?: boolean;
+  /** CIV-5082: the map views whose panel came from an Atlas-Editorial draft; Night or Bustang without one shows the plain map. */
+  draftViews?: ReadonlySet<AppId>;
 }
 
 /** Old app URLs that no longer exist; they redirect to the frequency map. */
@@ -16,7 +18,7 @@ export const RETIRED_APP_PATHS: readonly string[] = [CORRIDORS_APP_PATH, FARES_A
 export function isAppGated(app: AppId, flags: GateFlags): boolean {
   return (app === 'live' && !flags.live)
     || (app === 'history' && !flags.history)
-    || ((app === 'night' || app === 'bustang') && !flags.researchApps)
+    || ((app === 'night' || app === 'bustang') && (!flags.researchApps || !flags.draftViews?.has(app)))
     || (app === 'studio' && !flags.studio);
 }
 

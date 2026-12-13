@@ -1,0 +1,86 @@
+ok: true
+{
+ "agency": "BC Ferries",
+ "day": "Weekday",
+ "endsBefore": "10 PM",
+ "routesOnDay": 23,
+ "count": 12,
+ "routes": [
+  {
+   "route": "Brentwood Bay - Mill Bay (Saanich Peninsula - Vancouver Island)",
+   "name": "Brentwood Bay - Mill Bay (Saanich Peninsula - Vancouver Island)",
+   "first": "7:30 AM",
+   "last": "6:30 PM"
+  },
+  {
+   "route": "Comox - Powell River (Little River-Westview)",
+   "name": "Comox - Powell River (Little River-Westview)",
+   "first": "6 AM",
+   "last": "8:45 PM"
+  },
+  {
+   "route": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
+   "name": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
+   "first": "7:30 AM",
+   "last": "6:35 PM"
+  },
+  {
+   "route": "Haida Gwaii (Prince Rupert - Skidegate)",
+   "name": "Haida Gwaii (Prince Rupert - Skidegate)",
+   "first": "10 AM",
+   "last": "10 AM"
+  },
+  {
+   "route": "Langdale to Gambier Island & Keats Island",
+   "name": "Langdale to Gambier Island & Keats Island",
+   "first": "7:25 AM",
+   "last": "6:30 PM"
+  },
+  {
+   "route": "Powell River - Texada Island (Westview-Blubber Bay)",
+   "name": "Powell River - Texada Island (Westview-Blubber Bay)",
+   "first": "6 AM",
+   "last": "9:45 PM"
+  },
+  {
+   "route": "Quadra Island - Cortes Island (Heriot Bay-Whaletown)",
+   "name": "Quadra Island - Cortes Island (Heriot Bay-Whaletown)",
+   "first": "7:55 AM",
+   "last": "6:45 PM"
+  },
+  {
+   "route": "Salt Spring Island - Victoria (Fulford Harbour - Swartz Bay)",
+   "name": "Salt Spring Island - Victoria (Fulford Harbour - Swartz Bay)",
+   "first": "6:15 AM",
+   "last": "9 PM"
+  },
+  {
+   "route": "Salt Spring Island (Vesuvius Bay - Crofton)",
+   "name": "Salt Spring Island (Vesuvius Bay - Crofton)",
+   "first": "6 AM",
+   "last": "9 PM"
+  },
+  {
+   "route": "Sechelt - Powell River (Earls Cove-Saltery Bay)",
+   "name": "Sechelt - Powell River (Earls Cove-Saltery Bay)",
+   "first": "5:35 AM",
+   "last": "9:40 PM"
+  },
+  {
+   "route": "Vancouver - Victoria (Tsawwassen-Swartz Bay)",
+   "name": "Vancouver - Victoria (Tsawwassen-Swartz Bay)",
+   "first": "7 AM",
+   "last": "9 PM"
+  },
+  {
+   "route": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
+   "name": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
+   "first": "6:40 AM",
+   "last": "9:30 PM"
+  }
+ ],
+ "note": "A last trip after midnight counts as that night, not as early.",
+ "scheduleValidThrough": "2027-05-06",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
+ "source": "Atlas's published schedule data for this agency."
+}

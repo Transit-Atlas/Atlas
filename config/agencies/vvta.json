@@ -1,12 +1,14 @@
 {
   "slug": "vvta",
   "officialName": "Victor Valley Transit Authority",
+  "displayArea": "Victor Valley",
   "commonName": "VVTA",
   "center": [
     34.5885,
     -117.2393
   ],
   "feedUrl": "https://api.transloc.com/gtfs/vvta.zip",
+  "historyMdbFeedIds": ["mdb-99"],
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "2026.10",
   "region": "California",
