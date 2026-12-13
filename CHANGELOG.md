@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools read a stop whose name is written two ways as one stop**: TTC's Dundas St West at McCaul St couldn't be read at all, because a copy spelled "Mccaul" made every request ask which was meant.
+-- **Atlas Studio finds the stop that was meant**: "Queen and Spadina" no longer picks up Queens Quay stops, a name typed without its side ("Spadina Ave at College St") reads both sides, a place with no match suggests the closest stop names ("Downtown Terminal" for "Downtown Brampton Terminal"), and live arrivals for a route that doesn't stop at the stop asked say so, with the closest stops it does use.
+-- **Atlas Studio says whose data credit is whose**: an answer naming several agencies carried the credits of those whose licences require one with no word of which agency each was for, so STM's credit was given for REM; each credit now names its agencies.
 
 - **Atlas Studio no longer gives a frequency for an hour with one trip**: TTC 304's 1–2 AM column read "every 9 min" from a single trip while the route had no service in that part of the night; such an hour now gives its trips.
 - **Atlas Studio explains vehicle targets on routes that share a stretch**: TTC 504's late evening priced every 10 at 12 vehicles beside 22 running at its every 10; the answer now says the target is the shared stretch's, with each branch less often.
