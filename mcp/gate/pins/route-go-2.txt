@@ -79,6 +79,10 @@ ok: true
      "direction": "Westbound",
      "lines": [
       {
+       "label": "Shared stretch",
+       "value": "every 60 min"
+      },
+      {
        "label": "12B · to Burlington GO",
        "value": "every 63 min"
       },
@@ -106,7 +110,7 @@ ok: true
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 32 min"
+       "value": "every 30 min"
       },
       {
        "label": "12B · to Niagara Falls",
@@ -202,6 +206,10 @@ ok: true
     {
      "direction": "Eastbound",
      "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 61 min"
+      },
       {
        "label": "12B · to Niagara Falls",
        "value": "every 62 min"

@@ -10,6 +10,8 @@ import { formatPeriodRangeLong, SPARKLINE_HOURS, TIME_PERIODS } from './config';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { copyPeriodEdge } from './periodEdge';
 import { ownDeparturesInPeriod } from './ownDepartures';
+import { heldToBestPart } from './combinedService';
+import { rowTrips } from './rowTrips';
 import { directionHourSeries, type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { type CardRow, type CardGroup } from './routeCardRowTypes';
 
@@ -94,17 +96,30 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
   const branch = (ctx.branchReadings ?? BRANCH_READINGS_ENABLED) && ctx.stretchMode && !ctx.nightView ? directionBranchPieces(group, period) : null;
   // CIV-3777: a trunk with no number is never the headline, whatever the branches read.
   const pieces = branch?.pieces && branch.pieces.trunk.t !== 'limited' ? { ...branch.pieces, trunk: branch.pieces.trunk } : null;
-  const headline: SharedStretchReading | null = pieces
+  const raw: SharedStretchReading | null = pieces
     ? { headway: pieces.trunk.v, ...(pieces.trunk.t === 'tail' ? { edge: copyPeriodEdge(pieces.trunk) } : {}) }
     : parts.hasCoreSummary && parts.coreHeadway != null
       ? { headway: parts.coreHeadway, ...(parts.sharedEdge ? { edge: copyPeriodEdge(parts.sharedEdge) } : {}) }
       : null;
+  // CIV-5418 (Ryan picked 1): the Shared stretch line never reads worse than its best route alone, by the map's own rule
+  // (heldToBestPart, CIV-1092): RTD 15 westbound, weekday Late, read "every 89 min" beside its one branch's every 15. Only rows
+  // that run the whole stretch count; a line worded with its own edge keeps it.
+  // A line already worded with its edge ("every 15 min until 12:43 AM, then every 30 min") says how its trips run; it stays as it is.
+  const best = raw && !raw.edge && period !== 'all' && !ctx.nightView ? heldToBestPart(raw.headway, wholeStretchParts(group, period)) : null;
+  const headline: SharedStretchReading | null = best?.fromPart && best.wait != null ? { headway: best.wait } : raw;
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
   // read each branch's own line; the headline above never does.
   const rowBranch = branch?.pieces || !branch || !(group.directionFeatures ?? group.realTier).some(f => f.branchLinesUnderNoNumberTrunk === true)
     ? branch
     : directionBranchPieces(group, period, true);
   return { parts, branch, rowBranch, headline };
+}
+
+/** CIV-5418: each row's own figure (rowTrips' own trips) for the rows that run the direction's whole shared stretch, the parts it's held to. */
+function wholeStretchParts(group: RouteCardDirectionGroup, period: TimePeriod): (number | null)[] {
+  return group.realTier
+    .filter(d => d.stretchRole === 'main' || (d.stretchCovers ?? []).includes('main'))
+    .map(d => rowTrips(d, period, { ownTrips: true }).value ?? null);
 }
 
 /**
