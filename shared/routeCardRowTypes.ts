@@ -58,6 +58,8 @@ export interface CardSharedRow {
   edgeEvery?: number;
   /** CIV-3491: the slowest stop on the stretch where every stop reads slower than the row (sharedStretchStopsTop); the row reads "every headway–unevenTop min". */
   unevenTop?: number;
+  /** CIV-5368: the shorter end where the stretch's trips come unevenly; the row reads "about unevenLow–headway min". */
+  unevenLow?: number;
   hover: HoveredBranch;
 }
 

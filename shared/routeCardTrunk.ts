@@ -9,7 +9,8 @@ import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from '.
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
 import { medianHeadway } from './segmentStats';
-import { totalDepartures } from './combinedService';
+import { totalDepartures, unevenLowEnd } from './combinedService';
+import { PERIOD_MINUTES } from './rules/periods';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
@@ -380,4 +381,16 @@ export function routePartMeetsFilter(
   const routeFeatures = agencyFeatures.filter(f => wanted.has((f.properties as any)?.stopOrder));
   const passing = failingRouteSharedRanges(routeFeatures, agencyFeatures, period, maxHeadway).filter(r => r.ranges.length > 0);
   return [...new Set(passing.map(r => (r.feature.properties as { directionId?: number } | null)?.directionId ?? 0))].sort();
+}
+
+/**
+ * CIV-5368: the shorter end of a direction's Shared stretch range where its trips come unevenly: the period over the trips
+ * that pass the main stretch's stop in it (stretchMeta.main.departuresByHour), by unevenLowEnd. Null with no such counts.
+ */
+export function sharedStretchUnevenLow(group: { realTier: readonly ShapeProperties[] }, period: TimePeriod, headway: number): number | null {
+  if (period === 'all' || period === 'overnight') return null;
+  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
+  let trips = 0;
+  for (let h = Math.floor(start / 60); h < Math.ceil(end / 60); h++) trips += mainStretchTripsInHour(group.realTier, h);
+  return unevenLowEnd(trips, end - start, headway);
 }

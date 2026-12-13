@@ -8,7 +8,7 @@ import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
 import { routeCardRowValue, startingLegStopOrder } from './routeCardRowValue';
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
-import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
+import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 import { originOnlyLabel, rowLabelWithOrigin } from './rowOriginLabel';
@@ -172,6 +172,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       ? sharedStretchStopsTop(agencyFeatures, group, period, groupCoreHeadway) : null;
     // CIV-3865: a line read from a stretch that runs unevenly in the period says so ("every 15 min, with one 32 min gap").
     const sharedGap = stretchMode && !nightView && !sharedEdge && groupShared == null ? stretchSharedGap(group, period, groupCoreHeadway) : undefined;
+    const unevenLow = rowHeadline && stretchMode && !nightView && !rowHeadline.edge && !sharedGap && unevenTop == null && period !== 'all'
+      ? sharedStretchUnevenLow(group, period, rowHeadline.headway) : null;
     const sharedRow: CardSharedRow | null = rowHeadline
       ? {
         // CIV-1251: one name for the shared part of a route; how its number was worked out belongs in the glossary.
@@ -179,6 +181,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         headway: rowHeadline.headway,
         ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge) } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
         ...(unevenTop != null && !sharedGap ? { unevenTop } : {}),
+        // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, its average wait to its number.
+        ...(unevenLow != null ? { unevenLow } : {}),
         hover: { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: rowHeadline.headway, isCore: true },
       }
       : null;
@@ -222,7 +226,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     // often repeats its number. It is left out when it shows exactly the same number as a main row of the group, and kept
     // whenever they differ (or it words a late start or early end). Only on the card (stretchValues): the stop card's
     // no-number words and the lists read the model as before.
-    const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && rows.some(row => {
+    const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && sharedRow.unevenLow == null && rows.some(row => {
       if (row.feature.stretchRole !== 'main' || row.night) return false;
       const v = row.display(null).value;
       // A main row reading the range from that number to its short end (#1502) repeats it too.
