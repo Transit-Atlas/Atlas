@@ -226,7 +226,11 @@ function rowsHourSeries(
 ): Record<number, number | null> {
   if (group.realTier.length >= 2 && shouldShowTrunkSummary(group.realTier, period)) return trunkSparklineByHour(group.realTier, hours, sharedFor);
   const merged = sparklineHeadwayByHour(group.realTier, hours);
-  if (group.realTier.length < 2 || !sharedFor) return merged;
+  // CIV-5314 (Atlas-Internal#1661): a direction whose one row is a tail that covers the main stretch reads the main stretch where
+  // the card shows its Shared stretch line, as two rows do: DRT 900 Saturday eastbound read the Centennial Circle trips alone at
+  // Rosebank (every 30-33) beside the card's "Shared stretch every 15" at Jeffery, where Pickering Parkway's trips join.
+  const loneCoversMain = group.realTier.length === 1 && group.realTier[0].stretchRole === 'tail' && (group.realTier[0].stretchCovers ?? []).includes('main');
+  if ((group.realTier.length < 2 && !loneCoversMain) || !sharedFor) return merged;
   // #2131: where the card shows a Shared stretch line for an hour's period, that hour's bar reads it, even when the
   // branches don't pass the trunk test above (TTC 123 Southbound evening: card "Shared stretch every 13", bars read 25-27).
   const trunk = trunkSparklineByHour(group.realTier, hours, sharedFor);
