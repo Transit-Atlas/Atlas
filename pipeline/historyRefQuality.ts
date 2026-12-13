@@ -14,6 +14,7 @@ import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import type { HistoryV2Sidecar, RefDateQuality } from '../shared/historyV2.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST, dayTypeOfDow } from '../shared/rules/days.js';
 import { median } from '../shared/segmentStats.js';
+import { dayNumber as day, ymdOf } from './service-days/days.js';
 
 export type { RefDateQuality };
 
@@ -28,8 +29,6 @@ export interface QualityRows {
   trips: Array<{ service_id: string }>;
 }
 
-const day = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))) / 86400000;
-const ymdOf = (n: number) => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
 const dowOf = (n: number) => new Date(n * 86400000).getUTCDay();
 
 /** Trips per calendar date across the feed's window (calendar.txt rows + calendar_dates adds/removes). */

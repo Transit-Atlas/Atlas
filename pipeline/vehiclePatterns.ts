@@ -26,6 +26,7 @@ import { LEGACY_PIECE_MINIMUM } from './pieceParams.js';
 import { concurrentAt, type TripRun } from './vehiclesNeeded.js';
 import { median } from '../shared/segmentDelay.js';
 import { totalDepartures } from '../shared/combinedService.js';
+import { metresBetween } from '../shared/geoDistance.js';
 import { needVehicles } from './vehicleTargets.js';
 
 /** A gap between a block's trips longer than this is a lay-up or a garage trip, not layover. */
@@ -42,13 +43,6 @@ export interface Places {
   parentOf?: ReadonlyMap<string, string>;
 }
 
-function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
-  const p = Math.PI / 180;
-  const x = Math.sin(((b.lat - a.lat) * p) / 2) ** 2
-    + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin(((b.lon - a.lon) * p) / 2) ** 2;
-  return 12742000 * Math.asin(Math.sqrt(x));
-}
-
 /** Same stop, same parent station, or within SAME_PLACE_METRES. */
 export function samePlace(a: string, b: string, places?: Places): boolean {
   if (a === b) return true;
@@ -58,7 +52,7 @@ export function samePlace(a: string, b: string, places?: Places): boolean {
   if (pa === pb) return true;
   const ca = places.coords.get(a);
   const cb = places.coords.get(b);
-  return !!ca && !!cb && metres(ca, cb) <= SAME_PLACE_METRES;
+  return !!ca && !!cb && metresBetween(ca, cb) <= SAME_PLACE_METRES;
 }
 
 /** What follows one run in its block. */

@@ -1,5 +1,4 @@
 /** Release diff gate: flag names, thresholds and the flag shape every check shares (CIV-4129, split out of releaseDiff.ts). */
-import { PERIOD_KEYS } from '../shared/config.js';
 import { publicTierOf, TIER_MAXES } from '../shared/rules/frequency.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 
@@ -76,8 +75,6 @@ export const HEADWAY_LOST_RED_SHARE = 0.75;
 export const HEADWAY_LOST_RED_MIN = 3;
 /** Day types compared by day-lost / day-shrunk, as route lines label them. */
 export const GATE_DAYS = DAY_TYPES;
-/** Periods headway-shift compares: All day and each named period, as the map's period picker offers them. */
-export const GATE_PERIODS = ['all', ...PERIOD_KEYS] as const;
 /**
  * day-shrunk is yellow when a day type's route lines fall below this share of
  * live, with at least DAY_SHRUNK_MIN_LIVE live. On the 2026-10-12 bundle dry

@@ -9,6 +9,7 @@
 import { gtfsTimeToMinutes } from '../shared/connections';
 import { metresBetween } from '../shared/geoDistance';
 import { median } from '../shared/segmentStats';
+import { CALENDAR_DAY_FIELDS } from '../shared/rules/days';
 import { ROUTE_TYPE } from '../shared/rules/modes';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { TRIP_FLAG_RULES, type TripFlagRules } from '../shared/rules/tripFlags';
@@ -39,8 +40,6 @@ export function flagSuspiciousTrips(gtfs: SpeedFlagInput & Partial<Pick<GtfsData
   return [...flagTripTimeOfDay(input), ...flagTripSpeed(input), ...flagTripBackwardsTimes(input), ...flagFarStops(input)];
 }
 
-const DAY_FIELDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
-
 /**
  * The trips' service_ids that never run: no calendar.txt row with a day set and a start no later than its end, and no
  * date added in calendar_dates.txt. Empty when the feed gives neither file, so a caller without the calendar loses nothing.
@@ -48,7 +47,7 @@ const DAY_FIELDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'sat
 export function servicesWithoutRunningDates(gtfs: Pick<GtfsData, 'trips'> & Partial<Pick<GtfsData, 'calendar' | 'calendarDates'>>): Set<string> {
   if (!gtfs.calendar?.length && !gtfs.calendarDates?.length) return new Set();
   const runs = new Set<string>();
-  for (const c of gtfs.calendar ?? []) if (c.start_date <= c.end_date && DAY_FIELDS.some(d => c[d] === '1')) runs.add(c.service_id);
+  for (const c of gtfs.calendar ?? []) if (c.start_date <= c.end_date && CALENDAR_DAY_FIELDS.some(d => c[d] === '1')) runs.add(c.service_id);
   for (const d of gtfs.calendarDates ?? []) if (d.exception_type === '1') runs.add(d.service_id);
   return new Set(gtfs.trips.map(t => t.service_id).filter(id => !runs.has(id)));
 }
@@ -179,7 +178,7 @@ export function serviceWeekdays(gtfs: Partial<Pick<GtfsData, 'calendar' | 'calen
   const of = (id: string) => { let b = bits.get(id); if (!b) bits.set(id, (b = Array(7).fill(false))); return b; };
   for (const c of gtfs.calendar ?? []) {
     const b = of(c.service_id);
-    DAY_FIELDS.forEach((d, i) => { if (String((c as unknown as Record<string, unknown>)[d]) === '1') b[i] = true; });
+    CALENDAR_DAY_FIELDS.forEach((d, i) => { if (String((c as unknown as Record<string, unknown>)[d]) === '1') b[i] = true; });
   }
   for (const d of gtfs.calendarDates ?? []) {
     if (String(d.exception_type) !== '1' || !/^\d{8}$/.test(String(d.date))) continue;

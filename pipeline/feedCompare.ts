@@ -11,6 +11,7 @@
  * writes files or changes a published artifact (scripts/audit/compare-feed-dates.ts writes the report).
  */
 import { processGtfsBuffer, type ProcessOptions } from './process-core.js';
+import { DAY_FIELD_MAP } from './transit-utils.js';
 import { DAYTIME_PERIOD_KEYS } from '../shared/rules/periods.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_LABELS, SPARKLINE_START_HOUR, type PeriodKey } from '../shared/config.js';
 
@@ -163,9 +164,6 @@ export class DateNotReadError extends Error {
 }
 
 const fmtDate = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-const DOW_FIELD: Record<DayName, 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'> = {
-  Monday: 'monday', Tuesday: 'tuesday', Wednesday: 'wednesday', Thursday: 'thursday', Friday: 'friday', Saturday: 'saturday', Sunday: 'sunday',
-};
 
 /** YYYYMMDD from YYYYMMDD or YYYY-MM-DD; throws on anything else. */
 export function normalizeYmd(date: string): string {
@@ -209,7 +207,7 @@ export function dayNameOf(ymd: string): DayName {
  * additions, minus calendar_dates removals.
  */
 export function servicesListedOn(gtfs: Pick<GtfsData, 'calendar' | 'calendarDates' | 'calendarSynthesized'>, ymd: string): Set<string> {
-  const field = DOW_FIELD[dayNameOf(ymd)];
+  const field = DAY_FIELD_MAP[dayNameOf(ymd)];
   const listed = new Set<string>();
   if (!gtfs.calendarSynthesized) {
     for (const c of gtfs.calendar ?? []) if (c[field] === '1' && c.start_date <= ymd && ymd <= c.end_date) listed.add(c.service_id);

@@ -55,16 +55,6 @@ export function formatTime(seconds: number): string {
     return `${secs}s`;
 }
 
-/**
- * Formats meters into a human-readable distance string.
- */
-export function formatDistance(meters: number): string {
-    if (meters >= 1000) {
-        return `${(meters / 1000).toFixed(1)} km`;
-    }
-    return `${Math.round(meters)} m`;
-}
-
 /** UTC calendar date (YYYY-MM-DD) for index.json lastRefreshedAt. */
 export function todayUtcIsoDate(): string {
     return new Date().toISOString().slice(0, 10);

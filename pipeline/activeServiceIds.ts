@@ -2,7 +2,7 @@ import './pipelineTimeZone.js';
 import { GtfsCalendar, GtfsCalendarDate, DayName } from '../types/gtfs';
 import { DAY_FIELD_MAP } from './transit-utils';
 import { addDaysYmd } from '../shared/ymdDates';
-import { CALENDAR_DAY_FIELDS, DAYS_SUNDAY_FIRST } from '../shared/rules/days';
+import { CALENDAR_DAY_FIELDS, DAYS_SUNDAY_FIRST, WEEKDAY_CALENDAR_FIELDS } from '../shared/rules/days';
 import { nearestDateForDayName, representativeWeek, calendarYmdToDate } from './representativeWeek';
 
 /** How far from the reference date (days) a calendar_dates occurrence still counts as the same service. */
@@ -143,9 +143,9 @@ export function getActiveServiceIds(
         // a weekday, a Saturday service on Saturday, a Sunday service on Sunday). A holiday
         // that removes the weekday service and adds the Saturday or Sunday one (Bay Transit on
         // Labor Day, Douai in the school holidays) stays a holiday, as before.
-        const sameKindFields: (keyof GtfsCalendar)[] = day === 'Saturday' ? ['saturday']
+        const sameKindFields: readonly (keyof GtfsCalendar)[] = day === 'Saturday' ? ['saturday']
             : day === 'Sunday' ? ['sunday']
-            : ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+            : WEEKDAY_CALENDAR_FIELDS;
         const calendarById = new Map(calendar.map(c => [c.service_id, c]));
         if (removedRunning || active.size === 0) {
             for (const cd of (calendarDates ?? [])) {

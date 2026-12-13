@@ -1,5 +1,4 @@
 import {
-    GtfsData,
     AnalysisResult,
     RawRouteDepartures,
     AnalysisCriteria,
@@ -11,10 +10,9 @@ import {
 import { computePeriodHeadways, TIER_RANK } from './headway-utils';
 import { DEFAULT_CRITERIA } from './defaults';
 import { TIME_PERIODS } from '../shared/config.js';
-import { publicTierOf, TIER_MAXES, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import { publicTierOf, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
-import { computeRawDepartures } from './transit-phase1';
 import { forCrossMidnightWindow } from './headway-utils';
 import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from '../shared/tierDeterminer';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
@@ -540,23 +538,3 @@ export function applyAnalysisCriteria(
 
     return results;
 }
-
-/**
- * Legacy API — wraps computeRawDepartures + applyAnalysisCriteria.
- */
-export const calculateTiers = (
-    gtfs: GtfsData,
-    startTimeMins: number,
-    endTimeMins: number
-): AnalysisResult[] => {
-    const rawData = computeRawDepartures(gtfs);
-    const criteria: AnalysisCriteria = {
-        ...DEFAULT_CRITERIA,
-        dayTypes: {
-            Weekday: { timeWindow: { start: startTimeMins, end: endTimeMins }, tiers: TIER_MAXES },
-            Saturday: { timeWindow: { start: startTimeMins, end: endTimeMins }, tiers: TIER_MAXES },
-            Sunday: { timeWindow: { start: startTimeMins, end: endTimeMins }, tiers: TIER_MAXES },
-        },
-    };
-    return applyAnalysisCriteria(rawData, criteria);
-};
