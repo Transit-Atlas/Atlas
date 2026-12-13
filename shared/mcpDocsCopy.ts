@@ -149,7 +149,8 @@ export const MCP_DOCS = {
     // CIV-4927 (Ryan: "N/A instead of Nots cored"): the cells of a row with nothing scored.
     notScored: 'N/A',
     // CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"). Not asked for: these tab and column words.
-    tabsLabel: 'Test results by', tabs: { app: 'By AI app', model: 'By AI model' },
+    tabsLabel: 'Test results by', // CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"). Not asked for: these words.
+    tabs: { app: 'By AI app', model: 'By AI model', version: 'By version' }, version: 'MCP version',
     model: 'AI model', cost: 'Cost logged',
     // A round that recorded no model (or version) is named so, never guessed (Ryan's brief: "not recorded").
     notRecorded: 'Not recorded',

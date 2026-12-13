@@ -29,7 +29,9 @@ export interface TallyRow { app: TallyApp; /** Test rounds in TEST-LOG.md that n
 export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankGraded' | 'bankRight' | 'meetsBar'> { date: string }
 /** CIV-5230: one AI model's rounds together; `model` null = rounds that recorded none. `costUsd` sums the rounds that logged one (null when none did). */
 export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[] }
+/** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
+export interface TallyVersionRow { version: string | null; scored: number; passed: number; failed: number }
+export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 

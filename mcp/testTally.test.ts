@@ -204,3 +204,24 @@ describe('tally by AI model (CIV-5230)', () => {
     expect(buildTally(dir, '').models.map(m => [m.model, m.costUsd])).toEqual([['claude-opus-5-5', 0.25], ['claude-sonnet-5-5', null]]);
   });
 });
+
+// CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"): graded answers per Atlas Studio version.
+describe('tally by Atlas Studio version (CIV-5231)', () => {
+  it('counts graded and right per version as recorded, with rounds that recorded none last', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-5231-'));
+    const round = (name: string, meta: object, scores: object) => {
+      writeFileSync(join(dir, `${name}.jsonl`), lines([{ type: 'result' }, { type: 'result' }]));
+      writeFileSync(join(dir, `${name}.meta.json`), JSON.stringify({ client: 'claude-code locked', ...meta }));
+      writeFileSync(join(dir, `${name}.scores.json`), JSON.stringify(scores));
+    };
+    round('2026-12-10-a-locked', { serverVersion: '0.9.0' }, { 1: 'pass', 2: 'fail' });
+    round('2026-12-11-b-locked', { serverVersion: '0.10.0' }, { 1: 'pass', 2: 'pass' });
+    round('2026-12-11-c-locked', { serverVersion: '0.10.0' }, { 1: 'pass', 2: null });
+    round('2026-12-11-d-locked', {}, { 1: 'fail', 2: 'pass' });
+    expect(buildTally(dir, '').versions).toEqual([
+      { version: '0.10.0', scored: 3, passed: 3, failed: 0 },
+      { version: '0.9.0', scored: 2, passed: 1, failed: 1 },
+      { version: null, scored: 2, passed: 1, failed: 1 },
+    ]);
+  });
+});

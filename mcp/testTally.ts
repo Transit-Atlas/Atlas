@@ -12,7 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
@@ -251,7 +251,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
     if (d.date > a.lastRound) a.lastRound = d.date;
     apps.set(d.app, a);
   }
-  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted) };
+  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted), versions: versionRows(chats, logCounted) };
 }
 
 const count = (verdicts: Verdict[], v: 'pass' | 'fail') => verdicts.filter(x => x === v).length;
@@ -277,4 +277,21 @@ function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies:
   for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
   for (const r of rows.values()) r.scored = r.passed + r.failed;
   return [...rows.values()].sort((a, b) => Number(a.model === null) - Number(b.model === null) || b.questions - a.questions || String(a.model).localeCompare(String(b.model)));
+}
+
+/**
+ * CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"): per Atlas Studio version, the
+ * questions graded and right, from each round's meta serverVersion as recorded. No version recorded is `version: null`
+ * ("not recorded"), last. Newest version first.
+ */
+function versionRows(chats: Chat[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
+  const rows = new Map<string | null, TallyVersionRow>();
+  const row = (version: string | null) => {
+    if (!rows.has(version)) rows.set(version, { version, scored: 0, passed: 0, failed: 0 });
+    return rows.get(version)!;
+  };
+  for (const c of chats) { const r = row(c.version); r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
+  for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
+  for (const r of rows.values()) r.scored = r.passed + r.failed;
+  return [...rows.values()].filter(r => r.scored > 0).sort((a, b) => Number(a.version === null) - Number(b.version === null) || String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
 }
