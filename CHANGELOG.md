@@ -13,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Agency lists keep each place in one piece and space rows evenly**: "Waterloo Region" no longer splits across lines, and a row with a Live or History tag is no taller than one without.
 - **Atlas Studio's AI tools no longer give a route's start-of-line bunching as the whole route's**: route_bunching's starting share now says it covers only the first few stops of a direction, after two AI models read it as the route's figure
 - **Every agency names the place that runs it**: Durham Region Transit no longer reads "Oshawa" or YRT "Vaughan"; city agencies name their city, regional ones their region or county, and no place shows where the name already says it.
+- **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
 - **Atlas Live records Grand River Transit's iXpress and ION, and MiWay's Express routes**: recording starts now so their reliability figures build up; they stay off the Live map until approved.
 - **MCP Users table marks automated links**: links run by scripts (checks, question bank, model rounds) carry an Automated pill, so people's use stands apart; it's set per link on its card.
 - **Live's weekly figures cover every TTC route**: late, bunched and delivered figures, the ranking and the AI tools' answers now include every bus and streetcar route Atlas records, not only the 33 the map follows.
