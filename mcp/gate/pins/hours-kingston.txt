@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 26,
- "count": 6,
+ "count": 5,
  "routes": [
   {
    "route": "11",
@@ -17,12 +17,6 @@ ok: true
    "name": "12 — St. Lawrence College - CFB Kingston",
    "first": "6:25 AM",
    "last": "5:57 PM"
-  },
-  {
-   "route": "16",
-   "name": "16 — First Canada - St Lawrence College",
-   "first": "5:47 AM",
-   "last": "10:15 PM"
   },
   {
    "route": "19A",

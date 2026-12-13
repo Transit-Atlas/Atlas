@@ -9,7 +9,7 @@ import { DEPARTURE_OFFSET_M, firstDepartures, stopDepartureDelays, type RunDelay
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
+import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, patternFor, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
@@ -117,6 +117,10 @@ export const nearCarhouse = (lat: number, lon: number) => CARHOUSES.some(([a, b]
 // Places where off-shape positions are terminal-loop or yard geometry, not diversions (carhouses, the TTC's Dufferin Gate loop).
 const NOT_DIVERSIONS = LIVE.notDiversions;
 const notDiversion = (lat: number, lon: number) => NOT_DIVERSIONS.some(([a, b]) => haversineM(lat, lon, a, b) <= 400);
+// CIV-5312 (CIV-5409): far-off runs that fit another service day's trip, kept as late until the date is judged after the
+// loop; what each one added, so a date judged to have run another day's timetable can take it back out.
+const otherDayRuns = new Map<string, { log: { outcome: SwapOutcome }; added: Set<object>; undo: (() => void)[] }[]>();
+const delayRunsByDate = new Map<string, number>();
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
   samples.sort((a, b) => a.t - b.t);
@@ -200,6 +204,7 @@ for (const [key, samples] of runs) {
       // CIV-2033: the same delay-at-a-stop the Live vehicle card uses (shared/stopDelay.ts).
       const delaysFor = (tid: string) => stopDepartureDelays(observed, timesByTrip.get(tid) ?? [], base);
       let assigned = tripId;
+      let otherDayRun: { log: { outcome: SwapOutcome }; added: Set<object>; undo: (() => void)[] } | null = null;
       let rows = delaysFor(tripId);
       const startedPartway = rows.length > 0 && !rows.some(r => r.tripStart);
       const med = median(rows.map(r => r.delaySec));
@@ -219,20 +224,25 @@ for (const [key, samples] of runs) {
         }
         if (best) { assigned = best.id; rows = delaysFor(best.id); swapLog.push({ date: svcDate, outcome: 'reassigned' }); }
         else {
-          // CIV-5312 (accuracy first): a run that fits a trip of another service day ran another day's timetable (TTC 55's
-          // steady 30-60 min offsets), so it is left out as a timetable mismatch, neither late nor a swap. A run that fits
-          // nothing ran its own trip far off the timetable (DRT 920/921's very late buses): it stays on it, late or early.
-          const otherDay = trips.some(c => {
+          // CIV-5312 (accuracy first): a run that fits no other trip ran its own trip far off the timetable (DRT 920/921's
+          // very late buses): it stays on it, late or early. CIV-5409: one that fits a trip of another service day stays too,
+          // unless most of the date's runs do (judged after the loop): a late bus fits a weekend trip by chance.
+          const otherDayFit = trips.some(c => {
             if (c.trip_id === tripId || services.includes(c.service_id)) return false;
             if (startedPartway ? c.direction_id !== trip.direction_id : c.shape_id !== trip.shape_id) return false;
             const cr = delaysFor(c.trip_id);
             return cr.length >= 5 && cr.filter(r => Math.abs(r.delaySec) <= SWAP_FIT_SEC).length / cr.length >= SWAP_FIT_SHARE;
           });
-          if (otherDay) { rows = []; swapLog.push({ date: svcDate, outcome: 'other_day' }); }
-          else swapLog.push({ date: svcDate, outcome: 'far_off' });
+          const log = { date: svcDate, outcome: 'far_off' as SwapOutcome };
+          swapLog.push(log);
+          if (otherDayFit) {
+            otherDayRun = { log, added: new Set(), undo: [] };
+            (otherDayRuns.get(svcDate) ?? otherDayRuns.set(svcDate, []).get(svcDate)!).push(otherDayRun);
+          }
         }
       }
       runsWithDelays++;
+      if (rows.length) delayRunsByDate.set(svcDate, (delayRunsByDate.get(svcDate) ?? 0) + 1);
       // #1789 (CIV-2907): a run seen first partway along its trip (a short turn re-entering service, or no position at the
       // terminal) has no departure from the end of the line. Ryan: "if it doesn't stop at all stops and we mark it as missing
       // or not on time when it actually is but ran a different service pattern ... that is an issue on our end". It is rated
@@ -243,8 +253,10 @@ for (const [key, samples] of runs) {
         if (assigned !== tripId) c.rematched++;
         const first = rows.reduce((a, b) => (b.p.t < a.p.t ? b : a));
         const tt = timesByTrip.get(assigned) ?? [];
-        if (tt.findIndex(st => st.stopId === first.p.stopId) >= 3) c.far++;
+        const far = tt.findIndex(st => st.stopId === first.p.stopId) >= 3;
+        if (far) c.far++;
         partwayByDate.set(svcDate, c);
+        otherDayRun?.undo.push(() => { c.runs--; if (far) c.far--; });
         // Matched to a trip that starts where it was first seen: that stop is already its trip start.
         if (!rows.some(r => r.tripStart)) first.tripStart = true;
       }
@@ -256,13 +268,15 @@ for (const [key, samples] of runs) {
         if (dep0 && arrN && tt.length > 1 && tt[0].stopId === firstSt.stopId && tt[tt.length - 1].stopId === lastSt.stopId) {
           const schedSec = tt[tt.length - 1].arr - tt[0].dep;
           const actualSec = arrN.t - dep0.t;
-          if (schedSec > 0 && actualSec > 0 && Math.abs(actualSec - schedSec) <= 3600) runTimes.push({ date: svcDate, directionId: pattern.directionId, startHour: Math.floor(tt[0].dep / 3600), schedSec, actualSec, tripId: assigned, patternId: pattern.id });
+          if (schedSec > 0 && actualSec > 0 && Math.abs(actualSec - schedSec) <= 3600) { const rt = { date: svcDate, directionId: pattern.directionId, startHour: Math.floor(tt[0].dep / 3600), schedSec, actualSec, tripId: assigned, patternId: pattern.id }; runTimes.push(rt); otherDayRun?.added.add(rt); }
         }
         const dep = new Map<string, number>(), arr = new Map<string, number>(), sched = new Map<string, { dep: number; arr: number }>();
         for (const p of observed) dep.set(p.stopId, p.t);
         for (const p of legs.flat()) if (!arr.has(p.stopId)) arr.set(p.stopId, p.t);
         for (const st of tt) if (!sched.has(st.stopId)) sched.set(st.stopId, { dep: st.dep, arr: st.arr });
-        stretchRuns.push({ date: svcDate, directionId: pattern.directionId, patternId: pattern.id, dep, arr, sched, base });
+        const sr = { date: svcDate, directionId: pattern.directionId, patternId: pattern.id, dep, arr, sched, base };
+        stretchRuns.push(sr);
+        otherDayRun?.added.add(sr);
       }
       const stopsOut: RunStopDelay[] = [];
       for (const r of rows) {
@@ -271,7 +285,12 @@ for (const [key, samples] of runs) {
         if (startedPartway && r.tripStart && r.p.stopId !== (timesByTrip.get(assigned) ?? [])[0]?.stopId) partwayStarts.add(row);
         stopsOut.push(row);
       }
-      if (stopsOut.length) runDelays.push({ date: svcDate, directionId: pattern.directionId, tripId: assigned, stops: stopsOut });
+      if (stopsOut.length) {
+        const rd = { date: svcDate, directionId: pattern.directionId, tripId: assigned, stops: stopsOut };
+        runDelays.push(rd);
+        otherDayRun?.added.add(rd);
+        otherDayRun?.undo.push(() => { for (const x of stopsOut) partwayStarts.delete(x); });
+      }
     }
     for (const o of segmentObservations(legs, pattern, '')) observations.push({ ...o, date: serviceDateOf(o.departT) });
     for (const leg of legs) for (const p of leg) {
@@ -280,6 +299,21 @@ for (const [key, samples] of runs) {
       l.push({ tripId, t: p.t, date: runDate });
       passagesAt.set(k, l);
     }
+  }
+}
+
+// CIV-5312 (CIV-5409): a date where most runs fit another service day's trip ran another day's timetable: those runs are
+// left out as a timetable mismatch (neither late nor a swap). On any other date they stay on their own trip as late.
+{
+  const drop = new Set<object>();
+  for (const [date, list] of otherDayRuns) {
+    if (list.length < OTHER_DAY_DATE_SHARE * (delayRunsByDate.get(date) ?? 0)) continue;
+    for (const r of list) { r.log.outcome = 'other_day'; for (const x of r.added) drop.add(x); for (const u of r.undo) u(); }
+  }
+  if (drop.size) for (const a of [runTimes, stretchRuns, runDelays] as object[][]) {
+    const kept = a.filter(x => !drop.has(x));
+    a.length = 0;
+    a.push(...kept);
   }
 }
 

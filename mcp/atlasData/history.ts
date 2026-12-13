@@ -13,6 +13,7 @@ import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
+import { vehiclesWordForLabels } from '../../shared/modeVehicles';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
 import { publicTierOf } from '../../shared/rules/frequency';
@@ -131,12 +132,24 @@ export function historyRouteIndex(names: Array<[string, string | null]>, query: 
  * the map's filter don't read as a contradiction.
  */
 export function todayHistoryCell(f: PeriodFigure): string | null {
-  if (f.waitMinutes == null) return f.shown === 'no service' ? 'no service' : null;
+  const wait = todayHistoryMinutes(f);
+  if (wait == null) return f.shown === 'no service' ? 'no service' : null;
   const keptAt = periodForAnswer(f).filter?.keptAt ?? null;
-  const ownTier = publicTierOf(f.waitMinutes);
+  const ownTier = publicTierOf(wait);
   return keptAt != null && (ownTier == null || keptAt > ownTier)
-    ? `${frequencyWithLowText(f.waitMinutes, todayTrunk(f))} (the map's frequency filter keeps it at ≤${keptAt} min)`
-    : frequencyWithLowText(f.waitMinutes, todayTrunk(f));
+    ? `${frequencyWithLowText(wait, todayTrunk(f))} (the map's frequency filter keeps it at ≤${keptAt} min)`
+    : frequencyWithLowText(wait, todayTrunk(f));
+}
+
+/**
+ * CIV-5269 (Atlas-Internal#1628): today's figure read as History reads its own schedules: the slow end of the range the route
+ * list shows ("every 8–16 min": 16, the slowest regular wait), else the wait. TTC 29's today row read "every 8" (its shared
+ * stretch's typical wait) beside History's Nov 2026 "every 8–16", and models read it as a change.
+ */
+export function todayHistoryMinutes(f: PeriodFigure): number | null {
+  if (f.waitMinutes == null) return null;
+  const m = /^every (\d+)–(\d+) min/.exec(f.shown);
+  return m ? Math.max(Number(m[2]), f.waitMinutes) : f.waitMinutes;
 }
 
 /**
@@ -153,7 +166,8 @@ export const shownMainStretch = (t: number | null | undefined, min: number): num
 export function todayTrunk(f: PeriodFigure): number | null {
   const m = /^every (\d+)–(\d+) min/.exec(f.shown);
   const low = m ? Number(m[1]) : null;
-  return low != null && f.waitMinutes != null ? shownMainStretch(low, f.waitMinutes) : null;
+  const wait = todayHistoryMinutes(f);
+  return low != null && wait != null ? shownMainStretch(low, wait) : null;
 }
 
 export async function routeHistory(agency: CatalogAgency, routeQuery: string, day: DayType, dates: { from_date?: unknown; to_date?: unknown } = {}) {
@@ -204,8 +218,8 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
         const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, clockToday().replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
-        todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: f.waitMinutes ?? null, trunk: todayTrunk(f), none: f.waitMinutes == null, doubtful: false }]] : []; }));
-        todayWait = Object.fromEntries(PERIOD_KEYS.flatMap(k => today.figures[k].waitMinutes != null ? [[k, today.figures[k].waitMinutes!]] : []));
+        todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: todayHistoryMinutes(f), trunk: todayTrunk(f), none: f.waitMinutes == null, doubtful: false }]] : []; }));
+        todayWait = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const w = todayHistoryMinutes(today.figures[k]); return w != null ? [[k, w]] : []; }));
         current = { schedule: `Today's schedule on Atlas's map (History's newest is ${newest.label}${through})`, ...Object.fromEntries(cells) };
       }
     } catch { /* no route data here: History alone */ }
@@ -243,5 +257,6 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const held = PERIOD_KEYS.filter(k => dated.some(d => d.cells[k] && !d.cells[k]!.none));
   const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);
   if (!from || !to) return out;
-  return { ...out, comparison: compareHistorySides(from, to) };
+  const mode = await routeList(agency, day).then(l => findRoute(l, route.routeShortName)?.mode ?? null).catch(() => null);
+  return { ...out, comparison: compareHistorySides(from, to, vehiclesWordForLabels(mode ? [mode] : [])) };
 }
