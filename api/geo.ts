@@ -1,4 +1,4 @@
-import { requestHeader } from '../shared/request.js';
+import { requestHeader, requestUrl } from '../shared/request.js';
 import { jsonResponse, type ApiResponse } from '../shared/http.js';
 import type { ApiRequest } from '../shared/request.js';
 import { privacyRegionResponse } from '../shared/privacyRegionResponse.js';
@@ -15,7 +15,7 @@ import { privacyRegionResponse } from '../shared/privacyRegionResponse.js';
 export const GEO_CACHE_HEADERS = { 'Cache-Control': 'private, max-age=3600' };
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  const url = new URL(req.url ?? '/', 'https://atlas.invalid');
+  const url = requestUrl(req);
   if (url.searchParams.get('mode') === 'privacy-region') {
     const headers = new Headers();
     const sourceHeaders = req.headers;
