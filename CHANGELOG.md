@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
+- **Atlas Studio's night tool names every route it leaves out**: asked which routes don't run through the night, it listed only those that do, inviting a guess; it now names the rest with their overnight figures, and lists apart routes that meet the night rule with only a few irregular overnight trips.
+- **Atlas Studio's AI tools say when a route asked for at a stop is really another agency**: GO Transit's stop figures took "UP Express" and listed every route at the stop; they now say UP Express is its own agency, and name the closest routes for any other route the agency doesn't have.
 - **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
+-- **Stop cards count a row's trips at that stop**: RIPTA 54 toward Hospital District via Greystone read "1 trip from 2–3 PM" at Canal after Smith at midday while 2 pass; a trip that starts after the period but passes the stop within it now counts.
+-- **Atlas Studio's bunching by direction names its days**: route_bunching's direction rows (where bunching forms, worst stops) gave no dates, so they read as this week's; they count every recorded day of the window, and now say which.
+-- **Placeholder end dates read "no end date"**: Petaluma Transit's schedule showed as valid through December 31, 2099, on its agency page and in Atlas Studio, where the US summary also gave 2099 as the latest end; an end date past the refresh's placeholder cap now reads as no end date.
+-- **Atlas Studio finds more of the names people use**: Sudbury's GOVA and route names with "Line" (Metro-North's "Hudson Line") now resolve, and TTC's Finch West bus answer names Line 6 too. A name found only inside other words ("Park City" in Moorpark) or spread across two place names no longer picks an agency, and a search in one region no longer names a left-out agency from elsewhere.
+-- **Atlas Studio's "right now" gap share counts waits still going**: TTC 7 read 0% gapped in the last half hour beside a 20-minute wait on a 10-minute schedule, as only gaps a second vehicle had ended were counted; a wait already long enough to be gapped now counts too.
+-- **Live uses the map's corrected stop names**: TTC's feed calls a west-end stop "Queen St East at Sudbury St", which the map corrects; Speed and the other Live figures used the feed's name and now use the corrected one. Atlas Studio's speed answer also says plainly that the 30-trip minimum is for the whole day, so a part of the day can show fewer.
+ **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 
 - **Live no longer holds routes for very late buses or leaves them out of the late share**: DRT 920 and 921 and four TTC routes were held for trip-number swaps they didn't have, because buses 15+ min behind their own trip were dropped; runs that match another day's timetable are now left out instead.
 - **Atlas Studio's AI tools give the trips a removed or added route ran, and explain a removed route with no history**: TTC's schedule change removed 124, 202 and 508 with no trip counts, and route history said it had no 508 without saying why.
@@ -16,11 +27,13 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools no longer start a day's service with the night before's trips**: Durham Region Transit's Sunday read "first 1:15 AM" from night route N1's Saturday-night trips; a route that runs all night now has no first or last trip, and the network's span says which routes run all night.
 - **A stop's only destination reads every bus that goes there**: RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15; a row two patterns share now counts both.
 - **Atlas Studio's AI tools suggest the right name after a typo**: "Dufferin Statoin" suggested Dufferin Mall and 4610 Dufferin St but not Dufferin Station.
+- **A route no longer loses a direction on a day its trips start from several places**: GO Lakeshore West's 21 Saturday trips toward Union and SEPTA 68's weekday trips toward Broad-Oregon were missing, so the route read as one-way that day.
 - **A route's direction is named after the stops it lists**: TTC 29's stops to Dufferin Gate were named after the Princes' Gates branch; each direction now takes the name of the pattern most trips run.
 - **Atlas Studio's AI tools no longer answer for the wrong route when a number has no service that day**: OC Transpo's 13 on a Sunday gave route 138's figures; it now says 13 runs on weekdays.
 - **Atlas Studio's Live figures give the scheduled gap beside the recorded one, weekdays on their own, a week-by-week trend and Late (11 PM–2 AM)**: a planner's reliability case came from three tools, with weekday figures blended with weekends and nothing older than last week.
 - **RIPTA 20's hour chart matches its card**: southbound, the chart drew one branch's every 30 while the card read the shared stretch's every 15; a direction split into named sections now charts the card's shared stretch.
 - **Atlas Studio's AI tools give a route's first trip as the earliest of its directions**: GO Barrie on a Saturday read "first 3:17 PM", a time partway along the line, beside its 2:05 PM southbound train from Allandale Waterfront.
+- **Atlas Studio's AI tools no longer count buses that only drop riders off as departures**: TTC's Kennedy Station Drop-off Platform read "every 2 min" from buses arriving to set riders down; stops where the schedule says riders can't board now count only the trips that pick up.
 
 ## [3.6.0] - 2026-12-13
 
@@ -417,6 +430,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Docs page and Atlas Studio's method answers say a slower steady branch can set a route's frequency**: they said a branch never does, but on the public map the slowest steadily running branch decides (King County Metro 7 midday reads 30, not its shared stretch's 10)
 
 ### MCP
+- **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
+
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
 - **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.
