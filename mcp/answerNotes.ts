@@ -251,6 +251,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4902 (round 5 L9): a midday late share was given as "weekday midday"; the figures count every recorded day.
   reliabilityDays: 'Every figure here counts every day of the recorded weeks (the dates listed), weekends included: Atlas has no weekday-only figure. Say so when you give a part of the day.',
   // CIV-5166 (Atlas-Internal#1597): TTC 501 evening's late stops counted 684 departures beside the route's 574 this week.
+  // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
+  creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
   lateStopsEveryPart: "lateStopsEveryPart joins every part of the day's late stops, also the parts not asked about, most delayed first; partsOfDay names the parts each stop is late in. direction is where the trips are headed, not the street the stop is on. Check any claim about every late stop (where they are, how late) against this list.",
   // #1679 (CIV-5368): TTC 504 Spadina to Sumach read "every 3 min" here and "every 5 min" on the route card's Shared stretch line, with no word why.

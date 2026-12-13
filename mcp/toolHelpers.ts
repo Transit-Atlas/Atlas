@@ -20,6 +20,7 @@ import { endedScheduleHidden } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { joinList } from '../shared/overflowText';
 import { headwayEvery } from '../shared/headwayText';
 import { studioTargetMapTier } from '../shared/studioVehicles';
 import { stopNameNamesOther } from '../shared/stopNameText';
@@ -116,7 +117,16 @@ export async function withFeedCredits(result: unknown): Promise<unknown> {
   if (!names.length) return result;
   const credits = await data.creditsFor(names);
   if (!credits.length) return result;
-  return { ...(result as object), credit: credits.map(creditMarkdown).join('; '), creditNote: CREDIT_NOTE };
+  // CIV-5282 (Atlas-Internal#1641): an answer naming agencies the credit is not for (REM beside STM, ION's matches beside
+  // TTC) says whose it is: Haiku gave STM's credit for REM. One agency's answer reads as before.
+  const named = await data.catalogNamesIn(names);
+  const credited = new Set(credits.flatMap(c => c.agencies));
+  const others = named.some(n => !credited.has(n));
+  return {
+    ...(result as object), credit: credits.map(creditMarkdown).join('; '),
+    ...(others ? { creditFor: credits.map(c => `${joinList(c.agencies)}: ${creditMarkdown(c)}`) } : {}),
+    creditNote: others ? `${CREDIT_NOTE} ${MCP_ANSWER_NOTES.creditForOnly}` : CREDIT_NOTE,
+  };
 }
 
 /** CIV-3192: how an assistant gives the credit: word for word, its link kept as a link on the licence's name. */

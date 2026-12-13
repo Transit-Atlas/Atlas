@@ -82,5 +82,8 @@ ok: true
  "mapLink": "https://www.transitatlas.fyi/?agencies=summit-stage.whistler.steamboat-springs&h=30&p=midday&day=Weekday",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
- "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+ "creditFor": [
+  "BC Transit (Whistler): Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use)."
+ ],
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it. Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another."
 }
