@@ -168,8 +168,6 @@ export const EVERY_HOUR_STEADY_RATIO = 1.5;
 export const NEAR_PRIMARY_BRANCH_RATIO = 1.5;
 /** An infrequent row shows no stretch number (rowTrips rowStretchValue) when its longest gap is over this times the cadence. */
 export const INFREQUENT_STRETCH_GAP_RATIO = 1.5;
-/** The hour chart draws an hour under this share of its period's value at the period's value (sparklineHeadwayByHour, #91). */
-export const SPARKLINE_HOUR_FLOOR_SHARE = 0.75;
 /**
  * An hour is thin (routeCardTrunk thinHourHeadway, CIV-1106) when every branch has at most this many departures in it.
  * Three departures are enough for a schedule (MIN_SCHEDULE_DEPARTURES), but an hour of three still reads its own wait here.
