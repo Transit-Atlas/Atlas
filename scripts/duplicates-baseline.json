@@ -5,13 +5,10 @@
     "pipeline/history-config-backup.ts <> pipeline/history-config-restore.ts": 8,
     "shared/liveRecorderRouteConfigs.ts <> shared/liveRecorderRouteConfigs.ts": 8,
     "shared/liveScheduledHeadway.ts <> shared/liveScheduledHeadway.ts": 7,
-    "src/components/Interval/agencyCard/onDemandHours.tsx <> src/components/Interval/agencyCard/onDemandHours.tsx": 7,
     "pipeline/sharedStretch.ts <> pipeline/sharedStretch.ts": 6,
     "shared/livePollingConfig.ts <> shared/livePollingConfig.ts": 6,
     "src/apps/Interval.tsx <> src/apps/intervalView/useMapFilters.ts": 6,
-    "src/apps/intervalView/SelectionCards.tsx <> src/components/Interval/AgencyCard.tsx": 6,
-    "src/components/Interval/panels/RouteCardHeadway.tsx <> src/components/Interval/panels/RouteCardHeadway.tsx": 6,
-    "src/lib/mapHtml.ts <> src/lib/mapHtml.ts": 6
+    "src/apps/intervalView/SelectionCards.tsx <> src/components/Interval/AgencyCard.tsx": 6
   },
   "functions": {},
   "gapRule": {}
