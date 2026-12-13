@@ -1,6 +1,7 @@
 {
   "slug": "oakville",
   "officialName": "Oakville Transit",
+  "displayArea": "Oakville",
   "websiteUrl": "http://www.oakvilletransit.ca/",
   "dataLicense": {
     "url": "https://www.oakville.ca/town-hall/town-studies-plans-projects/town-initiatives/open-data/open-data-licence/",

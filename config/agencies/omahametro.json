@@ -1,6 +1,7 @@
 {
   "slug": "omahametro",
   "officialName": "Omaha Metro",
+  "displayArea": "Omaha",
   "websiteUrl": "https://www.ometro.com/",
   "center": [
     41.26,

@@ -1,6 +1,7 @@
 {
   "slug": "butler-county-rta",
   "officialName": "Butler County Regional Transit Authority",
+  "displayArea": "Butler County",
   "region": "Ohio",
   "center": [
     39.425,

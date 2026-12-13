@@ -1,6 +1,7 @@
 {
   "slug": "mendocino",
   "officialName": "Mendocino Transit Authority",
+  "displayArea": "Mendocino County",
   "websiteUrl": "https://mendocinotransit.org/",
   "center": [
     39.1417,

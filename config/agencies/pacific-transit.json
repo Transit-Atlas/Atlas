@@ -1,6 +1,7 @@
 {
   "slug": "pacific-transit",
   "officialName": "Pacific Transit",
+  "displayArea": "Pacific County",
   "websiteUrl": "http://www.pacifictransit.org",
   "dataLicense": {
     "url": "http://www.pacifictransit.org",

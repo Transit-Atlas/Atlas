@@ -1,6 +1,7 @@
 {
   "slug": "kart",
   "officialName": "Kings Area Rural Transit",
+  "displayArea": "Kings County",
   "websiteUrl": "http://mykartbus.com/",
   "center": [
     36.33,

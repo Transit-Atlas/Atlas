@@ -1,6 +1,7 @@
 {
   "slug": "rct",
   "officialName": "Redwood Coast Transit",
+  "displayArea": "Del Norte County",
   "commonName": "RCT",
   "center": [
     41.4686,

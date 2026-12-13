@@ -1,6 +1,7 @@
 {
   "slug": "yarts",
   "officialName": "Yosemite Area Regional Transportation System",
+  "displayArea": "Yosemite Area",
   "commonName": "YARTS",
   "websiteUrl": "http://www.yarts.com/",
   "dataLicense": {

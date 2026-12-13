@@ -1,6 +1,7 @@
 {
   "slug": "fax",
   "officialName": "Fresno Area Express",
+  "displayArea": "Fresno",
   "commonName": "FAX",
   "websiteUrl": "https://www.fresno.gov/transportation/fax/",
   "center": [

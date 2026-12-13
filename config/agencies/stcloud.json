@@ -1,6 +1,7 @@
 {
   "slug": "stcloud",
   "officialName": "St. Cloud Metropolitan Transit Commission",
+  "displayArea": "St. Cloud",
   "commonName": "Metro Bus",
   "websiteUrl": "https://ridemetrobus.com/",
   "dataLicense": {

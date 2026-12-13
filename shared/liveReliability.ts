@@ -88,7 +88,10 @@ export interface BunchingStop { stopId: string; name: string; badShare: number; 
 export interface DirectionBunching {
   directionId: number;
   direction: string;
-  /** Share of gaps that were bunched or gapped where the route starts. */
+  /**
+   * Share of gaps bunched or gapped at this direction's first BASELINE_STOPS stops with enough gaps only (bunchingProfile's
+   * baseline), not the whole route: the route's share is the week's badShare (#1678).
+   */
   startShare: number | null;
   /** How it changes along the route: 'forms' (it starts at one stretch), 'gradual', or 'none'. */
   pattern: 'forms' | 'gradual' | 'none' | null;
