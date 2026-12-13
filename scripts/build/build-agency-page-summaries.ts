@@ -43,6 +43,7 @@ import { agencyShortLabel, trimRedundantCity } from '../../shared/agencyPages';
 import { computeConnections, extractStops, type AgencyStops } from './agency-connections';
 import { countryForRegion } from '../../shared/regionCountry';
 import { agencyNames } from '../../shared/agencyName';
+import { agencyShowsPublicly } from '../../shared/agencyShows';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
 import { writeAreaPageList } from '../build-area-page-list';
@@ -315,6 +316,21 @@ export function readBetaCatalog(root = '.'): Catalog {
   return JSON.parse(readFileSync(join(root, 'public/data/catalog-beta.json'), 'utf8')) as Catalog;
 }
 
+/**
+ * CIV-5515 (#1715): the release carries only agencies the public site shows, so a preview-only agency (Metz, shows: preview)
+ * 404'd on every publish and was logged as a failure "kept from the previous run". Split them out before fetching: the targets
+ * are fetched; a preview-only agency keeps its previous entry (beta builds still list it) and is neither fetched nor counted as failed.
+ */
+export function splitReleaseTargets<T extends { slug: string } & Parameters<typeof agencyShowsPublicly>[0]>(agencies: T[], only: ReadonlySet<string>): { targets: T[]; preview: T[] } {
+  const targets: T[] = [];
+  const preview: T[] = [];
+  for (const a of agencies) {
+    if (only.size > 0 && !only.has(a.slug)) continue;
+    (agencyShowsPublicly(a) ? targets : preview).push(a);
+  }
+  return { targets, preview };
+}
+
 async function main() {
   // CIV-4914 (#2336): a bot PR built its files on an older commit, so atlas-coverage.json counted by the old rules.
   if (process.argv.includes('--derived-only')) {
@@ -341,10 +357,16 @@ async function main() {
   pruneReleaseCache(release.releaseId);
   const prevBySlug = new Map((previous?.agencies ?? []).map(a => [a.slug, a]));
   const keep = new Map(only.size && previous ? previous.agencies.map(a => [a.slug, a]) : []);
-  const targets = catalog.agencies.filter(a => only.size === 0 || only.has(a.slug));
+  const { targets, preview } = splitReleaseTargets(catalog.agencies, only);
   const results = new Map<string, AgencyPageSummary>();
+  for (const a of preview) {
+    const old = prevBySlug.get(a.slug);
+    if (old) results.set(a.slug, { ...old, ...identityFor(a) });
+    console.log(`skipped (preview) ${a.slug}: not in the public release${old ? '; kept its previous entry' : ''}`);
+  }
   const stopsCache = new Map<string, AgencyStops>();
   const failed: string[] = [];
+  const kept: string[] = [];
   let done = 0;
   const queue = [...targets];
   async function worker() {
@@ -358,7 +380,7 @@ async function main() {
         // Keep the previous numbers for an agency that failed, rather than dropping its page.
         failed.push(a.slug);
         const old = prevBySlug.get(a.slug);
-        if (old) results.set(a.slug, { ...old, ...identityFor(a) });
+        if (old) { results.set(a.slug, { ...old, ...identityFor(a) }); kept.push(a.slug); }
         console.warn(`FAILED ${a.slug}: ${(err as Error).message}${old ? ' (kept the previous numbers)' : ''}`);
       }
       if (++done % 25 === 0) console.log(`${done}/${targets.length}`);
@@ -403,7 +425,7 @@ async function main() {
     agencies: [...merged.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
   };
   writeOutputs(out);
-  console.log(`Wrote ${OUT}: ${out.agencies.length} agencies, release ${release.releaseId}${failed.length ? `; ${failed.length} kept from the previous run: ${failed.join(', ')}` : ''}`);
+  console.log(`Wrote ${OUT}: ${out.agencies.length} agencies, release ${release.releaseId}${kept.length ? `; ${kept.length} kept from the previous run: ${kept.join(', ')}` : ''}${failed.length > kept.length ? `; ${failed.length - kept.length} failed with no previous entry: ${failed.filter(s => !kept.includes(s)).join(', ')}` : ''}`);
 }
 
 if (process.argv[1]?.endsWith('build-agency-page-summaries.ts')) await main();
