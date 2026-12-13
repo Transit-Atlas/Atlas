@@ -4,7 +4,7 @@
  * wording change is a visible change, decided by Editorial (docs/style/TEXT.md, Who decides wording; CIV-4304). The guard in mcp/answerNotesGuard.test.ts keeps new
  * notes from being typed inline in mcp.
  */
-import { headwayEvery, headwayEveryList, headwayOrBetter } from '../shared/headwayText';
+import { headwayEvery, headwayEveryList, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
 import { LIVE_STALE_SEC } from '../shared/rules/live';
@@ -89,11 +89,11 @@ export const MCP_ANSWER_NOTES = {
   // buses_needed
   olderSchedule: (feed: string) => `These figures come from an older schedule file (${feed}) than the newest one on this Mac.`,
   // CIV-5234 (Ryan, 2026-12-12: a planner can set any frequency): any whole minute in the range is worked out, for the three day types.
-  targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out for every whole minute from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} (without 'every', the preset ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes), for weekdays, Saturdays and Sundays. For a frequency or day outside that, say Atlas has no figure; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
+  targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out for any frequency from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, to the second (7.5 or 7:30) (without 'every', the preset ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes), for weekdays, Saturdays and Sundays. For a frequency or day outside that, say Atlas has no figure; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
   busesDay: (day: string, referenceDate: string) => day === 'Weekday' ? `A representative weekday in the week of ${referenceDate}.` : `A ${day} in the week of ${referenceDate}.`,
-  busesEveryOutOfRange: (every: unknown) => `${MCP_SERVER_TITLE} works vehicles out for whole minutes from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max}; ${String(every)} isn't one. Say so, and don't work out a figure yourself.`,
-  busesMapTier: (every: number, tier: number | null) => tier == null || tier === every ? '' : `The figure is for ${headwayEvery(every)}. If that frequency were drawn on Atlas's frequency map it would be coloured as ${headwayEvery(tier)}, the map's tier for it; the map has no ${headwayEvery(every)} colour.`,
-  busesNoEveryFigure: (every: number) => `${MCP_SERVER_TITLE} has no figure yet for ${headwayEvery(every)}: this agency's file was built before Atlas worked out every whole minute, and its next schedule rebuild fills it in. Say so, give today's counts (scheduledNow and neededAtCurrentFrequency), and don't work one out or estimate it yourself.`,
+  busesEveryOutOfRange: (every: unknown) => `${MCP_SERVER_TITLE} works vehicles out for frequencies from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, written as minutes (7.5) or minutes and seconds (7:30); ${String(every)} isn't one. Say so, and don't work out a figure yourself.`,
+  busesMapTier: (every: number, tier: number | null) => tier == null || tier === every ? '' : `The figure is for ${headwayEveryToSecond(every)}. If that frequency were drawn on Atlas's frequency map it would be coloured as ${headwayEvery(tier)}, the map's tier for it; the map has no ${headwayEveryToSecond(every)} colour.`,
+  busesNoEveryFigure: (every: number) => `${MCP_SERVER_TITLE} has no figure yet for ${headwayEveryToSecond(every)}: this agency's file was built before Atlas worked out every frequency, and its next schedule rebuild fills it in. Say so, give today's counts (scheduledNow and neededAtCurrentFrequency), and don't work one out or estimate it yourself.`,
   busesNoDayFigure: (day: string, figuresName: string) => `${MCP_SERVER_TITLE} has no ${day} ${figuresName} for this agency yet: its file was built before Atlas worked out Saturdays and Sundays, and its next schedule rebuild fills them in. Don't use the weekday figures for ${day}, and don't estimate a number yourself.`,
   // #1586 (CIV-4236 S3): the typical wait sat unlabelled beside the grade ("every 20 min" → "every 60 min", waitMinutes "20 → 31"),
   // and an answer gave "every 20 to every 30". The words travel with the figures.
