@@ -76,12 +76,15 @@ export function directionHourly(p: HasMain<Pick<MainStretch, 'rows' | 'hourly'>>
  * the row's own last-stop edge (rowPeriodEdge) stands, as before.
  */
 export function rowCardPeriodEdge(
-  p: HasMain<MainStretch> & HasTails<TailStretch> & HasRole & { rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>> },
+  p: HasMain<MainStretch> & HasTails<TailStretch> & HasRole & { rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowSubstituteEdge?: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>> },
   period: PeriodKey,
 ): PeriodEdge | undefined {
   const measuring = p.rowMeasuringStopEdge;
   if (measuring?.[period]) return measuring[period];
   // The measuring stop read the period as steady (its stretch's cadence there) and found no edge: the card has none either.
   const read = measuring != null && (rowStretch(p) as { rows?: { cadence?: Partial<Record<PeriodKey, number | null>> } } | null)?.rows?.cadence?.[period] != null;
-  return read ? undefined : p.rowPeriodEdge?.[period];
+  if (read) return undefined;
+  // CIV-5405 (Ryan's 1): no trips at the measuring stop in the period, so its time is read where most of the row's trips pass
+  // (rowSubstituteEdge), as the stop card reads it; the last stop's edge only where there is none.
+  return p.rowSubstituteEdge?.[period] ?? p.rowPeriodEdge?.[period];
 }

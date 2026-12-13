@@ -24,6 +24,17 @@ describe('the card\'s edge words read the measuring stop (CIV-5417)', () => {
     expect(rowCardPeriodEdge({ ...row, rowMeasuringStopEdge: { midday: edge } } as ShapeProperties, 'midday')).toEqual(edge);
   });
 
+  it('no trips at the measuring stop in a period: the stop most trips pass (CIV-5405) before the last stop', () => {
+    const last = { until: 1200, every: 20, then: 40 };
+    const sub = { until: 1188, every: 20, then: 40, stop: 'S1' };
+    // A period the measuring stop has no reading for, so the card falls back.
+    const periods = ['early', 'am', 'midday', 'pm', 'evening', 'late', 'overnight'] as const;
+    const k = periods.find(q => rowCardPeriodEdge({ ...row, rowMeasuringStopEdge: {}, rowPeriodEdge: { [q]: last } } as unknown as ShapeProperties, q as never) === last);
+    expect(k).toBeDefined();
+    const withSub = { ...row, rowMeasuringStopEdge: {}, rowPeriodEdge: { [k!]: last }, rowSubstituteEdge: { [k!]: sub } } as unknown as ShapeProperties;
+    expect(rowCardPeriodEdge(withSub, k as never)).toEqual(sub);
+  });
+
   it('with no field (older data) the row keeps its last-stop edge', () => {
     expect(rowCardPeriodEdge({ ...row, rowMeasuringStopEdge: undefined } as ShapeProperties, 'midday')).toMatchObject({ until: 558 });
   });
