@@ -124,7 +124,8 @@ const STOPS_META_SUFFIX = '-stops-meta.json';
 const STOP_EDGES_SUFFIX = '-stop-edges.json';
 
 /** CIV-4437: the stop-edges file as published (shared/stopEdges.ts): stop id -> row key -> period -> [first, last, count]. */
-export interface StopEdgesLike { edges?: Record<string, Record<string, Record<string, readonly number[]>>> }
+// CIV-5413: a row's entries are [first, last, count] per period, plus ownEdge (CIV-5390), an object of period edges.
+export interface StopEdgesLike { edges?: Record<string, Record<string, Record<string, unknown>>> }
 
 /** One line per stop whose edges entries (row, period) were added, dropped or changed; the example names how many. */
 export function diffStopEdges(slug: string, base: StopEdgesLike, change: StopEdgesLike): Diff[] {
@@ -140,7 +141,7 @@ export function diffStopEdges(slug: string, base: StopEdgesLike, change: StopEdg
       for (const period of new Set([...Object.keys(x), ...Object.keys(y)])) {
         if (x[period] == null) added++;
         else if (y[period] == null) dropped++;
-        else if (x[period].join() !== y[period].join()) changed++;
+        else if (JSON.stringify(x[period]) !== JSON.stringify(y[period])) changed++;
       }
     }
     if (added + dropped + changed === 0) continue;
