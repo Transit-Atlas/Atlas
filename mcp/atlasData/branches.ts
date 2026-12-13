@@ -4,6 +4,9 @@ import { hourRange } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { joinList } from '../../shared/overflowText';
 import { headwayEvery } from '../../shared/headwayText';
+import { metresBetween } from '../../shared/geoDistance';
+import { STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { stopMatchText } from '../../shared/stopNameText';
 import { feedPlaceName } from '../../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
 import { directionHourly, tailStretches } from '../../shared/measuringStop';
@@ -410,7 +413,7 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
     if (from && !g.from.includes(from)) g.from.push(from);
     if (row.headsign) g.headsigns.add(String(row.headsign));
   }
-  return [...groups.values()].map(g => {
+  const list = [...groups.values()].map(g => {
     const merged = g.rows.length > 1 && g.from.length > 1;
     const b = {
       ...g.branch,
@@ -419,10 +422,38 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
       ...(merged ? { towards: g.headsigns.size === 1 ? towardsName([...g.headsigns][0], r.shortName, r.longName) : g.branch.towards, from: g.from.join(' or '), startsAt: g.from } : {}),
     };
     // CIV-2915: where it goes and its end stops in normal case, as the map shows them ("HAMILTON GO CENTRE" -> "Hamilton GO Centre").
+    // #1623: the stops its trips reach, to check its destination against.
+    const stopNames = [...new Set(g.rows.flatMap(row => ((row.stopOrder as string[] | undefined) ?? []).map(id => name.get(id)).filter((n): n is string => !!n).map(feedPlaceName)))];
     return {
-      ...b,
+      ...b, stopNames,
       ...('from' in b ? { from: b.startsAt ? b.startsAt.map(feedPlaceName).join(' or ') : placeOrNull(b.from), to: placeOrNull(b.to) } : {}),
       ...(b.startsAt ? { startsAt: b.startsAt.map(feedPlaceName) } : {}),
     };
-  }).filter(b => b.trips > 0).sort((a, b) => a.direction.localeCompare(b.direction) || b.trips - a.trips);
+  }).filter(b => b.trips > 0);
+  // #1623 : the end stops' places, to tell a short turn from a stop beside the place its headsign names.
+  const at = new Map((await stopsOf(agency)).map(s => [feedPlaceName(s.name), s] as const));
+  const apart = (x: string, y: string) => { const p = at.get(x), q = at.get(y); return p && q ? metresBetween(p, q) : null; };
+  const withStops = list.map(b => ({ direction: b.direction, stopNames: b.stopNames }));
+  return list.map(({ stopNames, ...b }, i) => shortTurnTowards(b, stopNames, withStops.filter((_, k) => k !== i), apart)).sort((a, b) => a.direction.localeCompare(b.direction) || b.trips - a.trips);
+}
+
+/**
+ * #1623 (CIV-5426): a short turn whose trips keep the full run's headsign (TTC 510's College St trips read "King") is named
+ * for the stop it ends at: where its own end stop doesn't name the headsign's place and another branch of the same direction
+ * ends at a stop that does, the trips go to their end stop, and the feed's words stay as headsignSays.
+ */
+export function shortTurnTowards<B extends { direction: string; towards: string | null; to?: string | null }>(b: B, stopNames: readonly string[], others: ReadonlyArray<{ direction: string; stopNames: readonly string[] }>, apart: (x: string, y: string) => number | null): B | (B & { headsignSays: string }) {
+  if (!b.towards || !b.to) return b;
+  const place = stopMatchText(b.towards);
+  const names = (n: string) => stopMatchText(n).includes(place);
+  // Its own trips reach a stop named for the place: the headsign is right.
+  if (!place || stopNames.some(names)) return b;
+  // Another branch of the same direction passes a stop named for it: the place is real on this route, and these trips end short.
+  const placeStops = others.filter(o => o.direction === b.direction).flatMap(o => o.stopNames.filter(names));
+  if (!placeStops.length) return b;
+  // Only where its end stop is further than a station's spread from every such stop: MBTA 2's "Portland St @ Causeway St" is
+  // beside North Station and keeps "North Station".
+  const metres = placeStops.map(n => apart(b.to!, n)).filter((m): m is number => m != null);
+  if (!metres.length || Math.min(...metres) <= STATION_STOPS_MAX_APART_M) return b;
+  return { ...b, towards: b.to, headsignSays: b.towards };
 }
