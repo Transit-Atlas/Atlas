@@ -78,6 +78,7 @@ pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
+pipeline/__tests__/stablePlaceholder-5542.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts

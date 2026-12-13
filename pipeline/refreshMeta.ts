@@ -200,6 +200,18 @@ export function lowerStoredFeedExpiry(
  * (2099, 2050) and feed_info gives no end that wins, so the recorded expiry is only the placeholder cap. The cap stays in
  * lastFeedExpiry for the date checks; pages and answers say "no end date" instead of showing it.
  */
+/**
+ * CIV-5542 (#1687): a feed with no real end date is recorded as ending today + 2 years (the placeholder cap), so every
+ * reprocess and refresh moved it forward a day (20281204 -> 20281212) and each metadata pull request carried 40-odd
+ * agencies' worth of dates that said nothing new. A placeholder already stored stays while it is still over a year out;
+ * a real end date, or a stored placeholder under a year out, is recorded as before.
+ */
+export function stablePlaceholderExpiry(stored: string | null | undefined, next: string | null, storedIsPlaceholder: boolean, nextIsPlaceholder: boolean, todayYmd: string): string | null {
+  if (!storedIsPlaceholder || !nextIsPlaceholder || !isYmd(stored) || !isYmd(next)) return next;
+  const floor = addYearsYmd(todayYmd.replace(/-/g, ''), PLACEHOLDER_EXPIRY_YEARS - 1);
+  return stored >= floor && stored <= next ? stored : next;
+}
+
 export function isPlaceholderFeedEnd(feedExpiry: string | null, peekedExpiry: string | null, todayYmd: string, calendarOnlyEnd?: string | null): boolean {
   const cap = addYearsYmd(todayYmd.replace(/-/g, ''), PLACEHOLDER_EXPIRY_YEARS);
   return isYmd(peekedExpiry) && peekedExpiry > cap && recordedFeedExpiry(feedExpiry, peekedExpiry, todayYmd, calendarOnlyEnd) === cap;
@@ -284,14 +296,17 @@ export function stampFeedMeta(
     runDate?: string;
   },
 ): void {
-  stampNoFeedEnd(agency, isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry !== undefined ? opts.calendarExpiry : opts.peekedExpiry, opts.todayYmd, opts.calendarOnlyEnd), refreshedFeedExpiry(opts));
+  // CIV-5542: a placeholder end already stored stays put (stablePlaceholderExpiry).
+  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry !== undefined ? opts.calendarExpiry : opts.peekedExpiry, opts.todayYmd, opts.calendarOnlyEnd);
+  const expiry = stablePlaceholderExpiry(agency.lastFeedExpiry, refreshedFeedExpiry(opts), agency.noFeedEnd === true, placeholder, opts.todayYmd);
+  stampNoFeedEnd(agency, placeholder, expiry);
   // CIV-3926: a processed feed is the timetable on show now.
   delete agency.replacedTimetableEnd;
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
   if (opts.contentKey) agency.lastFeedContentKey = opts.contentKey;
   else if (opts.contentKey === null) delete agency.lastFeedContentKey;
   if (opts.configKey) agency.lastProcessConfigKey = opts.configKey;
-  agency.lastFeedExpiry = refreshedFeedExpiry(opts);
+  agency.lastFeedExpiry = expiry;
   agency.lastPeekedExpiry = opts.peekedExpiry;
   if (opts.feedStart !== undefined) agency.lastFeedStart = opts.feedStart;
   agency.lastFeedVersion = opts.feedVersion ?? opts.peekedVersion ?? null;
@@ -336,14 +351,15 @@ export function stampReprocessedFeedExpiry(
     timetableKey?: string | null; runDate?: string;
   },
 ): boolean {
-  const ownExpiry = recordedFeedExpiry(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd);
+  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd);
+  const ownExpiry = stablePlaceholderExpiry(agency.lastFeedExpiry, recordedFeedExpiry(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd), agency.noFeedEnd === true, placeholder, opts.todayYmd);
   if (ownExpiry == null) return false;
   // CIV-3926: a timetable a newer, ended one replaced keeps that one's end.
   const replacedEnd = isYmd(agency.replacedTimetableEnd) && isYmd(ownExpiry) && agency.replacedTimetableEnd < ownExpiry ? agency.replacedTimetableEnd : null;
   const lastFeedExpiry = replacedEnd ?? ownExpiry;
   let listingChanged = opts.listingEnd !== undefined && stampListingEnd(agency, opts.listingEnd);
   // CIV-3115: the no-end-date flag and the timetable's last change travel with the expiry.
-  if (stampNoFeedEnd(agency, !replacedEnd && isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd), lastFeedExpiry)) listingChanged = true;
+  if (stampNoFeedEnd(agency, !replacedEnd && placeholder, lastFeedExpiry)) listingChanged = true;
   if (opts.timetableKey !== undefined && opts.runDate) {
     const before = `${agency.lastTimetableKey ?? ''}|${agency.timetableChangedAt ?? ''}`;
     stampTimetableChange(agency, opts.timetableKey, opts.runDate);
