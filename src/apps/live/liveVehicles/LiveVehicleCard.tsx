@@ -7,7 +7,9 @@ import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, placedRows, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
+import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
+import { CARD_NOTE } from '../../../styles';
+import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
 import type { ColorMode, RouteGroup } from './types';
 
@@ -61,33 +63,43 @@ export function LiveVehicleCard({
       {/* CIV-2024: the heading names the mode ("Streetcar", where the vehicle word alone would be "Vehicle"); the
           vehicle's number is the card's first row. */}
       <SidebarCardSection label={selectedRouteModeLabel ?? selectedRouteModeWord}>
-        {placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled).map(row => (
-          // #1876: the route card's direction row, as the vehicle list above uses it: the label in regular weight and only
-          // the figure you scan for (the vehicle's early or late reading) in bold, the type rule of CIV-918.
-          <CardDirectionRow
-            key={row.label}
-            label={row.label}
-            labelWeight="regular"
-            // Every row's value sits beside its label when it fits and otherwise drops to its own line at the right edge,
-            // never at the left: "Left" and "Next stop" alike (CIV-2033).
-            labelFit
-            valueEnd
-            value={
-              <span
-                style={row.status && row.status !== 'no_data' ? { color: getVehicleColors(row.status, colorMode).border } : undefined}
-                className={`text-xs leading-snug text-right min-w-0 ${row.status ? 'font-black' : 'font-normal text-[var(--text-primary)]'}`}
-              >
-                {row.tag ? (
-                  // The name stays whole; the tag drops under it when both don't fit on one line.
-                  <span className="inline-flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
-                    <span>{row.value}</span>
-                    <Tag className="whitespace-nowrap">{row.tag}</Tag>
-                  </span>
-                ) : row.value}
-              </span>
-            }
-          />
-        ))}
+        {(() => {
+          // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
+          // card's own rows (vehicleCardLayout), so every word is the rows' own.
+          const layout = vehicleCardLayout(placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled), measuredLateness);
+          const colour = (status: string | null | undefined) => (status && status !== 'no_data' ? getVehicleColors(status as LiveVehicle['status'], colorMode).border : undefined);
+          return (
+            <div className="space-y-2" data-testid="vehicle-card-layout">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <p className="min-w-0 text-sm leading-snug text-[var(--text-primary)]">
+                  {layout.vehicle && <span className="font-black">{layout.vehicle}</span>}
+                  {layout.vehicle && layout.direction && ' '}
+                  {layout.direction && <span>{layout.direction.value}</span>}
+                </p>
+                {layout.status && (
+                  // Fades to each new reading (CIV-5299, "But 1").
+                  <span key={layout.status.value} style={{ color: colour(layout.status.status), ...fadeIn }} className="ml-auto shrink-0 text-xs font-black whitespace-nowrap">{layout.status.value}</span>
+                )}
+              </div>
+              {layout.endsAt && (
+                <CardDirectionRow
+                  label={layout.endsAt.label}
+                  labelWeight="regular"
+                  labelFit
+                  valueEnd
+                  value={layout.endsAt.tag ? (
+                    <span className="inline-flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-xs"><span>{layout.endsAt.value}</span><Tag className="whitespace-nowrap">{layout.endsAt.tag}</Tag></span>
+                  ) : <span className="text-xs">{layout.endsAt.value}</span>}
+                />
+              )}
+              {layout.stops.length > 0 && (
+                // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
+                <LiveStopStrip stops={layout.stops} colour={colour} />
+              )}
+              {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
+            </div>
+          );
+        })()}
       </SidebarCardSection>
     </SidebarCardShell>
   );

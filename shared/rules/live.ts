@@ -376,9 +376,26 @@ export const STUCK_TIME = {
 export const MOVED_HEADING_MIN_M = 20;
 
 /**
+ * CIV-5300: how far back the Live vehicle card reads a vehicle's positions on its current trip, so its earlier stops get a
+ * status too (the half hour route_now reads covers only the latest stops). A trip that began longer ago shows its stops
+ * from this far back.
+ */
+export const LIVE_TRIP_STOPS_MAX_MIN = 180;
+/** CIV-5300: the card reads positions from this long before the trip's first timetabled departure (a vehicle can leave early). */
+export const LIVE_TRIP_START_SLACK_SEC = 300;
+
+/**
  * Live's trip measures leave out short pieces as too short to judge: a trip of this many stops or fewer, or scheduled
  * under LIVE_SHORT_TRIP_MIN_SEC from first to last stop. With every trip that short (YRT Viva Yellow, CIV-5311), a route
  * has no delivered-trips figure.
  */
 export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
 export const LIVE_SHORT_TRIP_MIN_SEC = 720;
+
+/**
+ * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
+ * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
+ */
+export const LIVE_CARD_CHANGE_MS = 300;
+/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
+export const LIVE_CARD_STRIP_ROWS = 6;
