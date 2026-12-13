@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live figures find a line by its full name**: asking for "Viva Yellow" now gives Viva Yellow's figures, not a note that Atlas doesn't record it.
 - **Live route cards say in words when bus locations are old**: the orange clock icon is gone; a grey "Locations last updated at 2:04 PM" line under the route name says it instead
 - **Studio's Live route card is the Live app's card**: a route's panel in Studio now shows the same card as the Live map, hour chart and all, so the two can't drift apart
+- **Old Night Service links open the map**: /apps/night led to a missing page since the research pages aren't public.
 - **The Live vehicle card names the stop where its lateness was measured as "Last stop passed"**: the old label "Left" could read as a direction.
 - **Atlas Studio's AI tools give late, bunched and gapped figures for the TTC's Ten-Minute Network bus routes**: Live records and analyses them, but only the streetcars' figures were published, so the tools said Atlas had none ([#1560](https://github.com/Transit-Atlas/Atlas-Internal/issues/1560))
 - **An agency's data credit reads as separate lines again**: the licence name no longer runs straight into the sentence the licence requires.
