@@ -27,6 +27,8 @@ export interface ResearchRow {
   path: string;
   /** The section the index lists it under. */
   kind: string;
+  /** CIV-5233: what it is, from the title's note in the index ("Story", "Dataset", "Story and dataset"), when it has one. */
+  form?: string;
   /** The write-up's own Status line, when it has one (filled in by the dev server). */
   status: string | null;
   /** What it found: the line after the link. */
@@ -82,14 +84,27 @@ export function parseEditorialIndex(md: string): ResearchRow[] {
     const path = link?.[2] ?? '';
     const closing = /\((?:[^()]*\D)?(\d{4}-\d{2}-\d{2})\)\.?\s*$/.exec(rest)?.[1];
     const date = closing ?? DATE.exec(path)?.[1] ?? [...rest.matchAll(new RegExp(DATE, 'g'))].at(-1)?.[1] ?? null;
+    const { title: shown, form } = titleNote(plain(title));
     const row: ResearchRow = {
-      source: 'editorial', date, title: plain(title),
+      source: 'editorial', date, title: shown,
       href: path ? githubHref(EDITORIAL_RESEARCH_BASE, path) : '', path, kind: section, status: null, summary: plain(rest),
+      ...(form ? { form } : {}),
     };
     rows.push(row);
     open = row;
   }
   return rows.filter(r => r.href);
+}
+
+/**
+ * CIV-5233 (Questions: plain titles, each tile its kind): the index's note after a title, "(story, CIV-1550)" or "(story and
+ * dataset)", comes off the title and gives the row its form. A bracket that isn't such a note stays in the title.
+ */
+export function titleNote(title: string): { title: string; form?: string } {
+  const m = /^(.*\S)\s*\(((?:story|dataset)(?: and (?:story|dataset))?)\b[^()]*\)$/i.exec(title);
+  if (!m) return { title };
+  const form = m[2].toLowerCase();
+  return { title: m[1], form: form[0].toUpperCase() + form.slice(1) };
 }
 
 /** A write-up's `**Status:**` (or `Status:`) line, up to its first bracket or sentence end; null when it has none. */

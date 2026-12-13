@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDITORIAL_RESEARCH_BASE, newestFirst, parseEditorialIndex, statusLine } from '../internalResearch';
+import { EDITORIAL_RESEARCH_BASE, newestFirst, parseEditorialIndex, statusLine, titleNote } from '../internalResearch';
 
 /** CIV-5123: the /internal Research page's rows come from the Editorial index's own shape, not a hand-typed list (CIV-5232: Editorial only). */
 const EDITORIAL = `# Atlas research
@@ -35,6 +35,13 @@ describe('Research index rows (CIV-5123)', () => {
     expect(rows[3].href).toBe(`${EDITORIAL_RESEARCH_BASE}civ1170-countdown-2026-11-14.md`);
     expect(rows[4].href).toBe('https://github.com/Transit-Atlas/Atlas-Airports');
     expect(rows[1].summary).toBe('the share of route-km in each wait band, on release r (CIV-1188, 2026-11-14).');
+  });
+
+  it('takes the index note off a title and keeps it as the row\'s form (CIV-5233)', () => {
+    expect(titleNote('Airports (story, CIV-1550)')).toEqual({ title: 'Airports', form: 'Story' });
+    expect(titleNote('What Frequent Means (story and dataset)')).toEqual({ title: 'What Frequent Means', form: 'Story and dataset' });
+    expect(titleNote('Frequent service (story, CIV-1170, CIV-1179)')).toEqual({ title: 'Frequent service', form: 'Story' });
+    expect(titleNote('Bus lanes (2019 study)')).toEqual({ title: 'Bus lanes (2019 study)' });
   });
 
   it('takes a write-up’s Status line up to its first bracket or sentence end', () => {

@@ -32,7 +32,7 @@ export default function InternalResearchPage() {
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
               <div className={`mt-6 grid gap-5 ${RESEARCH_ROW_COLUMNS}`}>
                 {newestFirst(publicResearch(data.rows)).map(r => (
-                  <ResearchTile key={`${r.source}:${r.path}:${r.title}`} entry={{ href: r.href, kind: r.kind, title: r.title, body: r.summary, linkText: C.open }} />
+                  <ResearchTile key={`${r.source}:${r.path}:${r.title}`} entry={{ href: r.href, kind: r.form ?? r.kind, title: r.title, body: r.summary, linkText: C.open }} />
                 ))}
               </div>
             </>
