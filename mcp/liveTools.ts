@@ -10,7 +10,7 @@ import { liveReader } from './liveData';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
 import { RELIABILITY_BANDS, reliabilityDefinitionText } from '../shared/liveReliability';
-import { type Args } from './toolHelpers';
+import { needPublicAgency, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PAGE_NAMES } from '../shared/pageNames';
 import { cutoffsFrom, figuresAtCutoffs, type CutoffCounts, type Cutoffs } from '../shared/liveCutoffs';
@@ -70,9 +70,7 @@ export function recordedNotRanked(recorded: readonly string[], rankedOrHeld: rea
   return [...new Set(recorded)].filter(x => !listed.has(x));
 }
 export async function liveAgencyFor(q: unknown) {
-  const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-  if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
-  return a;
+  return needPublicAgency(q);
 }
 async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   const [manifest, coverage] = await Promise.all([liveReader().manifest(a.slug), liveReader().coverage(a.slug)]);

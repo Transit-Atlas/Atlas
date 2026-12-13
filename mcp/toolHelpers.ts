@@ -205,6 +205,17 @@ export async function needAgency(q: unknown, route?: unknown) {
   return a;
 }
 /**
+ * CIV-5340: the agency a name finds among the public agencies (not only those this server has schedules for), or the one
+ * "no agency matching" error with the closest few of that same list. The tools that need no schedule files (History, schedule
+ * changes, Live) ask this; needAgency is for those that read the schedule.
+ */
+export async function needPublicAgency(q: unknown) {
+  const list = await data.publicAgencies();
+  const a = await data.findAgency(String(q ?? ''), list);
+  if (!a) throw await data.noAgencyMatching(q, list);
+  return a;
+}
+/**
  * CIV-4418: a period left out (or sent as the text "undefined") says it is missing, and a day type sent as the period
  * says to pass it as day, each with the choices, instead of echoing 'Unknown period "undefined"'.
  * `nowToo` adds "now" to the choices, for the tools that take it.

@@ -8,7 +8,7 @@ import { publicTierOf } from '../shared/rules/frequency';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { todayIso } from './nowClock';
-import { gradeFigure, pageOf, validThrough, type Args } from './toolHelpers';
+import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;
 /** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
@@ -33,8 +33,7 @@ export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNot
 
 export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   schedule_changes: async ({ agency: q, offset, limit, route: routeQuery }) => {
-    const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-    if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+    const a = await needPublicAgency(q);
     const file = await data.scheduleComparison(a.slug);
     // CIV-4986: say when History has nothing for the agency, so no answer offers a history Atlas can't give.
     const history = await data.hasHistory(a.slug);
