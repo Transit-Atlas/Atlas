@@ -32,7 +32,7 @@ export interface FeedMetaFields {
   lastProcessConfigKey?: string | null;
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
-  feedRefreshStatus?: 'current' | 'stale';
+  feedRefreshStatus?: FeedRefreshStatus;
   feedRefreshError?: string | null;
   feedRefreshErrorAt?: string | null;
   feedRefreshRetryCount?: number;
@@ -41,6 +41,8 @@ export interface FeedMetaFields {
   heldFeedStart?: string | null;
   /** CIV-1223: the zips the release gate last refused (feedSetSha256); cleared once a feed is processed. */
   refusedFeedSha256?: string | null;
+  /** CIV-5460: the day the gate first refused this agency's newer feed (YYYYMMDD); cleared with refusedFeedSha256. */
+  refusedSince?: string | null;
   /** CIV-3115: the feed gives no real end date (isPlaceholderFeedEnd); absent otherwise. */
   noFeedEnd?: boolean;
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
@@ -302,6 +304,7 @@ export function stampFeedMeta(
   agency.feedRefreshRetryCount = 0;
   delete agency.heldFeedStart;
   delete agency.refusedFeedSha256;
+  delete agency.refusedSince;
   stampListingEnd(agency, opts.listingEnd);
   if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
   else if (opts.resumeDate === null) delete agency.nextResumeDate;
@@ -373,6 +376,28 @@ export function stampSupplementalFeedMeta(agency: FeedMetaFields, feeds: Supplem
     return;
   }
   agency.lastSupplementalFeeds = feeds.map(({ feedExpiry, feedVersion, rawArchiveKey }) => ({ feedExpiry, feedVersion, rawArchiveKey }));
+}
+
+/**
+ * CIV-5462 (Strategy's CIV-5454 review: MBTA on 12-13 still said "current" with its kept schedule ended 12-12): a refresh's
+ * honest state. "held" = the release gate refused the agency's newer feed, so the last good timetable stays on show;
+ * "held, expired" = held, and that kept timetable has already ended.
+ */
+export type FeedRefreshStatus = 'current' | 'stale' | 'held' | 'held, expired';
+
+/** CIV-5462: "held" or "held, expired" for an agency whose newer feed the gate refused (refusedFeedSha256), else null. */
+export function heldRefreshStatus(agency: Pick<FeedMetaFields, 'refusedFeedSha256' | 'lastFeedExpiry'>, todayYmd: string): 'held' | 'held, expired' | null {
+  if (!agency.refusedFeedSha256) return null;
+  return agency.lastFeedExpiry && agency.lastFeedExpiry < todayYmd ? 'held, expired' : 'held';
+}
+
+/** CIV-5462: stamp a refused agency's status from its hold and its kept timetable's end. */
+export function markFeedHeld(agency: FeedMetaFields, todayYmd: string): void {
+  const held = heldRefreshStatus(agency, todayYmd);
+  if (!held) return;
+  agency.feedRefreshStatus = held;
+  // CIV-5460: the hold's age counts from the first refusal, not the latest one.
+  agency.refusedSince ??= todayYmd;
 }
 
 /** Preserve the last good artifact while recording that a refresh needs another attempt. */

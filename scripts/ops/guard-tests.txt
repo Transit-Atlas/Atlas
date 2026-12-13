@@ -48,6 +48,8 @@ pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/heldAgencyAlerts-5460.test.ts
+pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
