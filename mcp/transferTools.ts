@@ -123,7 +123,12 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const servedHere = new Set(at.flatMap(s => s.routeIds));
     const missing = [from!, to!].filter(r => !r.routeIds.some(id => servedHere.has(id))).map(r => r.name);
     const servingHere = [...new Set([...servedHere].map(id => idNames.get(id)?.name).filter((n): n is string => !!n))].sort();
-    if (missing.length) return { agency: a.name, stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, note: N.transferRouteNotHere };
+    if (missing.length) {
+      // #1617 (CIV-5425): a route missing from this stop's name may stop at the same corner under another name (TTC 505's
+      // "Dundas St West at Dufferin St", 0 m from the 29's "Dufferin St at Dundas St West"): name where each does stop.
+      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(a, r, at)] as const)));
+      return { agency: a.name, stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, nearestStops: nearest, note: N.transferRouteNotHere };
+    }
     // Both routes' visits at the stop's places (a stop's station counts as one place), from the timetable shards.
     const store = currentStore();
     const index = (await store.timetableIndex?.(a.slug)) ?? null;

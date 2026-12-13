@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools no longer say a route skips a corner it serves**: asked about a change from the TTC 29 to the 505 at Dufferin and Dundas, the answer said the 505 doesn't stop there; it now names the 505's stop at the same corner.
 -- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
  **Atlas Studio's AI tools list the agencies whose route names match a search, not only their names**: asking which agencies run Express routes found only agencies named Express, missing the TTC's and MiWay's.
 -- **Atlas Studio says when a schedule has just ended**: an agency whose schedule ended under 90 days ago (NFTA, ended December 5) read as current in compare_agencies and list_agencies; every answer now says it has ended, a missing route no longer calls an ended schedule "current", and list_agencies' two agency counts agree.

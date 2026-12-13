@@ -352,7 +352,8 @@ export const MCP_ANSWER_NOTES = {
   transferStopIdNotFound: 'No stop has this ID. Call again with the stop name.',
   transferRouteNotFound: "Atlas has no route of this name at this agency. Call find_route with the name as asked. Where it is another agency's route (a change from the TTC subway to MiWay at Kipling), Atlas has no transfer wait between agencies: call stop_frequency for that agency at the stop and give how often each of its routes leaves there in each part of the day, without being asked again (CIV-4902, round 5 P7).",
   transferSameRoute: 'Both names are the same route. Ask for two different routes.',
-  transferRouteNotHere: 'The routes in routeNotHere don\'t stop at this stop; routesHere are the ones that do. Atlas gives no wait for a route that doesn\'t stop here.',
+  // #1617 (CIV-5425): the route often stops at the same corner under another name; nearestStops says where.
+  transferRouteNotHere: 'The routes in routeNotHere don\'t stop at a stop of this name; routesHere are the ones that do. nearestStops gives, for each, its closest stops and how far they are from this one: one a few metres away is the same corner under another name, so say the route stops there and call transfer_waits again with that stop\'s name if both routes serve it. Never say the route doesn\'t serve the corner.',
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
   transferNoWaits: 'Atlas gives no wait when one of the routes has no trip here on this day. Say so; don\'t estimate one.',
   transferByDirection: (more: boolean) => `One row per transfer: the first route arriving in one direction, the second leaving in one direction${more ? ' (the pairs with the most arrivals; others are left out)' : ''}. Give the row for the directions asked about, or each row; never merge the rows into one wait.`,
