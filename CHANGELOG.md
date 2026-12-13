@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
+## [Unreleased]
+
+- **RIPTA 20's hour chart matches its card**: southbound, the chart drew one branch's every 30 while the card read the shared stretch's every 15; a direction split into named sections now charts the card's shared stretch.
+
 ## [3.6.0] - 2026-12-13
 
 ### Map and route behavior
