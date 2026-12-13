@@ -36,7 +36,8 @@ else
     while IFS= read -r r; do ROUTES+=("$r"); done < <(ls "$ARCHIVE" | sed -nE 's/^(.+)-[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl$/\1/p' | sort -u)
   fi
 fi
-[ ${#ROUTES[@]} -gt 0 ] || { echo "live:analyze: give a route, e.g. npm run live:analyze -- 505 (or: all; for another agency, all needs positions in its archive folder)" >&2; exit 1; }
+# CIV-5248: the TTC's "all" is listed below, once its timetable folders are found.
+{ [ "$AGENCY" = "ttc" ] && [ $ALL = 1 ]; } || [ ${#ROUTES[@]} -gt 0 ] || { echo "live:analyze: give a route, e.g. npm run live:analyze -- 505 (or: all; for another agency, all needs positions in its archive folder)" >&2; exit 1; }
 [ -d "$ARCHIVE" ] || { echo "live:analyze: no archive at $ARCHIVE. Set LIVE_DATA to the folder that holds archive/ and gtfs/." >&2; exit 1; }
 if [ "$AGENCY" = "ttc" ]; then
   # One timetable folder, or several (a window that spans a feed change): every folder with a trips.txt under surface-feeds/.
