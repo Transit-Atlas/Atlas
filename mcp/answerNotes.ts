@@ -174,6 +174,13 @@ export const MCP_ANSWER_NOTES = {
 
   // schedule_changes
   noComparison: 'Atlas has not built a schedule comparison for this agency.',
+  // CIV-5243: schedule_changes for one route.
+  changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
+  changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
+  changesRouteUnchanged: 'No change in this schedule.',
+  changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,
+  changesRouteNoStep: 'Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day. Its times may still differ slightly: call route_frequency for its own figures.',
+  changesRouteNotInComparison: (route: string) => `No route named ${route} is in either schedule this comparison reads. Check the route with route_frequency.`,
   staleComparison: 'This comparison is between schedules as of those dates. The agency may have changed its schedule since, so before saying a route was removed or cut, check route_frequency for today\'s schedule.',
   changesHowToRead: "before and after are Atlas's frequency grades: the route's slower direction and quietest part, as the map colours it. waitMinutes gives the typical waits behind them: a small change in wait can cross into the next grade. tripsPerDay is the route's trips that day. A big grade change with about the same trips usually means one long gap or a branch end, not a cut: check route_frequency's 'shown' before calling it one.",
 
