@@ -244,3 +244,45 @@ describe('lost lines renamed with a changed name (CIV-5041)', () => {
     expect(lostLines(a, b, { start: '20261005', end: '20271231' })[0]).toEqual({ line: 'b186ad35', text: 'b186ad35 not in the feed' });
   });
 });
+
+// CIV-5439: MBTA's version D lists every route under an all-zero "canonical" calendar (0000000, to 20270403) too. It runs on no
+// day, so it never names a line's end: the service that ran last does.
+describe('endedServiceByRoute reads the day a service last runs (CIV-5439)', () => {
+  const days = (bits: string) => Object.fromEntries(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d, i) => [d, bits[i]]));
+  const cal = (service_id: string, bits: string, start_date: string, end_date: string) => ({ service_id, ...days(bits), start_date, end_date }) as never;
+  const canonical = cal('canonical', '0000000', '20261101', '20270403');
+  const week = ['20270104', '20270105', '20270106', '20270107', '20270108'];
+
+  it('Boat-F6: the Fall weekday calendar (to 20261231), not the never-running canonical one (to 20270403)', () => {
+    const out = endedServiceByRoute({
+      calendar: [cal('Boat-F6-Weekday-Fall-26', '1111100', '20261204', '20261231'), canonical],
+      calendarDates: [],
+      trips: [{ route_id: 'Boat-F6', service_id: 'Boat-F6-Weekday-Fall-26' }, { route_id: 'Boat-F6', service_id: 'canonical' }],
+      weekDates: week,
+      resuming: {},
+    });
+    expect(out).toEqual({ 'Boat-F6': { end: '20261231', service: 'Boat-F6-Weekday-Fall-26' } });
+  });
+
+  it('CR-Foxboro: its last event day (20261210), not canonical', () => {
+    const out = endedServiceByRoute({
+      calendar: [cal('Foxboro-Event', '0000000', '20261206', '20261210'), canonical],
+      calendarDates: [{ service_id: 'Foxboro-Event', date: '20261206', exception_type: '1' }, { service_id: 'Foxboro-Event', date: '20261210', exception_type: '1' }] as never,
+      trips: [{ route_id: 'CR-Foxboro', service_id: 'Foxboro-Event' }, { route_id: 'CR-Foxboro', service_id: 'canonical' }],
+      weekDates: week,
+      resuming: {},
+    });
+    expect(out).toEqual({ 'CR-Foxboro': { end: '20261210', service: 'Foxboro-Event' } });
+  });
+
+  it('a route whose services run on no day keeps the listed end, as before (no date is made up)', () => {
+    const out = endedServiceByRoute({
+      calendar: [canonical],
+      calendarDates: [],
+      trips: [{ route_id: 'ghost', service_id: 'canonical' }],
+      weekDates: week,
+      resuming: {},
+    });
+    expect(out).toEqual({ ghost: { end: '20270403', service: 'canonical' } });
+  });
+});

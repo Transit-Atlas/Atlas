@@ -82,11 +82,18 @@ export function endedServiceByRoute(input: {
     if (name) names.set(c.service_id, name);
   }
   for (const cd of input.calendarDates) if (String(cd.exception_type) === '1') later(cd.service_id, cd.date);
+  // CIV-5439: the service whose last day it actually runs is latest (lastRunOfService), so a calendar that runs on no day
+  // (MBTA's "canonical", 0000000 to 20270403) never names a line's end. Where none of a route's services runs at all,
+  // its listed last dates decide as before: no date is made up.
+  const runsLast = lastRunOfService(input.calendar, input.calendarDates);
   const out: Record<string, EndedRoute> = {};
   for (const [routeId, services] of servicesByRoute) {
     if (routeId in input.resuming || [...services].some(s => weekServices.has(s))) continue;
-    const best = [...services].filter(s => lastDate.has(s)).sort((a, b) => lastDate.get(b)!.localeCompare(lastDate.get(a)!) || a.localeCompare(b))[0];
-    if (best) out[routeId] = { end: lastDate.get(best)!, service: best, ...(names.has(best) ? { name: names.get(best)! } : {}) };
+    const running = [...services].map(s => ({ s, d: runsLast(s) })).filter((x): x is { s: string; d: string } => x.d != null);
+    const best = running.sort((a, b) => b.d.localeCompare(a.d) || a.s.localeCompare(b.s))[0];
+    if (best) { out[routeId] = { end: best.d, service: best.s, ...(names.has(best.s) ? { name: names.get(best.s)! } : {}) }; continue; }
+    const listed = [...services].filter(s => lastDate.has(s)).sort((a, b) => lastDate.get(b)!.localeCompare(lastDate.get(a)!) || a.localeCompare(b))[0];
+    if (listed) out[routeId] = { end: lastDate.get(listed)!, service: listed, ...(names.has(listed) ? { name: names.get(listed)! } : {}) };
   }
   return out;
 }
@@ -99,21 +106,22 @@ const LAST_RUN_LOOKBACK_DAYS = 400;
  * calendar_dates removals and additions. The release gate reads the live artifact's dates: a line missing from a new feed
  * whose own service ended before its live feed did is seasonal, not lost (UTA 667, a summer shuttle).
  */
-export function lastServiceByRoute(input: {
-  calendar: readonly GtfsCalendar[];
-  calendarDates: readonly GtfsCalendarDate[];
-  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
-}): Record<string, string> {
+/**
+ * CIV-4398: each service's last day it actually runs (YYYYMMDD, after calendar_dates removals and additions), walking back
+ * from its last listed date up to LAST_RUN_LOOKBACK_DAYS; null where it runs on none of them (MBTA's all-zero
+ * "canonical" calendar). The one walk: lastServiceByRoute and endedServiceByRoute (CIV-5439) both read it.
+ */
+export function lastRunOfService(calendar: readonly GtfsCalendar[], calendarDates: readonly GtfsCalendarDate[]): (service: string) => string | null {
   const listedLast = new Map<string, string>();
   const later = (s: string, d: string | undefined) => { if (d && /^\d{8}$/.test(d) && d > (listedLast.get(s) ?? '')) listedLast.set(s, d); };
-  for (const c of input.calendar) later(c.service_id, c.end_date);
-  for (const cd of input.calendarDates) if (String(cd.exception_type) === '1') later(cd.service_id, cd.date);
+  for (const c of calendar) later(c.service_id, c.end_date);
+  for (const cd of calendarDates) if (String(cd.exception_type) === '1') later(cd.service_id, cd.date);
   const calendarBy = new Map<string, GtfsCalendar[]>();
-  for (const c of input.calendar) (calendarBy.get(c.service_id) ?? calendarBy.set(c.service_id, []).get(c.service_id)!).push(c);
+  for (const c of calendar) (calendarBy.get(c.service_id) ?? calendarBy.set(c.service_id, []).get(c.service_id)!).push(c);
   const datesBy = new Map<string, GtfsCalendarDate[]>();
-  for (const cd of input.calendarDates) (datesBy.get(cd.service_id) ?? datesBy.set(cd.service_id, []).get(cd.service_id)!).push(cd);
+  for (const cd of calendarDates) (datesBy.get(cd.service_id) ?? datesBy.set(cd.service_id, []).get(cd.service_id)!).push(cd);
   const lastRun = new Map<string, string | null>();
-  const runsLast = (s: string): string | null => {
+  return (s: string): string | null => {
     if (lastRun.has(s)) return lastRun.get(s)!;
     const listed = listedLast.get(s);
     let found: string | null = null;
@@ -127,6 +135,19 @@ export function lastServiceByRoute(input: {
     lastRun.set(s, found);
     return found;
   };
+}
+
+/**
+ * CIV-4398: every route's last service date in the feed (YYYYMMDD): the latest day any of its services runs, after
+ * calendar_dates removals and additions. The release gate reads the live artifact's dates: a line missing from a new feed
+ * whose own service ended before its live feed did is seasonal, not lost (UTA 667, a summer shuttle).
+ */
+export function lastServiceByRoute(input: {
+  calendar: readonly GtfsCalendar[];
+  calendarDates: readonly GtfsCalendarDate[];
+  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
+}): Record<string, string> {
+  const runsLast = lastRunOfService(input.calendar, input.calendarDates);
   const out: Record<string, string> = {};
   for (const t of input.trips) {
     const d = runsLast(t.service_id);
