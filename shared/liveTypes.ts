@@ -13,6 +13,10 @@ export interface LiveVehicle {
   lat: number;
   lon: number;
   bearing: number | null;
+  /** CIV-5304: heading of the directional shape the vehicle sits on, set by resolveLiveVehicles (vehicleHeading). */
+  shapeBearing?: number | null;
+  /** CIV-5304: heading from its previous position, when it moved far enough (vehicleHeading). */
+  movedBearing?: number | null;
   speedKmh: number | null;
   tsEpoch: number | null;
   delayMin: number | null;

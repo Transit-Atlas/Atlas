@@ -365,6 +365,9 @@ export const STUCK_TIME = {
   redLight: { mode: 'tag', beforeSignalM: 75, stopPastSignalM: 60, signalOnRouteM: 30 },
 } as const;
 
+/** CIV-5304: least distance a Live vehicle must move between two positions for the move to give its marker a heading. */
+export const MOVED_HEADING_MIN_M = 20;
+
 /**
  * Live's trip measures leave out short pieces as too short to judge: a trip of this many stops or fewer, or scheduled
  * under LIVE_SHORT_TRIP_MIN_SEC from first to last stop. With every trip that short (YRT Viva Yellow, CIV-5311), a route

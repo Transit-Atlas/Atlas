@@ -26,6 +26,13 @@
 
 msg_file="$1"
 
+# CIV-5315: no commit names an AI (or anyone) as a co-author; every commit is Ryan Hanna's alone. The Cursor CLI added
+# "Co-authored-by: ... <cursoragent@cursor.com>" on its first job, so this refuses the line whatever tool writes it.
+if grep -iqE '^[[:space:]]*co-authored-by:' "$msg_file"; then
+  echo "commit-msg: remove the Co-authored-by line: Atlas commits never name a co-author (CIV-5315)." >&2
+  exit 1
+fi
+
 GATED_FILES='pipeline/process-core.ts
 pipeline/rowStopValues.ts
 pipeline/rowHeadline.ts

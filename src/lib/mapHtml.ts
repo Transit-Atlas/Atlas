@@ -4,9 +4,12 @@ import { delayLabel } from '../../shared/vehicleCardModel';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { escapeHtml } from './escapeHtml';
 import { speedText } from '../../shared/unitText';
+import { vehicleHeading } from '../../shared/liveHeading';
 
 export function VehicleMarkerHtml(vehicle: LiveVehicle, hideText: boolean = false): string {
   const colors = STATUS_COLORS[vehicle.status];
+  // CIV-5304: the one marker heading (feed bearing, else its shape's, else its movement); null draws no arrow.
+  const heading = vehicleHeading(vehicle);
   
   if (hideText) {
     return `
@@ -22,12 +25,12 @@ export function VehicleMarkerHtml(vehicle: LiveVehicle, hideText: boolean = fals
         border: 1.5px solid ${colors.border};
         cursor: pointer;
       ">
-        ${vehicle.bearing !== null ? `
+        ${heading !== null ? `
           <div style="
             position: absolute;
             top: -4px;
             left: 50%;
-            transform: translateX(-50%) rotate(${vehicle.bearing}deg);
+            transform: translateX(-50%) rotate(${heading}deg);
             transform-origin: 50% 8px;
             width: 0;
             height: 0;
@@ -60,12 +63,12 @@ export function VehicleMarkerHtml(vehicle: LiveVehicle, hideText: boolean = fals
       cursor: pointer;
     ">
       ${escapeHtml(vehicle.routeShortName)}
-      ${vehicle.bearing !== null ? `
+      ${heading !== null ? `
         <div style="
           position: absolute;
           top: -5px;
           left: 50%;
-          transform: translateX(-50%) rotate(${vehicle.bearing}deg);
+          transform: translateX(-50%) rotate(${heading}deg);
           transform-origin: 50% 16px;
           width: 0;
           height: 0;

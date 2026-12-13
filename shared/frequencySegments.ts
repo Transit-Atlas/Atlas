@@ -41,18 +41,44 @@ export interface SharedStretchRouteKey extends FrequencySegmentRouteKey {
   routeBranch: string | null;
 }
 
-interface FrequencySegmentProperties {
-  color: string;
+/**
+ * The route fields on every coloured piece of a line (a frequency segment here, a section in sectionColours), with the
+ * route's names and type, so the route counter names and counts a route drawn only by these pieces (#1090). CIV-5212: one
+ * source for both.
+ */
+export interface RoutePieceProperties {
   agencySlug: string;
   routeId: string;
-  routeBranch: string | null;
-  /** The route's names and type, so the route counter names a route drawn only by these pieces (#1090). */
   routeShortName: string | null;
   routeLongName: string | null;
   routeType: number | null;
   directionId: number;
   headsign: string | null;
   day: string | null;
+}
+
+/** A piece's route fields from its line's properties; `routeId` and `directionId` default to the line's own. */
+export function routePieceProperties(
+  p: Pick<ShapeProperties, 'agencySlug' | 'routeId' | 'routeShortName' | 'routeLongName' | 'directionId' | 'headsign' | 'day'>,
+  slug: string,
+  routeId: string = p.routeId,
+  directionId: number = p.directionId,
+): RoutePieceProperties {
+  return {
+    agencySlug: p.agencySlug ?? slug,
+    routeId,
+    routeShortName: p.routeShortName ?? null,
+    routeLongName: p.routeLongName ?? null,
+    routeType: (p as { routeType?: number }).routeType ?? null,
+    directionId,
+    headsign: p.headsign ?? null,
+    day: p.day ?? null,
+  };
+}
+
+interface FrequencySegmentProperties extends RoutePieceProperties {
+  color: string;
+  routeBranch: string | null;
 }
 
 /**
@@ -554,16 +580,8 @@ function addFailingRouteSharedStretches(
           properties: {
             // Same tier palette as every route line; the colour changes only at a branch split or short turn (CIV-1565).
             color: headwayToTierColor(piece.headway || maxHeadway, colorMode),
-            agencySlug: p.agencySlug ?? slug,
-            routeId: p.routeId,
             routeBranch: (p as any).routeBranch ?? null,
-            // The route's names and type, so a route drawn only by its segments is named and counted like its line (#1090).
-            routeShortName: p.routeShortName ?? null,
-            routeLongName: p.routeLongName ?? null,
-            routeType: (p as any).routeType ?? null,
-            directionId: p.directionId,
-            headsign: p.headsign ?? null,
-            day: p.day ?? null,
+            ...routePieceProperties(p, slug),
           },
         });
       }
@@ -647,16 +665,8 @@ export function computeFrequencySegmentOverlay(
             geometry: { type: 'LineString', coordinates: clipped },
             properties: {
               color: headwayToTierColor(piece.headway, colorMode),
-              agencySlug: p.agencySlug ?? slug,
-              routeId: p.routeId,
               routeBranch: (p as any).routeBranch ?? null,
-              // The route's names and type, so a route drawn only by its segments is named and counted like its line (#1090).
-              routeShortName: p.routeShortName ?? null,
-              routeLongName: p.routeLongName ?? null,
-              routeType: (p as any).routeType ?? null,
-              directionId: p.directionId,
-              headsign: p.headsign ?? null,
-              day: p.day ?? null,
+              ...routePieceProperties(p, slug),
             },
           });
         }

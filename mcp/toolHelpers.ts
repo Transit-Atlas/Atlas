@@ -20,6 +20,8 @@ import { endedScheduleHidden } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { headwayEvery } from '../shared/headwayText';
+import { studioTargetMapTier } from '../shared/studioVehicles';
 import { stopNameNamesOther } from '../shared/stopNameText';
 import { inputError } from '../shared/mcpInputError';
 
@@ -273,4 +275,10 @@ export const gradeFigure = (subject: string, typicalTool: string): string =>
 export function stopIdNameNote(stopId: string | null, matched: string, asked: unknown): { stopAsked?: string; stopNameNote?: string } {
   const name = String(asked ?? '').trim();
   return stopId && stopNameNamesOther(name, matched) ? { stopAsked: name, stopNameNote: MCP_ANSWER_NOTES.stopIdNameDiffers(stopId, matched, name) } : {};
+}
+
+/** CIV-5234: the map tier a typed buses_needed target would be drawn in (the map's own rule, publicTierOf), with its note; nothing for a preset or no target. */
+export function busesMapTier(every: number | null): { mapTier?: string; mapTierNote?: string } {
+  const tier = every == null ? null : studioTargetMapTier(every);
+  return every != null && tier != null && tier !== every ? { mapTier: headwayEvery(tier), mapTierNote: MCP_ANSWER_NOTES.busesMapTier(every, tier) } : {};
 }
