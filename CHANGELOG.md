@@ -439,6 +439,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools list which agencies Atlas Live records, each recording or paused, with the days kept**: "which agencies does Atlas Live cover" had no answer short of asking about each agency.
 - **Atlas Studio's AI tools list which agencies History has, with the first and last year of each**: "which agencies does Atlas have history for" had no answer.
 
+- **Atlas Studio's AI tools explain bunched and gapped in the same words when asked how Live measures bunching**: the explanation merged the two into one definition, so answers mixed them up.
 - **Atlas Studio's AI tools split an agency's vehicles-needed total by mode (TTC: buses, streetcars, trains)**: "how many are streetcars" was answered by adding routes up by hand.
 - **Atlas Studio's AI tools split a route's unseen trips by hour and direction**: planners can see where and when trips went unseen, not just one share for the week.
 - **Atlas Studio's AI tools find the station asked for, not one that shares its name**: routes near "Finch Station" listed Line 6 at 0 m through Jane and Finch Station, about 8 km west.

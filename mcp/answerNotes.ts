@@ -297,6 +297,7 @@ export const MCP_ANSWER_NOTES = {
   // docsTools.ts
   // Round 4 EM4: asked what counts as late and bunched in Live, an answer gave the terms but not that they describe past service.
   livePastService: `${LIVE}'s late, bunched, gapped and other measures here are worked out from its past recordings (route_reliability, route_bunching), so they describe past service, not right now: say so. route_now gives the last half hour.`,
+  bunchingParts: "Bunching counts both kinds of gap: bunched and gapped are its two parts, each defined here as route_reliability, route_bunching and route_now define them. Give the part a figure is for in these words, never one merged definition.",
   docsWords: "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give.",
 
   // nightTools.ts
