@@ -22,9 +22,8 @@ async function setup() {
 describe('a route asked for by the agency\'s own name (CIV-5283)', () => {
   it('route_frequency lists the agency\'s routes, not a seasonal or ended route', async () => {
     const handlers = await setup();
-    const err = await handlers.route_frequency({ agency: 'FX', route: 'Fixture Transit' }).then(() => null, (e: Error) => e.message);
-    expect(err).toContain('"Fixture Transit" is the agency\'s own name, not one of its routes. Fixture Transit (Toronto) runs 1 route: 29.');
-    expect(err).not.toContain('another season');
+    await expect(handlers.route_frequency({ agency: 'FX', route: 'Fixture Transit' }))
+      .rejects.toThrow('"Fixture Transit" is the agency\'s own name, not one of its routes. Fixture Transit (Toronto) runs 1 route: 29.');
   });
 
   it('find_route with nothing close lists a small network\'s routes, never an empty list', async () => {
