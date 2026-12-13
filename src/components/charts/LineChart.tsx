@@ -4,7 +4,7 @@ import LegendItem from '../ui/LegendItem';
 import { niceAxis } from './ProfileBars';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { AXIS_W } from './sparkParts';
-import { CHART_COUNT, CHART_TEXT } from './useActivePart';
+import { CHART_LABEL, CHART_COUNT, CHART_TEXT } from './useActivePart';
 
 /** One dot on the line: a value at a place along the x axis. */
 export interface LinePoint {
@@ -94,10 +94,10 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
             {ya.ticks.map(t => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={py(t)} y2={py(t)} stroke="var(--border-primary)" strokeWidth={1} opacity={0.7} />
-                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" fontSize={12} fill="var(--text-dim)">{formatY(t)}</text>
+                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" className={CHART_LABEL} fill="var(--text-dim)">{formatY(t)}</text>
               </g>
             ))}
-            <text x={0} y={10} fontSize={12} fill="var(--text-dim)">{yTitle}</text>
+            <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)">{yTitle}</text>
             {second && runs.map((r, k) => {
               const pts = r.filter(p => secondOf.has(p));
               return pts.length > 1 && <path key={`s${k}`} d={pts.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(secondOf.get(p)!)}`).join('')} fill="none" stroke={SECOND_LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />;
@@ -108,7 +108,7 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
             ))}
             {real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
             {real.map((p, i) => showTick(p, i) && (
-              <text key={`t${i}`} x={px(p.x)} y={height - 4} textAnchor="middle" fontSize={12} fill="var(--text-dim)">{p.label}</text>
+              <text key={`t${i}`} x={px(p.x)} y={height - 4} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)">{p.label}</text>
             ))}
             {real.map((p, i) => (
               <rect key={`hit${i}`} x={px(p.x) - colW / 2} y={PAD.top} width={colW} height={plotH} fill="transparent" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} />

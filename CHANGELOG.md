@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **Chart labels match the rest of the app's text**: axis numbers, axis titles and point labels on Atlas's charts were drawn larger than the app's own small text; they now use its size.
 -- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.
