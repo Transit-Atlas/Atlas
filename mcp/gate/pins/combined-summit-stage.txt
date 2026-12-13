@@ -14,6 +14,9 @@ ok: true
  "routes": [
   "Frisco - Breckenridge"
  ],
+ "modes": {
+  "Frisco - Breckenridge": "Bus"
+ },
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",

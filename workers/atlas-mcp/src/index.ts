@@ -308,12 +308,13 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     // A question is an ID on one day (#1709): assistants' made-up IDs can repeat across chats, and the question text can't
     // break the tie because it changes between the calls for one question. A blank ID is no question (#1706).
     // CIV-4237: each link's kind and rows; an Internal link's full link, which only this admin route returns.
-    const rows = await env.DB.prepare('SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS questions_7d FROM testers t ORDER BY t.created_at').bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
+    const rows = await env.DB.prepare('SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, t.expires_at, t.automated, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS questions_7d FROM testers t ORDER BY t.created_at').bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
     const linkRows = await env.DB.prepare('SELECT id, tester, city, kinds FROM link_rows ORDER BY id').all<{ id: number; tester: string; city: string; kinds: string }>();
     // A helper printed three Internal links reading this list (2026-12-10); they were rotated. Full links now come back only
     // when asked for (?links=1, which Studio's MCP page sends), so a plain read of the list never shows a token.
     const withLinks = url.searchParams.get('links') === '1';
-    return json({ testers: rows.results.map(t => ({ ...listRow(t, withLinks), rows: rowsOf(linkRows.results, String(t.name)) })) });
+    // CIV-5323: automated as true or false (D1 stores 0 or 1).
+    return json({ testers: rows.results.map(t => ({ ...listRow(t, withLinks), automated: t.automated === 1, rows: rowsOf(linkRows.results, String(t.name)) })) });
   }
   if (!name && request.method === 'POST') {
     const body = await request.json<{ name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }>().catch(() => ({} as { name?: string; kind?: string; dailyCap?: number | null; expiresDays?: number | null }));
@@ -339,7 +340,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   // fields sent change. A link that stops being Internal loses its stored link; a full link is kept only when it is this
   // link's (its token matches the stored hash).
   if (name && what === 'settings' && request.method === 'POST') {
-    const body = await request.json<{ kind?: string; dailyCap?: number | null; link?: string }>().catch(() => ({} as { kind?: string; dailyCap?: number | null; link?: string }));
+    const body = await request.json<{ kind?: string; dailyCap?: number | null; link?: string; automated?: boolean }>().catch(() => ({} as { kind?: string; dailyCap?: number | null; link?: string; automated?: boolean }));
     const sets: string[] = [], values: unknown[] = [];
     if (body.kind !== undefined) {
       if (!isMcpLinkKind(body.kind)) return json({ error: 'Unknown link kind.' }, 400);
@@ -347,6 +348,11 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
       if (body.kind !== MCP_LINK_KIND_KEPT) sets.push('full_link = NULL');
     }
     if ('dailyCap' in body) { sets.push('daily_cap = ?'); values.push(capOf(body.dailyCap)); }
+    // CIV-5323: a link a script uses, marked from the MCP page's toggle.
+    if (body.automated !== undefined) {
+      if (typeof body.automated !== 'boolean') return json({ error: 'automated is true or false.' }, 400);
+      sets.push('automated = ?'); values.push(body.automated ? 1 : 0);
+    }
     if (typeof body.link === 'string') {
       const current = await env.DB.prepare('SELECT kind, token_hash FROM testers WHERE name = ?').bind(name).first<{ kind: string; token_hash: string }>();
       if (!current) return json({ error: 'Not found' }, 404);
@@ -355,7 +361,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
       if (!token || (await sha256(token)) !== current.token_hash) return json({ error: 'That isn’t this link.' }, 400);
       sets.push('full_link = ?'); values.push(body.link.trim());
     }
-    if (!sets.length) return json({ error: 'Send kind, dailyCap and/or link.' }, 400);
+    if (!sets.length) return json({ error: 'Send kind, dailyCap, automated and/or link.' }, 400);
     const r = await env.DB.prepare(`UPDATE testers SET ${sets.join(', ')} WHERE name = ?`).bind(...values, name).run();
     return json({ updated: r.meta.changes > 0 });
   }

@@ -12,6 +12,7 @@ import { DAYTIME_PERIOD_KEYS } from './rules/periods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
+import { round3, roundTenth } from './liveFormat';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then the map's daytime periods. */
@@ -102,19 +103,17 @@ export interface RouteBunching {
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
-const round = (x: number, places = 3) => Math.round(x * 10 ** places) / 10 ** places;
-
 function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
   if (!w) return null;
   const b = w.bunching;
   return {
     dates: w.healthyDates ?? w.dates,
-    late: w.late ? { share: round(w.late.share), departures: w.late.n } : null,
-    tripTime: w.tripTime ? { scheduledMin: round(w.tripTime.scheduledMin, 1), typicalMin: round(w.tripTime.typicalMin, 1), trips: w.tripTime.n } : null,
-    delivered: w.delivered ? { share: round(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen } : null,
+    late: w.late ? { share: round3(w.late.share), departures: w.late.n } : null,
+    tripTime: w.tripTime ? { scheduledMin: roundTenth(w.tripTime.scheduledMin), typicalMin: roundTenth(w.tripTime.typicalMin), trips: w.tripTime.n } : null,
+    delivered: w.delivered ? { share: round3(w.delivered.share), seen: w.delivered.seen, notSeen: w.delivered.notSeen } : null,
     // bunched and gapped are already shares of the gaps (shared/liveAgency.ts reads them the same way).
-    bunching: b ? { badShare: round(b.share), bunchedShare: b.bunched != null ? round(b.bunched) : null, gappedShare: b.gapped != null ? round(b.gapped) : null, gaps: b.gaps } : null,
-    extraWaitMin: w.extraWait ? round(w.extraWait.minutes, 1) : null,
+    bunching: b ? { badShare: round3(b.share), bunchedShare: b.bunched != null ? round3(b.bunched) : null, gappedShare: b.gapped != null ? round3(b.gapped) : null, gaps: b.gaps } : null,
+    extraWaitMin: w.extraWait ? roundTenth(w.extraWait.minutes) : null,
     ...(w.cutoffCounts ? { cutoffCounts: w.cutoffCounts } : {}),
   };
 }
@@ -134,7 +133,7 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
-      lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round(s.lateShare), typicalDelayMin: round(s.medianMin, 1), departures: s.n })),
+      lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
   return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, definitions: RELIABILITY_DEFINITIONS };
@@ -154,12 +153,12 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
       byDirection.push({
         directionId: d.directionId,
         direction: v3.directionLabels[String(d.directionId)] ?? String(d.directionId),
-        startShare: b.baselineBadShare != null ? round(b.baselineBadShare) : null,
+        startShare: b.baselineBadShare != null ? round3(b.baselineBadShare) : null,
         pattern: b.kind,
-        formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: round(at.rise * 100, 1) } : null,
+        formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: roundTenth(at.rise * 100) } : null,
         worstStops: [...b.stops].sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
-          stopId: s.stopId, name: s.name, badShare: round(s.badShare), bunchedShare: round(s.bunchedShare), gappedShare: round(s.gappedShare),
-          typicalGapMin: s.medianGapSec != null ? round(s.medianGapSec / 60, 1) : null, departures: s.n,
+          stopId: s.stopId, name: s.name, badShare: round3(s.badShare), bunchedShare: round3(s.bunchedShare), gappedShare: round3(s.gappedShare),
+          typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null, departures: s.n,
         })),
       });
     }

@@ -14,6 +14,9 @@ ok: true
  "routes": [
   "3 — Almaden"
  ],
+ "modes": {
+  "3 — Almaden": "Bus"
+ },
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
