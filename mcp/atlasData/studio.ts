@@ -1,9 +1,8 @@
-import { PERIOD_KEYS, PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
+import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, type PeriodKey } from '../../shared/config';
 import { frequencyChange } from '../../shared/frequencyChange';
 import { pairFigures } from '../../shared/studioFigureText';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 import { pairChanges } from '../../shared/scheduleChangePairing';
-import { TIME_PERIODS } from '../../shared/rules/periods';
 import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
 import { findRoute, otherExactMatches } from './routes';
 import { store } from './state';
@@ -26,8 +25,8 @@ export function pairedChanges(file: StudioBeforeAfterFile): StudioBeforeAfterFil
  * with no service.
  */
 function runsInPeriod(day: { first: number | null; last: number | null } | null, period: PeriodKey): boolean {
-  const p = TIME_PERIODS.find(t => t.key === period);
-  return !!day && !!p && day.first != null && day.last != null && day.first < p.endHour * 60 && day.last >= p.startHour * 60;
+  const p = PERIOD_MINUTES[period];
+  return !!day && !!p && day.first != null && day.last != null && day.first < p.end && day.last >= p.start;
 }
 
 /** Frequency changes in a comparison, by the shared rule (a grade move on the one scale), biggest first. */

@@ -5,7 +5,7 @@ import { Z_PANEL } from '../../styles';
 import { niceAxis } from './ProfileBars';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { AXIS_W } from './sparkParts';
-import { CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
+import { CHART_LABEL, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
 
 /** One dot: a thing with two measures. */
 export interface ScatterPoint {
@@ -149,15 +149,15 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             {ya.ticks.map(t => (
               <g key={`y${t}`} aria-hidden="true">
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={py(t)} y2={py(t)} stroke="var(--border-primary)" strokeWidth={1} opacity={0.7} />
-                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" fontSize={12} fill="var(--text-dim)">{formatY(t)}</text>
+                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" className={CHART_LABEL} fill="var(--text-dim)">{formatY(t)}</text>
               </g>
             ))}
             {xa.ticks.map((t, i) => {
               const end = formatXEnd && i === xa.ticks.length - 1;
-              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
+              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
             })}
-            {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
-            <text x={0} y={10} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
+            {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
+            <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
             {labels && points.map(p => {
               const at = labels.get(p.key);
               if (!at) return null;
@@ -165,7 +165,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
               return (
                 <g key={`l${p.key}`} opacity={op} aria-hidden="true">
                   {at.leader && <line x1={px(p.x)} y1={py(p.y)} x2={at.leader.x} y2={at.leader.y} stroke="var(--text-dim)" strokeWidth={1} />}
-                  <text x={at.x} y={at.y} textAnchor={at.anchor} fontSize={12} fill="var(--text-dim)">{p.label}</text>
+                  <text x={at.x} y={at.y} textAnchor={at.anchor} className={CHART_LABEL} fill="var(--text-dim)">{p.label}</text>
                 </g>
               );
             })}

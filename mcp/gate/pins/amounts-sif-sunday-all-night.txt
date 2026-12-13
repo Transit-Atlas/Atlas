@@ -1,0 +1,37 @@
+ok: true
+{
+ "agency": "Staten Island Ferry",
+ "day": "Sunday",
+ "readOn": "Sunday",
+ "figures": "Scheduled service on that date: trips (each departure once), trip-hours (each trip from its first departure to its last arrival, a train counting as one vehicle).",
+ "inServiceNote": "Trip-hours count each trip's scheduled time from its first stop to its last. An agency's own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.",
+ "agencyTotal": {
+  "routes": 1,
+  "trips": 96,
+  "tripHours": 40,
+  "span": null
+ },
+ "totalNote": "The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.",
+ "allNightRoutes": [
+  "Staten Island Ferry"
+ ],
+ "allNightNote": "The routes in allNightRoutes run all night, so the network has service through the night: they have no first or last trip of the day, and agencyTotal.span is the first and last trip of the other routes (null when every route runs all night). Say so beside the span.",
+ "routes": [
+  {
+   "route": "Staten Island Ferry",
+   "name": "Staten Island Ferry",
+   "mode": "Ferry",
+   "trips": 96,
+   "tripHours": 40,
+   "first": null,
+   "last": null,
+   "runsAllNight": true
+  }
+ ],
+ "kmNote": "Atlas has no km figure for Staten Island Ferry yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.",
+ "scheduleValidThrough": "2028-01-30",
+ "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
+ "source": "Atlas's published schedule data for this agency.",
+ "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+}

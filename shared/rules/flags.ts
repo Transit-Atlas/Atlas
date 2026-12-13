@@ -156,6 +156,10 @@ export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!imp
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
 // frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
 export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-1092 (Ryan, 2026-10-29, "1"): the corridors prototype, a Settings switch "Combine shared stretches" (off by default)
+// that colours shared stretches by their combined service. The dev server only: its lines are built into the local
+// public/data (scripts/corridors/build-local-stretches.ts), and showing it publicly is Ryan's call.
+export const CORRIDORS_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -201,6 +205,8 @@ export const FEATURES = {
   nearbyRoutes: NEARBY_ROUTES_ENABLED,
   /** CIV-4269: faded lines, in no frequency colour, for card rows that read a number with start/stop words: the dev server only. */
   partPeriodLines: PART_PERIOD_LINES_ENABLED,
+  /** CIV-1092: the corridors prototype's "Combine shared stretches" switch: the dev server only. */
+  corridors: CORRIDORS_ENABLED,
   /** CIV-1872: the /internal home page and the header's internal links: the dev server only. */
   internal: STUDIO_ENABLED,
 } as const;

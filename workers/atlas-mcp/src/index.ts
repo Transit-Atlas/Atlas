@@ -15,14 +15,16 @@ import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverToo
 import { linkToken } from './linkToken';
 import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
+import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { usageByDay } from './usage';
-import { CALL_GROUPS_SQL, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
+import { CALL_GROUPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
-import { MCP_PILOT_ORIGIN, mcpTesterLink } from '../../../shared/mcpTesters';
+import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
+import { bucketText } from '../../bucketReaders';
 import { isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
@@ -42,7 +44,22 @@ const POINTER_TTL_SECONDS = MCP_POINTER_RECHECK_MS / 1000;
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) => Response.json(body, { status, headers });
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** The calls table's insert, from its columns: a tool call's row (with bad_input), and a request for more use's (without). */
+const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version'];
+const insertCallSql = (columns: readonly string[]) => `INSERT INTO calls (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
+const INSERT_TOOL_CALL = insertCallSql(CALL_COLUMNS);
+const INSERT_REQUEST_CALL = insertCallSql(CALL_COLUMNS.filter(c => c !== 'bad_input'));
+/** The question as logged: the first 2000 characters, or none when it isn't text. */
+const questionText = (question: unknown) => (typeof question === 'string' ? question.slice(0, 2000) : null);
+/** #1706: the question ID as logged: trimmed and cut to 100 characters; a blank or missing one is stored as none. */
+const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null);
+/** The start of a link's 24-hour window: the daily cap counts the calls since. */
+const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
+/** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
+const CALLS_USED = '(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used';
+/** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
+const limitParam = (url: URL, fallback: number) => Math.min(MCP_USAGE_LOG_LIMIT, Math.max(1, Number(url.searchParams.get('limit') ?? fallback)));
 
 /** Compares two secrets without leaking where they differ: their SHA-256 digests have equal length, so every byte is always visited. */
 async function sameSecret(a: string, b: string): Promise<boolean> {
@@ -77,7 +94,7 @@ function useLiveBucket(env: TestEnv): void {
   liveBucket = env.MCP_LIVE;
   liveCache.clear();
   // CIV-3173: route_now reads each route's Live analysis (the Live card's file) from the same private bucket, as atlas-live-read does.
-  setLiveFilesSource(cloudLiveFiles(async key => (await liveBucket!.get(key))?.text() ?? null));
+  setLiveFilesSource(cloudLiveFiles(bucketText(liveBucket)));
   useLiveReader(splitLiveReader(async key => {
     const hit = liveCache.get(key);
     if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.value;
@@ -203,13 +220,16 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const { success } = await env.TESTER_LIMIT.limit({ key: tester.name });
   // Said as a tool result, not a bare HTTP error, so the assistant can tell the person plainly.
   const limited = (message: string, retryAfter: string) => json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: message }], isError: true } }, 200, { 'Retry-After': retryAfter });
-  if (!success) return limited('Too many requests in a short time. Wait a minute and try again.', '60');
+  // CIV-5453: every lookup turned away counts toward its link's blocked minute (blocked_calls), the limit or the cap.
+  const blocked = () => ctx.waitUntil(countBlockedCall(env.DB, tester.name));
+  if (!success) { blocked(); return limited('Too many requests in a short time. Wait a minute and try again.', '60'); }
   // CIV-4347: Internal links skip the daily cap (the 30-a-minute limit above still holds).
   if (overDailyCap(tester, env)) {
     const cap = dailyCapFor(tester.dailyCap, env);
     // CIV-4354: how long until it can be used again (the counted call whose ageing out brings the count under the cap),
     // the request tool, and the page as the fallback.
     const freeAt = await freeingCallTime(env.DB, tester.name, freeingCallOffset(tester.used, cap));
+    blocked();
     return limited(limitText(freeAt, requestMoreUrl(tester.ref)), retryAfterSeconds(freeAt));
   }
 
@@ -220,8 +240,8 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const { ok, text } = outcome;
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
-  ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
+  ctx.waitUntil(env.DB.prepare(INSERT_TOOL_CALL)
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -239,14 +259,14 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const ok = outcome === 'filed' || outcome === 'already';
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
-  ctx.waitUntil(env.DB.prepare('INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), typeof question === 'string' ? question.slice(0, 2000) : null, typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null, ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
+  ctx.waitUntil(env.DB.prepare(INSERT_REQUEST_CALL)
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
 /** When the counted call `offset` places after the oldest stops counting, or null when it can't be read. */
 async function freeingCallTime(db: D1Database, name: string, offset: number): Promise<Date | null> {
-  const since = new Date(Date.now() - DAY_MS).toISOString();
+  const since = dayAgo();
   const row = await db.prepare('SELECT at FROM calls WHERE tester = ? AND at >= ? ORDER BY at LIMIT 1 OFFSET ?').bind(name, since, offset).first<{ at: string }>();
   return row ? freesUpAt(row.at) : null;
 }
@@ -254,9 +274,9 @@ async function freeingCallTime(db: D1Database, name: string, offset: number): Pr
 /** The tester behind a link's token, or null (unknown or revoked). */
 async function testerFor(token: string, env: Env): Promise<Tester | null> {
   // One round trip: who the link belongs to, and how many calls they made in the last 24 hours (the daily cap reads it).
-  const since = new Date(Date.now() - DAY_MS).toISOString();
+  const since = dayAgo();
   const hash = await sha256(token);
-  const row = await env.DB.prepare('SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL').bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null }>();
+  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED} FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null }>();
   return row ? { name: row.name, used: row.used, dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
 }
 
@@ -267,8 +287,8 @@ async function testerFor(token: string, env: Env): Promise<Tester | null> {
 async function handleRequestMore(request: Request, env: TestEnv, ref: string): Promise<Response> {
   const C = REQUEST_MORE_COPY;
   if (!isRef(ref)) return requestPage({ message: C.unknown, status: 404 });
-  const since = new Date(Date.now() - DAY_MS).toISOString();
-  const row = await env.DB.prepare('SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL').bind(since, ref.length, ref).first<{ name: string; used: number; daily_cap: number | null }>();
+  const since = dayAgo();
+  const row = await env.DB.prepare(`SELECT t.name, t.daily_cap, ${CALLS_USED} FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL`).bind(since, ref.length, ref).first<{ name: string; used: number; daily_cap: number | null }>();
   if (!row) return requestPage({ message: C.unknown, status: 404 });
   if (request.method === 'GET') return requestPage();
   if (request.method !== 'POST') return json({ error: 'Use GET or POST.' }, 405, { Allow: 'GET, POST' });
@@ -295,7 +315,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   if (area === 'calls' && !rawName && request.method === 'GET') return json({ groups: (await env.DB.prepare(CALL_GROUPS_SQL).all()).results });
   // CIV-4237: the Agency links' latest calls, each with its question, tool and answer, for the MCP page's Agency list.
   if (area === 'agency-calls' && !rawName && request.method === 'GET') {
-    const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') ?? MCP_AGENCY_CALLS_SHOWN)));
+    const limit = limitParam(url, MCP_AGENCY_CALLS_SHOWN);
     const rows = await env.DB.prepare('SELECT c.id, c.at, c.tester, c.tool, c.question, c.ok, c.result FROM calls c JOIN testers t ON t.name = c.tester WHERE t.kind = ? ORDER BY c.id DESC LIMIT ?').bind(MCP_LINK_KIND_AGENCY, limit).all();
     return json({ calls: rows.results });
   }
@@ -400,7 +420,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     return json({ revoked: r.meta.changes > 0 });
   }
   if (name && what === 'log' && request.method === 'GET') {
-    const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') ?? 100)));
+    const limit = limitParam(url, 100);
     const rows = await env.DB.prepare('SELECT id, at, tool, args, question, question_id, ok, result, ms, release_id FROM calls WHERE tester = ? ORDER BY id DESC LIMIT ?').bind(name, limit).all();
     return json({ tester: name, calls: rows.results });
   }
@@ -449,6 +469,8 @@ export default {
   // #1691: once a day, calls older than the retention period (12 months) are deleted; internal links' calls are kept (CIV-4222).
   async scheduled(_controller, env, ctx): Promise<void> {
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));
+    // CIV-5453: the blocked-minute counts age out the same way.
+    ctx.waitUntil(deleteOldBlocked(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldBlocked: n }))));
     // CIV-4354: the email on an answered request for more use is deleted (the form and the tool promise it).
     const key = (env as TestEnv).LINEAR_API_KEY_MCP_REQUESTS;
     if (key) ctx.waitUntil(deleteAnsweredEmails(new LinearClient(key)).then(n => console.log(JSON.stringify({ deletedRequestEmails: n })), e => console.error(JSON.stringify({ error: `request emails not deleted: ${e instanceof Error ? e.message : String(e)}` }))));

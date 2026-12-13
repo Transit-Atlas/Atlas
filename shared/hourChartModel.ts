@@ -1,15 +1,13 @@
 import { feedPlaceName } from './nameCase';
-import type { HeadwayByPeriod } from './config';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { isHourInPeriod, periodKeyForHour, type PeriodKey } from './config';
 import { branchStackColor } from './colors';
-import { branchDisplayHourHeadway, branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
+import { branchDisplayHourHeadway } from './routeFacts';
 import { medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { isRiderMeaningfulGap } from './routeCardUneven';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
 import { mainStretchTripsInHour } from './routeReading';
 import type { PeriodEdge } from './periodEdge';
-import { SPARKLINE_HOUR_FLOOR_SHARE } from './rules/frequency';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { directionStretch, type MainStretch } from './measuringStop';
 import { withMainStretch } from './routeReading';
@@ -94,38 +92,22 @@ export function hourChartLitPeriod(hoverPeriod: string | null, activePeriod: str
   return activePeriod && hours.some(h => isHourInPeriod(h, activePeriod) && byHour[h] != null) ? activePeriod : null;
 }
 
-/** Merge hourly headways across branches: the median per hour avoids min-spike artifacts (#98). */
-function mergeHeadwayByHour(directions: ShapeProperties[], hours: readonly number[]): Record<number, number | null> {
-  const merged: Record<number, number | null> = {};
-  for (const h of hours) {
-    const values = directions
-      .map(d => buildRouteServiceSummary(d).branch.byHour?.[h])
-      .filter((v): v is number => v != null);
-    merged[h] = values.length === 0 ? null : values.length === 1 ? values[0] : medianHeadway(values);
-  }
-  return merged;
-}
-
-/** Cap hourly values below period summary when paired departures bunch (#91). */
+/**
+ * The hour chart's bars: each hour's own figure (CIV-5406). Ryan's hour rule (CIV-4252, CIV-4878: "An hour's figure is the middle
+ * gap between that hour's departures, or its average gap if that is longer") applies to every hour figure, so an hour busier than
+ * its period reads its own figure (TTC 505 westbound, weekday 7-9 AM: every 5 under an AM peak graded every 10). This replaces
+ * #91's floor, which drew any hour under three quarters of its period's value at the period's value.
+ */
 export function sparklineHeadwayByHour(
   directions: ShapeProperties[],
   hours: readonly number[],
 ): Record<number, number | null> {
-  const raw = mergeHeadwayByHour(directions, hours);
-  const out: Record<number, number | null> = {};
-  for (const h of hours) {
-    const hw = raw[h];
-    if (hw == null) { out[h] = null; continue; }
-    const pk = periodKeyForHour(h);
-    if (!pk) { out[h] = hw; continue; }
-    const periodVals = directions
-      .map(d => branchDisplayPeriodHeadway(d, pk as keyof HeadwayByPeriod))
-      .filter((v): v is number => v != null);
-    if (periodVals.length === 0) { out[h] = hw; continue; }
-    const periodRep = periodVals.length === 1 ? periodVals[0] : medianHeadway(periodVals);
-    out[h] = hw < periodRep * SPARKLINE_HOUR_FLOOR_SHARE ? periodRep : hw;
-  }
-  return out;
+  // The median across branches avoids min-spike artifacts (#98). Each branch's hour as its hover row reads it (branchDisplayHourHeadway): the paired-trip floor (#761) stays, so two
+  // trips a minute or two apart never read as every 2.
+  return Object.fromEntries(hours.map(h => {
+    const values = directions.map(d => branchDisplayHourHeadway(d, h)).filter((v): v is number => v != null);
+    return [h, values.length === 0 ? null : values.length === 1 ? values[0] : medianHeadway(values)];
+  })) as Record<number, number | null>;
 }
 
 /** The longest gap of any of the directions in each hour. */
@@ -171,7 +153,19 @@ export function directionHourSeries(
   const named = group.realTier.some(d => d.stretchNamedRow === true);
   if (named) group = { ...group, realTier: unsplitRows(group.realTier) };
   const sharedFor = !named && sharedIn && group.dirId != null ? (p: PeriodKey) => sharedIn(group.dirId!, p) : undefined;
-  const series = rowsHourSeries(group, period, hours, sharedFor);
+  const unshared = rowsHourSeries(group, period, hours, sharedFor);
+  // CIV-5247 (#1683): a named direction whose card shows a Shared stretch line (RIPTA 20 southbound: two named end sections,
+  // the card "every 15" on the shared stretch) drew its farthest section's own bars (every 30). Each hour with a bar reads
+  // the card's Shared stretch line for that hour's period, as an unnamed direction does (#2131); a named direction with no
+  // Shared stretch line keeps its bars (CIV-3802).
+  const namedShared = named && sharedIn && group.dirId != null ? (p: PeriodKey) => sharedIn(group.dirId!, p) : undefined;
+  const series = namedShared
+    ? Object.fromEntries(hours.map(h => {
+      const pk = periodKeyForHour(h);
+      const shared = pk && unshared[h] != null ? namedShared(pk) : null;
+      return [h, shared ? sharedReadingInHour(shared, h) : unshared[h]];
+    })) as Record<number, number | null>
+    : unshared;
   const idle = group.realTier.length === 0 ? group.idleStretchFeatures : undefined;
   if (!sharedFor || !idle) return series;
   // CIV-3923 (#2142): a direction with no row in the period, whose card line is read from its stretch features (TTC 131
@@ -236,7 +230,10 @@ function rowsHourSeries(
   const trunk = trunkSparklineByHour(group.realTier, hours, sharedFor);
   return Object.fromEntries(hours.map(h => {
     const pk = periodKeyForHour(h);
-    return [h, pk && sharedFor(pk) && merged[h] != null ? trunk[h] : merged[h]];
+    // CIV-5314 follow-up: a lone row covering the main stretch counts the main stretch's trips that hour, not its own (DRT 900
+    // Saturday 5 PM: one Centennial Circle trip of its own, four on the shared stretch, so no bar while the card read every 15).
+    const runs = merged[h] != null || (loneCoversMain && mainStretchTripsInHour(group.realTier, h) > 0);
+    return [h, pk && sharedFor(pk) && runs ? trunk[h] : merged[h]];
   })) as Record<number, number | null>;
 }
 

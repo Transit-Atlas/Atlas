@@ -1,6 +1,6 @@
 import type { ShapeProperties } from '../hooks/useAgencyData';
 import type { ViewportBounds } from '../hooks/useIntervalStats';
-import type { AgencySearchGroup } from './agencySearch';
+import { viewportCenter, type AgencySearchGroup } from './agencySearch';
 import { buildRouteFacts, labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { compareRouteNumber, compareSearchRelevance, compareText } from './sortCompare';
@@ -28,43 +28,48 @@ export interface SplitSearchResults<T> {
   elsewhere: T[];
 }
 
-function viewportCenter(bounds: ViewportBounds): [number, number] {
-  return [(bounds.s + bounds.n) / 2, (bounds.w + bounds.e) / 2];
-}
-
 /** Geometry bbox cache — search sorts by distance and must not re-walk every LineString on each keystroke. */
 const featureBboxCache = new WeakMap<GeoJSON.Feature, [number, number, number, number]>();
 
-function featureBbox(f: GeoJSON.Feature): [number, number, number, number] {
+/** Bounding box [minLon, minLat, maxLon, maxLat] for viewport culling, cached per feature. Handles Point / LineString / MultiLineString. */
+export function featureBbox(f: GeoJSON.Feature): [number, number, number, number] {
   const cached = featureBboxCache.get(f);
   if (cached) return cached;
-
-  let bbox: [number, number, number, number];
-  if (f.geometry.type === 'Point') {
-    const [lon, lat] = f.geometry.coordinates;
-    bbox = [lon, lat, lon, lat];
-  } else {
-    let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-    const coords = f.geometry.type === 'LineString'
-      ? f.geometry.coordinates
-      : f.geometry.type === 'MultiLineString'
-        ? f.geometry.coordinates.flat()
-        : [];
-    for (const [lon, lat] of coords) {
-      if (lon < minLon) minLon = lon;
-      if (lat < minLat) minLat = lat;
-      if (lon > maxLon) maxLon = lon;
-      if (lat > maxLat) maxLat = lat;
-    }
-    bbox = [minLon, minLat, maxLon, maxLat];
+  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+  const g = f.geometry;
+  if (!g) {
+    const empty: [number, number, number, number] = [0, 0, 0, 0];
+    featureBboxCache.set(f, empty);
+    return empty;
   }
+  const absorb = (lon: number, lat: number) => {
+    if (lon < minLon) minLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lon > maxLon) maxLon = lon;
+    if (lat > maxLat) maxLat = lat;
+  };
+  if (g.type === 'Point') {
+    absorb(g.coordinates[0], g.coordinates[1]);
+  } else if (g.type === 'LineString') {
+    for (const [lon, lat] of g.coordinates) absorb(lon, lat);
+  } else if (g.type === 'MultiLineString') {
+    for (const line of g.coordinates) {
+      for (const [lon, lat] of line) absorb(lon, lat);
+    }
+  }
+  const bbox: [number, number, number, number] = [minLon, minLat, maxLon, maxLat];
   featureBboxCache.set(f, bbox);
   return bbox;
 }
 
-function featureInViewport(f: GeoJSON.Feature, bounds: ViewportBounds): boolean {
-  const [minLon, minLat, maxLon, maxLat] = featureBbox(f);
+/** Whether a [minLon, minLat, maxLon, maxLat] box meets the viewport (touching counts). */
+export function lonLatBboxInViewport([minLon, minLat, maxLon, maxLat]: readonly [number, number, number, number], bounds: ViewportBounds): boolean {
   return maxLon >= bounds.w && minLon <= bounds.e && maxLat >= bounds.s && minLat <= bounds.n;
+}
+
+/** Fast viewport test: bbox intersection only (O(1) after first bbox compute). */
+export function featureInViewport(f: GeoJSON.Feature, bounds: ViewportBounds): boolean {
+  return lonLatBboxInViewport(featureBbox(f), bounds);
 }
 
 function featureDistanceM(f: GeoJSON.Feature, bounds: ViewportBounds | null): number {

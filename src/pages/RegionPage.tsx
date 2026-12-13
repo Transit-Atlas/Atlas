@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { useParams } from 'react-router';
 import { areaAgencyRowHref, areaDatesText, areaIntroJoiners } from '../../shared/areaPages';
@@ -21,10 +21,9 @@ import AgencyGroupSection from './AgencyGroupSection';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ArrowLink from '../components/ui/ArrowLink';
 import { PageTitle } from '../components/ui/PageTitle';
-import EmptyPage from '../components/ui/EmptyPage';
-import { REGION_PAGE_NOT_FOUND_TITLE, NO_FREQUENCY_PAGE_BODY, MAP_LINK, VIEW_ON_MAP } from '../../shared/noticeCopy';
+import { MissingPage, useEmbeddedPageData } from './pageShell';
+import { REGION_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
-import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): RegionPageData | null {
@@ -32,29 +31,20 @@ function readEmbeddedData(slug: string | undefined): RegionPageData | null {
   return data && data.region.slug === slug ? data : null;
 }
 
+/** Dev server only: no prerendered HTML there, so the page's numbers are built from the summaries. */
+const loadDevData = (slug: string | undefined) => import('./regionPageDevData').then(m => m.devRegionPageData(slug));
+
 /** One state or province (CIV-976): its agencies side by side, laid out as an area page. */
 export default function RegionPage({ data: dataProp }: { data?: RegionPageData }) {
   const params = useParams();
-  const [data, setData] = useState<RegionPageData | null>(() => dataProp ?? readEmbeddedData(params.slug));
-  // Not found is only shown once the lookup has finished; until then the page is blank, never a 404 flash.
-  const [lookedUp, setLookedUp] = useState(() => !!data || !import.meta.env.DEV);
-  useEffect(() => {
-    if (data || !import.meta.env.DEV) return;
-    void import('./regionPageDevData').then(m => { setData(m.devRegionPageData(params.slug)); setLookedUp(true); });
-  }, [data, params.slug]);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
 
   useEffect(() => {
     if (!data) return;
     applySeoToDocument(document, resolveRegionSeo(data, { mode: ATLAS_MODE, origin: seoOrigin() }));
   }, [data]);
 
-  if (!data && !lookedUp) return <main className="min-h-screen bg-[var(--bg-app)]" aria-busy="true" />;
-
-  if (!data) {
-    return (
-      <EmptyPage title={REGION_PAGE_NOT_FOUND_TITLE} body={NO_FREQUENCY_PAGE_BODY} action={<ArrowLink href={HOME_PATH}>{MAP_LINK}</ArrowLink>} />
-    );
-  }
+  if (!data) return <MissingPage lookedUp={lookedUp} title={REGION_PAGE_NOT_FOUND_TITLE} />;
 
   const intro = regionIntroParts(data);
   const joiners = areaIntroJoiners(intro);

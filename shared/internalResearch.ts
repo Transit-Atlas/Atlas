@@ -121,10 +121,16 @@ export function statusLine(md: string): string | null {
 export const newestFirst = (rows: readonly ResearchRow[]): ResearchRow[] =>
   [...rows].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
 
+/**
+ * CIV-5232 (Ryan, 2026-12-12: "i meant just editorial and like data research not internal"): the page lists Atlas-Editorial's
+ * research only; the internal studies (decision reads, MCP rounds, pipeline studies) stay in Atlas-Internal's studies/INDEX.md.
+ */
+export const pageRows = (rows: readonly ResearchRow[]): ResearchRow[] => newestFirst(rows.filter(r => r.source === 'editorial'));
+
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
-  card: 'Every study and dataset, with its status, date and write-up.',
-  lead: 'Every study and dataset, newest first, from the Atlas-Internal and Atlas-Editorial indexes.',
+  card: 'Every editorial and data study, with its status, date and write-up.',
+  lead: 'Every editorial and data study, newest first, from the Atlas-Editorial index.',
   columns: { date: 'Date', title: 'Write-up', kind: 'Kind', status: 'Status', summary: 'What it found', source: 'Repo' },
   sources: { internal: 'Atlas-Internal', editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,

@@ -19,11 +19,14 @@ export function clientInfoFrom(info: unknown): McpClientInfo {
   return { name: cut(i.name, CLIENT_NAME_MAX), version: cut(i.version, CLIENT_VERSION_MAX) };
 }
 
+/** Bytes as base64url, no padding (the hosted MCP's session IDs and link tokens). */
+export const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
 /**
  * The hosted server keeps no sessions, so the session id it hands back carries the app (CIV-3192: "claude-<random>"),
  * and now its name and version after a dot ("claude-<random>.<base64url JSON>"), for the call log.
  */
-const b64urlText = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
 const textOfB64url = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 export const sessionClientSuffix = (info: McpClientInfo) => (info.name || info.version ? `.${b64urlText(JSON.stringify([info.name, info.version]))}` : '');
 export function clientInfoOfSession(id: string | null): McpClientInfo {

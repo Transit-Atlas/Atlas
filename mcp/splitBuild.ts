@@ -76,12 +76,17 @@ export function rankFiles(index: IndexedAgency[]): Files {
 /** History per agency: the list of its routes, then one file a route. */
 export function historyFiles(history: McpHistoryAgency[]): Files {
   const files: Files = [];
+  const years: Record<string, number[]> = {};
   for (const ag of history) {
     files.push([splitPaths.historyIndex(ag.slug), ag.routes.map(r => [r.routeShortName, r.routeName ?? null])]);
     ag.routes.forEach((r, i) => files.push([splitPaths.historyRoute(ag.slug, i), r]));
     // CIV-3206: the whole network in each year, for network_history.
-    files.push([splitPaths.historyNetwork(ag.slug), buildHistoryNetwork(ag)]);
+    const net = buildHistoryNetwork(ag);
+    files.push([splitPaths.historyNetwork(ag.slug), net]);
+    years[ag.slug] = net.years;
   }
+  // CIV-5382: which agencies History has and its years, for list_agencies' history list in one read.
+  files.push([splitPaths.historyYears, years]);
   return files;
 }
 

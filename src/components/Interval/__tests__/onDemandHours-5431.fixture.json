@@ -1,0 +1,88 @@
+{
+ "cases": {
+  "split": {
+   "availability": {
+    "Weekday": [
+     {
+      "startHour": 6,
+      "endHour": 10
+     },
+     {
+      "startHour": 14,
+      "endHour": 18
+     }
+    ],
+    "Saturday": [],
+    "Sunday": []
+   },
+   "day": "Weekday",
+   "className": "c"
+  },
+  "late": {
+   "availability": {
+    "Weekday": [
+     {
+      "startHour": 4.5,
+      "endHour": 26
+     }
+    ],
+    "Saturday": [
+     {
+      "startHour": 4.5,
+      "endHour": 26
+     }
+    ],
+    "Sunday": [
+     {
+      "startHour": 5.5,
+      "endHour": 25
+     }
+    ]
+   },
+   "day": "Sunday",
+   "className": "c"
+  },
+  "daily": {
+   "availability": {
+    "Weekday": [
+     {
+      "startHour": 7,
+      "endHour": 19
+     }
+    ],
+    "Saturday": [
+     {
+      "startHour": 7,
+      "endHour": 19
+     }
+    ],
+    "Sunday": [
+     {
+      "startHour": 7,
+      "endHour": 19
+     }
+    ]
+   },
+   "className": ""
+  },
+  "wording": {
+   "serviceHours": "Weekdays by appointment",
+   "className": "x"
+  },
+  "nothing": {
+   "className": "x"
+  }
+ },
+ "out": {
+  "rows|split": "<div class=\"mt-1 grid grid-cols-[3.5rem_1fr] gap-x-2 text-xs leading-snug\" data-testid=\"on-demand-hours-rows\"><span class=\"mt-1.5 whitespace-nowrap leading-[0.625rem] font-bold text-[var(--text-primary)]\">Mon–Fri</span><div class=\"mt-1.5 min-w-0\"><div class=\"relative h-2.5 rounded-full bg-[var(--bg-stat)]\" aria-hidden=\"true\"><span class=\"absolute inset-y-0 rounded-full bg-[var(--hours-band)]\" style=\"left:0%;width:20%\"></span><span class=\"absolute inset-y-0 rounded-full bg-[var(--hours-band)]\" style=\"left:40%;width:20%\"></span></div><p class=\"mt-0.5 font-bold text-[var(--text-primary)]\"><span class=\"whitespace-nowrap\">6–10 AM</span>, <span class=\"whitespace-nowrap\">2–6 PM</span></p></div><span class=\"mt-1.5 whitespace-nowrap leading-[0.625rem] text-[var(--text-muted)]\">Sat–Sun</span><div class=\"mt-1.5 min-w-0\"><p class=\"leading-[0.625rem] text-[var(--text-muted)]\">No service</p></div><span></span><div class=\"relative mt-1.5 mb-1.5 h-3 text-2xs text-[var(--text-dim)]\" aria-hidden=\"true\"><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:0%\">6 AM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:30%\">12 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:60%\">6 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:90%\">12 AM</span></div></div>",
+  "text|split": "<p class=\"c font-bold text-[var(--text-primary)]\">Mon–Fri 6–10 AM, 2–6 PM</p><p class=\"c \">Sat–Sun: no service</p>",
+  "rows|late": "<div class=\"mt-1 grid grid-cols-[3.5rem_1fr] gap-x-2 text-xs leading-snug\" data-testid=\"on-demand-hours-rows\"><span class=\"mt-1.5 whitespace-nowrap leading-[0.625rem] text-[var(--text-muted)]\">Mon–Sat</span><div class=\"mt-1.5 min-w-0\"><div class=\"relative h-2.5 rounded-full bg-[var(--bg-stat)]\" aria-hidden=\"true\"><span class=\"absolute inset-y-0 rounded-full bg-[var(--hours-band)]\" style=\"left:2.272727272727273%;width:97.72727272727273%\"></span></div><p class=\"mt-0.5 text-[var(--text-muted)]\"><span class=\"whitespace-nowrap\">4:30 AM–2 AM</span></p></div><span class=\"mt-1.5 whitespace-nowrap leading-[0.625rem] font-bold text-[var(--text-primary)]\">Sun</span><div class=\"mt-1.5 min-w-0\"><div class=\"relative h-2.5 rounded-full bg-[var(--bg-stat)]\" aria-hidden=\"true\"><span class=\"absolute inset-y-0 rounded-full bg-[var(--hours-band)]\" style=\"left:6.8181818181818175%;width:88.63636363636364%\"></span></div><p class=\"mt-0.5 font-bold text-[var(--text-primary)]\"><span class=\"whitespace-nowrap\">5:30 AM–1 AM</span></p></div><span></span><div class=\"relative mt-1.5 mb-1.5 h-3 text-2xs text-[var(--text-dim)]\" aria-hidden=\"true\"><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:9.090909090909092%\">6 AM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:36.36363636363637%\">12 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:63.63636363636363%\">6 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:90.9090909090909%\">12 AM</span></div></div>",
+  "text|late": "<p class=\"c \">Mon–Sat 4:30 AM–2 AM</p><p class=\"c font-bold text-[var(--text-primary)]\">Sun 5:30 AM–1 AM</p>",
+  "rows|daily": "<div class=\"mt-1 grid grid-cols-[3.5rem_1fr] gap-x-2 text-xs leading-snug\" data-testid=\"on-demand-hours-rows\"><span class=\"mt-1.5 whitespace-nowrap leading-[0.625rem] text-[var(--text-muted)]\">Daily</span><div class=\"mt-1.5 min-w-0\"><div class=\"relative h-2.5 rounded-full bg-[var(--bg-stat)]\" aria-hidden=\"true\"><span class=\"absolute inset-y-0 rounded-full bg-[var(--hours-band)]\" style=\"left:5%;width:60%\"></span></div><p class=\"mt-0.5 text-[var(--text-muted)]\"><span class=\"whitespace-nowrap\">7 AM–7 PM</span></p></div><span></span><div class=\"relative mt-1.5 mb-1.5 h-3 text-2xs text-[var(--text-dim)]\" aria-hidden=\"true\"><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:0%\">6 AM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:30%\">12 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:60%\">6 PM</span><span class=\"absolute -translate-x-1/2 whitespace-nowrap\" style=\"left:90%\">12 AM</span></div></div>",
+  "text|daily": "<p class=\" \">Daily 7 AM–7 PM</p>",
+  "rows|wording": "<p class=\"x\">Weekdays by appointment</p>",
+  "text|wording": "<p class=\"x\">Weekdays by appointment</p>",
+  "rows|nothing": "",
+  "text|nothing": ""
+ }
+}

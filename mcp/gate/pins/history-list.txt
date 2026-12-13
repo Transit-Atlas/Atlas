@@ -1,0 +1,19 @@
+ok: true
+{
+ "historyAgencies": 4,
+ "agencies": [
+  "Kingston Transit | Ontario | 2016–2026",
+  "Massachusetts Bay Transportation Authority | Massachusetts | 2011–2026",
+  "Petaluma Transit | California | 2023–2026",
+  "Union City Transit | California | 2023–2026"
+ ],
+ "columns": "name | region | first and last year History has",
+ "note": "This lists every agency Atlas's History has on this server, with the first and last year it has a schedule for; some years between may be missing (network_history lists them). An agency not listed has no History here.",
+ "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf); Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).; [Data provided by 511.org](https://511.org/)",
+ "creditFor": [
+  "Kingston Transit: [Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",
+  "Massachusetts Bay Transportation Authority: Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+  "Petaluma Transit: [Data provided by 511.org](https://511.org/)"
+ ],
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it. Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another."
+}

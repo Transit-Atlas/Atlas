@@ -283,7 +283,7 @@ describe('Live route dashboard', () => {
     expect(fa().getByText(/Westbound: too few trips were measured over the main stretch/)).toBeTruthy();
     // The extra wait sentence is gone from Full analysis (the table gives the figures); Method keeps the definition.
     expect(screen.queryByText(/riders at Spadina & Queens Quay wait about/)).toBeNull();
-    expect(screen.queryByText(/of scheduled trips ran \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
+    expect(screen.queryByText(/of scheduled trips with a vehicle seen under their trip number \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
     openTopic(SERVICE_DELIVERED_TITLE);
     expect(screen.getByTitle('Oct 14 left out: gaps in our recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
   });

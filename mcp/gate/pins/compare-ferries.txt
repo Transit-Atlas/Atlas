@@ -8,6 +8,7 @@ ok: true
    "agency": "BC Ferries",
    "routesOnDay": 23,
    "routesRunningInPeriod": 18,
+   "routesWithSomeTripsOnly": 3,
    "routesMeeting": 0,
    "share": {
     "percent": 0,
@@ -58,5 +59,8 @@ ok: true
  "mapLink": "https://www.transitatlas.fyi/?agencies=bc-ferries.staten-island-ferry&h=60&p=midday&day=Weekday",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
- "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+ "creditFor": [
+  "Staten Island Ferry: [This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)"
+ ],
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it. Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another."
 }

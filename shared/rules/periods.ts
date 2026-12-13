@@ -80,6 +80,12 @@ export const SPARKLINE_HOURS: readonly number[] = [
 /** The four daytime periods, AM peak to evening: the bands Live reports and the periods a daytime check reads. */
 export const DAYTIME_PERIOD_KEYS = ['amPeak', 'midday', 'pmPeak', 'evening'] as const satisfies readonly PeriodKey[];
 export type DaytimePeriodKey = (typeof DAYTIME_PERIOD_KEYS)[number];
+/**
+ * CIV-5237 (Ryan, "1": "Build all four ... and Late (11 PM–2 AM)"): the periods Live's weekly figures cover, the daytime four
+ * then Late. The Live map's own time menu stays on the daytime four.
+ */
+export const LIVE_PERIOD_KEYS = [...DAYTIME_PERIOD_KEYS, 'late'] as const satisfies readonly PeriodKey[];
+export type LivePeriodKey = (typeof LIVE_PERIOD_KEYS)[number];
 
 /** The grading windows (DEFAULT_CRITERIA), in minutes after midnight: 07:00–22:00 weekdays and Saturdays, 09:00–21:00 Sundays. */
 export const WEEKDAY_GRADING_WINDOW = { start: 7 * 60, end: 22 * 60 } as const;

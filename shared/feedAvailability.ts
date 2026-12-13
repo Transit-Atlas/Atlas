@@ -1,7 +1,7 @@
 import { localDateIn } from './onDemandAvailability.js';
 import { runNow } from './runClock.js';
 import { agencyShowsPublicly, type ShowsEntry } from './agencyShows';
-import { ENDED_SCHEDULE_HIDE_DAYS } from './rules/limits';
+import { ENDED_SCHEDULE_HIDE_DAYS, PLACEHOLDER_EXPIRY_YEARS } from './rules/limits';
 import { addDaysYmd } from './ymdDates';
 
 /**
@@ -17,6 +17,24 @@ export function agencyTodayYmd(agency: { timezone?: string | null }, now: Date =
 /** Whether the agency's published service (every feed, earliestFeedExpiry) has ended, in its own local date. */
 export function isAgencyFeedExpired(agency: SupplementalFeedExpiryEntry & { timezone?: string | null }, now: Date = runNow()): boolean {
   return isExpiredFeedExpiry(earliestFeedExpiry(agency), agencyTodayYmd(agency, now));
+}
+
+/** YYYYMMDD (or YYYY-MM-DD) plus whole years, as YYYYMMDD. */
+export function addYearsYmd(ymd: string, years: number): string {
+  const d = ymd.replace(/-/g, '');
+  return `${Number(d.slice(0, 4)) + years}${d.slice(4, 8)}`;
+}
+
+/**
+ * CIV-5281 (Atlas-Internal#1640): whether a schedule gives no real end date. The weekly refresh flags it (noFeedEnd,
+ * CIV-3115), but a feed_info end far in the future wins over the calendar (#875) and was stored as it stands: Petaluma
+ * read "valid through 2099-12-31". An end past today + PLACEHOLDER_EXPIRY_YEARS, the refresh's own placeholder cap, is
+ * never a real one, so it reads as no end date too. `todayYmd` YYYYMMDD; the end YYYYMMDD or YYYY-MM-DD.
+ */
+export function givesNoEndDate(a: { noFeedEnd?: boolean; end?: string | null }, todayYmd: string): boolean {
+  if (a.noFeedEnd) return true;
+  const end = a.end?.replace(/-/g, '');
+  return isYmd(end) && end > addYearsYmd(todayYmd, PLACEHOLDER_EXPIRY_YEARS);
 }
 
 /**

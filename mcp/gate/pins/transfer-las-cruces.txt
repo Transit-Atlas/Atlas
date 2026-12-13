@@ -8,37 +8,114 @@ ok: true
  "scheduleValidThrough": "2027-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",
  "scheduleRead": "Monday",
- "byPeriod": [
+ "byDirection": [
   {
-   "period": "AM peak (6–9 AM)",
-   "arrivals": 2,
-   "shortestWait": 7,
-   "typicalWait": 7,
-   "longestWait": 7
+   "arriving": "Route 1 to MVITT",
+   "leaving": "Route 2 to MVITT",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 2,
+     "shortestWait": 7,
+     "typicalWait": 7,
+     "longestWait": 7
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 7,
+     "typicalWait": 7,
+     "longestWait": 7
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 6,
+     "shortestWait": 7,
+     "typicalWait": 7,
+     "longestWait": 7
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 4,
+     "shortestWait": 7,
+     "typicalWait": 7,
+     "longestWait": 7,
+     "noLaterDeparture": 2
+    }
+   ]
   },
   {
-   "period": "Midday (9 AM–3 PM)",
-   "arrivals": 12,
-   "shortestWait": 7,
-   "typicalWait": 7,
-   "longestWait": 7
+   "arriving": "Route 1 to MVITT",
+   "leaving": "Route 2 to Telshor & Fairway",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 2,
+     "shortestWait": 787,
+     "typicalWait": 787,
+     "longestWait": 847
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 427,
+     "typicalWait": 547,
+     "longestWait": 727
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 6,
+     "shortestWait": 187,
+     "typicalWait": 307,
+     "longestWait": 367
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 4,
+     "shortestWait": 7,
+     "typicalWait": 67,
+     "longestWait": 127,
+     "noLaterDeparture": 1
+    }
+   ]
   },
   {
-   "period": "PM peak (3–7 PM)",
-   "arrivals": 6,
-   "shortestWait": 7,
-   "typicalWait": 7,
-   "longestWait": 7
-  },
-  {
-   "period": "Evening (7–11 PM)",
-   "arrivals": 4,
-   "shortestWait": 7,
-   "typicalWait": 7,
-   "longestWait": 7,
-   "noLaterDeparture": 1
+   "arriving": "Route 1 to MVITT",
+   "leaving": "Route 2 to Lohman across from Mtn View Hospital (M-F)",
+   "byPeriod": [
+    {
+     "period": "AM peak (6–9 AM)",
+     "arrivals": 2,
+     "shortestWait": 817,
+     "typicalWait": 817,
+     "longestWait": 877
+    },
+    {
+     "period": "Midday (9 AM–3 PM)",
+     "arrivals": 12,
+     "shortestWait": 457,
+     "typicalWait": 577,
+     "longestWait": 757
+    },
+    {
+     "period": "PM peak (3–7 PM)",
+     "arrivals": 6,
+     "shortestWait": 217,
+     "typicalWait": 337,
+     "longestWait": 397
+    },
+    {
+     "period": "Evening (7–11 PM)",
+     "arrivals": 4,
+     "shortestWait": 37,
+     "typicalWait": 97,
+     "longestWait": 157,
+     "noLaterDeparture": 1
+    }
+   ]
   }
  ],
+ "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each Route 1 trip arriving here, the minutes until the next Route 2 trip leaves, grouped by the part of the day the Route 1 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Route 2 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
  "source": "Atlas's published schedule data for this agency."
 }

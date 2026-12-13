@@ -1,6 +1,8 @@
 import type { Agency } from '../App';
 import type { ViewportBounds } from './useIntervalStats';
 import type { AgencyLayers } from './useAgencyData';
+import { bboxIntersects } from '../../shared/onDemandData';
+import { viewportCenter } from '../utils/agencySearch';
 
 /** Max non-corridor agency FeatureCollections held in React state at once. */
 export const MAX_AGENCY_LAYERS_IN_REACT = 24;
@@ -11,11 +13,6 @@ function getAgencyBbox(agency: Agency): [number, number, number, number] {
   const padLat = 0.35;
   const padLon = 0.45;
   return [lat - padLat, lon - padLon, lat + padLat, lon + padLon];
-}
-
-function bboxIntersects(bbox: [number, number, number, number], vp: ViewportBounds): boolean {
-  const [s, w, n, e] = bbox;
-  return !(n < vp.s || s > vp.n || e < vp.w || w > vp.e);
 }
 
 /**
@@ -35,8 +32,7 @@ export function pruneAgencyLayers(
   if (agencyKeys.length <= max) return null;
 
   const bySlug = new Map(agencies.map(a => [a.slug, a]));
-  const centerLat = (bounds.s + bounds.n) / 2;
-  const centerLon = (bounds.w + bounds.e) / 2;
+  const [centerLat, centerLon] = viewportCenter(bounds);
 
   const scored = agencyKeys.map(slug => {
     const agency = bySlug.get(slug);

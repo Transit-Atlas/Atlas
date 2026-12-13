@@ -14,6 +14,12 @@ import { speedFileName } from '../../shared/liveSpeed';
 export type RunScript = (script: string, args: string[]) => boolean;
 
 export class LiveBuildFailed extends Error {}
+/**
+ * CIV-5256: the archive holds no positions for the window yet (an agency whose recording started in the last day: GRT
+ * and MiWay, added 2026-12-12, failed the next morning's build). Not a failure: the agency keeps its last files, if any,
+ * until a full service day is recorded.
+ */
+export class LiveNotRecordedYet extends Error {}
 
 export interface ArchivedAgencyAnalysis {
   /** Where the analysis files are: `<slug>-<route>-segments.json` and `<slug>-agency.json`. */
@@ -33,6 +39,7 @@ export function analyseArchivedAgency(slug: string, opts: { work: string; days: 
   const archive = join(work, `archive-${slug}`), feeds = join(work, 'gtfs', 'candidates', `${slug}-feeds`), outDir = join(work, 'out');
   mkdirSync(outDir, { recursive: true });
   if (!run('scripts/live/live-fetch-archive.ts', ['--agency', slug, '--days', String(days), '--out', archive, '--prune'])) throw new LiveBuildFailed('fetch');
+  if (!existsSync(archive) || !readdirSync(archive).some(f => f.endsWith('.jsonl'))) throw new LiveNotRecordedYet('not enough recording yet');
   if (!run('scripts/live/live-gtfs-for-window.ts', ['--agency', slug, '--days', String(days), '--feeds-dir', feeds, '--archive', archive])) throw new LiveBuildFailed(`timetables${reason() ? ` (${reason()})` : ''}`);
   const feedDirs = existsSync(feeds) ? readdirSync(feeds).map(d => join(feeds, d)).filter(d => existsSync(join(d, 'trips.txt'))).sort() : [];
   if (!feedDirs.length) throw new LiveBuildFailed('timetables');

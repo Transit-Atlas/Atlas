@@ -18,8 +18,8 @@ function fakeMap(hits: Record<string, string[]>, missing: string[] = []) {
 const P = { x: 100, y: 100 };
 
 describe('map click priority (CIV-1011 #13)', () => {
-  it('orders stop, on-demand stop point, route, on-demand zone', () => {
-    expect(MAP_HIT_PRIORITY.map(p => [p.kind, p.layers[0]])).toEqual([['stop', 'stops-layer'], ['serviceArea', 'on-demand-stop-points'], ['route', 'overview-routes-hit-layer'], ['serviceArea', 'on-demand-service-area-fill']]);
+  it('orders stop, on-demand stop point, route, on-demand zone, shared stretch (CIV-1092)', () => {
+    expect(MAP_HIT_PRIORITY.map(p => [p.kind, p.layers[0]])).toEqual([['stop', 'stops-layer'], ['serviceArea', 'on-demand-stop-points'], ['route', 'overview-routes-hit-layer'], ['serviceArea', 'on-demand-service-area-fill'], ['corridor', 'corridors-hit-layer']]);
   });
 
   it("Live's context lines open their route (#1878: Burlington 1 and HSR 2 drew only there and took no click)", () => {

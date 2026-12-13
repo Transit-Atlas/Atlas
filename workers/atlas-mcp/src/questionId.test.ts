@@ -23,7 +23,9 @@ describe('question and question ID on every tool', () => {
   it('logs the ID, counts distinct IDs as questions, and has a migration for the column', () => {
     const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
     expect(index).toContain('question_id: questionId');
-    expect(index).toContain('INSERT INTO calls (at, tester, tool, args, question, question_id,');
+    // CIV-5350: both inserts are built from one column list, which names the question ID right after the question.
+    expect(index).toContain("'args', 'question', 'question_id', 'ok', 'bad_input',");
+    expect(index).toContain('INSERT INTO calls (${columns.join');
     // #1706: a blank ID is stored as none and never counted as a question.
     expect(index).toContain("typeof questionId === 'string' && questionId.trim() ? questionId.trim().slice(0, 100) : null");
     // #1709: an ID repeated on another day counts as another question.

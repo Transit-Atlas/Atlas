@@ -4,6 +4,9 @@ import { hourRange } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { joinList } from '../../shared/overflowText';
 import { headwayEvery } from '../../shared/headwayText';
+import { metresBetween } from '../../shared/geoDistance';
+import { STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { stopMatchText } from '../../shared/stopNameText';
 import { feedPlaceName } from '../../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
 import { directionHourly, tailStretches } from '../../shared/measuringStop';
@@ -13,7 +16,7 @@ import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
 import { directionStopsInOrder, nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { NO_TRIPS_IN_HOUR, someTripsText } from './figures';
 import { directionLabelsOf } from './catalog';
-import { directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
+import { cardRows, directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
 import type { RouteRows } from './routes';
 import { store } from './state';
 import { startsInWindow, windowHas } from './timeWindows';
@@ -40,6 +43,10 @@ export const towardsName = (name: string | null | undefined, shortName: string, 
   if (branchRepeatsRouteName(name, shortName, longName)) return null;
   return branchPlaceName(name, shortName, longName) || feedPlaceName(name);
 };
+
+/** A row's whole-day trips (CIV-5339): the release's count where it has one (trips written before 5 AM included, #1873), else its hours' total. */
+export const rowDayTrips = (row: ShapeProperties): number =>
+  typeof row.departuresInDay === 'number' ? row.departuresInDay : totalDepartures(Object.values((row.departuresByHour as Record<string, number> | undefined) ?? {}));
 
 /**
  * #2184: a row's destination: its headsign through the cards' cleanup first, then its variant, so the cleanup never sees
@@ -84,7 +91,7 @@ function rowHourlyWaits(row: ShapeProperties): Record<string, number | null> | u
  * stack does. An hour's trips come from that same stop.
  */
 function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties) => { hourly: Record<string, number | null> | undefined; counts: Record<string, number>; stop: string | null } {
-  const feats = rows.filter(p => p && p.routeId != null && !p.isCorridor);
+  const feats = cardRows(rows);
   const atStop = new Map(feats.map(p => [p, readCardAtMapStop(p)] as const));
   const original = new Map([...atStop].map(([p, read]) => [read, p] as const));
   const series = new Map<ShapeProperties, Record<number, number | null>>();
@@ -114,7 +121,12 @@ function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties
     // The stop the card read the row at: its stretch's measuring stop where readCardAtMapStop moved it, else its own.
     const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? (rowStretch(row) as { refStop?: string | null } | null)?.refStop ?? null : null;
     const mainTrips = own ? (directionStretch(row) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour : undefined;
-    return { hourly, counts: ((mainTrips ?? read.departuresByHour ?? row.departuresByHour) as Record<string, number> | undefined) ?? {}, stop };
+    // #1621: the column is read at the main stretch's stop, so an hour with fewer than two trips there has no gap of its own to
+    // give (TTC 304 Saturday 1-2 AM: one trip at its branch end read "every 9", the gap to its next trip, while none passed
+    // Church St); it says its trips instead, as the column's counts give them.
+    const counts = ((mainTrips ?? read.departuresByHour ?? row.departuresByHour) as Record<string, number> | undefined) ?? {};
+    const shown = hourly ? Object.fromEntries(Object.entries(hourly).map(([h, v]) => [h, (counts[h] ?? 0) < 2 ? null : v])) : hourly;
+    return { hourly: shown, counts, stop };
   };
 }
 
@@ -327,7 +339,7 @@ export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: Rou
   const skipLayovers = (await store.meta()).get(agency.slug)?.lastOpenStopNames === true; // CIV-4954
   const parentOf = await stopParentsFor(agency, day, r);
   const placed = new Map([...name].map(([id, n]) => [id, { name: n, lat: 0, lon: 0 }]));
-  const rows = r.rows.filter(row => (typeof row.departuresInDay === 'number' ? row.departuresInDay : totalDepartures(Object.values((row.departuresByHour as Record<string, number> | undefined) ?? {}))) > 0);
+  const rows = r.rows.filter(row => rowDayTrips(row) > 0);
   return nowDirections(rows as unknown as NowRouteRow[], placed, null).map(d => {
     const counted = { ...d, patterns: d.patterns.map(p => { const keep = new Set(withoutListedParents(p.map(s => s.stopId), parentOf)); return p.filter(s => keep.has(s.stopId)); }) };
     const main = directionStopsInOrder(counted).stopsInOrder;
@@ -379,13 +391,12 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
   type Branch = { direction: string; towards: string | null; from?: string | null; to?: string | null; stops?: number; trips: number; startsAt?: string[] };
   const groups = new Map<string, { rows: ShapeProperties[]; branch: Branch; hours: Map<string, number>; from: string[]; headsigns: Set<string> }>();
   const hoursOf = (row: ShapeProperties) => (row.departuresByHour as Record<string, number> | undefined) ?? {};
-  const total = (h: Record<string, number>) => totalDepartures(Object.values(h));
   for (const row of r.rows) {
     const order = (row.stopOrder as string[] | undefined) ?? [];
     const towards = rowTowards(row, r.shortName, r.longName);
     const direction = String(row.directionId ?? '0');
     // #1873: the row's whole-day count where the release has it (trips written before 5 AM included), else its hours'.
-    const trips = typeof row.departuresInDay === 'number' ? row.departuresInDay : total(hoursOf(row));
+    const trips = rowDayTrips(row);
     if (trips <= 0 || !(towards || order.length)) continue;
     // Some rows carry no stop list (night rows, short turns): give where they head, not empty ends.
     const end = rowEndStop(row);
@@ -402,7 +413,7 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
     if (from && !g.from.includes(from)) g.from.push(from);
     if (row.headsign) g.headsigns.add(String(row.headsign));
   }
-  return [...groups.values()].map(g => {
+  const list = [...groups.values()].map(g => {
     const merged = g.rows.length > 1 && g.from.length > 1;
     const b = {
       ...g.branch,
@@ -411,10 +422,38 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
       ...(merged ? { towards: g.headsigns.size === 1 ? towardsName([...g.headsigns][0], r.shortName, r.longName) : g.branch.towards, from: g.from.join(' or '), startsAt: g.from } : {}),
     };
     // CIV-2915: where it goes and its end stops in normal case, as the map shows them ("HAMILTON GO CENTRE" -> "Hamilton GO Centre").
+    // #1623: the stops its trips reach, to check its destination against.
+    const stopNames = [...new Set(g.rows.flatMap(row => ((row.stopOrder as string[] | undefined) ?? []).map(id => name.get(id)).filter((n): n is string => !!n).map(feedPlaceName)))];
     return {
-      ...b,
+      ...b, stopNames,
       ...('from' in b ? { from: b.startsAt ? b.startsAt.map(feedPlaceName).join(' or ') : placeOrNull(b.from), to: placeOrNull(b.to) } : {}),
       ...(b.startsAt ? { startsAt: b.startsAt.map(feedPlaceName) } : {}),
     };
-  }).filter(b => b.trips > 0).sort((a, b) => a.direction.localeCompare(b.direction) || b.trips - a.trips);
+  }).filter(b => b.trips > 0);
+  // #1623 : the end stops' places, to tell a short turn from a stop beside the place its headsign names.
+  const at = new Map((await stopsOf(agency)).map(s => [feedPlaceName(s.name), s] as const));
+  const apart = (x: string, y: string) => { const p = at.get(x), q = at.get(y); return p && q ? metresBetween(p, q) : null; };
+  const withStops = list.map(b => ({ direction: b.direction, stopNames: b.stopNames }));
+  return list.map(({ stopNames, ...b }, i) => shortTurnTowards(b, stopNames, withStops.filter((_, k) => k !== i), apart)).sort((a, b) => a.direction.localeCompare(b.direction) || b.trips - a.trips);
+}
+
+/**
+ * #1623 (CIV-5426): a short turn whose trips keep the full run's headsign (TTC 510's College St trips read "King") is named
+ * for the stop it ends at: where its own end stop doesn't name the headsign's place and another branch of the same direction
+ * ends at a stop that does, the trips go to their end stop, and the feed's words stay as headsignSays.
+ */
+export function shortTurnTowards<B extends { direction: string; towards: string | null; to?: string | null }>(b: B, stopNames: readonly string[], others: ReadonlyArray<{ direction: string; stopNames: readonly string[] }>, apart: (x: string, y: string) => number | null): B | (B & { headsignSays: string }) {
+  if (!b.towards || !b.to) return b;
+  const place = stopMatchText(b.towards);
+  const names = (n: string) => stopMatchText(n).includes(place);
+  // Its own trips reach a stop named for the place: the headsign is right.
+  if (!place || stopNames.some(names)) return b;
+  // Another branch of the same direction passes a stop named for it: the place is real on this route, and these trips end short.
+  const placeStops = others.filter(o => o.direction === b.direction).flatMap(o => o.stopNames.filter(names));
+  if (!placeStops.length) return b;
+  // Only where its end stop is further than a station's spread from every such stop: MBTA 2's "Portland St @ Causeway St" is
+  // beside North Station and keeps "North Station".
+  const metres = placeStops.map(n => apart(b.to!, n)).filter((m): m is number => m != null);
+  if (!metres.length || Math.min(...metres) <= STATION_STOPS_MAX_APART_M) return b;
+  return { ...b, towards: b.to, headsignSays: b.towards };
 }

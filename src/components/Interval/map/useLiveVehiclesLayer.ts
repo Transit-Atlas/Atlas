@@ -11,6 +11,7 @@ import { vehicleHeading, type HeadingInput } from '../../../../shared/liveHeadin
 import { cardFramePadding, frameRoute } from './routeFraming';
 import { LIVE_VEHICLE_ARROW_EDGE_PX, LIVE_VEHICLE_ARROW_PX, LIVE_VEHICLE_LAYER_IDS, LIVE_VEHICLE_PICK_RADIUS_PX, pickLiveVehicles } from './liveVehiclePick';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
+import { mapCursorAt } from './mapHitTargets';
 import { focusOpacity } from '../../../utils/routeFocus';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
@@ -242,16 +243,18 @@ export function useLiveVehiclesLayer(
     container.appendChild(tip);
 
     let raf = 0;
-    const hide = () => {
+    // CIV-5458: off a vehicle, the cursor is the map's own (mapCursorAt), so a route or stop under the pointer keeps it;
+    // clearing it here ran after the main map's hover and left the hand over every route on Live.
+    const hide = (point?: { x: number; y: number }) => {
       tip.style.display = 'none';
-      if (map.getCanvas().style.cursor === 'pointer') map.getCanvas().style.cursor = '';
+      map.getCanvas().style.cursor = point ? mapCursorAt(map, point) : '';
     };
     const onMove = (e: maplibregl.MapMouseEvent) => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         const deck = deckOverlayRef.current;
-        if (!deck) return hide();
+        if (!deck) return hide(e.point);
         // The hover tip shows within the same reach as a click, so a tip never shows where a click opens nothing (CIV-1117).
         const info = deck.pickObject({ x: e.point.x, y: e.point.y, radius: LIVE_VEHICLE_PICK_RADIUS_PX, layerIds: LIVE_VEHICLE_LAYER_IDS });
         const html = info?.object ? vehicleTooltipHtml(info.object as LiveVehicle, colorMode) : null;
@@ -262,16 +265,17 @@ export function useLiveVehiclesLayer(
           tip.style.display = 'block';
           map.getCanvas().style.cursor = 'pointer';
         } else {
-          hide();
+          hide(e.point);
         }
       });
     };
     map.on('mousemove', onMove);
-    map.on('mouseout', hide);
+    const onOut = () => hide();
+    map.on('mouseout', onOut);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       map.off('mousemove', onMove);
-      map.off('mouseout', hide);
+      map.off('mouseout', onOut);
       tip.remove();
     };
   }, [mapLoaded, mapRef, deckOverlayRef, liveOverlay, colorMode]);

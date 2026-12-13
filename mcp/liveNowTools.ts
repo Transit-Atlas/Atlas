@@ -33,7 +33,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import type { Args } from './toolHelpers';
+import { needPublicAgency, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -41,8 +41,15 @@ import { fleetNetworkText } from '../shared/studioWording';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 import { PRODUCT_NAMES } from '../shared/pageNames';
+import { livePaceSec } from '../shared/rules/live';
 import { inputError } from '../shared/mcpInputError';
-const NOW_SOURCE = `${PRODUCT_NAMES.live}'s recordings of where each vehicle was, one reading a minute, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.`;
+/**
+ * Where route_now's and vehicles_now's figures come from. CIV-5437 (#1690): each agency's reading pace, from the recorder's
+ * own setting (livePaceSec: the TTC every 30 s, Hamilton every minute, SF every 90 s), never one fixed "one a minute".
+ */
+export const nowSourceText = (slug: string) => `${PRODUCT_NAMES.live}'s recordings of where each vehicle was, one reading ${paceWords(livePaceSec(slug))}, over the last half hour: gaps are measured from when vehicles passed stops, not guessed from speed.`;
+// The recorder's pace, not a headway, so it is worded here rather than by frequencyDisplay.
+const paceWords = (sec: number) => (sec === 60 ? 'every minute' : 'every ' + (sec % 60 === 0 ? `${sec / 60} minutes` : `${sec} seconds`));
 /** What each part of a route_now answer means. */
 const WENT_PAST_MEANING = "Stops a vehicle was seen before and after, but not passing, since the last vehicle seen there (#1573): it went another way (a diversion) or its readings there were lost. Atlas can't tell which; don't call these a gap or say no vehicle came. Each stretch lists its stops in stopNames. They are left out of gappedNow, noneSeen and longestWait.";
 const NOW_MEANING = {
@@ -57,7 +64,7 @@ const NOW_MEANING = {
   vehicles: `vehiclesNow counts the vehicles on this direction now, as the Live map's route card counts them; standingNow, of the vehicles seen on it, those that haven't moved in ${NOW_RECENT_MIN} minutes (at a terminal, held, out of service).`,
   vehiclesWhere: `Where each vehicle on this direction is now, front of the line first (by how close each is to the end of its own trip's line, so a branch or short turn that ends elsewhere mixes in by that measure): the last stop it was seen passing in the last ${NOW_WINDOW_MIN} minutes and how many minutes ago (passedMinAgo), and its number and stop as the Live map's vehicle card shows them (nextStop for the card's "${NEXT_STOP_LABEL}", atStop for "${AT_STOP_LABEL}"; left out when the feed gives none or the map doesn't show the vehicle now). stopsNotSeenPassed: how many of the line's stops lie between the last stop passed and that next stop, which Atlas didn't see it pass: say the next stop is that many stops on, never that it comes right after the last stop passed. standing: it hasn't moved in ${NOW_RECENT_MIN} minutes. Atlas gives a passing time only for that last stop: asked when a vehicle passed any other stop, say Atlas has no time for it rather than estimate one (#2217). Each vehicle is under the direction the Live map's card gives its trip, so a car that has just turned at a terminal is at the back of its new direction; the list can differ by one or two from vehiclesNow while cars turn.`,
   gapsNow: "The gaps between this direction's vehicles now, in the Live map's route card's own words (\"live 3–5 min\"): how long ago the vehicle ahead passed the spot where the one behind is. Missing when too few were measured. This is the vehicles' spacing along the line, not a verdict: whether gaps are too far apart or bunched comes from bunchedNow and gappedNow, measured where vehicles pass stops.",
-  lastHalfHour: `Every gap at every stop in the last ${NOW_WINDOW_MIN} minutes, and the shares bunched and gapped.`,
+  lastHalfHour: `Every gap at every stop in the last ${NOW_WINDOW_MIN} minutes, and the shares bunched and gapped. A wait since the last vehicle already long enough to count as gapped (gappedNow) is counted as a gapped gap (CIV-5277).`,
 };
 
 /** The agency's local clock: day of the week, hour and minutes after midnight. */
@@ -112,8 +119,7 @@ function pairedCore(core: readonly DirectionNow[], ids: readonly string[]): Dire
  * (not in LIVE_ARCHIVE_SLUGS), paused (archived but not in RECORDING_SLUGS) or recording. Each tool keeps its own words.
  */
 async function liveToolAgency(q: unknown) {
-  const a = await data.findAgency(String(q ?? ''), await data.publicAgencies());
-  if (!a) throw await data.noAgencyMatching(q, await data.publicAgencies());
+  const a = await needPublicAgency(q);
   const recording = !LIVE_ARCHIVE_SLUGS.includes(a.slug) ? 'notRecorded' as const : !RECORDING_SLUGS.includes(a.slug) ? 'paused' as const : 'recording' as const;
   return { a, liveMap: isLiveEligibleSlug(a.slug), recording };
 }
@@ -135,7 +141,18 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { cutoffs, custom } = cutoffsFrom({ bunched_within_min, gapped_factor });
     const { a, liveMap } = await liveToolAgency(q);
     if (!liveMap) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.liveNotCovered(a) };
-    const m = await data.matchStopPlace(a, String(stop ?? ''));
+    let m = await data.matchStopPlace(a, String(stop ?? ''));
+    // CIV-5278 (Atlas-Internal#1637): a route asked for picks, among the names that hold every word typed, the one it stops
+    // at: "Spadina Station" with the 510 is its streetcar platform ("Spadina Station Streetcar Platform"), not the station's
+    // bus and subway stops, and "Queen and Yonge" with the 501 the stops it uses there.
+    if (route != null) {
+      const narrowed = await data.matchForRoute(a, m, String(route));
+      if (narrowed.routeNotHere) {
+        const { route: r, nearest } = narrowed.routeNotHere;
+        return { agency: a.name, stop, matched: null, route: r, live: null, ...(nearest.length ? { routeStopsNearest: nearest } : {}), note: MCP_ANSWER_NOTES.routeNotAtStop(r, String(stop), nearest.length > 0) };
+      }
+      m = narrowed;
+    }
     if (m.matched === null) return m.choices.length
       ? { agency: a.name, stop, matched: null, choices: m.choices, ...(m.more ? { more: m.more } : {}), note: MCP_ANSWER_NOTES.severalStops }
       : await data.noStopAnswer(a, String(stop ?? ''));
@@ -148,13 +165,22 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const clock = localClock(now, timeZone);
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
-    const sides = m.at.slice(0, STOP_NOW_MAX_SIDES);
     const names = await data.routeIdNames(a);
     const list = await data.routeList(a, day);
     const wanted = route != null ? data.findRoute(list, String(route)) : null;
     if (route != null && !wanted) throw inputError(`No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route), day))}`);
+    // CIV-5278: a station's stops can be more than are read; the ones the route asked for stops at come first (Spadina
+    // Station's streetcar platform is its seventh stop).
+    const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
+    const sides = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x))).slice(0, STOP_NOW_MAX_SIDES);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
+    // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,
+    // instead of "no arrivals in the next hour" (TTC 501 at Yonge St at Queen St West - Queen Station).
+    if (wanted && !routeNamesHere.length) {
+      const nearest = await data.routeStopsNearest(a, wanted.name, m.at);
+      return { agency: a.name, stop: m.matched, ...others, route: wanted.name, live: null, ...(nearest.length ? { routeStopsNearest: nearest } : {}), note: MCP_ANSWER_NOTES.routeNotAtStop(wanted.name, m.matched, nearest.length > 0) };
+    }
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
     const at = new Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>();
     for (const name of routeNamesHere) {
@@ -260,7 +286,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
         ...(count.atGarage != null ? { ofThemAtGarages: 'Of the vehicles not on a trip, those standing in a group at one spot, as at a garage.' } : {}),
       },
       note: MCP_ANSWER_NOTES.vehiclesNowReading,
-      source: NOW_SOURCE,
+      source: nowSourceText(a.slug),
     };
   },
   route_now: async ({ agency: q, route, bunched_within_min, gapped_factor }) => {
@@ -358,7 +384,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       };
     });
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
-    const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: NOW_SOURCE };
+    const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
       return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }

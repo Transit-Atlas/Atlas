@@ -27,11 +27,8 @@ import { metresBetween } from '../../shared/geoDistance.js';
 import { earliestFeedExpiry, todayUtcYmd } from '../../shared/feedAvailability.js';
 import { DAY_TYPES, DAYS_SUNDAY_FIRST, type DayType } from '../../shared/rules/days.js';
 import { agencyShowsPublicly, type ShowsSetting } from '../../shared/agencyShows.js';
+import { arg } from '../lib/cliArg.js';
 
-const arg = (name: string): string | undefined => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
 const HUB = arg('--hub') ?? 'bustang';
 const ZIPS = arg('--zips') ?? 'tmp/connections/zips';
 const FROM = arg('--from') ?? todayUtcYmd();

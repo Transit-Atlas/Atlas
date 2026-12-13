@@ -6,6 +6,10 @@
 
 const ENDPOINT = 'https://api.linear.app/graphql';
 
+/** The team and project every Atlas background agent files its Linear issues under. */
+export const LINEAR_TEAM = 'CIV';
+export const LINEAR_PROJECT = 'Atlas';
+
 export interface LinearComment {
   id: string;
   body: string;

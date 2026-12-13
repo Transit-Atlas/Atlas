@@ -46,6 +46,12 @@ export function onTimeWindow(slug: string | null | undefined): OnTimeWindow & { 
 
 /** A stop, stretch, hour or route needs at least this many departures, gaps or trips before Live states a figure for it. */
 export const LIVE_MIN_SAMPLE = 30;
+/**
+ * The TTC report refresh fails, and publishes nothing, when fewer than this share of the timetable's routes were analysed
+ * (ranked or held): on 2026-12-13 every route crashed and the run still built an empty report that a scheduled refresh
+ * would have published over the good one. A normal run analyses about 98% (220 of 225).
+ */
+export const LIVE_MIN_ANALYSED_SHARE = 0.5;
 
 /** A stop drawn on Live's Bunching and Buildup charts needs at least this many trips through it (CIV-4004: was typed by hand). */
 export const LIVE_CHART_MIN_TRIPS = 10;
@@ -85,6 +91,9 @@ export const LIVE_MIN_EVIDENCE_DAYS = 5;
 export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 /** Live's figures cover the last this many service days, bad-recording days left out and named ("Rolling 7 days only", docs/product/decisions/rules-live.md; Studio's stop pairs too, CIV-1828). */
 export const LIVE_WINDOW_DAYS = 7;
+
+/** CIV-5237: the most weeks a route's published trend keeps, newest first (a year). */
+export const LIVE_TREND_MAX_WEEKS = 52;
 
 /**
  * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
