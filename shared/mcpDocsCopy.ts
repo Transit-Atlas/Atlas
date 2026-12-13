@@ -5,7 +5,8 @@ import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
-import { namedAiText, supportedAiApps, type SupportedAiApp, type TallyApp } from './mcpTestTally';
+import { namedAiText, type TallyApp } from './mcpTestTally';
+import { MCP_APP_LABELS } from './mcpAppLabels';
 /**
  * CIV-1900: the words on the MCP docs page (/internal/mcp). New UI text, waiting on Ryan's word-for-word OK. The tool
  * list itself is not here: the page reads it from the tool definitions (mcp/toolDefs.ts).
@@ -187,8 +188,10 @@ export const MCP_DOCS = {
 /** One AI app on the setup help page: who can add the MCP there, then its steps or the one command or config to paste. */
 export interface McpSetupApp {
   id: string;
-  /** The app's name in the MCP test tally; its shown name comes from AI_APPS, and it shows only once supportedAiApps lists it. */
-  tallyApp: TallyApp;
+  /** CIV-5527: the app's heading, "App · Platform", from the one label map (MCP_APP_LABELS). */
+  label: string;
+  /** The app's name in the MCP test tally, where it has one (the web apps Ryan added by hand have none yet). */
+  tallyApp?: TallyApp;
   who?: string;
   /**
    * Ryan, 2026-12-10: "they shouldnt be here unless i have tested them". Only an app Ryan has set up himself shows on
@@ -239,7 +242,7 @@ export const MCP_SETUP = {
     // "writes" asks only for tools not marked read-only, and every Atlas tool is; gemini mcp add --help: --trust "bypass
     // all tool call confirmation prompts"). Not asked for: these words (Editorial to approve).
     {
-      id: 'claude', tallyApp: 'Claude', tested: true,
+      id: 'claude', label: MCP_APP_LABELS.claudeWeb, tallyApp: 'Claude', tested: true,
       // CIV-4998: Ryan's own steps, from his screenshots in the Admin chat (2026-12-05, Free plan, claude.ai): "in the
       // sidebar theyre called Plugins now", "It asks for permissions for each tool", and the Permissions tab's
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
@@ -251,18 +254,43 @@ export const MCP_SETUP = {
         { text: SETUP_TRY },
       ],
     },
+    // CIV-5524 / CIV-5519 (Ryan: "can i get a gemini for web mcp link and ca nadmin add it to my acct for me"; "i wonder if
+    // admin should test out chatgpt on web for me too"): both added on Ryan's own accounts on 2026-12-13 (Gemini Plus,
+    // ChatGPT Free), labels as their screens showed them. Neither asked before each tool. Not asked for: these words.
     {
-      id: 'claude-code', tallyApp: 'Claude Code',
-      who: SETUP_CLI_WHO,
+      id: 'chatgpt-web', label: MCP_APP_LABELS.chatgptWeb, tested: true,
+      who: 'Any ChatGPT plan, Free included, on chatgpt.com.',
       steps: [
-        { text: SETUP_CLI_ADD, code: `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${MCP_LINK}` },
-        { text: `Let its tools run without asking each time: start Claude Code, type /permissions and add mcp__${MCP_SERVER_NAME} as an Allow rule.` },
-        { text: `Check it’s on: type /mcp. ${MCP_SERVER_NAME} should show as connected.` },
+        { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
+        { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },
+        // Ryan, 2026-12-13: ChatGPT used Atlas without it being picked from the + menu, so picking it is only an extra.
+        { text: `Check it’s on: ${MCP_SERVER_TITLE} shows in Plugins. ChatGPT uses it on its own; to make sure it does, pick ${MCP_SERVER_TITLE} from the + menu before asking.` },
         { text: SETUP_TRY },
       ],
     },
     {
-      id: 'codex', tallyApp: 'Codex',
+      id: 'gemini-web', label: MCP_APP_LABELS.geminiWeb, tested: true,
+      who: 'Gemini on gemini.google.com, signed in with a Google account.',
+      steps: [
+        { text: `Add the connection: on gemini.google.com, open Connectors, then + Custom. Paste your private link as the MCP Server URL and select Next. On Connect this MCP server, tick I understand and accept the security and privacy risks, then select Connect, and Connect again on Save your custom app. One-click option: open gemini.google.com/customize/connectors?mcp_url= followed by your link and the box opens filled in, but the link then sits in your browser history. Your private link looks like this:`, code: MCP_LINK },
+        { text: 'Let its tools run without asking each time: nothing to set. Gemini runs them without asking.' },
+        { text: `Check it’s on: Gemini says ${MCP_SERVER_TITLE} is connected and ready to use. Name ${MCP_SERVER_TITLE} in your question (“Using ${MCP_SERVER_TITLE}, …”), or Gemini may answer from the web instead.` },
+        { text: SETUP_TRY },
+      ],
+    },
+    {
+      id: 'claude-code', label: MCP_APP_LABELS.claudeCodeCli, tallyApp: 'Claude Code',
+      who: SETUP_CLI_WHO,
+      steps: [
+        // CIV-5002 (Ryan: "for claude cli i think we can give ppl a single command"). Hidden until he runs it himself.
+        { text: SETUP_CLI_ADD, code: `claude mcp add --transport http ${MCP_SERVER_NAME} ${MCP_LINK}` },
+        { text: `Let its tools run without asking each time: start Claude Code, type /permissions and add mcp__${MCP_SERVER_NAME} as an Allow rule.` },
+        { text: `Check it’s on: in the terminal, run this. ${MCP_SERVER_NAME} should show as connected.`, code: 'claude mcp list' },
+        { text: SETUP_TRY },
+      ],
+    },
+    {
+      id: 'codex', label: MCP_APP_LABELS.codexCli, tallyApp: 'Codex',
       who: SETUP_CLI_WHO,
       steps: [
         { text: SETUP_CLI_ADD, code: `codex mcp add ${MCP_SERVER_NAME} --url ${MCP_LINK}` },
@@ -274,7 +302,7 @@ export const MCP_SETUP = {
     // CIV-4287: Google moved most users to Antigravity CLI on 2026-06-18; Gemini CLI stays for these two (Google blog,
     // 2026-05-19). Antigravity CLI's steps couldn't be confirmed, so it isn't listed.
     {
-      id: 'gemini', tallyApp: 'Gemini',
+      id: 'gemini', label: MCP_APP_LABELS.geminiCli, tallyApp: 'Gemini',
       who: 'Gemini Code Assist for enterprise, or a paid Gemini API key.',
       steps: [
         { text: SETUP_CLI_ADD, code: `gemini mcp add --transport http --trust ${MCP_SERVER_NAME} ${MCP_LINK}` },
@@ -287,10 +315,11 @@ export const MCP_SETUP = {
   keepPrivate: 'The link is the key. Anyone who has it can use it, so keep it out of shared files and screenshots.',
 };
 
-/** The setup page's apps: those the supported list holds (supportedAiApps, CIV-4287), in MCP_SETUP's order, each named from it. */
-export function mcpSetupApps(supported: readonly SupportedAiApp[] = supportedAiApps()): readonly (McpSetupApp & { name: string })[] {
-  return MCP_SETUP.apps.flatMap(app => {
-    const listed = supported.find(a => a.tally === app.tallyApp);
-    return listed && 'tested' in app && app.tested ? [{ ...app, name: listed.app }] : [];
-  });
+/**
+ * The setup page's apps: those Ryan has set up himself (`tested`, his 2026-12-10 rule: "they shouldnt be here unless i have
+ * tested them"), in MCP_SETUP's order, each headed by its "App · Platform" label (CIV-5527). Whether an app is named on
+ * cards and help still waits on the test tally's bar (supportedAiApps); that is a different rule.
+ */
+export function mcpSetupApps(): readonly (McpSetupApp & { name: string })[] {
+  return MCP_SETUP.apps.flatMap(app => ('tested' in app && app.tested ? [{ ...app, name: app.label }] : []));
 }
