@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
