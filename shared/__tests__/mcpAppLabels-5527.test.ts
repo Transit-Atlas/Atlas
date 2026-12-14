@@ -9,7 +9,11 @@ import { MCP_APP_LABEL_SEPARATOR, MCP_APP_LABELS, MCP_APPS, MCP_PLATFORMS } from
 import { MCP_CLIENT_LABELS, TALLY_APP_LABELS } from '../mcpTestTally';
 
 const root = join(__dirname, '..', '..');
-const pages = readdirSync(join(root, 'src/pages')).filter(f => /^mcp.*\.tsx?$/i.test(f)).map(f => join('src/pages', f));
+const pages = [
+  ...readdirSync(join(root, 'src/pages')).filter(f => /^mcp.*\.tsx?$/i.test(f)).map(f => join('src/pages', f)),
+  // CIV-5532: the MCP pages' parts in src/pages/mcp/.
+  ...readdirSync(join(root, 'src/pages/mcp')).map(f => join('src/pages/mcp', f)),
+];
 // mcpTestTally.ts is left out: its TallyApp keys ('Claude API') are round ids, not labels.
 const files = [...pages, 'shared/mcpDocsCopy.ts'];
 const typed = [

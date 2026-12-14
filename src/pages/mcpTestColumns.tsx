@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { figureColumn, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
+import { figureColumn, mutedCell, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText, decimalText, percentText } from '../../shared/numberText';
@@ -9,8 +9,8 @@ import { TALLY_APP_LABELS, type TallyModelRow, type TallyQuestionRow, type Tally
 const TT = C.tests;
 type Counts = { questions: number; scored: number; passed: number; failed: number };
 /** A count that only means something once a round was scored; unscored rows read "Not scored". */
-const scoredCell = (r: Counts, value: string): ReactNode => (r.scored ? value : <span className="text-[var(--text-muted)]">{TT.notScored}</span>);
-const notRecorded = <span className="text-[var(--text-muted)]">{TT.notRecorded}</span>;
+const scoredCell = (r: Counts, value: string): ReactNode => (r.scored ? value : mutedCell(TT.notScored));
+const notRecorded = mutedCell(TT.notRecorded);
 
 /**
  * CIV-5499 (Ryan: "do we need to unify the columns at all or no", picked 1): the core columns every test-results tab

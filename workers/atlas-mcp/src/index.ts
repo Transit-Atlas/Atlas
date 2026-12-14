@@ -17,6 +17,7 @@ import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
 import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { readUsage } from './usage';
+import { readOverview } from './overview';
 import { CALL_GROUPS_SQL, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
@@ -315,6 +316,8 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   const [, area, rawName, what, rawId] = parts;
   const name = rawName ? decodeURIComponent(rawName) : null;
   if (area === 'usage' && !rawName && request.method === 'GET') return json(await readUsage(env.DB));
+  // CIV-5591: the MCP Analytics page's key figures.
+  if (area === 'overview' && !rawName && request.method === 'GET') return json(await readOverview(env.DB));
   // CIV-4222: every call's totals per app and tool, for the MCP page.
   if (area === 'calls' && !rawName && request.method === 'GET') return json({ groups: (await env.DB.prepare(CALL_GROUPS_SQL).all()).results });
   // CIV-4237: the Agency links' latest calls, each with its question, tool and answer, for the MCP page's Agency list.
