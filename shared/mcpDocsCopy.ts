@@ -18,11 +18,14 @@ const MCP_LINK = mcpTesterLink('<your key>');
 /** The MCP page's name: its title, and where its subpages' back links return to (shared/backLinks rule). */
 const MCP_DOCS_TITLE = PAGE_NAMES.mcpDocs;
 
+/** CIV-4927 (Ryan: "rename Outside tester to External"): the outside links' word, on the kind tabs and the Include menu (CIV-5502). */
+const EXTERNAL = 'External';
+
 export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
-  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', calls: 'Calls' },
+  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
   card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
   intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
@@ -83,7 +86,7 @@ export const MCP_DOCS = {
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
-    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: 'External' } satisfies Record<McpLinkKind, string>,
+    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: EXTERNAL } satisfies Record<McpLinkKind, string>,
     // CIV-4237: Ryan's own word for the heading over the Agency and Tester tables ("internal external etc").
     kindHeading: (label: string, links: number) => `${label} (${countText(links)})`,
     // CIV-4927 (Ryan: "also rename to Retention: Forever format"): how long a kind's calls are kept, beside the tabs.
@@ -125,13 +128,23 @@ export const MCP_DOCS = {
     none: 'No calls from Agency links yet.',
     when: 'When', link: 'Link', question: 'Question', tool: 'Tool', answer: 'Answer',
   },
+  // CIV-5502 (Ryan, 2026-12-13: "multiselect drop down? like "include" or smth with "Internal" "Automation" and "External" or
+  // smth? idk"; "YEs" to the plan, External ticked by default). Not asked for: the button reading "Include: <the picks>", the
+  // line where the tests have no External rounds, and the line while the hosted server doesn't send groups yet.
+  include: {
+    label: 'Include',
+    options: { external: EXTERNAL, internal: HEADER_TAG_INTERNAL, automation: 'Automation' },
+    button: (picks: string) => `Include: ${picks}`,
+    noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
+    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
+  },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
     heading: 'Usage',
     // CIV-2944 (Ryan, 2026-11-25: "Why not show questions and calls as two different lines"): two lines with a key, so the
     // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
     // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
-    intro: 'Questions and calls to the hosted server each day, every tester together.',
+    intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
     chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
     axis: 'Per day',
     /** The hover sentence for one day. */
@@ -159,6 +172,12 @@ export const MCP_DOCS = {
     notRecorded: 'Not recorded',
     scoring: 'Most rounds so far were checked by reading the answers, with no pass or fail saved per question. From now on each round saves one, so the rates fill in.',
   },
+  // CIV-5500 (Ryan: "So why the fuck would we not make this a section on the page"): one row per test question. Not asked for:
+  // these words, the column names and the intro line.
+  questions: {
+    intro: 'Each test question, how often it was asked across every round and AI, and how it did, most failed first. Calls and cost average only the askings whose round saved them.',
+    question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
+  },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
@@ -171,6 +190,11 @@ export const MCP_DOCS = {
     // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
     badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
+    // CIV-5501 (Ryan picked 1: group unnamed clients as "Unknown app"; a Version tab beside App). Not asked for: the tabs' label.
+    unnamedApp: 'Unknown app',
+    tabsLabel: 'Calls by',
+    tabs: { app: 'By app', version: 'By version' },
+    beforeVersion: 'Before version tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),

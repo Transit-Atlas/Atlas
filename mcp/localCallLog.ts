@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { groupCalls, type McpCallGroup, type McpLocalCall } from '../shared/mcpCallLog';
+import { tagsOfLocalClient } from '../shared/mcpTestTally';
 import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 /** The log folder, or null when logging is off or the main checkout can't be found. */
@@ -41,5 +42,5 @@ export function localCallGroups(dir: string | null = callLogDir()): McpCallGroup
       try { calls.push(JSON.parse(line) as McpLocalCall); } catch { /* a line cut short by a crash */ }
     }
   }
-  return groupCalls(calls);
+  return groupCalls(calls, tagsOfLocalClient);
 }
