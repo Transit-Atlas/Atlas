@@ -3,17 +3,10 @@ import type { ViewportBounds } from './useIntervalStats';
 import type { AgencyLayers } from './useAgencyData';
 import { bboxIntersects } from '../../shared/onDemandData';
 import { viewportCenter } from '../utils/agencySearch';
+import { getAgencyBbox } from '../utils/agencyBbox';
 
 /** Max non-corridor agency FeatureCollections held in React state at once. */
 export const MAX_AGENCY_LAYERS_IN_REACT = 24;
-
-function getAgencyBbox(agency: Agency): [number, number, number, number] {
-  if (agency.bbox) return agency.bbox;
-  const [lat, lon] = agency.center;
-  const padLat = 0.35;
-  const padLon = 0.45;
-  return [lat - padLat, lon - padLon, lat + padLat, lon + padLon];
-}
 
 /**
  * Drop farthest-from-viewport agency layers when over the React memory cap.

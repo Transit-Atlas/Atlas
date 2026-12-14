@@ -1,6 +1,8 @@
 // Day names, the window and period constants, and the UTC date math every service-day module shares. Split out of serviceDays.ts (CIV-4132).
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
-import { ALL_DAYS, type DayName } from '../../shared/rules/days.js';
+import { ALL_DAYS, CALENDAR_DAY_FIELDS, type DayName } from '../../shared/rules/days.js';
+import { isYmd } from '../../shared/feedAvailability.js';
+import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 
 export const DAY_NAMES: readonly DayName[] = ALL_DAYS;
 export type { DayName };
@@ -71,4 +73,24 @@ export function runningServices(rows: readonly CalendarRow[], changesByDay: Read
   for (const c of changes) if (!c.add) running.delete(c.id);
   for (const c of changes) if (c.add) running.add(c.id);
   return [...running].sort();
+}
+
+/**
+ * The calendar.txt rows with valid dates and the calendar_dates additions (type 1) and removals (type 2) by day, as
+ * runningServices reads them. Shared by the service-day table and the listing-end reading.
+ */
+export function calendarRowsAndChanges(calendar: readonly GtfsCalendar[], calendarDates: readonly GtfsCalendarDate[]): {
+  rows: CalendarRow[];
+  changesByDay: Map<number, Array<{ id: string; add: boolean }>>;
+} {
+  const rows = calendar
+    .filter(c => isYmd(c.start_date) && isYmd(c.end_date))
+    .map(c => ({ id: c.service_id, start: dayNumber(c.start_date), end: dayNumber(c.end_date), flags: CALENDAR_DAY_FIELDS.map(f => c[f] === '1') }));
+  const changesByDay = new Map<number, Array<{ id: string; add: boolean }>>();
+  for (const cd of calendarDates) {
+    if (!isYmd(cd.date) || (cd.exception_type !== '1' && cd.exception_type !== '2')) continue;
+    const n = dayNumber(cd.date);
+    changesByDay.set(n, [...(changesByDay.get(n) ?? []), { id: cd.service_id, add: cd.exception_type === '1' }]);
+  }
+  return { rows, changesByDay };
 }

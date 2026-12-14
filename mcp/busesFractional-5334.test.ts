@@ -46,7 +46,7 @@ describe('buses_needed in minutes and seconds (CIV-5334)', () => {
     store([group(['29'], 130.4, false)]);
     const out = await ask({ route: '29', every: 7.5 });
     expect(out.groups![0].neededAt).toEqual({});
-    expect(out.warning).toMatch(/no figure yet for every 7\.5 min/);
+    expect(out.warning).toMatch(/doesn't have a figure yet for the vehicles needed for every 7\.5 min/);
     expect((await ask({ route: '29', every: 9 })).groups![0].neededAt).toEqual({ [headwayEvery(9)]: Math.ceil(130.4 / 9) });
   });
 });
