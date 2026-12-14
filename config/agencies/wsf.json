@@ -25,15 +25,15 @@
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "PST: 11-Dec-2026 12:02",
-  "lastRefreshedAt": "2026-12-13",
-  "lastFeedCheckAt": "20261213",
+  "lastRefreshedAt": "2026-12-14",
+  "lastFeedCheckAt": "20261214",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
-    "score": 91,
+    "score": 95,
     "reasons": [
       "1 route shape needed adjustment before display.",
       "1 route has stops whose frequency differs from the overall route schedule."
@@ -43,15 +43,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 2,
-      "featureCount": 66,
+      "featureCount": 114,
       "feedExpiry": "20270131",
-      "routeCount": 11,
+      "routeCount": 19,
       "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-14"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,7 +60,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "bb062d0909d971e8",
+  "lastServiceWeek": "e74ad7e00f4e8cb5",
   "feedObtainedAt": "20261213",
   "lastFeedStart": "20261208",
   "lastRawArchiveKey": "20270131-8b7b6856f1243c18",
@@ -72,5 +72,6 @@
     "attribution": "none",
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "c795d6714a8f46e4"
 }
