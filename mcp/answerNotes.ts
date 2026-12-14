@@ -203,6 +203,8 @@ export const MCP_ANSWER_NOTES = {
 
   // routes_by_hours
   afterMidnight: 'A last trip after midnight counts as that night, not as early.',
+  // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
+  startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes
   noComparison: 'Atlas has not built a schedule comparison for this agency.',
@@ -217,8 +219,11 @@ export const MCP_ANSWER_NOTES = {
   // CIV-1612: YRT 360 read as removed while it runs on Sundays; the comparison is one day type.
   changesRemovedOtherDays: (day: string) => `routesRemoved compares ${day} service only. runsOtherDays names the removed routes that still run on another day today: say they were removed on ${day}s, not that they stopped.`,
   changesRouteUnchanged: 'No change in this schedule.',
-  changesRouteChanged: (n: number) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day, listed in frequencyChanges.`,
-  changesRouteNoStep: 'Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day. Its times may still differ slightly: call route_frequency for its own figures.',
+  changesRouteChanged: (n: number, day: string) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day on ${day}s, listed in frequencyChanges.`,
+  changesRouteNoStep: (day: string) => `Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day on ${day}s, the one day type this comparison reads: it may have changed on another day type. Its times may still differ slightly: call route_frequency for its own figures.`,
+  // CIV-5510 (Atlas-Internal#1712 F1): rows marked sameOnTheMap changed in minutes but not on the map's scale (TTC 29: every 10 min both sides, wait 8 to 9).
+  changesRouteSameOnMap: (day: string) => `No step change on the map\u2019s scale on ${day}s, the one day type this comparison reads: the rows in frequencyChanges (sameOnTheMap) show the same grade before and after, and only their waits differ slightly. Don\u2019t say its frequency moved a step.`,
+  changesSameOnMapCount: (n: number) => `frequencyChangeCount counts only the changes that move a step on the map's scale. ${n} more ${n === 1 ? 'row is' : 'rows are'} listed with sameOnTheMap: the same grade before and after, a small difference in wait: they are not step changes.`,
   changesRouteNotInComparison: (route: string) => `No route named ${route} is in either schedule this comparison reads. Check the route with route_frequency.`,
   staleComparison: 'This comparison is between schedules as of those dates. The agency may have changed its schedule since, so before saying a route was removed or cut, check route_frequency for today\'s schedule.',
   changesHowToRead: "before and after are Atlas's frequency grades: the route's slower direction and quietest part, as the map colours it. waitMinutes gives the typical waits behind them: a small change in wait can cross into the next grade. tripsPerDay is the route's trips that day. A big grade change with about the same trips usually means one long gap or a branch end, not a cut: check route_frequency's 'shown' before calling it one.",
@@ -319,6 +324,8 @@ export const MCP_ANSWER_NOTES = {
   gradeSlowerThanCardLines: (wait: number, line: string) => `Atlas colours and filters this route by ${headwayEvery(wait)}, the typical wait on its least frequent part or direction: here the card's line ${line}. Every direction's main line on the card is more frequent. Give both, and say the map grades the route by the slower one.`,
   nightWithoutRegularOvernight: `These routes meet the Night Service rule (counted in routesRunningThroughNight) but their Overnight has too few or too uneven trips for a regular frequency: give both readings, the night grade and the Overnight figure, and never say they run "every N" overnight.`,
   nightNotMeeting: (every: number, none: number, listed: boolean) => `routesNotMeetingGrade: ${listed ? 'every route' : 'how many routes'} with service between 2 and 6 AM that ${listed ? "doesn't" : "don't"} run ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL}${listed ? ', with its Overnight figure' : '; call again with not_meeting true to name them, never from memory'}. The agency's other ${none === 1 ? 'route has' : `${none} routes have`} no Overnight service.`,
+  // CIV-5510 (Atlas-Internal#1712 F6): the YRT, MiWay, Brampton and GO routes with trips after 2 AM and no frequency were called "none".
+  nightSomeTripsOnly: (n: number) => `routesWithSomeTripsNoRegularFrequency: ${n === 1 ? 'a route with some' : `${n} routes with some`} trips between 2 and 6 AM but no regular frequency, so ${n === 1 ? 'it does' : 'they do'} not meet the grade. Name ${n === 1 ? 'it' : 'them'}; never say the agency has no night service while they are listed.`,
   noNightRoute: (a: { name: string }, every: number, day: string) => `No ${a.name} route runs ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL} on a ${day.toLowerCase()}.`,
 
   // onDemandTools.ts

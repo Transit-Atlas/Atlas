@@ -11,6 +11,14 @@ ok: true
  "routesOnDay": 3,
  "routes": [],
  "routesNotMeetingGrade": 1,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "Hollis",
+   "name": "Hollis",
+   "overnight": "some trips (2), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: a route with some trips between 2 and 6 AM but no regular frequency, so it does not meet the grade. Name it; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 2 routes have no Overnight service.",
  "note": "No Emery Go-Round route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-11-27",

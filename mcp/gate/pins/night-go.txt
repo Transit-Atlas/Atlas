@@ -11,6 +11,74 @@ ok: true
  "routesOnDay": 44,
  "routes": [],
  "routesNotMeetingGrade": 13,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "12",
+   "name": "12 — Niagara Falls / Burlington",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "18",
+   "name": "18 — Lakeshore West",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "21",
+   "name": "21 — Milton",
+   "overnight": "some trips (12), but no regular frequency"
+  },
+  {
+   "route": "31",
+   "name": "31 — Guelph / Toronto",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "36",
+   "name": "36 — Brampton / North York Express",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "37",
+   "name": "37 — Orangeville / Brampton",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "38",
+   "name": "38 — Bolton / Malton",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "40",
+   "name": "40 — Hamilton / Richmond Hill",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "65",
+   "name": "65 — Newmarket / Toronto",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "71",
+   "name": "71 — Stouffville",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "90",
+   "name": "90 — Lakeshore East",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "92",
+   "name": "92 — Oshawa / Yorkdale",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "94",
+   "name": "94 — Pickering / Square One",
+   "overnight": "some trips (2), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 13 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 31 routes have no Overnight service.",
  "note": "No GO Transit route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-01-01",

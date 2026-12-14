@@ -84,10 +84,11 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
         figure: gradeFigure('before and after are each', 'route_frequency'),
         routes: await Promise.all(matches.map(async m => {
-          const own = changes.filter(c => c.route === m.route).map(changeRow);
+          const ownChanges = changes.filter(c => c.route === m.route), own = ownChanges.map(changeRow), stepRows = ownChanges.filter(c => c.publicChange);
           const otherDays = m.kind === 'removed' ? (await removedRunsOtherDays(a, file.day, [m.route])).runsOtherDays?.[0]?.days : undefined;
+          const day = file.day ?? 'one day';
           const result = m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? MCP_ANSWER_NOTES.changesRouteRemoved
-            : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : own.length ? MCP_ANSWER_NOTES.changesRouteChanged(own.length) : MCP_ANSWER_NOTES.changesRouteNoStep;
+            : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
           return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),
         ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
@@ -96,6 +97,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     }
     const { from, size } = pageOf({ offset, limit });
     const paired = data.pairedChanges(file);
+    const stepChanges = changes.filter(c => c.publicChange);
     return {
       compares,
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
@@ -108,7 +110,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
       } : {}),
       frequencyChanges: changes.slice(from, from + size).map(changeRow),
-      frequencyChangeCount: changes.length, shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
+      frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
       ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
