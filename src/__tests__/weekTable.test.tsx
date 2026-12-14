@@ -63,3 +63,23 @@ describe('one arrow rule for all five rows', () => {
   });
 });
 
+
+// CIV-5554 (Ryan's TTC shot: values cut at the card's edge, "Trip time vs schedule" on three lines): in Studio's narrow card each
+// measure's name has its own full-width row over its figures, so no value shares a line with a long name.
+describe('WeekTable stacked (CIV-5554)', () => {
+  const tiles = kpiTiles(weekly, spread);
+  it('puts each name on its own full-width row and both figures under it, in the Last week and This week columns', () => {
+    render(<WeekTable tiles={tiles} stacked />);
+    const table = screen.getByRole('table');
+    expect([...table.querySelectorAll('thead th')].map(h => h.textContent)).toEqual(['Measure', 'Last week', 'This week']);
+    const names = [...table.querySelectorAll('th[scope="colgroup"]')];
+    expect(names.map(n => n.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
+    for (const n of names) expect(n.getAttribute('colspan')).toBe('3');
+    // Overflow guard: the figures never wrap; the names have the whole width.
+    const figures = names.map(n => n.closest('tr')!.nextElementSibling!.querySelectorAll('td'));
+    for (const tds of figures) {
+      expect(tds).toHaveLength(3);
+      for (const td of [...tds].slice(1)) expect(td.className).toMatch(/whitespace-nowrap/);
+    }
+  });
+});
