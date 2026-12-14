@@ -15,6 +15,7 @@ const REGION_TO_COUNTRY: Record<string, string> = {
   'Manitoba': 'Canada',
   'New Brunswick': 'Canada',
   'Newfoundland': 'Canada',
+  'Newfoundland and Labrador': 'Canada',
   'Northwest Territories': 'Canada',
   'Nova Scotia': 'Canada',
   'Ontario': 'Canada',
@@ -116,4 +117,9 @@ export function sameCountry(country: string | null, query: string): boolean {
 export function countryForRegion(region: string | null | undefined): string | null {
   if (!region) return null;
   return REGION_TO_COUNTRY[region] ?? null;
+}
+
+/** Every region the table maps to the country (in table order), for callers that test membership in one country. */
+export function regionsOfCountry(country: string): string[] {
+  return Object.keys(REGION_TO_COUNTRY).filter(region => REGION_TO_COUNTRY[region] === country);
 }
