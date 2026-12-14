@@ -74,3 +74,19 @@ export function runsToPrune(keys: readonly string[], pointer: StudioLivePointer)
   const drop = new Set(unused.slice(0, Math.max(0, unused.length - STUDIO_LIVE_KEEP_RUNS)));
   return keys.filter(k => drop.has(runOf(k) ?? ''));
 }
+
+/**
+ * CIV-5681: a failure's stage in one short word for the public log (the text before any ':'), never the detail, which can
+ * name an agency (#1811).
+ */
+export const failedStageWord = (stage: string): string => stage.split(':')[0].trim().slice(0, 40) || 'analysis';
+
+/**
+ * CIV-5681: the public log's line for the agencies kept on a thin week (good days this week / last week, no names, sorted)
+ * and the failures by stage, so a run shows how far a kept agency is from the bar without the private log.
+ */
+export function keptCountsLine(keptGoodDays: readonly string[], failedStages: ReadonlyMap<string, number>): string {
+  const kept = keptGoodDays.length ? [...keptGoodDays].sort().join(', ') : 'none';
+  const failed = failedStages.size ? [...failedStages].sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `${s} ${n}`).join(', ') : 'none';
+  return `Studio Live: thin-week agencies' good days (this week/last week; bar ${LIVE_MIN_HEALTHY_DAYS_PER_WEEK}): ${kept}; failures by stage: ${failed}.`;
+}
