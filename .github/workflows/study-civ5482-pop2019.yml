@@ -1,7 +1,9 @@
 # CIV-5482 study, read-only: people within a 10-minute walk of stops with weekday service every 15 minutes or better
 # across 07:00-19:00, fall-2019 service against today's, on today's population. Each agency's fall-2019 GTFS runs through
 # today's pipeline as a dry run (local disk only); the coverage runs per state or province. Method and terms:
-# scripts/research/coverage-grid/src/pop-2019*.mjs and catalog/pop-2019-feeds.json.
+# scripts/research/coverage-grid/src/pop-2019*.mjs and catalog/pop-2019-feeds.json. An agency with no fall-2019 zip is
+# left out and named (not a failed job), an area with no agency to read is skipped with a note, and the catalog's
+# splitAreas (California) run in latitude bands that the summary adds together.
 # Runs only on a pushed study/civ-5482-pop* tag (never on main): a tag with "smoke" in it runs the catalog's smoke
 # agencies, any other runs them all. Results never land in this public repo: artifacts keep for 1 day, nothing goes on
 # the run page, and the workflow can't commit or push. Secrets: the read-only R2 keys, the R2 public URL and the
@@ -81,29 +83,32 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:agency-index
       - name: The agency's fall-2019 GTFS
-        run: npx tsx $STUDY/src/pop-2019-zip.ts --slug "$SLUG" --out "$RUNNER_TEMP/zip"
+        id: zip
+        run: |
+          set -euo pipefail
+          npx tsx $STUDY/src/pop-2019-zip.ts --slug "$SLUG" --out "$RUNNER_TEMP/zip"
+          # No fall-2019 zip anywhere: the agency is left out (source.json says why), not a failed job.
+          mkdir -p "y2019/$SLUG" && cp "$RUNNER_TEMP/zip/$SLUG.source.json" "y2019/$SLUG/"
+          echo "have=$([ -s "$RUNNER_TEMP/zip/$SLUG.zip" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Today's pipeline on it, as a dry run (writes tmp/process-preview only)
+        if: steps.zip.outputs.have == 'true'
         run: |
           set -euo pipefail
           at=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).readAt)' "$RUNNER_TEMP/zip/$SLUG.source.json")
-          # Today's supplemental feeds (GRT, LA Metro, NFTA, SEPTA) would merge 2026 service into the 2019 read: the
-          # 2019 read uses the main feed only, and source.json says so.
-          node -e '
-            const fs = require("fs"), [idx, src] = process.argv.slice(1), j = JSON.parse(fs.readFileSync(idx, "utf8"));
-            const a = j.agencies.find(x => x.slug === process.env.SLUG);
-            if (a?.supplementalFeedUrls?.length) {
-              delete a.supplementalFeedUrls; fs.writeFileSync(idx, JSON.stringify(j));
-              const s = JSON.parse(fs.readFileSync(src, "utf8")); s.supplementalLeftOut = true; fs.writeFileSync(src, JSON.stringify(s, null, 2));
-              console.log("2019 read without today'"'"'s supplemental feed");
-            }' public/data/index.json "$RUNNER_TEMP/zip/$SLUG.source.json"
+          # Study-only settings, on this runner's index copy only (config/agencies is never changed): today's
+          # supplemental feeds (GRT, LA Metro, NFTA, SEPTA) are left out, since they would merge 2026 service into the
+          # 2019 read, and the catalog's pipelineOverrides drop or add settings that only fit one year's feed.
+          # source.json records what changed.
+          node $STUDY/src/pop-2019-lib.mjs --apply-overrides "$SLUG" public/data/index.json "$RUNNER_TEMP/zip/$SLUG.source.json"
           ATLAS_RUN_AT="${at:0:4}-${at:4:2}-${at:6:2}T12:00:00Z" npx tsx pipeline/process-gtfs.ts "$RUNNER_TEMP/zip/$SLUG.zip" "$SLUG" --dry-run 2>&1 | tr '\r' '\n' | grep -E 'Service week|DRY RUN|Error|error' || true
-          mkdir -p "y2019/$SLUG"
           cp "tmp/process-preview/$SLUG/$SLUG.json" "tmp/process-preview/$SLUG/$SLUG-stops-meta.json" "$RUNNER_TEMP/zip/$SLUG.source.json" "y2019/$SLUG/"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: y2019-${{ matrix.slug }}
           path: y2019
           retention-days: 1
+          if-no-files-found: warn
 
   area:
     needs: [plan, process]
@@ -138,27 +143,38 @@ jobs:
         id: names
         env:
           AREA: ${{ matrix.area }}
+          PART: ${{ matrix.part }}
+          AGENCIES: ${{ matrix.agencies }}
         run: |
           cd $STUDY
           node --input-type=module -e "
             const { PRUID, stateFips } = await import('./src/population.mjs');
-            const a = process.env.AREA, slug = a.toLowerCase().replace(/ /g, '-'), ca = PRUID[a] != null;
-            // As coverage-grid.yml: Geofabrik, with openstreetmap.fr as Canada's second source; US people from the state's TIGER block zip.
-            const osm = ca ? 'https://download.geofabrik.de/north-america/canada/' + slug + '/' + slug + '-latest.osm.pbf' : 'https://download.geofabrik.de/north-america/us/' + slug + '-latest.osm.pbf';
-            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : '';
+            const { osmSources } = await import('./src/pop-2019-lib.mjs');
+            const { existsSync } = await import('node:fs');
+            const a = process.env.AREA, part = process.env.PART, slug = a.toLowerCase().replace(/ /g, '-'), ca = PRUID[a] != null;
+            // OSM: Geofabrik, then openstreetmap.fr (Canada: the province, as coverage-grid.yml; US: the state where it has
+            // one, then its Census region's file). US people from the state's TIGER block zip.
+            const [osm, osm2, osm3 = ''] = osmSources(a);
             const pop = ca ? '' : 'https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_' + stateFips(a) + '_tabblock20.zip';
-            (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['slug=' + slug, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
+            // An area in the catalog's splitAreas runs as one job per latitude band (part i/n).
+            const out = part ? slug + '-part-' + part.replace('/', '-of-') : slug;
+            // No agency here has 2019 files: the area is skipped with a note, without fetching its inputs.
+            const any = process.env.AGENCIES.split(',').some(s => existsSync('../../../y2019/' + s + '/' + s + '.json'));
+            (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['slug=' + slug, 'out=' + out, 'any=' + any, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'osm3=' + osm3, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
           "
       - name: Cache the area's inputs (OSM per month; census files never change)
+        if: steps.names.outputs.any == 'true'
         uses: actions/cache@v4
         with:
           path: ${{ env.STUDY }}/data/grid
           key: grid-${{ steps.names.outputs.slug }}-${{ steps.names.outputs.month }}
       - name: Get the inputs
+        if: steps.names.outputs.any == 'true'
         env:
           COUNTRY: ${{ steps.names.outputs.country }}
           OSM_URL: ${{ steps.names.outputs.osm }}
           OSM_URL_2: ${{ steps.names.outputs.osm2 }}
+          OSM_URL_3: ${{ steps.names.outputs.osm3 }}
           POP_URL: ${{ steps.names.outputs.pop }}
           SLUG: ${{ steps.names.outputs.slug }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -170,9 +186,12 @@ jobs:
           set -euo pipefail
           d=$STUDY/data/grid; mkdir -p "$d"
           ua="Atlas coverage study (github.com/Transit-Atlas/Atlas)"
+          # Geofabrik, then openstreetmap.fr (a refused Geofabrik download had no US fallback in full run 1, Connecticut).
+          # A 404 from the second (no state file there) falls through to the third, the Census region's file.
           if [ ! -s "$d/$SLUG.osm.pbf" ]; then
             curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" \
-              || { [ -n "$OSM_URL_2" ] && echo "Geofabrik failed; trying $OSM_URL_2" && curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_2"; }
+              || { [ -n "$OSM_URL_2" ] && echo "Geofabrik failed; trying $OSM_URL_2" && curl -fsSL --retry 3 --retry-delay 30 -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_2"; } \
+              || { [ -n "$OSM_URL_3" ] && echo "trying $OSM_URL_3" && curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_3"; }
           fi
           if [ "$COUNTRY" = us ]; then
             [ -s "$d/blocks.zip" ] || curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/blocks.zip" "$POP_URL"
@@ -186,25 +205,26 @@ jobs:
       - name: Run the area
         env:
           AREA: ${{ matrix.area }}
+          PART: ${{ matrix.part }}
           AGENCIES: ${{ matrix.agencies }}
           SLUG: ${{ steps.names.outputs.slug }}
+          OUT: ${{ steps.names.outputs.out }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_RO_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_RO_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          # An agency whose 2019 file didn't process has no folder: run the rest and name the missing ones.
-          have=$(for s in ${AGENCIES//,/ }; do [ -s "y2019/$s/$s.json" ] && printf '%s,' "$s" || echo "no 2019 files for $s" >&2; done)
-          [ -n "$have" ] || { echo "no agency in $AREA has 2019 files"; exit 1; }
+          # Agencies without 2019 files (no fall-2019 zip, or the pipeline failed on it) are left out and named in the
+          # report; an area where none has them writes a skipped note instead of failing.
           cd $STUDY
-          node src/pop-2019.mjs --area "$AREA" --agencies "${have%,}" --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" \
-            --y2019 ../../../y2019 --out "output/pop-2019/$SLUG"
-          rm -f output/pop-2019/$SLUG/*.osm.pbf output/pop-2019/$SLUG/*.geojsonseq
+          node src/pop-2019.mjs --area "$AREA" ${PART:+--part "$PART"} --agencies "$AGENCIES" --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" \
+            --y2019 ../../../y2019 --out "output/pop-2019/$OUT"
+          rm -f output/pop-2019/$OUT/*.osm.pbf output/pop-2019/$OUT/*.geojsonseq
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pop2019-area-${{ steps.names.outputs.slug }}
+          name: pop2019-area-${{ steps.names.outputs.out }}
           path: ${{ env.STUDY }}/output/pop-2019
           retention-days: 1
           if-no-files-found: warn
@@ -221,6 +241,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # The summary adds California's bands together with grid.mjs's band check, which reads Atlas's rule files.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           pattern: pop2019-area-*

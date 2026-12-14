@@ -1,7 +1,8 @@
 // CIV-5482: the workflow's job lists. smoke = the catalog's smoke agencies; full = every agency in the catalog.
 //   node src/pop-2019-plan.mjs --mode smoke|full --index public/data/index.json
-// Prints { agencies: [slug], areas: [{ area, agencies: "a,b" }] }. Each agency's 2019 zip is found at run time by
-// pop-2019-zip.ts (History, then the Mobility Database, then Atlas's archive); one with none fails its own job loudly.
+// Prints { agencies: [slug], areas: [{ area, part, agencies: "a,b" }] }. An area in the catalog's splitAreas runs as
+// one job per latitude band of its people (part "i/n"; the summary adds the bands together), as the CIV-3110 grid did.
+// Each agency's 2019 zip is found at run time by pop-2019-zip.ts; one with none is left out and named, not failed.
 import { readFile } from 'node:fs/promises';
 import { stateFips, PRUID } from './population.mjs';
 
@@ -16,7 +17,12 @@ export function planPop2019(catalog, index, mode) {
     if (!PRUID[area] && !stateFips(area)) throw new Error(`${slug}: region ${agency.region} is not a US state or Canadian province`);
     (byArea.get(area) ?? byArea.set(area, []).get(area)).push(slug);
   }
-  return { agencies: slugs, areas: [...byArea].sort(([a], [b]) => a.localeCompare(b)).map(([area, list]) => ({ area, agencies: list.join(',') })) };
+  const split = catalog.splitAreas ?? {};
+  const areas = [...byArea].sort(([a], [b]) => a.localeCompare(b)).flatMap(([area, list]) => {
+    const n = split[area];
+    return n > 1 ? Array.from({ length: n }, (_, k) => ({ area, part: `${k + 1}/${n}`, agencies: list.join(',') })) : [{ area, part: '', agencies: list.join(',') }];
+  });
+  return { agencies: slugs, areas };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
