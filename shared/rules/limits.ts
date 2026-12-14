@@ -75,6 +75,8 @@ export const RANK_AGENCIES_MAX = 20;
 export const RANK_ROUTES_SHOWN = 10;
 /** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
 export const FIND_ROUTE_SHOWN = 3;
+/** CIV-5764: the most agencies find_route lists for a route number asked with no agency (53 agencies run a 29), biggest first; the count says how many more. */
+export const FIND_ROUTE_NUMBER_SHOWN = 10;
 /** CIV-5772: the test questions MCP Analytics lists, most recently asked first; the Questions page lists every one. */
 export const MCP_RECENT_QUESTIONS_SHOWN = 10;
 /** CIV-5773 (Ryan picked: the last 5 versions by default, then "Show all versions"). */

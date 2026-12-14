@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { analyticsFailureReason, ANALYTICS_ACTION_ROWS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analyticsReport.js';
+import { ANALYTICS_FILTER_ROWS, FILTER_CHANGED_EVENT, FILTER_NAME_DIMENSION, FILTER_VALUE_DIMENSION } from '../shared/analyticsFilters.js';
 
 const CREDENTIALS = join(homedir(), 'Developer/Credentials');
 const KEY_FILE = join(CREDENTIALS, 'Google Analytics read-only for Atlas.json');
@@ -82,7 +83,8 @@ export function windowRequests(days: number) {
 
 /**
  * The second batch for one window (the first holds batchRunReports' five): visitors by state or province in the US and
- * Canada (the tile map), new against returning visitors, Atlas's own events, and top cities.
+ * Canada (the tile map), new against returning visitors, Atlas's own events, top cities, and which filters were changed
+ * to what (CIV-5784).
  */
 export function moreRequests(days: number) {
   const dateRanges = [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }];
@@ -95,6 +97,8 @@ export function moreRequests(days: number) {
       dimensionFilter: { notExpression: { filter: { fieldName: 'eventName', inListFilter: { values: [...GA_AUTOMATIC_EVENTS] } } } } },
     { dateRanges, dimensions: [{ name: 'city' }], ...byUsers, limit: ANALYTICS_TOP_ROWS,
       dimensionFilter: { notExpression: { filter: { fieldName: 'city', stringFilter: { value: '(not set)' } } } } },
+    { dateRanges, dimensions: [{ name: FILTER_NAME_DIMENSION }, { name: FILTER_VALUE_DIMENSION }], metrics: [{ name: 'eventCount' }], orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: ANALYTICS_FILTER_ROWS,
+      dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: FILTER_CHANGED_EVENT } } } },
   ];
 }
 
@@ -139,6 +143,8 @@ export function readWindow(days: (typeof ANALYTICS_RANGES)[number], reports: GaR
     returning: rowsOf(more[1]).find(r => r.name === 'returning')?.value ?? 0,
     actions: rowsOf(more[2]),
     cities: rowsOf(more[3]),
+    filters: (more[4]?.rows ?? []).map(x => ({ filter: x.dimensionValues?.[0]?.value ?? '', value: x.dimensionValues?.[1]?.value ?? '', count: num(x.metricValues[0]?.value) }))
+      .filter(r => r.filter && r.filter !== '(not set)'),
   };
 }
 

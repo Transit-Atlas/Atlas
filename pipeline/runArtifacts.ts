@@ -29,18 +29,15 @@ export type AgencyArtifactFiles = Record<(typeof AGENCY_ARTIFACT_SUFFIXES)[numbe
 
 /**
  * CIV-5043: the one list of R2 keys and bodies an agency's processing uploads, shared by process-gtfs and refreshAgency:
- * every file of uploadedArtifactSuffixes as `atlas/${slug}${suffix}.json` in that order (the main GeoJSON first), then the
- * Live polling sidecar at `atlas/live-polling/${slug}.json` when there is one.
+ * every file of uploadedArtifactSuffixes as `atlas/${slug}${suffix}.json` in that order (the main GeoJSON first). CIV-5747:
+ * the Live polling sidecar is no longer written; nothing read it.
  */
 export function agencyUploadList(
   slug: string,
   files: AgencyArtifactFiles,
-  livePollingSidecar: unknown,
   env: Record<string, string | undefined> = process.env,
 ): Array<[key: string, body: string]> {
-  const list: Array<[string, string]> = uploadedArtifactSuffixes(env).map(suffix => [`atlas/${slug}${suffix}.json`, files[suffix]]);
-  if (livePollingSidecar) list.push([`atlas/live-polling/${slug}.json`, JSON.stringify(livePollingSidecar, null, 2)]);
-  return list;
+  return uploadedArtifactSuffixes(env).map(suffix => [`atlas/${slug}${suffix}.json`, files[suffix]]);
 }
 
 export const RUN_ARTIFACT_ROOT = 'atlas/runs';

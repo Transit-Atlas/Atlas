@@ -68,11 +68,13 @@ pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
+pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
 pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
+pipeline/__tests__/historySameFeed-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
@@ -117,6 +119,7 @@ scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
+scripts/__tests__/dailyDeployWorkers-5746.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
@@ -216,6 +219,7 @@ shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/mcpVersionRows-5773.test.ts
 shared/__tests__/measuringStopGuard.test.ts
+shared/__tests__/noLiveHeadwayFallback-5747.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
@@ -356,6 +360,7 @@ src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
+src/pages/__tests__/docsParagraphGap-5761.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpColumnWidths-5501.test.ts

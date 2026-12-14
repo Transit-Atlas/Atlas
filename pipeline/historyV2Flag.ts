@@ -9,12 +9,21 @@ import { historyV2Enabled } from '../shared/rules/flags.js';
 export { historyV2Enabled };
 
 /**
- * CIV-1425 pilot: agencies whose History v2 sidecars also store Saturday/Sunday per-period values.
- * ATLAS_HISTORY_WEEKEND_PERIODS is a comma list of slugs (e.g. "mbta"); unset = none, so every
- * other agency's sidecar stays byte-identical.
+ * CIV-1425 pilot: the agencies whose History v2 sidecars also store Saturday/Sunday per-period values (sat/sun p and
+ * tp). The one list: the weekly refresh and the new-period backfill (history-backfill.yml) both read it, so a
+ * backfilled period carries the same weekend detail as a yearly one (CIV-5110). Every other agency's sidecar stays
+ * byte-identical.
+ */
+export const HISTORY_WEEKEND_PERIOD_SLUGS: readonly string[] = ['mbta'];
+
+/**
+ * Whether this agency's sidecars store weekend per-period values. ATLAS_HISTORY_WEEKEND_PERIODS, when set, overrides
+ * the list with a comma list of slugs ('' = none: history-supersede adds no field a period lacked; history-rebuild
+ * names the slugs it rebuilds); unset = HISTORY_WEEKEND_PERIOD_SLUGS.
  */
 export function historyWeekendPeriodsFor(slug: string, envValue: string | undefined = process.env.ATLAS_HISTORY_WEEKEND_PERIODS): boolean {
-  return (envValue ?? '').split(',').map(s => s.trim()).filter(Boolean).includes(slug);
+  if (envValue === undefined) return HISTORY_WEEKEND_PERIOD_SLUGS.includes(slug);
+  return envValue.split(',').map(s => s.trim()).filter(Boolean).includes(slug);
 }
 
 /** True when this process was started with ATLAS_HISTORY_V2=1. */

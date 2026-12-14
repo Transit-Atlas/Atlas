@@ -220,6 +220,19 @@ jobs:
         working-directory: workers/daily-deploy-cron
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
 
+      # CIV-5746 (the one-week bar, CIV-3490): the cloud Live recorder (atlas-live-recorder, wrangler.recorder.toml) deploys here
+      # at the site's commit, so a change to which feeds it reads (shared/liveArchiveFeeds.ts) or how (v2.ts) goes live
+      # without a hand deploy. Runs even after an MCP failure, as the other Workers do. Its secrets live in Cloudflare and
+      # survive a deploy.
+      - name: Type Check the Live recorder Worker
+        id: recorder_types
+        if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
+        run: npx tsc --noEmit -p tsconfig.workers.json
+      - name: Deploy the Live recorder Worker
+        if: ${{ !cancelled() && steps.recorder_types.outcome == 'success' }}
+        working-directory: workers/gtfs-rt-archiver
+        run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
+
       # CIV-4640 (Ryan picked 1 on CIV-4639, "add the step to the daily automatic update"; the one-week bar, CIV-3490): the
       # on-demand zones' beta release goes live here, so a new zone needs no hand publish. The beta release lives in the
       # staging bucket, which only a .env.staging can name (pipeline/loadEnv.ts refuses a staging run without one), so the

@@ -142,7 +142,6 @@ export interface ProcessResult {
   /** Monday of the week the new picker read; null on the old picker. */
   serviceWeekStart: string | null;
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
-  livePollingSidecar?: Record<string, any>;
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;
   /** CIV-1275: lines the feed published as one route per direction, merged here (#1285); History reads their old keys from the artifact. */

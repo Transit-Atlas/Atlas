@@ -120,19 +120,20 @@ describe('timetable uploads (CIV-3205, CIV-5095)', () => {
 describe('one upload list for an agency (CIV-5043)', () => {
   const files = Object.fromEntries(AGENCY_ARTIFACT_SUFFIXES.map(suffix => [suffix, `body${suffix}`])) as Parameters<typeof agencyUploadList>[1];
   it('lists the files process-gtfs and refreshAgency each listed, in the same order, main GeoJSON first', () => {
-    expect(agencyUploadList('ttc', files, null, { ATLAS_TIMETABLE_UPLOAD: '0' })).toEqual([
+    expect(agencyUploadList('ttc', files, { ATLAS_TIMETABLE_UPLOAD: '0' })).toEqual([
       ['atlas/ttc.json', 'body'], ['atlas/ttc-stops.json', 'body-stops'], ['atlas/ttc-corridors.json', 'body-corridors'],
       ['atlas/ttc-trips.json', 'body-trips'], ['atlas/ttc-stops-meta.json', 'body-stops-meta'], ['atlas/ttc-sections.json', 'body-sections'],
       ['atlas/ttc-stop-edges.json', 'body-stop-edges'], ['atlas/ttc-stretches.json', 'body-stretches'],
     ]);
   });
-  it('adds the timetable unless ATLAS_TIMETABLE_UPLOAD=0, then the Live polling sidecar when there is one', () => {
-    const list = agencyUploadList('ttc', files, { poll: 1 }, {});
-    expect(list.slice(-3)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/ttc-stretches.json', 'body-stretches'], ['atlas/live-polling/ttc.json', JSON.stringify({ poll: 1 }, null, 2)]]);
+  it('adds the timetable unless ATLAS_TIMETABLE_UPLOAD=0, and no Live polling sidecar (CIV-5747: nothing read it)', () => {
+    const list = agencyUploadList('ttc', files, {});
+    expect(list.slice(-2)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/ttc-stretches.json', 'body-stretches']]);
+    expect(list.some(([key]) => key.includes('live-polling'))).toBe(false);
   });
-  // CIV-5599: restore-active-feeds hand-listed these nine keys (no Live sidecar) before it used the shared list.
-  it('with no sidecar is the set of keys restore-active-feeds wrote by hand', () => {
-    expect(agencyUploadList('ttc', files, null, {}).map(([key]) => key).sort()).toEqual([
+  // CIV-5599: restore-active-feeds hand-listed these nine keys before it used the shared list.
+  it('is the set of keys restore-active-feeds wrote by hand', () => {
+    expect(agencyUploadList('ttc', files, {}).map(([key]) => key).sort()).toEqual([
       'atlas/ttc.json', 'atlas/ttc-stops.json', 'atlas/ttc-corridors.json', 'atlas/ttc-trips.json', 'atlas/ttc-stops-meta.json',
       'atlas/ttc-sections.json', 'atlas/ttc-stop-edges.json', 'atlas/ttc-stretches.json', 'atlas/ttc-timetable.json',
     ].sort());
@@ -166,12 +167,12 @@ describe('one upload list for an agency (CIV-5043)', () => {
       return Object.fromEntries(puts);
     };
     const source = readFileSync(resolve(__dirname, '../restore-active-feeds.ts'), 'utf8');
-    const literal = source.match(/agencyUploadList\(agency\.slug, (\{[\s\S]*?\}), null\)/)?.[1];
+    const literal = source.match(/agencyUploadList\(agency\.slug, (\{[\s\S]*?\})\)/)?.[1];
     expect(literal).toBeTruthy();
     const restoreFiles = new Function('result', 'STRETCHES_SUFFIX', `return (${literal});`)(result, STRETCHES_SUFFIX);
     for (const env of [{}, { ATLAS_TIMETABLE_UPLOAD: '1' }, { ATLAS_TIMETABLE_UPLOAD: '0' }]) {
       for (const slug of ['ttc', 'go-transit']) {
-        const list = agencyUploadList(slug, restoreFiles, null, env);
+        const list = agencyUploadList(slug, restoreFiles, env);
         expect(list.length).toBe(new Set(list.map(([key]) => key)).size);
         expect(Object.fromEntries(list)).toEqual(oldUploads(slug, env));
       }

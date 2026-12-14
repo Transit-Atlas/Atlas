@@ -261,8 +261,6 @@ export const FEATURE_ROUTES = {
   bustangConnections: researchPagePath('bustang-connections'),
   /** #1074: on the Frequent service story's switch, not listed on /research yet. */
   falloffStory: researchPagePath('weekday-to-sunday'),
-  /** CIV-5482: the "Schedules mostly hold" story. */
-  schedulesHold: researchPagePath('schedules-mostly-hold'),
   frequentService: {
     map: researchPagePath('frequent-service'),
     story: researchStoryPath('frequent-service'),

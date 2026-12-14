@@ -3,10 +3,12 @@ import type { DayType } from './rules/days';
 import { buildCurrentRoute } from './routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides, type RouteDirectionOverrides } from './routeCardDirectionGroups';
 import { routeKeyForShortName } from './routeKey';
-import { periodKeyForHour } from './config';
+import { formatPeriodRangeLong, periodKeyForHour, TIME_PERIODS } from './config';
 import { serviceDayOf } from './serviceDay';
 import { LIVE_AGENCY_TIMEZONES } from './livePollingConfig';
 import { localDow, localHour } from './liveAgencyConfig';
+import { ownDeparturesInPeriod } from './ownDepartures';
+import { noServiceInPeriodText } from './noticeCopy';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
 import { lineCoords } from './directionLabel';
@@ -144,6 +146,34 @@ export function liveAgencyDayHour(slug: string, d: Date = new Date()): { day: Da
   const timeZone = LIVE_AGENCY_TIMEZONES[slug];
   const hour = localHour(d.getTime(), timeZone);
   return { day: serviceDayOf(localDow(d.getTime(), timeZone), hour).day, hour };
+}
+
+/**
+ * CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): the route card's own no-trips line
+ * ("No trips from 9 AM to 3 PM", noServiceInPeriodText) when none of a route's rows has a trip of its own in the part of
+ * the day, read as the card reads a row with none (ownDeparturesInPeriod). Null when it has some, even with no regular
+ * frequency (MiWay 108 at weekday midday: some trips, whose words the card's own Scheduled lines give), or when its rows
+ * don't say.
+ */
+export function noTripsInPeriodLine(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: TimePeriod): string | null {
+  const p = TIME_PERIODS.find(t => t.key === period);
+  if (!p || rows.length === 0 || rows.some(r => !r.departuresByHour)) return null;
+  return rows.every(r => ownDeparturesInPeriod(r.departuresByHour as Record<string, number>, p.key) === 0)
+    ? noServiceInPeriodText(formatPeriodRangeLong(p.startHour, p.endHour)) : null;
+}
+
+/** CIV-5765: the no-trips line for a route now (the agency's day and clock hour's period); Live and Studio's Live panel show it. */
+export function liveNoTripsNow(
+  fc: GeoJSON.FeatureCollection | undefined,
+  slug: string,
+  routeShortName: string,
+  now: Date = new Date(),
+): string | null {
+  const { day, hour } = liveAgencyDayHour(slug, now);
+  const period = periodKeyForHour(hour);
+  const routeKey = fc ? routeKeyForShortName(slug, fc.features, routeShortName, day) : null;
+  const route = fc && routeKey && period ? buildCurrentRoute(routeKey, { [slug]: fc }, day, period) : null;
+  return route && period ? noTripsInPeriodLine(route.directions, period) : null;
 }
 
 /**

@@ -5,7 +5,6 @@ import '../pipelineTimeZone.js';
 import { detectReferenceDate } from '../transit-calendar.js';
 import { nearestDateForDayName } from '../representativeWeek.js';
 import { weekdayServiceDaysByRouteDir } from '../terminalReadings.js';
-import { computeLiveTripStopTimes } from '../live-polling-offsets.js';
 import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
 import { mdbDatasetsPageRequest, mdbRefreshTokenFromEnv, mdbTokenRequest } from '../mdbApi.js';
 import { stopTimesByTripId } from '../stopTimesByTripId.js';
@@ -111,24 +110,6 @@ describe('stop times by trip_id: one stopTimesByTripId (same groups and order as
     expect(stopTimesByTripId([]).size).toBe(0);
   });
 
-  it('live-polling-offsets: computeLiveTripStopTimes (old local group-by) keeps its output', () => {
-    const gtfs = {
-      calendar: [cal('wk', 'mo,tu,we,th,fr', '20260101', '20261231')],
-      trips: [{ route_id: 'r1', service_id: 'wk', trip_id: 'A' }, { route_id: 'r1', service_id: 'wk', trip_id: 'B' }, { route_id: 'r2', service_id: 'wk', trip_id: 'C' }],
-      stopTimes: [
-        stopTime('A', 's1', '1', '08:00:00'),
-        stopTime('B', 's1', '1', '', '09:00:00'),
-        stopTime('A', 's2', '2', '08:10:00'),
-        stopTime('C', 's1', '1', '10:00:00'),
-        stopTime('B', 's2', '2', '09:05:30'),
-      ],
-    } as unknown as GtfsData;
-    expect(computeLiveTripStopTimes(gtfs, { routeIds: ['r1'] })).toEqual({
-      A: { s1: 28800, s2: 29400 },
-      B: { s1: 32400, s2: 32730 },
-    });
-  });
-
   it('interpolate-untimed-stops: a blank stop between two timed ones is filled by stop order', () => {
     const gtfs = {
       stopTimes: [
@@ -183,7 +164,7 @@ describe('the folded copies are gone from their files', () => {
     expect(src).not.toMatch(/refresh_token/);
   });
 
-  it.each(['trip-duration.ts', 'live-polling-offsets.ts', 'preprocess/merge-terminal-bays.ts', 'transforms/wvu-prt-line.ts', 'transforms/interpolate-untimed-stops.ts'])('%s reads the shared stopTimesByTripId', file => {
+  it.each(['trip-duration.ts', 'preprocess/merge-terminal-bays.ts', 'transforms/wvu-prt-line.ts', 'transforms/interpolate-untimed-stops.ts'])('%s reads the shared stopTimesByTripId', file => {
     expect(source(file)).toMatch(/from '(?:\.\.?\/)+stopTimesByTripId\.js'/);
   });
 });

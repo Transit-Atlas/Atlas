@@ -1,0 +1,33 @@
+{
+  "slug": "cecil-transit",
+  "officialName": "Cecil Transit",
+  "displayArea": "Cecil County",
+  "websiteUrl": "https://www.cecilcountymd.gov/",
+  "dataLicense": {
+    "url": "https://www.cecilcountymd.gov/copyright",
+    "attribution": "none",
+    "checkedOn": "2026-12-14"
+  },
+  "region": "Maryland",
+  "shows": "mac",
+  "center": [
+    39.6068,
+    -75.8333
+  ],
+  "bbox": [
+    39.5896,
+    -75.845,
+    39.6832,
+    -75.7435
+  ],
+  "feedUrl": "https://www.cecilcountymd.gov/DocumentCenter/View/5246/Cecil-County-MD---GTFS",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3178/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5759",
+      "date": "2026-12-14"
+    }
+  }
+}
