@@ -4,6 +4,7 @@
  * Each `text` is the rest of the sentence after the bold term, no colon (CIV-1075). A page that adds its own clause
  * passes it through the function, so the clause lands before the full stop.
  */
+import { SWAP_FIT_SEC, SWAP_OFF_SEC } from './rules/live.js';
 import { COLOURED_CHANGES } from './liveDashboard.js';
 import { TRIP_STOP_STATUS_LABELS } from './segmentTripStatus.js';
 import { AGENCY_FIGURES_TERM, BUNCHING_LABEL, DELAY_LEGEND_TITLE, DELAY_STEP_LABELS, DELIVERED_LABEL, DELIVERED_SHARE_WORDS, EARLY_STEP_LABEL, EXTRA_WAIT_LABEL, LATE_DEFINITION, LATE_LABEL, LATE_LIMIT_TEXT, RECORDING_GAPS, TRIP_TIME_LABEL } from './liveWording.js';
@@ -30,6 +31,8 @@ export const deliveredText = (clause = '') =>
   `${sentence(`is the share ${DELIVERED_SHARE_WORDS}`, clause)} The rest: ${NOT_SEEN_TEXT.charAt(0).toLowerCase()}${NOT_SEEN_TEXT.slice(1)}`;
 export const POSITIONS_TEXT = 'are recorded once a minute for each vehicle. The time it left each stop is estimated from those and compared with the schedule.';
 export const tripMatchText = (clause = '') => sentence('links each vehicle to its scheduled trip by trip number', clause);
+/** CIV-5585: the swap rule's clause for tripMatchText, in the check's own numbers (SWAP_OFF_SEC, SWAP_FIT_SEC). */
+export const TRIP_MATCH_RULE = `; a trip ${SWAP_OFF_SEC / 60}+ minutes off its own slot counts as another trip that fits within ${SWAP_FIT_SEC / 60} minutes at most stops, or else is left out`;
 export const AGENCY_FIGURES_TEXT = 'combine every trip on every covered route. A route with more trips has more effect on the total.';
 export const STOPS_TEXT = 'are listed once they have 30 or more departures, with up to 3 per route direction.';
 
