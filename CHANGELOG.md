@@ -22,6 +22,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
 - **The MCP page shows its example question and Atlas's answer as a chat**: a sentence retelling what the answer said read badly; now the real exchange is shown.
 - **Site wording on the home, About, product and audience pages is tightened**: plainer lines, and links that say they lead to a page about each product.
+- **History rebuilds read the feed a period was published from**: where a period had several archived feeds, the rebuild took the first by name, because its recorded fingerprint never matched.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.

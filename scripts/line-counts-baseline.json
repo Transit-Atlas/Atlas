@@ -879,7 +879,7 @@
     "src/apps/history/useHistoryYearUrl.ts": 56,
     "src/apps/history/useOpenAgency.ts": 56,
     "src/apps/intervalView/CompareMapPanes.tsx": 164,
-    "src/apps/intervalView/HeaderControls.tsx": 143,
+    "src/apps/intervalView/HeaderControls.tsx": 130,
     "src/apps/intervalView/MapFooterRow.tsx": 239,
     "src/apps/intervalView/SelectionCards.tsx": 168,
     "src/apps/intervalView/intervalParts.tsx": 41,
