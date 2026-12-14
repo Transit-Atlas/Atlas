@@ -74,7 +74,7 @@ ok: true
    "hours": "3–7 PM",
    "waitMinutes": 30,
    "shown": "every 20–30 min",
-   "meaning": "every 20 min one way (the card's \"to Whitehall Ferry Terminal\" line), every 30 min the other way (the card's \"to St. George Ferry Terminal\" line): the range is between the two directions, not parts of the route",
+   "meaning": "every 20 min one way (Eastbound), every 30 min the other way (Westbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 30,
     "keptAt": 30

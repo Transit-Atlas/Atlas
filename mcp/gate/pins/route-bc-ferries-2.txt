@@ -43,7 +43,7 @@ ok: true
    "hours": "9 AM–3 PM",
    "waitMinutes": 85,
    "shown": "every 80–85 min",
-   "meaning": "every 80 min one way (the card's \"to Horseshoe Bay (Vancouver)\" line), every 85 min the other way (the card's \"to Bowen Island (Snug Cove)\" line): the range is between the two directions, not parts of the route",
+   "meaning": "every 80 min one way (Eastbound), every 85 min the other way (Westbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 85,
     "keptAt": null
