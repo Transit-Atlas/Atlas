@@ -428,3 +428,12 @@ export const LIVE_CARD_STRIP_ROWS = 6;
  * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
  */
 export const LIVE_ARCHIVE_KEPT_DAYS = 56;
+
+/**
+ * The trip-number swap check (CIV-5585: one source for the analysis and the method text): a run whose median delay is this
+ * far off its own trip may be on a swapped trip number...
+ */
+export const SWAP_OFF_SEC = 900;
+/** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
+export const SWAP_FIT_SEC = 180;
+export const SWAP_FIT_SHARE = 0.8;
