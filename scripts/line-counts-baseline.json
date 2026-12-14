@@ -194,7 +194,6 @@
     "pipeline/historyV2Replace.ts": 315,
     "pipeline/historyWeekend.ts": 193,
     "pipeline/incrementalPmtilesSafety.ts": 131,
-    "pipeline/live-polling-offsets.ts": 100,
     "pipeline/livePmtiles.ts": 16,
     "pipeline/loadEnv.ts": 89,
     "pipeline/mainStretchByVisits.ts": 21,

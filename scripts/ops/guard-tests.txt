@@ -212,6 +212,7 @@ shared/__tests__/longEndedListed-4830.test.ts
 shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
+shared/__tests__/noLiveHeadwayFallback-5747.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts

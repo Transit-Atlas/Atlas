@@ -102,13 +102,13 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
   if (!candidate.stem) {
     await r2PutArchive(`gtfs/archive/${agency.slug}/${rawArchiveKey}.zip`, candidate.body, 'application/zip');
   }
-  // CIV-5599: the one upload list (runArtifacts.ts), shared with process-gtfs and refreshAgency. Restore uploads no Live
-  // polling sidecar (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  // CIV-5599: the one upload list (runArtifacts.ts), shared with process-gtfs and refreshAgency (CIV-3205, CIV-5095: the
+  // timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   await Promise.all(agencyUploadList(agency.slug, {
     '': result.geojson, '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
     '-stops-meta': result.stopsMetaJson, '-sections': result.sectionsJson, '-stop-edges': result.stopEdgesJson,
     '-timetable': result.timetableJson, [STRETCHES_SUFFIX]: result.stretchesJson,
-  }, null).map(([key, body]) => r2Put(key, body)));
+  }).map(([key, body]) => r2Put(key, body)));
 
   // Same rule as refresh: the later of feed_info's end and the capped calendar end (#687).
   const lastFeedExpiry = recordedFeedExpiry(result.feedExpiry, result.calendarExpiry, today, result.calendarOnlyEnd);
