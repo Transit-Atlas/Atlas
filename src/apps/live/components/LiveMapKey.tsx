@@ -7,6 +7,7 @@ import { percentText } from '../../../../shared/numberText';
 import { minutesText } from '../../../../shared/liveFormat';
 import { headwayBandLabel } from '../../../../shared/headwayText';
 import { MAP_COLOURS_LABEL } from '../../../../shared/noticeCopy';
+import { DELAY_STARTS_NOTE } from '../../../../shared/liveGlossary';
 
 /** The three step labels of a measure's key: the bunching key the strips already use, and the same shape for the others. */
 function stepLabels(measure: MapMeasure): [string, string, string] {
@@ -19,8 +20,8 @@ function stepLabels(measure: MapMeasure): [string, string, string] {
 /** CIV-2912: a not-measured stretch is dashed on the map, so its key is dashed too, never a second grey beside step 0's. */
 const NOT_MEASURED_SWATCH = dashedLineSwatch('var(--strip-delay-0)');
 
-/** Delay starts' definition, after its name in the key (Ryan, 2026-10-26, word for word). */
-export const DELAY_STARTS_NOTE = 'delay added that lasts 3+ stops';
+/** Delay starts' definition, after its name in the key (Ryan, 2026-10-26, word for word), from the rule's numbers (CIV-5584). */
+export { DELAY_STARTS_NOTE };
 
 /** The picked measure's one-line definition, first in the key (Ryan, 2026-10-26, word for word). Run time has none; Delay starts' is its note. */
 const KEY_DEFINITION: Partial<Record<MapMeasure, string>> = { late: `${lateKeyLimit()} late`, extraWait: 'wait beyond the scheduled gap', bunching: 'gaps under 2 min or over 2× scheduled', delayStarts: DELAY_STARTS_NOTE };

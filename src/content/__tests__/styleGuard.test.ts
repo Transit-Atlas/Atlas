@@ -224,7 +224,8 @@ const APPROVED_TEXT: Record<string, string[]> = {
   // CIV-4905: the size words of Ryan's CIV-4405 line (OK'd word for word, 2026-12-07), one constant the Docs page reuses.
   'src/pages/AboutDocsPage.tsx': ["'at least 5 stops and 1 km'"],
   // A round figure reads better as "about 1 km"; TriMet's own rule for its Sandy zone.
-  'src/apps/live/components/sections/MethodSection.tsx': ['(about 1 km)'],
+  // CIV-5584: the delay-starts definition moved to shared/liveGlossary.ts, worded from HOLDS_M (1000 m, "about 1 km").
+  'shared/liveGlossary.ts': ['(about ${HOLDS_M / 1000} km)'],
   'shared/onDemand/onDemandServiceAreasUsFlex.ts': ['within 3 miles of Sandy'],
   // Live's notices, word for word (CIV-1045; item 40, Ryan 2026-11-17: "Live doesn’t cover TTC 512.").
   'shared/noticeCopy.ts': ['It covers ${agencyName} routes ${joinList(followed)}.'],
