@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
 import { pageMapHitPriority, topMapHit } from './mapHitTargets';
+import { addMapPointerTest } from './mapPointer';
 import { stopDotPaint } from './stopStyle';
 import { SELECTED_ROUTE_GLOW_WIDTH_PX, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, selectedRouteFade, cssVarColour } from './routeStyle';
 import { MAP_STEP_LIMITS, mapStep, type MapMeasure, type RouteMapModel } from '../../../apps/live/components/routeMapModel';
@@ -186,31 +187,25 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
       else if (hit.kind === 'segment') pick.current({ kind: 'segment', fromStopId: String(f.properties?.from), toStopId: String(f.properties?.to), route }, [e.lngLat.lng, e.lngLat.lat]);
       else pick.current({ kind: 'line', id: String(f.properties?.id), route }, [e.lngLat.lng, e.lngLat.lat]);
     };
-    const onMove = (e: maplibregl.MapMouseEvent) => {
-      map.getCanvas().style.cursor = topMapHit(map, e.point, rules) ? 'pointer' : '';
-    };
-    const onOut = () => { map.getCanvas().style.cursor = ''; };
+    // CIV-5734: the page's layers add their test to the map's one cursor (mapPointer.ts).
+    const removePointerTest = addMapPointerTest(map, point => topMapHit(map, point, rules) != null);
     // #1748: Escape dismisses the selection like an empty-map click, as on the main map (Interval's Escape handler).
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') pick.current(null, null); };
     window.addEventListener('keydown', onKey);
     const onPlace = () => placeRef.current();
     map.on('click', onClick);
-    map.on('mousemove', onMove);
-    map.on('mouseout', onOut);
     map.on('move', onPlace);
     map.on('resize', onPlace);
     return () => {
       setReady(false);
       ownFramed.current = null;
       map.off('click', onClick);
-      map.off('mousemove', onMove);
+      removePointerTest();
       window.removeEventListener('keydown', onKey);
-      map.off('mouseout', onOut);
       map.off('move', onPlace);
       map.off('resize', onPlace);
       // The map may already be gone (a page's own map removed with it).
       try {
-        map.getCanvas().style.cursor = '';
         for (const l of [...LAYERS].reverse()) if (map.getLayer(id(l))) map.removeLayer(id(l));
         for (const s of SOURCES) if (map.getSource(id(s))) map.removeSource(id(s));
       } catch { /* removed with its map */ }
