@@ -255,7 +255,9 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       shared = trunkValue == null ? shared : mainRowIsTrunk ? null : {
         label: SHARED_STRETCH_LABEL,
         headway: trunkValue,
-        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every } : (() => {
+        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every }
+          // CIV-5418 (CIV-5287 case 2): a line held to its best route carries its edge here too ("every 15 min until 12:31 AM").
+          : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every } : (() => {
           // CIV-3491: the trunk line reads like its stops too.
           const top = period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
           if (top != null) return { unevenTop: top };

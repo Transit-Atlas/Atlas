@@ -24,20 +24,21 @@ ok: true
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 30 min"
+       "value": "every 30 min from 6:48 AM"
       },
       {
        "label": "to St. Lawrence College",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Union / Willingdon"
     },
     {
      "direction": "Eastbound",
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 30 min"
+       "value": "every 30 min from 6:31 AM"
       },
       {
        "label": "to Downtown",
@@ -47,7 +48,8 @@ ok: true
        "label": "to CFB Kingston",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Union / Beverley"
     }
    ],
    "branchShared": [
@@ -55,7 +57,7 @@ ok: true
      "from": "St. Lawrence College",
      "to": "Downtown",
      "combined": {
-      "every": "every 30 min"
+      "every": "every 30 min from 6:31 AM"
      },
      "eachBranch": [
       {
