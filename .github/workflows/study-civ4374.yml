@@ -1,0 +1,36 @@
+# CIV-4374 study, read-only: for six History periods with several archived zips, prints each zip's sha256 and size,
+# rebuilds the period from each candidate (local only) and compares it with the published sidecar. Counts and hashes only.
+# Runs only on a pushed study/civ-4374-* tag (the workflow file lives on that tag's commit, never on main).
+name: study-civ4374
+on:
+  push:
+    tags: ['study/civ-4374-*']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      TZ: America/Toronto
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/study/civ4374/multizip.ts tmp/multizip sacrt:20250405 nyct-bus-si:20270102 nyct-bus-brooklyn:20270102 nyct-bus-queens:20270102 ttc:20261219 translink:20270103
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multizip-summary
+          path: tmp/multizip/multizip-summary.txt
