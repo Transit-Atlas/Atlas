@@ -1,5 +1,5 @@
 /** Search for metro areas by name, city or region name, for the map search's "Areas" group. */
-import { agencyEntryCount } from './agencyGroups';
+import { agencyCount } from './agencyGroups';
 import { AREA_INDEX, type AreaIndex } from './areaIndex';
 import { areaRegionTitle, areaShortName } from './areaRegions';
 import agencyPageSlugs from './data/agency-page-slugs.json';
@@ -53,7 +53,7 @@ export function searchAreas(
       : aliases.some(c => c.includes(q)) ? 4
       : -1;
     if (rank < 0) continue;
-    ranked.push({ rank, result: { slug, name: area.name, agencyCount: agencyEntryCount(visible.map(a => ({ slug: a, parentAgency: parentOf(a) }))), bbox: area.bbox } });
+    ranked.push({ rank, result: { slug, name: area.name, agencyCount: agencyCount(visible.map(a => ({ slug: a, parentAgency: parentOf(a) }))), bbox: area.bbox } });
   }
   return ranked
     .sort((a, b) => a.rank - b.rank || b.result.agencyCount - a.result.agencyCount || a.result.name.localeCompare(b.result.name, 'en'))
