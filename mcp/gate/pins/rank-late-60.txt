@@ -23,7 +23,7 @@ ok: true
     "percent": 45,
     "of": "33 of the 74 routes running on weekdays in the Late (11 PM–2 AM)"
    },
-   "routesListed": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "66 — Harvard Square - Nubian Station (every 13 min)",
     "Mattapan Line (every 13 min)",
@@ -54,7 +54,7 @@ ok: true
     "percent": 68,
     "of": "19 of the 28 routes running on weekdays in the Late (11 PM–2 AM)"
    },
-   "routesListed": "routes names 10 of the 19 routes meeting the bar; routesMeeting counts all 19. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 19 routes meeting the bar; routesMeeting counts all 19. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "2 — Barton (every 20 min)",
     "20 — A-Line Express (every 20 min)",
