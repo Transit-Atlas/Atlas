@@ -6,6 +6,7 @@
  */
 import { SWAP_FIT_SEC, SWAP_OFF_SEC } from './rules/live.js';
 import { COLOURED_CHANGES } from './liveDashboard.js';
+import { HOLDS_M, HOLDS_STOPS } from './stopDelay.js';
 import { TRIP_STOP_STATUS_LABELS } from './segmentTripStatus.js';
 import { AGENCY_FIGURES_TERM, BUNCHING_LABEL, DELAY_LEGEND_TITLE, DELAY_STEP_LABELS, DELIVERED_LABEL, DELIVERED_SHARE_WORDS, EARLY_STEP_LABEL, EXTRA_WAIT_LABEL, LATE_DEFINITION, LATE_LABEL, LATE_LIMIT_TEXT, RECORDING_GAPS, TRIP_TIME_LABEL } from './liveWording.js';
 
@@ -66,3 +67,9 @@ export const LIVE_GLOSSARY: readonly LiveTerm[] = [
   { term: RECORDING_GAPS_TERM, text: RECORDING_GAPS },
   { term: DELAY_LEGEND_TITLE, text: [EARLY_STEP_LABEL, ...DELAY_STEP_LABELS].join(' · '), legend: true },
 ];
+
+// CIV-5584: "Delay starts" in the rule's own numbers (shared/stopDelay.ts: the delay stays up for HOLDS_STOPS stops or HOLDS_M).
+/** The map key's note after the measure's name (Ryan, 2026-10-26, word for word). */
+export const DELAY_STARTS_NOTE = `delay added that lasts ${HOLDS_STOPS}+ stops`;
+/** The method section's definition. */
+export const DELAY_STARTS_TEXT = `is the stop where vehicles fall furthest behind and don’t catch up over the next ${HOLDS_STOPS} stops (about ${HOLDS_M / 1000} km).`;

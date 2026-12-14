@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DELAY_STARTS_TEXT } from '../../../../../shared/liveGlossary';
 import { goodDayCounts, goodDayLimits } from '../../../../../shared/liveDashboard';
 import type { AgencySummary } from '../../../../../shared/liveAgency';
 import { joinList } from '../../../../../shared/overflowText';
@@ -67,7 +68,7 @@ export default function MethodSection(props: MethodSectionProps): ReactNode {
         extraWaitLine,
         bunchingLine(Math.round(v3.thresholds.bunchedGapSec / 60)),
         deliveredLine(),
-        <Term t={DELAY_STARTS_TITLE}>is the stop where vehicles fall furthest behind and don’t catch up over the next 3 stops (about 1 km).</Term>,
+        <Term t={DELAY_STARTS_TITLE}>{DELAY_STARTS_TEXT}</Term>,
         <Term t={LINKED_TO_TITLE}>shows what was measured in the same stretch. It isn’t the cause.</Term>,
       ] },
       { label: METHOD_GROUPS.data, items: [
