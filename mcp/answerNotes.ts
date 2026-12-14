@@ -273,6 +273,9 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
   creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
+  // CIV-5494 (Atlas-Internal#1704, planner sim PS16 on SF Muni): stop shares of 70-76% beside route shares of 14-28% with
+  // nothing saying why. The two count different departures.
+  lateStopsVsRoute: "A late stop's lateShare is the share of departures late at that stop, and lateStops are the few stops where that share is highest, so lateness built up along the route shows there. The route's late share counts each trip once, as it leaves its first stop. So a late stop's share is usually far above the route's: say which one you give, and never call the route's share the share at its stops.",
   // CIV-5362 (Atlas-Internal#1673): byDirection named no week, so its figures read as this week's.
   bunchingThinStops: `A worst stop marked thin counts fewer than ${LIVE_MIN_SAMPLE} departures, Live's minimum before it states a figure for a stop: say how few its departures are, and never call it the worst stop on the route on that alone.`,
   byDirectionDays: "Each part of the day's byDirection (startShare, where bunching forms, worstStops) counts every good recorded day in byDirectionDays, not one week: give those dates with them. thisWeek and lastWeek are the route's figures for one week each.",
