@@ -9,10 +9,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fillDays, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
+import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
 
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
+import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
 import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
@@ -38,7 +39,11 @@ export async function usage(get: (path: string) => Promise<Response>, today: Dat
   const until = usageDay(today);
   const since = shiftDay(until, -(MCP_USAGE_DAYS - 1));
   const daily = await get('/admin/usage');
-  if (daily.ok) return { available: true, days: fillDays((await daily.json() as { days: McpUsageDay[] }).days, since, until), complete: true };
+  if (daily.ok) {
+    const body = await daily.json() as { days: McpUsageDay[]; byTags?: Record<McpTagsKey, McpUsageDay[]> };
+    const byTags = body.byTags && Object.fromEntries(Object.entries(body.byTags).map(([key, days]) => [key, fillDays(days, since, until)]));
+    return { available: true, days: fillDays(body.days, since, until), ...(byTags ? { byTags } : {}), complete: true };
+  }
   if (daily.status !== 404) return { available: false };
   const list = await get('/admin/testers');
   if (!list.ok) return { available: false };
@@ -49,7 +54,24 @@ export async function usage(get: (path: string) => Promise<Response>, today: Dat
   }));
   if (logs.some(l => l == null)) return { available: false };
   const days = fillDays(usageFromCalls(logs.flatMap(l => l!)), since, until);
-  return { available: true, days, complete: logs.every(l => l!.length < MCP_USAGE_LOG_LIMIT) };
+  // CIV-5502: each link's calls go under its Include tags.
+  const keys = [...new Set(testers.map(t => tagsOfLink(t.kind, t.automated)))];
+  const byTags = Object.fromEntries(keys.map(key => [key, fillDays(usageFromCalls(testers.flatMap((t, i) => (tagsOfLink(t.kind, t.automated) === key ? logs[i]! : []))), since, until)]));
+  return { available: true, days, byTags, complete: logs.every(l => l!.length < MCP_USAGE_LOG_LIMIT) };
+}
+
+/**
+ * CIV-5530: one link's calls and questions per day, the last MCP_LINK_USAGE_DAYS Toronto days (a day with none as 0), from its
+ * call log by the same rule as the page's usage chart (usageFromCalls). Not complete where the log reached its limit.
+ */
+export async function linkUsage(get: (path: string) => Promise<Response>, name: string, today: Date = new Date()): Promise<McpUsageResponse> {
+  const until = usageDay(today);
+  const since = shiftDay(until, -(MCP_LINK_USAGE_DAYS - 1));
+  const res = await get(`/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_USAGE_LOG_LIMIT}`);
+  if (!res.ok) return { available: false };
+  const calls = ((await res.json()) as { calls: McpTesterCall[] }).calls;
+  const days = fillDays(usageFromCalls(calls.filter(c => usageDay(c.at) >= since)), since, until);
+  return { available: true, days, complete: calls.length < MCP_USAGE_LOG_LIMIT };
 }
 
 /**
@@ -133,7 +155,8 @@ export default {
     const params = new URL(request.url).searchParams;
     if (params.has('usage')) {
       const get = (path: string) => fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
-      try { return json(await usage(get)); } catch { return json({ available: false }); }
+      const one = params.get('name');
+      try { return json(one ? await linkUsage(get, one) : await usage(get)); } catch { return json({ available: false }); }
     }
     const name = params.get('name');
     // CIV-4237: the Agency links' latest calls (GET /admin/agency-calls).

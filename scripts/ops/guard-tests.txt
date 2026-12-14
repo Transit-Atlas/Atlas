@@ -20,6 +20,7 @@ mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
+mcp/lateStopsVsRoute-5494.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
 mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
@@ -47,9 +48,12 @@ pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
+pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/heldAgencyAlerts-5460.test.ts
+pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
@@ -80,6 +84,7 @@ pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
+pipeline/__tests__/stablePlaceholder-5542.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts
@@ -91,6 +96,7 @@ scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
+scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
@@ -107,6 +113,8 @@ scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
+scripts/__tests__/judgmentCalls-5351.test.ts
+scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
@@ -172,9 +180,11 @@ shared/__tests__/listPartPeriod-5403.test.ts
 shared/__tests__/liveApartNow-5469.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
+shared/__tests__/liveLimitsLetterRoutes-5493.test.ts
 shared/__tests__/liveSpeed.test.ts
 shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/longEndedListed-4830.test.ts
+shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
@@ -183,6 +193,7 @@ shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
 shared/__tests__/sharedCopies-5341.test.ts
+shared/__tests__/speedEndArrival-4657.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
 shared/__tests__/viewLayers.test.ts
@@ -259,6 +270,7 @@ src/components/__tests__/analyticsConsentCopy.test.ts
 src/components/__tests__/glossaryOrder.test.ts
 src/components/__tests__/infoPanelFooter.test.ts
 src/components/__tests__/measurementsLateRow.test.ts
+src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
@@ -269,6 +281,7 @@ src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
+src/components/ui/__tests__/tagFaint-5528.test.tsx
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
@@ -298,6 +311,9 @@ src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/lib/__tests__/errorReports.dom.test.tsx
 src/pages/__tests__/devAreaConfigs-5370.test.ts
+src/pages/__tests__/mcpCalls-5501.test.tsx
+src/pages/__tests__/mcpQuestions-5500.test.tsx
+src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/pageShell-5347.test.tsx
 src/styles/__tests__/cssColourParity.test.ts
 src/styles/__tests__/logoDisc.test.ts
