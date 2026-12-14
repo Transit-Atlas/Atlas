@@ -78,6 +78,7 @@ pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
+pipeline/__tests__/releaseDiffAnchorWeekGuard-5563.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
@@ -89,6 +90,7 @@ pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts
 pipeline/__tests__/upcomingNetwork.test.ts
+pipeline/__tests__/wsfAnchorWeek-5563.test.ts
 scripts/__tests__/agencyDerivedFiles-4914.test.ts
 scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts

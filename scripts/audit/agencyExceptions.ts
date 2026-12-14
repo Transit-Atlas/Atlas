@@ -56,6 +56,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   refStopOverrides: 'Reference stop set',
   secondsRoutes: 'Seconds-precision routes',
   skipBlockTripHeadways: 'Block-trip headways skipped',
+  anchorWeekWhenRoutesDrop: 'Anchor week read when the picked week drops routes',
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
   historyKeepsExcludedRoutes: 'History keeps routes the map excludes',

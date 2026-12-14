@@ -262,12 +262,30 @@ export const dayCounts = (live: ArtifactSummary, next: ArtifactSummary, days: st
  * what is live).
  */
 /**
+ * CIV-5563 (WSF): the lines live has that the new output lacks and that have trips in the anchor week (the week after the run
+ * date), read from the new artifact's anchorWeekRoutes. A line running now never passes as plain: not as a seasonal pause, an
+ * own end, a seasonal line or an ended live feed. Only a rename (the line is on the map under its new name) still passes.
+ */
+export function linesWithAnchorWeekTrips(live: ArtifactSummary, next: ArtifactSummary): Set<string> {
+  const anchored = new Set(next.anchorWeekRoutes ?? []);
+  if (anchored.size === 0) return new Set();
+  const nextLines = new Set(next.routeSignatures.map(routeIdOfSignature));
+  const out = new Set<string>();
+  for (const line of new Set(live.routeSignatures.map(routeIdOfSignature))) {
+    if (!nextLines.has(line) && (live.lineRouteIds?.[line] ?? [line]).some(id => anchored.has(id))) out.add(line);
+  }
+  return out;
+}
+
+/**
  * A seasonal pause (CIV-1076): the feed is current, and every route live has that the new output lacks
  * has trips later in the same feed. Returns the note for the flag, or null. A partial zip (Miami) or a
  * route that never runs again leaves a missing route unlisted, so the flag stays red.
  */
 export function seasonalPause(live: ArtifactSummary, next: ArtifactSummary, serviceEnd: string | null, todayYmd: string): string | null {
   if (serviceEnd && /^\d{8}$/.test(serviceEnd) && serviceEnd < todayYmd) return null;
+  // CIV-5563: a line with trips in the anchor week is running now, not paused.
+  if (linesWithAnchorWeekTrips(live, next).size > 0) return null;
   // CIV-3961: lines live has that the new output lacks; a line resumes on the first date any of its live route ids does.
   const resumingIds = next.resumingRoutes ?? {};
   const nextRoutes = new Set(next.routeSignatures.map(routeIdOfSignature));
@@ -383,10 +401,15 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   const liveEnd = service?.liveFeedExpiry, start = service?.start;
   const liveEndedFirst = !!liveEnd && !!start && daysBetween(liveEnd, start) >= LIVE_END_GAP_DAYS;
   const feedEnd = service?.calendarEnd ?? service?.end ?? null;
+  const anchored = linesWithAnchorWeekTrips(live, next);
   const out: LostLine[] = [];
+  /** CIV-5563: a line with trips in the anchor week is listed without any pass, whatever else would let it through. */
+  const add = (line: string, entry: LostLine) => {
+    out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
+  };
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];
-    if (ids.some(id => resumingIds[id])) continue;
+    if (ids.some(id => resumingIds[id]) && !anchored.has(line)) continue;
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
@@ -396,7 +419,7 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
       // lack it, so their lines stay held.
       const liveLast = ids.map(id => live.routeLastDates?.[id]).filter((d): d is string => !!d).sort().at(-1);
       const seasonal = !!liveLast && !!liveEnd && !!start && daysBetween(liveLast, liveEnd) > 0 && daysBetween(liveLast, start) > 0;
-      out.push(liveEndedFirst
+      add(line, liveEndedFirst
         ? { line, text: `${line} ended with the live feed on ${liveEnd}, before this feed starts ${start}`, pass: 'ended' }
         : seasonal
         ? { line, text: `${line} seasonal: its service ended ${liveLast}, before the live feed ended ${liveEnd}`, pass: 'seasonal' }
@@ -411,7 +434,7 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
     // 404-406 event shuttles, calendar "12" to 20261219; SEPTA M1 Bus shuttle 940 to 20261219 in a feed to 20270220). With
     // the feed's end unknown, it stays held.
     const ownEnd = !!feedEnd && daysBetween(last.end, feedEnd) > 0;
-    out.push(ownEnd ? { line, text: `${text}, before the feed ends ${feedEnd}`, pass: 'own-end' } : { line, text });
+    add(line, ownEnd ? { line, text: `${text}, before the feed ends ${feedEnd}`, pass: 'own-end' } : { line, text });
   }
   return out;
 }
