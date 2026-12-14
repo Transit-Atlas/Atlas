@@ -4,7 +4,7 @@ import { headwayPeriodShape, periodShapeGap } from '../../../shared/headwayText'
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import septa53json from './fixtures/septa-53-saturday.json';
 import ac60json from './fixtures/actransit-60-weekday.json';
-import { routeListDisplay } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
 
 // SEPTA 53, Saturday (release-mwvbser2; per-stop fields left out). In the AM peak one direction reads "every 30 min, with one

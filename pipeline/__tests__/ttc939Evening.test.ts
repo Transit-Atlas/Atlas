@@ -4,7 +4,8 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
-import { routeListCellText, routeListDisplay } from '../../shared/effectiveHeadway';
+import { routeListCellText } from '../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../shared/routeListDisplay';
 
 // #1800 (CIV-2905): TTC 939 Finch Express, weekday evening, read every 63 (list: "every 189 min") though every branch
 // runs every 13-18 min that evening. The 63 and 189 were branches' waits to the period's edge (a pattern that starts

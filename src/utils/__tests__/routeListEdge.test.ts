@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeListDisplay } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { routeCardRange } from '../../../shared/routeListRange';
 
 // #1292: NYC B AM peak toward Bedford Park: the filter value is 72 (the Bronx end starts at 7:12), the card reads

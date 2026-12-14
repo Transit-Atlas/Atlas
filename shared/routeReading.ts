@@ -13,7 +13,8 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { routeFilterReading, type RouteFilterReading } from './routeHeadwayFilter';
-import { routeListCellText, routeListDisplay, routeListFilterDisplay, routeWaitMinutes, type RouteListDisplay } from './effectiveHeadway';
+import { routeListCellText, routeWaitMinutes, type RouteListDisplay } from './effectiveHeadway';
+import { routeListDisplay, routeListFilterDisplay } from './routeListDisplay';
 import { directionStretch, type MainStretch } from './measuringStop';
 import { hourlyHeadways, type FieldReading } from './routeReadingFields';
 import type { HeadwayByHour } from './routeProperties';
