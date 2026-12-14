@@ -156,6 +156,8 @@ export interface GtfsFeedInfo {
 }
 
 export interface GtfsData {
+    /** CIV-5566 option 2: per route_id, the stops joinSplitTrips added to runs past their old split (every stop of a second half after the stop where it joined). */
+    joinedPastSplit?: Record<string, string[]>;
     /** CIV-4022 (agency-level, the agency's `lastOpenStopNames`): a trip is named after its last stop riders can use, not a closed layover. Set by the pipeline. */
     skipClosedLastStops?: boolean;
     /** Routes whose direction_id was synthesized from shapes/headsigns (no direction_id in the feed). */

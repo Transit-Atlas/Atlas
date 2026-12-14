@@ -471,6 +471,11 @@ export async function processGtfsBuffer(
       // card, but it is not graded (#879: RFTA L's terminal read the drawn shape's hourly
       // arrivals while all 37 trips of the destination end there every 30).
       if (!readStop(stopId).gradeable) return null;
+      // CIV-5566 option 2: nor a stop a joined run (CIV-4682, CIV-5205) gained past its old split, where the row's trips only arrive. Only
+      // there: every other terminal is graded as before (bay pooling CIV-4675, shared stretches, sibling terminals #865).
+      const added = gtfs.joinedPastSplit?.[feature.properties.routeId as string];
+      // The row's other bay at that station counts as the same stop (the terminal bays the row's trips are pooled across, CIV-4675).
+      if (added && arrivalOnlyStops.has(stopId) && added.some(s => s === stopId || (childToParent.get(s) ?? s) === (childToParent.get(stopId) ?? stopId))) return null;
       const times = stopMetricMap.get(stopId);
       if (!times || times.length === 0) return null;
       const headway = allStopHw[stopId];

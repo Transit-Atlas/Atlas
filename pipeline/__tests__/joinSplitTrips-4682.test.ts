@@ -71,4 +71,13 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     ];
     for (const trips of cases) expect(joinSplitTrips(feed(trips), new Set(['63'])).joined).toBe(0);
   });
+
+  it('records the stops each joined run gained past the old split (CIV-5566 option 2)', () => {
+    const r = joinSplitTrips(feed([
+      { id: 'n1', shape: 's1', stops: [['KING', '08:00:00'], ['OSS_BAY2', '08:12:00']] },
+      { id: 'n2', shape: 's2', stops: [['OSS_BAY2', '08:14:00'], ['STCLAIR', '08:22:00'], ['CEDARVALE', '08:30:00']] },
+      { id: 'x1', block: 'b2', stops: [['KING', '09:00:00'], ['OSS_BAY2', '09:12:00']] },
+    ]), new Set(['63']));
+    expect(r.gtfs.joinedPastSplit).toEqual({ 63: ['STCLAIR', 'CEDARVALE'] });
+  });
 });
