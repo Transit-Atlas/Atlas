@@ -20,7 +20,7 @@ describe('Studio Live agency card says each thing once (CIV-5554)', () => {
     expect(src('src/apps/studio/LiveGlance.tsx')).not.toMatch(/G\.lateAt\(/);
   });
   it('every measure is a table row, never a "Same as last week" sentence', () => {
-    expect(src('src/apps/live/LiveDashboardView.tsx')).not.toMatch(/sameAsLastWeekText\(/);
+    expect(src('src/apps/live/components/WeekTable.tsx')).not.toMatch(/sameAsLastWeekText\(/);
   });
   it('figures never clip: row names wrap, figures stay on one line', () => {
     const f = src('src/apps/live/components/FiguresCard.tsx');
