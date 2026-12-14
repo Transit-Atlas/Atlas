@@ -78,9 +78,8 @@ export const RESEARCHERS_COPY = {
 
 /**
  * Atlas Studio for AI assistants (CIV-3254): the feature page and its About card. Every word is proposed, waiting on
- * Ryan's word-for-word OK (Strategy's contents list: examples, coverage, exclusions, hosted only, the privacy line,
- * never overstated). Counts come from their shared sources: `agencies` from coverageAgenciesText, `excluded` from
- * the MCP settings (redistributionExcludedSlugs).
+ * Ryan's word-for-word OK (Strategy's contents list: examples, coverage, hosted only, the privacy line,
+ * never overstated). Counts come from their shared sources: `agencies` from coverageAgenciesText.
  */
 
 export const AI_ASSISTANT_COPY = {
@@ -94,7 +93,10 @@ export const AI_ASSISTANT_COPY = {
     hosted: W.mcp.mcpHosted,
     privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
-  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  // CIV-5713 (Ryan, 2026-12-14: "the fact we ever said "except 26 agencies whose data terms don't allow Atlas to pass their
+  // data on to other tools" in a actual marketing card is insane"): a marketing card never names left-out agencies or data
+  // terms; "most of" keeps it true. The exclusions stay in the Docs and the tool's own answers.
+  coverage: (agencies: string): FeatureCardCopy => ({ title: 'Answers for Most of the Map', text: `Answers cover most of the ${agencies} agencies on the Atlas map.` }),
   /**
    * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
    * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.
