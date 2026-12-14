@@ -57,6 +57,7 @@ export function liveFrequencySegments(segments: readonly MapSegment[], rows: rea
 export function networkFrequencySegments(segments: readonly MapSegment[], gaps: NetworkGapsNow | null, mode: ColorVisionMode): MapSegment[] {
   return segments.map(s => {
     const gap = s.route != null && s.directionId != null ? gaps?.routes[s.route]?.find(d => d.directionId === s.directionId)?.gap ?? null : null;
-    return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined };
+    // CIV-5735: the less frequent direction (the longer gap) draws on top where the two share one line.
+    return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined, rank: gap ? gap[LIVE_ROW_DOT_GAP] : undefined };
   });
 }

@@ -41,6 +41,26 @@ export const SELECTED_ROUTE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom']
  * Every map line width lives in this file (CIV-2057): a guard test (lineWidthGuard.test.ts) fails if any other file
  * sets a MapLibre `line-width` with a number of its own. Reuse a width below, or add a named one here.
  */
+/**
+ * CIV-5735 (Ryan: "do we need to refactor the thing to decide the line thickness bc this seems like a recurring issue"):
+ * this file is the only one that names MapLibre's `line-width` (and `line-offset`). Every map layer sets a line's width
+ * through these: lineWidthPaint in a layer's paint, setLineWidth and lineWidthOf on a drawn layer, setRouteLayerWidth on
+ * the main route layers, always with a width from this file. lineWidthGuard fails on `line-width` anywhere else.
+ */
+export function lineWidthPaint(width: unknown, offset?: unknown): { 'line-width': maplibregl.ExpressionSpecification; 'line-offset'?: maplibregl.ExpressionSpecification } {
+  return offset === undefined
+    ? { 'line-width': width as maplibregl.ExpressionSpecification }
+    : { 'line-width': width as maplibregl.ExpressionSpecification, 'line-offset': offset as maplibregl.ExpressionSpecification };
+}
+/** Sets a drawn layer's line width (a width from this file). */
+export function setLineWidth(map: maplibregl.Map, layerId: string, width: unknown): void {
+  map.setPaintProperty(layerId, 'line-width', width as maplibregl.ExpressionSpecification);
+}
+/** A drawn layer's line width as set now (the image export saves it to put it back). */
+export function lineWidthOf(map: maplibregl.Map, layerId: string): unknown {
+  return map.getPaintProperty(layerId, 'line-width');
+}
+
 /** A route line faded behind a selection, px at zoom 11 (CIV-4919: it follows the base width's zoom curve, scaled). */
 export const FADED_ROUTE_WIDTH_PX = 1.25;
 /** CIV-4919: a faded line is this share of the base width at every zoom (1.25 px at zoom 11, as before), never a flat px. */
@@ -135,7 +155,7 @@ export const ROUTE_LAYER_IDS = ['overview-routes-layer', 'routes-layer', 'local-
 export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: { expr: unknown; mode: ColorVisionMode }) {
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
-  setRouteLayerPaint(map, 'line-width', fade.width);
+  setRouteLayerWidth(map, fade.width);
 }
 
 /**
@@ -218,11 +238,12 @@ export function pageLineHaloWidth(picked: unknown): unknown[] {
   return ['case', picked, SELECTED_ROUTE_HALO_WIDTH_PX, 0];
 }
 /**
- * CIV-5717: a page map's side-by-side offset (`offset`, px, set for the picked width) scaled with its line's width, so a
- * network line's two directions sit as close as the picked line's do.
+ * CIV-5717, CIV-5735 (Ryan: "It should not be twice as wide if i havent clicked into any route to slect it"): a page map's
+ * side-by-side offset (`offset`, px) on the picked route only; an unpicked route's two directions share one line at the
+ * route width, so every unpicked line draws at one width.
  */
 export function pageLineOffset(offset: unknown, picked: unknown): unknown[] {
-  return widthByZoomWithFade((_fadedPx, base) => ['*', offset, ['case', picked, 1, base / SELECTED_ROUTE_WIDTH_PX]]);
+  return ['case', picked, offset, 0];
 }
 
 /** The Live map's grey context lines (CIV-326), shared with the Live report maps (CIV-1405). */
@@ -384,9 +405,15 @@ export function buildFriendlyRouteWidthExpression(headwayExpr: unknown): any {
 
 // Beta-only agencies are rendered from the local GeoJSON layer until their routes are in the
 // shared PMTiles archive. Keep focus styling in sync across both route sources.
-export function setRouteLayerPaint(map: maplibregl.Map, property: 'line-opacity' | 'line-width', value: any) {
+export function setRouteLayerPaint(map: maplibregl.Map, property: 'line-opacity', value: any) {
   for (const layerId of ROUTE_LAYER_IDS) {
     if (map.getLayer(layerId)) map.setPaintProperty(layerId, property, value);
+  }
+}
+/** The main route layers' width, all together (CIV-5735: through setLineWidth, like every other line). */
+export function setRouteLayerWidth(map: maplibregl.Map, width: unknown) {
+  for (const layerId of ROUTE_LAYER_IDS) {
+    if (map.getLayer(layerId)) setLineWidth(map, layerId, width);
   }
 }
 
@@ -399,7 +426,7 @@ export function resetRoutesLayerDefaultPaint(map: maplibregl.Map, period: TimePe
   // get a different zoom-gate opacity/visibility here than the main effect would compute for the
   // same route, until something else triggered the main effect to re-run and overwrite it.
   const headwayExpr: any = tileDrawGateHeadwayExpr(period);
-  setRouteLayerPaint(map, 'line-width', ROUTE_LINE_WIDTH_BY_ZOOM as any);
+  setRouteLayerWidth(map, ROUTE_LINE_WIDTH_BY_ZOOM);
   const defaultOpacity = buildDefaultRouteLineOpacityExpression(headwayExpr) as any;
   if (partialMatches.length > 0) {
     const partialMatch = buildPartialMatchFilterExpression(partialMatches);

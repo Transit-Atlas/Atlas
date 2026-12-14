@@ -4,7 +4,7 @@ import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
 import { pageMapHitPriority, topMapHit } from './mapHitTargets';
 import { stopDotPaint } from './stopStyle';
-import { SELECTED_ROUTE_GLOW_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth, cssVarColour } from './routeStyle';
+import { SELECTED_ROUTE_GLOW_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth, cssVarColour, lineWidthPaint } from './routeStyle';
 import { MAP_STEP_LIMITS, mapStep, type MapMeasure, type RouteMapModel } from '../../../apps/live/components/routeMapModel';
 import { frameRoute, routeFramePadding } from './routeFraming';
 import { FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
@@ -116,7 +116,7 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
       type: 'FeatureCollection',
       features: m.segments.map(s => ({
         type: 'Feature' as const,
-        properties: { from: s.fromStopId, to: s.toStopId, label: s.label ?? '', route: s.route ?? '', off: s.offset ?? 0, pk: !s.route || (latestHl.current && s.route === latestHl.current) ? 1 : 0, dim: latestHl.current && s.route !== latestHl.current ? 1 : 0, color: s.color ?? stepColor(me, s.step), nm: s.step == null && !s.color ? 1 : 0, sel: sel?.kind === 'segment' && sel.fromStopId === s.fromStopId && sel.toStopId === s.toStopId ? 1 : 0 },
+        properties: { from: s.fromStopId, to: s.toStopId, label: s.label ?? '', route: s.route ?? '', off: s.offset ?? 0, sk: s.rank ?? s.step ?? -1, pk: !s.route || (latestHl.current && s.route === latestHl.current) ? 1 : 0, dim: latestHl.current && s.route !== latestHl.current ? 1 : 0, color: s.color ?? stepColor(me, s.step), nm: s.step == null && !s.color ? 1 : 0, sel: sel?.kind === 'segment' && sel.fromStopId === s.fromStopId && sel.toStopId === s.toStopId ? 1 : 0 },
         geometry: { type: 'LineString' as const, coordinates: s.coordinates },
       })),
     });
@@ -152,18 +152,19 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
     map.addSource(id('lines'), empty);
     // CIV-2057, CIV-5717 (Ryan: "Why are these route lines so thick?"): the main map's widths, its route lines' for the network
     // and its selected route's for the picked one (pageLineWidth), with no halo, as the main map draws them.
-    map.addLayer({ id: id('line'), type: 'line', source: id('lines'), filter: ['==', ['get', 'dashed'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': lineWidth, 'line-opacity': ['get', 'op'] } });
-    map.addLayer({ id: id('line-dash'), type: 'line', source: id('lines'), filter: ['==', ['get', 'dashed'], 1], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': lineWidth, 'line-opacity': ['get', 'op'], 'line-dasharray': DASHED_LINE } });
-    map.addLayer({ id: id('line-sel'), type: 'line', source: id('lines'), filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': SELECTED_ROUTE_GLOW_WIDTH_PX, 'line-opacity': 0.35 } });
+    map.addLayer({ id: id('line'), type: 'line', source: id('lines'), filter: ['==', ['get', 'dashed'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(lineWidth), 'line-opacity': ['get', 'op'] } });
+    map.addLayer({ id: id('line-dash'), type: 'line', source: id('lines'), filter: ['==', ['get', 'dashed'], 1], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(lineWidth), 'line-opacity': ['get', 'op'], 'line-dasharray': DASHED_LINE } });
+    map.addLayer({ id: id('line-sel'), type: 'line', source: id('lines'), filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(SELECTED_ROUTE_GLOW_WIDTH_PX), 'line-opacity': 0.35 } });
     map.addSource(id('segments'), empty);
     map.addSource(id('stops'), empty);
     // #1661, CIV-5717: the open route's segments are the main map's picked-route width with its halo (1 px each side); a
-    // network's segments (no route open) are the main map's route width with no halo, their offsets scaled to match.
-    map.addLayer({ id: id('seg-halo'), type: 'line', source: id('segments'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': halo, 'line-offset': lineOffset, 'line-width': haloWidth } });
-    map.addLayer({ id: id('seg'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-offset': lineOffset, 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], 'line-width': lineWidth } });
+    // network's segments (no route open) are the main map's route width with no halo, both directions on one line (CIV-5735).
+    map.addLayer({ id: id('seg-halo'), type: 'line', source: id('segments'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': halo, ...lineWidthPaint(haloWidth, lineOffset)} });
+    // CIV-5735: drawn under the measured stretches, so a measured direction shows where the other has no figure on one shared line.
     // CIV-2912: a stretch with no figure is dashed, so it never reads as step 0's grey ("Under 0.5 min").
-    map.addLayer({ id: id('seg-nm'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 1], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-offset': lineOffset, 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], 'line-width': lineWidth, 'line-dasharray': DASHED_LINE } });
-    map.addLayer({ id: id('seg-sel'), type: 'line', source: id('segments'), filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': SELECTED_ROUTE_GLOW_WIDTH_PX, 'line-opacity': 0.35 } });
+    map.addLayer({ id: id('seg-nm'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 1], layout: { 'line-join': 'round', 'line-sort-key': ['get', 'sk'] }, paint: { 'line-color': ['get', 'color'], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], ...lineWidthPaint(lineWidth, lineOffset), 'line-dasharray': DASHED_LINE } });
+    map.addLayer({ id: id('seg'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 0], layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'sk'] }, paint: { 'line-color': ['get', 'color'], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], ...lineWidthPaint(lineWidth, lineOffset)} });
+    map.addLayer({ id: id('seg-sel'), type: 'line', source: id('segments'), filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(SELECTED_ROUTE_GLOW_WIDTH_PX), 'line-opacity': 0.35 } });
     // The heat: one soft dot per stop in its own step colour, bigger the more it adds (never summed with its neighbours,
     // so the colour is always the stop's own figure and matches the key). Hottest drawn on top.
     const [, top] = MAP_STEP_LIMITS.delayStarts;
