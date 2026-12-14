@@ -95,23 +95,28 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   // Barrie southbound, weekday: the 5 stops north of Aurora run 2 midday trains and no PM peak, and the row read "from Aurora
   // GO" though drawn from Allandale Waterfront). Only the start: the row's last stop, its values and its grades are unchanged.
   const first = listed.length ? Math.min(...listed.map(p => p.t)) : null;
-  const last = listed.length ? Math.max(...listed.map(p => p.t)) : null;
-  // CIV-5684 (Atlas-Internal#1774): the same at the far end, so the list runs to the line's last stop: RTL 98 Parent's stops
-  // past 5042 (62% along) have an AM peak value but no all-day one (the 14:40 trip reaches them after 3 PM), and the row read
-  // as ending mid-route, its end-stop reading taken there.
-  const periodOnly = !isMapless && !nightOnlyLine && first != null && ctx.allStopPeriodHw
+  const before = !isMapless && !nightOnlyLine && first != null && ctx.allStopPeriodHw
     ? projectStopsOntoShape(Object.keys(ctx.allStopPeriodHw).filter(id => stopListHw[id] == null && Object.values(ctx.allStopPeriodHw![id] ?? {}).some(v => typeof v === 'number')), stopsById, shapePts)
-      .filter(p => p.dev2 <= MAX_STOP_DEV2)
+      .filter(p => p.dev2 <= MAX_STOP_DEV2 && p.t < first)
     : [];
-  const before = periodOnly.filter(p => p.t < first!);
-  const after = periodOnly.filter(p => p.t > last!);
-  const onShape = before.length || after.length ? [...before, ...listed, ...after].sort((x, y) => x.t - y.t) : listed;
+  const onShape = before.length ? [...before, ...listed].sort((x, y) => x.t - y.t) : listed;
 
   if (onShape.length > 1) {
     feature.properties.stopOrder = onShape.map(p => p.stopId);
     // #1719: an agency's hand-checked end where the stop list stops short (TTC 501 toward Long Branch); the drawn stops don't change.
     const ownEnd = branchEndOverride(options?.branchEnds, feature.properties, feature.properties.stopOrder as string[]);
     if (ownEnd) feature.properties.endStopId = ownEnd;
+    // CIV-5684 (Atlas-Internal#1774): where the line runs on past its last stop with an all-day value to stops that have a
+    // value only in some parts of the day, the row's end is the last of those (RTL 98 Parent's list stopped at 5042, 62%
+    // along, as the 14:40 trip reaches the stops past it after 3 PM). Only the end the row names (endStopId, as #1719's
+    // hand-checked ends): the list and every reading stay on the stops with an all-day value, so no figure moves there.
+    else if (!isMapless && !nightOnlyLine && ctx.allStopPeriodHw && listed.length) {
+      const last = Math.max(...listed.map(p => p.t));
+      const past = projectStopsOntoShape(Object.keys(ctx.allStopPeriodHw).filter(id => stopListHw[id] == null && Object.values(ctx.allStopPeriodHw![id] ?? {}).some(v => typeof v === 'number')), stopsById, shapePts)
+        .filter(p => p.dev2 <= MAX_STOP_DEV2 && p.t > last)
+        .sort((x, y) => y.t - x.t)[0];
+      if (past) feature.properties.endStopId = past.stopId;
+    }
     feature.properties.stopPositions = onShape.map(p => Math.round(p.t * 10000) / 10000);
   }
 
