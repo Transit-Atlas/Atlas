@@ -166,7 +166,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const held = useRef(now);
   if (open) held.current = now;
   const v = open ? now : held.current;
-  const frameKey = studioFrameKey(v.slug, v.route);
+  const frameKey = studioFrameKey(v.slug);
   // A key the user didn't pick for (a page opening on the map's or the remembered agency) counts as framed: the map stays put.
   if (!userPicked.current && framedMemory.current !== frameKey) framedMemory.current = frameKey;
   const mapFrame = useMemo(() => ({ frameKey, framedMemory }), [frameKey]);
@@ -185,7 +185,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     // no-data note; slug there is the list's fallback (YRT), which moved the map to Newmarket.
     const target = closed && inView ? inView : slug;
     const onAgency = closed && studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) === target;
-    if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target, keep);
+    if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target);
     go({ page: k, agency: target, route: keep });
   };
   // Remember the agency when it is the one asked for, never a fallback another page's list swapped in.

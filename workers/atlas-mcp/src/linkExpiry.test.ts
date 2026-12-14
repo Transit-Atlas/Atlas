@@ -23,7 +23,7 @@ describe('MCP link expiry (CIV-4992)', () => {
     const src = readFileSync(join(__dirname, 'index.ts'), 'utf8');
     const refuse = src.indexOf('mcpLinkExpired(tester.expiresAt');
     expect(refuse).toBeGreaterThan(-1);
-    expect(refuse).toBeLessThan(src.indexOf('return await handleMcp(request, env, ctx, tester)'));
+    expect(refuse).toBeLessThan(src.indexOf('return await handleMcp(request, env, ctx, tester, run)'));
     expect(src).toMatch(/INSERT INTO testers \([^)]*expires_at\)/);
     const migration = readFileSync(join(__dirname, '../migrations/0005_link_expiry.sql'), 'utf8');
     expect(migration).toMatch(/ALTER TABLE testers ADD COLUMN expires_at TEXT;/);

@@ -69,10 +69,17 @@ jobs:
       - name: Download the listed zips
         run: |
           mkdir -p "$OUT/zips"
-          node -e "const s=require('./config/history-backfill-sources.json')[process.env.SLUG];for(const [k,u] of Object.entries(s))if(!k.startsWith('_'))console.log(k+' '+u)" | while read -r stem url; do
+          # CIV-5110: a value is a URL string (no pinned hash) or { url, sha256 }; a pinned hash that doesn't match fails the run.
+          node scripts/history/backfillSources.mjs list "$SLUG" | while read -r stem url sha; do
             [[ "$stem" =~ ^[0-9]{8}$ ]] || { echo "bad stem $stem"; exit 1; }
             curl -fsSL --retry 3 -o "$OUT/zips/$stem.zip" "$url"
             unzip -tq "$OUT/zips/$stem.zip" > /dev/null || { echo "$stem: not a valid zip"; exit 1; }
+            if [ "$sha" = "-" ]; then
+              echo "$stem: no pinned sha256"
+            else
+              got="$(sha256sum "$OUT/zips/$stem.zip" | cut -d' ' -f1)"
+              [ "$got" = "$sha" ] || { echo "$stem: sha256 mismatch"; echo "  expected $sha"; echo "  got      $got"; exit 1; }
+            fi
           done
           (cd "$OUT/zips" && sha256sum *.zip) | tee "$OUT/zips.sha256"
       - name: Build the sidecars (local files only)

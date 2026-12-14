@@ -1,6 +1,7 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/liveReadKeyFile-5732.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
 mcp/answerAccuracy-5510.test.ts
@@ -292,7 +293,7 @@ src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
-src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
+src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
@@ -335,6 +336,7 @@ src/content/__tests__/titleCase.test.ts
 src/content/__tests__/xHandle.test.ts
 src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
+src/context/__tests__/studioFrameKey-5737.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
@@ -389,6 +391,7 @@ src/utils/__tests__/urlSchema.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
+workers/atlas-mcp/src/callRun.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts
