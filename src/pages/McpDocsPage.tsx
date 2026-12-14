@@ -246,6 +246,23 @@ function FullLink({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
 }
 
 /** CIV-4237: a link's rows (one city each, with the data kinds it opens), with Add row and Remove. */
+/**
+ * CIV-5531: a row's city and its data kinds, the one set of controls the link dialog and the Generate page share. Not a
+ * form of its own, so it can sit inside Generate's form.
+ */
+export function RowFields({ city, onCity, kinds, onKinds }: { city: string; onCity: (c: string) => void; kinds: McpDataKind[]; onKinds: (k: McpDataKind[]) => void }) {
+  const R = T.rows;
+  const toggle = (k: McpDataKind) => onKinds(kinds.includes(k) ? kinds.filter(x => x !== k) : MCP_DATA_KINDS.filter(x => x === k || kinds.includes(x)));
+  return (
+    <>
+      <input type="text" value={city} onChange={e => onCity(e.target.value)} aria-label={R.city} placeholder={R.city} maxLength={MCP_ROW_CITY_MAX} className={FORM_INPUT} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={R.heading}>
+        {MCP_DATA_KINDS.map(k => <div key={k} className="flex items-center gap-2"><Toggle on={kinds.includes(k)} onToggle={() => toggle(k)} label={R.dataKinds[k]} /><span className={CARD_NOTE}>{R.dataKinds[k]}</span></div>)}
+      </div>
+    </>
+  );
+}
+
 function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void }) {
   const R = T.rows;
   const [city, setCity] = useState('');
@@ -259,7 +276,6 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
     if (r.ok) { setCity(''); setKinds([]); onSaved(); }
     return r.ok;
   };
-  const toggle = (k: McpDataKind) => setKinds(ks => (ks.includes(k) ? ks.filter(x => x !== k) : MCP_DATA_KINDS.filter(x => x === k || ks.includes(x))));
   return (
     <CardSection label={R.heading}>
       {!rows.length ? <p className={CARD_NOTICE}>{R.none}</p> : (
@@ -276,10 +292,7 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
         </>
       )}
       <form className="mt-3 flex flex-col items-start gap-3" onSubmit={e => { e.preventDefault(); void run({ action: 'addRow', name: tester.name, city: city.trim(), kinds }); }}>
-        <input type="text" value={city} onChange={e => setCity(e.target.value)} aria-label={R.city} placeholder={R.city} maxLength={MCP_ROW_CITY_MAX} className={FORM_INPUT} />
-        <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={R.heading}>
-          {MCP_DATA_KINDS.map(k => <div key={k} className="flex items-center gap-2"><Toggle on={kinds.includes(k)} onToggle={() => toggle(k)} label={R.dataKinds[k]} /><span className={CARD_NOTE}>{R.dataKinds[k]}</span></div>)}
-        </div>
+        <RowFields city={city} onCity={setCity} kinds={kinds} onKinds={setKinds} />
         <div className="flex flex-wrap items-center gap-3">
           <Pill {...ACTION_PILL} submit disabled={state === 'busy' || !city.trim() || !kinds.length}>{R.add}</Pill>
           {state === 'failed' && <span className={CARD_NOTICE} role="alert">{R.failed}</span>}
