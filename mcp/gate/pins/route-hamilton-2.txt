@@ -228,7 +228,7 @@ ok: true
  "otherAgenciesAlong": [
   "GO Transit"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Hamilton Street Railway, with a stop within 400 m of one of this route's stops. When the question names a place rather than Hamilton Street Railway, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Hamilton Street Railway, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names Hamilton Street Railway: say you gave Hamilton Street Railway's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=hamilton%3A%3A5780&day=Weekday",
  "scheduleValidThrough": "2026-12-26",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",

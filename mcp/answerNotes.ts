@@ -81,7 +81,7 @@ export const MCP_ANSWER_NOTES = {
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
-  otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. When the question names a place rather than ${agency}, name them: they serve the same area.`,
+  otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. Always name them in the answer, even when the question names ${agency}: say you gave ${agency}'s route and they also serve the area.`,
   variantRoutes: (route: string) => `Separate routes whose number starts with ${route}, with their own figures. Say they are separate, name them, and offer them.`,
   sameName: (agency: string) => `Other ${agency} routes with the same name, often a night or express version on the same street. They serve this street too; combined_frequency between two stops counts them together.`,
 
@@ -352,7 +352,7 @@ export const MCP_ANSWER_NOTES = {
   // Round 4 EM4: asked what counts as late and bunched in Live, an answer gave the terms but not that they describe past service.
   livePastService: `${LIVE}'s late, bunched, gapped and other measures here are worked out from its past recordings (route_reliability, route_bunching), so they describe past service, not right now: say so. route_now gives the last half hour.`,
   bunchingParts: "Bunching counts both kinds of gap: bunched and gapped are its two parts, each defined here as route_reliability, route_bunching and route_now define them. Give the part a figure is for in these words, never one merged definition.",
-  docsWords: "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give.",
+  docsWords: "Atlas's own words from its Docs page. Quote or follow them when explaining a figure; don't add a cause they don't give. For Irregular, say too that the route does run in that part of the day: Irregular means no single frequency can be given, not that there is no service.",
 
   // nightTools.ts
   noNightGrades: "Atlas's published files for this agency don't carry night grades yet. Use routes_at_frequency with period late or overnight instead.",
@@ -452,8 +452,8 @@ export const MCP_ANSWER_NOTES = {
   /** #1512: the routes with some trips but no frequency figure in the span, left out of "running" as routes_at_frequency leaves them out. */
   routeStandardsSomeTripsOnly: (count: number) => { const one = count === 1; return `${count} ${one ? 'route has' : 'routes have'} some trips in these periods but too few for a frequency figure, so Atlas does not count ${one ? 'it' : 'them'} as running, as routes_at_frequency and the map do not. ${one ? 'It is' : 'They are'} named in someTripsOnlyRoutes; do not call ${one ? 'it' : 'them'} passing or failing.`; },
   /** #1511: the compact answer's shape: failing routes with figures a page at a time, passing routes by name. */
-  routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. Failing routes (${failing}) are listed with their figures a page at a time (${shown}); passing routes (${passing}) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.`,
-  routeStandardsMore: (offset: number, next: number) => `Call again with offset ${offset} for the next ${next} failing routes.`,
+  routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. failing names every failing route (${failing}), so the whole list of misses is already here; only their figures come a page at a time (${shown}). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (${passing}) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.`,
+  routeStandardsMore: (offset: number, next: number) => `Every failing route is already named in failing. Call again with offset ${offset} only for the figures of the next ${next}.`,
   // CIV-4902 (round 5 AG7, AG6): the rows are every route that day; the answer kept a brand's routes without saying how, and miscounted its own rows.
   routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
   ownCountRows: 'A count of rows here, or a row\'s place among them, is yours unless a field gives it: count each row before you say it, and say "by my count".',
