@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
 - **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.

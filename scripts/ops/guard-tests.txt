@@ -295,6 +295,7 @@ src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
+src/components/Interval/map/__tests__/routeLineWidth-4919.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
