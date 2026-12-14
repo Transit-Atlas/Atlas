@@ -1,5 +1,5 @@
 import { isInternalTestSession } from './internalTest';
-import { withoutMapPosition } from './analytics';
+import { withoutMapPosition } from './mapPosition';
 import { loadUmami } from './umami';
 
 /** The longest an analytics script may take to load before the page carries on without waiting for it. */

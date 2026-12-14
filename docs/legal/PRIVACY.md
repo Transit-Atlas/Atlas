@@ -22,7 +22,7 @@ If you contact us, we receive the email address, message, and any attachments yo
 
 Production Atlas uses Vercel Web Analytics and Vercel Speed Insights to understand usage and measure site performance. These services may receive page views, device and browser information, approximate location, referrer information, and performance measurements.
 
-The public Atlas site also uses Umami, a cookie-free analytics service, for every visitor. Umami receives page views, device and browser information, approximate location, and referrer information, with map coordinates removed from page addresses. It does not set cookies, so it runs without the consent prompt.
+The public Atlas site also uses Umami, a cookie-free analytics service, for every visitor. Umami receives page views, the actions you take on the map (such as choosing an agency, route or stop, changing a filter or searching), with the agency, route or stop chosen, device and browser information, approximate location, and referrer information, with map coordinates removed from page addresses. It does not set cookies, so it runs without the consent prompt.
 
 When Atlas breaks in your browser, Sentry receives an error report: the error, the page address without its query string, and the browser and device type, with personal data and session recording off.
 
