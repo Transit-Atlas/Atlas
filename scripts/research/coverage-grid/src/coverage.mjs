@@ -1,22 +1,11 @@
 import { createHash, createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { agencyShowsPublicly } from '../../../../shared/agencyShows.ts';
+import { regionsOfCountry } from '../../../../shared/regionCountry.ts';
 
-export const CANADIAN_REGIONS = new Set([
-  'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland',
-  'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia', 'Ontario',
-  'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
-]);
-
-export const US_REGIONS = new Set([
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware',
-  'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa',
-  'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
-  'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey',
-  'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon',
-  'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah',
-  'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming', 'Washington DC',
-]);
+// The region-to-country table is shared/regionCountry.ts (Atlas's one copy), never retyped here.
+export const CANADIAN_REGIONS = new Set(regionsOfCountry('Canada'));
+export const US_REGIONS = new Set(regionsOfCountry('United States'));
 
 const PERIODS = ['amPeak', 'midday', 'pmPeak'];
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 7));

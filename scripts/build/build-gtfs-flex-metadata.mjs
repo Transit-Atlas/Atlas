@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
+import { addWindow } from './gtfs-flex-windows.mjs';
 
 const [inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath) {
@@ -29,15 +30,6 @@ for (const rule of bookingRules.map(parseRule).filter(Boolean)) {
   const rules = rulesByRoute.get(rule.routeId) ?? [];
   rules.push(rule);
   rulesByRoute.set(rule.routeId, rules);
-}
-
-function addWindow(target, day, startHour, endHour) {
-  const windows = target[day] ?? [];
-  if (!windows.some(window => window.startHour === startHour && window.endHour === endHour)) {
-    windows.push({ startHour, endHour });
-    windows.sort((a, b) => a.startHour - b.startHour || a.endHour - b.endHour);
-  }
-  target[day] = windows;
 }
 
 function formatTime(hour) {
