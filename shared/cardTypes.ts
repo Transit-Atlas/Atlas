@@ -39,6 +39,7 @@ export interface HoveredBranch {
   /**
    * The hovered row's pattern when it has one: two rows can share a headsign and differ only by
    * origin (CIV-221 converging-origin rows), so the row, chart and map also match on this (#1064).
+   * A card row always sets it, '' when its pattern has none (CIV-5558); left out, every pattern matches.
    */
   routeVariant?: string;
   isCore?: boolean;
