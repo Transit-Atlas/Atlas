@@ -72,6 +72,8 @@ const REGION_TO_COUNTRY: Record<string, string> = {
   'Virginia': 'United States',
   'Washington': 'United States',
   'Washington DC': 'United States',
+  // CIV-5351: the census name the coverage grid's state list used for the same place.
+  'District of Columbia': 'United States',
   'West Virginia': 'United States',
   'Wisconsin': 'United States',
   'Wyoming': 'United States',
