@@ -192,7 +192,9 @@ for (const [key, samples] of runs) {
     if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
       let stretches = speedStretchesByPattern.get(pattern.id);
       if (!stretches) { stretches = speedStretches(pattern, DEPARTURE_OFFSET_M); speedStretchesByPattern.set(pattern.id, stretches); }
-      speedRuns.push(...speedTraversals(projected, pattern, stretches, runDate, DEPARTURE_OFFSET_M, undefined, SIGNALS));
+      // CIV-4657: the stops this trip's timetable holds it at (arrival before departure).
+      const heldAt = new Set(times.filter(x => x.dep > x.arr).map(x => x.stopId));
+      speedRuns.push(...speedTraversals(projected, pattern, stretches, runDate, DEPARTURE_OFFSET_M, undefined, SIGNALS, heldAt));
     }
     // v3: delay at each stop = when the car LEFT it (25 m past) minus the timetable's departure for this trip there.
     // Terminal "passes" are layover arrivals, so the arrival moment would fake early cars.
