@@ -472,7 +472,7 @@ export function routeDirectionsNow(data: SegmentDelayData & { tripDirections?: R
   const band: SegmentBand = liveBandFor(data, period) ?? 'all';
   const extra = liveTripDirections(vehicles, data.tripDirections);
   const verdicts = stopVerdictsNow(data, recent, nowSec, band);
-  return Object.entries(data.directionLabels ?? {}).flatMap(([id, label]) => {
+  return Object.entries(data.directionLabels ?? {}).flatMap(([id, label]): DirectionNow[] => {
     const directionId = Number(id);
     const line = lineModel(data, directionId);
     if (!line) return [];
