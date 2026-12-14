@@ -18,7 +18,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import './loadEnv.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
-import { peekFeedDates } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';

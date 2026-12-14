@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countArtifacts, dropGuardRefusal, type ArtifactCounts } from '../archiveSelection.js';
+import { countArtifacts, dropGuardRefusal, type ArtifactCounts } from '../dropGuard.js';
 import { refreshedFeedExpiry, stampFeedMeta } from '../refreshMeta.js';
 import { applyOverrides, evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
 

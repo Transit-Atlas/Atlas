@@ -1,5 +1,5 @@
 /** Release diff gate: per-agency evaluation and the whole-run evaluator (CIV-4129, split out of releaseDiff.ts). */
-import { dropGuardRefusal, routeIdDropNote } from './archiveSelection.js';
+import { dropGuardRefusal, routeIdDropNote } from './dropGuard.js';
 import { addYearsYmd, PLACEHOLDER_EXPIRY_YEARS } from './refreshMeta.js';
 import { configCenter, feedNameMismatch, homeCheck, wrongPlace } from './agencyIdentity.js';
 import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWAY_SHIFT_RED_SHARE, HEADWAY_SHIFT_YELLOW_SHARE, HEADWAY_SHIFT_MIN_ROUTES, HEADWAY_SHIFT_MIN_SHIFTED, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, ROUTE_SHIFT_MAX_LISTED, HEADWAY_LOST_RED_SHARE, HEADWAY_LOST_RED_MIN, DAY_SHRUNK_RATIO, DUPLICATE_SIMILARITY, DUPLICATE_MIN_ROUTES } from './releaseDiffRules.js';

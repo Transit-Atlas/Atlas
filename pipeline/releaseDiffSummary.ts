@@ -2,7 +2,7 @@
 import { type EndedRoute } from './seasonalPause.js';
 import { createHash } from 'node:crypto';
 import { findModeOverride, getGtfsModeName, VIRTUAL_LRT_MODE } from '../shared/modes.js';
-import { countArtifacts, lineKeyOf, type ArtifactCounts } from './archiveSelection.js';
+import { countArtifacts, lineKeyOf, type ArtifactCounts } from './dropGuard.js';
 import { TIER_RANK } from './headway-utils.js';
 import { PERIOD_KEYS } from '../shared/config.js';
 import { routeFilterHeadway } from '../shared/routeHeadwayFilter.js';

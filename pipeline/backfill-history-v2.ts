@@ -55,7 +55,7 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { processAgencyFeeds } from './agencyFeeds.js';
-import { peekFeedDates } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
 import { backfillSupplementalIdPrefixes, backfillSupplementalPolicy, buildSidecar, buildV2Routes, localDirSink, periodKeyForZip, periodWinner, writeSidecar, type BuildV2Report } from './historyV2.js';
 import { readFeedEvidence } from './historyWeekend.js';

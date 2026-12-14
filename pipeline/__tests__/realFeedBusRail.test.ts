@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { zipDir } from './fixtureZip';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { processAgencyFeeds, type AgencyFeedConfig, type AgencyFeedResult } from '../agencyFeeds.js';
-import { countArtifacts, outputDropRefusal } from '../archiveSelection.js';
+import { countArtifacts, outputDropRefusal } from '../dropGuard.js';
 import { routeArtifactSchemaError } from '../../shared/artifactSchema.js';
 
 const FIXTURE = join(import.meta.dirname, 'fixtures/mdot-mta-bus-rail');
