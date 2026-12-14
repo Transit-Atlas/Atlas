@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **A slow start no longer reads the wait for the first bus as its spacing**: TransLink 99's eastbound AM peak read "every 23 min, then every 6 from 7:12 AM", where 23 was the time to its first bus; buses before 7:12 came about every 11.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
 - **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.
