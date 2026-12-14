@@ -19,7 +19,6 @@ import { validThrough, type Args } from './toolHelpers';
 import * as data from './atlasData';
 import { routeName } from './routeName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { PAGE_NAMES } from '../../shared/pageNames';
 
 
 import { PRODUCT_NAMES } from '../shared/pageNames';
@@ -99,8 +98,8 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
   const routes = await speedRoutes(a.slug);
   if (routes.length) return { a, routes };
   const note = !LIVE_ARCHIVE_SLUGS.includes(a.slug)
-    ? `${PAGE_NAMES.liveProduct} doesn’t record ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
-    : `${PAGE_NAMES.liveProduct} records ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
+    ? `${PRODUCT_NAMES.live} doesn’t record ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
+    : `${PRODUCT_NAMES.live} records ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
   return { none: { agency: a.name, speed: null, note, scheduleValidThrough: validThrough(a) } };
 }
 
