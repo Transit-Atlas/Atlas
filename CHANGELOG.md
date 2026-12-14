@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live reads stop and trip names with commas correctly**: a name like "DOWNTOWN BURLINGTON, JOHN ST" shifted the rest of the row, so Burlington's stops there and MBTA 354's trips were read with the wrong place, direction or shape.
 - **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
 
 - **Each product keeps its own pastel colour everywhere**: Map, Live, Studio and the MCP each have one card colour on every page, and cards next to each other never share one; Map and Live no longer look alike.
