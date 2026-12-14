@@ -51,9 +51,35 @@ describe('applyLoneTripStops', () => {
     // Kingston has no direction_id: the 04:42 lone trip was direction 0, its Bus Terminal row direction 1, so it fell to Division Street.
     const division = row('Division Street');
     const terminal = { properties: { routeId: '2', directionId: 1, headsign: 'Bus Terminal' } as Record<string, unknown> };
-    applyLoneTripStops([[division, slot], [terminal, { ...slot, dirId: '1' }]], lone, stopTimes);
+    applyLoneTripStops([[division, slot], [terminal, { ...slot, dirId: '1' }]], lone, stopTimes, new Set(['2']));
     expect(division.properties.stopLoneDepartures).toBeUndefined();
     expect(terminal.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
+  });
+
+  // CIV-5483 dry run 49236534993: where the feed gives direction_id, the trip's direction is the agency's. A headsign naming the
+  // origin or a via point matched a row going the other way, so outbound trips were filed under the inbound row.
+  const outbound = (headsign: string, at: number, tripId: string) =>
+    group([at], { route: '2', dir: '1', shapeId: tripId, headsign, lone: true, loneTripIds: [tripId] });
+  const times = (tripId: string, hhmm: string) => new Map([[tripId, [
+    { stop_id: 'A', stop_sequence: '1', departure_time: `${hhmm}:00` },
+    { stop_id: 'B', stop_sequence: '2', departure_time: `${hhmm}:00` },
+  ]]]);
+  const dir1 = { ...slot, dirId: '1' };
+
+  it('CIV-5483: NJT 400 Saturday 07:02 (direction 1 to Sicklerville, headsign "400 PHILADELPHIA GP OUTLETS") stays in direction 1', () => {
+    const toPhiladelphia = { properties: { routeId: '2', directionId: 0, headsign: '400 PHILADELPHIA GP OUTLETS' } as Record<string, unknown> };
+    const toBlackwood = { properties: { routeId: '2', directionId: 1, headsign: '400 BLACKWOOD' } as Record<string, unknown> };
+    applyLoneTripStops([[toPhiladelphia, slot], [toBlackwood, dir1]], outbound('400 PHILADELPHIA GP OUTLETS', 422, 'njt'), times('njt', '07:02'));
+    expect(toPhiladelphia.properties.stopLoneDepartures).toBeUndefined();
+    expect(toBlackwood.properties.stopLoneDepartures).toEqual({ A: [422] });
+  });
+
+  it('CIV-5483: BARTA 14 04:51 (direction 1 to the Transportation Center, headsign "Wernersville/Womelsdorf") stays in direction 1', () => {
+    const toWernersville = { properties: { routeId: '2', directionId: 0, headsign: 'Wernersville/Womelsdorf' } as Record<string, unknown> };
+    const toCenter = { properties: { routeId: '2', directionId: 1, headsign: 'Wmd no Hospital' } as Record<string, unknown> };
+    applyLoneTripStops([[toWernersville, slot], [toCenter, dir1]], outbound('Wernersville/Womelsdorf', 291, 'barta'), times('barta', '04:51'));
+    expect(toWernersville.properties.stopLoneDepartures).toBeUndefined();
+    expect(toCenter.properties.stopLoneDepartures).toEqual({ A: [291] });
   });
 
   it('falls back to the first row of the direction and day, and never touches another day', () => {
