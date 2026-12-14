@@ -114,6 +114,8 @@ export const MCP_GENERATE_PATH = '/internal/mcp/generate';
 /** Ryan: "Why not make a page for Users and Analytrics": the MCP's Users and Analytics pages, local only like the MCP page. */
 export const MCP_USERS_PATH = '/internal/mcp/users';
 export const MCP_ANALYTICS_PATH = '/internal/mcp/analytics';
+/** CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every test question, on its own page. */
+export const MCP_QUESTIONS_PATH = '/internal/mcp/questions';
 /** CIV-4535: the MCP's full tool list, grouped, local only like the MCP page. */
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */

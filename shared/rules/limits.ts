@@ -75,6 +75,8 @@ export const RANK_AGENCIES_MAX = 20;
 export const RANK_ROUTES_SHOWN = 10;
 /** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
 export const FIND_ROUTE_SHOWN = 3;
+/** CIV-5772: the test questions MCP Analytics lists, most recently asked first; the Questions page lists every one. */
+export const MCP_RECENT_QUESTIONS_SHOWN = 10;
 /** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */

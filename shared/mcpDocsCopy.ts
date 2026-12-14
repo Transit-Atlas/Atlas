@@ -201,6 +201,11 @@ export const MCP_DOCS = {
   questions: {
     intro: 'Each test question, how often it was asked across every round and AI, and how it did, most failed first. Calls and cost average only the askings whose round saved them.',
     question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
+    // CIV-5772: Analytics' short list and its link (the manager's words, "See all questions"); the Questions page's search box.
+    recentIntro: (n: number) => `The ${n} test questions asked most recently, and how each did.`,
+    seeAll: 'See all questions',
+    search: 'Search questions',
+    noMatch: 'No question matches.',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
