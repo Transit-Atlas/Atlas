@@ -132,7 +132,7 @@ ok: true
    "period": "Late",
    "hours": "11 PM–2 AM",
    "waitMinutes": 15,
-   "shown": "every 15 min",
+   "shown": "every 15 min until 1:17–1:27 AM",
    "filter": {
     "wait": 15,
     "keptAt": 60
