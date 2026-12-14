@@ -1550,9 +1550,12 @@ describe('a stretch publishes its reference stop\'s departures per clock hour (#
   });
 });
 
-describe('stretchDepartureSpan (CIV-1611)', () => {
+// CIV-5610: the test-only stretchDepartureSpan wrapper is gone; this pins computeDepartureSpan over SPARKLINE_HOURS, what it read.
+describe('stretch departure span (CIV-1611)', () => {
   it('gives the first and last departure in whole minutes, across midnight too', async () => {
-    const { stretchDepartureSpan } = await import('../stretchPeriods');
+    const { computeDepartureSpan } = await import('../headway-utils');
+    const { SPARKLINE_HOURS } = await import('../../shared/config');
+    const stretchDepartureSpan = (times: readonly number[]) => { const span = computeDepartureSpan([...times], SPARKLINE_HOURS); return span ? { span } : {}; };
     expect(stretchDepartureSpan([436.4, 500, 1505.6])).toEqual({ span: { first: 436, last: 1506, gaps: [[500, 1506]] } });
     // 4:51 AM is before the counted hours (5 AM on), so no first time is claimed (CIV-1605).
     expect(stretchDepartureSpan([291, 330, 600])).toEqual({ span: { last: 600, gaps: [[330, 600]] } });

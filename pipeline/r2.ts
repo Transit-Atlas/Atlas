@@ -215,11 +215,6 @@ export async function r2Put(key: string, body: string, contentType = 'applicatio
   return r2PublicUrl(key);
 }
 
-export async function r2PutBuffer(key: string, body: Buffer, contentType: string): Promise<string> {
-  await r2PutRaw(key, body, contentType, publicBucketName());
-  return r2PublicUrl(key);
-}
-
 /**
  * Upload a file to R2. Uses multipart upload for files ≥100 MB (reliable on large
  * files where single-PUT hits SSL "bad record mac" errors mid-stream on Node 24).

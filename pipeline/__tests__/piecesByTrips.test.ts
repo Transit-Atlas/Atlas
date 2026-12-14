@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { piecesByTripsEnabled } from '../../shared/rules/flags';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
 import { LEGACY_PIECE_MINIMUM, pieceMinimum } from '../pieceParams';
-import { directionPieceReadings, headlineTrunk, isRegularPieceInPeriod, patternPools, poolAt, readFeaturePieces, sharerPieces } from '../pieces';
+import { directionPieceReadings, headlineTrunk, isRegularPieceInPeriod, patternPools, readFeaturePieces, sharerPieces } from '../pieces';
 import { alignedSharedRuns, qualifyingSharedRuns } from '../sharedRuns';
 import { type DirectionStretches, type DirectionTrip } from '../tripSets';
 import { rollupDirection } from '../tripSetRollups';
@@ -167,8 +167,9 @@ describe('with B1, B2 and B3 on the new pieces', () => {
     expect(alignedSharedRuns(a, b)).toEqual([[1, 3]]);
     const off = patternPools(patterns, stops, new Map());
     const on = withFlag(() => patternPools(patterns, stops, new Map()));
-    expect([...poolAt(on, 'A', 'x2')]).toEqual([...poolAt(off, 'A', 'x2')]);
-    expect([...poolAt(on, 'A', 'x2')]).toEqual([]);
+    const poolAt = (pools: typeof on, owner: string, station: string) => [...(pools.get(owner)?.get(station) ?? [])];
+    expect(poolAt(on, 'A', 'x2')).toEqual(poolAt(off, 'A', 'x2'));
+    expect(poolAt(on, 'A', 'x2')).toEqual([]);
     // B2's piece reading itself is unchanged by the switch: one pooled run of stops reads once.
     const lists = Array.from({ length: 5 }, () => every(540, 900, 15));
     const order = lists.map((_, i) => `s${i}`);
