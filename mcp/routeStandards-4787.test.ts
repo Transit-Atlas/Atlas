@@ -106,7 +106,7 @@ describe('route_standards (CIV-4787)', () => {
 
   it('names each period the span only partly covers, with its hours', async () => {
     const r = await handlers.route_standards({ agency: 'FX', every: 30, from_time: '6 AM', to_time: 'midnight' });
-    expect(r.partlyCoveredPeriodsNote).toBe("Late (11 PM–2 AM) is only partly inside the span: its frequency there isn't graded, but the wait to the span's edge is checked.");
+    expect(r.partlyCoveredPeriodsNote).toBe("Late (11 PM–2 AM) is only partly inside the span: the hours inside it are graded against the same standard, and the wait to the span's edge is checked.");
     expect((await handlers.route_standards({ agency: 'FX', every: 30, periods: ['Midday'] })).partlyCoveredPeriodsNote).toBeUndefined();
   });
 });

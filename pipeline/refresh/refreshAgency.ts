@@ -14,10 +14,11 @@ import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog
 import { configNames } from '../agencyIdentity.js';
 import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
-import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
+import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
+import { historyOnlyExcludedConfig, withHistoryOnlyFeatures } from '../historyFeedConfig.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
 import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
@@ -355,6 +356,8 @@ export async function refreshAgency(
     for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
     Object.assign(agency, agencyBeforeRebuild);
     agency.refusedFeedSha256 = feedSetSha256([buf, ...supplementalFeeds.map(feed => feed.buf)]);
+    // CIV-5462: say so in the status, and whether the kept timetable has already ended.
+    markFeedHeld(agency, expiryToday);
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
     // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
     const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));
@@ -420,6 +423,7 @@ export async function refreshAgency(
       calendarExpiry: keptCalendarExpiry,
       calendarOnlyEnd,
       listingEnd: primary.listingEnd,
+      resumeDate: primary.resumeDate,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
@@ -433,7 +437,18 @@ export async function refreshAgency(
   }
 
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).
-  const histResult = await writeHistorySnapshot(agency.slug, geojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(primary, buf, supplementalFeeds, agency) : undefined, primary.noTripPeriodsByRoute);
+  // CIV-5450: routes the map leaves out only so they aren't drawn twice (KCM's streetcars) get their own pass, at the map's
+  // reference date, and join History's features only; the map's files above are already built without them.
+  const historyOnly = historyOnlyExcludedConfig(agency);
+  const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
+  const historyFeatures = extra
+    ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
+    : null;
+  if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
+  const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
+  const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
+  const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
+  const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
   writeLog(`  history: ${histResult}\n`);
 
   if (nightServiceCollector) {

@@ -11,7 +11,7 @@ import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
-import FeatureCard, { FEATURE_CARD_SIZES, featureCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, spreadCardColours } from '../components/FeatureCard';
 import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
 import { PAGE_CARD_SIZE } from '../../shared/featureInventory';
 
@@ -62,7 +62,7 @@ export default function AboutPage() {
   const tiers = useHeadwayTiers();
   const stories = useOverflows<HTMLDivElement>();
   const products = Object.values(PRODUCT_CARDS).filter(c => c.show);
-  const productColours = featureCardColours(tiers, products.map(() => false));
+  const productColours = spreadCardColours(tiers, products.length);
   const productCards = products.length >= MIN_PRODUCT_CARDS;
   return (
     <PageShell variant="wide">
@@ -79,8 +79,8 @@ export default function AboutPage() {
         {productCards ? <section className="py-16 sm:py-20" aria-labelledby="products-heading">
           <h2 id="products-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">{aboutProductsHeading(products.length)}</h2>
           <div data-product-row className={`mt-10 ${FEATURE_CARD_SIZES[PRODUCT_SIZE].list}`}>
-            {products.map(({ title, line, link, href, ...card }, i) => (
-              <FeatureCard key={title} title={title} color={productColours[i]} picture={productCardPicture(card, ABOUT_CARDS)} size={PRODUCT_SIZE}>
+            {products.map(({ title, cardTitle, line, link, href, ...card }, i) => (
+              <FeatureCard key={title} title={cardTitle} color={productColours[i]} picture={productCardPicture(card, ABOUT_CARDS)} size={PRODUCT_SIZE}>
                 <p>{line}</p>
                 <ArrowLink href={href}>{link}</ArrowLink>
               </FeatureCard>

@@ -12,7 +12,7 @@ import ScrollX from '../components/ui/ScrollX';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import { LINK } from './pageStyles';
-import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, type ResearchIndexResponse, type ResearchRow } from '../../shared/internalResearch';
+import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, pageRows, type ResearchIndexResponse, type ResearchRow } from '../../shared/internalResearch';
 import { monthYearText, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { tabTitle } from '../../shared/pageNames';
@@ -23,7 +23,6 @@ const COLUMNS: SortableColumn<ResearchRow>[] = [
   { key: 'kind', header: C.columns.kind, align: 'left', cell: r => r.kind },
   { key: 'status', header: C.columns.status, align: 'left', cell: r => r.status ?? MISSING_VALUE },
   { key: 'summary', header: C.columns.summary, align: 'left', grow: true, narrowHide: true, cell: r => r.summary || MISSING_VALUE },
-  { key: 'source', header: C.columns.source, align: 'left', narrowHide: true, className: 'whitespace-nowrap', cell: r => C.sources[r.source] },
 ];
 
 export default function InternalResearchPage() {
@@ -40,9 +39,9 @@ export default function InternalResearchPage() {
         : data === 'failed' ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
             <>
-              {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
+              {data.missing.includes('editorial') && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(C.sources.editorial)}</p>}
               <ScrollX className="mt-6">
-                <SortableDataTable columns={COLUMNS} rows={newestFirst(data.rows)} rowKey={r => `${r.source}:${r.path}:${r.title}`} />
+                <SortableDataTable columns={COLUMNS} rows={pageRows(data.rows)} rowKey={r => `${r.source}:${r.path}:${r.title}`} />
               </ScrollX>
             </>
           )}

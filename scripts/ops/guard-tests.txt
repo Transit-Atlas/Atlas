@@ -22,6 +22,7 @@ mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
 mcp/liveGaps-1594.test.ts
+mcp/liveWeekdaysDays-5492.test.ts
 mcp/mcpCopies-5339.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
@@ -49,6 +50,8 @@ pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/heldAgencyAlerts-5460.test.ts
+pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
@@ -65,6 +68,8 @@ pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
 pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
+pipeline/__tests__/pipelineCopies-5344.test.ts
+pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
@@ -73,9 +78,11 @@ pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
+pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
 pipeline/__tests__/runClock-1523.test.ts
 pipeline/__tests__/shortTurnRatioShared.test.ts
+pipeline/__tests__/stablePlaceholder-5542.test.ts
 pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts
@@ -87,6 +94,7 @@ scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
+scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
@@ -102,9 +110,12 @@ scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
+scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
+scripts/__tests__/liveBackfillWindow-5237.test.ts
+scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -161,6 +172,8 @@ shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
+shared/__tests__/listPartPeriod-5403.test.ts
+shared/__tests__/liveApartNow-5469.test.ts
 shared/__tests__/liveDiversions.test.ts
 shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
@@ -174,6 +187,7 @@ shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
 shared/__tests__/sharedCopies-5341.test.ts
+shared/__tests__/speedEndArrival-4657.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
 shared/__tests__/viewLayers.test.ts
@@ -240,6 +254,7 @@ src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
+src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
@@ -252,6 +267,7 @@ src/components/__tests__/measurementsLateRow.test.ts
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
@@ -320,6 +336,7 @@ src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
+workers/atlas-mcp/src/blockedCalls.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts

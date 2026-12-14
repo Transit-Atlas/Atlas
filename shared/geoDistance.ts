@@ -10,7 +10,7 @@ export interface LatLon {
   lon: number;
 }
 
-const RAD = Math.PI / 180;
+export const RAD = Math.PI / 180;
 
 /** Metres between two points. */
 export function metresBetween(a: LatLon, b: LatLon): number {

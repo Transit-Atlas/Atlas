@@ -110,11 +110,15 @@ jobs:
             allow_args+=(--force)
           fi
           if [ -n "${{ inputs.agencies }}" ]; then
-            npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
+            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
           else
-            npm run refresh -- "${allow_args[@]}"
+            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${allow_args[@]}"
           fi
         env:
+          # Node's default ~4 GB heap ran out processing TTC (write run 49171304509, 2026-12-13, about 3.9 GB at the
+          # failure; the no-write TTC run on f13372213 that morning fit). The runner has 16 GB, as the PMTiles step below
+          # uses; the wrapper puts the step's peak memory in the run summary, so growth shows before it fails.
+          NODE_OPTIONS: --max-old-space-size=8192
           ALLOW_INPUT: ${{ inputs.allow }}
           FORCE_INPUT: ${{ inputs.force }}
           # CIV-1959 (#1620, #1086): the four pieces switches, set as repo variables so publish and the weekly refresh always agree. Unset = empty = off.
@@ -587,6 +591,20 @@ jobs:
         run: |
           echo "::error::The refresh pull request didn't open, so this week's feed versions and dates aren't on main. The data release still published. Apply refresh-metadata.patch from this run's artifacts on a branch."
           exit 1
+
+      # CIV-5461 (Strategy's CIV-5454 review, gap 3): a write run's release-gate report and each agency's outcome
+      # (processed, unchanged, stale, refused, failed, skipped) lived only on the runner, so a hold's evidence was gone by the
+      # time anyone reviewed it. Kept 90 days, whatever the run's outcome.
+      - name: Keep the release-gate report and agency outcomes
+        if: ${{ always() && env.MODE == 'write' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: refresh-gate-report-${{ github.run_id }}
+          path: |
+            tmp/release-diff
+            tmp/atlas-refresh-result.json
+          if-no-files-found: ignore
+          retention-days: 90
 
       # CIV-4139: what a no-write run would have published, for review before merge.
       - name: Summarize the no-write run

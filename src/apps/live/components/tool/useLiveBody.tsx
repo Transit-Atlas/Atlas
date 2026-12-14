@@ -2,8 +2,8 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { useAgencyGeo } from '../../../../hooks/useAgencyGeo';
 import { useColorMode } from '../../../../hooks/useColorMode';
 import { liveRouteColours } from '../../../../utils/liveRouteColours';
-import { agencyHour } from '../LiveRoutePerformance';
-import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, noPublishedWindowNotice, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
+import { liveAgencyDayHour } from '../../../../../shared/liveScheduledHeadway';
+import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
 import RouteRowName from '../../../../components/RouteRowName';
 import { routeLabels } from '../../../../../shared/format';
 import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
@@ -12,7 +12,7 @@ import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
 import { stretchLabel } from '../../../../../shared/stopLabel';
-import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
+import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
 import { PERIOD_LABELS, periodWithHours } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
 import { delayHeatPoints } from '../delayHeatModel';
@@ -293,8 +293,9 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-2191: with no measure, each route's line takes its main-map frequency colour for the period it is now there.
   const geo = useAgencyGeo(agency);
   const colorMode = useColorMode();
-  const hourNow = agencyHour(agency);
-  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, hourNow, colorMode)), [chosen, geo, routes, hourNow, colorMode]);
+  // CIV-5470: the band shown, on the agency's day now (liveAgencyDayHour).
+  const { day: dayNow, hour: hourNow } = liveAgencyDayHour(agency);
+  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, { band, hour: hourNow, day: dayNow }, colorMode)), [chosen, geo, routes, band, hourNow, dayNow, colorMode]);
   const model: RouteMapModel = useMemo(() => chosen ? measured : {
     ...measured,
     segments: measured.segments.map(x => ({ ...x, value: null, step: null, color: colours?.get(x.route ?? route ?? '') })),
@@ -316,7 +317,8 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
       : picked ? <MapCard title={picked.name} groups={stopLines(v3, band, shown, picked, measure, uncertain)} /> : null
     : null, [v3, bandData, pick, picked, stops, band, shown, measure, uncertain, fallsBehind, route, lossReports, speedOn, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
   // CIV-2222 line B: an agency that publishes no on-time window says which limit Late uses (N133), with Learn more (E11).
-  const lateNote = useMemo(() => (onTimeWindowWords(agency).onTimeWindowPublished ? null : noPublishedWindowNotice(agencyName)), [agency, agencyName]);
+  // CIV-5473: every agency's Late line says its limit; why (N133's no-published-window reason) is behind Learn more.
+  const lateNote = useMemo(() => lateCardNote(onTimeWindowWords(agency)), [agency]);
   const summary = useMemo(() => summaryWidgets(s, band, inStudio, lateNote), [s, band, inStudio, lateNote]);
   // CIV-1828: a "Falls behind" row opens its route, direction and stop pair.
   const openLossRow = (x: TimeLossListRow) => { setRoute(x.route); setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.row.fromStopId, toStopId: x.row.toStopId }); };
