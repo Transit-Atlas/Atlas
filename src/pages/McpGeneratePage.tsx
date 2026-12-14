@@ -47,7 +47,7 @@ export default function McpGeneratePage() {
   useEffect(() => { document.title = tabTitle(C.contents.generate); }, []);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<McpLinkKind>(MCP_LINK_KIND_DEFAULT);
-  // CIV-5531: Calls a day follows the kind's default (MCP_DAILY_CAP_BY_KIND) until it is typed in; any kind can take any value.
+  // CIV-5531: Calls a day follows the kind's default (MCP_DAILY_CAP_BY_KIND), refilled when the kind changes; any kind can take any value.
   const [capTyped, setCap] = useState<string | null>(null);
   const capDefault = MCP_DAILY_CAP_BY_KIND[kind];
   const cap = capTyped ?? (capDefault == null ? '' : String(capDefault));
@@ -89,7 +89,7 @@ export default function McpGeneratePage() {
           <input type="text" value={name} onChange={e => setName(e.target.value)} aria-label={N.name} maxLength={60} className={`${FORM_FIELD} ${FORM_FIELD_WIDE}`} autoFocus />
         </Part>
         <Part label={T.kind}>
-          <PillGroup tone="outline" label={T.kind} value={kind} onChange={setKind} options={KIND_OPTIONS} />
+          <PillGroup tone="outline" label={T.kind} value={kind} onChange={k => { setKind(k); setCap(null); }} options={KIND_OPTIONS} />
           <p className={`mt-2 ${CARD_NOTICE}`}>{T.kindKeeps(kind)}</p>
         </Part>
         <Part label={N.expires}>
