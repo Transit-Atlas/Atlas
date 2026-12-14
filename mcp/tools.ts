@@ -29,7 +29,7 @@ import * as trips from './tripData';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote, endedRecentlyIso } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
-import { sameRegion } from './places';
+import { inRegionAndCountry, sameRegion } from './places';
 import { redistributionExclusion } from '../shared/rules/redistribution';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
@@ -199,7 +199,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // include_parts (#1625): a parent agency's feeds too, each with its own schedule end, as rank_agencies lists them.
     const parts = include_parts === true ? Object.fromEntries(hits.slice(0, 40).filter(h => h.parts).map(h => [h.name, h.parts!.map(m => `${m.name} | ${validThrough(m) ?? ''}`)])) : null;
     // #1192: on-demand-only services (no fixed-route schedule) the name or place matches, from the on-demand release.
-    const onDemand = q ? (await onDemandOnlyAgencies(String(query))).filter(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(countryForRegion(a.region), ctry))) : [];
+    const onDemand = q ? (await onDemandOnlyAgencies(String(query))).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
     const onDemandRows = onDemand.slice(0, 40).map(a => `${a.name} | ${a.region ?? ''} | on-demand only`);
     if (!hits.length && ctry) {
       const unknown = await unknownCountry(ctry);
@@ -211,7 +211,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { matches: 0, note: MCP_ANSWER_NOTES.noAgencyOfMode(query, near.name, kind) };
     }
     if (!hits.length && q) {
-      const excluded = await data.excludedAgencyNote(q, false, x => (!reg || sameRegion(x.region, reg)) && (!ctry || data.sameCountry(countryForRegion(x.region), ctry)));
+      const excluded = await data.excludedAgencyNote(q, false, x => inRegionAndCountry(x.region, reg, ctry));
       if (excluded) return { matches: 0, note: excluded };
     }
     if (!hits.length) {
@@ -240,7 +240,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const othersNote = others ? { notOnThisServer: await data.notOnThisServerNote([`The ${others} other ${others === 1 ? 'agency' : 'agencies'} this filter finds`]) } : {};
     // #2135: a name search also says which agencies it finds that are left out by their data terms ("Lafayette" listed only
     // Lafayette Transit System, not CityBus of Greater Lafayette).
-    const held = q && hits.length ? (await data.heldNamed(q)).filter(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(countryForRegion(a.region), ctry))) : [];
+    const held = q && hits.length ? (await data.heldNamed(q)).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
     const heldMatching = heldNote(held, 'Also matching');
     // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
     const endedLong = hits.filter(h => endedLongIso(h.end)).slice(0, 40);
@@ -294,7 +294,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     const byShare = args.rank_by === 'share';
     const reg = String(args.region ?? '').trim().toLowerCase(), ctry = String(args.country ?? '').trim();
-    const pool = entries.filter(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(a.country, ctry)) && a.weekdayRoutes >= lo && a.weekdayRoutes <= hi
+    const pool = entries.filter(a => inRegionAndCountry(a.region, reg, ctry, a.country) && a.weekdayRoutes >= lo && a.weekdayRoutes <= hi
       && (!kind || a.kind === kind));
     const countedAll = await countRankEntries(pool, waits, dayType, at, minutes);
     // CIV-4443 (Ryan picked 1): an agency whose every schedule has been over 90 days ended is left out of the ranking, with a note.

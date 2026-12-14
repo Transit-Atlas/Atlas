@@ -3,7 +3,7 @@ import { ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import bundledCoverage from '../shared/data/atlas-coverage.json';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { sameRegion } from './places';
+import { inRegionAndCountry, sameRegion } from './places';
 import { rankEntries } from './rankCounts';
 import { endedLongEntry, scheduleEnds } from './toolHelpers';
 
@@ -22,7 +22,7 @@ export function useSiteCoverage(coverage: typeof bundledCoverage): void { siteCo
  */
 export async function leftOutIn(what: 'ranking' | 'list', reg: string, ctry: string): Promise<string | null> {
   if (!reg && !ctry) return null;
-  const excluded = await data.excludedAgencies(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(countryForRegion(a.region), ctry)));
+  const excluded = await data.excludedAgencies(a => inRegionAndCountry(a.region, reg, ctry));
   return excluded.length ? `Left out of this ${what} by their data terms, though the Atlas map shows them: ${excluded.slice(0, 8).map(x => `${x.name} (${x.reason})`).join('; ')}${excluded.length > 8 ? `; and ${excluded.length - 8} more` : ''}.` : null;
 }
 
@@ -52,14 +52,14 @@ export async function unknownCountry(ctry: string): Promise<{ countryNote: strin
  */
 export async function networkTotals(reg: string, ctry: string) {
   const site = siteCoverage.public;
-  const rows = site.byRegion.filter(r => (!reg || sameRegion(r.region, reg)) && (!ctry || data.sameCountry(r.country, ctry)));
+  const rows = site.byRegion.filter(r => inRegionAndCountry(r.region, reg, ctry, r.country));
   if (!rows.length) return null;
   const sum = (xs: Array<{ agencies: number; routes: number }>) => ({ agencies: xs.reduce((n, x) => n + x.agencies, 0), routes: xs.reduce((n, x) => n + x.routes, 0) });
   const total = sum(rows);
   const countryOf = (e: { country: string | null; region: string | null }) => e.country ?? countryForRegion(e.region) ?? 'Unknown';
   const feeds = await data.rankAgencies();
   const ends = await scheduleEnds();
-  const entries = feeds ? (await rankEntries(feeds, false)).filter(e => (!reg || sameRegion(e.region, reg)) && (!ctry || data.sameCountry(countryOf(e), ctry))) : [];
+  const entries = feeds ? (await rankEntries(feeds, false)).filter(e => inRegionAndCountry(e.region, reg, ctry, countryOf(e))) : [];
   const ended = entries.filter(e => endedLongEntry(e.members, ends));
   const served = entries.filter(e => !ended.includes(e));
   const count = (xs: typeof entries) => ({ agencies: xs.length, routes: xs.reduce((n, e) => n + e.weekdayRoutes, 0) });
