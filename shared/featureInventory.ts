@@ -12,13 +12,11 @@
  */
 import { DAY_TYPES, dayInSentence } from './dayTypes';
 import { PUBLIC_TIER_MAXES } from './config';
-import { headwayEvery, headwayEveryList } from './headwayText';
+import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
 import { FEATURE_NAMES } from './pageNames';
 import { LATE_ABOVE_MIN } from './rules/live';
-import { PERIOD_LABELS, TIME_PERIODS, type PeriodKey } from './rules/periods';
-import { hourRange } from './timeText';
 import { MIN_HISTORY_DISTINCT_YEARS } from './historyEligibility';
 import { PAGE_NAMES, PRODUCT_NAMES } from './pageNames';
 import { BETA_TAG } from './siteMode';
@@ -68,27 +66,27 @@ export interface Feature {
 }
 
 export const FEATURES_INVENTORY: readonly Feature[] = [
-  { key: 'frequencyMap', name: 'Frequency map', short: 'See how often each route runs, not just where it goes.', long: `Each route is coloured by how often it runs, from ${headwayEvery(PUBLIC_TIER_MAXES[0])} to less often than ${headwayEvery(PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1])}. One look shows where service is frequent and where it isn’t.`, state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
-  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: 'See service by day of the week and time of day.', long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the morning rush to overnight.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
-  { key: 'frequencyFilter', name: 'Frequency filter', short: 'Set a minimum frequency and map only the routes that meet it.', long: 'Less frequent routes disappear from the view. Planners can then see where the frequent network breaks or stops short.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
-  { key: 'compare', name: 'Compare', short: 'Line up two cities, or two times in one city.', long: 'Pick the city, day and time of day for the left and right maps separately. Differences in how often routes run are easy to spot.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
-  { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: 'Open a route to see how its service changes through the day.', long: 'Where a route splits, each branch gets its own row and colour. A frequent shared stretch can’t hide a thin branch.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
-  { key: 'stopCard', name: 'Stop card', short: 'Open a stop to list its routes and how often each runs there.', long: 'The figures cover that stop at the day and time you picked. They can differ from the route’s overall figure.', state: 'public', today: ['docs'], home: 'about', also: [] },
-  { key: 'agencyPages', name: 'Agency and area pages', short: 'Open a page for one agency or for a whole metro area.', long: 'An agency page lists that agency’s routes and their frequency. An area page gathers the agencies in one metro area.', state: 'public', today: ['planners', 'docs', 'whatsNew', 'footer'], home: 'about', also: ['footer'] },
-  { key: 'mapExport', name: 'Map image export and share links', short: 'Copy a link to this view, or download the map as an image.', long: 'The link opens the same view with the latest schedules. The image carries its source and date, so it can go straight into a report.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['planners', 'researchers'] },
+  { key: 'frequencyMap', name: 'Frequency map', short: 'See every agency’s routes together, and how often each is scheduled to run.', long: 'Routes from different agencies share the same colours for the same frequency, so service doesn’t change its look at an agency’s border. A frequent route in one place reads the same as in the next.', state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
+  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: 'Step through the day, from the morning rush to overnight, and see where service thins out.', long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the morning rush to overnight.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
+  { key: 'frequencyFilter', name: 'Frequency filter', short: 'Show only the routes that meet your frequency standard.', long: 'Set a frequency and only the routes scheduled to meet it stay on the map, whichever agency runs them. Where the frequent network breaks or stops short shows up across agency lines.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
+  { key: 'compare', name: 'Compare', short: 'Show a weekday against a Sunday, or one city against another.', long: 'Pick a city, a day and a time of day for the left and right maps separately. Every agency in each place sits on one scale, so differences in how often routes are scheduled to run show up at a glance.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
+  { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: 'Open a route to see how often it’s scheduled to run through the day, with each branch on its own row.', long: 'Where a route splits, each branch gets its own row and colour. A frequent shared stretch can’t hide a thin branch.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
+  { key: 'stopCard', name: 'Stop card', short: 'Open a stop to list its routes and how often each runs there.', long: 'Each route’s figure is for that stop, at the day and time of day you picked. A route can be scheduled more or less often at one stop than across its length.', state: 'public', today: ['docs'], home: 'about', also: [] },
+  { key: 'agencyPages', name: 'Agency and area pages', short: 'Open an agency or area page to see how often its routes are scheduled to run.', long: 'Each agency page lists its routes with how often they’re scheduled to run. An area page puts the agencies in a metro area side by side, so you can look past one agency’s border.', state: 'public', today: ['planners', 'docs', 'whatsNew', 'footer'], home: 'about', also: ['footer'] },
+  { key: 'mapExport', name: 'Map image export and share links', short: 'Share a view, or save the map with its source and date.', long: 'The link opens the same view with the latest schedules. The image carries its source and date, so it can go straight into a report.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['planners', 'researchers'] },
   { key: 'settings', name: 'Settings (display, route visibility)', short: 'Set what the map shows, and it stays set between visits.', long: 'Keep the map key on screen and show or hide groups of routes, such as part-time routes.', state: 'public', today: [], home: null, homeNote: 'In the map only.', also: [] },
-  { key: 'betaMapItems', name: 'On-demand zones, section colours and other beta map items', short: 'Map on-demand service as an area, not a line.', long: 'Zones show the ground on-demand service covers. Sections of a route can also take a colour for how often they are served, so one route can show several levels.', state: 'beta', today: ['docs', 'whatsNew'], home: null, homeNote: 'None until public.', also: [] },
-  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: 'See nearby routes, service that runs for only part of a time of day and who lives near transit.', long: 'A stop’s card lists the routes at other stops close by, with how far each is. Routes that run for only part of a time of day are drawn faded, and the map can be shaded by population density or median household income.', state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
+  { key: 'betaMapItems', name: 'On-demand zones, section colours and other beta map items', short: 'Map on-demand service as an area, not a line.', long: 'Sections of a route take their own colour for how often they’re scheduled to run, so a route that’s frequent in one stretch and thin in another shows both. Zones add the ground that on-demand service covers.', state: 'beta', today: ['docs', 'whatsNew'], home: null, homeNote: 'None until public.', also: [] },
+  { key: 'devMapItems', name: 'Nearby routes, part-period lines, context layer', short: 'Check which routes are close to a stop, and who lives around them.', long: 'A stop’s card lists the routes at other close stops, with how far each is. Shade the map by population density or median household income to compare service with where people live.', state: 'dev', today: ['docs'], home: null, homeNote: 'None until public.', also: [] },
   { key: 'history', name: 'History', short: 'Map a network as it was scheduled in past years.', long: `Each agency shown has at least ${MIN_HISTORY_DISTINCT_YEARS} years of schedules. Open a route to chart its frequency year by year.`, state: 'beta', today: ['researchers', 'mcp', 'docs', 'whatsNew'], home: 'researchers', homeNote: 'For now: History has no product page. An About card later.', also: [] },
   { key: 'liveMap', name: 'Live map', short: 'See where vehicles are right now, for agencies with live positions.', long: 'Each position comes from the agency’s own live feed, with the stop a vehicle last passed and its next stop.', state: 'off', today: ['live', 'planners', 'mcp', 'docs', 'footer'], home: 'live', also: ['about', 'planners'] },
-  { key: 'bunching', name: 'Bunching and gaps', short: 'See where vehicles run close together and where long gaps open.', long: 'Two vehicles together leave a long gap behind them. On routes with live recordings, see the stops and hours where this happens most.', state: 'off', today: ['live'], home: 'live', also: ['planners'] },
+  { key: 'bunching', name: 'Bunching and gaps', short: 'Find the stops and hours where vehicles run close together and long gaps follow.', long: 'Two vehicles together leave a long gap behind them. On routes with live recordings, see the stops and hours where this happens most.', state: 'off', today: ['live'], home: 'live', also: ['planners'] },
   { key: 'lateness', name: 'Weekly lateness reports', short: 'See how many trips ran late this week, and where.', long: `For routes with live recordings, see this week against last week, the hours with the most late trips and the stops where trips most often fall behind. A trip is late when it’s more than ${LATE_ABOVE_MIN} min behind schedule.`, state: 'off', today: ['live', 'planners'], home: 'live', also: ['planners'], note: 'Pitched differently on Planners, Live, Studio and Studio’s About text today.' },
   { key: 'fleet', name: 'Fleet', short: 'Find out how many vehicles a route needs to run more often.', long: 'Pick a route and a time of day to see the vehicles it runs now and for each step up in frequency. Routes that share vehicles are counted together.', state: 'dev', today: ['studio', 'planners', 'mcp'], home: 'studio', also: ['planners'], note: 'Four names today ("Vehicles Needed at Every Frequency", "Fleet", "buses needed", "Vehicles needed"): "Fleet" everywhere.' },
   { key: 'schedules', name: 'Schedules', short: 'See what a schedule change does to each route.', long: 'Compare two schedules route by route, for frequency, trip count, first and last trip and trip time, with the biggest changes first.', state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
-  { key: 'slowest', name: 'Slowest stretches', short: 'Find the stretches of a route where vehicles move slowest.', long: 'Each stretch gets a speed by time of day. The figures come from vehicle trips recorded live.', state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
+  { key: 'slowest', name: 'Slowest stretches', short: 'Find the stretches of a route where vehicles move slowest.', long: 'Find the stretches where a route’s vehicles slow down, and the times of day it happens. Every speed comes from trips recorded live.', state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
   { key: 'status', name: 'Status (coverage)', short: 'Find out which agencies have which data.', long: 'Before you rely on a figure, look up the agency. The table shows its History years, its Live recordings and its AI tool support.', state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
-  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask the AI tool you already use how often a route runs.', long: 'Your AI tool answers from the same published schedules as the map, giving each figure with its hours and source.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
-  { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Read short studies of transit service, one question at a time.', long: 'Each study starts with a question, such as how much service runs at night. It answers with dated figures and names the source of each.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
+  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask your AI tool how often a route is scheduled to run, the way you’d ask a colleague.', long: 'Answers use the same published schedules as the map. You see each figure with its hours and source, so you can check it.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
+  { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Read short studies of transit service, one question at a time.', long: 'Each study begins with one question, such as how much service is scheduled overnight. The answer comes with dated figures and the source of each, ready to check against your own agency.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
   { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: 'Get help, see what’s new and reach us.', long: `The ${PAGE_NAMES.docs} explain how each figure is worked out, and ${PAGE_NAMES.whatsNew} lists what’s changed. You can report a problem from the map, and request a demo from each product page.`, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
 ];
 
@@ -104,14 +102,14 @@ export const PAGE_JOBS = {
     { text: 'See what a schedule change does, route by route', feature: 'schedules' },
     { text: 'Work out how many vehicles a higher frequency needs', feature: 'fleet' },
     { text: 'Find where a route loses the most time', feature: 'slowest' },
-    { text: 'Compare a route’s week with the week before', feature: 'lateness' },
-    { text: 'Get a route’s frequency from your AI tool', feature: 'mcp' },
+    { text: 'Compare this week’s late trips with last week’s', feature: 'lateness' },
+    { text: 'Ask your own AI tool how often a route is scheduled to run', feature: 'mcp' },
   ],
   researchers: [
     { text: 'Look back at how a network was scheduled in earlier years', feature: 'history' },
-    { text: 'Study how service differs between days or between cities', feature: 'compare' },
-    { text: 'Save a map that carries its source and date for citing', feature: 'mapExport' },
-    { text: 'Ask an AI tool for route figures to use in your analysis', feature: 'mcp' },
+    { text: 'Set one city’s scheduled service against another’s on the same scale', feature: 'compare' },
+    { text: 'Save a map image that names its source and date, ready to cite', feature: 'mapExport' },
+    { text: 'Ask your AI tool for figures that name their hours and source', feature: 'mcp' },
   ],
 } as const satisfies Partial<Record<FeaturePage, readonly PageJob[]>>;
 
@@ -141,6 +139,9 @@ export const FEATURE_INVENTORY_COPY = {
   productLines: 'Lines on the product pages',
   today: 'Today',
   versions: 'Versions, the first recommended',
+  /** CIV-5551: the copy panel's other scored wordings, each with the reason it was not picked. */
+  cardLines: 'Other wordings the copy panel scored',
+  cardLinesLead: 'Each line the panel settled, with the wordings it scored well and why each was not picked. What a page shows is the line in the file named under each id.',
 } as const;
 
 /** A page's name, for the inventory's lists. */
@@ -151,12 +152,6 @@ export const featurePageName = (page: FeaturePage): string => FEATURE_PAGES[page
 /** One feature card's words: a title of about five words (title case) and two sentences that never name Atlas. */
 export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta tag beside the title. */ beta?: boolean; /** A word in `text` shown in italics, as Ryan wrote it. */ emphasis?: string };
 
-/** A time of day's clock hours from the map's own settings, e.g. "6–9 AM" (CIV-5017: never typed). */
-const periodHours = (key: PeriodKey): string => {
-  const p = TIME_PERIODS.find(x => x.key === key)!;
-  return hourRange(p.startHour, p.endHour);
-};
-
 /** The schedule end date Atlas's answer quoted in the AI assistant page's example (TTC, November 28, 2026). */
 const AI_EXAMPLE_SCHEDULE_END = '20261221';
 /** The example question, asked once on the Ask card and quoted on the Real Answer card. */
@@ -165,7 +160,7 @@ export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday morning
 export const AI_EXAMPLE_ANSWER = `the first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
 
 /** The For Transit Planners comparison card, also Studio's Schedules card (reused, never retyped). */
-const SCHEDULES_PLANNERS: FeatureCardCopy = { title: 'Before and After a Schedule Change', text: 'Compare two versions of a schedule route by route, for frequency, trips, first and last trips and trip time. Routes are grouped by how much they changed.', beta: true };
+const SCHEDULES_PLANNERS: FeatureCardCopy = { title: `Compare Two ${PAGE_NAMES.studioSchedules}, Route by Route`, text: 'Compare two schedules route by route, for frequency, trips, first and last trips and trip time. The routes that changed most come first.', beta: true };
 /** CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title is Editorial's (CIV-4406). Also Studio's AI card. */
 const MCP_HOSTED: FeatureCardCopy = { title: 'Works with Your AI Tools', text: 'Add Atlas to your existing workplace AI solutions and better understand your data in minutes.', emphasis: 'existing' };
 
@@ -177,21 +172,21 @@ const MCP_HOSTED: FeatureCardCopy = { title: 'Works with Your AI Tools', text: '
  */
 export const FEATURE_WAYS = {
   frequencyMap: {
-    planners: { title: 'See Frequency, Not Just Routes', text: `Every route is coloured by how often it comes, ${headwayEveryList(PUBLIC_TIER_MAXES)} min, or less often. Pick a frequency and only the routes that meet it stay on the map — so you can check your network against your own standard.` },
+    planners: { title: 'Check Routes Against Your Standard', text: 'Every route is coloured by how often it’s scheduled to run. Pick a frequency and only the routes that meet it stay on the map, so what drops off shows where your own standard isn’t met.' },
   },
   dayTimeMaps: {
     // Ryan: "Probably need to be edited later ngl"; the text is unchanged for now.
-    planners: { title: 'Service by Day and Time', text: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day from ${PERIOD_LABELS.amPeak} (${periodHours('amPeak')}) to ${PERIOD_LABELS.overnight.toLowerCase()} (${periodHours('overnight')}), so rush hour, midday and late-night service each get their own map. ${FEATURE_NAMES.compare} puts two of them side by side on desktop, and any route opens an hourly chart of how often it comes, from its first trip to its last.` },
+    planners: { title: 'Test Your Standard by Day and Time', text: `Set your own frequency standard, then check it on ${joinList(DAY_TYPES.map(day => `a ${dayInSentence(day)}`), { conjunction: 'or' })} at any time of day. Routes that fall short drop off the map, and any route opens an hour-by-hour chart of its schedule.` },
   },
   compare: {
-    researchers: { title: 'Compare Cities on One Map', text: 'Put two maps side by side, each with its own city, day, time of day and frequency. Set one network’s weekday against its Sunday, or one city’s rush hour against another’s.' },
+    researchers: { title: 'Compare Places on One Scale', text: 'Put two maps side by side, each with its own place, day and time of day. Every agency reads on the same scale, so one city’s scheduled service sits next to another’s, or a weekday next to a Sunday.' },
   },
   agencyPages: {
     planners: { title: 'Every Agency on One Map', text: 'Transit doesn’t stop at an agency’s border, and neither does the map. See every agency’s routes together, or filter to just one.' },
   },
   mapExport: {
-    planners: { title: 'Share What You Find', text: 'Send a link that opens the same place and settings, with the latest schedules. Or export a map image with a dated source line, ready for a slide deck or a report.' },
-    researchers: { title: 'Maps You Can Cite', text: 'Every exported map has a source and a date on it, so it’s ready to cite. A link opens the same view with the latest schedules.' },
+    planners: { title: 'Share What You Find', text: 'Send a link that opens the same view with the latest schedules. Or export a map image with its source and date, ready for a slide deck or a report.' },
+    researchers: { title: 'Maps You Can Cite', text: 'Every saved map names its source and date, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   },
   history: {
     researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
@@ -203,11 +198,11 @@ export const FEATURE_WAYS = {
     live: { title: 'Bunching and Long Gaps', text: 'Live shows where two vehicles run together and where a long gap opens behind them. People wait longest in those gaps, so that is where service feels worst.' },
   },
   lateness: {
-    planners: { title: 'Where Delays Build Up', text: 'Every TTC streetcar’s position is recorded each minute and checked against the schedule. Each route’s page shows where delays start, which stops run late most often and how this week compares with last.', beta: true },
+    planners: { title: 'Find Where Routes Run Late', text: 'Every TTC streetcar’s position is recorded each minute and checked against the schedule. Each route’s page shows where delays start, which stops run late most often and how this week compares with last.', beta: true },
     live: { title: 'How a Route Did This Week', text: `Each route’s page shows how many trips ran late this week against last week, and at which hours. Late means more than ${LATE_ABOVE_MIN} minutes behind schedule.` },
   },
   fleet: {
-    planners: { title: 'Vehicles Needed at Every Frequency', text: 'Pick a route and a time of day to see how many vehicles it runs now, and how many it would need for more frequent service. Routes that share vehicles are counted together.', beta: true },
+    planners: { title: 'How Many Vehicles a Route Needs', text: 'Choose a route and a time of day, then see the vehicles it runs now and the vehicles a higher frequency would need. Routes that share vehicles are counted together.', beta: true },
     studio: { title: PAGE_NAMES.studioVehicles, text: 'Pick a route and a time of day to see how many vehicles it runs now, and how many it would need to run more often. Routes that share vehicles are counted together.' },
   },
   schedules: {
@@ -218,7 +213,7 @@ export const FEATURE_WAYS = {
     studio: { title: 'Slowest Stretches', text: `See where a route’s vehicles slow down, stretch by stretch and by time of day, from the trips ${PAGE_NAMES.liveProduct} has recorded.` },
   },
   mcp: {
-    mcpAsk: { title: 'Ask in Your Own Words', text: `Ask the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures and says where they come from.` },
+    mcpAsk: { title: 'Ask in Your Own Words', text: `Ask the AI tool you already use, the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures with the hours they cover and where they come from.` },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
     mcpExample: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live

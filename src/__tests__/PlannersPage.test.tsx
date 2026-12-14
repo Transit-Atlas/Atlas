@@ -10,12 +10,12 @@ describe('For Transit Planners page (CIV-1320)', () => {
     render(<PlannersPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'For Transit Planners' })).toBeInTheDocument();
     for (const name of [
-      'See Frequency, Not Just Routes',
-      'Service by Day and Time',
+      'Check Routes Against Your Standard',
+      'Test Your Standard by Day and Time',
       'Every Agency on One Map',
-      'Before and After a Schedule Change',
-      'Vehicles Needed at Every Frequency',
-      'Where Delays Build Up',
+      'Compare Two Schedules, Route by Route',
+      'How Many Vehicles a Route Needs',
+      'Find Where Routes Run Late',
       'Share What You Find',
       'Where the Data Comes From',
       'Request a Demo',
@@ -38,7 +38,7 @@ describe('For Transit Planners page (CIV-1320)', () => {
   it('keeps a card with no picture the same size as the rest: an empty grey area holds the picture\'s place (CIV-1873)', () => {
     const { container } = render(<PlannersPage />);
     const cards = [...container.querySelectorAll('[data-picture-side]')];
-    // Before and after, Vehicles needed, Where Delays Build Up and the Request a demo card.
+    // Before and after, Vehicles needed, Find Where Routes Run Late and the Request a demo card.
     expect(container.querySelectorAll('[data-empty-picture]')).toHaveLength(4);
     for (const card of cards) expect(card.querySelectorAll('picture, [data-empty-picture]').length, card.textContent ?? '').toBeGreaterThan(0);
     for (const empty of container.querySelectorAll('[data-empty-picture]')) expect(empty.className).toContain('aspect-[4/3]');
@@ -55,7 +55,7 @@ describe('For Transit Planners page (CIV-1320)', () => {
   it('marks the before and after, vehicles needed and delay cards Beta, with the shared tag beside the title (CIV-1793)', () => {
     const { container } = render(<PlannersPage />);
     const beta = [...container.querySelectorAll('section')].filter(s => s.querySelector('h2') && [...s.querySelectorAll('span')].some(t => t.textContent === 'Beta'));
-    expect(beta.map(s => s.querySelector('h2')!.textContent)).toEqual(['Before and After a Schedule Change', 'Vehicles Needed at Every Frequency', 'Where Delays Build Up']);
+    expect(beta.map(s => s.querySelector('h2')!.textContent)).toEqual(['Compare Two Schedules, Route by Route', 'How Many Vehicles a Route Needs', 'Find Where Routes Run Late']);
   });
 
   it('gives every feature card exactly two sentences, and its own Request a demo text (CIV-1793)', () => {

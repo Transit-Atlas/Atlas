@@ -29,7 +29,7 @@ import type { FeatureCardCopy } from '../featureInventory';
 
 /** The About page's headline (CIV-1206 D), a sentence, so it stays sentence case. CIV-4684 question A (accuracy first, AGENTS.md,
  *  Ryan 2026-12-09): Atlas maps schedules, so it no longer says "actually runs". */
-export const ABOUT_HEADLINE = 'Find out how often transit is scheduled to run.';
+export const ABOUT_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
 
 /** What Atlas is, in one line: the About page's hero. Its home is shared/pageNames, so the search descriptions use it too. */
 export { ATLAS_MAP_SUMMARY } from '../pageNames';
@@ -86,7 +86,7 @@ export const RESEARCHERS_COPY = {
 export const AI_ASSISTANT_COPY = {
   // CIV-4633 (Editorial, 2026-12-08, CIV-4304 rule; Ryan: "but ai sounds like we offer a ai assistant"): the reader's own
   // AI tool, in the words of Ryan's hosted card ("your existing workplace AI solutions"), never "your AI assistant".
-  intro: 'Ask the AI tool you already use how often a route runs, and it answers with Atlas’s own figures from the published schedules on the Atlas map, with the hours each answer covers and the date the schedule runs to.',
+  intro: 'Add Atlas to the AI tools your team already uses. Ask how often a route is scheduled to run and get figures from the same published schedules as the map, with the hours they cover and the date the schedule runs to.',
   cards: {
     ask: W.mcp.mcpAsk,
     example: W.mcp.mcpExample,
@@ -114,7 +114,7 @@ export const AI_ASSISTANT_COPY = {
   }),
   /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
   exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,
-  access: 'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
+  access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
@@ -192,7 +192,7 @@ export const PRODUCT_LINE_VERSIONS: readonly { key: string; where: string; today
     where: `${PAGE_NAMES.aiAssistant} product page, the line on how to get access`,
     today: AI_ASSISTANT_COPY.access,
     versions: [
-      'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
+      'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
       'We’re testing it with a small group for now. Ask for an invitation and we’ll help you connect.',
       'Open by invitation during testing. Ask for a link and we’ll set it up with you.',
     ],

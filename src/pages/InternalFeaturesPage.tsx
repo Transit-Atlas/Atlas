@@ -16,6 +16,10 @@ import {
 } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
 import { PRODUCT_LINE_VERSIONS } from '../../shared/noticeCopy/marketingCards';
+import cardLineAlternatives from '../../shared/noticeCopy/cardLineAlternatives.json';
+
+/** CIV-5551: the copy panel's other scored wordings, kept as data (cardLineAlternatives.json) so the text guards read only the lines pages show. */
+const CARD_LINE_ALTERNATIVES: readonly { id: string; where: string; alternatives: readonly { label: string; text: string; reason: string }[] }[] = cardLineAlternatives;
 
 const pages = (list: readonly FeaturePage[]) => (list.length ? list.map(featurePageName).join(', ') : C.noPage);
 const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
@@ -103,6 +107,17 @@ export default function InternalFeaturesPage() {
           <p className="mt-2 text-sm"><strong className="font-medium">{C.today}:</strong> {line.today}</p>
           <p className={`mt-2 text-sm ${MUTED}`}>{C.versions}</p>
           <ol className="mt-1 list-decimal pl-5 text-sm leading-6">{line.versions.map(v => <li key={v}>{v}</li>)}</ol>
+        </section>
+      ))}
+      <h2 className="mt-14 text-2xl font-semibold">{C.cardLines}</h2>
+      <p className={`mt-1 text-sm ${MUTED}`}>{C.cardLinesLead}</p>
+      {CARD_LINE_ALTERNATIVES.map(line => (
+        <section key={line.id} className={`mt-4 ${BOX}`}>
+          <p className="text-sm font-medium">{line.id}</p>
+          <p className={`text-xs ${MUTED}`}>{line.where}</p>
+          <ul className="mt-2 list-disc pl-5 text-sm leading-6">
+            {line.alternatives.map(a => <li key={a.label}>{a.text} <span className={MUTED}>({a.label}: {a.reason})</span></li>)}
+          </ul>
         </section>
       ))}
     </DocsPageLayout>

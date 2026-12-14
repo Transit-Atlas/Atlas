@@ -1,7 +1,7 @@
 import PageShell from '../components/ui/PageShell';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { PAGE_NAMES } from '../../shared/pageNames';
-import { ATLAS_INTRO_TEXT, RESEARCHERS_COPY } from '../../shared/noticeCopy';
+import { RESEARCHERS_INTRO_TEXT, RESEARCHERS_COPY } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
@@ -25,7 +25,7 @@ export default function ResearchersPage() {
   return (
     <PageShell variant="wide">
 
-      <PageHero title={PAGE_NAMES.researchers} intro={ATLAS_INTRO_TEXT} picture={featureCardAsset('hero')} boldIntro />
+      <PageHero title={PAGE_NAMES.researchers} intro={RESEARCHERS_INTRO_TEXT} picture={featureCardAsset('hero')} boldIntro />
 
       <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
         {PAGE_CARDS.researchers.map((card, i) => {
