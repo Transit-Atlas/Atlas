@@ -47,7 +47,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Problem reports say "no end date" for schedules without one**: a card's report gave Petaluma's schedule as running to 2099-12-31, a placeholder the rest of Atlas already treats as no end date.
 
 - **Atlas Studio's AI tools say when a route has no figure for the part of the day asked**: TTC 510's late-evening bunching came back empty with no reason; it now names the parts of the day that have figures.
-- **New on Research: "Schedules mostly hold"**: across 12 of the agencies Atlas Live records, someone who turns up without checking the time waits less than a minute longer than the schedule promises.
 - **Map and data load failures are now reported**: when the agency list, a route file or map tiles fail to load for a visitor, Atlas hears about it.
 - **Atlas Studio's AI tools ask apps to answer in plain words**: Gemini showed internal field names like "waitMinutes" as table headings; every tool now tells the app to say what each figure is, and the lines apps repeat carry no field names. An Overnight line now reads "None run through the night" instead of "All 3 start the morning".
 
