@@ -5,7 +5,8 @@
  *   npx tsx scripts/live/live-route-setup.ts headways [--write]
  *     Each Live route's scheduled headway (scheduledHeadwayMin) for the agencies in HEADWAY_FROM_SCHEDULE: its midday
  *     typical wait as the published schedule gives it (route_frequency's waitMinutes, periodFigure), written to
- *     shared/data/live-scheduled-headways.json, which shared/livePollingConfig.ts reads.
+ *     shared/data/live-scheduled-headways.json, which shared/livePollingConfig.ts reads. A route with no midday service takes
+ *     its AM (else PM) peak figure, listed under peakOnly.
  *   npx tsx scripts/live/live-route-setup.ts stops <gtfs.zip> <route short name> <YYYYMMDD>
  *     The route's target stops and their minutes from the start of the trip, per direction, from the feed's longest
  *     pattern that day: its first stop, the stop nearest the middle of the trip and its last stop.
@@ -25,6 +26,7 @@ if (mode === 'headways') {
   const { LIVE_POLLING_ROUTES, HEADWAY_FROM_SCHEDULE } = await import('../../shared/livePollingConfig');
   const release = await (await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release.json?t=${Date.now()}`)).json();
   const out: Record<string, Record<string, number>> = {};
+  const peakOnly: Record<string, Record<string, string>> = {};
   for (const slug of HEADWAY_FROM_SCHEDULE) {
     const file = await getReleaseAgency(release, slug, null);
     const lines = file.features.filter((f: { properties?: Record<string, unknown> }) => f.properties?.routeId != null && f.properties.stopId == null);
@@ -33,12 +35,17 @@ if (mode === 'headways') {
       const key = routeGroupKey(cfg.displayRouteShortName, cfg.displayRouteShortName);
       const rows = lines.map((f: { properties: Record<string, unknown> }) => f.properties)
         .filter((p: Record<string, unknown>) => p.day === 'Weekday' && routeGroupKey(p.routeShortName, p.routeId) === key);
-      const wait = rows.length ? periodFigure({ key, name: key, shortName: key, longName: null, mode: 'Bus', rows } as never, 'midday').waitMinutes : null;
-      if (wait == null) { console.error(`${slug} ${key}: no midday figure in release ${release.releaseId}`); process.exitCode = 1; continue; }
+      // CIV-5307: a route that runs only at rush hour (MiWay's 108, 126, 135) has no midday figure; it takes its AM peak
+      // figure, or else its PM peak one, and the file names the period it used.
+      const figure = (period: 'midday' | 'amPeak' | 'pmPeak') => rows.length ? periodFigure({ key, name: key, shortName: key, longName: null, mode: 'Bus', rows } as never, period).waitMinutes : null;
+      const period = (['midday', 'amPeak', 'pmPeak'] as const).find(p => figure(p) != null);
+      const wait = period ? figure(period) : null;
+      if (wait == null || !period) { console.error(`${slug} ${key}: no midday or peak figure in release ${release.releaseId}`); process.exitCode = 1; continue; }
+      if (period !== 'midday') (peakOnly[slug] ??= {})[cfg.displayRouteShortName] = period;
       (out[slug] ??= {})[cfg.displayRouteShortName] = wait;
     }
   }
-  const text = `${JSON.stringify({ releaseId: release.releaseId, period: 'midday', headways: out }, null, 2)}\n`;
+  const text = `${JSON.stringify({ releaseId: release.releaseId, period: 'midday', headways: out, ...(Object.keys(peakOnly).length ? { peakOnly } : {}) }, null, 2)}\n`;
   if (rest.includes('--write')) writeFileSync('shared/data/live-scheduled-headways.json', text);
   console.log(text);
 } else if (mode === 'stops') {
@@ -46,7 +53,7 @@ if (mode === 'headways') {
   const zip = await JSZip.loadAsync(readFileSync(zipPath));
   const read = async (n: string) => Papa.parse<Record<string, string>>((await zip.file(n)!.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data;
   const dow = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T12:00:00`).getDay()];
-  const active = new Set((await read('calendar.txt')).filter(c => c.start_date <= ymd && ymd <= c.end_date && c[dow] === '1').map(c => c.service_id));
+  const active = new Set((zip.file('calendar.txt') ? await read('calendar.txt') : []).filter(c => c.start_date <= ymd && ymd <= c.end_date && c[dow] === '1').map(c => c.service_id));
   if (zip.file('calendar_dates.txt')) for (const c of await read('calendar_dates.txt')) if (c.date === ymd) (c.exception_type === '1' ? active.add(c.service_id) : active.delete(c.service_id));
   const routeIds = new Set((await read('routes.txt')).filter(r => r.route_short_name === short).map(r => r.route_id));
   const trips = new Map((await read('trips.txt')).filter(t => routeIds.has(t.route_id) && active.has(t.service_id)).map(t => [t.trip_id, t]));
