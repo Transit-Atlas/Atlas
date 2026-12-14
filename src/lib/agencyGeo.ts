@@ -241,7 +241,17 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
  * CIV-1092: an agency's shared-stretch lines (`<slug>-stretches.json`, every day type), read from the release like the stop
  * edges. An empty list when the file can't be read: the switch then draws nothing for that agency.
  */
-export async function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+const stretchesCache = new Map<string, Promise<GeoJSON.Feature[]>>();
+export function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+  let pending = stretchesCache.get(agency.slug);
+  if (!pending) {
+    // Kept for the session, so the switch's check and the layer share one request; a failed fetch is not kept.
+    pending = readAgencyStretches(agency).catch(() => { stretchesCache.delete(agency.slug); return []; });
+    stretchesCache.set(agency.slug, pending);
+  }
+  return pending;
+}
+async function readAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
   const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
   const url = release
     ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
