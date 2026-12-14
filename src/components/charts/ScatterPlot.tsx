@@ -20,7 +20,8 @@ export interface ScatterPoint {
   note?: string;
 }
 
-const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W };
+// CIV-5497 critic: room for a unit on the y ticks ("500 ms"), which the sparkline axis width clipped at the left edge.
+const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W + 12 };
 /** Label text's rough width per character and height, at the chart's 12px, for keeping names apart. */
 const LABEL_CHAR_W = 6.6;
 const LABEL_H = 14;

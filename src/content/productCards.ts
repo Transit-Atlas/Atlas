@@ -3,6 +3,15 @@ import { HOME_PATH } from '../../shared/rules/paths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import type { PageCardSize } from '../../shared/featureInventory';
 import { ATLAS_MAP_ONE_LINE, MAP_LINK, PRODUCT_SUBHEADINGS } from '../../shared/noticeCopy';
+import { LIVE_MAP_TITLE } from '../../shared/liveWording';
+
+/**
+ * CIV-5489 (Ryan, asked twice: "what happened to removing the word 'Atlas' from the 3 of these cards"): the cards on the home page
+ * are named by the footer's short names (Map, Live, Studio, MCP), from the same sources, and Live's, Studio's and the MCP's links
+ * drop "Atlas" too (the Map card keeps MAP_LINK, every map link's one wording). The product pages keep their full titles (`title`).
+ */
+const short = { map: PAGE_NAMES.map, live: LIVE_MAP_TITLE, studio: PAGE_NAMES.studio, mcp: PAGE_NAMES.mcp } as const;
+const see = (name: string) => `See ${name}`;
 
 /**
  * CIV-5224 (Ryan: cards in "multiple sizes … but pull from the same info/code/editorial"): each Atlas product's card content,
@@ -14,10 +23,10 @@ import { ATLAS_MAP_ONE_LINE, MAP_LINK, PRODUCT_SUBHEADINGS } from '../../shared/
 const crop = (key: string) => `/assets/cards/product-${key}-crop`;
 
 export const PRODUCT_CARDS = {
-  map: { show: true, title: PAGE_NAMES.map, line: ATLAS_MAP_ONE_LINE, link: MAP_LINK, href: HOME_PATH, crop: crop('map') },
-  live: { show: FEATURES.live, title: PAGE_NAMES.liveProduct, line: PRODUCT_SUBHEADINGS.live, link: `See ${PAGE_NAMES.liveProduct}`, href: FEATURE_ROUTES.liveProduct, crop: crop('live') },
-  studio: { show: FEATURES.studio, title: PAGE_NAMES.studioProduct, line: PRODUCT_SUBHEADINGS.studio, link: `See ${PAGE_NAMES.studioProduct}`, href: FEATURE_ROUTES.studioProduct, crop: crop('studio') },
-  mcp: { show: FEATURES.aiAssistant, title: PAGE_NAMES.aiAssistant, line: PRODUCT_SUBHEADINGS.mcp, link: `See ${PAGE_NAMES.aiAssistant}`, href: FEATURE_ROUTES.mcpProduct, crop: crop('mcp') },
+  map: { show: true, title: PAGE_NAMES.map, cardTitle: short.map, line: ATLAS_MAP_ONE_LINE, link: MAP_LINK, href: HOME_PATH, crop: crop('map') },
+  live: { show: FEATURES.live, title: PAGE_NAMES.liveProduct, cardTitle: short.live, line: PRODUCT_SUBHEADINGS.live, link: see(short.live), href: FEATURE_ROUTES.liveProduct, crop: crop('live') },
+  studio: { show: FEATURES.studio, title: PAGE_NAMES.studioProduct, cardTitle: short.studio, line: PRODUCT_SUBHEADINGS.studio, link: see(short.studio), href: FEATURE_ROUTES.studioProduct, crop: crop('studio') },
+  mcp: { show: FEATURES.aiAssistant, title: PAGE_NAMES.aiAssistant, cardTitle: short.mcp, line: PRODUCT_SUBHEADINGS.mcp, link: see(short.mcp), href: FEATURE_ROUTES.mcpProduct, crop: crop('mcp') },
 } as const;
 
 /** The picture a product card shows on a page: its crop where the page picks 'crop' (PAGE_CARD_SIZE), else none. */

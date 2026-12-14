@@ -15,7 +15,9 @@ import { MCP_PRODUCT_NAME, PAGE_NAMES } from '../../../shared/pageNames';
  */
 const OLD_NAME = /Atlas Studio MCP/;
 /** "MCP" with no "Atlas " before it: the bare word, where the product is meant. */
-const BARE = /(?<!Atlas )\bMCP\b/;
+// CIV-5519 / CIV-5524: the AI apps' own button names ("Add custom MCP server", "MCP Server URL", "Connect this MCP server")
+// are quoted as their screens show them; that is the app's word for any server, not a name for Atlas's.
+const BARE = /(?<!Atlas )\bMCP\b(?! [Ss]erver)/;
 const ROOT = resolve(__dirname, '../../..');
 const DIRS = ['src', 'shared', 'mcp', 'workers', 'api'];
 const LEGAL = ['docs/legal/TERMS.md', 'docs/legal/PRIVACY.md'];

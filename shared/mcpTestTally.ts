@@ -83,6 +83,22 @@ export function supportedAiApps(listed: readonly TallyRow[] = appsForStudioPage(
 }
 
 /**
+ * CIV-5376 (Ryan, 2026-12-13, "Tested with" with each app's latest score: "2 but like idk nobod will ever use cursor with
+ * it"): the AI apps planners use, from AI_APPS, for the MCP page's dev-only "Tested with" mock. Coding tools (Claude Code,
+ * Gemini CLI, Codex CLI, Cursor) and the raw API are left out. An app shows only with a graded round in the tally.
+ */
+export const PLANNER_AI_APPS: readonly TallyApp[] = ['Claude'];
+/** One planner app with its latest graded round's score, read from the tally's days (never typed). */
+export interface TestedWithApp { app: string; passed: number; scored: number; date: string }
+export function testedWithApps(t: McpTestTally = MCP_TEST_TALLY): TestedWithApp[] {
+  return PLANNER_AI_APPS.flatMap(tally => {
+    const latest = t.days.filter(d => d.app === tally && d.scored > 0).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const app = AI_APPS.find(a => a.tally === tally)?.app;
+    return latest && app ? [{ app, passed: latest.passed, scored: latest.scored, date: latest.date }] : [];
+  });
+}
+
+/**
  * CIV-4622 (Ryan: "here we can put a friendly name ie Claude then the code whatever name beside it"): the client names the
  * call log records (MCP initialize clientInfo), each to the AI app it is, named from AI_APPS; and our own check runs, which
  * the MCP page lists as one app. A client in neither list shows just its raw name.

@@ -12,7 +12,8 @@ export default function SectionNotes({ scope, excluding }: { scope?: string | nu
     <div className={`${CARD_NOTICE} flex min-w-0 flex-wrap gap-x-1 leading-relaxed`} data-testid="section-notes">
       {scope && <span className="whitespace-nowrap">{scope}</span>}
       {scope && excluding && <span aria-hidden="true">·</span>}
-      {excluding && <span className="whitespace-nowrap">{excluding}</span>}
+      {/* CIV-5473: the left-out days now say why, a sentence that wraps (it was clipped at the card's edge). */}
+      {excluding && <span className="min-w-0">{excluding}</span>}
     </div>
   );
 }
