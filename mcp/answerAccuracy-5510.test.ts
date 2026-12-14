@@ -10,7 +10,9 @@ import { memoryStore } from '../shared/mcpMemoryStore';
 
 const agency = { slug: 'fx', name: 'Fixture Transit' };
 const row = (route: string, publicChange: boolean) => ({ cardWords: null, route, name: null, period: 'AM peak', hours: '6–9 AM', before: 8, after: 9, beforeRuns: true, afterRuns: true, steps: 1, better: false, publicChange, tripsBefore: 10, tripsAfter: 10 });
-const changes = [row('29', false), row('30', true), row('31', false)];
+// Strategy's Cursor round (CIV-5510): TTC 29 evening read "every 10 → every 10" and still sat in the count of 92.
+const sameStep = { ...row('29', false), period: 'Evening', hours: '7 PM–12 AM', before: 10, after: 10, steps: 0 };
+const changes = [row('29', false), row('30', true), row('31', false), sameStep];
 const file = { day: 'Weekday', before: { date: '20261021' }, after: { date: '20261118' }, unchanged: [] };
 
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needPublicAgency: async () => agency, needAgency: async () => agency, validThrough: () => '2027-04-17' }));
@@ -38,8 +40,17 @@ describe('schedule_changes says only what the grades show (F1, F2)', () => {
   it('frequencyChangeCount counts only the rows that moved a step, and the rest are said', async () => {
     const r = await ask({});
     expect(r.frequencyChangeCount).toBe(1);
-    expect(r.frequencyChanges).toHaveLength(3);
-    expect(r.sameOnTheMapNote).toBe(MCP_ANSWER_NOTES.changesSameOnMapCount(2));
+    expect(r.frequencyChanges).toHaveLength(4);
+    expect(r.sameOnTheMapNote).toBe(MCP_ANSWER_NOTES.changesSameOnMapCount(3));
+  });
+  it('an "every 10 → every 10" row is marked sameOnTheMap and left out of the count (TTC 29 evening)', async () => {
+    const r = await ask({});
+    const evening = r.frequencyChanges.find((c: Record<string, unknown>) => c.route === '29' && String(c.period).startsWith('Evening'));
+    expect(evening.sameOnTheMap).toBe(true);
+    expect(evening.before).toBe(evening.after);
+    expect(r.frequencyChangeCount).toBe(changes.filter(c => c.publicChange).length);
+    const one = await ask({ route: '29' });
+    expect(one.routes[0].result).toMatch(/No step change on the map.s scale/);
   });
   it('the no-step line and the tool description tie the claim to the one day type compared', () => {
     expect(MCP_ANSWER_NOTES.changesRouteNoStep('Saturday')).toMatch(/on Saturdays, the one day type this comparison reads/);
