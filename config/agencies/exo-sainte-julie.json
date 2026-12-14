@@ -1,0 +1,27 @@
+{
+  "slug": "exo-sainte-julie",
+  "officialName": "exo",
+  "nameQualifier": "Sainte-Julie",
+  "displayArea": "Sainte-Julie",
+  "websiteUrl": "https://exo.quebec/fr/planifier-trajet/autobus/OMITSJU",
+  "dataLicense": {
+    "url": "https://exo.quebec/fr/a-propos/donnees-ouvertes",
+    "attribution": "required",
+    "name": "CC BY",
+    "checkedOn": "2026-12-14"
+  },
+  "region": "Quebec",
+  "parentAgency": "exo",
+  "center": [
+    45.5833,
+    -73.3333
+  ],
+  "bbox": [
+    45.4367,
+    -73.5222,
+    45.6329,
+    -72.9601
+  ],
+  "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/omitsju/google_transit.zip",
+  "timezone": "America/Montreal"
+}

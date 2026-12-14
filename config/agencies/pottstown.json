@@ -1,0 +1,26 @@
+{
+  "slug": "pottstown",
+  "officialName": "Pottstown Area Rapid Transit",
+  "commonName": "PART",
+  "displayArea": "Pottstown",
+  "websiteUrl": "https://www.pottstown.org/",
+  "dataLicense": {
+    "url": "https://part.rideralerts.com/InfoPoint/",
+    "attribution": "none",
+    "checkedOn": "2026-12-14"
+  },
+  "region": "Pennsylvania",
+  "center": [
+    40.2454,
+    -75.6496
+  ],
+  "bbox": [
+    40.2284,
+    -75.6878,
+    40.3339,
+    -75.5708
+  ],
+  "feedUrl": "https://part.rideralerts.com/InfoPoint/gtfs-zip.ashx",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7025/latest.zip",
+  "timezone": "America/New_York"
+}
