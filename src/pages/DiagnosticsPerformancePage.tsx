@@ -8,7 +8,8 @@ import { getAtlasMark, markAtlasOnce } from '../lib/performance';
 import DiagnosticsPageLayout from './DiagnosticsPageLayout';
 import PageSection, { PageTable, PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
+import DataTable, { FIXED_FIRST_COLUMN_REM, type DataTableColumn } from '../components/ui/DataTable';
+import { DIAGNOSTICS_PERFORMANCE_COPY as C } from '../../shared/diagnosticsPerformanceCopy';
 import { DIAGNOSTICS_PERFORMANCE_PATH, INTERNAL_GROUPS } from '../../shared/internalPages';
 import Pill from '../components/ui/Pill';
 import { clsFromShifts, clsText, goodThresholdText, inpFromEvents, vitalRating, type InteractionEvent, type LayoutShift, type VitalKey } from '../lib/webVitals';
@@ -23,7 +24,7 @@ interface PerformanceMetric {
 }
 
 function formatMs(value: number | null | undefined): string {
-  return value == null || !Number.isFinite(value) ? 'Not available' : `${Math.round(value)} ms`;
+  return value == null || !Number.isFinite(value) ? C.notAvailable : C.ms(Math.round(value));
 }
 
 const msMetric = (value: number | null | undefined) => ({ value: formatMs(value), raw: value ?? null });
@@ -33,26 +34,27 @@ function readMetrics(): PerformanceMetric[] {
   const paints = performance.getEntriesByType('paint');
   const fcp = paints.find(entry => entry.name === 'first-contentful-paint')?.startTime;
 
+  const M = C.metrics;
   return [
-    { label: 'Time to first byte', vital: 'ttfb', ...msMetric(navigation?.responseStart ? navigation.responseStart - navigation.requestStart : null) },
-    { label: 'First contentful paint', vital: 'fcp', ...msMetric(fcp) },
-    { label: 'DOM interactive', value: formatMs(navigation?.domInteractive) },
-    { label: 'DOMContentLoaded', value: formatMs(navigation?.domContentLoadedEventEnd) },
-    { label: 'Page load event', value: formatMs(navigation?.loadEventEnd), detail: 'The browser finished loading the document.' },
-    { label: 'Largest contentful paint', vital: 'lcp', value: 'Refresh to capture', detail: 'How long the biggest item on the page took to appear, measured while this page is open.' },
-    { label: 'Interaction to next paint', vital: 'inp', value: 'Click or type to capture', detail: 'The slowest response to a click, tap or key press on this page so far.' },
-    { label: 'Cumulative layout shift', vital: 'cls', value: 'Not available', detail: 'How much the page jumped around while loading, as a score, not a time.' },
-    { label: 'App ready', value: formatMs(getAtlasMark('app-ready')) },
-    { label: 'Agency catalogue ready', value: formatMs(getAtlasMark('agency-catalog-ready')) },
-    { label: 'Network data ready', value: formatMs(getAtlasMark('network-data-ready')) },
-    { label: 'Document transfer', value: navigation?.transferSize ? `${Math.round(navigation.transferSize / 1024)} KB` : 'Not available' },
+    { label: M.ttfb, vital: 'ttfb', ...msMetric(navigation?.responseStart ? navigation.responseStart - navigation.requestStart : null) },
+    { label: M.fcp, vital: 'fcp', ...msMetric(fcp) },
+    { label: M.domInteractive, value: formatMs(navigation?.domInteractive) },
+    { label: M.domContentLoaded, value: formatMs(navigation?.domContentLoadedEventEnd) },
+    { label: M.load, value: formatMs(navigation?.loadEventEnd), detail: M.loadDetail },
+    { label: M.lcp, vital: 'lcp', value: M.lcpWaiting, detail: M.lcpDetail },
+    { label: M.inp, vital: 'inp', value: M.inpWaiting, detail: M.inpDetail },
+    { label: M.cls, vital: 'cls', value: C.notAvailable, detail: M.clsDetail },
+    { label: M.appReady, value: formatMs(getAtlasMark('app-ready')) },
+    { label: M.catalogReady, value: formatMs(getAtlasMark('agency-catalog-ready')) },
+    { label: M.networkReady, value: formatMs(getAtlasMark('network-data-ready')) },
+    { label: M.transfer, value: navigation?.transferSize ? C.kb(Math.round(navigation.transferSize / 1024)) : C.notAvailable },
   ];
 }
 
 /** The page's sections, for their headings and the side menu. */
 const SECTIONS = [
-  { id: 'performance-page', label: 'This Page' },
-  { id: 'performance-metrics-heading', label: 'Timings' },
+  { id: 'performance-page', label: C.sections.page },
+  { id: 'performance-metrics-heading', label: C.sections.metrics },
 ] as const;
 
 export default function DiagnosticsPerformancePage() {
@@ -130,23 +132,23 @@ export default function DiagnosticsPerformancePage() {
   const page = INTERNAL_GROUPS.flatMap(g => g.pages).find(x => x.path === DIAGNOSTICS_PERFORMANCE_PATH)!;
   useEffect(() => { document.title = tabTitle(page.title); }, [page.title]);
   const facts: Array<{ label: string; value: ReactNode }> = [
-    { label: 'Mode', value: ATLAS_MODE },
-    { label: 'Visible agencies', value: agenciesLoadState === 'ready' ? agencyEntryCount(agencies) : LOADING_LABEL },
+    { label: C.facts.mode, value: ATLAS_MODE },
+    { label: C.facts.agencies, value: agenciesLoadState === 'ready' ? agencyEntryCount(agencies) : LOADING_LABEL },
     // A long path has no spaces to wrap at: it shortens with "…", full path on hover (#1101).
-    { label: 'URL', value: <span className="block max-w-[24rem] truncate" title={window.location.pathname}>{window.location.pathname}</span> },
-    { label: 'Captured', value: new Date().toLocaleTimeString() },
+    { label: C.facts.url, value: <span className="block max-w-[24rem] truncate" title={window.location.pathname}>{window.location.pathname}</span> },
+    { label: C.facts.captured, value: new Date().toLocaleTimeString() },
   ];
   const factColumns: DataTableColumn<(typeof facts)[number]>[] = [
     // The section is titled This Page, so its label column doesn't say it again on screen (CIV-4346).
-    { key: 'label', header: <span className="sr-only">This Page</span>, rowHeader: true, width: 16, className: 'font-normal', cell: f => f.label },
-    { key: 'value', header: 'Value', cell: f => f.value },
+    { key: 'label', header: <span className="sr-only">{C.sections.page}</span>, rowHeader: true, width: FIXED_FIRST_COLUMN_REM, className: 'font-normal', cell: f => f.label },
+    { key: 'value', header: C.columns.value, cell: f => f.value },
   ];
   const metricColumns: DataTableColumn<PerformanceMetric>[] = [
-    { key: 'label', header: 'Measurement', rowHeader: true, width: 16, className: 'font-normal whitespace-nowrap', cell: m => m.label },
-    { key: 'detail', header: 'Note', align: 'left', grow: true, cell: m => m.detail ?? '' },
-    { key: 'value', header: 'Value', className: 'whitespace-nowrap', cell: m => m.value },
-    { key: 'good', header: 'Good', className: 'whitespace-nowrap', cell: m => (m.vital ? goodThresholdText(m.vital) : '') },
-    { key: 'rating', header: 'Rating', className: 'whitespace-nowrap', cell: m => (m.vital ? vitalRating(m.vital, m.raw) ?? '' : '') },
+    { key: 'label', header: C.columns.measurement, rowHeader: true, width: FIXED_FIRST_COLUMN_REM, className: 'font-normal whitespace-nowrap', cell: m => m.label },
+    { key: 'detail', header: C.columns.note, align: 'left', grow: true, cell: m => m.detail ?? '' },
+    { key: 'value', header: C.columns.value, className: 'whitespace-nowrap', cell: m => m.value },
+    { key: 'good', header: C.columns.good, className: 'whitespace-nowrap', cell: m => (m.vital ? goodThresholdText(m.vital) : '') },
+    { key: 'rating', header: C.columns.rating, className: 'whitespace-nowrap', cell: m => (m.vital ? vitalRating(m.vital, m.raw) ?? '' : '') },
   ];
 
   return (
@@ -154,14 +156,14 @@ export default function DiagnosticsPerformancePage() {
       <PageTitle>{page.title}</PageTitle>
       <p className={PAGE_LEAD}>{page.description}</p>
       <div className="mt-6">
-        <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>Reload and measure</Pill>
+        <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>{C.reload}</Pill>
       </div>
       <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
         <PageTable>
           <DataTable layout="page" caption={SECTIONS[0].label} columns={factColumns} rows={facts} rowKey={f => f.label} />
         </PageTable>
       </PageSection>
-      <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label} intro="Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.">
+      <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label} intro={C.metricsIntro}>
         <PageTable>
           <DataTable layout="page" caption={SECTIONS[1].label} columns={metricColumns} rows={rows} rowKey={m => m.label} />
         </PageTable>

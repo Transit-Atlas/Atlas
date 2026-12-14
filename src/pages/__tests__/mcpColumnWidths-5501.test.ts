@@ -11,15 +11,24 @@ import { PAGE_FIGURE_COLUMN_REM, PAGE_NAME_COLUMN_REM } from '../../components/u
 import { modelColumns, questionColumns, testColumns, versionColumns } from '../mcpTestColumns';
 
 const dir = join(__dirname, '..');
-const files = readdirSync(dir).filter(f => /^mcp.*\.tsx?$/i.test(f));
-const WORD_COLUMN_WIDTHS = ['CALL_WHEN_REM', 'CALL_TOOL_REM'];
+const files = [
+  ...readdirSync(dir).filter(f => /^mcp.*\.tsx?$/i.test(f)),
+  // CIV-5532: the MCP pages' parts in src/pages/mcp/, and the two other internal pages with tables (Research, Diagnostics Performance).
+  ...readdirSync(join(dir, 'mcp')).map(f => join('mcp', f)),
+  'InternalResearchPage.tsx',
+  'DiagnosticsPerformancePage.tsx',
+];
+/** Word columns (a time, a date, a list of tools) name their own width; they hold text, not figures. */
+const WORD_COLUMN_WIDTHS = ['CALL_WHEN_REM', 'CALL_TOOL_REM', 'DATE_COLUMN_REM'];
+/** Shared widths imported from DataTable: the fixed tables' first (name) column. */
+const SHARED_WIDTHS = ['FIXED_FIRST_COLUMN_REM'];
 
 describe('MCP pages: one shared column width (CIV-5501)', () => {
   it('finds the MCP page files', () => expect(files.length).toBeGreaterThan(3));
   it('no MCP page sets a figure column width of its own', () => {
     const offenders = files.flatMap(f => {
       const src = readFileSync(join(dir, f), 'utf8');
-      const widths = [...src.matchAll(/\bwidth:\s*([A-Za-z_0-9.]+)/g)].map(m => m[1]).filter(w => !WORD_COLUMN_WIDTHS.includes(w));
+      const widths = [...src.matchAll(/\bwidth:\s*([A-Za-z_0-9.]+)/g)].map(m => m[1]).filter(w => !WORD_COLUMN_WIDTHS.includes(w) && !SHARED_WIDTHS.includes(w));
       return [...widths.map(w => `${f}: width: ${w}`), ...(src.includes('PAGE_FIGURE_COLUMN_REM') ? [`${f}: PAGE_FIGURE_COLUMN_REM`] : [])];
     });
     expect(offenders).toEqual([]);
