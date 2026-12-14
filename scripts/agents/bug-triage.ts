@@ -227,6 +227,113 @@ async function postGithubComment(n: number, body: string, token: string): Promis
   if (!res.ok) throw new Error(`GitHub comment ${res.status}`);
 }
 
+/** The two search tools Claude may call; every hit they return is added to `seen`, and the synced item is left out. */
+export function buildTools(
+  linear: LinearClient,
+  ghToken: string,
+  notSelf: <T extends { identifier: string }>(hits: T[]) => T[],
+  seen: Seen,
+): AgentTool[] {
+  return [
+    {
+      definition: {
+        name: 'search_linear',
+        description: 'Full-text search of Atlas Linear items (title, description, comments). Returns identifier, state, title.',
+        input_schema: { type: 'object', additionalProperties: false, required: ['term'], properties: { term: { type: 'string' } } },
+      },
+      run: async (input) => {
+        const term = String((input as { term?: unknown }).term ?? '').slice(0, 200);
+        const hits = notSelf(await linear.searchIssues(term, MAX_SEARCH_RESULTS));
+        hits.forEach((h) => seen.linear.add(h.identifier));
+        return hits.length ? hits.map((h) => `${h.identifier} [${h.state}] ${h.title}`).join('\n') : 'No results.';
+      },
+    },
+    {
+      definition: {
+        name: 'search_github_issues',
+        description: `Search issues on ${ISSUES_REPO} (open and closed). Returns number, state, title.`,
+        input_schema: { type: 'object', additionalProperties: false, required: ['query'], properties: { query: { type: 'string' } } },
+      },
+      run: async (input) => {
+        const query = String((input as { query?: unknown }).query ?? '').slice(0, 200);
+        const hits = await githubSearch(query, issuesToken() ?? ghToken);
+        hits.forEach((h) => seen.github.add(h.number));
+        return hits.length ? hits.map((h) => `#${h.number} [${h.state}] ${h.title}`).join('\n') : 'No results.';
+      },
+    },
+  ];
+}
+
+/** Asks Claude for its decision on the issue, with the earlier reports already found by number. */
+async function askClaude(args: {
+  client: Anthropic;
+  mcpUrl: string;
+  number: number;
+  issue: GithubIssue;
+  byNumber: { identifier: string; state: string; title: string }[];
+  refs: number[];
+  synced: SyncedItem | null;
+  tools: AgentTool[];
+}): Promise<RunAgentResult> {
+  const { client, mcpUrl, number, issue, byNumber, refs, synced, tools } = args;
+  const body = issue.body.length > MAX_BODY_CHARS ? `${issue.body.slice(0, MAX_BODY_CHARS)}\n[cut: the report is longer]` : issue.body;
+  const found = [
+    byNumber.length ? `Linear items that mention this issue: ${byNumber.map((i) => `${i.identifier} [${i.state}] ${i.title}`).join('; ')}` : 'No Linear item mentions this issue yet.',
+    refs.length ? `GitHub issues this report names: ${refs.map((n) => `#${n}`).join(', ')}` : '',
+    synced ? `${synced.identifier} is this same issue, filed automatically by Linear's GitHub sync: ignore it, it is never a match.` : '',
+  ].filter(Boolean).join('\n');
+
+  return runAgent({
+    client,
+    model: MODEL,
+    system: SYSTEM,
+    content: [{ type: 'text', text: `<issue number="${number}">\n<title>${issue.title}</title>\n<body>\n${body}\n</body>\n</issue>\n\n${found}` }],
+    tools,
+    mcpServers: [{ name: 'atlas-studio', url: mcpUrl }],
+    answerTool: ANSWER_TOOL,
+    effort: 'medium',
+    maxTurns: MAX_TURNS,
+    maxTokensPerTurn: MAX_TOKENS_PER_TURN,
+  });
+}
+
+/** Writes the decision to Linear (link to the match, update the synced item, or file a new one); returns the item's ID. */
+export async function applyDecision(linear: LinearClient, d: Decision, issue: GithubIssue, synced: SyncedItem | null): Promise<string> {
+  if (d.decision === 'match' && d.match_linear) {
+    const target = await linear.getIssue(d.match_linear);
+    await linear.addComment(target.id, matchComment(d, issue));
+    if (synced) {
+      await linear.markDuplicate(synced.id, target.id);
+      try {
+        await linear.updateIssue(synced.id, { teamKey: LINEAR_TEAM, state: 'Duplicate' });
+      } catch (err) {
+        // The team has no "Duplicate" state: the relation alone marks it.
+        if (!(err instanceof Error && err.message.includes('state "Duplicate" not found'))) throw err;
+      }
+    }
+    return target.identifier;
+  } else if (synced) {
+    await linear.updateIssue(synced.id, {
+      teamKey: LINEAR_TEAM,
+      project: LINEAR_PROJECT,
+      addLabels: [...BASE_LABELS, d.chat_label],
+      state: 'Todo',
+      description: syncedDescription(d, issue, synced.description),
+    });
+    return synced.identifier;
+  } else {
+    const created = await linear.createIssue({
+      teamKey: LINEAR_TEAM,
+      project: LINEAR_PROJECT,
+      title: d.title,
+      description: newItemDescription(d, issue),
+      labels: [...BASE_LABELS, d.chat_label],
+      state: 'Todo',
+    });
+    return created.identifier;
+  }
+}
+
 async function main(): Promise<void> {
   const number = Number(arg('--issue'));
   const dryRun = process.argv.includes('--dry-run');
@@ -261,54 +368,8 @@ async function main(): Promise<void> {
   const refs = githubIssueRefs(`${issue.title}\n${issue.body}`).filter((n) => n !== number);
   refs.forEach((n) => seen.github.add(n));
 
-  const tools: AgentTool[] = [
-    {
-      definition: {
-        name: 'search_linear',
-        description: 'Full-text search of Atlas Linear items (title, description, comments). Returns identifier, state, title.',
-        input_schema: { type: 'object', additionalProperties: false, required: ['term'], properties: { term: { type: 'string' } } },
-      },
-      run: async (input) => {
-        const term = String((input as { term?: unknown }).term ?? '').slice(0, 200);
-        const hits = notSelf(await linear.searchIssues(term, MAX_SEARCH_RESULTS));
-        hits.forEach((h) => seen.linear.add(h.identifier));
-        return hits.length ? hits.map((h) => `${h.identifier} [${h.state}] ${h.title}`).join('\n') : 'No results.';
-      },
-    },
-    {
-      definition: {
-        name: 'search_github_issues',
-        description: `Search issues on ${ISSUES_REPO} (open and closed). Returns number, state, title.`,
-        input_schema: { type: 'object', additionalProperties: false, required: ['query'], properties: { query: { type: 'string' } } },
-      },
-      run: async (input) => {
-        const query = String((input as { query?: unknown }).query ?? '').slice(0, 200);
-        const hits = await githubSearch(query, issuesToken() ?? ghToken);
-        hits.forEach((h) => seen.github.add(h.number));
-        return hits.length ? hits.map((h) => `#${h.number} [${h.state}] ${h.title}`).join('\n') : 'No results.';
-      },
-    },
-  ];
-
-  const body = issue.body.length > MAX_BODY_CHARS ? `${issue.body.slice(0, MAX_BODY_CHARS)}\n[cut: the report is longer]` : issue.body;
-  const found = [
-    byNumber.length ? `Linear items that mention this issue: ${byNumber.map((i) => `${i.identifier} [${i.state}] ${i.title}`).join('; ')}` : 'No Linear item mentions this issue yet.',
-    refs.length ? `GitHub issues this report names: ${refs.map((n) => `#${n}`).join(', ')}` : '',
-    synced ? `${synced.identifier} is this same issue, filed automatically by Linear's GitHub sync: ignore it, it is never a match.` : '',
-  ].filter(Boolean).join('\n');
-
-  const result: RunAgentResult = await runAgent({
-    client,
-    model: MODEL,
-    system: SYSTEM,
-    content: [{ type: 'text', text: `<issue number="${number}">\n<title>${issue.title}</title>\n<body>\n${body}\n</body>\n</issue>\n\n${found}` }],
-    tools,
-    mcpServers: [{ name: 'atlas-studio', url: mcpUrl }],
-    answerTool: ANSWER_TOOL,
-    effort: 'medium',
-    maxTurns: MAX_TURNS,
-    maxTokensPerTurn: MAX_TOKENS_PER_TURN,
-  });
+  const tools = buildTools(linear, ghToken, notSelf, seen);
+  const result = await askClaude({ client, mcpUrl, number, issue, byNumber, refs, synced, tools });
 
   const lines = runSummaryLines('Bug triage', `#${number}`, result);
   let d: Decision;
@@ -327,40 +388,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  let linearId: string;
-  if (d.decision === 'match' && d.match_linear) {
-    const target = await linear.getIssue(d.match_linear);
-    await linear.addComment(target.id, matchComment(d, issue));
-    if (synced) {
-      await linear.markDuplicate(synced.id, target.id);
-      try {
-        await linear.updateIssue(synced.id, { teamKey: LINEAR_TEAM, state: 'Duplicate' });
-      } catch (err) {
-        // The team has no "Duplicate" state: the relation alone marks it.
-        if (!(err instanceof Error && err.message.includes('state "Duplicate" not found'))) throw err;
-      }
-    }
-    linearId = target.identifier;
-  } else if (synced) {
-    await linear.updateIssue(synced.id, {
-      teamKey: LINEAR_TEAM,
-      project: LINEAR_PROJECT,
-      addLabels: [...BASE_LABELS, d.chat_label],
-      state: 'Todo',
-      description: syncedDescription(d, issue, synced.description),
-    });
-    linearId = synced.identifier;
-  } else {
-    const created = await linear.createIssue({
-      teamKey: LINEAR_TEAM,
-      project: LINEAR_PROJECT,
-      title: d.title,
-      description: newItemDescription(d, issue),
-      labels: [...BASE_LABELS, d.chat_label],
-      state: 'Todo',
-    });
-    linearId = created.identifier;
-  }
+  const linearId = await applyDecision(linear, d, issue, synced);
   await postGithubComment(number, githubComment(d, linearId), ghToken);
   writeSummary([...lines, '', `${d.decision === 'match' ? 'Linked to' : synced ? 'Updated' : 'Filed'} ${linearId} (${syncedNote}; ${d.chat_label}, ${d.scope_class}); earlier GitHub: ${d.match_github.length}.`]);
 }
