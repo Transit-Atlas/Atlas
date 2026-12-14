@@ -11,6 +11,8 @@
       "liveMap": "mac"
     },
     "gost": "mac",
+    "exo-sorel-varennes": "mac",
+    "exo-sainte-julie": "mac",
     "cata-lansing": {
       "default": "public",
       "mcp": "nowhere"
@@ -59,6 +61,8 @@
       "default": "public",
       "mcp": "nowhere"
     },
+    "pottstown": "mac",
+    "cecil-transit": "mac",
     "wmata": {
       "default": "public",
       "mcp": "nowhere"
