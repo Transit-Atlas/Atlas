@@ -39,8 +39,13 @@ export function applyChangedKeys(before, after, onto) {
   return ordered;
 }
 
-/** Fields that name a record in a list, in the order they are tried (CIV-4716). */
-const RECORD_KEYS = ['slug', 'id', 'key', 'check', 'tripId', 'routeId', 'date'];
+/**
+ * Fields that name a record in a list, in the order they are tried (CIV-4716). CIV-5676 (#2382): a hold is named by its
+ * slug, check and firstHeld (the day the gate log opened it, never changed after), since one agency can be held for the
+ * same check more than once; without firstHeld, 13 repeated slug+check pairs made the holds list fall back to the bot's
+ * copy whole, undoing main's edits (Wolfline's #2380 hold).
+ */
+const RECORD_KEYS = ['slug', 'id', 'key', 'check', 'firstHeld', 'tripId', 'routeId', 'date'];
 const isRecord = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Each record's identity from the RECORD_KEYS it has, or null when a list isn't one of uniquely named records. */
