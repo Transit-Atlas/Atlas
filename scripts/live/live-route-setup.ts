@@ -17,7 +17,7 @@ import Papa from 'papaparse';
 const [mode, ...rest] = process.argv.slice(2);
 
 if (mode === 'headways') {
-  const { getReleaseAgency } = await import('../build/build-agency-page-summaries');
+  const { getReleaseAgency } = await import('../build/agencyPageRelease');
   const { DEFAULT_R2_PUBLIC_URL } = await import('../../shared/rules/paths');
   const { normalizeRouteFilterFeatures } = await import('../../shared/routeHeadwayFilter');
   const { routeGroupKey } = await import('../../shared/routeGroupKey');
