@@ -7,11 +7,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
+- **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
 - **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
 - **The Atlas Studio MCP lists the same routes at a stop as the map's stop card**: a route with trips at the stop but no frequency there (MiWay 307 at Kipling Platform 11) was said to have no card row, though the card shows it as Irregular.
 - **Opening and closing a Studio page, History or Live folds the top bar's filters in and out again**: they popped in and out because each page drew its own row of filters, so the old fold had nothing to animate.
 - **Terms, Privacy and Docs space their paragraphs evenly**: the opening paragraphs of Terms and Privacy sat a whole section apart while other paragraphs were cramped together.
+
+- **Grand River Transit's iXpress buses are recorded again for Studio Live**: Atlas was reading a GRT feed that stopped updating in February, so none of its trips matched the timetable.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
 - **Studio's maps draw a network's route lines as thin as the main map's**: Studio Live drew every route at the picked route's width with a halo, about twice as thick; only the picked route is drawn wide now.
 - **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.
@@ -545,6 +548,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [3.6.0] - 2026-12-13
 
 ### Map and route behavior
+
+- **The Terms allow Atlas in paid work, but selling it needs an agreement**: citing and sharing Atlas’s figures with credit is fine in news stories, reports and consulting; selling or licensing them, building them into a product for others, or building a rival service needs a written agreement.
 
 - **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
 - **A route with branches draws one colour per part, and a thin or idle branch no longer distorts the rest**: a part that runs clearly less often takes its own figure and colour (B16's Dahill Rd part every 12 beside the route's every 5), a thin branch no longer draws the line while a busier one is dropped (SEPTA 130 Saturday drew 2 trips over 6; also LA Metro, CT Transit, CDTA), and a branch not running at that time of day no longer leaves the trunk in mixed colours (CapMetro 801's weekday evening drew its north end green beside a route every 20)

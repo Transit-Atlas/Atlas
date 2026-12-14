@@ -127,8 +127,9 @@ jobs:
           ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
           ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
           ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
-          # CIV-1425/CIV-1431: MBTA's History sidecars also store Saturday/Sunday per-period and shared-stretch values.
-          ATLAS_HISTORY_WEEKEND_PERIODS: mbta
+          # CIV-1425/CIV-1431: the agencies whose History sidecars also store Saturday/Sunday per-period and shared-stretch
+          # values are HISTORY_WEEKEND_PERIOD_SLUGS (pipeline/historyV2Flag.ts), read when ATLAS_HISTORY_WEEKEND_PERIODS is
+          # unset, so the refresh and the new-period backfill share one list (CIV-5110).
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}

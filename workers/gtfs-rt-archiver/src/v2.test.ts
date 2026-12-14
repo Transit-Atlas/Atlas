@@ -255,3 +255,18 @@ describe('Spokane Transit on the recorder (CIV-4071)', () => {
     expect(LIVE_MAP_ARCHIVE_FEEDS.some(x => x.slug === 'spokane')).toBe(false);
   });
 });
+
+// CIV-5746 (Atlas-Internal#1804): GRT's bare vehiclepositions froze on 2026-02-17 and kept serving Feb 16's trips; a frozen
+// message is left out at the slot, so a dead endpoint records nothing instead of trips no timetable has.
+describe('frozen feeds are left out (CIV-5746)', () => {
+  it('drops a message whose header is older than FEED_AGE_LIMITS_SEC.stale, keeps a fresh or untimed one', async () => {
+    const { freshMessages } = await import('./v2');
+    const { FEED_AGE_LIMITS_SEC } = await import('../../../shared/rules/live');
+    const slot = 1797200000;
+    const frozen = { header: { timestamp: 1771300787 }, entity: [{}] };
+    const fresh = { header: { timestamp: slot - 30 }, entity: [{}] };
+    const edge = { header: { timestamp: slot - FEED_AGE_LIMITS_SEC.stale }, entity: [] };
+    const untimed = { entity: [] };
+    expect(freshMessages([frozen, fresh, edge, untimed], slot)).toEqual([fresh, edge, untimed]);
+  });
+});
