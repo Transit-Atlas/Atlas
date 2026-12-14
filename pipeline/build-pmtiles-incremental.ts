@@ -71,6 +71,7 @@ import type { AgencyCountrySource } from './countryLaunchGate.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { tileRangeForBbox } from './pmtilesCoverage.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
+import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 
 /** Deployed-tile reads: 5 retries on 429/5xx only, no timeout (CIV-5602: the old local helper's settings). */
@@ -82,22 +83,9 @@ const INCREMENTAL_ZXY_RETRY: ZxyRetryOptions = {
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
-async function fetchJson(url: string, retries = 5): Promise<FeatureCollection | null> {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) {
-        console.warn(`fetch ${url} not ok ${res.status}, retry ${i + 1}`);
-        await new Promise(r => setTimeout(r, 500 * (i + 1)));
-        continue;
-      }
-      return await res.json() as FeatureCollection;
-    } catch (e) {
-      console.error(`Error fetching ${url} (try ${i + 1}):`, e);
-      await new Promise(r => setTimeout(r, 500 * (i + 1)));
-    }
-  }
-  return null;
+/** 0.5 s more per try (CIV-5603: the old local loop's backoff). */
+function fetchJson(url: string, retries = 5): Promise<FeatureCollection | null> {
+  return fetchJsonWithRetry<FeatureCollection>(url, { retries, delayMs: attempt => 500 * (attempt + 1) });
 }
 
 async function downloadToFile(url: string, destPath: string): Promise<void> {
