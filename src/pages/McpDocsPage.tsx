@@ -209,7 +209,7 @@ function LinkUsage({ name }: { name: string }) {
   const L = T.linkUsage;
   const tile = (label: string, key: 'questions' | 'calls') => (
     <SparkTile label={label} days={usage.days.map(d => ({ date: d.date, value: d[key] }))} totalLabel={L.total} latestLabel={L.latest}
-      dayText={d => L.day(localDayText(d.date) ?? d.date, d.value)} />
+      dayText={d => L.day(shortDate(d.date) ?? d.date, d.value)} />
   );
   return (
     <div className="mt-4">
@@ -499,7 +499,7 @@ export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclud
       <div className="mt-4 grid grid-cols-2 gap-3">
         {([[T.questions, 'questions'], [T.calls, 'calls']] as const).map(([label, key]) => (
           <SparkTile key={key} label={label} days={shown.map(d => ({ date: d.date, value: d[key] }))} totalLabel={() => U.total(days)} latestLabel={T.linkUsage.latest}
-            dayText={d => T.linkUsage.day(localDayText(d.date) ?? d.date, d.value)} />
+            dayText={d => T.linkUsage.day(shortDate(d.date) ?? d.date, d.value)} />
         ))}
       </div>
       {!usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
