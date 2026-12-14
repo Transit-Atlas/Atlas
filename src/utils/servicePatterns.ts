@@ -13,6 +13,7 @@ import { branchStackColor } from '../../shared/colors';
 import { nameCase } from '../../shared/nameCase';
 import type { TripTimeSeries } from './tripTime';
 import { minutesPerTrip } from '../../shared/hourWait';
+import { upperMedian } from './upperMedian';
 
 /** One direction and day as published: `p` the patterns, `s` each hour's longest trip as [pattern index, minutes] pieces. */
 interface PublishedPatterns {
@@ -37,12 +38,6 @@ export interface PatternCharts {
   tripLegend: LegendEntry[];
 }
 
-function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
 /** The first of `routeIds` with two or more published patterns for this direction and day, as the full-day charts read them. */
 export function patternChartsFor(
   published: PublishedRunningTimePatterns,
@@ -58,7 +53,7 @@ export function patternChartsFor(
   // Stop names as the card shows them: cased only when the feed sent capitals (OC Transpo's "ELMVALE").
   const outer = (i: number) => nameCase(outbound ? patterns[i].t : patterns[i].f, 'stop');
   // How far a pattern reaches: its typical trip time. The line order runs from the first station outward.
-  const reach = patterns.map(p => median(Object.values(p.m ?? {})));
+  const reach = patterns.map(p => upperMedian(Object.values(p.m ?? {})));
   const fromTerminal = patterns.map((_, i) => i).sort((a, b) => reach[a] - reach[b]);
   const lineOrder = outbound ? fromTerminal : [...fromTerminal].reverse();
   // Every pattern its own part and colour; none are lumped together (Ryan: "I never asked for \"other patterns\"").

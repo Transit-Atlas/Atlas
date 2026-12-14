@@ -117,6 +117,6 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
     if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

@@ -14,8 +14,9 @@ import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEA
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
-import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
+import { versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
 import { MCP_OVERVIEW_READ_DAYS, type McpOverviewResponse, type McpOverviewRow } from '../shared/mcpOverview.js';
+import { execFileSync } from 'node:child_process';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
 
@@ -179,7 +180,14 @@ export default {
       }
       let local: McpCallGroup[] | null = null;
       try { local = localCallGroups(); } catch { local = null; }
-      return json({ hosted, local } satisfies McpCallsResponse);
+      // CIV-5498 (Ryan: "what is the difference idgi" on two 0.33.8 builds): each version's build date, its commit's date.
+      const builtOn: Record<string, string> = {};
+      for (const v of new Set([...(hosted ?? []), ...(local ?? [])].map(g => g.version).filter((v): v is string => !!v))) {
+        const sha = versionCommit(v);
+        if (!sha) continue;
+        try { const d = execFileSync('git', ['show', '-s', '--format=%cs', sha], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) builtOn[v] = d; } catch { /* a commit this checkout doesn't have */ }
+      }
+      return json({ hosted, local, builtOn } satisfies McpCallsResponse);
     }
     if (!token) return json({ available: false });
     if (request.method === 'POST') {

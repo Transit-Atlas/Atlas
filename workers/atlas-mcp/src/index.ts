@@ -20,6 +20,7 @@ import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SQL, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
+import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
@@ -75,7 +76,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
-type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher };
+type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher };
 
 /**
  * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
@@ -193,8 +194,11 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
   if (id === undefined) return new Response(null, { status: 202 }); // notifications need no answer
   switch (method) {
     case 'initialize': {
-      const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA), INSTRUCTIONS));
+      const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA, env.CODE_HASH), INSTRUCTIONS));
       res.headers.set(SESSION_HEADER, sessionIdFor(mcpClientFrom(params?.clientInfo?.name), clientInfoFrom(params?.clientInfo)));
+      // CIV-5464: who connected, with which app, and which instructions they were sent.
+      ctx.waitUntil(instructionsHash(INSTRUCTIONS).then(h => logConnection(env.DB, { tester: tester.name, event: 'initialize', client: clientInfoFrom(params?.clientInfo),
+        protocolVersion: typeof params?.protocolVersion === 'string' ? params.protocolVersion.slice(0, 40) : null, instructionsHash: h, serverVersion: stampedVersion(env.BUILD_SHA) })));
       return res;
     }
     case 'ping': return rpcResult(id, {});
@@ -242,7 +246,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare(INSERT_TOOL_CALL)
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH)).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -261,7 +265,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare(INSERT_REQUEST_CALL)
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA)).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH)).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
@@ -447,11 +451,11 @@ export default {
       if (url.pathname === WORKER_HEALTH_PATH) {
         // CIV-3988: which releases this code reads, without loading one, so publish-data-release can hold a release the
         // live code would refuse (#2163).
-        if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, accepts: ACCEPTED_RELEASE_VERSIONS });
+        if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, accepts: ACCEPTED_RELEASE_VERSIONS });
         // CIV-3111: the deploy workflow's smoke check. The commit it deployed (BUILD_SHA, set with --var) and how many
         // agencies the current release serves, so CI can tell the new code is live and still answering.
         const release = await useCurrentRelease(env);
-        return json({ ok: true, build: env.BUILD_SHA ?? null, release, agencies: (await data.availableAgencies()).length });
+        return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, release, agencies: (await data.availableAgencies()).length });
       }
       if (url.pathname.startsWith(`${MCP_ADMIN_PATH}/`)) return await handleAdmin(request, env, url);
       const more = MCP_MORE_PATH_PATTERN.exec(url.pathname);
@@ -459,9 +463,14 @@ export default {
       const token = linkToken(request, url);
       if (token !== undefined) {
         const tester = token ? await testerFor(token, env) : null;
-        if (!tester) return json({ error: 'This link is not valid.' }, 401);
+        // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
+        const refused = async (name: string | null, reason: RefusalReason) => {
+          const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
+          ctx.waitUntil(logConnection(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA) }));
+        };
+        if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
         // CIV-4992: an expired link is refused, in plain words.
-        if (mcpLinkExpired(tester.expiresAt, new Date())) return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401);
+        if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
         return await handleMcp(request, env, ctx, tester);
       }
       return json({ error: 'Not found' }, 404);
@@ -476,6 +485,8 @@ export default {
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));
     // CIV-5453: the blocked-minute counts age out the same way.
     ctx.waitUntil(deleteOldBlocked(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldBlocked: n }))));
+    // CIV-5464: and so do the connection rows.
+    ctx.waitUntil(deleteOldConnections(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldConnections: n }))));
     // CIV-4354: the email on an answered request for more use is deleted (the form and the tool promise it).
     const key = (env as TestEnv).LINEAR_API_KEY_MCP_REQUESTS;
     if (key) ctx.waitUntil(deleteAnsweredEmails(new LinearClient(key)).then(n => console.log(JSON.stringify({ deletedRequestEmails: n })), e => console.error(JSON.stringify({ error: `request emails not deleted: ${e instanceof Error ? e.message : String(e)}` }))));

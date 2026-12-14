@@ -41,7 +41,7 @@ import { historyHandlers } from './historyTools';
 import { vehiclesWord, vehiclesWordForLabels } from '../shared/modeVehicles';
 import { MODE_DEFINITIONS, modeLabel } from '../shared/modes';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
-import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
+import { leftOutIn, unknownCountry, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 import { historyShowsRange, routeServiceSpan, routeSpanHandlers } from './routeSpanTools';
 
@@ -201,6 +201,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1192: on-demand-only services (no fixed-route schedule) the name or place matches, from the on-demand release.
     const onDemand = q ? (await onDemandOnlyAgencies(String(query))).filter(a => (!reg || sameRegion(a.region, reg)) && (!ctry || data.sameCountry(countryForRegion(a.region), ctry))) : [];
     const onDemandRows = onDemand.slice(0, 40).map(a => `${a.name} | ${a.region ?? ''} | on-demand only`);
+    if (!hits.length && ctry) {
+      const unknown = await unknownCountry(ctry);
+      if (unknown) return { matches: 0, ...unknown };
+    }
     if (!hits.length && onDemand.length) return { matches: onDemand.length, agencies: onDemandRows, columns: 'name | region | on-demand only (no fixed-route schedule)', note: MCP_ANSWER_NOTES.onDemandOnly };
     if (!hits.length && tie.otherMode) {
       const near = tie.otherMode, kind = rankRows?.get(near.slug)?.kind;
@@ -351,7 +355,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // ("18", "LW") still picks its route.
     if (also.length) return { agency: a.name, route: args.route, matches: [found, ...also].map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), note: MCP_ANSWER_NOTES.routeNameTie(args.route), scheduleValidThrough: validThrough(a) };
     const r = await data.routeWithRows(a, dayType, found);
-    const sameRoutes = await data.sameNameRoutes(a, dayType, r);
+    const sameRoutes = await data.sameNameRoutes(a, dayType, r, o => routeServiceSpan(a.slug, o, dayType));
     const othersAlong = await data.otherAgenciesAlong(a, found.routeIds);
     const variants = data.letterVariants(list, found).filter(v => !also.includes(v) && !sameRoutes.some(s => s.route === v.name));
     // #1867: a route that runs all night says so, with its Overnight figure, in place of a first or last time.
@@ -385,7 +389,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
       periods: await Promise.all(PERIOD_KEYS.map(async p => {
         // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
-        const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst) : found.figures[p];
+        // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
+        const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext) : data.periodFigure(r, p, null, cardContext);
         // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
         const cardLines = cardLinesFor(r, p, cardContext, stopName);
         // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
@@ -539,6 +544,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         ...(rows.some(x => x.runsAllNight) ? { allNightRoutes: rows.filter(x => x.runsAllNight).map(x => x.route), allNightNote: MCP_ANSWER_NOTES.spanWithoutAllNight } : {}),
         ...(notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted } : {}),
       }),
+      // CIV-5509 (#1711 E3): a route asked for that has no trips says so, as the no-route path does.
+      ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
       routes: rows.slice(from, from + size).map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
       ...(from + size < rows.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, rows.length - from - size)} routes.` } : {}),
@@ -596,6 +603,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const period = periodWithHours(key);
     if (!res.cached) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} yet. They are worked out once per agency ahead of time, not while you wait. Don't estimate a number yourself.` };
     if (res.noDayFigure) return { agency: a.name, route, period, day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) };
+    // CIV-5509 (#1711 E5): a route Atlas doesn't have is named so, with the closest names, as the other route tools do.
+    if (!res.groups.length && !named) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: await data.routeNotFoundNote(a, route, dayType, validThrough(a)) };
     if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())}: it may not run then, or its number is written differently.` };
     const targets = every != null ? [every] : [...STUDIO_TARGETS], missing = every != null && res.groups.some(g => groupVehiclesAt(g, every) == null);
     // #2302: the routes' own vehicle word (shared/modeVehicles.ts): TTC Line 1 counts trains, not buses. The field names
@@ -621,7 +630,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
-      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!) } : {}),
+      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!, res.groups.filter(g => groupVehiclesAt(g, every!) == null).flatMap(g => g.routes)) } : {}),
       // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
       howToRead: MCP_ANSWER_NOTES.busesHowToRead(vehicles),
       source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.`,
@@ -629,7 +638,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   routes_near: async ({ agency: q, place, metres, when }) => {
     const a = await needAgency(q);
-    const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS);
+    const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, 'Weekday'));
     if (!res.matchedStops.length) {
       // CIV-5278 (Atlas-Internal#1637): the closest stop names, so "Downtown Brampton Terminal" offers "Downtown Terminal".
       const closest = await data.closestStopNames(a, String(place));

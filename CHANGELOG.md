@@ -9,8 +9,22 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.
 - **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.
 - **What's New lines up with the cards beside it**: it takes the card column's width on a computer instead of its own wider one.
+- **Atlas Studio's AI tools say which filter emptied an empty answer and what does exist**: a route filter, a time window, a route with no trips, two clashing times or an unknown country read as "nothing exists", so assistants blamed the stops or the question instead.
+- **Atlas Studio's AI tools say plainly which routes have no vehicles-needed figure yet**: the buses_needed warning talked about how Atlas's files are built, which planners can't use and assistants repeated word for word.
+- **Hovering a route card row that starts partway lights its line on the map**: rows like Oakville 1's "from Church St. + Dunn St." have no line of their own, so nothing lit.
+- **Hovering one route card row lights only that row and its own line**: a row to a destination another row also reaches from a different start (Oakville 1's "to Highway 407 Carpool" and "from Church St. + Dunn St.") lit both.
+- **Atlas Studio's AI tools give a route's last trip the same way in every answer**: Hamilton's route 05 read 1:40 AM in the routes-near answer and 1:57 AM in the others.
+
+- **Atlas Studio's reported version moves with every change to its code**: two builds answering from different code could report the same version, so a test round couldn't tell which code answered.
+- **Closing the About panel keeps it closed**: a click on its × that landed on the About button just above closed the panel and opened it again.
+- **AI apps reach for Atlas Studio on plain transit questions**: Claude, Gemini and ChatGPT often skipped it unless it was named; its tools and description now say when to use them, and the server describes itself in apps that show a description.
+- **Atlas Studio names a route's directions the way the card does**: Brampton 511's AM peak range pointed at "to Direction 1", a label the card no longer has; ranges now name the card's own direction words.
+- **Atlas Studio says where a route's faster wait runs**: TTC 510 on Sunday Midday gave a wait of every 5 min beside "every 9 min" with no word of why; the answer now says the 5 comes from the card's own lines.
+
+- **A branch with no map line no longer shows a frequency**: RTD 15's "to Tower Rd" read "every 30" in the afternoon peak while the map drew no line for it; it now reads as having no regular frequency, like the route's other rows.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
+-- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
 
 - **Studio Live's agency card reads like an agency card, and says each thing once**: the agency's name tops it as on the map, its time of day and late limit appear once, and every weekly figure is a table row, with no clipped column.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.

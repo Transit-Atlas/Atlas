@@ -6,6 +6,8 @@ import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type 
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { included, MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
 import { closeLabel } from '../../../shared/noticeCopy';
+import { MISSING_VALUE } from '../../../shared/missingValue';
+import { shortDate } from '../../../shared/dateText';
 import { TOOL_SUMMARIES } from '../../../mcp/toolDefs';
 import ScatterPlot from '../../components/charts/ScatterPlot';
 import Tabs from '../../components/ui/Tabs';
@@ -91,6 +93,8 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   ];
   const versionColumns: DataTableColumn<McpCallTotal>[] = [
     nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion }),
+    // CIV-5498: the build date beside each version, so two builds of one number read apart.
+    figureColumn({ key: 'built', header: CL.buildDate, cell: (t: McpCallTotal) => (t.key && res?.builtOn?.[t.key] ? shortDate(res.builtOn[t.key]) ?? MISSING_VALUE : MISSING_VALUE) }),
     ...totalColumns,
   ];
   const toolColumns: DataTableColumn<McpCallTotal>[] = [

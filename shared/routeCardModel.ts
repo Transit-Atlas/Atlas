@@ -6,7 +6,7 @@ import { headwayPeriodShape } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
-import { routeCardRowValue, startingLegStopOrder } from './routeCardRowValue';
+import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
@@ -330,10 +330,15 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         const destination = destinationLabel(group, d, gi);
         const label = name.from ? rowLabelWithOrigin(destination, d, [d, ...others]) : base.label;
         const origin = name.from ? originOnlyLabel(destination, d, [d, ...others]) : null;
-        return [{ ...base, label, originOnly: origin ? { label: origin, destination } : undefined, id: `${group.dirId}:piece${index}:${(d.headsign ?? '').trim().toLowerCase()}`, display: (hoveredHour: number | null): CardRowDisplay => {
+        // CIV-5564: the piece has no map line of its own; its trips ride the direction's main line, which the map lights for it.
+        const hover = base.hover ? { ...base.hover, mapLine: { headsign: mainFeature.headsign ?? '', routeVariant: mainFeature.routeVariant ?? '' } } : null;
+        return [{ ...base, hover, label, originOnly: origin ? { label: origin, destination } : undefined, id: `${group.dirId}:piece${index}:${(d.headsign ?? '').trim().toLowerCase()}`, display: (hoveredHour: number | null): CardRowDisplay => {
           const shown = base.display(hoveredHour);
-          const own = branchRowValue(shown.value, t, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel);
-          const noNumber = t.t === 'limited';
+          // CIV-5512 (CIV-4255's rule): where the map gives the direction no value, the piece's number doesn't stand in; the row reads
+          // as one with no number (RTD 15 weekday PM peak "to Tower Rd" read "every 30" beside no map line).
+          const piece = t.t !== 'limited' && mapGivesNoValue(d, period) ? { t: 'limited' as const } : t;
+          const own = branchRowValue(shown.value, piece, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel);
+          const noNumber = piece.t === 'limited';
           return { ...shown, value: own.value, limitedLabel: own.limitedLabel, singleLine: !(stableColors && noNumber), valueEnd: stableColors && noNumber, ...(noNumber ? {} : { pieceNumber: true as const }) };
         } }];
       }) : [];
