@@ -38,6 +38,7 @@ import {
 } from './routeStyle';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
+import { hoveredLineMatch } from './hoveredLineMatch';
 
 /** The routes serving the selected stop, which the map keeps lit (MapCanvas passes it through). */
 export interface RoutesForStop {
@@ -379,17 +380,8 @@ export function useRouteStyling(
           ]);
           setRouteLayerPaint(map, 'line-width', hoveredCoreRowWidth(routeMatch));
         } else if (hoveredBranch) {
-          const branchHeadSignMatch: any = hoveredBranch.headsigns?.length
-            ? ['in', ['get', 'headsign'], ['literal', hoveredBranch.headsigns]]
-            : ['==', ['get', 'headsign'], hoveredBranch.headsign];
-          const branchMatch: any = ['all',
-            routeMatch,
-            ['==', ['get', 'directionId'], hoveredBranch.directionId],
-            branchHeadSignMatch,
-            // Two rows can share a headsign and differ only by pattern (#1064): match the hovered one's.
-            // CIV-5558: '' is the row with no pattern, so it lights only its own line (matchesHoveredBranch).
-            ...(hoveredBranch.routeVariant != null ? [['==', ['coalesce', ['get', 'routeVariant'], ''], hoveredBranch.routeVariant]] : []),
-          ];
+          // #1064, CIV-5558, CIV-5564: the hovered row's own line, or the line its trips ride (hoveredLineMatch).
+          const branchMatch: any = ['all', routeMatch, ...hoveredLineMatch(hoveredBranch)];
           setRouteLayerPaint(map, 'line-opacity', [
             'case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY,
           ]);

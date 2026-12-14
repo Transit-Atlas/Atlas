@@ -11,6 +11,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **What's New lines up with the cards beside it**: it takes the card column's width on a computer instead of its own wider one.
 - **Atlas Studio's AI tools say which filter emptied an empty answer and what does exist**: a route filter, a time window, a route with no trips, two clashing times or an unknown country read as "nothing exists", so assistants blamed the stops or the question instead.
 - **Atlas Studio's AI tools say plainly which routes have no vehicles-needed figure yet**: the buses_needed warning talked about how Atlas's files are built, which planners can't use and assistants repeated word for word.
+- **Hovering a route card row that starts partway lights its line on the map**: rows like Oakville 1's "from Church St. + Dunn St." have no line of their own, so nothing lit.
 - **Hovering one route card row lights only that row and its own line**: a row to a destination another row also reaches from a different start (Oakville 1's "to Highway 407 Carpool" and "from Church St. + Dunn St.") lit both.
 - **Atlas Studio's AI tools give a route's last trip the same way in every answer**: Hamilton's route 05 read 1:40 AM in the routes-near answer and 1:57 AM in the others.
 
