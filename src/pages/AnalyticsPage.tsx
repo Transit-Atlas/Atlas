@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId } from 'react';
 import {
   ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
   type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
@@ -6,16 +6,17 @@ import {
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import PageSection, { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import Card from '../components/ui/Card';
+import FigureTile, { changeLine, FigureTiles } from '../components/ui/FigureTile';
 import { type DataTableColumn } from '../components/ui/DataTable';
 import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
-import { STORY_CHART_PANEL } from './pageStyles';
+import { CHART_PANEL_PADDED as PANEL } from './pageStyles';
+import { useFetchJson } from '../hooks/useFetchJson';
 import { REGION_TILES } from '../../shared/regionTileGrid';
 import { tabTitle } from '../../shared/pageNames';
-import { countText, percentText, signedPercentText } from '../../shared/numberText';
+import { countText, percentText } from '../../shared/numberText';
 import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
@@ -52,7 +53,6 @@ const BAR_FILL = 'var(--text-muted)';
 /** Tile shading: Free Child Fares' fill (text-muted mixed into the panel), from faint for one visitor to strong for the most. */
 const tileFill = (mix: number) => `color-mix(in srgb, var(--text-muted) ${mix}%, transparent)`;
 const TILE_MIX_MIN = 15, TILE_MIX_MAX = 90, TILE_DARK_FROM = 85;
-const PANEL = `${STORY_CHART_PANEL} p-5 sm:p-8`;
 
 function rowColumns(nameHeader: string, valueHeader: string): DataTableColumn<AnalyticsRow>[] {
   return [
@@ -61,26 +61,10 @@ function rowColumns(nameHeader: string, valueHeader: string): DataTableColumn<An
   ];
 }
 
-function changeLine(now: number, before: number, days: number): string {
-  return before > 0 ? C.change(signedPercentText((now - before) / before), days) : C.noEarlier(days);
-}
-
 /** True while the period starts before GA stopped counting map moves as page views. */
 function overCounted(w: AnalyticsWindow): boolean {
   const firstDay = isoDate(w.daily[0]?.date);
   return firstDay != null && firstDay < PAGE_VIEWS_FIXED_ON;
-}
-
-/** One key figure: its name, the main period's figure, the shorter period's, and a line under them. */
-function Figure({ name, value, shorter, note }: { name: string; value: string; shorter?: string; note: string }) {
-  return (
-    <Card tone="surface" padding="tight">
-      <dt className="text-xs font-bold leading-5 text-[var(--text-muted)]">{name}</dt>
-      <dd className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{value}</dd>
-      {shorter != null && <dd className="mt-1 text-xs leading-5 text-[var(--text-primary)]">{shorter}</dd>}
-      <dd className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{note}</dd>
-    </Card>
-  );
 }
 
 const secondsText = (seconds: number) => minutesText(seconds / 60);
@@ -89,19 +73,17 @@ function Figures({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow
   const counts: Array<keyof Omit<AnalyticsTotals, 'visitSeconds'>> = ['visitors', 'visits', 'pageViews'];
   const short = (text: string) => (shorter ? C.shorter(shorter.days, text) : undefined);
   return (
-    <dl className="mt-4 space-y-3">
-      <div className="grid grid-cols-3 gap-3">
-      {counts.map(k => (
-        <Figure key={k} name={C.totals[k]} value={countText(w.totals[k])} shorter={short(countText(shorter?.totals[k] ?? 0))} note={changeLine(w.totals[k], w.previous[k], w.days)} />
+    <FigureTiles
+      top={counts.map(k => (
+        <FigureTile key={k} name={C.totals[k]} value={countText(w.totals[k])} shorter={short(countText(shorter?.totals[k] ?? 0))} note={changeLine(w.totals[k], w.previous[k], w.days)} />
       ))}
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-      <Figure name={C.totals.visitSeconds} value={secondsText(w.totals.visitSeconds)} shorter={short(secondsText(shorter?.totals.visitSeconds ?? 0))}
-        note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />
-      <Figure name={C.totals.returning} value={countText(w.returning)} shorter={short(countText(shorter?.returning ?? 0))}
-        note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />
-      </div>
-    </dl>
+      bottom={<>
+        <FigureTile name={C.totals.visitSeconds} value={secondsText(w.totals.visitSeconds)} shorter={short(secondsText(shorter?.totals.visitSeconds ?? 0))}
+          note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />
+        <FigureTile name={C.totals.returning} value={countText(w.returning)} shorter={short(countText(shorter?.returning ?? 0))}
+          note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />
+      </>}
+    />
   );
 }
 
@@ -208,11 +190,9 @@ function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow 
 }
 
 export default function AnalyticsPage() {
-  const [data, setData] = useState<AnalyticsResponse | null>(null);
+  const load = useFetchJson(ANALYTICS_API_URL, d => d as AnalyticsResponse);
+  const data: AnalyticsResponse | null = load.state === 'loading' ? null : load.data ?? { available: false };
   useEffect(() => { document.title = tabTitle(C.title); }, []);
-  useEffect(() => {
-    fetch(ANALYTICS_API_URL).then(r => r.json() as Promise<AnalyticsResponse>).then(setData).catch(() => setData({ available: false }));
-  }, []);
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
   const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);

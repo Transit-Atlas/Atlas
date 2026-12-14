@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SHOWS_PLACES, agencyShowsValueOf, type ShowsSetting } from '../../shared/agencyShows.js';
+import { markdownCell } from './markdownCell';
 
 /** Every config key that records a fix for one agency, with the plain label the list uses. */
 export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
@@ -56,6 +57,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   refStopOverrides: 'Reference stop set',
   secondsRoutes: 'Seconds-precision routes',
   skipBlockTripHeadways: 'Block-trip headways skipped',
+  anchorWeekWhenRoutesDrop: 'Anchor week read when the picked week drops routes',
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
   historyKeepsExcludedRoutes: 'History keeps routes the map excludes',
@@ -78,6 +80,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */
 export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
+  'noFeedEndRolling', // CIV-5548: which kind of noFeedEnd (the exception itself), for the wording
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
   'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
@@ -197,7 +200,7 @@ export function scanAgencySlugs(root: string, slugs: ReadonlySet<string>, ignore
 // ---- The generated list ----
 
 // A markdown table cell: a backslash is escaped first, so an escaped pipe can't be undone by one already in the text (CIV-4262).
-const cell = (s: string | null) => (s ? s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim() : '—');
+const cell = (s: string | null) => (s ? markdownCell(s).replace(/\s+/g, ' ').trim() : '—');
 
 export interface CodeExceptionRow { file: string; agency: string; what: string; reason: string; link: string | null; date: string | null }
 

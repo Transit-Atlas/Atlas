@@ -37,6 +37,7 @@ import { countText } from '../../../shared/numberText';
 import SearchBox from '../ui/SearchBox';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { usePanelOpen } from '../../hooks/usePanelOpen';
+import { HIDDEN_ROUTES_KEY } from '../../../shared/rules/paths';
 import { filterDegradedFeeds, filterHiddenRoutes, groupHiddenRoutesByAgency, hiddenRouteRegionList } from './filterPanelLists';
 
 const CONTEXT_OPTIONS = [
@@ -179,7 +180,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     if (!open || hiddenRoutesLoaded || isFilters || !routesShown) return;
     let cancelled = false;
     setHiddenRoutesLoading(true);
-    fetch(`${R2_PUBLIC_URL}/atlas/hidden-routes.json`, { cache: 'no-store' })
+    fetch(`${R2_PUBLIC_URL}/${HIDDEN_ROUTES_KEY}`, { cache: 'no-store' })
       .then(response => response.ok ? (response.json() as Promise<{ routes?: unknown }>) : { routes: [] })
       .then(data => {
         if (!cancelled) {

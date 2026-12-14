@@ -6,7 +6,8 @@ import { processGtfsBuffer } from '../process-core';
 import { weekdayServiceDaysByRouteDir } from '../terminalReadings';
 import { applyAnalysisCriteria } from '../transit-phase2';
 import { previousNightTailDays } from '../previousNightTail';
-import { normalizeRouteFilterFeatures, routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import type { DayName, RawRouteDepartures } from '../../types/gtfs';
 
 // #718: a night's after-midnight trips written as 00:00+ times under a service active the next

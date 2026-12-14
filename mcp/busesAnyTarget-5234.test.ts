@@ -44,15 +44,15 @@ describe('buses_needed any whole-minute target (CIV-5234)', () => {
     expect((await ask({ route: '29', every: 9, day: 'Saturday' })).day).toContain('Saturday');
     store({ ...file, days: undefined });
     const none = await ask({ route: '29', every: 9, day: 'Sunday' });
-    expect(none.answer).toMatch(/no Sunday/);
+    expect(none.answer).toMatch(/doesn't have Sunday/);
     expect(none.groups).toBeUndefined();
-    expect((await ask({ every: 9, day: 'Sunday' })).answer).toMatch(/no Sunday/);
+    expect((await ask({ every: 9, day: 'Sunday' })).answer).toMatch(/doesn't have Sunday/);
   });
 
   it('a file with only the five presets says it has no figure for every 9, never a nearby preset', async () => {
     store({ feed: 'f.zip', referenceDate: '20261202', periods: { midday: [group(['29'], 15, { 10: 13, 15: 9 })] } });
     const out = await ask({ route: '29', every: 9 });
-    expect(out.warning).toMatch(/no figure yet for every 9/);
+    expect(out.warning).toMatch(/doesn't have a figure yet for the vehicles needed for every 9/);
     expect(out.groups![0].neededAt).toEqual({});
   });
 

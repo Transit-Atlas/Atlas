@@ -1,5 +1,5 @@
 /** Release diff gate: per-agency evaluation and the whole-run evaluator (CIV-4129, split out of releaseDiff.ts). */
-import { dropGuardRefusal, routeIdDropNote } from './archiveSelection.js';
+import { dropGuardRefusal, routeIdDropNote } from './dropGuard.js';
 import { addYearsYmd, PLACEHOLDER_EXPIRY_YEARS } from './refreshMeta.js';
 import { configCenter, feedNameMismatch, homeCheck, wrongPlace } from './agencyIdentity.js';
 import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWAY_SHIFT_RED_SHARE, HEADWAY_SHIFT_YELLOW_SHARE, HEADWAY_SHIFT_MIN_ROUTES, HEADWAY_SHIFT_MIN_SHIFTED, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, ROUTE_SHIFT_MAX_LISTED, HEADWAY_LOST_RED_SHARE, HEADWAY_LOST_RED_MIN, DAY_SHRUNK_RATIO, DUPLICATE_SIMILARITY, DUPLICATE_MIN_ROUTES } from './releaseDiffRules.js';
@@ -72,7 +72,7 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   const passed = lost.filter(g => g.pass);
   if (gone.length) {
     flags.push(flag(slug, 'line-lost', 'red',
-      `${gone.length} line${gone.length === 1 ? '' : 's'} live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
+      `${gone.length} line${gone.length === 1 ? '' : 's'} ${gone.some(g => g.later) ? `in the live release ${gone.length === 1 ? 'is' : 'are'} missing from the new output` : `live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed`} (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
   }
   if (passed.length) {
     flags.push(flag(slug, 'line-lost', 'yellow',

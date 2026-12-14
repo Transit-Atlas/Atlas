@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DELAY_STARTS_TEXT } from '../../../../../shared/liveGlossary';
 import { goodDayCounts, goodDayLimits } from '../../../../../shared/liveDashboard';
 import type { AgencySummary } from '../../../../../shared/liveAgency';
 import { joinList } from '../../../../../shared/overflowText';
@@ -7,7 +8,7 @@ import { weekWindowParts } from '../../../../utils/liveKpi';
 import ArrowLink from '../../../../components/ui/ArrowLink';
 import MethodFootnote, { Term } from '../MethodFootnote';
 import { phoneMethodLines, aheadLine, bunchingLine, colourLine, deliveredLine, extraWaitLine, lateLineFor, networkFiguresLine, positionsLine, recordingGapsLine, runTimeLine, stopsLine, tripMatchLine } from '../methodLines';
-import type { Ready } from '../../LiveRoutePage';
+import type { Ready } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
 import { DOCS_PATH } from '../../../../../shared/pagePaths';
 import { METHOD_TERMS_LINK } from '../../../../../shared/liveGlossary';
@@ -67,7 +68,7 @@ export default function MethodSection(props: MethodSectionProps): ReactNode {
         extraWaitLine,
         bunchingLine(Math.round(v3.thresholds.bunchedGapSec / 60)),
         deliveredLine(),
-        <Term t={DELAY_STARTS_TITLE}>is the stop where vehicles fall furthest behind and don’t catch up over the next 3 stops (about 1 km).</Term>,
+        <Term t={DELAY_STARTS_TITLE}>{DELAY_STARTS_TEXT}</Term>,
         <Term t={LINKED_TO_TITLE}>shows what was measured in the same stretch. It isn’t the cause.</Term>,
       ] },
       { label: METHOD_GROUPS.data, items: [

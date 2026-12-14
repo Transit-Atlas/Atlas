@@ -22,7 +22,7 @@ import type { GtfsData } from '../types/gtfs.js';
 import { gtfsTimeToMinutes } from '../shared/connections.js';
 import { ALL_DAYS, DAYS_SUNDAY_FIRST } from '../shared/rules/days.js';
 import { totalDepartures } from '../shared/combinedService.js';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import type { RouteProperties } from '../shared/routeProperties.js';
 import { copyPeriodEdge, type PeriodEdge, edgeHasTimes } from '../shared/periodEdge.js';

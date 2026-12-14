@@ -1,15 +1,15 @@
-import { useEffect } from 'react';
 import AppLink from './ui/AppLink';
 import ArrowLink from './ui/ArrowLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { shortDate } from '../../shared/dateText';
-import { Z_MODAL_TOP } from '../styles';
+import { SIDEBAR_PANEL_WIDTH_SM_UP, Z_MODAL_TOP } from '../styles';
 import Panel from './ui/Panel';
 import PanelHeader from './ui/PanelHeader';
 import { WhatsNewItemText } from './WhatsNewItemText';
 import { CLOSE_PLACES, closeLabel, WHATS_NEW_TITLE, SEE_ALL_CHANGES_LABEL } from '../../shared/noticeCopy';
 import { panelItems, shortVersion, visibleWhatsNew, type WhatsNewFeature, type WhatsNewRelease } from '../data/whatsNew';
 import { CHANGELOG_PATH } from '../../shared/pagePaths';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 /** "Released Nov 9, 2026" from the release's own date; nothing when the date is unusable. */
 function releasedLabel(release: WhatsNewRelease): string | null {
@@ -29,13 +29,10 @@ export function WhatsNewPanel({ onClose, includeBeta, features, releases }: Prop
   const visible = visibleWhatsNew(includeBeta, features, releases).slice(0, 1);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   return (
+    // CIV-5477 (Ryan picked 1): the card column's shared width on a computer, so it lines up with the cards; phones keep the full width.
     <div className={`fixed inset-0 ${Z_MODAL_TOP}`} onClick={onClose}>
       <Panel
         role="dialog"
@@ -43,7 +40,7 @@ export function WhatsNewPanel({ onClose, includeBeta, features, releases }: Prop
         aria-labelledby="whats-new-title"
         onClick={event => event.stopPropagation()}
         enter
-        className="absolute bottom-24 sm:bottom-16 left-3 right-3 sm:left-6 sm:right-auto sm:w-[340px] max-h-[min(70vh,520px)]"
+        className={`absolute bottom-24 sm:bottom-16 left-3 right-3 sm:left-6 sm:right-auto ${SIDEBAR_PANEL_WIDTH_SM_UP} max-h-[min(70vh,520px)]`}
       >
         <PanelHeader titleId="whats-new-title" title={WHATS_NEW_TITLE} onClose={onClose} closeLabel={closeLabel(CLOSE_PLACES.whatsNew)} />
         <div className="overflow-y-auto custom-scrollbar px-5 py-4 space-y-4 text-xs">

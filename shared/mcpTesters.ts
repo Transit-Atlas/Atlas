@@ -22,19 +22,33 @@ export const MCP_TESTER_CALLS_SHOWN = 50;
 /** CIV-5530: the days a link's dialog sparklines cover (Ryan picked option 1: "Questions and Calls, 7 days"). */
 export const MCP_LINK_USAGE_DAYS = 7;
 
-export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null; /** CIV-4992: when the link stops working (ISO), null for never; missing before it. */ expires_at?: string | null; /** CIV-5323: run by a script, not a person (set on the MCP page); missing before it, read as no. */ automated?: boolean }
+export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null; /** CIV-4992: when the link stops working (ISO), null for never; missing before it. */ expires_at?: string | null; /** CIV-5323: run by a script, not a person (set on the MCP page); missing before it, read as no. */ automated?: boolean; /** CIV-5529: the link's calls per app (client name as logged); missing before it. */ apps?: { client: string | null; calls: number }[] }
 export interface McpTesterCall { id: number; at: string; tool: string; question: string | null; question_id?: string | null; ok: number; ms: number }
 
 /** CIV-4626: the calls a day a link gets when it has no cap of its own; the deploy configs' DAILY_CALL_CAP says the same (guard: dailyCap.test.ts). */
 export const MCP_DAILY_CALL_CAP_DEFAULT = 300;
+/**
+ * CIV-5531: the calls a day Generate fills in for each kind, in one place. Defaults only (Ryan: "Keep in mind those limits
+ * are defaults only and can be changed for all 3 tiers"): Calls a day stays editable for every kind. Internal is blank, as an
+ * Internal link with no cap of its own is unlimited (CIV-4347); External and Agency get the shared cap.
+ */
+export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: MCP_DAILY_CALL_CAP_DEFAULT };
 /** CIV-4819 (Ryan: "why not put tools the first 2 then +X more", then "first 3 actually the +x more after that"): the call log's Tools column shows this many tools, then "+X more". */
 export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */
 export const MCP_USAGE_DAY_CHOICES = [7, 14, 28] as const;
 export type McpUsageDayChoice = typeof MCP_USAGE_DAY_CHOICES[number];
-/** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"): the chart opens on the shortest. */
-export const MCP_USAGE_DAYS_DEFAULT: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[0];
+/** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"); superseded by CIV-5526: it opens on 14 days. */
+// CIV-5526 (Ryan: "maybe we make it 14 days by default so they look less empty").
+export const MCP_USAGE_DAYS_DEFAULT: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[1];
 export const MCP_USAGE_DAYS: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[MCP_USAGE_DAY_CHOICES.length - 1];
+/**
+ * CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too", of the site usage page's Overview
+ * tiles): the MCP Analytics page's key figures cover the same periods as the site's, the main one and the shorter one in each
+ * tile's second line, so the two pages read alike. The server reads twice the main period, for the change vs the one before.
+ */
+export const MCP_OVERVIEW_DAYS = 28;
+export const MCP_OVERVIEW_SHORTER_DAYS = 14;
 /** The most calls per tester the page reads when the server has no daily count yet (the log endpoint's limit). */
 export const MCP_USAGE_LOG_LIMIT = 500;
 /** CIV-4621 (Ryan: "no need to say ... utc? lol"): the chart counts its days in Toronto time, not UTC. */

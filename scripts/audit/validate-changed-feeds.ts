@@ -21,13 +21,13 @@ import { isActiveProductionFeed } from '../../shared/feedAvailability.js';
 import { changedAgencies, validatorFindings, type ValidatorFinding, type ValidatorReport } from '../../pipeline/feedAccuracy.js';
 import { GTFS_VALIDATOR_JAR_SHA256 } from '../../shared/rules/feedAccuracy.js';
 import { assertKnownFlags } from '../../pipeline/cliFlags.js';
+import { arg } from '../lib/cliArg.js';
 
 const args = process.argv.slice(2);
 assertKnownFlags(args, { '--out': 'value', '--today': 'value' });
-const opt = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-const out = opt('--out');
+const out = arg('--out');
 if (!out) throw new Error('Usage: validate-changed-feeds.ts --out <file.json> [--today YYYY-MM-DD] [slug ...]');
-const today = opt('--today') ?? new Date().toISOString().slice(0, 10);
+const today = arg('--today') ?? new Date().toISOString().slice(0, 10);
 const only = new Set(args.filter((a, i) => !a.startsWith('--') && !['--out', '--today'].includes(args[i - 1] ?? '')));
 
 const jar = process.env.GTFS_VALIDATOR_JAR;

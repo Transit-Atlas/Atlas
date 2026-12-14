@@ -95,17 +95,26 @@ jobs:
           export GITHUB_SHA="$BUILT_SHA"
           npm run publish-data-release -- "${allow_args[@]}"
 
+      # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
+      - name: Record what this release changed
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/change-record
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+
       - name: Move the agency page files onto main
         id: pages
         run: |
           paths="shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json"
-          git diff --binary HEAD -- $paths > "$RUNNER_TEMP/pages.patch"
           echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
-          git reset --quiet --hard && git clean -fdq tmp public/data || true
           # create-pull-request reads the current branch as its working base and looks for origin/<it>: a branch only
           # made here (built-release-pages) failed with git exit 128 (run 48219153150), so the files go onto main.
-          git checkout --quiet -B main origin/main
-          if [ -s "$RUNNER_TEMP/pages.patch" ]; then git apply --3way "$RUNNER_TEMP/pages.patch"; fi
+          # CIV-5672 (Atlas-Internal#1735): main as it is now, fetched here, not the checkout's origin/main from the run's
+          # start: a workflow file merged meanwhile came back in the bot's commit and GitHub refused the push. Only these
+          # files are carried (three-way merge, key by key on a conflict); every other change is dropped.
+          node .github/scripts/onto-fresh-main.mjs onto $paths
+          git clean -fdq tmp public/data || true
 
       - name: Clear a stale automation/agency-pages branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.

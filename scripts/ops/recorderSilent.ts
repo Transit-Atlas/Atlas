@@ -1,0 +1,79 @@
+/**
+ * CIV-5463 part B: a Live recorder feed that has recorded nothing for 2 hours in service hours.
+ *
+ * "Recorded" means a snapshot WITH VEHICLES. The recorder writes a snapshot every slot while the feed answers, empty
+ * ones included, so a key alone proves nothing (a feed returning zero vehicles, or going quiet at night, still leaves
+ * keys). A snapshot has vehicles when its stored size is above an empty snapshot's (EMPTY_SNAPSHOT_MAX_BYTES, read
+ * from the listing's Size field, no GET needed).
+ *
+ * A feed's service hours come from its own recent data: a local hour is in service when the feed recorded vehicles in
+ * it on most (2 of 3) of its last 3 local days. That follows each feed's real pattern, which the config's
+ * serviceDayEndHour (only when a service date ends) cannot. A feed with no vehicles in those days has no pattern:
+ * every hour counts. A frozen feed that keeps returning the same vehicles still looks alive here.
+ *
+ * Overnight gaps never count: only the in-service part of a gap is measured, so a gap that straddles the start of
+ * service is judged on the minutes after the start.
+ */
+import { localDate, localHour } from '../../shared/liveAgencyConfig.ts';
+import { daysAfter } from '../../shared/routeMetrics.ts';
+import { keySec } from '../../shared/liveArchiveDay.ts';
+
+/**
+ * A gzip snapshot at or under this many bytes has no vehicles. Measured over 3 local days of the recorder's own feeds
+ * (CIV-5463 size study): empty snapshots sit at 150-299 B (a few feeds' night snapshots also fill 300-349 B, which can
+ * be a lone night vehicle or an empty one), the first confirmed one-vehicle snapshots start at 350 B, and no feed's
+ * 11:00-13:00 snapshot is under 750 B. The cut sits at the top of the 300-349 bucket: wrongly calling a lone night
+ * vehicle empty only drops a night hour from service, while calling an empty one a vehicle would make night service.
+ */
+export const EMPTY_SNAPSHOT_MAX_BYTES = 349;
+export interface ListedSnapshot { key: string; size: number }
+export const hasVehicles = (o: ListedSnapshot): boolean => o.size > EMPTY_SNAPSHOT_MAX_BYTES;
+
+/** Silent this long inside service hours, in seconds. */
+export const RECORDER_SILENT_SEC = 2 * 3600;
+/** The last local days a feed's service hours are read from. */
+export const SERVICE_HOURS_DAYS = 3;
+/** A local hour is in service when the feed recorded in it on at least this many of those days. */
+export const SERVICE_HOURS_MIN_DAYS = 2;
+/** How far back a gap is measured (a feed silent longer is simply silent: 24 h of minutes is plenty to pass the bar). */
+const MEASURE_BACK_SEC = 24 * 3600;
+
+/** The local hours (0-23) the feed was recording in, from listed snapshots (with vehicles only) covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day. */
+export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number): boolean[] {
+  const today = localDate(nowSec * 1000, timeZone);
+  const days = new Set(Array.from({ length: SERVICE_HOURS_DAYS }, (_, i) => daysAfter(today, -(i + 1))));
+  const seen = new Map<number, Set<string>>();
+  for (const o of listed) {
+    if (!hasVehicles(o)) continue;
+    const sec = keySec(o.key);
+    if (!Number.isFinite(sec)) continue;
+    const day = localDate(sec * 1000, timeZone);
+    if (!days.has(day)) continue;
+    const hour = localHour(sec * 1000, timeZone);
+    (seen.get(hour) ?? seen.set(hour, new Set()).get(hour)!).add(day);
+  }
+  if (!seen.size) return Array<boolean>(24).fill(true);
+  return Array.from({ length: 24 }, (_, h) => (seen.get(h)?.size ?? 0) >= SERVICE_HOURS_MIN_DAYS);
+}
+
+/** Seconds of the gap from `newestSec` (null: nothing found) to `nowSec` that fall in service hours, to the minute. */
+export function inServiceGapSec(newestSec: number | null, nowSec: number, timeZone: string, serviceHours: readonly boolean[]): number {
+  const start = Math.max(newestSec ?? 0, nowSec - MEASURE_BACK_SEC);
+  let total = 0;
+  for (let t = Math.floor(start / 60) * 60; t < nowSec; t += 60) {
+    const from = Math.max(t, start), to = Math.min(t + 60, nowSec);
+    if (serviceHours[localHour((t + 30) * 1000, timeZone)]) total += to - from;
+  }
+  return total;
+}
+
+export interface RecorderFeedState { slug: string; newestSec: number | null; timeZone: string; serviceHours: readonly boolean[] }
+
+/** The slugs silent for RECORDER_SILENT_SEC or more inside service hours. */
+export function silentFeeds(feeds: readonly RecorderFeedState[], nowSec: number): string[] {
+  return feeds.filter(f => inServiceGapSec(f.newestSec, nowSec, f.timeZone, f.serviceHours) >= RECORDER_SILENT_SEC).map(f => f.slug);
+}
+
+/** The issue line (a count only, never a slug or agency name, #1811). */
+export const silentReason = (count: number): string =>
+  `${count} Live recorder feed${count === 1 ? ' has' : 's have'} recorded nothing for 2 hours in service hours`;

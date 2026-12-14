@@ -41,6 +41,25 @@ export function csvRows(text: string): string[][] {
   return rows;
 }
 
+/**
+ * CIV-5673 (#2381): quote-aware records keyed by the header, one line at a time (csvRows on each), so a big stop_times
+ * never becomes one array of arrays; `keep` drops rows as they are read. segment-delay's readCsvFile reads through it: its
+ * own comma split shifted every field after "DOWNTOWN BURLINGTON, JOHN ST".
+ */
+export function readCsvByLine(text: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
+  const lines = text.split(/\r?\n/);
+  const header = csvRows(lines[0]?.replace(/^\uFEFF/, '') ?? '')[0] ?? [];
+  const rows: Record<string, string>[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    const cells = csvRows(lines[i])[0] ?? [];
+    const row: Record<string, string> = {};
+    header.forEach((h, j) => { row[h] = cells[j] ?? ''; });
+    if (!keep || keep(row)) rows.push(row);
+  }
+  return rows;
+}
+
 /** Quote-aware CSV (stop and route names hold commas), as records keyed by the header. */
 export function readCsv(text: string): Record<string, string>[] {
   const rows = csvRows(text);

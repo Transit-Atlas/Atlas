@@ -28,7 +28,7 @@ describe('a range names where its figures come from (#1590, #1589)', () => {
   });
 
   it('a top it cannot place names no part of the route', () => {
-    expect(rangeWhereIn([dir(null, ['a', 'every 5 min'], ['b', 'every 16 min'], ['c', 'every 16 min'])], 5, 16)).toBe("every 5 min to every 16 min across the card's lines (cardLines gives each line's own figure)");
+    expect(rangeWhereIn([dir(null, ['a', 'every 5 min'], ['b', 'every 16 min'], ['c', 'every 16 min'])], 5, 16)).toBe("every 5 min to every 16 min across the card's lines");
     expect(rangeWhereIn([], 5, 16)).not.toMatch(/quietest|busiest/);
   });
 

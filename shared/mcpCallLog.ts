@@ -43,11 +43,17 @@ export function clientInfoOfSession(id: string | null): McpClientInfo {
 /** errors: failures only; badInput: answers to input the tool couldn't take (no such agency, route or stop), CIV-5198 (#1523). */
 export interface McpCallGroup { client: string | null; tool: string; /** CIV-5501: the Atlas Studio version that answered (null before it was logged). */ version?: string | null; /** CIV-5502: the Include tags, as a key (absent from a server deployed before it). */ tags?: McpTagsKey | null; calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }
 /** Where the page's call totals came from: hosted and local, each null when it couldn't be read. */
-export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null }
+export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null; /** CIV-5498: each version's build date (YYYY-MM-DD, its commit's date), where the dev server could read it. */ builtOn?: Record<string, string> }
+
+/** CIV-5498: the commit a stamped version names ("0.33.8+eca491f" -> "eca491f"), or null for a bare version. */
+export const versionCommit = (version: string | null | undefined): string | null => /\+([0-9a-f]{7,40})$/.exec(version ?? '')?.[1] ?? null;
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
 /** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
 export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester GROUP BY client_name, tool, server_version, tags`;
+
+/** CIV-5529: each hosted link's calls per app (client_name; null before CIV-4222), for its card's app breakdown. */
+export const LINK_APPS_SQL = 'SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls GROUP BY tester, client_name';
 
 /** A line of the local server's call log (_reports/mcp-calls/<YYYY-MM>.jsonl in the main checkout). */
 export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; /** CIV-5198: the error answered the input (absent on older lines). */ badInput?: boolean; error: string | null; ms: number; serverVersion: string }

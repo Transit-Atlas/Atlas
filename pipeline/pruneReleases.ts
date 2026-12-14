@@ -5,6 +5,7 @@
 import { r2Get, r2ListObjects, r2DeleteKeys } from './r2.js';
 import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
 import { assertDeletableKeys, planReleasePrune, releaseIdOfKey, type PrunePlan } from './releasePrune.js';
+import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
 export interface PruneResult {
   plan: PrunePlan;
@@ -14,7 +15,7 @@ export interface PruneResult {
 }
 
 export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<PruneResult> {
-  const liveRaw = await r2Get('atlas/release.json');
+  const liveRaw = await r2Get(RELEASE_POINTER_KEY);
   if (!liveRaw) throw new Error('atlas/release.json is missing; not pruning.');
   const liveText = liveRaw;
   const liveId = (JSON.parse(liveText) as { releaseId?: string }).releaseId;

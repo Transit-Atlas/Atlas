@@ -4,7 +4,8 @@ import { LIVE_POLLING_ROUTES, liveFollowsRoute } from '../../../../shared/livePo
 import { agencyNameBySlug } from '../../../../shared/agencyName';
 import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGroups';
-import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
+import { splitRouteKey } from '../../../../shared/routeKey';
+import { liveRouteKeyNow } from './liveRouteKeyNow';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
@@ -25,7 +26,7 @@ export function useSelectedRouteHeadwayLine(selectedGroup: RouteGroup | null, he
     // The route card's own number for the picked direction (#1234): pooled branches read as the card does.
     const fc = routeLayer(selectedGroup.agencySlug);
     const now = liveAgencyDayHour(selectedGroup.agencySlug);
-    const routeKey = fc ? routeKeyForShortName(selectedGroup.agencySlug, fc.features, selectedGroup.routeShortName, now.day) : null;
+    const routeKey = liveRouteKeyNow(selectedGroup.agencySlug, fc, selectedGroup.routeShortName);
     // CIV-4443: a long-ended schedule gives no scheduled figure; the observed gap stays.
     const ended = agencies.find(a => a.slug === selectedGroup.agencySlug);
     const scheduled = fc && routeKey && !(ended && scheduleEndedLong(ended))

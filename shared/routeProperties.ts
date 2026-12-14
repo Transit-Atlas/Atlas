@@ -218,6 +218,8 @@ export interface RouteProperties {
   rowPeriodEdgeStop?: string;
   /** CIV-3745 (#2078): a main or tail row's own late start or early end at its measuring stop (shared/measuringStop.ts), as rowPeriodEdge reads it at the last stop; empty where read and none. */
   rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
+  /** CIV-5405 (Ryan's 1, 2026-12-13): a period with no trips at the measuring stop, the row's own from / until read at the stop where most of its trips pass (stop). Words only: never read as the row running there. */
+  rowSubstituteEdge?: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>>;
   /**
    * CIV-4437 (#2272): per stop and period, the row's own departures there as [first, last, count] (GTFS minutes), where the card's words
    * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.
@@ -277,7 +279,7 @@ export interface RouteProperties {
    * figure and its late start or early end, or null where the card has none. On every feature of the direction for the day,
    * or only its first; absent on older releases. The card reads it through stampedHeadline (CIV-3886).
    */
-  directionReading?: Partial<Record<PeriodKey | 'all', { headway: number; edge?: PeriodEdge } | null>>;
+  directionReading?: Partial<Record<PeriodKey | 'all', { headway: number; edge?: PeriodEdge; words?: string } | null>>;
   /** The row's night grade (pipeline/process-core.ts): it passes the 2am to 5am check at 30, 60 or 90 minutes; nightService is the older 60. 90 is for the Night Service page only (CIV-1329); the Overnight mode counts 30 and 60. */
   nightService30?: boolean;
   nightService60?: boolean;

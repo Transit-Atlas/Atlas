@@ -6,9 +6,8 @@ import type { AgencyPageRoute } from './agencyPages';
 import { allStretches } from './measuringStop';
 import { boardingFirst, boardingLast, headwayInHour, type BoardingReading, type WithBoardings, type WithHours, type WithStretches } from './routeReadingFields';
 import { totalDepartures } from './combinedService';
+import { COLUMN_OF_PERIOD } from './agencyPages/types';
 
-/** The agency page's period columns, by the map's period key. */
-const COLUMN_OF_PERIOD: Partial<Record<string, 'am' | 'midday' | 'pm' | 'evening' | 'overnight'>> = { amPeak: 'am', midday: 'midday', pmPeak: 'pm', evening: 'evening', overnight: 'overnight' };
 
 type StretchHours = { departuresByHour?: Record<string, number> | null; span?: RouteDepartureSpan | null };
 

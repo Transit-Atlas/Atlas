@@ -2,7 +2,8 @@
  * CIV-4870: the archived zip a rebuild reads, picked one way: reprocess-derived-artifacts and restore-active-feeds both
  * call reprocessArchivePick (restore had its own latest-service-end order until probe run 48377604010 showed it differ).
  */
-import { peekFeedDates, selectArchiveForAgency, selectByFeedDates, type ArchiveObject, type PeekedArchive } from './archiveSelection.js';
+import { selectArchiveForAgency, selectByFeedDates, type ArchiveObject, type PeekedArchive } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { futureFeedHoldUntil, startedArchiveInstead } from './futureFeedHold.js';
 
 export interface ArchivePickAgency {

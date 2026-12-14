@@ -48,6 +48,8 @@ export interface FeedMetaFields {
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
    * while the recorded expiry is still this date; a feed with any other end goes back to the rule. */
   noFeedEndFor?: string;
+  /** CIV-5548: noFeedEnd because feed_info's end rolls ahead of a blanket-year calendar (isRollingFeedEnd); absent otherwise. */
+  noFeedEndRolling?: boolean;
   /** CIV-3115: the timetable's content key (timetableContentKey) at the last refresh. */
   lastTimetableKey?: string | null;
   /** CIV-3115: when the agency's timetable last changed (YYYYMMDD, timetableChangedDate). */
@@ -214,9 +216,20 @@ export function stablePlaceholderExpiry(stored: string | null | undefined, next:
   return stored >= floor && stored <= next ? stored : next;
 }
 
-export function isPlaceholderFeedEnd(feedExpiry: string | null, peekedExpiry: string | null, todayYmd: string, calendarOnlyEnd?: string | null): boolean {
+export function isPlaceholderFeedEnd(feedExpiry: string | null, peekedExpiry: string | null, todayYmd: string, calendarOnlyEnd?: string | null, blanketYearEnd?: boolean): boolean {
+  if (isRollingFeedEnd(feedExpiry, calendarOnlyEnd, blanketYearEnd)) return true;
   const cap = addYearsYmd(todayYmd.replace(/-/g, ''), PLACEHOLDER_EXPIRY_YEARS);
   return isYmd(peekedExpiry) && peekedExpiry > cap && recordedFeedExpiry(feedExpiry, peekedExpiry, todayYmd, calendarOnlyEnd) === cap;
+}
+
+/**
+ * CIV-5548 (Ryan, 2026-12-14, picked 1: "Show no end date for these agencies, just that the schedule is republished
+ * monthly"): feed_info's end is earlier than a blanket-year calendar's (calendarBlanketYearEnd), so neither is a real end:
+ * the calendar's December 31 is a placeholder and feed_info's end rolls about a month ahead at each republish (NCSU
+ * Wolfline: calendar 20271231, feed_info 20270112; 30 of 550 agencies, study run 49213116977). It reads as no end date.
+ */
+export function isRollingFeedEnd(feedInfoEnd: string | null | undefined, calendarOnlyEnd: string | null | undefined, blanketYearEnd: boolean | undefined): boolean {
+  return !!blanketYearEnd && isYmd(feedInfoEnd) && isYmd(calendarOnlyEnd) && feedInfoEnd < calendarOnlyEnd;
 }
 
 /**
@@ -228,9 +241,12 @@ export const NO_FEED_END_NOTE_REASON = 'Set by the weekly refresh: the feed give
 type ExceptionNotes = Record<string, { reason?: string; issue?: string; date?: string } | undefined>;
 
 /** Record or clear the CIV-3115 no-end-date flag, with its exception note (CIV-4715). Returns whether it changed. */
-export function stampNoFeedEnd(agency: Pick<FeedMetaFields, 'noFeedEnd' | 'noFeedEndFor' | 'lastFeedExpiry'> & { exceptionNotes?: ExceptionNotes }, placeholder: boolean, expiry: string | null | undefined = agency.lastFeedExpiry, todayIso: string = new Date().toISOString().slice(0, 10)): boolean {
+export function stampNoFeedEnd(agency: Pick<FeedMetaFields, 'noFeedEnd' | 'noFeedEndFor' | 'noFeedEndRolling' | 'lastFeedExpiry'> & { exceptionNotes?: ExceptionNotes }, placeholder: boolean, expiry: string | null | undefined = agency.lastFeedExpiry, todayIso: string = new Date().toISOString().slice(0, 10), rolling = false): boolean {
   if (isYmd(agency.noFeedEndFor) && agency.noFeedEndFor === expiry) placeholder = true;
-  const changed = (agency.noFeedEnd === true) !== placeholder;
+  // CIV-5548: which kind of no end date, for the wording (a rolling feed_info end over a blanket-year calendar).
+  const rollingNow = placeholder && rolling;
+  const changed = (agency.noFeedEnd === true) !== placeholder || (agency.noFeedEndRolling === true) !== rollingNow;
+  if (rollingNow) agency.noFeedEndRolling = true; else delete agency.noFeedEndRolling;
   const notes = agency.exceptionNotes;
   if (placeholder) {
     agency.noFeedEnd = true;
@@ -277,6 +293,8 @@ export function stampFeedMeta(
     calendarExpiry?: string | null;
     /** Last real service date from the calendar alone (no feed_info); can only lower the expiry. */
     calendarOnlyEnd?: string | null;
+    /** CIV-5548: the calendar runs to a blanket year end (calendarBlanketYearEnd). */
+    blanketYearEnd?: boolean;
     /** The processed feed's listing end (ProcessResult.listingEnd); cleared when null. */
     listingEnd?: string | null;
     /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
@@ -299,9 +317,9 @@ export function stampFeedMeta(
   },
 ): void {
   // CIV-5542: a placeholder end already stored stays put (stablePlaceholderExpiry).
-  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry !== undefined ? opts.calendarExpiry : opts.peekedExpiry, opts.todayYmd, opts.calendarOnlyEnd);
+  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry !== undefined ? opts.calendarExpiry : opts.peekedExpiry, opts.todayYmd, opts.calendarOnlyEnd, opts.blanketYearEnd);
   const expiry = stablePlaceholderExpiry(agency.lastFeedExpiry, refreshedFeedExpiry(opts), agency.noFeedEnd === true, placeholder, opts.todayYmd);
-  stampNoFeedEnd(agency, placeholder, expiry);
+  stampNoFeedEnd(agency, placeholder, expiry, undefined, isRollingFeedEnd(opts.feedExpiry, opts.calendarOnlyEnd, opts.blanketYearEnd));
   // CIV-3926: a processed feed is the timetable on show now.
   delete agency.replacedTimetableEnd;
   if (opts.rawArchiveKey !== undefined) agency.lastRawArchiveKey = opts.rawArchiveKey;
@@ -347,14 +365,14 @@ export function stampListingEnd(agency: Pick<FeedMetaFields, 'listingEndedOn'>, 
  * changed, so unchanged agencies leave their files alone.
  */
 export function stampReprocessedFeedExpiry(
-  agency: Pick<FeedMetaFields, 'lastFeedExpiry' | 'lastPeekedExpiry' | 'lastFeedStart' | 'listingEndedOn' | 'noFeedEnd' | 'noFeedEndFor' | 'lastTimetableKey' | 'timetableChangedAt' | 'feedObtainedAt' | 'replacedTimetableEnd'>,
+  agency: Pick<FeedMetaFields, 'lastFeedExpiry' | 'lastPeekedExpiry' | 'lastFeedStart' | 'listingEndedOn' | 'noFeedEnd' | 'noFeedEndFor' | 'noFeedEndRolling' | 'lastTimetableKey' | 'timetableChangedAt' | 'feedObtainedAt' | 'replacedTimetableEnd'>,
   opts: {
-    feedExpiry: string | null; calendarExpiry: string | null; todayYmd: string; calendarOnlyEnd?: string | null; listingEnd?: string | null; feedStart?: string | null;
+    feedExpiry: string | null; calendarExpiry: string | null; todayYmd: string; calendarOnlyEnd?: string | null; blanketYearEnd?: boolean; listingEnd?: string | null; feedStart?: string | null;
     /** CIV-3115: the processed zip's timetableContentKey and the run date, for timetableChangedAt. */
     timetableKey?: string | null; runDate?: string;
   },
 ): boolean {
-  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd);
+  const placeholder = isPlaceholderFeedEnd(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd, opts.blanketYearEnd);
   const ownExpiry = stablePlaceholderExpiry(agency.lastFeedExpiry, recordedFeedExpiry(opts.feedExpiry, opts.calendarExpiry, opts.todayYmd, opts.calendarOnlyEnd), agency.noFeedEnd === true, placeholder, opts.todayYmd);
   if (ownExpiry == null) return false;
   // CIV-3926: a timetable a newer, ended one replaced keeps that one's end.
@@ -362,7 +380,7 @@ export function stampReprocessedFeedExpiry(
   const lastFeedExpiry = replacedEnd ?? ownExpiry;
   let listingChanged = opts.listingEnd !== undefined && stampListingEnd(agency, opts.listingEnd);
   // CIV-3115: the no-end-date flag and the timetable's last change travel with the expiry.
-  if (stampNoFeedEnd(agency, !replacedEnd && placeholder, lastFeedExpiry)) listingChanged = true;
+  if (stampNoFeedEnd(agency, !replacedEnd && placeholder, lastFeedExpiry, undefined, isRollingFeedEnd(opts.feedExpiry, opts.calendarOnlyEnd, opts.blanketYearEnd))) listingChanged = true;
   if (opts.timetableKey !== undefined && opts.runDate) {
     const before = `${agency.lastTimetableKey ?? ''}|${agency.timetableChangedAt ?? ''}`;
     stampTimetableChange(agency, opts.timetableKey, opts.runDate);

@@ -5,7 +5,7 @@ ok: true
  "name": "4 — North Station - Design Center",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -57,19 +57,7 @@ ok: true
    "filter": {
     "wait": null,
     "keptAt": null
-   },
-   "cardLines": [
-    {
-     "direction": "Eastbound",
-     "lines": [
-      {
-       "label": "to Design Center via South Station",
-       "value": "every 29 min from 4:18 PM"
-      }
-     ],
-     "readAt": "Seaport Blvd @ Sleeper St"
-    }
-   ]
+   }
   },
   {
    "period": "Evening",

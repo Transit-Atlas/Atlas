@@ -1,6 +1,4 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
-import { closestRouteNames } from './closestNames';
-import { todayIso } from '../nowClock';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -12,7 +10,8 @@ import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { routeGroupKey } from '../../shared/routeGroupKey';
-import { normalizeRouteFilterFeatures, readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
@@ -61,7 +60,7 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
  * agency, instead of reading as a route the schedule doesn't have. Only a whole-name match: its name, its short name, or
  * its name before a bracketed place ("UP Express" of "UP Express (Toronto)").
  */
-async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
+export async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
   const q = route.trim().toLowerCase();
   if (!q) return null;
   const names = await agencyOwnNames();
@@ -79,7 +78,7 @@ async function agencyOwnNames(): Promise<(a: CatalogAgency) => string[]> {
  * CIV-5283 (Atlas-Internal#1642): a "route" that is the asked agency's own name (route "REM" at REM (Montréal), whose
  * lines are A1, A3-A1 and A4-A1) lists the agency's routes, instead of reading as a seasonal or ended route.
  */
-async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
+export async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
   const q = route.trim().toLowerCase();
   if (!q || !(await agencyOwnNames())(agency).includes(q)) return null;
   const seen = new Set<string>();
@@ -88,27 +87,6 @@ async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<
   return N.routeIsAskedAgency(route, agency.name, names.length <= FIND_ROUTE_FAMILY_MAX ? names : [], names.length);
 }
 
-/**
- * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route that runs on other days says which; one
- * on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
- * or an ended one isn't in it, rather than reading as a route that doesn't exist.
- */
-export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
-  const other = await routeInOtherFileNote(agency, route, day);
-  if (other) return other;
-  const ownAgency = await agencyNamedAsRoute(agency, route);
-  if (ownAgency) return N.routeIsAgency(route, agency.name, ownAgency.name);
-  const ownName = await agencyOwnNameNote(agency, route);
-  if (ownName) return ownName;
-  const days: DayType[] = [];
-  for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
-  if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
-  // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
-  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
-  const through = validThrough ? ` (valid through ${validThrough})` : '';
-  const near = await closestRouteNames(agency, route, day);
-  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
-}
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }
 
@@ -341,16 +319,23 @@ export const parsePeriod = (period: unknown): PeriodKey | null => {
  * Other routes of the agency with the same long name as this one (TTC 510 and its night 310, both "Spadina"), each with
  * its first and last trips, so a question about a street's service can include the night route that takes over.
  */
-export async function sameNameRoutes(agency: CatalogAgency, day: DayType, r: Pick<RouteRows, 'name' | 'longName'>) {
-  return Promise.all(sameNameMatches(agency.slug, r, await routeList(agency, day)).map(async o => ({ route: o.name, mode: o.mode, service: await sameNameService(agency, o) })));
+export async function sameNameRoutes(agency: CatalogAgency, day: DayType, r: Pick<RouteRows, 'name' | 'longName'>, spanOf: SpanOf) {
+  return Promise.all(sameNameMatches(agency.slug, r, await routeList(agency, day)).map(async o => ({ route: o.name, mode: o.mode, service: await sameNameService(agency, o, spanOf) })));
 }
+
+/**
+ * #1720 (CIV-5535): a route's first and last trips as every tool gives them, from the shared routeServiceSpan (the timetable's
+ * first and last departure, CIV-4464, CIV-5164), passed in by the tool, so no reader takes the published span on its own:
+ * HSR 05's last trip read 1:40 AM in routes_near and 1:57 AM in routes_by_hours.
+ */
+export type SpanOf = (r: RouteSummary) => Promise<RouteSummary['span']>;
 
 /**
  * CIV-4969 (Transit-Atlas/Atlas-Internal#1530): a same-name route's service as route_frequency gives it for that route, so
  * an all-night route says so ("Runs overnight only" for TTC 329 beside the 29), never its daytime off-hours as a break (#1867).
  */
-export const sameNameService = (agency: CatalogAgency, o: Pick<RouteSummary, 'key' | 'name' | 'figures' | 'span' | 'night'>) =>
-  runsThroughNight(o.night) ? allNightServiceOf(agency, o) : Promise.resolve(o.span);
+export const sameNameService = (agency: CatalogAgency, o: RouteSummary, spanOf: SpanOf) =>
+  runsThroughNight(o.night) ? allNightServiceOf(agency, o) : spanOf(o);
 
 /** The routes of `list` that sameNameRoutes names for `r`: the same long name, with the agency's SAME_STREET_ROUTES exceptions. */
 export function sameNameMatches<T extends { name: string; longName?: string | null }>(slug: string, r: Pick<RouteRows, 'name' | 'longName'>, list: readonly T[]): T[] {
@@ -403,10 +388,18 @@ export function startsAfterClock(first: number, startsAfter: number): number {
   return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
 }
 
-export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span) {
+/** CIV-5510 (Atlas-Internal#1712 F4): the all-night routes a starts_after filter leaves out, named apart (service_amounts' runsAllNight rule). */
+export async function allNightRoutesByHours(agency: CatalogAgency, day: DayType, startsAfter: number | null): Promise<string[]> {
+  if (startsAfter == null) return [];
+  return (await routeList(agency, day)).filter(r => r.bounds && runsThroughNight(r.night)).map(r => r.name).sort(compareRouteNumber);
+}
+
+export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
+    // CIV-5510: a route that runs all night has no first trip to start after (first and last read null): named in allNightRoutes.
+    if (startsAfter != null && runsThroughNight(r.night)) continue;
     // CIV-4464: the first trip as route_frequency gives it (spanOf: the timetable's first departure, so a trip before Atlas's
     // 5 AM day start counts: PRT 1 at 4:30 AM, Mason Transit 21 at 3:25 AM), and the filter reads that time.
     const span = await spanOf(r);
@@ -416,6 +409,8 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
     const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;
+    // CIV-5536 (Atlas-Internal#1721): "which routes run later than 1:30 AM" reads the last trip, as the answer gives it.
+    if (endsAfter != null && !(last != null && last > endsAfter)) continue;
     if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
     out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null });
   }

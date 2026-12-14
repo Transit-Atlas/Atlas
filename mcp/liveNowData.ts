@@ -54,26 +54,36 @@ const parse = (raw: Raw): NowSnapshot => ({ capturedAt: raw.capturedAt ?? raw.ts
 const keySec = (name: string) => Number(name.match(/(\d+)\.json$/)?.[1] ?? NaN);
 const datesOf = (fromSec: number, toSec: number) => datesForWindow(toSec * 1000, Math.ceil((toSec - fromSec) / 60));
 
+/** One page of a day's snapshot keys, and the cursor for the next page (none when it was the last). */
+type KeyPage = { keys: string[]; next?: string };
+
+/**
+ * CIV-5613: the v1 reader every source shares: each day's keys in the window, page by page, read and sorted by capture
+ * time. `readOne` returns null for a snapshot it can't read; a source that should fail loudly throws instead.
+ */
+async function readWindow(slug: string, fromSec: number, toSec: number, listDay: (prefix: string, cursor?: string) => Promise<KeyPage>, readOne: (key: string) => Promise<NowSnapshot | null>): Promise<NowSnapshot[]> {
+  const keys: string[] = [];
+  for (const date of datesOf(fromSec, toSec)) {
+    let cursor: string | undefined;
+    do {
+      const page = await listDay(`positions/${slug}/${date}/`, cursor);
+      for (const k of page.keys) { const t = keySec(k); if (t >= fromSec && t <= toSec) keys.push(k); }
+      cursor = page.next;
+    } while (cursor);
+  }
+  const snaps = await Promise.all(keys.map(readOne));
+  return snaps.filter((x): x is NowSnapshot => x != null).sort((a, b) => a.capturedAt - b.capturedAt);
+}
+
 export function folderNowSource(dir: string): NowSource {
   const store: LiveStore = async key => (existsSync(join(dir, key)) ? new Uint8Array(readFileSync(join(dir, key))) : null);
   return { store, snapshots: withV2(folderV1(dir), store) };
 }
 
 function folderV1(dir: string): NowSource['snapshots'] {
-  return {
-    async snapshots(slug: string, fromSec: number, toSec: number) {
-      const out: NowSnapshot[] = [];
-      for (const date of datesOf(fromSec, toSec)) {
-        const d = join(dir, 'positions', slug, date);
-        if (!existsSync(d)) continue;
-        for (const f of readdirSync(d)) {
-          const t = keySec(f);
-          if (t >= fromSec && t <= toSec) out.push(parse(JSON.parse(readFileSync(join(d, f), 'utf8')) as Raw));
-        }
-      }
-      return out.sort((a, b) => a.capturedAt - b.capturedAt);
-    },
-  }.snapshots;
+  return (slug, fromSec, toSec) => readWindow(slug, fromSec, toSec,
+    async prefix => ({ keys: existsSync(join(dir, prefix)) ? readdirSync(join(dir, prefix)).map(f => prefix + f) : [] }),
+    async key => parse(JSON.parse(readFileSync(join(dir, key), 'utf8')) as Raw));
 }
 
 export function r2NowSource(env: Record<string, string | undefined>): NowSource | null {
@@ -87,25 +97,16 @@ export function r2NowSource(env: Record<string, string | undefined>): NowSource 
       return await (await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToByteArray();
     } catch { return null; }
   };
-  const v1 = {
-    async snapshots(slug: string, fromSec: number, toSec: number) {
-      const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
-      const keys: string[] = [];
-      for (const date of datesOf(fromSec, toSec)) {
-        let token: string | undefined;
-        do {
-          const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: `positions/${slug}/${date}/`, ContinuationToken: token }));
-          for (const o of page.Contents ?? []) { const t = o.Key ? keySec(o.Key) : NaN; if (t >= fromSec && t <= toSec) keys.push(o.Key!); }
-          token = page.IsTruncated ? page.NextContinuationToken : undefined;
-        } while (token);
-      }
-      const snaps = await Promise.all(keys.map(async Key => {
-        try { return parse(JSON.parse(await (await client.send(new GetObjectCommand({ Bucket: bucket, Key }))).Body!.transformToString()) as Raw); } catch { return null; }
-      }));
-      return snaps.filter((s): s is NowSnapshot => s != null).sort((a, b) => a.capturedAt - b.capturedAt);
-    },
+  const v1: NowSource['snapshots'] = (slug, fromSec, toSec) => {
+    const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
+    return readWindow(slug, fromSec, toSec,
+      async (prefix, token) => {
+        const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }));
+        return { keys: (page.Contents ?? []).flatMap(o => (o.Key ? [o.Key] : [])), next: page.IsTruncated ? page.NextContinuationToken : undefined };
+      },
+      async Key => { try { return parse(JSON.parse(await (await client.send(new GetObjectCommand({ Bucket: bucket, Key }))).Body!.transformToString()) as Raw); } catch { return null; } });
   };
-  return { store, snapshots: withV2(v1.snapshots, store) };
+  return { store, snapshots: withV2(v1, store) };
 }
 
 /** The few calls route_now needs from an R2 bucket binding (a Worker's R2Bucket fits). */
@@ -121,24 +122,13 @@ export function bucketNowSource(bucket: NowBucket): NowSource {
     const obj = await bucket.get(key);
     return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
   };
-  const v1 = {
-    async snapshots(slug: string, fromSec: number, toSec: number) {
-      const keys: string[] = [];
-      for (const date of datesOf(fromSec, toSec)) {
-        let cursor: string | undefined;
-        do {
-          const page = await bucket.list({ prefix: `positions/${slug}/${date}/`, cursor });
-          for (const o of page.objects) { const t = keySec(o.key); if (t >= fromSec && t <= toSec) keys.push(o.key); }
-          cursor = page.truncated ? page.cursor : undefined;
-        } while (cursor);
-      }
-      const snaps = await Promise.all(keys.map(async key => {
-        try { const obj = await bucket.get(key); return obj ? parse(await obj.json<Raw>()) : null; } catch { return null; }
-      }));
-      return snaps.filter((s): s is NowSnapshot => s != null).sort((a, b) => a.capturedAt - b.capturedAt);
+  const v1: NowSource['snapshots'] = (slug, fromSec, toSec) => readWindow(slug, fromSec, toSec,
+    async (prefix, cursor) => {
+      const page = await bucket.list({ prefix, cursor });
+      return { keys: page.objects.map(o => o.key), next: page.truncated ? page.cursor : undefined };
     },
-  };
-  return { store, snapshots: withV2(v1.snapshots, store) };
+    async key => { try { const obj = await bucket.get(key); return obj ? parse(await obj.json<Raw>()) : null; } catch { return null; } });
+  return { store, snapshots: withV2(v1, store) };
 }
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};

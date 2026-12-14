@@ -7,7 +7,7 @@ import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_
 import { ON_DEMAND_FOCUSED_PROP } from './onDemandFocus';
 import { stopDotPaint } from './stopStyle';
 import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../../../shared/rules/colours';
-import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from './routeStyle';
 
 /** Every route click target's paint: an invisible line at the shared hit width (the colour is never seen). */
 /** A click target's paint: invisible, the route lines' hit width (CIV-1092's shared stretches use it too). */
@@ -219,11 +219,7 @@ function addRouteLayers(map: maplibregl.Map) {
     source: 'atlas-pmtiles',
     'source-layer': 'routes',
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
-    paint: {
-      'line-color': '#000000',
-      'line-width': ROUTE_HIT_WIDTH_PX,
-      'line-opacity': 0
-    }
+    paint: { ...HIT_LAYER_PAINT }
   });
 }
 
@@ -447,11 +443,7 @@ function addFrequencySegmentLayers(map: maplibregl.Map) {
     id: 'frequency-qualifying-segments-hit-layer',
     type: 'line',
     source: 'frequency-qualifying-segments',
-    paint: {
-      'line-color': '#000000',
-      'line-width': ROUTE_HIT_WIDTH_PX,
-      'line-opacity': 0,
-    },
+    paint: { ...HIT_LAYER_PAINT },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
   });
 }

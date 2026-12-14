@@ -14,6 +14,7 @@ import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../src/lib/internalTest.ts';
+import { silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export interface UptimeTarget { name: string; url: string; }
@@ -34,6 +35,11 @@ export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health` },
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health` },
 ].map(t => ({ ...t, url: withInternalFlag(t.url) }));
+
+/** CIV-5463: the recorder feeds' own check; its issue line carries a count only (#1811), so one stable name stands for all feeds. */
+export const RECORDER_CHECK_NAME = 'Live recorder feeds';
+export const RECORDER_LISTING_FAILED = 'could not list the recorder\'s snapshots to check the feeds';
+export type UptimeFailure = { name: string; url?: string; reason: string };
 
 export const UPTIME_ISSUE_TITLE = 'Uptime check: part of Atlas is not answering';
 const FETCH_TIMEOUT_MS = 20_000;
@@ -61,11 +67,11 @@ export function markerNames(body: string | null | undefined): string[] {
   return m ? m[1].split(' | ').filter(Boolean) : [];
 }
 
-export function issueBody(failures: readonly { name: string; url: string; reason: string }[], runUrl?: string): string {
+export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): string {
   return [
     'The uptime check (CIV-3834) could not reach these, twice, 30 seconds apart:',
     '',
-    ...failures.map(f => `- **${f.name}**: ${f.reason} (${f.url})`),
+    ...failures.map(f => `- **${f.name}**: ${f.reason}${f.url ? ` (${f.url})` : ''}`),
     '',
     ...(runUrl ? [`Run: ${runUrl}`, ''] : []),
     'This issue closes itself when everything answers again.',
@@ -83,16 +89,31 @@ async function check(target: UptimeTarget): Promise<string | null> {
   }
 }
 
+/** The recorder check: null when no feed is silent, else the issue reason (a count, or that the listing failed). */
+async function checkRecorder(): Promise<string | null> {
+  try {
+    const { countSilentRecorderFeeds } = await import('./recorderSilentR2.ts');
+    const silent = await countSilentRecorderFeeds();
+    return silent > 0 ? silentReason(silent) : null;
+  } catch {
+    return RECORDER_LISTING_FAILED;
+  }
+}
+
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
-  const first = await Promise.all(UPTIME_TARGETS.map(check));
-  const failures: { name: string; url: string; reason: string }[] = [];
-  if (first.some(Boolean)) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
+  const [first, firstRecorder] = await Promise.all([Promise.all(UPTIME_TARGETS.map(check)), checkRecorder()]);
+  const failures: UptimeFailure[] = [];
+  if (first.some(Boolean) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
   for (const [i, target] of UPTIME_TARGETS.entries()) {
     const reason = first[i] ? await check(target) : null; // Only a check that failed is tried again.
     console.log(`${reason ? 'DOWN' : 'up  '} ${target.name}${reason ? `: ${reason}` : ''}`);
     if (reason) failures.push({ ...target, reason });
   }
+
+  const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.
+  console.log(`${recorder ? 'DOWN' : 'up  '} ${RECORDER_CHECK_NAME}${recorder ? `: ${recorder}` : ''}`);
+  if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder });
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const open = dryRun ? null : await findOpenIssueByTitle(UPTIME_ISSUE_TITLE);

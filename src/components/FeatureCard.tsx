@@ -109,29 +109,6 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
 }
 
 /**
- * CIV-1873: the colour of each card in page order. Built features take the frequency tints in order (best first, never the
- * Infrequent grey); a Beta card, not built yet, takes that one grey. The Request a demo card, last, takes the next tint.
- * `tiers` is useHeadwayTiers(), so both pages and every colour-vision setting agree.
- */
-export function featureCardColours(tiers: ReadonlyArray<{ color: string }>, beta: readonly boolean[]): string[] {
-  const grey = tiers[tiers.length - 1].color;
-  const tints = tiers.length - 1;
-  let built = 0;
-  return beta.map(isBeta => (isBeta ? grey : tiers[built++ % tints].color));
-}
-
-/**
- * CIV-5489 follow-up (Ryan picked 1: Map and Live "look the same"): the home page's product cards take frequency tints spread
- * across the scale, never two neighbours (the two greens read alike as pale tints): best, middle, worst, then between, from the
- * same tier palette (never a typed colour), and never the Infrequent grey.
- */
-export function spreadCardColours(tiers: ReadonlyArray<{ color: string }>, count: number): string[] {
-  const tints = tiers.length - 1;
-  const order = [0, Math.floor(tints / 2), tints - 1, tints - 2, 1].filter((v, i, a) => v >= 0 && a.indexOf(v) === i);
-  return Array.from({ length: count }, (_, i) => tiers[order[i % order.length]].color);
-}
-
-/**
  * A card's text with its `emphasis` word in italics (CIV-4287: Ryan's own card text italicises "existing"), then its real
  * question and answer where it has one (CIV-5712: shown as asked; text that is only the answer isn't repeated above it).
  */

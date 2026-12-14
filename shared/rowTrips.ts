@@ -54,7 +54,7 @@ function stretchSlot(d: ShapeProperties) {
 
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
-import { directionStretch, rowStretch, tailStretches } from './measuringStop';
+import { directionStretch, rowCardPeriodEdge, rowStretch, tailStretches } from './measuringStop';
 import { isLongWait } from './oneLongWait';
 
 /**
@@ -196,7 +196,7 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   // from its own departures with the test stretches use) says when, with its in-service spacing, never the bare wait or a number that
   // hides the edge. The value stays what it was, so the colour and the filter are unchanged (CIV-1411: card wording only).
   if (opts.branchReadings && !opts.ownTrips && !partPeriod && !filterReading && value != null) {
-    const own = d.rowPeriodEdge?.[key];
+    const own = rowCardPeriodEdge(d, key, { substitute: true });
     if (edgeHasTimes(own)) { partPeriod = periodEdgeText(own); partPeriodEvery = own.every; partPeriodThen = own.then ?? undefined; partPeriodGap = undefined; edgeSource = own; }
     // D6 (settled): the row's own steady service with one gap in it keeps the card's usual words, "every 28 min, with one 55 min gap".
     // CIV-5029: a reading with two long waits (gaps) takes no part here, so every number rule below reads the row as before;

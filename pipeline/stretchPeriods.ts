@@ -8,7 +8,7 @@ import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
-import { departuresInWindow, hourReadingWithNextMorning, computeDepartureSpan, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
+import { departuresInWindow, hourReadingWithNextMorning, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
 import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
@@ -332,15 +332,6 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
     // counts above (one calculation per fact), so the agency page's hours bar ends on exact times.
     ...(night.span ? { span: night.span } : {}),
   };
-}
-
-/**
- * CIV-1611: a stretch's first and last departure at its reference stop, in whole minutes after midnight, among the same
- * hours its departuresByHour counts (computeDepartureSpan), so the span never ends in an hour the counts leave out.
- */
-export function stretchDepartureSpan(times: readonly number[]): { span?: DepartureSpan } {
-  const span = computeDepartureSpan([...times], SPARKLINE_HOURS);
-  return span ? { span } : {};
 }
 
 /**

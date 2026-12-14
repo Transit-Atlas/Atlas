@@ -11,6 +11,144 @@ ok: true
  "routesOnDay": 31,
  "routes": [],
  "routesNotMeetingGrade": 27,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "01",
+   "name": "1 — King",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "02",
+   "name": "2 — Barton",
+   "overnight": "some trips (9), but no regular frequency"
+  },
+  {
+   "route": "04",
+   "name": "4 — Bayfront",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "05",
+   "name": "5 — Delaware",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "06",
+   "name": "6 — Aberdeen",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "07",
+   "name": "7 — Locke",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "08",
+   "name": "8 — York",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "11",
+   "name": "11 — Parkdale",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "16",
+   "name": "16 — Ancaster",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "18",
+   "name": "18 — Waterdown Mountaineer",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "20",
+   "name": "20 — A-Line Express",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "21",
+   "name": "21 — Upper Kenilworth",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "22",
+   "name": "22 — Upper Ottawa",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "23",
+   "name": "23 — Upper Gage",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "24",
+   "name": "24 — Upper Sherman",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "25",
+   "name": "25 — Upper Wentworth",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "26",
+   "name": "26 — Upper Wellington",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "27",
+   "name": "27 — Upper James",
+   "overnight": "some trips (10), but no regular frequency"
+  },
+  {
+   "route": "33",
+   "name": "33 — Sanatorium",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "34",
+   "name": "34 — Upper Paradise",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "35",
+   "name": "35 — College",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "41",
+   "name": "41 — Mohawk",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "43",
+   "name": "43 — Stone Church",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "44",
+   "name": "44 — Rymal",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "51",
+   "name": "51 — University",
+   "overnight": "some trips (7), but no regular frequency"
+  },
+  {
+   "route": "52",
+   "name": "52 — Dundas Local",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "55",
+   "name": "55 — Stoney Creek Central",
+   "overnight": "some trips (3), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 27 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 4 routes have no Overnight service.",
  "note": "No Hamilton Street Railway route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2026-12-26",

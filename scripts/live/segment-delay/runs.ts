@@ -9,6 +9,7 @@ import { DEPARTURE_OFFSET_M, firstDepartures, stopDepartureDelays, type RunDelay
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
+import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
 import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, patternFor, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
@@ -66,11 +67,11 @@ export function scheduleKeyForDate(date: string): string | null {
   return dateOk.get(date)!;
 }
 
-/** GTFS service date: trips after midnight (before the agency's service-day end, 4 a.m. for the TTC) belong to the previous day. */
-export const serviceDateOf = (t: number) => { const l = local(t); return l.hour < LIVE.serviceDayEndHour ? prevDate(l.date) : l.date; };
+/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
+export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
 /**
  * #1858: a run's service date comes from its own trip, not the clock alone. A trip timetabled before the service-day
- * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before 4 a.m. on it was put on
+ * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before the day's end on it was put on
  * the previous day and read 24 h late. Of the clock's local date and the day before, take the one that puts the trip's
  * scheduled start nearest the run's first report.
  */
@@ -122,6 +123,20 @@ const notDiversion = (lat: number, lon: number) => NOT_DIVERSIONS.some(([a, b]) 
 // loop; what each one added, so a date judged to have run another day's timetable can take it back out.
 const otherDayRuns = new Map<string, { log: { outcome: SwapOutcome }; added: Set<object>; undo: (() => void)[] }[]>();
 const delayRunsByDate = new Map<string, number>();
+// CIV-5435 (accuracy first): which vehicles reported each trip on each service date, so a run far off its own trip is
+// reassigned only to a trip no other vehicle ran that day. TTC 47: 600 of 601 "swaps" fit a trip 15-60 min later in
+// another block that its own bus ran; those were late buses on their own trips, not swapped trip numbers.
+const vehiclesOnTrip = new Map<string, Set<string>>();
+for (const [key, samples] of runs) {
+  const [vehicle, raw] = key.split('|');
+  if (!samples.length) continue;
+  const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
+  const clock = serviceDateOf(first.t);
+  const id = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw);
+  const k = `${runServiceDate(first.t, id)}|${id}`;
+  (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
+}
+const ranByAnother = (date: string, tripId: string, vehicle: string) => [...(vehiclesOnTrip.get(`${date}|${tripId}`) ?? [])].some(v => v !== vehicle);
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
   samples.sort((a, b) => a.t - b.t);
@@ -219,6 +234,8 @@ for (const [key, samples] of runs) {
         // is matched against every trip in its direction, not only those on its own shape.
         for (const c of trips) {
           if (c.trip_id === tripId || !services.includes(c.service_id)) continue;
+          // CIV-5435: a trip its own vehicle ran that day is not the one this bus is on; this bus is late on its own.
+          if (ranByAnother(svcDate, c.trip_id, vehicleId)) continue;
           if (startedPartway ? c.direction_id !== trip.direction_id : c.shape_id !== trip.shape_id) continue;
           const cr = delaysFor(c.trip_id);
           if (cr.length < 5) continue;

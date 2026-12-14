@@ -14,7 +14,7 @@ import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog
 import { configNames } from '../agencyIdentity.js';
 import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
-import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
+import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
@@ -24,11 +24,12 @@ import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
 import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
-import { outputDropRefusal, peekFeedDates, zipFileDate } from '../archiveSelection.js';
+import { peekFeedDates, zipFileDate } from '../feedDates.js';
+import { outputDropRefusal } from '../dropGuard.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptCalendarSwitch, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -38,6 +39,7 @@ import { heldFeedArchiveKey } from '../heldFeedArchive.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
 import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
+import { STRETCHES_SUFFIX } from '../../shared/rules/paths.js';
 
 export async function refreshAgency(
   agency: AgencyEntry,
@@ -101,7 +103,7 @@ export async function refreshAgency(
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is
   // archived and the agency marked, so the run on its start date (heldFeedsDue) processes it.
   const peekedDates = await peekFeedDates(buf, agency.excludeRouteShortNames);
-  const { feedStart: peekedStart, feedExpiry: peekedCalendarEnd, feedInfoEnd: peekedFeedInfoEnd, calendarOnlyEnd: peekedCalendarOnlyEnd } = peekedDates;
+  const { feedStart: peekedStart, feedExpiry: peekedCalendarEnd, feedInfoEnd: peekedFeedInfoEnd, calendarOnlyEnd: peekedCalendarOnlyEnd, blanketYearEnd: peekedBlanketYearEnd } = peekedDates;
   const peekedPeriodStart = feedPeriodStart(peekedDates);
   const heldUntil = futureFeedHoldUntil({ feedStart: peekedStart, todayYmd: expiryToday, liveFeedExpiry: agency.lastFeedExpiry });
   if (heldUntil) {
@@ -181,7 +183,7 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const baseWeek = await serviceWeekKey(buf);
+  const baseWeek = await serviceWeekKey(buf, undefined, { anchorWeekWhenRoutesDrop: agency.anchorWeekWhenRoutesDrop });
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
@@ -230,7 +232,7 @@ export async function refreshAgency(
       });
       if (previousExpiry) writeLog(`\n  [info] recorded expiry ${previousExpiry} -> ${agency.lastFeedExpiry} (the feed's own end date under today's rule)\n  `);
       // CIV-3115: an unchanged feed still records whether it gives an end date and when its timetable last changed.
-      stampNoFeedEnd(agency, isPlaceholderFeedEnd(peekedFeedInfoEnd ?? null, peekedCalendarEnd ?? null, todayUtcIsoDate(), peekedCalendarOnlyEnd ?? null));
+      stampNoFeedEnd(agency, isPlaceholderFeedEnd(peekedFeedInfoEnd ?? null, peekedCalendarEnd ?? null, todayUtcIsoDate(), peekedCalendarOnlyEnd ?? null, peekedBlanketYearEnd), undefined, undefined, isRollingFeedEnd(peekedFeedInfoEnd, peekedCalendarOnlyEnd, peekedBlanketYearEnd));
       stampTimetableChange(agency, timetableKey, runDate, feedObtainedAt);
       return { summary: skipDecision.reason };
     }
@@ -287,7 +289,7 @@ export async function refreshAgency(
   }
   if (primary.supplementalFeatureCounts.length) writeLog('\n    ');
 
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, featureCount } = primary;
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, stretchesJson, featureCount } = primary;
   const { feedExpiry, feedVersion, timezone } = primary;
   agency.feedQuality = primary.feedQuality;
   agency.timezone = resolveAgencyTimezone(timezone, agency);
@@ -310,7 +312,7 @@ export async function refreshAgency(
   const next = summarizeArtifact(geojson, stopsJson, agency.slug);
   // Dates of the routes Atlas keeps (excluded routes' services left out, #1140), for the gate and the
   // recorded expiry. lastPeekedExpiry stays the raw zip's, which the next refresh compares against.
-  const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames);
+  const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames);
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
   let agencyFlags = await evaluateRun({
@@ -336,6 +338,16 @@ export async function refreshAgency(
   }
   // CIV-5219 (Ryan, 2026-12-12: "But 1"): a red headway-shift whose new schedule has a different date range from the
   // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
+  // CIV-5547: the same file as the live figures, read for another week, is the feed's own calendar switching (a
+  // university break or term): its headway-shift goes through as yellow too. Drops still hold.
+  if (hasRedHeadwayShift(agencyFlags, agency.slug) && isSameFeedCalendarSwitch({
+    liveDigest: rawArchiveKeyDigest(agencyBeforeRebuild.lastRawArchiveKey), nextDigest: feedDigest,
+    liveWeek: agencyBeforeRebuild.lastServiceWeek, nextWeek: serviceWeek,
+    liveTimetableKey: agencyBeforeRebuild.lastTimetableKey, nextTimetableKey: timetableKey,
+  })) {
+    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) });
+    writeLog(`\n  [info] same feed file, calendar moved (week ${agencyBeforeRebuild.lastServiceWeek} -> ${serviceWeek}): headway-shift let through\n  `);
+  }
   let newPeriod: NewPeriodSource | null = null;
   if (hasRedHeadwayShift(agencyFlags, agency.slug)) {
     newPeriod = await newPeriodCheck(agencyBeforeRebuild, buf, expiryToday, writeLog);
@@ -390,6 +402,7 @@ export async function refreshAgency(
   const uploads = agencyUploadList(agency.slug, {
     '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
+    [STRETCHES_SUFFIX]: stretchesJson,
   }, primary.livePollingSidecar).map(([key, body]) => r2Put(key, body));
   // We no longer store the full artifact URLs in index.json (they are derived from slug + R2_PUBLIC_URL).
   // The uploads still happen so the files exist on R2.
@@ -422,6 +435,7 @@ export async function refreshAgency(
       todayYmd: todayUtcIsoDate(),
       calendarExpiry: keptCalendarExpiry,
       calendarOnlyEnd,
+      blanketYearEnd,
       listingEnd: primary.listingEnd,
       resumeDate: primary.resumeDate,
       serviceWeek,

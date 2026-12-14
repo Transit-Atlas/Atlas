@@ -506,7 +506,11 @@ export const ROUTE_MENU_LABEL = 'Route';
 
 export const NOTE_COLUMN = 'Note';
 
-export const DELIVERED_BY_DAY_LABEL = 'Share of scheduled trips that ran, day by day';
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+// CIV-5261 (#1620): an unseen trip isn't known not to have run, so the label reads the settled share words.
+export const DELIVERED_BY_DAY_LABEL = `Share ${DELIVERED_SHARE_WORDS}, day by day`;
 
 export const STOP_COLUMN = 'Stop';
 
@@ -603,9 +607,6 @@ export const LATE_PERCENT_LEGEND = 'Late %';
 /** The Service delivered table and tile: trips that ran, by day. */
 export const RAN_COLUMN = 'Ran';
 
-/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
- *  under its number isn't known not to have run, so never "ran". */
-export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
 export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
 
 /** Live's network view: the route menu's first choice and the week table's scope. */

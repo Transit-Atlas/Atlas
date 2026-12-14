@@ -8,7 +8,7 @@ import { isProductionVisibleFeed } from '../../shared/feedAvailability';
 import { buildAgencyIndex } from '../agencyIndex';
 import { isBuiltIntoTiles } from '../pmtilesCoverage';
 import { isAgencyLiveInProduction } from '../countryLaunchGate';
-import { isReprocessTarget } from '../archiveSelection';
+import { isReprocessTarget } from '../reprocessArgs';
 import { countryForRegion } from '../../shared/regionCountry';
 import { AGENCY_PAGE_DATA } from '../../shared/agencyPagesData';
 import main from './fixtures/publicScheduleSets.json';

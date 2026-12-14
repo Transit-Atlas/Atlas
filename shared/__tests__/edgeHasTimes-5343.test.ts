@@ -12,7 +12,7 @@ describe('edgeHasTimes (CIV-5343)', () => {
     for (const c of cases) expect(edgeHasTimes(c), JSON.stringify(c)).toBe(old(c));
   });
   it('no file writes the test out by hand again', () => {
-    for (const f of ['shared/rowTrips.ts', 'shared/stopRoutes.ts', 'shared/periodEdgeWords.ts', 'shared/effectiveHeadway.ts', 'shared/rowHeadwayRules.ts', 'src/pages/AgencyPage.tsx', 'pipeline/feedCompare.ts']) {
+    for (const f of ['shared/rowTrips.ts', 'shared/stopRoutes.ts', 'shared/periodEdgeWords.ts', 'shared/effectiveHeadway.ts', 'shared/routeListDisplay.ts', 'shared/rowHeadwayRules.ts', 'src/pages/AgencyPage.tsx', 'pipeline/feedCompare.ts']) {
       const code = readFileSync(f, 'utf8');
       expect(code, f).not.toMatch(/(\w+)\.from != null \|\| \1\.until != null|(\w+)\.from == null && \2\.until == null/);
     }

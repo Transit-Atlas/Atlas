@@ -65,7 +65,7 @@ export function routeFiles({ releaseCache = true }: { releaseCache?: boolean } =
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir)) {
       if (nested) add(name, join(dir, name, `${name}.json`));
-      else if (/^[a-z0-9-]+\.json$/.test(name) && !/-(stops|corridors|trips|stops-meta|sections|stop-edges|shape-anomalies)\.json$/.test(name)) add(name.slice(0, -5), join(dir, name));
+      else if (/^[a-z0-9-]+\.json$/.test(name) && !/-(stops|corridors|trips|stops-meta|sections|stop-edges|stretches|shape-anomalies)\.json$/.test(name)) add(name.slice(0, -5), join(dir, name));
     }
   }
   return out;

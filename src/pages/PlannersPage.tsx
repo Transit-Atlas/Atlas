@@ -7,7 +7,8 @@ import { OPEN_LIVE_LABEL } from '../../shared/liveWording';
 import { LIVE_PATH } from '../../shared/pagePaths';
 import { PLANNERS_COPY } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
-import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset } from '../components/FeatureCard';
+import { featureCardColours, PAGE_PRODUCT } from '../components/cardColours';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -24,7 +25,7 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
 export default function PlannersPage() {
   const tiers = useHeadwayTiers();
-  const colours = featureCardColours(tiers, [...PAGE_CARDS.planners.map(c => !!cardWords(c).beta), false]);
+  const colours = featureCardColours(tiers, [...PAGE_CARDS.planners.map(c => !!cardWords(c).beta), false], PAGE_PRODUCT.planners);
   const cDemo = colours[PAGE_CARDS.planners.length];
   return (
     <PageShell variant="wide">

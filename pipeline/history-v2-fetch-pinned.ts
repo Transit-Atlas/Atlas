@@ -24,7 +24,7 @@ import { feedSetSha256 } from './feedPeek.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { historyRouteKey } from './historyRouteKey.js';
-import { exchangeMdbToken, fetchMdbDatasets } from './mdbApi.js';
+import { exchangeMdbToken, fetchMdbDatasets, MDB_FILES_FEED_ID_RE } from './mdbApi.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -107,6 +107,9 @@ export function pickLatestPeriodZip(
  */
 export interface ArchiveFeed { startDate: string; endDate: string; version: string; url: string; datedBy?: 'download' }
 
+/** MBTA's official archived-feed index, read by History's pinned fetch and the MBTA dry-run backfill (CIV-5601). */
+export const MBTA_ARCHIVE_INDEX_URL = 'https://cdn.mbta.com/archive/archived_feeds.txt';
+
 export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
   return text.trim().split(/\r?\n/).slice(1).flatMap(line => {
     const fields = line.match(/(?:"([^"]*)"|([^,]*))(?:,|$)/g)?.map(f => f.replace(/,$/, '').replace(/^"|"$/g, '')) ?? [];
@@ -171,7 +174,7 @@ export function missingPeriodRoutes(required: readonly string[], zipKeys: Readon
 /** The MDB feed id (mdb-NNN) an agency config names, from mdbFeedUrl or an MDB feedUrl. */
 export function mdbFeedIdOf(agency: { mdbFeedUrl?: string; feedUrl?: string }): string | null {
   for (const url of [agency.mdbFeedUrl, agency.feedUrl]) {
-    const m = url?.match(/files\.mobilitydatabase\.org\/(mdb-\d+)\//);
+    const m = url?.match(MDB_FILES_FEED_ID_RE);
     if (m) return m[1];
   }
   return null;
@@ -350,7 +353,7 @@ async function main(): Promise<void> {
   console.log(`${slug}: ${sidecarKeys.length} published sidecar(s), ${archiveKeys.length} archived object(s)`);
   let index: ArchiveFeed[] | null = null;
   if (slug === 'mbta') {
-    const res = await fetch('https://cdn.mbta.com/archive/archived_feeds.txt');
+    const res = await fetch(MBTA_ARCHIVE_INDEX_URL);
     if (!res.ok) throw new Error(`MBTA archive index: HTTP ${res.status}`);
     index = parseMbtaArchiveIndex(await res.text());
     console.log(`MBTA archive index: ${index.length} feeds`);

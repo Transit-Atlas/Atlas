@@ -11,3 +11,5 @@ export const STORY_HEADING = 'text-3xl sm:text-4xl font-black tracking-tight';
 export const STORY_PARAGRAPH = 'mt-5 text-base leading-8 text-[var(--text-muted)]';
 /** A research story's chart panel: wide rounded corners on the panel surface; each page adds its own padding (CIV-1804). */
 export const STORY_CHART_PANEL = 'rounded-[2rem] border border-[var(--border-primary)] bg-[var(--bg-panel)]';
+/** CIV-5532: STORY_CHART_PANEL with the padding the internal pages' charts sit in (the Analytics pages, the MCP tools scatter). */
+export const CHART_PANEL_PADDED = `${STORY_CHART_PANEL} p-5 sm:p-8`;

@@ -1,7 +1,7 @@
 # CIV-3248 (Ryan, 2026-11-28: "In Vercel we need to use less Build CPU Minutes"; picked one production deploy a day plus
 # a manual deploy-now; atlas-beta too, "1"). The atlas and atlas-beta Vercel projects skip builds of main pushes
 # (scripts/vercel-ignore-build.sh) except in the daily window or while this workflow is running, so this workflow is how the site updates:
-# - every morning at 10:05 UTC (started by the Cloudflare cron in workers/daily-deploy-cron, CIV-3277), after the 09:17 and 09:47 Live refreshes and before the working day in North America;
+# - every morning at 10:05 UTC (started by the Cloudflare cron in workers/daily-deploy-cron, CIV-3277), before the working day in North America (the Live refreshes, 11:17 and 11:47 UTC since CIV-5478, publish to R2, which the site reads at run time);
 # - "Run workflow" (workflow_dispatch) for an urgent fix: it stays running for 10 minutes so the ignored build step sees
 #   it in progress and lets the build through.
 # It calls each project's Deploy Hook for main: atlas (secret VERCEL_DEPLOY_HOOK_URL, required: the run fails without it)
@@ -169,7 +169,10 @@ jobs:
         working-directory: workers/atlas-mcp
         env:
           BUILD_SHA: ${{ steps.site.outputs.sha }}
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA"
+        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change.
+        run: |
+          code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}

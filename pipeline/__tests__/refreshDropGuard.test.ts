@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countArtifacts, dropGuardRefusal, type ArtifactCounts } from '../archiveSelection.js';
+import { countArtifacts, dropGuardRefusal, type ArtifactCounts } from '../dropGuard.js';
 import { refreshedFeedExpiry, stampFeedMeta } from '../refreshMeta.js';
 import { applyOverrides, evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
 
@@ -89,7 +89,7 @@ describe('refresh drop guard', () => {
     const publishSource = readFileSync(resolve('pipeline/publish-data-release.ts'), 'utf8');
     const gate = publishSource.indexOf('evaluateRun(');
     expect(gate).toBeGreaterThan(0);
-    expect(publishSource.indexOf("r2Put('atlas/release.json'")).toBeGreaterThan(publishSource.indexOf('if (gateReport.blocked.length)'));
+    expect(publishSource.indexOf('r2Put(RELEASE_POINTER_KEY,')).toBeGreaterThan(publishSource.indexOf('if (gateReport.blocked.length)'));
     expect(publishSource.indexOf('if (gateReport.blocked.length)')).toBeGreaterThan(gate);
   });
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { BRANCH_READINGS_ENABLED } from '../../../shared/rules/flags';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { routeReading } from '../../../shared/routeReading';
 import b35json from './fixtures/nyct-b35-sunday.json';
 import ac40json from './fixtures/actransit-40-weekday.json';

@@ -3,7 +3,8 @@ import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { RESEARCHERS_INTRO_TEXT, RESEARCHERS_COPY } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
-import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset } from '../components/FeatureCard';
+import { featureCardColours, PAGE_PRODUCT } from '../components/cardColours';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -20,7 +21,7 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 export default function ResearchersPage() {
   const tiers = useHeadwayTiers();
   // CIV-1873: built cards take the frequency tints in order, a Beta card the one grey (featureCardColours).
-  const colours = featureCardColours(tiers, [...PAGE_CARDS.researchers.map(c => !!cardWords(c).beta), false]);
+  const colours = featureCardColours(tiers, [...PAGE_CARDS.researchers.map(c => !!cardWords(c).beta), false], PAGE_PRODUCT.researchers);
   const cDemo = colours[PAGE_CARDS.researchers.length];
   return (
     <PageShell variant="wide">

@@ -375,6 +375,12 @@ export function isStartingLegRow(d: Pick<ShapeProperties, 'stretchRole' | 'route
   return d.stretchRole === 'tail' && typeof d.routeVariant === 'string' && d.routeVariant.startsWith('from ') && (d.stopOrder?.[0] ?? '').startsWith(STARTING_LEG_STOP_PREFIX);
 }
 
+/** CIV-5512: the map gives this row's route no colour value for its cadence in the period (CIV-4255's test, without a row number to compare). */
+export function mapGivesNoValue(d: ShapeProperties, period: TimePeriod): boolean {
+  if (period === 'all' || period === 'overnight' || d.routeNoFigureReason != null || isStartingLegRow(d)) return false;
+  return routeFilterColourHeadway(d, period) == null;
+}
+
 function mapHasNoCadence(d: ShapeProperties, period: TimePeriod, number: RowNumber, edgeText: string | undefined): boolean {
   const { displayH, nightRow, allDayH, directionH, variantH, pooledH, uneven } = number;
   if (period === 'all' || period === 'overnight' || nightRow || allDayH != null || displayH == null || edgeText != null) return false;

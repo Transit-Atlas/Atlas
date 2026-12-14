@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { acceptRecordedSameWeek, acceptSameWeekDrop, dropIsDayCountsOnly } from '../releaseDiffChecks';
-import { outputDropRefusal, type ArtifactCounts } from '../archiveSelection';
+import { outputDropRefusal, type ArtifactCounts } from '../dropGuard';
 import type { GateFlag } from '../releaseDiffRules';
 
 // CIV-4814: GO Transit's live output read a Sunday with one-off replacement buses (2104 departures); the new feed read a

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { nightAndMorningTrips, periodFigure, serviceSpan } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
 import { departuresInPeriodClockHours } from '../shared/routeRuns';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/caltrain-express-weekday.json'), 'utf8'));
 normalizeRouteFilterFeatures(FIXTURE.features);

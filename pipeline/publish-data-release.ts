@@ -69,6 +69,7 @@ import {
 } from './releaseGuard.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
+import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -125,12 +126,15 @@ for (const slug of sampleAgencySlugs()) {
   // CIV-4437: the per-stop edges file, likewise this release's when copied in.
   const stopEdges = await fetchJson(`${manifest.agencyPrefix}/${slug}-stop-edges.json`);
   if (stopEdges) agencyStamps[`${slug}-stop-edges`] = stopEdges[RELEASE_STAMP_FIELD];
+  // CIV-1092: the stretch lines, likewise.
+  const stretches = await fetchJson(`${manifest.agencyPrefix}/${slug}${STRETCHES_SUFFIX}.json`);
+  if (stretches) agencyStamps[`${slug}${STRETCHES_SUFFIX}`] = stretches[RELEASE_STAMP_FIELD];
 }
 
 const error = releasePublishError({
   local: manifest,
   remote: await fetchJson(`${releasePrefixOf(manifest)}/manifest.json`) as Partial<ReleaseManifest> | null,
-  current: await fetchJson('atlas/release.json') as Partial<ReleaseManifest> | null,
+  current: await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null,
   pmtilesName: await pmtilesName(manifest.pmtilesKey),
   overviewPmtilesName: await pmtilesName(manifest.overviewPmtilesKey),
   agencyStamps,
@@ -167,7 +171,7 @@ if (missingPublic.length) {
 console.log(`All ${publicSlugs.length} public agencies have a route file in ${manifest.releaseId}.`);
 
 // Release diff gate: every agency in the new release against the public one.
-const currentRelease = await fetchJson('atlas/release.json') as Partial<ReleaseManifest> | null;
+const currentRelease = await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null;
 const getPublic = publicBucketGetter(base);
 const newPrefix = manifest.agencyPrefix.replace(/\/$/, '');
 const livePrefixes = currentRelease?.agencyPrefix ? [currentRelease.agencyPrefix.replace(/\/$/, '')] : ['atlas'];
@@ -228,7 +232,7 @@ if (gateReport.blocked.length) {
     + 'Fix the data, or rerun publish-data-release with --allow <slug>:<flag> for each reviewed red flag.');
 }
 
-await r2Put('atlas/release.json', JSON.stringify(manifest, null, 2));
+await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));
 await bumpPublicDataVersion(`release ${manifest.releaseId}`);
 // Public list of every release, read by the changelog page. A failure here must not undo or
 // hide the publish above, and an unreadable existing file is never overwritten.
