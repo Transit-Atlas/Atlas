@@ -75,7 +75,8 @@ jobs:
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           # Only a publish counts: a dry run runs the same studio-live job (#1807).
-          last="$(bash scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' || true)"  # on an API error, run anyway
+          # CIV-5681: and only one that built every agency (its "Every agency built" step passed).
+          last="$(bash scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' 'Every agency built' || true)"  # on an API error, run anyway
           if [ -n "$last" ] && [[ "$last" > "$start" ]]; then
             echo "Already refreshed today ($last, window opened $start): skipping this scheduled run."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -129,6 +130,15 @@ jobs:
           else
             npx tsx scripts/studio/studio-live-cloud.ts --dry-run --days 15 --work "$RUNNER_TEMP/studio-live"
           fi
+
+      # CIV-5681: a publish that could not build every agency ends this step red (the job stays green, its files are up), and
+      # the gate counts a publish as the day's refresh only when this step passed, so the next scheduled run tries again.
+      - name: Every agency built
+        if: env.MODE == 'publish'
+        continue-on-error: true
+        run: |
+          n="$(cat "$RUNNER_TEMP/studio-live/not-built" 2>/dev/null || echo 0)"
+          if [ "$n" != "0" ]; then echo "$n agencies could not be built (see the private log); the next scheduled run tries again."; exit 1; fi
 
       # CIV-3866: one open issue while any agency's build is 2+ days old or a recorder had a thin day yesterday, closed when
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
