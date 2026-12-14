@@ -135,7 +135,7 @@ export function gapWithKind(gapSec: number, scheduledGapMin: number | null, cuto
   return { minutes: sixtiethsToTenth(gapSec), ...(scheduledGapMin != null || kind === 'bunched' ? { kind } : {}) };
 }
 
-type StopSide = Awaited<ReturnType<typeof data.matchStopPlace>>['at'][number];
+type StopSide = Extract<Awaited<ReturnType<typeof data.matchStopPlace>>, { at: unknown }>['at'][number];
 type StopDirections = Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>;
 
 /**
