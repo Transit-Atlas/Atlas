@@ -18,8 +18,7 @@ import { publicTierIndex } from '../../shared/publicTierIndex';
 import { metresBetween, lonLatPoint } from '../../shared/geoDistance';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY } from '../../shared/rules/paths';
 import { DAY_BIT, VISIT_FIELDS, splitTimetable, tripsBetween, type Timetable } from '../../shared/timetable';
-import { stretchReading } from '../../pipeline/combinedStretches';
-import { placeOfStop } from './build-local-stretches-lib';
+import { placeOfStop, stretchReading } from '../../pipeline/combinedStretches';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
 const get = async <T>(key: string): Promise<T> => { const r = await fetch(`${base}/${key}`); if (!r.ok) throw new Error(`${key}: ${r.status}`); return r.json() as Promise<T>; };
