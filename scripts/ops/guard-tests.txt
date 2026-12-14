@@ -241,6 +241,7 @@ src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
+src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts

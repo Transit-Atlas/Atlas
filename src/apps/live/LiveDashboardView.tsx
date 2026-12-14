@@ -23,7 +23,7 @@ import LateByHourSection from './components/sections/LateByHourSection';
 import RunTimeSection from './components/sections/RunTimeSection';
 import WorstStopsSection from './components/sections/WorstStopsSection';
 import { dirsOf } from './components/sections/figures';
-import { ALONG_ROUTE_TITLE, DELAY_STARTS_LABEL, LATE_BY_HOUR_TITLE, LATE_STOPS_TITLE, TRIP_TIME_LABEL, WEEK_COMPARE_TITLE, sameAsLastWeekText, BUNCHING_FORMS_LABEL, bunchingSplitNote, OPEN_LATE_LIMIT_EVENT } from '../../../shared/liveWording';
+import { ALONG_ROUTE_TITLE, DELAY_STARTS_LABEL, LATE_BY_HOUR_TITLE, LATE_STOPS_TITLE, TRIP_TIME_LABEL, WEEK_COMPARE_TITLE, BUNCHING_FORMS_LABEL, bunchingSplitNote, OPEN_LATE_LIMIT_EVENT } from '../../../shared/liveWording';
 import { LIVE_FEW_MEASUREMENTS, LIVE_NO_STOPS_MEASURED, LIVE_NO_WEEK_COMPARISON, liveDrawError, DIRECTION_SHOWN_LABEL, LIVE_FULL_REPORT_VIEW, LIVE_EVERY_STOP_LINK, MEASURES_COLUMN_LABEL, THIS_WEEK_COLUMN, LAST_WEEK_COLUMN, LIVE_ALONG_ROUTE_INTRO, LIVE_DIRECTION_PICK_NOTE, LEARN_MORE_LABEL } from '../../../shared/noticeCopy';
 import { countText } from '../../../shared/numberText';
 import { SubsectionTitle } from '../../components/ui/PageTitle';
@@ -109,15 +109,14 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   const notes = split && !aboutLive ? [...(givenNotes ?? []), bunchingSplitNote()] : givenNotes;
   // CIV-5471 (Ryan: "This could be condensed too"): measures that read the same both weeks fold into one line; the rows that changed
   // keep the table's layout (Editorial, TEXT.md "This week vs. last"). A measure with no last-week figure stays a row.
-  const unchanged = (k: Kpi) => k.lastWeekText != null && k.lastWeekText === k.value && (!k.delta || k.delta.arrow === 'none');
-  const same = tiles.filter(unchanged), changed = tiles.filter(k => !unchanged(k));
-  const sameItem = (k: Kpi) => `${k.label.charAt(0).toLowerCase()}${k.label.slice(1)} ${k.value}`;
+  // CIV-5554 (Ryan, on the network card: "4 different notices"): every measure is a row again, Late and Service delivered
+  // included, so the figures read as a table, not a sentence ("Same as last week: …"); supersedes CIV-5471's fold.
+  const changed = tiles;
   return (
     <FiguresCard label={WEEK_COMPARE_TITLE} title={sections ? WEEK_COMPARE_TITLE : undefined} end={period}
       // The scope and the days left out under the title, as on the late-by-hour chart (SectionNotes), not in the table's head.
       action={<SectionNotes scope={scope} excluding={excluding ? <span>{excludingTitle ?? excluding}</span> : null} />}>
       {label && <FigureNotes lines={[label]} ruled={false} tone="secondary" />}
-      {same.length > 0 && changed.length === 0 && <FigureNotes lines={[sameAsLastWeekText(same.map(sameItem))]} ruled={false} tone="secondary" />}
       {changed.length > 0 && <DataTable
         caption={WEEK_COMPARE_TITLE}
         rows={changed}
@@ -135,7 +134,6 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
           ) },
         ]}
       />}
-      {same.length > 0 && changed.length > 0 && <FigureNotes lines={[sameAsLastWeekText(same.map(sameItem))]} ruled={false} tone="secondary" />}
       {/* CIV-2021: a held route's line under the rows it explains, in the card notices' small grey style. */}
       {lead && (onLeadLearnMore
         ? <CardHelpNotice message={lead} actionLabel={LEARN_MORE_LABEL} onLearnMore={onLeadLearnMore} className="m-0 mt-1 border-t border-[var(--border-primary)] pt-1" />

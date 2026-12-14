@@ -36,8 +36,6 @@ export const LATE_STOPS_TITLE = 'Stops most often late';
 /** The week table's section and caption. */
 /** Ryan, 2026-11-27: "This Week vs. Last or smth" (sentence case). */
 export const WEEK_COMPARE_TITLE = 'This week vs. last';
-/** CIV-5471 (Ryan: "This could be condensed too"; Editorial's words): the measures that didn't change, as one line under the rows that did. */
-export const sameAsLastWeekText = (items: readonly string[]): string => `Same as last week: ${items.join(', ')}`;
 /**
  * #1831 (CIV-3001): the week table's scope line names the time of day its figures are for, where one is picked ("both
  * directions · Evening"), so they aren't read against the all-day late-by-hour chart below them (TTC 504: "Late 18%" for the
@@ -435,6 +433,8 @@ export const STUDIO_GLANCE = {
   late: LATE_THRESHOLD.charAt(0).toUpperCase() + LATE_THRESHOLD.slice(1),
   /** #1925: at the agency's own late limit where it publishes one ("More than 5 min late", TTC), as every other Late line. */
   lateAt: (t?: OnTimeWords | null): string => { const s = lateThreshold(t); return s.charAt(0).toUpperCase() + s.slice(1); },
+  /** CIV-5552 (Editorial under CIV-4304): the agency card's legend, "4% late"; the limit is in the card's Late footnote once. */
+  lateShort: LATE_LABEL.toLowerCase(),
 } as const;
 
 /**

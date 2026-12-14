@@ -14,7 +14,8 @@ import { LIVE_BAND_KEYS, useLiveBand, type LiveBandSetting } from '../live/compo
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
 import { useLiveBody } from '../live/components/tool/useLiveBody';
-import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { AgencyCardTop, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { agencyWeekScope } from '../../utils/liveAgencyKpi';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencies } from '../../hooks/useAgencies';
@@ -182,15 +183,20 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
-          <PanelBody className="px-4 pt-3 pb-3">
+          <PanelBody className="px-4 pt-4 pb-2">
             {/* CIV-1878 (Ryan, "1"): one route selector, the top bar's Route chip (its list scrolls inside the chip); the panel opens with the at-a-glance lines and the week table. */}
-            {/* CIV-3098 (Ryan: "Why do we have cards inside cards, which we don't use as a visual style anywhere else"): the
-                agency view is one panel of sections too, as the route view is (CIV-2021); each part keeps its own title. */}
-            {/* No header sits above the first section here, so it drops its top rule. */}
-            <PanelSectionsProvider headings={false} atTop>
-              <LiveGlance s={s} band={band} />
-              <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
-            </PanelSectionsProvider>
+            {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"): the main map's agency card top (AgencyCardTop,
+                the agency's name with its place) in the shared card shell, as Studio's route view uses, with the scope and time of
+                day said once, on its facts line; Live's figures are the card's sections under it. */}
+            <SidebarCardShell>
+              <SidebarCardHeaderBlock>
+                <AgencyCardTop name={agencyName} facts={agencyWeekScope(band)} />
+              </SidebarCardHeaderBlock>
+              <PanelSectionsProvider headings={false}>
+                <LiveGlance s={s} band={band} />
+                <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
+              </PanelSectionsProvider>
+            </SidebarCardShell>
           </PanelBody>
         </StudioPanel>
       )}
