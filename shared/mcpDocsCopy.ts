@@ -150,6 +150,14 @@ export const MCP_DOCS = {
     noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
     notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
   },
+  // CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too"): the site Overview's tiles with
+  // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
+  // for: these names.
+  overview: {
+    totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
+    /** The returning-links tile's second line, as the site's "of visitors". */
+    returningShare: (percent: string) => `${percent} of links`,
+  },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
     heading: 'Usage',
