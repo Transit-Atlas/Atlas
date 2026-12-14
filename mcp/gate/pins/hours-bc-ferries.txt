@@ -5,7 +5,7 @@ ok: true
  "endsBefore": "10 PM",
  "routesOnDay": 23,
  "routesWithNoTimes": 1,
- "routesWithNoTimesNote": "1 of routesOnDay has no first or last trip on this day and can't be tested against the time asked; they aren't in routes.",
+ "routesWithNoTimesNote": "1 of routesOnDay has no first or last trip on this day and can't be tested against the time asked; it isn't in routes.",
  "count": 12,
  "routes": [
   {

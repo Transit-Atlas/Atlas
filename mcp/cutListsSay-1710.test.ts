@@ -15,6 +15,7 @@ const CUT_LISTS: Record<string, Array<[string, RegExp]>> = {
   frequent_coverage: [['coverageTools.ts', /hits\.length > COVERAGE_METROS_SHOWN \? \{ more:/]],
   transfer_waits: [['transferTools.ts', /\[`\$\{key\}More`\]: N\.moreLeftOut/]],
   find_route: [['findRouteList.ts', /left > 0 \? \{ routesNote: MCP_ANSWER_NOTES\.moreLeftOut/]],
+  stop_now: [['liveNowTools.ts', /stopsWithoutArrivals: MCP_ANSWER_NOTES\.stopsNoArrivals/], ['liveNowTools.ts', /stopsNotRead: MCP_ANSWER_NOTES\.stopsNotRead/]],
   routes_by_hours: [['routeSpanTools.ts', /routesWithNoTimesNote: MCP_ANSWER_NOTES\.routesWithNoTimes/]],
 };
 const NO_CUTS_CHECKED = TOOLS.map(t => t.name).filter(n => !(n in CUT_LISTS));
