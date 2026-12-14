@@ -47,6 +47,9 @@ export function liveRouteEmptyNotice(agencyName: string, routeShortName: string,
 
 export const LIVE_NO_VEHICLES_ON_ROUTE = 'No vehicles on this route';
 
+/** CIV-5788 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): no trip of the route under way now, with the next one's time where the schedule gives it that day. */
+export const liveNotRunningText = (next: string | null) => next ? `Not running right now. Next trip at ${next}.` : 'Not running right now.';
+
 /** CIV-3047 B (Ryan, 2026-11-27, his words): the Live route card's clock beside the flag, shown once the route's vehicles stop reporting. */
 export const liveLocationsUpdatedAt = (time: string) => `Locations last updated at ${time}`;
 
