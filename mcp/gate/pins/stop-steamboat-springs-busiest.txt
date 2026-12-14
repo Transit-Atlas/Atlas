@@ -8,6 +8,16 @@ ok: true
  "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Gondola Transit Center itself (a loop), so it names no other destination.",
  "routes": [
   {
+   "route": "74381",
+   "name": "74381 — Regional",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠7 AM and 8⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM",
+    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠7 PM"
+   }
+  },
+  {
    "route": "74382",
    "name": "Green Line",
    "destinations": [
@@ -165,7 +175,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "77221",
@@ -194,10 +207,6 @@ ok: true
    ]
   }
  ],
- "noCardRow": [
-  "Regional"
- ],
- "noCardRowNote": "The map's stop card has no row for route Regional at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

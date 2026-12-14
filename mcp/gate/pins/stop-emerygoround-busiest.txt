@@ -29,7 +29,21 @@ ok: true
       "Evening (7–11 PM)": "every 18 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
+  },
+  {
+   "route": "Hollis/Holi",
+   "name": "Hollis/Holi — Hollis Holiday",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "Irregular"
+   }
   },
   {
    "route": "Shell/Pow",
@@ -49,11 +63,10 @@ ok: true
   }
  ],
  "servedWithoutDepartures": [
-  "Hollis/Holi",
   "Shell/Pow Sat",
   "Shell/Pow Sun"
  ],
- "servedWithoutDeparturesNote": "Routes Hollis/Holi, Shell/Pow Sat, Shell/Pow Sun stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "servedWithoutDeparturesNote": "Routes Shell/Pow Sat, Shell/Pow Sun stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
  "allRoutes": {
   "stops": [
    {

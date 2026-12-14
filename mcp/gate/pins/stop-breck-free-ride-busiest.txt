@@ -53,7 +53,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "Loop",
@@ -69,7 +72,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "Main Street",
@@ -93,7 +99,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 8⁠–⁠9 AM"
+   }
   },
   {
    "route": "Purple A",
@@ -109,7 +118,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "Purple B",
@@ -125,7 +137,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "Ski Hill Road",
@@ -140,7 +155,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+   }
   }
  ],
  "allRoutes": {
