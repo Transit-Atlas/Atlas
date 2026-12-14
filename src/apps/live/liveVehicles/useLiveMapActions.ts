@@ -48,7 +48,7 @@ export function useLiveMapActions({ selectedRoute, selectedRouteRef, vehiclesByS
     // Framed beside the card (or above the phone sheet) like a vehicle picked from the list.
     setVehicleFly({ lat: vehicle.lat, lon: vehicle.lon, ts: Date.now() });
     setFocusedVehicle({ id: vehicle.id, lat: vehicle.lat, lon: vehicle.lon, ts: Date.now() });
-  }, []);
+  }, [selectedRouteRef, setFocusedVehicle, setSelectedRoute, setVehicleCard, setVehicleFly, setVehiclePick]);
 
   // Clear overlay when deactivating or unmounting. The camera requests go too, or re-entering Live replays the
   // last vehicle or place flight.
@@ -57,7 +57,7 @@ export function useLiveMapActions({ selectedRoute, selectedRouteRef, vehiclesByS
     setOverlay(null);
     setVehicleFly(null);
     setFocusArea(null);
-  }, [active, setOverlay]);
+  }, [active, setOverlay, setFocusArea, setVehicleFly]);
   useEffect(() => {
     return () => setOverlay(null);
   }, [setOverlay]);

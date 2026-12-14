@@ -38,7 +38,7 @@ export function useLiveRouteList({ allVehicles, query, layers, localLayers, boun
     // CIV-3049: picking a place only flies the map there; the list then shows every route with a vehicle on screen.
     // Land safely above the tracking threshold so vehicles appear right away
     setFocusArea({ bounds, minZoom: MIN_LIVE_ZOOM + 0.2, ts: Date.now() });
-  }, [agencies]);
+  }, [agencies, setFocusArea]);
 
   const offScreenOnly = displayedRouteGroups.length === 0 && routeGroups.length > 0;
   const sidebarRouteGroups = offScreenOnly ? routeGroups : displayedRouteGroups;
@@ -65,7 +65,7 @@ export function useLiveRouteList({ allVehicles, query, layers, localLayers, boun
       if (v) setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
       return key;
     });
-  }, [vehiclesBySlug]);
+  }, [vehiclesBySlug, setSelectedRoute, setFocusedVehicle]);
 
   return { routeGroups, displayedRouteGroups, vehiclesInViewport, monitoredRoutes, handlePlaceClick, offScreenOnly, sidebarRouteGroups, multipleAgencies, headerStatus, handleRouteClick };
 }

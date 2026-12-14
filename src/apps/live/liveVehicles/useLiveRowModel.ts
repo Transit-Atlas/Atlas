@@ -48,7 +48,7 @@ export function useLiveRowModel({ selectedRoute, selectedGroup, vehiclesByDirect
     const gap = [...destinationGaps.values()].map(g => g.get(key)).find(m => m != null);
     const summary = directionSummary(vehicles, selectedRouteModeWord);
     return { key, subLabel: summary, gap, onClick: () => setSelectedDirection(prev => (prev === key ? null : key)) };
-  }, [selectedGroup, vehiclesByDirection, selectedRouteModeWord, destinationGaps]);
+  }, [selectedGroup, vehiclesByDirection, selectedRouteModeWord, destinationGaps, setSelectedDirection]);
   // #1877: live vehicles whose trips end at a stop none of the card's rows goes to (destinationKeys names that group by
   // the stop) sit in their own direction's section, as a row of their own, never in a list after the card.
   const sectionGroups = useMemo(() => {

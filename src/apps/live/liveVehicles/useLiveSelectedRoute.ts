@@ -57,7 +57,7 @@ export function useLiveSelectedRoute({ routeGroups, selectedRoute, vehicleCard, 
     [pairingSlug, vehiclesBySlug, routeLayer, selectedRoute],
   );
   const routeTrips = useLiveTripDirections(pairingSlug, selectedGroup?.routeShortName ?? null, guessedSelected);
-  useEffect(() => { setTripDirections(routeTrips.byVehicle); }, [routeTrips.byVehicle]);
+  useEffect(() => { setTripDirections(routeTrips.byVehicle); }, [routeTrips.byVehicle, setTripDirections]);
   // The card's Direction and Ends at rows wait until the vehicles have been placed by their trips (and, below, until the
   // route's analysis has said short turn or branch), so it never shows the nearest-shape guess first.
   const cardDirectionsReady = routeTrips.settled && tripDirections === routeTrips.byVehicle;

@@ -58,7 +58,7 @@ export function useLiveResolvedVehicles({ active, agencies, routeRequest, visibl
       setSelectedRoute(null);
       setFocusedVehicle(null);
     }
-  }, [visibleSlugs, selectedRoute]);
+  }, [visibleSlugs, selectedRoute, setSelectedRoute, setFocusedVehicle]);
 
   const allVehicles = useMemo(() => Object.values(resolvedVehiclesBySlug).flat(), [resolvedVehiclesBySlug]);
   const isLoading = Object.values(loadingBySlug).some(Boolean);
