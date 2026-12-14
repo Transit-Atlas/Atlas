@@ -135,6 +135,154 @@ export function gapWithKind(gapSec: number, scheduledGapMin: number | null, cuto
   return { minutes: sixtiethsToTenth(gapSec), ...(scheduledGapMin != null || kind === 'bunched' ? { kind } : {}) };
 }
 
+type StopSide = Awaited<ReturnType<typeof data.matchStopPlace>>['at'][number];
+type StopDirections = Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>;
+
+/**
+ * stop_now: each route's direction at each side of the street, with the scheduled gap there now, from the routes' own rows.
+ */
+async function stopSchedule({ a, day, period, list, names, sides, routeNamesHere, stopsById }: {
+  a: Parameters<typeof data.routeList>[0];
+  day: Parameters<typeof data.routeList>[1];
+  period: ReturnType<typeof periodKeyForHour>;
+  list: Awaited<ReturnType<typeof data.routeList>>;
+  names: Awaited<ReturnType<typeof data.routeIdNames>>;
+  sides: StopSide[];
+  routeNamesHere: string[];
+  stopsById: Map<string, { name: string; lat: number; lon: number }>;
+}): Promise<StopDirections> {
+  const at: StopDirections = new Map();
+  for (const name of routeNamesHere) {
+    const s = data.findRoute(list, name);
+    if (!s) continue;
+    const rows = (await data.routeWithRows(a, day, s)).rows as unknown as NowRouteRow[];
+    // Every stop on the rows is placed, even one the stop list lacks, so each direction keeps its whole pattern and its name.
+    const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
+    const dirNames = await liveNames(a, s, stopsById);
+    for (const d of nowDirections(rows, placed, period, dirNames)) {
+      for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
+    }
+    // CIV-4547: a side only the route's lone trips serve still names their direction, as the stop card lists them (CIV-4659).
+    for (const side of sides) {
+      const lone = at.has(`${name}|${side.id}`) ? null : loneTripTowards(rows, side.id, dirNames);
+      if (lone) at.set(`${name}|${side.id}`, { towards: lone.towards, directionId: lone.directionId, scheduledGapMin: null });
+    }
+  }
+  // CIV-4975 (#2345): each side's scheduled gap is the stop card's figure there (stopCardGaps), never the rows' raw stop values.
+  if (period) {
+    for (const side of sides) {
+      const ids = new Set(side.routeIds.filter(id => { const n = names.get(id)?.name; return !!n && routeNamesHere.includes(n); }));
+      if (!ids.size) continue;
+      const { gaps, towards } = await data.stopCardGaps(a, day, period, side.id, ids, names);
+      for (const name of routeNamesHere) {
+        const info = at.get(`${name}|${side.id}`);
+        if (!info) continue;
+        info.scheduledGapMin = gaps.get(name)?.get(info.directionId) ?? null;
+        // CIV-5102 (#1575): named for where its trips here go in this part of the day, as the stop card's rows say.
+        const to = towards.get(name)?.get(info.directionId);
+        if (to?.length) info.towards = liveDirectionName(to.join(' or '));
+      }
+    }
+  }
+  return at;
+}
+
+/**
+ * stop_now: each side of the stop's live arrivals by route, the next few of each with the gaps between them judged against the
+ * scheduled gap there.
+ */
+function arrivalSides(
+  read: Array<{ s: StopSide; live: Awaited<ReturnType<typeof readLiveStop>> }>,
+  { at, names, wanted, n, now, clockAt, cutoffs }: {
+    at: StopDirections;
+    names: Awaited<ReturnType<typeof data.routeIdNames>>;
+    wanted: { name: string } | null;
+    n: number;
+    now: number;
+    clockAt: (sec: number) => string;
+    cutoffs: Parameters<typeof gapKind>[2];
+  },
+) {
+  return read.flatMap(({ s, live }) => {
+    if (!live) return [];
+    const byRoute = new Map<string, number[]>();
+    // The card names a route by Live's own short name, else by the feed's route id: give the map's name either way.
+    for (const x of live.arrivals) { const r = names.get(x.route)?.name ?? x.route; if (wanted && r !== wanted.name) continue; (byRoute.get(r) ?? byRoute.set(r, []).get(r)!).push(x.epoch); }
+    if (!byRoute.size) return [];
+    return [{
+      stop: s.name,
+      routes: [...byRoute.entries()].map(([r, times]) => {
+        const info = at.get(`${r}|${s.id}`);
+        const next = times.slice(0, n);
+        return {
+          route: r, ...(info ? { towards: info.towards } : {}),
+          arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
+          // One decimal, so two cars a few seconds apart don't read as 0 minutes.
+          gapsMin: next.slice(1).map((t, i) => gapWithKind(t - next[i], info?.scheduledGapMin ?? null, cutoffs)),
+          ...(info?.scheduledGapMin != null ? { scheduledGapMin: info.scheduledGapMin } : {}),
+        };
+      }),
+    }];
+  });
+}
+
+/**
+ * route_now: each direction's Scheduled lines as the Live route card shows them, for a route's rows.
+ */
+function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: string; shortName?: string | null }, rows: unknown[], day: Parameters<typeof data.routeList>[1], period: ReturnType<typeof periodKeyForHour>) {
+  // CIV-2055: each direction's Scheduled lines as the Live route card shows them (its shared stretch, each branch and
+  // short turn), from the card's own reading, for the agency's day and period, not this server's clock.
+  const fc = { type: 'FeatureCollection' as const, features: rows.map(properties => ({ type: 'Feature' as const, geometry: null, properties })) as unknown as GeoJSON.Feature[] };
+  const routeKey = routeKeyForShortName(a.slug, fc.features, s.shortName || s.name, day);
+  const overrides = routeDirectionOverrides([a as Parameters<typeof routeDirectionOverrides>[0][number]], a.slug, s.shortName || s.name);
+  const scheduledFor = (directionId: number, label: string) => (routeKey && period ? liveScheduledRows(fc, routeKey, day, period, directionId, overrides, label).map(x => ({ label: x.label, value: x.value })) : []);
+  return scheduledFor;
+}
+
+type NowResult = ReturnType<typeof routeNow>;
+type PlacedVehicle = NowResult['directions'][number]['lastPassedNow'][number];
+
+/**
+ * route_now: the vehicles listed under each direction, with the counts and the where-they-are lines.
+ */
+function vehicleLists(r: NowResult, core: readonly DirectionNow[], mapVehicles: Map<string, NonNullable<Awaited<ReturnType<typeof readLiveVehicles>>>[number]>, now: number) {
+  // Each vehicle goes under the direction the map's card gives it (its trip's, from the timetable) where that is one of
+  // route_now's, so a car that has just turned at a terminal is never listed under the way it came. Turned cars go to
+  // the back of their new direction's line, where they start. The map card's count (vehiclesNow, the Live core's) also
+  // lists any vehicle it has that route_now didn't place, with no stop passed.
+  const dirIds = new Set(r.directions.map(d => d.directionId));
+  const byDir = new Map<number, PlacedVehicle[]>(r.directions.map(d => [d.directionId, []]));
+  const turned = new Map<number, PlacedVehicle[]>(r.directions.map(d => [d.directionId, []]));
+  for (const d of r.directions) for (const x of d.lastPassedNow) {
+    const md = mapVehicles.get(x.vehicleId)?.directionId;
+    if (md != null && dirIds.has(md) && md !== d.directionId) turned.get(md)!.push(x);
+    else byDir.get(d.directionId)!.push(x);
+  }
+  const listed = (d: (typeof r.directions)[number]): PlacedVehicle[] => {
+    const own = [...byDir.get(d.directionId)!, ...turned.get(d.directionId)!];
+    const c = pairedCore(core, d.vehicleIdsNow);
+    const have = new Set(r.directions.flatMap(x => x.lastPassedNow.map(y => y.vehicleId)));
+    const missing = (c?.vehicleIds ?? []).filter(id => !have.has(id)).map(id => ({ vehicleId: id, stop: null, passedAt: null, moving: true }));
+    return [...own, ...missing];
+  };
+  // CIV-4233: the counts come from the same list vehiclesWhere shows, so a direction never says 3 and lists 2.
+  const directionCounts = (xs: PlacedVehicle[]) => ({ vehiclesNow: xs.length, standingNow: xs.filter(x => !x.moving).length });
+  const vehiclesWhere = (d: (typeof r.directions)[number]) => listed(d).map(x => {
+    const m = mapVehicles.get(x.vehicleId);
+    // CIV-5162 (#1593): a vehicle the map's reader doesn't list now still has its number, from its own recorded id.
+    const name = vehicleCardName({ id: m?.id ?? x.vehicleId, vehicleLabel: m?.vehicleLabel ?? null }, GENERIC_VEHICLE);
+    const stop = m?.nextStop?.trim();
+    return {
+      ...(name ? { vehicle: name } : {}),
+      lastStopPassed: x.stop, ...(x.passedAt != null ? { passedMinAgo: Math.max(0, Math.round((now - x.passedAt) / 60)) } : {}),
+      ...(stop ? (m!.atStop ? { atStop: stop } : { nextStop: stop }) : {}),
+      ...(stop && 'stopsNotSeenPassed' in x && x.stopsNotSeenPassed ? { stopsNotSeenPassed: x.stopsNotSeenPassed } : {}),
+      ...(x.moving ? {} : { standing: true }),
+    };
+  });
+  return { listed, directionCounts, vehiclesWhere };
+}
+
 export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   // CIV-3233: the next live arrivals at a stop, from the Live stop card's own reader (shared/computeLiveStop.ts through
   // atlas-live-read /live/stop), with each gap between them judged by route_now's bunched and gapped rule at that stop.
@@ -183,63 +331,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       return { agency: a.name, stop: m.matched, ...others, route: wanted.name, live: null, ...(nearest.length ? { routeStopsNearest: nearest } : {}), note: MCP_ANSWER_NOTES.routeNotAtStop(wanted.name, m.matched, nearest.length > 0) };
     }
     const stopsById = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
-    const at = new Map<string, { towards: string; directionId: number; scheduledGapMin: number | null }>();
-    for (const name of routeNamesHere) {
-      const s = data.findRoute(list, name);
-      if (!s) continue;
-      const rows = (await data.routeWithRows(a, day, s)).rows as unknown as NowRouteRow[];
-      // Every stop on the rows is placed, even one the stop list lacks, so each direction keeps its whole pattern and its name.
-      const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
-      const dirNames = await liveNames(a, s, stopsById);
-      for (const d of nowDirections(rows, placed, period, dirNames)) {
-        for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
-      }
-      // CIV-4547: a side only the route's lone trips serve still names their direction, as the stop card lists them (CIV-4659).
-      for (const side of sides) {
-        const lone = at.has(`${name}|${side.id}`) ? null : loneTripTowards(rows, side.id, dirNames);
-        if (lone) at.set(`${name}|${side.id}`, { towards: lone.towards, directionId: lone.directionId, scheduledGapMin: null });
-      }
-    }
-    // CIV-4975 (#2345): each side's scheduled gap is the stop card's figure there (stopCardGaps), never the rows' raw stop values.
-    if (period) {
-      for (const side of sides) {
-        const ids = new Set(side.routeIds.filter(id => { const n = names.get(id)?.name; return !!n && routeNamesHere.includes(n); }));
-        if (!ids.size) continue;
-        const { gaps, towards } = await data.stopCardGaps(a, day, period, side.id, ids, names);
-        for (const name of routeNamesHere) {
-          const info = at.get(`${name}|${side.id}`);
-          if (!info) continue;
-          info.scheduledGapMin = gaps.get(name)?.get(info.directionId) ?? null;
-          // CIV-5102 (#1575): named for where its trips here go in this part of the day, as the stop card's rows say.
-          const to = towards.get(name)?.get(info.directionId);
-          if (to?.length) info.towards = liveDirectionName(to.join(' or '));
-        }
-      }
-    }
+    const at = await stopSchedule({ a, day, period, list, names, sides, routeNamesHere, stopsById });
     const read = await Promise.all(sides.map(async s => ({ s, live: await readLiveStop(a.slug, s.id) })));
     if (read.every(r => !r.live)) return { agency: a.name, stop: m.matched, ...others, live: null, note: MCP_ANSWER_NOTES.liveUnreadable(a) };
     const clockAt = (sec: number) => clockTime(localClock(sec, timeZone).minutes);
-    const sidesOut = read.flatMap(({ s, live }) => {
-      if (!live) return [];
-      const byRoute = new Map<string, number[]>();
-      // The card names a route by Live's own short name, else by the feed's route id: give the map's name either way.
-      for (const x of live.arrivals) { const r = names.get(x.route)?.name ?? x.route; if (wanted && r !== wanted.name) continue; (byRoute.get(r) ?? byRoute.set(r, []).get(r)!).push(x.epoch); }
-      if (!byRoute.size) return [];
-      return [{
-        stop: s.name,
-        routes: [...byRoute.entries()].map(([r, times]) => {
-          const info = at.get(`${r}|${s.id}`);
-          const next = times.slice(0, n);
-          return {
-            route: r, ...(info ? { towards: info.towards } : {}),
-            arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
-            // One decimal, so two cars a few seconds apart don't read as 0 minutes.
-            gapsMin: next.slice(1).map((t, i) => gapWithKind(t - next[i], info?.scheduledGapMin ?? null, cutoffs)),
-            ...(info?.scheduledGapMin != null ? { scheduledGapMin: info.scheduledGapMin } : {}),
-          };
-        }),
-      }];
-    });
+    const sidesOut = arrivalSides(read, { at, names, wanted, n, now, clockAt, cutoffs });
     if (!sidesOut.length) return { agency: a.name, stop: m.matched, ...others, asOf: clockAt(now), live: null, note: MCP_ANSWER_NOTES.noArrivals(wanted) };
     return {
       agency: a.name, stop: m.matched, ...others, asOf: localStamp(now, timeZone), timeZone,
@@ -351,49 +447,10 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const lines = directions.flatMap(d => d.patterns.map(p => ({ type: 'Feature' as const, properties: { directionId: d.directionId }, geometry: { type: 'LineString' as const, coordinates: p.map(x => [x.lon, x.lat]) } })));
     const directionOf = (v: { id: string; d: number | null; lat: number; lon: number }) => v.d ?? placedDir.get(v.id) ?? inferLiveDirection({ lat: v.lat, lon: v.lon, directionId: null, headsign: null }, lines).directionId;
     const core = analysis ? routeDirectionsNow(analysis, recentFromSnapshots(snapshots, id => ids.has(id)), now, period, (newest?.vehicles ?? []).filter(v => ids.has(v.r)).map(v => ({ tripId: v.tripId ?? '', directionId: directionOf(v) }))) : [];
-    // CIV-2055: each direction's Scheduled lines as the Live route card shows them (its shared stretch, each branch and
-    // short turn), from the card's own reading, for the agency's day and period, not this server's clock.
-    const fc = { type: 'FeatureCollection' as const, features: rows.map(properties => ({ type: 'Feature' as const, geometry: null, properties })) as unknown as GeoJSON.Feature[] };
-    const routeKey = routeKeyForShortName(a.slug, fc.features, s.shortName || s.name, day);
-    const overrides = routeDirectionOverrides([a as Parameters<typeof routeDirectionOverrides>[0][number]], a.slug, s.shortName || s.name);
-    const scheduledFor = (directionId: number, label: string) => (routeKey && period ? liveScheduledRows(fc, routeKey, day, period, directionId, overrides, label).map(x => ({ label: x.label, value: x.value })) : []);
+    const scheduledFor = scheduledLines(a, s, rows, day, period);
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.
-    // Each vehicle goes under the direction the map's card gives it (its trip's, from the timetable) where that is one of
-    // route_now's, so a car that has just turned at a terminal is never listed under the way it came. Turned cars go to
-    // the back of their new direction's line, where they start. The map card's count (vehiclesNow, the Live core's) also
-    // lists any vehicle it has that route_now didn't place, with no stop passed.
-    const dirIds = new Set(r.directions.map(d => d.directionId));
-    type Placed = (typeof r.directions)[number]['lastPassedNow'][number];
-    const byDir = new Map<number, Placed[]>(r.directions.map(d => [d.directionId, []]));
-    const turned = new Map<number, Placed[]>(r.directions.map(d => [d.directionId, []]));
-    for (const d of r.directions) for (const x of d.lastPassedNow) {
-      const md = mapVehicles.get(x.vehicleId)?.directionId;
-      if (md != null && dirIds.has(md) && md !== d.directionId) turned.get(md)!.push(x);
-      else byDir.get(d.directionId)!.push(x);
-    }
-    const listed = (d: (typeof r.directions)[number]): Placed[] => {
-      const own = [...byDir.get(d.directionId)!, ...turned.get(d.directionId)!];
-      const c = pairedCore(core, d.vehicleIdsNow);
-      const have = new Set(r.directions.flatMap(x => x.lastPassedNow.map(y => y.vehicleId)));
-      const missing = (c?.vehicleIds ?? []).filter(id => !have.has(id)).map(id => ({ vehicleId: id, stop: null, passedAt: null, moving: true }));
-      return [...own, ...missing];
-    };
-    // CIV-4233: the counts come from the same list vehiclesWhere shows, so a direction never says 3 and lists 2.
-    const directionCounts = (xs: Placed[]) => ({ vehiclesNow: xs.length, standingNow: xs.filter(x => !x.moving).length });
-    const vehiclesWhere = (d: (typeof r.directions)[number]) => listed(d).map(x => {
-      const m = mapVehicles.get(x.vehicleId);
-      // CIV-5162 (#1593): a vehicle the map's reader doesn't list now still has its number, from its own recorded id.
-      const name = vehicleCardName({ id: m?.id ?? x.vehicleId, vehicleLabel: m?.vehicleLabel ?? null }, GENERIC_VEHICLE);
-      const stop = m?.nextStop?.trim();
-      return {
-        ...(name ? { vehicle: name } : {}),
-        lastStopPassed: x.stop, ...(x.passedAt != null ? { passedMinAgo: Math.max(0, Math.round((now - x.passedAt) / 60)) } : {}),
-        ...(stop ? (m!.atStop ? { atStop: stop } : { nextStop: stop }) : {}),
-        ...(stop && 'stopsNotSeenPassed' in x && x.stopsNotSeenPassed ? { stopsNotSeenPassed: x.stopsNotSeenPassed } : {}),
-        ...(x.moving ? {} : { standing: true }),
-      };
-    });
+    const { listed, directionCounts, vehiclesWhere } = vehicleLists(r, core, mapVehicles, now);
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
