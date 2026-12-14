@@ -1,6 +1,6 @@
 import { noDataText } from './noDataText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange } from './dateText.ts';
+import { dateRange, shortDate } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
@@ -636,6 +636,8 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   weekdaysLabel: 'Weekdays only, Monday to Friday',
   thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
   trendTitle: 'Week by week',
+  // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
+  recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
   weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */
