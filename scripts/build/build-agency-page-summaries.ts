@@ -30,7 +30,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_R2_PUBLIC_URL } from '../../shared/config';
+import { R2_PUBLIC_URL } from '../../shared/config';
 import { earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../../shared/feedAvailability';
 import { effectiveMode } from '../../shared/modes';
 import { routeGroupKey } from '../../shared/routeGroupKey';
@@ -60,7 +60,7 @@ const COVERAGE_OUT = 'shared/data/atlas-coverage.json';
 const BOUNDARIES = 'shared/data/area-boundaries.json';
 // #1283: official boundaries of the states and provinces (scripts/build/build-region-boundaries.ts).
 const REGION_BOUNDARIES = 'shared/data/region-boundaries.json';
-const base = (process.env.R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
+const base = R2_PUBLIC_URL;
 const only = new Set(process.argv.slice(2).filter(arg => !arg.startsWith('--')));
 
 type CatalogAgency = AgencyPageIdentity & SupplementalFeedExpiryEntry & { lastRefreshedAt?: string | null; listingEndedOn?: string | null; displayArea?: string; timezone?: string | null; noFeedEnd?: boolean; timetableChangedAt?: string | null };
