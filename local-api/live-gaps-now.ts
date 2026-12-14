@@ -24,14 +24,16 @@ function json(body: unknown, status = 200, cacheControl = 'no-store'): Response 
 
 async function handler(req: Request): Promise<Response> {
   const slug = new URL(req.url, 'http://localhost').searchParams.get('agency')?.trim().toLowerCase() ?? '';
-  // Whitelist: an agency with Live analysis; only a checked name reaches the files.
-  if (!/^[a-z0-9-]+$/.test(slug) || !agencyHasLiveAnalysis(slug)) return json({ error: 'unknown agency' }, 404);
+  // Whitelist, as live-agency: an agency with Live analysis, or one whose summary file is in the listing (Studio's agencies,
+  // YRT); only a checked name reaches the files.
+  if (!/^[a-z0-9-]+$/.test(slug)) return json({ error: 'unknown agency' }, 404);
+  const files = liveFiles();
+  if (!agencyHasLiveAnalysis(slug) && !(await files.list()).includes(`${slug}-agency.json`)) return json({ error: 'unknown agency' }, 404);
   const source = nowSource();
   if (!source) return json({ noData: true });
   const hit = cache.get(slug);
   if (hit && Date.now() - hit.at < CACHE_MS) return json(hit.body, 200, 'public, max-age=0, s-maxage=30');
   try {
-    const files = liveFiles();
     const raw = await files.read(`${slug}-agency.json`);
     if (raw == null) return json({ noData: true });
     const summary = JSON.parse(raw) as AgencySummary;
