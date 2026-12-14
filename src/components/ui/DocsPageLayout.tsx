@@ -53,6 +53,9 @@ const TOP_GAP = DOCS_TOP_GAP;
 /** @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const DOCS_PAGE_COLUMN = 'mx-auto max-w-4xl';
 export const DOCS_PROSE_WIDTH = 'max-w-2xl';
+/** CIV-5761 (Ryan: "is the spacding off here between paras"): the one gap between paragraphs in a docs page's text (Docs,
+ *  Terms, Privacy), inside a section and in an intro alike; the article's own gap (space-y-8) is for sections only. */
+export const DOCS_PARAGRAPH_GAP = 'space-y-3';
 /**
  * CIV-5005 (critic: tables narrowed on the shared column, "Every 20 min15 min weekday"): a wide table's panel runs past the
  * page column, centred, up to the 64rem the widest data pages had, and never past the screen's edge less a 1rem gutter.

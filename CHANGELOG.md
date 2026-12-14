@@ -11,6 +11,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
 - **The Atlas Studio MCP lists the same routes at a stop as the map's stop card**: a route with trips at the stop but no frequency there (MiWay 307 at Kipling Platform 11) was said to have no card row, though the card shows it as Irregular.
 - **Opening and closing a Studio page, History or Live folds the top bar's filters in and out again**: they popped in and out because each page drew its own row of filters, so the old fold had nothing to animate.
+- **Terms, Privacy and Docs space their paragraphs evenly**: the opening paragraphs of Terms and Privacy sat a whole section apart while other paragraphs were cramped together.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
 - **Studio's maps draw a network's route lines as thin as the main map's**: Studio Live drew every route at the picked route's width with a halo, about twice as thick; only the picked route is drawn wide now.
 - **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.
