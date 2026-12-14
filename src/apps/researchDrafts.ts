@@ -19,7 +19,7 @@ export interface EditorialDraft extends Pick<ResearchEntry, 'href' | 'Icon' | 'k
   Component?: React.ComponentType;
   /** A view of the main map (CIV-5082): Overnight or Bustang connections, whose panel is App's `mapView` slot. */
   mapView?: DraftMapView;
-  /** Its study line and the date of its figures (YYYY-MM-DD); CIV-5122 removed the /research list that showed it, so nothing on the site reads it now. */
+  /** Its study line and the date of its figures (YYYY-MM-DD). CIV-5749: the line is its card's text on /research. */
   index?: { line: string; date: string };
   /**
    * CIV-5749 (Ryan: "why does opening airports here open github like when i click it instead of the actual story"): the title
