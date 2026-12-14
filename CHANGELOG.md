@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.
 - **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.
 - **What's New lines up with the cards beside it**: it takes the card column's width on a computer instead of its own wider one.
+- **Atlas Studio's AI tools say which filter emptied an empty answer and what does exist**: a route filter, a time window, a route with no trips, two clashing times or an unknown country read as "nothing exists", so assistants blamed the stops or the question instead.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
 
