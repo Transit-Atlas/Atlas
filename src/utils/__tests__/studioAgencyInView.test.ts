@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { studioAgencyAtMap, studioAgencyInView } from '../studioAgency';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mapCentre, studioAgencyAtMap, studioAgencyInView } from '../studioAgency';
 
 type Box = [number, number, number, number];
 // The catalog's own areas and centres (coarse boxes around each centre), 2026-11-21.
@@ -43,5 +43,26 @@ describe('Studio opens on the agency the map is on, listed or not (CIV-4420)', (
   it('gives none with no map centre or outside every area, so the remembered agency applies', () => {
     expect(studioAgencyAtMap('', withCalgary, listed)).toBeNull();
     expect(studioAgencyAtMap('?lat=10&lon=10', withCalgary, listed)).toBeNull();
+  });
+});
+
+describe('with no position in the address, Studio reads the view the map opens on (CIV-5715)', () => {
+  const brampton = { slug: 'brampton', bbox: [43.52, -79.87, 43.9, -79.52] as Box, center: [43.7315, -79.7624] as [number, number] };
+  const withBrampton = [...agencies, brampton];
+  const savedOver = (lat: number, lon: number) => ({ getItem: (k: string) => (k === 'atlas_view' ? JSON.stringify({ lat, lon, zoom: 8.9 }) : null) });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('a saved view near Milton opens Brampton, not the remembered agency (Ryan: "is there any reason for this specific viewpoint?")', () => {
+    vi.stubGlobal('localStorage', savedOver(43.55, -79.8));
+    expect(studioAgencyAtMap('', withBrampton, new Set([...listed, 'brampton']))).toBe('brampton');
+  });
+  it('the address still wins over the saved view', () => {
+    vi.stubGlobal('localStorage', savedOver(43.55, -79.8));
+    expect(studioAgencyInView('?lat=43.237&lon=-79.824&z=12', withBrampton, new Set([...listed, 'brampton']))).toBe('hamilton');
+  });
+  it('no address view and none saved (a first visit) gives none, so the remembered agency opens', () => {
+    expect(mapCentre('', null)).toBeNull();
+    expect(mapCentre('?lat=43.5&lon=-79.8', null)).toEqual({ lat: 43.5, lon: -79.8 });
+    expect(mapCentre('', { lat: 43.55, lon: -79.8 })).toEqual({ lat: 43.55, lon: -79.8 });
   });
 });
