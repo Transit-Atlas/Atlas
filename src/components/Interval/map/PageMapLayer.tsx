@@ -1,4 +1,4 @@
-import { MAP_HALO, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../../../../shared/rules/colours';
+import { TEXT_ON_DARK, TEXT_ON_LIGHT, mapHalo } from '../../../../shared/rules/colours';
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
@@ -139,7 +139,7 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
   // The sources and layers, added once the map is there and removed when the page closes.
   useEffect(() => {
     if (!map) return;
-    const halo = light ? MAP_HALO.light : MAP_HALO.dark;
+    const halo = mapHalo(light);
     const empty = { type: 'geojson' as const, data: { type: 'FeatureCollection' as const, features: [] } };
     // Static route lines (a `lines` layer), under everything else.
     map.addSource(id('lines'), empty);
@@ -220,7 +220,7 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
   // The basemap's theme changes without a new style: the halos and stop dots follow it.
   useEffect(() => {
     if (!map || !ready) return;
-    const halo = light ? MAP_HALO.light : MAP_HALO.dark;
+    const halo = mapHalo(light);
     map.setPaintProperty(id('seg-halo'), 'line-color', halo);
     map.setPaintProperty(id('heat-dot'), 'circle-stroke-color', halo);
     map.setPaintProperty(id('stp-sel'), 'circle-stroke-color', pickedStopRing(light));

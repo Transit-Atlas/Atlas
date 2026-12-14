@@ -7,7 +7,7 @@ import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_
 import { ON_DEMAND_FOCUSED_PROP } from './onDemandFocus';
 import { stopDotPaint } from './stopStyle';
 import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../../../shared/rules/colours';
-import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from './routeStyle';
 
 /** Every route click target's paint: an invisible line at the shared hit width (the colour is never seen). */
 /** A click target's paint: invisible, the route lines' hit width (CIV-1092's shared stretches use it too). */
