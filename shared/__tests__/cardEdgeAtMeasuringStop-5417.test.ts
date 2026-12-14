@@ -32,7 +32,9 @@ describe('the card\'s edge words read the measuring stop (CIV-5417)', () => {
     const k = periods.find(q => rowCardPeriodEdge({ ...row, rowMeasuringStopEdge: {}, rowPeriodEdge: { [q]: last } } as unknown as ShapeProperties, q as never) === last);
     expect(k).toBeDefined();
     const withSub = { ...row, rowMeasuringStopEdge: {}, rowPeriodEdge: { [k!]: last }, rowSubstituteEdge: { [k!]: sub } } as unknown as ShapeProperties;
-    expect(rowCardPeriodEdge(withSub, k as never)).toEqual(sub);
+    expect(rowCardPeriodEdge(withSub, k as never, { substitute: true })).toEqual(sub);
+    // Words only: the steadiness rule behind the map filter (rowHeadwayRules) reads without the stand-in, so the map doesn't move.
+    expect(rowCardPeriodEdge(withSub, k as never)).toEqual(last);
   });
 
   it('with no field (older data) the row keeps its last-stop edge', () => {

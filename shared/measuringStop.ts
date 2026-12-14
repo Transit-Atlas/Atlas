@@ -86,6 +86,8 @@ export function directionHourly(p: HasMain<Pick<MainStretch, 'rows' | 'hourly'>>
 export function rowCardPeriodEdge(
   p: HasMain<MainStretch> & HasTails<TailStretch> & HasRole & { rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowSubstituteEdge?: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>> },
   period: PeriodKey,
+  /** CIV-5417: the stand-in (CIV-5405) is words only: the card's words read it; the steadiness rule behind the map filter does not. */
+  opts: { substitute?: boolean } = {},
 ): PeriodEdge | undefined {
   const measuring = p.rowMeasuringStopEdge;
   if (measuring?.[period]) return measuring[period];
@@ -94,5 +96,5 @@ export function rowCardPeriodEdge(
   if (read) return undefined;
   // CIV-5405 (Ryan's 1): no trips at the measuring stop in the period, so its time is read where most of the row's trips pass
   // (rowSubstituteEdge), as the stop card reads it; the last stop's edge only where there is none.
-  return p.rowSubstituteEdge?.[period] ?? p.rowPeriodEdge?.[period];
+  return (opts.substitute ? p.rowSubstituteEdge?.[period] : undefined) ?? p.rowPeriodEdge?.[period];
 }
