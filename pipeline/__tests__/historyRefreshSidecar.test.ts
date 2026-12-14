@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { processAgencyFeeds, type AgencyFeedConfig, type AgencyFeedResult } from '../agencyFeeds.js';
 import { buildMergedV2Routes, historyV2InputFor, writeRefreshSidecar } from '../historyRefreshSidecar.js';
 import type { HistoryV2Sink } from '../historyV2.js';
+import { feedSetSha256, zipSha256 } from '../feedPeek.js';
 
 const FIXTURE = join(import.meta.dirname, 'fixtures/mdot-mta-bus-rail');
 const SUBWAY_URL = 'https://mdotmta-gtfs.s3.amazonaws.com/mdotmta_gtfs_metro.zip';
@@ -54,6 +55,9 @@ describe('refresh History sidecar (writeRefreshSidecar)', () => {
     expect(stored.refDate).toBe('20260304');
     expect(stored.refDateQuality).toMatchObject({ holiday: false, pickedBy: 'vote', weekStart: '20260302' });
     expect(Object.keys(stored.supplementalRoutes ?? {})).toEqual([SUBWAY_URL]);
+    // CIV-5721: the set hash covers bus then subway; the main zip's own hash is what its archive key ends with.
+    expect(stored.feedSha256).toBe(feedSetSha256([bus, subway]));
+    expect(stored.mainZipSha256).toBe(zipSha256(bus));
     expect(out.note).toBe('');
   }, 120_000);
 

@@ -153,6 +153,14 @@ export async function pickFeedSource(
  * CIV-1223: one hash for the zips a refresh reads (the main feed, then each supplemental in config order), so a
  * set the release gate refused is recognised when the same zips are served again.
  */
+/**
+ * CIV-5721: the plain sha256 (hex) of one zip. Its first 16 hex are the content hash its raw archive key ends with
+ * (rawFeedDigest), so a History sidecar recording it (mainZipSha256) finds its zip from the archive keys alone.
+ */
+export function zipSha256(buf: Buffer): string {
+  return createHash('sha256').update(buf).digest('hex');
+}
+
 export function feedSetSha256(bufs: readonly Buffer[]): string {
   const hash = createHash('sha256');
   for (const buf of bufs) hash.update(createHash('sha256').update(buf).digest('hex'));
