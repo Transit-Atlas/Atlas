@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live's gaps chart reads the timetable's gap as a true median**: with an even number of scheduled gaps in an hour, its dashed line took the larger middle value instead of the two middle values averaged.
 - **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
 
 - **Each product keeps its own pastel colour everywhere**: Map, Live, Studio and the MCP each have one card colour on every page, and cards next to each other never share one; Map and Live no longer look alike.
