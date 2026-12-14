@@ -70,7 +70,15 @@ import {
 import type { AgencyCountrySource } from './countryLaunchGate.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { tileRangeForBbox } from './pmtilesCoverage.js';
+import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
+
+/** Deployed-tile reads: 5 retries on 429/5xx only, no timeout (CIV-5602: the old local helper's settings). */
+const INCREMENTAL_ZXY_RETRY: ZxyRetryOptions = {
+  retries: 5,
+  isTransient: message => /Bad response code: (429|5\d\d)/.test(message),
+  delayMs: attempt => 300 * 2 ** attempt + Math.random() * 200,
+};
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
@@ -131,22 +139,6 @@ function tilesForBbox(bbox: Bbox, zoom: number, maxTiles: number): Array<{ x: nu
   return tiles;
 }
 
-async function getZxyWithRetry(pmtiles: PMTiles, zoom: number, x: number, y: number, retries = 5) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      return await pmtiles.getZxy(zoom, x, y);
-    } catch (e) {
-      const isLast = attempt === retries;
-      const message = (e as Error).message || '';
-      const isTransient = /Bad response code: (429|5\d\d)/.test(message);
-      if (isLast || !isTransient) throw e;
-      const delayMs = 300 * 2 ** attempt + Math.random() * 200;
-      await new Promise(r => setTimeout(r, delayMs));
-    }
-  }
-  throw new Error('getZxyWithRetry: exhausted retries without result');
-}
-
 /**
  * Scan the deployed PMTiles (via HTTP range requests — no full download) for
  * every agencySlug present in the routes/stops layers within the
@@ -159,7 +151,7 @@ async function scanDeployedSlugsNearBbox(pmtilesUrl: string, bbox: Bbox): Promis
   const found = new Set<string>();
 
   for (const { x, y } of tilesForBbox(bbox, zoom, MAX_PRESENCE_SCAN_TILES)) {
-    const result = await getZxyWithRetry(pmtiles, zoom, x, y);
+    const result = await getZxyWithRetry(pmtiles, zoom, x, y, INCREMENTAL_ZXY_RETRY);
     if (!result) continue;
     const tile = new VectorTile(new PbfReader(new Uint8Array(result.data)));
     for (const layerName of ['routes', 'stops', 'corridors']) {
