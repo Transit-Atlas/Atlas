@@ -3,7 +3,7 @@ import { piecesByTripsEnabled } from '../../shared/rules/flags';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
 import { LEGACY_PIECE_MINIMUM, pieceMinimum } from '../pieceParams';
 import { directionPieceReadings, headlineTrunk, isRegularPieceInPeriod, patternPools, poolAt, readFeaturePieces, sharerPieces } from '../pieces';
-import { alignedSharedRuns, qualifyingSharedRuns } from '../sharedStretch';
+import { alignedSharedRuns, qualifyingSharedRuns } from '../sharedRuns';
 import { type DirectionStretches, type DirectionTrip } from '../tripSets';
 import { rollupDirection } from '../tripSetRollups';
 import { directionStretches } from '../stretchDirections';
