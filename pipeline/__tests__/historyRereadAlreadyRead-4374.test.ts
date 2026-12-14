@@ -111,16 +111,19 @@ describe('an already re-read sidecar equal to the rebuild is skipped (CIV-4374)'
     ['a route added with a list', JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } } })), JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } }, 2: { rep: { h: 8 }, noTripPeriods: ['late'] } }))],
     ['a top-level field differs', ctaPublished, ctaRebuilt.replace('"feedSha256":"abc"', '"feedSha256":"def"')],
   ];
+  // Run 49240798898 stopped on nyct-bus-brooklyn 20270102 (already read, B35 Sunday midday 8 -> 12): that one period now
+  // keeps its published file and is listed; the other keys are still written and the run goes on.
   for (const [name, published, rebuilt] of conflicts) {
-    it(`${name}: CONFLICT, the run stops, nothing written (dry run and write)`, async () => {
+    it(`${name}: KEPT PUBLISHED, that period is skipped and listed, the run goes on (dry run and write)`, async () => {
       for (const write of [false, true]) {
         const { dir, r } = setup(published, rebuilt);
         const { code, out } = await upload(dir, r, write);
-        expect(code).toBe(1);
-        expect(out).toContain('CONFLICT (CIV-4374 refused: the published sidecar is already read under the main-stretch rule)');
-        expect(out).toMatch(/^CONFLICT: 1 key\(s\)/m);
-        expect(r.overwritten).toEqual([]);
+        expect(code).toBe(0);
+        expect(out).toContain('SKIP (CIV-4374: already read under the main-stretch rule; the rebuild differs, the published file is kept)');
+        expect(out.split('\n')).toContainEqual(expect.stringMatching(/^KEPT PUBLISHED: history-v2\/cta\/20261231\.json \(\d+ field\(s\) differ from the rebuild\)$/));
+        expect(out).not.toMatch(/^CONFLICT: /m);
         expect(r.store.get(KEY)).toBe(published);
+        expect(r.overwritten).toEqual(write ? [OTHER] : []);
       }
     });
   }

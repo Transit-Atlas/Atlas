@@ -263,6 +263,8 @@ jobs:
           done
           skipped="$(cat "$OUT"/upload-plan.txt "$OUT"/*/upload-plan.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          kept="$(cat "$OUT"/upload-plan.txt "$OUT"/*/upload-plan.txt 2>/dev/null | grep "^KEPT PUBLISHED: " || true)"
+          if [ -n "$kept" ]; then printf '%s\n' "$kept"; { echo "### Kept as published (the rebuild differs)"; printf '%s\n' "$kept" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
           exit $rc
 
       # CIV-4374: the same check the write's upload runs; any CONFLICT left in the plan (an already re-read file that
@@ -454,6 +456,9 @@ jobs:
           done
           skipped="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          # CIV-4374: an already re-read period whose rebuild differs keeps its published file and is listed here.
+          kept="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^KEPT PUBLISHED: " || true)"
+          if [ -n "$kept" ]; then printf '%s\n' "$kept"; { echo "### Kept as published (the rebuild differs)"; printf '%s\n' "$kept" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the report
         if: always()
