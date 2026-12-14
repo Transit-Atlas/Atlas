@@ -198,7 +198,7 @@ export const FEATURE_WAYS = {
     live: { title: 'Bunching and Long Gaps', text: 'Live shows where two vehicles run together and where a long gap opens behind them. People wait longest in those gaps, so that is where service feels worst.' },
   },
   lateness: {
-    planners: { title: 'Find Where Routes Run Late', text: 'Every TTC streetcar’s position is recorded each minute and checked against the schedule. Each route’s page shows where delays start, which stops run late most often and how this week compares with last.', beta: true },
+    planners: { title: 'Find Where Routes Run Late', text: 'Where vehicles are recorded live, each route’s page shows where trips start running late and which stops run late most often. It also shows how this week compares with last.', beta: true },
     live: { title: 'How a Route Did This Week', text: `Each route’s page shows how many trips ran late this week against last week, and at which hours. Late means more than ${LATE_ABOVE_MIN} minutes behind schedule.` },
   },
   fleet: {
