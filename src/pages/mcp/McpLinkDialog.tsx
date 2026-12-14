@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MISSING_VALUE } from '../../../shared/missingValue';
-import { localDayText } from '../../../shared/dateText';
+import { localDayText, shortDate } from '../../../shared/dateText';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, type McpTester, type McpUsageResponse } from '../../../shared/mcpTesters';
 import { linkAppShares } from '../../../shared/mcpTestTally';
@@ -125,7 +125,7 @@ function LinkUsage({ name }: { name: string }) {
   const L = T.linkUsage;
   const tile = (label: string, key: 'questions' | 'calls') => (
     <SparkTile label={label} days={usage.days.map(d => ({ date: d.date, value: d[key] }))} totalLabel={L.total} latestLabel={L.latest}
-      dayText={d => L.day(localDayText(d.date) ?? d.date, d.value)} />
+      dayText={d => L.day(shortDate(d.date) ?? d.date, d.value)} />
   );
   return (
     <div className="mt-4">

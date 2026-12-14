@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { localDayText } from '../../../shared/dateText';
+import { shortDate } from '../../../shared/dateText';
 import { MCP_TESTERS_API_URL, MCP_USAGE_DAY_CHOICES, MCP_USAGE_DAYS_DEFAULT, type McpUsageDayChoice, type McpUsageResponse } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MCP_INCLUDES, usageDaysFor, type McpInclude } from '../../../shared/mcpInclude';
@@ -32,7 +32,7 @@ export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclud
       <div className="mt-4 grid grid-cols-2 gap-3">
         {([[T.questions, 'questions'], [T.calls, 'calls']] as const).map(([label, key]) => (
           <SparkTile key={key} label={label} days={shown.map(d => ({ date: d.date, value: d[key] }))} totalLabel={() => U.total(days)} latestLabel={T.linkUsage.latest}
-            dayText={d => T.linkUsage.day(localDayText(d.date) ?? d.date, d.value)} />
+            dayText={d => T.linkUsage.day(shortDate(d.date) ?? d.date, d.value)} />
         ))}
       </div>
       {!usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
