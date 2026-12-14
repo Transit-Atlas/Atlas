@@ -119,8 +119,24 @@ export interface ReplacementCheck {
    * 'same-feed' (Ryan's CIV-4374 pick 1, "one rule across History"): an already re-read sidecar whose rebuild read the
    * very feed it was built from (sameFeedAsRead), so every difference comes from a later rule change; printed with
    * sameFeedReason.
+   * 'vote-pick' (CIV-4374, History B): an already re-read sidecar whose zip the rebuild picked by vote (no stored hash
+   * named it), replaced only under the explicit opt-in (VoteReread.approved); printed with voteRereadReason.
    */
-  alreadyRead?: 'adds-notrip' | 'same-feed';
+  alreadyRead?: 'adds-notrip' | 'same-feed' | 'vote-pick';
+}
+
+/**
+ * CIV-4374 (History B): a period whose zip the rebuild picked by vote (history-v2-fetch-pinned.ts pickPeriodZipByVote).
+ * `approved` = the run's explicit opt-in (history-v2-upload.ts --approve-vote-reread, off by default).
+ */
+export interface VoteReread { approved: boolean }
+
+/** CIV-4374: why an already re-read period whose zip was picked by vote keeps its published file without the opt-in. */
+export const VOTE_PICK_NEEDS_APPROVAL = 'vote pick needs approval';
+
+/** CIV-4374: the REPLACE reason of an already re-read period picked by vote under the opt-in. */
+export function voteRereadReason(fieldsDiffer: number): string {
+  return `vote pick approved, ${fieldsDiffer} field(s) differ`;
 }
 
 /** CIV-4374: the reason an already re-read sidecar that only gains no-service lists is replaced. */
@@ -284,13 +300,19 @@ export function checkRepickReplacement(oldBody: string, newBody: string): Replac
  * A file already re-read is replaced only when the rebuild only adds no-service lists, or (Ryan's pick 1, "one rule
  * across History") when `readFeed` proves the rebuild read the feed it was built from (sameFeedAsRead) and every
  * top-level field other than the routes is unchanged: then each difference is a later rule change.
+ * CIV-4374 (History B): when the rebuild picked the zip by vote (`vote`), a file already re-read is never replaced by
+ * those rules; it is kept (VOTE_PICK_NEEDS_APPROVAL) unless `vote.approved`, and then replaced when only routes differ.
  */
-export function checkRereadReplacement(oldBody: string, newBody: string, readFeed?: ReadFeed | null): ReplacementCheck {
+export function checkRereadReplacement(oldBody: string, newBody: string, readFeed?: ReadFeed | null, vote?: VoteReread | null): ReplacementCheck {
   const read = readSidecars(oldBody, newBody);
   if ('ok' in read) return read;
   const { oldJson, newJson } = read;
   if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) {
     const changes = diffJson(oldJson, newJson);
+    if (vote && changes.length > 0) {
+      if (vote.approved && changes.every(c => c.path.startsWith('routes.'))) return { ok: true, added: [], changes, alreadyRead: 'vote-pick' };
+      return { ok: false, added: [], changes, reason: vote.approved ? 'the published sidecar is already read under the main-stretch rule' : VOTE_PICK_NEEDS_APPROVAL, refusal: 'already-read' };
+    }
     if (changes.length > 0 && addsNoTripPeriodsOnly(oldJson, newJson)) return { ok: true, added: [], changes, alreadyRead: 'adds-notrip' };
     if (changes.length > 0 && changes.every(c => c.path.startsWith('routes.')) && sameFeedAsRead(oldJson, readFeed)) return { ok: true, added: [], changes, alreadyRead: 'same-feed' };
     return { ok: false, added: [], changes, reason: 'the published sidecar is already read under the main-stretch rule', refusal: 'already-read' };
@@ -362,8 +384,8 @@ export function addsNoTripPeriodsOnly(oldJson: Obj, newJson: Obj): boolean {
 }
 
 /** The check an approval's mode applies. */
-export function checkReplacement(mode: ReplacementMode, oldBody: string, newBody: string, readFeed?: ReadFeed | null): ReplacementCheck {
-  if (mode === 'reread') return checkRereadReplacement(oldBody, newBody, readFeed);
+export function checkReplacement(mode: ReplacementMode, oldBody: string, newBody: string, readFeed?: ReadFeed | null, vote?: VoteReread | null): ReplacementCheck {
+  if (mode === 'reread') return checkRereadReplacement(oldBody, newBody, readFeed, vote);
   if (mode === 'repick') return checkRepickReplacement(oldBody, newBody);
   if (mode === 'add-noTripPeriods') return checkNoTripAddition(oldBody, newBody);
   return mode === 'full' ? checkFullReplacement(oldBody, newBody) : checkWeekendOnlyAddition(oldBody, newBody);

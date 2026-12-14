@@ -94,6 +94,7 @@ describe('combined service guard (CIV-1092)', () => {
     { file: 'pipeline/backfill-history-v2.ts', line: 'trips.total += st.total; trips.emptyShapeId += st.emptyShapeId; trips.unknownShapeId += st.unknownShapeId;', why: 'feed-quality counters (trips with no or unknown shape id) merged across a supplemental feed; no service is combined' },
     { file: 'pipeline/shape-selection.ts', line: 'cluster.trips += e.trips;', why: 'trips per cluster of near-equal-length shapes, used only to decide which shapes are short turns; the clusters are one route direction, not branches sharing a stretch' },
     { file: 'scripts/live/segment-delay/v3-runtime.ts', line: 'g.ids.add(p.p.id); g.trips += p.trips;', why: 'trips per group of shapes that share one stop list (one pattern, listed so the busiest pattern ranks first); the groups are never added together, so no branches are combined' },
+    { file: 'pipeline/service-days/anchors.ts', line: 'trips: dayTrips.reduce((a, b) => a + b, 0)', why: 'CIV-4374: one archived zip\'s whole-feed trips in one week, compared between zips of the same period to pick the one in force; never shown as service and no branches are combined' },
     { file: 'scripts/live/rt-direction-check.ts', line: 'bad.reduce((n, r) => n + r.mismatched, 0)', why: 'how many compared trips have a realtime direction_id that differs from the static feed; a data-quality count in a report, not service' },
   ];
   const isTally = (rel: string, line: string) => TALLIES.some(t => t.file === rel && line.includes(t.line));

@@ -37,14 +37,24 @@ export function firstFullWeekAnchor(input: Pick<ServiceDayTableInput, 'calendar'
   // (any trips) stands.
   const end = dayNumber(span.end);
   const weeks: Array<{ monday: number; dayTrips: number[] }> = [];
-  for (let monday = first, n = 0; monday <= end && n < MAX_ANCHOR_WEEKS; monday += 7, n++) {
-    const { days } = buildServiceDayTable({ ...rows, anchor: ymdOf(monday), daysBefore: 0, weeksAfter: 1 });
-    const inWeek = days.filter(d => { const x = dayNumber(d.date); return x >= monday && x < monday + 7 && d.signature !== ''; });
-    weeks.push({ monday, dayTrips: inWeek.map(d => signatureTrips(d.signature)) });
-  }
+  for (let monday = first, n = 0; monday <= end && n < MAX_ANCHOR_WEEKS; monday += 7, n++) weeks.push({ monday, dayTrips: weekDayTrips(rows, monday) });
   const floor = Math.max(0, ...weeks.flatMap(w => w.dayTrips)) * MIN_WEEK_TRIP_SHARE;
   const inForce = (min: number) => weeks.find(w => w.dayTrips.filter(n => n >= min).length >= MIN_DAYS_IN_FORCE);
   return ymdOf((inForce(floor) ?? inForce(1))?.monday ?? first);
+}
+/** The trips of each day with service in the seven days from day number `monday` (days with no trips left out). */
+function weekDayTrips(input: Pick<ServiceDayTableInput, 'calendar' | 'calendarDates' | 'trips'>, monday: number): number[] {
+  const { days } = buildServiceDayTable({ ...input, anchor: ymdOf(monday), daysBefore: 0, weeksAfter: 1 });
+  return days.filter(d => { const x = dayNumber(d.date); return x >= monday && x < monday + 7 && d.signature !== ''; }).map(d => signatureTrips(d.signature));
+}
+/**
+ * CIV-4374: one zip's reading of the week from `weekStart` (YYYYMMDD), as firstFullWeekAnchor reads a week: the trips it
+ * runs that week, and whether the week is in force (MIN_DAYS_IN_FORCE days with service). A History rebuild votes with it
+ * between several archived zips of one period (history-v2-fetch-pinned.ts pickPeriodZipByVote).
+ */
+export function weekInForce(input: Pick<ServiceDayTableInput, 'calendar' | 'calendarDates' | 'trips'>, weekStart: string): { trips: number; days: number; inForce: boolean } {
+  const dayTrips = weekDayTrips(input, dayNumber(weekStart));
+  return { trips: dayTrips.reduce((a, b) => a + b, 0), days: dayTrips.length, inForce: dayTrips.length >= MIN_DAYS_IN_FORCE };
 }
 /** A day's trips: the sum of its trips-per-route signature (`route:n,...`). */
 function signatureTrips(signature: string): number {

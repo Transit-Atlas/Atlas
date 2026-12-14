@@ -79,6 +79,11 @@ on:
         required: false
         default: ''
         type: string
+      approve_vote_reread:
+        description: 'CIV-4374 (History B): replace already re-read periods whose zip was picked by vote (no stored hash named it). Off = they stay published.'
+        required: false
+        default: false
+        type: boolean
       period:
         description: 'Optional, one agency only: upload (and plan) just this period key, e.g. 20251011 (CIV-5184). Empty = every period.'
         required: false
@@ -107,6 +112,7 @@ jobs:
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
       PERIOD: ${{ inputs.period }}
+      VOTE_REREAD: ${{ inputs.approve_vote_reread && '--approve-vote-reread' || '' }}
       REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'dryrun/civ-1313-') }}
       FETCH_ONLY: ${{ inputs.fetch_only || false }}
       NODE_OPTIONS: --max-old-space-size=6144
@@ -261,6 +267,7 @@ jobs:
             args=(--slug "$s" --dir "$D/full-rebuild")
             [ -n "$ticket" ] && args+=(--replace-approved "$ticket")
             [ -n "$PERIOD" ] && args+=(--period "$PERIOD")
+            [ -n "$VOTE_REREAD" ] && args+=("$VOTE_REREAD")
             # CIV-5048: an agency with no archived zip for any of its weeks has nothing to rebuild: named, not refused.
             npx tsx pipeline/history-v2-upload.ts "${args[@]}" --zip-dir "$D/zips" 2>&1 | tee "$D/upload-plan.txt" || rc=1
           done
@@ -328,6 +335,7 @@ jobs:
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
       PERIOD: ${{ inputs.period }}
+      VOTE_REREAD: ${{ inputs.approve_vote_reread && '--approve-vote-reread' || '' }}
       REPICK: ${{ inputs.repick }}
       REF_INPUT: ${{ inputs.ref }}
       NODE_OPTIONS: --max-old-space-size=6144
@@ -455,7 +463,7 @@ jobs:
           # skipped (exit 0) and listed at the end, so the agencies after it still go. Any other refusal still stops.
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --write 2>&1 | tee "$D/upload.txt"
+            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" $VOTE_REREAD --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --write 2>&1 | tee "$D/upload.txt"
           done
           skipped="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi

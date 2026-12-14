@@ -10,7 +10,8 @@
  *
  * A period's zip is, in order: the archived zip whose key ends with the sidecar's mainZipSha256, an archived
  * zip gtfs/archive/{slug}/ named by the period key (when several are, the one whose own hash gives the sidecar's
- * feedSha256, checked after download: CIV-5721), then (MBTA only) MBTA's own archive
+ * feedSha256, checked after download: CIV-5721; when no stored hash names one, the zip in force in the week the period
+ * was read, by vote: CIV-4374, pickPeriodZipByVote; a split or uncovered week keeps the published period), then (MBTA only) MBTA's own archive
  * (cdn.mbta.com/archive/archived_feeds.txt): the file named by the period key, the feed ending on it, then the
  * one feed in force on the sidecar's refDate; then (CIV-1862, any agency whose config names an MDB feed id, with
  * MDB_REFRESH_TOKEN set) the Mobility Database dataset in force on refDate (pickMdbSource). Uses only list and
@@ -21,7 +22,12 @@ import { resolve } from 'node:path';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
 import { supplementalArchiveStem } from './agencyFeeds.js';
-import { feedSetSha256 } from './feedPeek.js';
+import { feedSetSha256, zipSha256 } from './feedPeek.js';
+import { readFeedTables } from './feedDates.js';
+import { weekInForce } from './service-days/anchors.js';
+import { dayIndex, dayNumber, ymdOf } from './service-days/days.js';
+import { KEPT_PUBLISHED } from './history-v2-upload.js';
+import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { historyRouteKey } from './historyRouteKey.js';
@@ -120,6 +126,53 @@ export async function pickPeriodZipByFeedHash(
     }
   }
   return { pick: { ...pick, source: { ...pick.source, why: `archived zip named by the period key, first of ${n} by name: no hash match (none of the ${n} gives the sidecar feedSha256)` } } };
+}
+
+/** CIV-4374: the week a period was read: its vote-picked weekStart, else the Monday on or before its refDate. */
+export function periodAnchorWeek(sc: { refDate: string; refDateQuality?: unknown }): string {
+  const q = sc.refDateQuality as { pickedBy?: unknown; weekStart?: unknown } | null | undefined;
+  if (q?.pickedBy === 'vote' && typeof q.weekStart === 'string' && /^\d{8}$/.test(q.weekStart)) return q.weekStart;
+  const n = dayNumber(sc.refDate);
+  return ymdOf(n - dayIndex(n));
+}
+
+/** CIV-4374: one candidate zip's vote: its plain sha256 and its trips in the period's anchor week (weekInForce). */
+export interface ZipVote { key: string; sha256: string | null; trips: number; inForce: boolean }
+
+/** CIV-4374: why a vote picks no zip; the period is then kept as published. */
+export const VOTE_SPLIT = 'vote split';
+export const VOTE_NO_COVER = 'no zip covers the anchor week';
+
+/**
+ * CIV-4374 (History B): several archived zips carry the period key and no stored hash names one. Each is read in the
+ * period's anchor week (periodAnchorWeek) as firstFullWeekAnchor reads a week (weekInForce); the one zip in force that
+ * week with the most trips wins. A tie at the top is a split and no zip in force is no cover: either way no source
+ * (reason VOTE_SPLIT / VOTE_NO_COVER), so the period is not rebuilt and its published file stays. The pick's
+ * candidates are the winner alone: a winner lacking published routes is not traded for a zip that lost the vote.
+ */
+export async function pickPeriodZipByVote(
+  pick: { source: ZipSource | null; reason?: string; candidates: string[] },
+  weekStart: string,
+  read: (key: string) => Promise<Buffer | null>,
+): Promise<{ pick: { source: ZipSource | null; reason?: string; candidates: string[] }; buf?: Buffer; votes: ZipVote[] }> {
+  const votes: ZipVote[] = [];
+  const bufs = new Map<string, Buffer>();
+  for (const key of pick.candidates) {
+    const buf = await read(key);
+    if (!buf) { votes.push({ key, sha256: null, trips: 0, inForce: false }); continue; }
+    bufs.set(key, buf);
+    const t = await readFeedTables(buf);
+    const week = weekInForce({ calendar: t.calendar as unknown as GtfsCalendar[], calendarDates: t.calendarDates as unknown as GtfsCalendarDate[], trips: t.trips as Array<{ service_id: string; route_id: string }> }, weekStart);
+    votes.push({ key, sha256: zipSha256(buf), trips: week.trips, inForce: week.inForce });
+  }
+  const covering = votes.filter(v => v.inForce);
+  if (covering.length === 0) return { pick: { source: null, reason: VOTE_NO_COVER, candidates: pick.candidates }, votes };
+  const top = Math.max(...covering.map(v => v.trips));
+  const winners = covering.filter(v => v.trips === top);
+  if (winners.length > 1) return { pick: { source: null, reason: VOTE_SPLIT, candidates: pick.candidates }, votes };
+  const key = winners[0].key;
+  const why = `vote: the zip in force in the week of ${weekStart} (${pick.candidates.indexOf(key) + 1} of ${pick.candidates.length})`;
+  return { pick: { source: { kind: 'r2', key, why }, candidates: [key] }, buf: bufs.get(key), votes };
 }
 
 export function pickLatestPeriodZip(
@@ -483,7 +536,23 @@ async function main(): Promise<void> {
       let hashed: Buffer | undefined;
       if (bools.has('--latest-only')) pick = skippedHashCheck(pick, '--latest-only keeps the newest upload');
       else if (plan === 'merged') pick = skippedHashCheck(pick, 'a merged period\'s feedSha256 also covers its supplemental zip');
-      else ({ pick, buf: hashed } = await pickPeriodZipByFeedHash(pick, sc.feedSha256, k => r2.r2GetArchiveBuffer(k)));
+      else {
+        ({ pick, buf: hashed } = await pickPeriodZipByFeedHash(pick, sc.feedSha256, k => r2.r2GetArchiveBuffer(k)));
+        // CIV-4374: no stored hash names one of the zips: the one in force in the week the period was read, by vote.
+        if (!hashed && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
+          const weekStart = periodAnchorWeek(sc);
+          const vote = await pickPeriodZipByVote(pick, weekStart, k => r2.r2GetArchiveBuffer(k));
+          for (const v of vote.votes) console.log(`${periodKey}: vote ${v.key} sha256 ${v.sha256?.slice(0, 16) ?? '(unreadable)'}: ${v.trips} trips in the week of ${weekStart}${v.inForce ? '' : ', not in force'}`);
+          row.vote = { weekStart, candidates: vote.votes.map(v => ({ ...v, sha256: v.sha256?.slice(0, 16) ?? null })) };
+          if (!vote.pick.source) {
+            sources.push({ ...row, zip: null, plan, kept: vote.pick.reason, reason: vote.pick.reason });
+            console.log(`${KEPT_PUBLISHED}: history-v2/${slug}/${periodKey}.json (${vote.pick.reason})`);
+            continue;
+          }
+          ({ pick, buf: hashed } = vote);
+          row.pickedBy = 'vote';
+        }
+      }
       const hashedKey = hashed ? pick.candidates[0] : null;
       if (!pick.source) throw new Error('unreachable: the hash check dropped the source');
       // CIV-5249: the picked zip must hold every route the published period has. When it doesn't (a surface-only feed

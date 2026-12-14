@@ -41,6 +41,11 @@
  *                                 compared; the key is re-read just before the write (it must still hold the old
  *                                 body) and the new body is read back after it.
  *
+ *   --approve-vote-reread         CIV-4374 (History B), off by default: a sidecar already re-read whose zip the fetch
+ *                                 picked by vote (sources.json beside --zip-dir, pickedBy 'vote') is replaced only
+ *                                 with this flag, and then only when routes alone differ; without it the period is
+ *                                 KEPT PUBLISHED ("vote pick needs approval"). Periods never re-read are unaffected.
+ *
  *   --rail-only <ticket>          CIV-437: upload rail-only sidecars and shapes (backfill-history-v2.ts --rail-only)
  *                                 beside an agency's published bus History. The ticket must approve exactly this slug
  *                                 (historyV2RailOnly.ts APPROVED_RAIL_ONLY). Every sidecar must hold only routes its
@@ -57,7 +62,7 @@ import { parseHistoryV2Sidecar } from '../shared/historyV2Reader.js';
 import type { HistoryV2Sink } from './historyV2.js';
 import { assertWriteGate, byteLength, hasR2Credentials, isEntryPoint, parseFlags, type Env } from './historyPublishLib.js';
 import { assertRailOnlyApproved, checkRailOnlySidecar, periodKeyPrefixes, periodKeysInUse } from './historyV2RailOnly.js';
-import { ALREADY_READ_NOTRIP_REASON, assertReplacementApproved, checkReplacement, countAdded, parseReadFeed, readFeedPath, replacementBackupKey, sameFeedReason, sameSidecar, sha256Hex, type ReadFeed, type ReplacementCheck, type ReplacementMode } from './historyV2Replace.js';
+import { ALREADY_READ_NOTRIP_REASON, assertReplacementApproved, checkReplacement, countAdded, parseReadFeed, readFeedPath, replacementBackupKey, sameFeedReason, sameSidecar, sha256Hex, VOTE_PICK_NEEDS_APPROVAL, voteRereadReason, type ReadFeed, type ReplacementCheck, type ReplacementMode, type VoteReread } from './historyV2Replace.js';
 
 /**
  * 'already-read' (CIV-4374): under the main-stretch re-read, a sidecar an earlier run already re-read whose published
@@ -83,6 +88,28 @@ export interface UploadItem {
   check?: ReplacementCheck;
   /** CIV-4374: the feed the rebuild read for this period (<dir>/history-v2-read/), when the rebuild recorded it. */
   readFeed?: ReadFeed;
+  /** CIV-4374 (History B): set when the fetch picked this period's zip by vote (sources.json pickedBy 'vote'). */
+  vote?: VoteReread;
+}
+
+/**
+ * CIV-4374 (History B): what the fetch (history-v2-fetch-pinned.ts) wrote to sources.json beside the zip folder: the
+ * periods whose zip it picked by vote, and the periods it kept as published because the vote split or no zip covered
+ * the anchor week. Empty when the file is missing or unreadable.
+ */
+export function readFetchVotes(zipDir: string): { picked: Set<string>; kept: Array<{ periodKey: string; reason: string }> } {
+  const out = { picked: new Set<string>(), kept: [] as Array<{ periodKey: string; reason: string }> };
+  const path = resolve(zipDir, '..', 'sources.json');
+  if (!existsSync(path)) return out;
+  try {
+    const periods = (JSON.parse(readFileSync(path, 'utf8')) as { periods?: Array<{ periodKey?: unknown; pickedBy?: unknown; kept?: unknown }> }).periods ?? [];
+    for (const p of periods) {
+      if (typeof p.periodKey !== 'string') continue;
+      if (p.pickedBy === 'vote') out.picked.add(p.periodKey);
+      if (typeof p.kept === 'string') out.kept.push({ periodKey: p.periodKey, reason: p.kept });
+    }
+  } catch { /* not the fetch's sources.json: no vote picks known */ }
+  return out;
 }
 
 export interface Remote {
@@ -243,7 +270,7 @@ export function hasZips(dir: string): boolean {
 
 export async function runUpload(opts: UploadRunOptions): Promise<number> {
   const log = opts.log ?? (l => console.log(l));
-  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only', '--zip-dir'], ['--write']);
+  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only', '--zip-dir'], ['--write', '--approve-vote-reread']);
   const write = bools.has('--write');
   assertWriteGate(write, opts.env);
   const slug = values['--slug'];
@@ -259,6 +286,14 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (railTicket) assertRailOnlyApproved(railTicket, slug);
 
   const scan = scanLocal(dir, slug, period);
+  // CIV-4374 (History B): periods whose zip the fetch picked by vote; an already re-read one is replaced only with
+  // --approve-vote-reread (off by default). Periods the vote couldn't pick were never rebuilt: listed as kept.
+  if (values['--zip-dir']) {
+    const votes = readFetchVotes(values['--zip-dir']);
+    const approved = bools.has('--approve-vote-reread');
+    for (const i of scan.items) if (i.kind === 'sidecar' && votes.picked.has(i.periodKey)) i.vote = { approved };
+    for (const k of votes.kept) if (!period || k.periodKey === period) log(`${KEPT_PUBLISHED}: history-v2/${slug}/${k.periodKey}.json (${k.reason}; not rebuilt)`);
+  }
   if (railTicket) scan.errors.push(...railOnlyErrors(scan.items, opts.railUrls ?? railUrlsFor(slug)));
   if (scan.errors.length > 0) {
     log(`REFUSED: ${scan.errors.length} invalid local file(s); nothing was read from or written to R2:`);
@@ -289,7 +324,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
       item.state = existing == null ? 'new' : existing === item.body ? 'identical' : 'conflict';
       if (item.state === 'conflict' && ticket && item.kind === 'sidecar') {
         item.existing = existing!;
-        item.check = checkReplacement(mode!, existing!, item.body, item.readFeed);
+        item.check = checkReplacement(mode!, existing!, item.body, item.readFeed, item.vote);
         if (item.check.ok) item.state = 'replace';
         // CIV-4374: an already re-read file is skipped only when it holds exactly the rebuilt values; any difference stays a CONFLICT.
         else if (item.check.refusal === 'already-read' && sameSidecar(existing!, item.body)) item.state = 'already-read';
@@ -316,9 +351,9 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (railTicket) log(remote ? `rail-only (${railTicket}): no other ${slug} archive file uses these period keys` : `rail-only (${railTicket}): period-key check skipped (no credentials); --write runs it`);
   for (const i of scan.items) {
     const verb = i.state === 'new' ? 'put (new)' : i.state === 'identical' ? 'no-op (identical)'
-      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : i.check!.alreadyRead === 'adds-notrip' ? ALREADY_READ_NOTRIP_REASON : i.check!.alreadyRead === 'same-feed' ? sameFeedReason(i.check!.changes.length) : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
+      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : i.check!.alreadyRead === 'adds-notrip' ? ALREADY_READ_NOTRIP_REASON : i.check!.alreadyRead === 'same-feed' ? sameFeedReason(i.check!.changes.length) : i.check!.alreadyRead === 'vote-pick' ? voteRereadReason(i.check!.changes.length) : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
       : i.state === 'already-read' ? `SKIP (${ticket}: already read under the main-stretch rule, published values equal the rebuild)`
-      : i.state === 'kept-published' ? `SKIP (${ticket}: already read under the main-stretch rule; the rebuild differs, the published file is kept)`
+      : i.state === 'kept-published' ? `SKIP (${ticket}: already read under the main-stretch rule; ${i.check?.reason === VOTE_PICK_NEEDS_APPROVAL ? `${VOTE_PICK_NEEDS_APPROVAL} (--approve-vote-reread)` : 'the rebuild differs'}, the published file is kept)`
       : i.state === 'conflict' ? (i.check ? `CONFLICT (${ticket} refused: ${i.check.reason})` : 'CONFLICT (differs, never overwritten)') : 'put or no-op (state unknown)';
     log(`  ${i.key}  ${i.bytes} bytes  ${verb}`);
     if ((i.state === 'conflict' || i.state === 'kept-published') && i.check) for (const c of i.check.changes.slice(0, 20)) log(`      ${c.path}: ${c.before ?? '(absent)'} -> ${c.after ?? '(absent)'}`);
@@ -329,7 +364,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   const t = totals(scan.items);
   log(`Totals: ${t.objects} objects, ${t.bytes} bytes; new ${t.newObjects} (${t.newBytes} bytes), identical ${t.identicalObjects} (${t.identicalBytes} bytes), conflict ${t.conflictObjects} (${t.conflictBytes} bytes), ${ticket ? `replace ${t.replaceObjects}, ` : ''}${t.alreadyReadObjects ? `already read ${t.alreadyReadObjects}, ` : ''}${t.keptObjects ? `kept published ${t.keptObjects}, ` : ''}skipped periods ${scan.skipped.length}`);
 
-  for (const k of scan.items.filter(i => i.state === 'kept-published')) log(`${KEPT_PUBLISHED}: ${k.key} (${k.check!.changes.length} field(s) differ from the rebuild)`);
+  for (const k of scan.items.filter(i => i.state === 'kept-published')) log(`${KEPT_PUBLISHED}: ${k.key} (${k.check!.reason === VOTE_PICK_NEEDS_APPROVAL ? `${VOTE_PICK_NEEDS_APPROVAL}; ` : ''}${k.check!.changes.length} field(s) differ from the rebuild)`);
   const conflicts = scan.items.filter(i => i.state === 'conflict');
   if (conflicts.length > 0) {
     log(`CONFLICT: ${conflicts.length} key(s) already hold different content. Nothing was written:`);
@@ -379,7 +414,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
 export async function replaceOne(remote: Remote, ticket: string, item: UploadItem, mode: ReplacementMode = 'weekend'): Promise<string | null> {
   if (!remote.overwrite) return 'this remote cannot overwrite';
   const old = item.existing!;
-  const check = checkReplacement(mode, old, item.body, item.readFeed);
+  const check = checkReplacement(mode, old, item.body, item.readFeed, item.vote);
   if (!check.ok) return `refused: ${check.reason}`;
   const backupKey = replacementBackupKey(ticket, item.key, old);
   const backed = await remote.sink.put(backupKey, old);
