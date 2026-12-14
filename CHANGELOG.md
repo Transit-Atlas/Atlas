@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
+-- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
+ **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 - **The AI assistant's schedule-change and night answers say only what their figures show**: a route whose frequency stayed on the same step of the map's scale is no longer called a change or counted as one, all-night routes are no longer listed as "starting after" a time, and routes with some night trips but no regular frequency are named instead of being described as none.
 
 - **Atlas Studio's Live ranking says each route counts only its own days**: the ranking read a week ending Dec 13 while a weekday express asked on its own read Dec 7–11, with nothing saying why.
@@ -483,6 +485,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A stop keeps a route's evening slowdown**: OC Transpo 19 at Hurdman read a plain "every 31 min" where the route slows to every 60 after 8:54 PM; stop cards and Atlas Studio now give the slowdown at that stop's own time.
 - **Atlas Studio no longer reads a few late trips as no service**: asked which routes run at a frequency overnight, GO Transit read 0 routes running while route 21 has 12 trips. Routes with some trips but no regular frequency are now counted and named beside the routes running.
 - **Atlas Studio's transfer waits read one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes, the next train either way, from every platform of the station read together. Each pair of directions (the first route arriving one way, the second leaving one way) now has its own row, with a line's branches and short turns one way read as one direction.
+- **Route card times read the stop the route is graded at**: TransLink 99 eastbound said "every 4 min until 9:18 AM, then every 16 min" at midday, read from its last stop, while buses pass Heather St every 4; a row's "until" and "from" words now come from the same stop as its number.
+
 - **Live's report refresh stops instead of publishing an empty report when the analysis breaks**: a crash on every route had still built a report with no routes, which the next scheduled run would have published.
 - **Atlas Studio's night tool names every route it leaves out**: asked which routes don't run through the night, it listed only those that do, inviting a guess; it now names the rest with their overnight figures, and lists apart routes that meet the night rule with only a few irregular overnight trips.
 - **Atlas Studio's AI tools say when a route asked for at a stop is really another agency**: GO Transit's stop figures took "UP Express" and listed every route at the stop; they now say UP Express is its own agency, and name the closest routes for any other route the agency doesn't have.

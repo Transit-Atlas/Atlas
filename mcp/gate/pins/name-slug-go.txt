@@ -67,7 +67,7 @@ ok: true
    "route": "40",
    "name": "40 — Hamilton / Richmond Hill",
    "mode": "Bus",
-   "shown": "every 25 min, with one 38 min gap",
+   "shown": "every 25–35 min",
    "waitMinutes": 25
   }
  ],

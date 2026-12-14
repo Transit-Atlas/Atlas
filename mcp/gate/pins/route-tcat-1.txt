@@ -46,7 +46,7 @@ ok: true
      "lines": [
       {
        "label": "to Last Loop",
-       "value": "every 24 min until 11:58 AM"
+       "value": "every 24 min until 11:48 AM"
       }
      ],
      "readAt": "Milstein Hall"

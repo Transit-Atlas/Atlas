@@ -14,6 +14,7 @@
  */
 import type { HeadwayByHour, RouteProperties } from './routeProperties';
 import type { PeriodKey } from './config';
+import type { PeriodEdge } from './periodEdge';
 
 type Meta = NonNullable<RouteProperties['stretchMeta']>;
 export type MainStretch = NonNullable<Meta['main']>;
@@ -72,4 +73,28 @@ export function rowStretch<M = MainStretch, T = TailStretch>(p: (HasMain<M> & Ha
 export function directionHourly(p: HasMain<Pick<MainStretch, 'rows' | 'hourly'>> | null | undefined): HeadwayByHour | null {
   const main = directionStretch(p);
   return main?.rows?.hourly ?? main?.hourly ?? null;
+}
+
+/**
+ * CIV-5417 (Atlas-Internal#1689): a row's own late start, early end or slowdown as the route card words it. A main or tail row reads
+ * it at its stretch's measuring stop (rowMeasuringStopEdge, CIV-3745), as its number and the settled rule do (CIV-3676: the card's
+ * "until" and "from" times read the measuring stop, not the row's last stop): TransLink 99 eastbound, weekday Midday, read "every
+ * 4 min until 9:18 AM, then every 16 min" from its drop-off-only last stop while every 4 pass Heather St, steady. Where the
+ * measuring stop has no reading for the period (too few trips there: Brampton 20's evening), or for any other row or older data,
+ * the row's own last-stop edge (rowPeriodEdge) stands, as before.
+ */
+export function rowCardPeriodEdge(
+  p: HasMain<MainStretch> & HasTails<TailStretch> & HasRole & { rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>; rowSubstituteEdge?: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>> },
+  period: PeriodKey,
+  /** CIV-5417: the stand-in (CIV-5405) is words only: the card's words read it; the steadiness rule behind the map filter does not. */
+  opts: { substitute?: boolean } = {},
+): PeriodEdge | undefined {
+  const measuring = p.rowMeasuringStopEdge;
+  if (measuring?.[period]) return measuring[period];
+  // The measuring stop read the period as steady (its stretch's cadence there) and found no edge: the card has none either.
+  const read = measuring != null && (rowStretch(p) as { rows?: { cadence?: Partial<Record<PeriodKey, number | null>> } } | null)?.rows?.cadence?.[period] != null;
+  if (read) return undefined;
+  // CIV-5405 (Ryan's 1): no trips at the measuring stop in the period, so its time is read where most of the row's trips pass
+  // (rowSubstituteEdge), as the stop card reads it; the last stop's edge only where there is none.
+  return (opts.substitute ? p.rowSubstituteEdge?.[period] : undefined) ?? p.rowPeriodEdge?.[period];
 }

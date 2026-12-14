@@ -89,7 +89,7 @@ ok: true
    "route": "02",
    "name": "2 — Barton",
    "why": [
-    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 10 min until 7:55 PM, then every 15 min); the filter keeps it only at every 20 min or better. This period fails by the map's rule, not by its typical wait"
+    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15–20 min); the filter keeps it only at every 20 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "during the 5 AM hour",
    "last": "1:33 AM (after midnight)"

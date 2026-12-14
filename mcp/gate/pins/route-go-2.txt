@@ -145,7 +145,7 @@ ok: true
    "hours": "7–11 PM",
    "waitMinutes": 64,
    "shown": "Irregular",
-   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min; every 29 min until 8:31 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
+   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 64,
     "keptAt": null
@@ -181,7 +181,7 @@ ok: true
       },
       {
        "label": "12 · to Niagara Falls",
-       "value": "every 29 min until 8:31 PM, then every 60 min"
+       "value": "every 60 min"
       },
       {
        "label": "from Dundas St. @ Hwy. 407 Park & Ride",

@@ -13,10 +13,12 @@ const r = { key: '511', name: '511', shortName: '511', longName: 'Zum Steeles', 
 
 describe('a meaning quotes only labels the same period\'s card lines carry (#1602)', () => {
   it('Brampton 511 AM peak names the card line, not "Direction 1"', () => {
-    expect(periodFigure(r, 'amPeak').meaning).toContain('Direction 1');
+    // CIV-5417: the card reads its until / from times at the measuring stop, so the "Direction 1" line (every 18, timed at its
+    // last stop) is gone and the range tops out at the 511C's every 16; neither reading names "Direction 1".
+    expect(periodFigure(r, 'amPeak').meaning).not.toContain('Direction 1');
     const f = periodFigure(r, 'amPeak', null, fx.context);
     expect(f.meaning).not.toContain('Direction 1');
-    expect(f.meaning).toMatch(/^every 8 min to every 18 min across the card's lines/);
+    expect(f.meaning).toMatch(/^every 8 min to every 16 min across the card's lines/);
   });
   it('every quoted label, in every period, appears in that period\'s cardLines', () => {
     for (const p of PERIOD_KEYS) {
