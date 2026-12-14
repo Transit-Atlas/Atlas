@@ -7,6 +7,16 @@ ok: true
  "reads": "Departures at Ithaca Commons - Seneca St, toward each destination, as the map's stop card shows them.",
  "routes": [
   {
+   "route": "10",
+   "name": "10",
+   "destinations": [],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
+  },
+  {
    "route": "11",
    "name": "11",
    "destinations": [
@@ -20,7 +30,11 @@ ok: true
       "Late (11 PM–2 AM)": "every 45 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM",
+    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+   }
   },
   {
    "route": "13",
@@ -34,7 +48,11 @@ ok: true
       "PM peak (3–7 PM)": "every 45 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
   },
   {
    "route": "14",
@@ -54,7 +72,11 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠9 PM"
+   }
   },
   {
    "route": "15",
@@ -68,7 +90,11 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
   },
   {
    "route": "17",
@@ -81,7 +107,35 @@ ok: true
       "Midday (9 AM–3 PM)": "every 24 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "Irregular",
+    "Late (11 PM–2 AM)": "Irregular",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
+  },
+  {
+   "route": "20",
+   "name": "20",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 6⁠–⁠7 AM",
+    "Midday (9 AM–3 PM)": "2 trips from 10⁠–⁠11 AM and 1⁠–⁠2 PM",
+    "PM peak (3–7 PM)": "1 trip from 4⁠–⁠6 PM",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
+  },
+  {
+   "route": "21",
+   "name": "21",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 8⁠–⁠9 PM"
+   }
   },
   {
    "route": "30",
@@ -97,7 +151,60 @@ ok: true
       "Evening (7–11 PM)": "every 24 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "Irregular"
+   }
+  },
+  {
+   "route": "32",
+   "name": "32",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "Irregular"
+   }
+  },
+  {
+   "route": "36",
+   "name": "36",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠9 AM"
+   }
+  },
+  {
+   "route": "37",
+   "name": "37",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "2 trips from 11 AM⁠–⁠1 PM and 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "3 trips from 3⁠–⁠5 PM and 6⁠–⁠7 PM"
+   }
+  },
+  {
+   "route": "40",
+   "name": "40",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM",
+    "Evening (7–11 PM)": "Irregular"
+   }
+  },
+  {
+   "route": "43",
+   "name": "43",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠9 PM"
+   }
   },
   {
    "route": "51",
@@ -119,7 +226,42 @@ ok: true
     }
    ],
    "allDestinations": {
-    "PM peak (3–7 PM)": "every 66 min"
+    "AM peak (6–9 AM)": "Irregular",
+    "PM peak (3–7 PM)": "every 66 min",
+    "Evening (7–11 PM)": "4 trips from 7⁠–⁠11 PM",
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+   }
+  },
+  {
+   "route": "52",
+   "name": "52",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 1⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
+  },
+  {
+   "route": "65",
+   "name": "65",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠8 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 5⁠–⁠6 PM"
+   }
+  },
+  {
+   "route": "67",
+   "name": "67",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "2 trips from 10 AM⁠–⁠12 PM",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "1 trip from 8⁠–⁠9 PM"
    }
   },
   {
@@ -134,28 +276,17 @@ ok: true
       "Late (11 PM–2 AM)": "every 15 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+   }
   }
  ],
  "servedWithoutDepartures": [
-  "10",
   "31",
   "115"
  ],
- "servedWithoutDeparturesNote": "Routes 10, 31, 115 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
- "noCardRow": [
-  "20",
-  "21",
-  "32",
-  "36",
-  "37",
-  "40",
-  "43",
-  "52",
-  "65",
-  "67"
- ],
- "noCardRowNote": "The map's stop card has no row for routes 20, 21, 32, 36, 37, 40, 43, 52, 65, 67 at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
+ "servedWithoutDeparturesNote": "Routes 31, 115 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
  "allRoutes": {
   "stops": [
    {

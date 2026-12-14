@@ -22,7 +22,8 @@ export type SplitRead = (path: string) => Promise<unknown | null>;
 export interface SplitManifest { releaseId: string; builtAt: string; agencies: string[] }
 
 /** A stop as the stops file writes it: [id, name, longitude, latitude, route ids, parent station (#1778, where it has one)]. */
-export type SplitStop = [string, string, number, number, string[], string?];
+/** id, name, lon, lat, routeIds, parent (null when none but bits follow), routePeriodBits (CIV-5730; absent in older releases). */
+export type SplitStop = [string, string, number, number, string[], (string | null)?, number[]?];
 /** A route's rows file: the rows, the names of the stops they use by stop id, and those stops' parent stations (#1778). */
 export interface SplitRows { rows: Array<Record<string, unknown>>; names: Record<string, string>; parents?: Record<string, string> }
 
@@ -117,7 +118,7 @@ export function splitStore(read: SplitRead): AtlasStore {
     async routeFeatures() { return null; },
     async stops(slug) {
       const stops = await get<SplitStop[]>(splitPaths.stops(slug));
-      return stops ? stops.map(([id, name, lon, lat, routeIds, parent]): McpStop => ({ id, name, lon, lat, routeIds, ...(parent ? { parent } : {}) })) : null;
+      return stops ? stops.map(([id, name, lon, lat, routeIds, parent, routePeriodBits]): McpStop => ({ id, name, lon, lat, routeIds, ...(parent ? { parent } : {}), ...(routePeriodBits ? { routePeriodBits } : {}) })) : null;
     },
     async index() { return null; },
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
