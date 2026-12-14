@@ -25,6 +25,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio says where a route's faster wait runs**: TTC 510 on Sunday Midday gave a wait of every 5 min beside "every 9 min" with no word of why; the answer now says the 5 comes from the card's own lines.
 
 - **A branch with no map line no longer shows a frequency**: RTD 15's "to Tower Rd" read "every 30" in the afternoon peak while the map drew no line for it; it now reads as having no regular frequency, like the route's other rows.
+
+- The release gate no longer holds a renamed line as lost when its route id carries over (ESTA's "Purple" became "Purple Line"); it reports the rename instead.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
