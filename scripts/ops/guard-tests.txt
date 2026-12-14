@@ -15,6 +15,7 @@ mcp/busesAnyTarget-5234.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
+mcp/codeVersion-5498.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
@@ -108,6 +109,7 @@ scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/directionStampParity.test.ts
 scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/dryRunArtifactKinds-5556.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
@@ -264,6 +266,7 @@ src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
+src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
@@ -310,6 +313,7 @@ src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
+src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
@@ -364,3 +368,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
+workers/atlas-mcp/src/connections.test.ts

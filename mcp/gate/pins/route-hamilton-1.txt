@@ -13,7 +13,7 @@ ok: true
    "hours": "6–9 AM",
    "waitMinutes": 16,
    "shown": "every 8–17 min",
-   "meaning": "every 8 min to every 17 min across the card's lines: 17 is the card's \"to West Hamilton Loop via McMaster University\" line, only where it reads \"every 17 min from 6:40 AM\"",
+   "meaning": "every 8 min to every 17 min across the card's lines: 17 is the card's \"to West Hamilton Loop via McMaster University\" line (Westbound), only where it reads \"every 17 min from 6:40 AM\"",
    "filter": {
     "wait": 16,
     "keptAt": 20

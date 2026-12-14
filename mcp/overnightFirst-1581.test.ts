@@ -35,7 +35,7 @@ describe("Overnight's words name the timetable's first trip (#1581)", () => {
 
   it('route_frequency passes service.first to the Overnight figure', () => {
     const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
-    expect(src).toMatch(/p === 'overnight' && serviceFirst != null \? data\.periodFigure\(r, p, serviceFirst\)/);
+    expect(src).toMatch(/p === 'overnight' && serviceFirst != null \? data\.periodFigure\(r, p, serviceFirst(, cardContext)?\)/);
     expect(src).toMatch(/const serviceFirst = allNight \? null : data\.exactFirstMinutes\(/);
   });
 });

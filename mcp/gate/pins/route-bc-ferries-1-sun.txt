@@ -73,7 +73,7 @@ ok: true
    "hours": "3–7 PM",
    "waitMinutes": 90,
    "shown": "every 70–90 min",
-   "meaning": "every 70 min one way (the card's \"to Skidegate (Graham Island)\" line), every 90 min the other way (the card's \"to Alliford Bay (Moresby Island)\" line): the range is between the two directions, not parts of the route",
+   "meaning": "every 70 min one way (Northbound), every 90 min the other way (Southbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 90,
     "keptAt": null

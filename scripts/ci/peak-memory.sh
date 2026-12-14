@@ -20,5 +20,11 @@ peak=${kb:+$(( kb / 1024 )) MB}
 line="$label: peak memory ${peak:-unknown} (largest process)${limit_mb:+, Node heap limit $limit_mb MB}; exit $code"
 echo "$line"
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+# CIV-5544: past PEAK_WARN_PERCENT (75) of the heap limit, a warning on the run page, so growth shows weeks before a
+# failure (TTC peaked at 6.8 of 8 GB on 2026-12-14). The largest process's resident memory against the Node heap limit.
+warn_pct=${PEAK_WARN_PERCENT:-75}
+if [ -n "$kb" ] && [ -n "$limit_mb" ] && [ $(( kb / 1024 * 100 )) -gt $(( limit_mb * warn_pct )) ]; then
+  echo "::warning::$label peaked at $(( kb / 1024 )) MB, over ${warn_pct}% of its $limit_mb MB heap limit: trim or raise it before it fails (CIV-5544)."
+fi
 rm -f "$out"
 exit $code
