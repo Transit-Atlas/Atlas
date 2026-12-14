@@ -19,6 +19,6 @@ describe('answers carry what round 2 left out (CIV-4539)', () => {
 
   it('HD2: route_history gives today\'s first and last trips', () => {
     expect(MCP_ANSWER_NOTES.historyToday).toContain('first and last trips');
-    expect(readFileSync('mcp/tools.ts', 'utf8')).toContain('todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday');
+    expect((readFileSync('mcp/tools.ts', 'utf8') + readFileSync('mcp/routeSpanTools.ts', 'utf8'))).toContain('todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday');
   });
 });

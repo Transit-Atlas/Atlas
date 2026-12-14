@@ -46,7 +46,8 @@ export function AgencyCardTop({
 }: {
   name: string;
   place?: string | null;
-  back: { to: string; onClick: () => void };
+  /** Optional where the card has nowhere to go back to (Studio Live's agency view, CIV-5554). */
+  back?: { to: string; onClick: () => void };
   /** The links line under the name ("Austin area → · About →"), kept to one line (CIV-929). */
   links?: React.ReactNode[];
   facts?: React.ReactNode;
@@ -58,7 +59,7 @@ export function AgencyCardTop({
   return (
     <div className={`grid items-start min-w-0 ${report ? 'grid-cols-[minmax(0,1fr)_auto] gap-x-2' : 'grid-cols-1'}`}>
       <div className="min-w-0">
-        <CardBackLink onClick={back.onClick}>{back.to}</CardBackLink>
+        {back && <CardBackLink onClick={back.onClick}>{back.to}</CardBackLink>}
         <AgencyNameHeading as={as} name={name} place={place} className="mb-0" />
       </div>
       {report ? <div className="col-start-2 row-start-1">{report}</div> : null}

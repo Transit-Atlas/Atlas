@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { countryForRegion } from '../../shared/regionCountry';
 import { hasMiddayService } from '../../shared/agencyPages';
+import { getJson as fetchJson } from './build-area-boundaries';
 import { areaSlug, mainCities, type AreaConfig, type AreaType, MERGED_AREAS, isLargeMetro } from '../../shared/areas';
 
 const TIGER_MSA = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/CBSA/MapServer/3/query';
@@ -23,20 +24,8 @@ const STATCAN = 'https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographi
 interface Hit { type: AreaType; id: string; officialName: string; country: 'United States' | 'Canada' }
 type Catalog = { agencies: Array<{ slug: string; region?: string; center?: [number, number]; bbox?: [number, number, number, number]; cities?: string[] }> };
 
-async function getJson(url: string): Promise<any> {
-  for (let attempt = 1; attempt <= 8; attempt++) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (json.error) throw new Error(JSON.stringify(json.error) + ' ' + url);
-      return json;
-    } catch (err) {
-      if (attempt === 8) throw err;
-      await new Promise(r => setTimeout(r, 1500 * attempt));
-    }
-  }
-}
+// This script's own retry count (8) and error text (the service's error, then the URL).
+const getJson = (url: string) => fetchJson(url, 8, (error, at) => JSON.stringify(error) + ' ' + at);
 
 function qs(base: string, params: Record<string, string>): string {
   return `${base}?${new URLSearchParams({ f: 'json', outFields: '*', ...params })}`;

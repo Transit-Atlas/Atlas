@@ -47,6 +47,7 @@ pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
+pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
@@ -94,6 +95,7 @@ scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
+scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
@@ -110,6 +112,7 @@ scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
+scripts/__tests__/judgmentCalls-5351.test.ts
 scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/layerBoundaries.test.ts
@@ -180,6 +183,7 @@ shared/__tests__/liveLimitsLetterRoutes-5493.test.ts
 shared/__tests__/liveSpeed.test.ts
 shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/longEndedListed-4830.test.ts
+shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
@@ -241,6 +245,7 @@ src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
+src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
@@ -276,6 +281,7 @@ src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
+src/components/ui/__tests__/tagFaint-5528.test.tsx
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts

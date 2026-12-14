@@ -99,11 +99,11 @@ describe('route_history from_date and to_date (CIV-4791)', () => {
     expect(await routeHistory({ slug: 'oc', name: 'OC Transpo' } as never, '6', 'Weekday', { from_date: 2019 })).toBeNull();
     expect(MCP_ANSWER_NOTES.noHistoryAgency('OC Transpo')).toContain('Atlas has no History for OC Transpo');
     expect(MCP_ANSWER_NOTES.noHistoryAgency('OC Transpo')).toContain('route_frequency');
-    expect(readFileSync('mcp/tools.ts', 'utf8')).toContain("useInstead: { tool: 'route_frequency'");
+    expect((readFileSync('mcp/tools.ts', 'utf8') + readFileSync('mcp/routeSpanTools.ts', 'utf8'))).toContain("useInstead: { tool: 'route_frequency'");
   });
 
   it('explains the ranges in its own note', () => {
     expect(MCP_ANSWER_NOTES.historyRange).toContain('every 8–16 min');
-    expect(readFileSync('mcp/tools.ts', 'utf8')).toContain('historyRange: MCP_ANSWER_NOTES.historyRange');
+    expect((readFileSync('mcp/tools.ts', 'utf8') + readFileSync('mcp/routeSpanTools.ts', 'utf8'))).toContain('historyRange: MCP_ANSWER_NOTES.historyRange');
   });
 });

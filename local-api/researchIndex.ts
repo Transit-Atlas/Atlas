@@ -1,13 +1,12 @@
 /**
- * CIV-5123: the /internal Research page's rows, read from the two indexes on this Mac (Atlas-Internal studies/INDEX.md and
- * Atlas-Editorial research/INDEX.md), with each write-up's Status line. Dev server only (vite.config.ts); a missing
+ * CIV-5123: the /internal Research page's rows, read from Atlas-Editorial's research/INDEX.md on this Mac, with each write-up's
+ * Status line (CIV-5232: Editorial only, not Atlas-Internal's test write-ups). Dev server only (vite.config.ts); a missing
  * checkout is named in `missing`, never an error.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { atlasInternalDir } from '../scripts/lib/atlasInternal';
 import { atlasEditorialDir } from '../scripts/lib/atlasEditorial';
-import { parseEditorialIndex, parseInternalIndex, statusLine, type ResearchIndexResponse, type ResearchRow, type ResearchSource } from '../shared/internalResearch';
+import { parseEditorialIndex, statusLine, type ResearchIndexResponse, type ResearchRow, type ResearchSource } from '../shared/internalResearch';
 
 /** The write-up file a row opens: the file itself, or a folder's README.md or INDEX.md. */
 function writeUpFile(indexDir: string, path: string): string | null {
@@ -27,10 +26,9 @@ function readIndex(source: ResearchSource, indexFile: string, parse: (md: string
 }
 
 export function readResearchIndex(): ResearchIndexResponse {
-  const internal = readIndex('internal', join(atlasInternalDir(), 'studies', 'INDEX.md'), parseInternalIndex);
   const editorial = readIndex('editorial', join(atlasEditorialDir(), 'research', 'INDEX.md'), parseEditorialIndex);
   return {
-    rows: [...(internal ?? []), ...(editorial ?? [])],
-    missing: [...(internal ? [] : ['internal' as const]), ...(editorial ? [] : ['editorial' as const])],
+    rows: editorial ?? [],
+    missing: editorial ? [] : ['editorial'],
   };
 }

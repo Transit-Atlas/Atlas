@@ -4,26 +4,16 @@ import { useEffect, useState } from 'react';
  * minimal work to make them"): every study and dataset, newest first, with its status, date and a link to its write-up.
  * The rows come from the two indexes that already list them (Atlas-Internal studies/INDEX.md, Atlas-Editorial
  * research/INDEX.md), read by the dev server, so a new study appears once it is indexed. Dev server only; the words are in
- * shared/internalResearch.ts.
+ * shared/internalResearch.ts. CIV-5232: Atlas-Editorial's index only. CIV-5233 (Ryan: "should this be in the same card design
+ * as the research cards on the homepage"): each one is the homepage's research tile (ResearchTile),
+ * not a table.
  */
 import DocsPageLayout from '../components/ui/DocsPageLayout';
-import SortableDataTable, { type SortableColumn } from '../components/ui/SortableDataTable';
-import ScrollX from '../components/ui/ScrollX';
+import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import { LINK } from './pageStyles';
-import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, pageRows, type ResearchIndexResponse, type ResearchRow } from '../../shared/internalResearch';
-import { monthYearText, shortDate } from '../../shared/dateText';
-import { MISSING_VALUE } from '../../shared/missingValue';
+import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, publicResearch, type ResearchIndexResponse } from '../../shared/internalResearch';
 import { tabTitle } from '../../shared/pageNames';
-
-const COLUMNS: SortableColumn<ResearchRow>[] = [
-  { key: 'date', header: C.columns.date, width: 7, className: 'whitespace-nowrap', cell: r => (r.date ? (r.date.length === 7 ? monthYearText(r.date) : shortDate(r.date)) ?? r.date : MISSING_VALUE), worst: r => (r.date ? Date.parse(r.date) : null) },
-  { key: 'title', header: C.columns.title, width: 16, rowHeader: true, className: 'font-normal', align: 'left', cell: r => <a href={r.href} target="_blank" rel="noreferrer" className={LINK}>{r.title}</a> },
-  { key: 'kind', header: C.columns.kind, align: 'left', cell: r => r.kind },
-  { key: 'status', header: C.columns.status, align: 'left', cell: r => r.status ?? MISSING_VALUE },
-  { key: 'summary', header: C.columns.summary, align: 'left', grow: true, narrowHide: true, cell: r => r.summary || MISSING_VALUE },
-];
 
 export default function InternalResearchPage() {
   const [data, setData] = useState<ResearchIndexResponse | null | 'failed'>(null);
@@ -39,10 +29,12 @@ export default function InternalResearchPage() {
         : data === 'failed' ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
             <>
-              {data.missing.includes('editorial') && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(C.sources.editorial)}</p>}
-              <ScrollX className="mt-6">
-                <SortableDataTable columns={COLUMNS} rows={pageRows(data.rows)} rowKey={r => `${r.source}:${r.path}:${r.title}`} />
-              </ScrollX>
+              {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
+              <div className={`mt-6 grid gap-5 ${RESEARCH_ROW_COLUMNS}`}>
+                {newestFirst(publicResearch(data.rows)).map(r => (
+                  <ResearchTile key={`${r.source}:${r.path}:${r.title}`} entry={{ href: r.href, kind: r.form ?? r.kind, title: r.title, body: r.summary, linkText: C.open }} />
+                ))}
+              </div>
             </>
           )}
     </DocsPageLayout>
