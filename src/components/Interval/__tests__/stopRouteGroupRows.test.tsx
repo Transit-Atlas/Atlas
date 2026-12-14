@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import StopRouteGroup from '../panels/StopRouteGroup';
 import type { StopBranch } from '../panels/StopCard';
 import { routeLabels } from '../../../../shared/format';
-import { keyboardFocusHover } from '../RouteDirectionRow';
+import { keyboardFocusHover } from '../cardUi/focusHover';
 
 // CIV-918: every destination is a route card row with its own frequency, ordered by direction, no
 // direction lines, and hovering one shows that route and direction on the map.
