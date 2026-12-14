@@ -13,6 +13,7 @@ import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEA
 
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
+import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
 import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
@@ -38,7 +39,11 @@ export async function usage(get: (path: string) => Promise<Response>, today: Dat
   const until = usageDay(today);
   const since = shiftDay(until, -(MCP_USAGE_DAYS - 1));
   const daily = await get('/admin/usage');
-  if (daily.ok) return { available: true, days: fillDays((await daily.json() as { days: McpUsageDay[] }).days, since, until), complete: true };
+  if (daily.ok) {
+    const body = await daily.json() as { days: McpUsageDay[]; byTags?: Record<McpTagsKey, McpUsageDay[]> };
+    const byTags = body.byTags && Object.fromEntries(Object.entries(body.byTags).map(([key, days]) => [key, fillDays(days, since, until)]));
+    return { available: true, days: fillDays(body.days, since, until), ...(byTags ? { byTags } : {}), complete: true };
+  }
   if (daily.status !== 404) return { available: false };
   const list = await get('/admin/testers');
   if (!list.ok) return { available: false };
@@ -49,7 +54,10 @@ export async function usage(get: (path: string) => Promise<Response>, today: Dat
   }));
   if (logs.some(l => l == null)) return { available: false };
   const days = fillDays(usageFromCalls(logs.flatMap(l => l!)), since, until);
-  return { available: true, days, complete: logs.every(l => l!.length < MCP_USAGE_LOG_LIMIT) };
+  // CIV-5502: each link's calls go under its Include tags.
+  const keys = [...new Set(testers.map(t => tagsOfLink(t.kind, t.automated)))];
+  const byTags = Object.fromEntries(keys.map(key => [key, fillDays(usageFromCalls(testers.flatMap((t, i) => (tagsOfLink(t.kind, t.automated) === key ? logs[i]! : []))), since, until)]));
+  return { available: true, days, byTags, complete: logs.every(l => l!.length < MCP_USAGE_LOG_LIMIT) };
 }
 
 /**
