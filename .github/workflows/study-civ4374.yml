@@ -21,7 +21,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx tsx scripts/study/civ4374/multizip.ts tmp/multizip sacrt:20250405 nyct-bus-si:20270102 nyct-bus-brooklyn:20270102 nyct-bus-queens:20270102 ttc:20261219 translink:20270103
+      - run: npx tsx scripts/study/civ4374/multizip.ts tmp/multizip sacrt:20250405 nyct-bus-si:20270102 nyct-bus-brooklyn:20270102 nyct-bus-queens:20270102 ttc:20261219 translink:20270103 communitytransit:20261211 communitytransit:20270326 gcrta:20261205 lacmta:20261212 mta-bus-company:20270102 nyct-bus-bronx:20270102 nyct-bus-manhattan:20270102
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
