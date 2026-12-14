@@ -1,7 +1,8 @@
 import React from 'react';
-import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, HOVER_TRANSITION, PILL_COUNT, TOP_BAR_TAB_INACTIVE, TRANSITION_BASE } from '../styles';
+import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, HOVER_TRANSITION, TOP_BAR_TAB_INACTIVE, TRANSITION_BASE } from '../styles';
 import { ModeTabLabel, modeTabSpacing, modeTabCollapsed, useModeTabsCollapseOthers, NARROW_TOP_BAR_QUERY, COMPACT_TOP_BAR_QUERY } from './ModeTabLabel';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import PillCount from './ui/PillCount';
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)]';
 
@@ -47,7 +48,7 @@ export default function ModeTab({
   // On the bar an unselected tab takes the top bar's outline (CIV-1020); the phone menu's items sit in a panel and keep the panel border.
   const state = active ? APP_TAB_ACTIVE : variant === 'menu' ? APP_TAB_INACTIVE : TOP_BAR_TAB_INACTIVE;
   const dim = dimmed && !active ? ' opacity-50' : '';
-  const extraEl = extra != null && extra !== '' ? <span className={PILL_COUNT}>{extra}</span> : null;
+  const extraEl = extra != null && extra !== '' ? <PillCount>{extra}</PillCount> : null;
   // CIV-3838: the spoken name starts with the tab's own words and count ("Live 9"), so a screen reader says what's on
   // screen (axe label-content-name-mismatch); a different ariaLabel (History's "Back to …") follows them.
   const shown = extraEl ? `${label} ${extra}` : label;
