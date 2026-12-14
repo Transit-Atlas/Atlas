@@ -122,6 +122,8 @@ export const MCP_DOCS = {
       shownOnce: (name: string) => `${name}’s link. Copy it now, as it is shown only once.`,
       kept: (name: string) => `${name}’s link. It is kept on the link’s record, so it shows here again.`,
       failed: 'The link wasn’t made.',
+      // CIV-5531: the link was made but Automated or the extra-access row didn't save. Not asked for: these words.
+      extrasFailed: (name: string) => `${name}’s link was made, but Automated or Extra access wasn’t saved. Set them in its card on Users.`,
     },
   },
   // CIV-4237 (Ryan: "seeing what a transit agency employee actually used the MCP for would be useful (in a non-deceptive
