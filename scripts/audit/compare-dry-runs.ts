@@ -122,6 +122,9 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
 export interface StopsMetaLike { stops?: Array<{ id: string; name?: string; direction?: string }> }
 const STOPS_META_SUFFIX = '-stops-meta.json';
 const STOP_EDGES_SUFFIX = '-stop-edges.json';
+// CIV-5556: the beta section colours' file and the combined stretches file (CIV-1092), compared by content and size.
+const SECTIONS_SUFFIX = '-sections.json';
+const STRETCHES_SUFFIX = '-stretches.json';
 
 /** CIV-4437: the stop-edges file as published (shared/stopEdges.ts): stop id -> row key -> period -> [first, last, count]. */
 // CIV-5413: a row's entries are [first, last, count] per period, plus ownEdge (CIV-5390), an object of period edges.
@@ -313,6 +316,9 @@ export interface Side {
   stopsMeta: Map<string, string>;
   /** CIV-4437: <slug>-stop-edges.json files, by slug. */
   stopEdges: Map<string, string>;
+  /** CIV-5556: <slug>-sections.json and <slug>-stretches.json files, by slug. */
+  sections: Map<string, string>;
+  stretches: Map<string, string>;
   periodFigures: Summary | null;
   tripsSummary: TripsSummaryLike | null;
   report: GateReport | null;
@@ -327,8 +333,12 @@ export function readSide(dir: string): Side {
   const agencies = new Map<string, string>();
   const stopsMeta = new Map<string, string>();
   const stopEdges = new Map<string, string>();
+  const sections = new Map<string, string>();
+  const stretches = new Map<string, string>();
   for (const f of files) {
     const name = basename(f);
+    if (name.endsWith(SECTIONS_SUFFIX)) { sections.set(name.slice(0, -SECTIONS_SUFFIX.length), f); continue; }
+    if (name.endsWith(STRETCHES_SUFFIX)) { stretches.set(name.slice(0, -STRETCHES_SUFFIX.length), f); continue; }
     if (name.endsWith(STOP_EDGES_SUFFIX)) { stopEdges.set(name.slice(0, -STOP_EDGES_SUFFIX.length), f); continue; }
     if (name.endsWith(STOPS_META_SUFFIX)) { stopsMeta.set(name.slice(0, -STOPS_META_SUFFIX.length), f); continue; }
     // The agency JSON artifact holds <slug>.json only; gate files sit in a release-diff folder.
@@ -341,6 +351,8 @@ export function readSide(dir: string): Side {
     agencies,
     stopsMeta,
     stopEdges,
+    sections,
+    stretches,
     periodFigures: readJson<Summary>(named('period-figures.json')),
     tripsSummary: readJson<TripsSummaryLike>(named('trips-summary.json')),
     report: readJson<GateReport>(named('report.json')),
@@ -422,7 +434,10 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
   for (const slug of edgesBoth) {
     append(diffs, diffStopEdges(slug, readJson<StopEdgesLike>(base.stopEdges.get(slug))!, readJson<StopEdgesLike>(change.stopEdges.get(slug))!));
   }
-  const sizes = [...sizeLines('Route files (the map download)', base.agencies, change.agencies), ...sizeLines('Stop-edges files (fetched when a stop card opens)', base.stopEdges, change.stopEdges)];
+  // CIV-5556: the sections and stretches files: how many agencies' files changed, named, and their sizes.
+  for (const [label, b, c] of [['Sections files', base.sections, change.sections], ['Stretches files', base.stretches, change.stretches]] as const) notes.push(...fileChangeNotes(label, b, c));
+  const sizes = [...sizeLines('Route files (the map download)', base.agencies, change.agencies), ...sizeLines('Stop-edges files (fetched when a stop card opens)', base.stopEdges, change.stopEdges),
+    ...sizeLines('Sections files', base.sections, change.sections), ...sizeLines('Stretches files', base.stretches, change.stretches)];
   append(diffs, diffTripsFiles(base.tripsSummary, change.tripsSummary));
   append(diffs, diffGate(base, change));
   if (base.settingsDir && change.settingsDir) {
@@ -430,6 +445,18 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
     if (check.error) notes.push(`**Warning:** ${check.error}`);
   }
   return { diffs, compared: both.length, notes, sizes };
+}
+
+/** CIV-5556: a file kind compared by content: how many agencies' files changed (the first named), and any on one side only. */
+export function fileChangeNotes(label: string, base: ReadonlyMap<string, string>, change: ReadonlyMap<string, string>): string[] {
+  if (base.size === 0 && change.size === 0) return [];
+  const both = [...change.keys()].filter(slug => base.has(slug)).sort();
+  const changed = both.filter(slug => readFileSync(base.get(slug)!, 'utf8') !== readFileSync(change.get(slug)!, 'utf8'));
+  const oneSide = [...new Set([...base.keys(), ...change.keys()])].filter(slug => !(base.has(slug) && change.has(slug))).sort();
+  return [
+    `${label}: ${changed.length} of ${both.length} agencies changed${changed.length ? ` (${changed.slice(0, 8).join(', ')}${changed.length > 8 ? ', ...' : ''})` : ''}.`,
+    ...(oneSide.length ? [`${label} on one side only: ${oneSide.slice(0, 8).join(', ')}${oneSide.length > 8 ? ', ...' : ''}.`] : []),
+  ];
 }
 
 async function main(): Promise<void> {
