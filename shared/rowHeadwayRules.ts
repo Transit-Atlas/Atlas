@@ -112,6 +112,9 @@ export function rowIrregularInPeriod(p: ShapeProperties, period: TimePeriod): bo
  * STM 12 Late and TTC 960 Sunday AM keep their number.
  */
 function rowSteadyToPeriodEdge(p: ShapeProperties, period: PeriodKey): boolean {
+  // CIV-5417 (manager's 1, accuracy first): the steadiness rule reads the measuring stop's edge too, as the card's number and
+  // words do (CIV-3676), so the map's filter agrees with the card. That moved 2 overlays in the dry run: LA Metro 251 weekday
+  // PM peak at max 10, MTD 50 Saturday AM peak at max 30. The CIV-5405 stand-in stays out of it (words only).
   const own = rowCardPeriodEdge(p, period);
   if (edgeHasTimes(own)) return true;
   // A main or tail row that carries its stretch's edge words (#934, #1276: rowReadsPeriodEdge).
