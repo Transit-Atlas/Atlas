@@ -176,6 +176,7 @@ shared/__tests__/liveFreshness-4892.test.ts
 shared/__tests__/liveSpeed.test.ts
 shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/longEndedListed-4830.test.ts
+shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts

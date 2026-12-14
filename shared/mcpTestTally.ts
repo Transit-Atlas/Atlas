@@ -6,6 +6,7 @@
 import tally from './data/mcp-test-tally.json';
 import { joinList } from './overflowText';
 import { tagsKey, type McpTagsKey } from './mcpInclude';
+import { MCP_APP_LABELS } from './mcpAppLabels';
 
 export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Claude API';
 /**
@@ -98,16 +99,6 @@ export function testedWithApps(t: McpTestTally = MCP_TEST_TALLY): TestedWithApp[
   });
 }
 
-/**
- * CIV-4622 (Ryan: "here we can put a friendly name ie Claude then the code whatever name beside it"): the client names the
- * call log records (MCP initialize clientInfo), each to the AI app it is, named from AI_APPS; and our own check runs, which
- * the MCP page lists as one app. A client in neither list shows just its raw name.
- */
-export const MCP_CLIENT_APPS: Readonly<Record<string, TallyApp>> = {
-  'claude-code': 'Claude Code',
-  'antigravity-client': 'Gemini',
-  'codex-mcp-client': 'Codex',
-};
 /** The client name the MCP chat's graders and golden runs send (mcp/call-local.ts), counted as an Atlas check. */
 export const MCP_GRADER_CLIENT = 'atlas-grader';
 /** Atlas's own check clients. "g" is round 5's graders (2026-12-09), which sent a one-letter name before call-local.ts. */
@@ -115,12 +106,27 @@ export const MCP_CHECK_CLIENTS: readonly string[] = ['check', 'chk', 'civ4418-gr
 /** The one key every check client is counted under on the MCP page's App list. */
 export const MCP_CHECKS_KEY = 'atlas-checks';
 /**
- * CIV-5501 (Ryan: "then is there not a better way to name it"; then "call it Claude Web"): plain names for clients that
- * aren't one of AI_APPS' apps. The raw client name stays as the row's hover text.
+ * CIV-5527 (Ryan picked 1: every app label reads "App · Platform"; supersedes CIV-5501's "Claude Web" and "Claude API"):
+ * each logged client name's label, from the one map (MCP_APP_LABELS). "Gemini" is Ryan's Gemini web link (its 45 calls
+ * are that link's 45); "Cursor" is cursor-agent, Cursor's CLI (the CIV-5336 round, its only calls). The raw client name
+ * stays as the row's hover text.
  */
 export const MCP_CLIENT_LABELS: Readonly<Record<string, string>> = {
-  'Anthropic/ClaudeAI': 'Claude Web',
-  'Anthropic/API': 'Claude API',
+  'Anthropic/ClaudeAI': MCP_APP_LABELS.claudeWeb,
+  'Anthropic/API': MCP_APP_LABELS.claudeApi,
+  'claude-code': MCP_APP_LABELS.claudeCodeCli,
+  'codex-mcp-client': MCP_APP_LABELS.codexCli,
+  'antigravity-client': MCP_APP_LABELS.geminiCli,
+  Gemini: MCP_APP_LABELS.geminiWeb,
+  Cursor: MCP_APP_LABELS.cursorCli,
+};
+/** CIV-5527: each test-round app's label, from the same map (Claude rounds are claude.ai; Gemini rounds run in agy, its CLI). */
+export const TALLY_APP_LABELS: Readonly<Record<TallyApp, string>> = {
+  Claude: MCP_APP_LABELS.claudeWeb,
+  'Claude Code': MCP_APP_LABELS.claudeCodeCli,
+  Gemini: MCP_APP_LABELS.geminiCli,
+  Codex: MCP_APP_LABELS.codexCli,
+  'Claude API': MCP_APP_LABELS.claudeApi,
 };
 /**
  * CIV-5501 (picked 1: group unnamed clients as "Unknown app"): a client name that names no app ("mcp", "t", any one- or
@@ -131,11 +137,8 @@ export const isUnnamedClient = (raw: string) => raw.trim().length <= 2 || raw.tr
 /** A logged client name as the App list counts it: check clients become MCP_CHECKS_KEY, unnamed ones MCP_UNKNOWN_APP_KEY. */
 export const mcpClientKey = (raw: string | null): string | null =>
   raw == null ? null : MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : isUnnamedClient(raw) ? MCP_UNKNOWN_APP_KEY : raw;
-/** The friendly app name for a client key (null for a check or unknown key, or a client with no name here). */
-export function mcpClientAppName(key: string): string | null {
-  const tally = MCP_CLIENT_APPS[key];
-  return tally ? (AI_APPS.find(a => a.tally === tally)?.app ?? null) : (MCP_CLIENT_LABELS[key] ?? null);
-}
+/** The "App · Platform" label for a client key (null for a check or unknown key, or a client with no label here). */
+export const mcpClientAppName = (key: string): string | null => MCP_CLIENT_LABELS[key] ?? null;
 
 /** Until an app qualifies, the wording says "your AI app" (CIV-4287, Ryan 2026-12-06). */
 export const YOUR_AI_APP = 'your AI app';

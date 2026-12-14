@@ -4,7 +4,7 @@ import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText, decimalText, percentText } from '../../shared/numberText';
 import { dateRange } from '../../shared/dateText';
-import type { TallyModelRow, TallyQuestionRow, TallyRow, TallyVersionRow } from '../../shared/mcpTestTally';
+import { TALLY_APP_LABELS, type TallyModelRow, type TallyQuestionRow, type TallyRow, type TallyVersionRow } from '../../shared/mcpTestTally';
 
 const TT = C.tests;
 type Counts = { questions: number; scored: number; passed: number; failed: number };
@@ -30,7 +30,7 @@ export const CORE_TEST_COLUMN_KEYS = coreTestColumns().map(c => c.key);
 
 /** CIV-4221: per AI app; its rounds and last round come after the core columns. */
 export const testColumns: DataTableColumn<TallyRow>[] = [
-  nameColumn({ key: 'app', header: TT.app, rowHeader: true, className: 'font-normal', cell: r => r.app }),
+  nameColumn({ key: 'app', header: TT.app, rowHeader: true, className: 'font-normal', cell: r => TALLY_APP_LABELS[r.app] }),
   ...coreTestColumns<TallyRow>(),
   figureColumn({ key: 'rounds', header: TT.rounds, cell: r => countText(r.rounds) }),
   figureColumn({ key: 'last', header: TT.lastRound, cell: r => dateRange(r.lastRound, r.lastRound) }),
