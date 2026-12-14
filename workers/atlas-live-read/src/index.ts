@@ -12,6 +12,7 @@ import liveLateness from '../../../local-api/live-lateness';
 import liveAgency from '../../../local-api/live-agency';
 import liveGaps from '../../../local-api/live-gaps';
 import liveStop from '../../../local-api/live-stop';
+import liveGapsNow from '../../../local-api/live-gaps-now';
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
 import { setPublishedFileSource } from '../../../local-api/publishedFiles';
 import { liveCloudServes, RECORDER_SLUGS } from '../../../shared/liveAccess';
@@ -59,6 +60,8 @@ const ROUTE_HANDLERS: Record<string, { fetch: (req: Request) => Promise<Response
   [liveReadPath('gaps')]: liveGaps,
   // A stop's next arrivals, read from the agency's own feed; its key (if any) is a Worker secret, read via process.env.
   [liveReadPath('stop')]: liveStop,
+  // CIV-5476: every route's gaps between vehicles now, in one answer, for Studio Live's network Frequency view.
+  [liveReadPath('gaps-now')]: liveGapsNow,
 };
 let boundFiles: R2Bucket | undefined;
 let boundData: R2Bucket | undefined;

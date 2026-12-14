@@ -34,6 +34,7 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/round3Tools-4418.test.ts
 mcp/routesByHoursFirst-2284.test.ts
+mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
@@ -169,6 +170,7 @@ scripts/vercelignore-build-graph.test.ts
 shared/__tests__/agencyShows.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
+shared/__tests__/corridorsSwitch-1092.test.ts
 shared/__tests__/coverageAutomatic.test.ts
 shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
@@ -246,6 +248,7 @@ src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
+src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
@@ -257,6 +260,7 @@ src/components/Interval/__tests__/liveRowTwoLines.test.tsx
 src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
+src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
@@ -274,6 +278,7 @@ src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
@@ -309,6 +314,7 @@ src/hooks/__tests__/routeFilterParity.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
 src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
+src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx

@@ -20,9 +20,9 @@ export const RESEARCH_ROW_COLUMNS = 'sm:grid-cols-3 sm:gap-8';
 /**
  * What a tile shows. CIV-5224 (Ryan, of the research cards: "Then these would rlly be "compact" size cards wouldnt they", "like
  * as they exist today"): this tile is the shared card's Compact size, so About's product cards and the /internal Research
- * list (CIV-5233) show it too; for them the kind tag is optional, and a link to another site opens in a new tab.
+ * list (CIV-5233) show it too; for them the kind tag and the picture (no share picture yet) are optional, and a link to another site opens in a new tab.
  */
-export type ResearchTileEntry = Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText' | 'picture'> & { kind?: string; pictureExt?: string };
+export type ResearchTileEntry = Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText'> & { kind?: string; picture?: string; pictureExt?: string };
 
 export default function ResearchTile({ entry, tilt }: { entry: ResearchTileEntry; tilt?: number }) {
   const tilted = tilt != null;
@@ -32,11 +32,12 @@ export default function ResearchTile({ entry, tilt }: { entry: ResearchTileEntry
       as={AppLink}
       tone="surface"
       to={entry.href}
+      {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
       className={`group flex w-full flex-col overflow-hidden${tilted ? ' transition-[rotate] [rotate:var(--tilt)] hover:rotate-0 focus-visible:rotate-0' : ` ${HOVER_TRANSITION} hover:border-[var(--accent-border)]`}`}
       style={tilted ? ({ '--tilt': `${tilt}deg` } as CSSProperties) : undefined}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
     >
-      <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className={RESEARCH_TILE_PICTURE} />
+      {entry.picture && <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className={RESEARCH_TILE_PICTURE} />}
       <div className="flex flex-1 flex-col p-5">
         {entry.kind && <Tag className="self-start">{entry.kind}</Tag>}
         <SectionTitle level="item" className={entry.kind ? 'mt-3' : undefined}>{entry.title}</SectionTitle>

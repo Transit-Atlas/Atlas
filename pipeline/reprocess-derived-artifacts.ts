@@ -118,6 +118,7 @@ import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
 import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } from './studioVehiclesFile.js';
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 interface Agency extends AgencyProcessingOptions {
   slug: string;
@@ -326,6 +327,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     writeFileSync(resolve(agencyDir, `${agency.slug}-sections.json`), result.sectionsJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-stop-edges.json`), result.stopEdgesJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-timetable.json`), result.timetableJson);
+    writeFileSync(resolve(agencyDir, `${agency.slug}${STRETCHES_SUFFIX}.json`), result.stretchesJson);
     row.studioVehicles = writeStudioVehicles(agency.slug, serviceDays.value, basename(row.sourceKey!));
 
     return {
