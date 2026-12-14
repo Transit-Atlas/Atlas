@@ -27,7 +27,7 @@ describe('line-lost text says what is true of each line (CIV-5675)', () => {
     const flags = evaluateAgency({ slug: 'madison-metro', live, next, service: SERVICE, allowMissingLive: false }, [], TODAY).filter(f => f.flag === 'line-lost');
     expect(flags.map(f => f.level)).toEqual(['red']);
     expect(flags[0].message).not.toMatch(/no later service|not in the feed/);
-    expect(flags[0].message).toMatch(/^2 lines live has are gone from the new output \(/);
+    expect(flags[0].message).toMatch(/^2 lines in the live release are missing from the new output \(/);
   });
 
   it('a line with no later service keeps the plain words', () => {

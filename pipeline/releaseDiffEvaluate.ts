@@ -72,7 +72,7 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   const passed = lost.filter(g => g.pass);
   if (gone.length) {
     flags.push(flag(slug, 'line-lost', 'red',
-      `${gone.length} line${gone.length === 1 ? '' : 's'} live has ${gone.length === 1 ? 'is' : 'are'} gone${gone.some(g => g.later) ? ' from the new output' : ', with no later service in this feed'} (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
+      `${gone.length} line${gone.length === 1 ? '' : 's'} ${gone.some(g => g.later) ? `in the live release ${gone.length === 1 ? 'is' : 'are'} missing from the new output` : `live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed`} (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
   }
   if (passed.length) {
     flags.push(flag(slug, 'line-lost', 'yellow',
