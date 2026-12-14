@@ -12,7 +12,7 @@ import { joinList, plural } from '../../shared/overflowText';
 import { RESEARCH } from '../data/research';
 import ScrollX from '../components/ui/ScrollX';
 import SiteContact from '../components/SiteContact';
-import DocsPageLayout from '../components/ui/DocsPageLayout';
+import DocsPageLayout, { DOCS_PARAGRAPH_GAP } from '../components/ui/DocsPageLayout';
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
 import { PageTitle, SectionTitle, SubsectionTitle } from '../components/ui/PageTitle';
 import { SCROLL_BELOW_HEADER } from '../styles';
@@ -129,7 +129,7 @@ function Section({ id, children }: { id: DocsSectionId; children: ReactNode }) {
   return (
     <section id={id} className={SCROLL_BELOW_HEADER}>
       <SectionTitle className="mb-2">{title}</SectionTitle>
-      <div className="space-y-2 text-sm leading-relaxed text-[var(--text-dim)]">{children}</div>
+      <div className={`${DOCS_PARAGRAPH_GAP} text-sm leading-relaxed text-[var(--text-dim)]`}>{children}</div>
     </section>
   );
 }
