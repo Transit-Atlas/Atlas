@@ -4,11 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { PutResult } from '../historyV2.js';
 import { runUpload, type Remote } from '../history-v2-upload.js';
-import { checkRereadReplacement, sameSidecar } from '../historyV2Replace.js';
+import { ALREADY_READ_NOTRIP_REASON, checkRereadReplacement, replacementBackupKey, sameSidecar } from '../historyV2Replace.js';
 
 // CIV-4374 (history-rebuild write run 49195334925): cta's 20261231 sidecar was already re-read under the main-stretch
 // rule (2026-12-11), so the check refused it ("already read") and the whole write stopped. An already re-read file is
-// now a SKIP when its published values equal the rebuild's, and stays a CONFLICT that stops the run when they differ.
+// now a SKIP when its published values equal the rebuild's, a REPLACE when the rebuild only adds no-service lists
+// (noTripPeriods; option 1 picked), and stays a CONFLICT that stops the run on any other difference.
 const ENV_ON = { ATLAS_HISTORY_V2: '1' };
 const KEY = 'history-v2/cta/20261231.json';
 const OTHER = 'history-v2/cta/20250531.json';
@@ -36,10 +37,10 @@ class FakeRemote implements Remote {
 }
 
 /** The rebuilt 20261231 (and an older period still read the old way) on disk; the published files in the remote. */
-function setup(published20261231: string) {
+function setup(published20261231: string, rebuilt20261231 = JSON.stringify(sidecar('20261231', routes))) {
   const dir = mkdtempSync(join(tmpdir(), 'hist-4374-'));
   mkdirSync(join(dir, 'history-v2', 'cta'), { recursive: true });
-  writeFileSync(join(dir, 'history-v2', 'cta', '20261231.json'), JSON.stringify(sidecar('20261231', routes)));
+  writeFileSync(join(dir, 'history-v2', 'cta', '20261231.json'), rebuilt20261231);
   writeFileSync(join(dir, 'history-v2', 'cta', '20250531.json'), JSON.stringify(sidecar('20250531', routes)));
   const r = new FakeRemote();
   r.store.set(KEY, published20261231);
@@ -78,19 +79,51 @@ describe('an already re-read sidecar equal to the rebuild is skipped (CIV-4374)'
     expect(r.store.get(KEY)).toBe(sameValues);
   });
 
-  it('differs (the cta case: noTripPeriods missing from the published file): CONFLICT, the run stops, nothing written', async () => {
-    const published = JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } }, 2: { rep: { h: 8 } } }));
-    for (const write of [false, true]) {
-      const { dir, r } = setup(published);
-      const { code, out } = await upload(dir, r, write);
-      expect(code).toBe(1);
-      expect(out).toContain(`CONFLICT (CIV-4374 refused: the published sidecar is already read under the main-stretch rule)`);
-      expect(out).toContain('routes.1.noTripPeriods: (absent) -> ["late"]');
-      expect(out).toMatch(/^CONFLICT: 1 key\(s\)/m);
-      expect(r.overwritten).toEqual([]);
-      expect(r.store.get(KEY)).toBe(published);
-    }
+  // The cta case: 52 of 132 routes gain noTripPeriods in the rebuild, every figure the same.
+  const ctaRoutes = (withLists: boolean) => Object.fromEntries(Array.from({ length: 132 }, (_, n) => [String(n + 1), {
+    rep: { h: 10 + (n % 20), p: { amPeak: 8, late: null } }, sat: { h: 30 },
+    ...(withLists && n < 52 ? { noTripPeriods: n % 2 ? ['late'] : ['late', 'overnight'] } : {}),
+  }]));
+  const ctaPublished = JSON.stringify(sidecar('20261231', ctaRoutes(false)));
+  const ctaRebuilt = JSON.stringify(sidecar('20261231', ctaRoutes(true)));
+
+  it('the cta case (52 routes gain noTripPeriods only): REPLACE "already-read: adds no-service lists only", backed up', async () => {
+    const { dir, r } = setup(ctaPublished, ctaRebuilt);
+    const { code, out } = await upload(dir, r, true);
+    expect(code).toBe(0);
+    const backup = replacementBackupKey('CIV-4374', KEY, ctaPublished);
+    expect(out).toContain(`${KEY}  ${Buffer.byteLength(ctaRebuilt)} bytes  REPLACE (CIV-4374: ${ALREADY_READ_NOTRIP_REASON}; backup ${backup})`);
+    expect(r.overwritten).toEqual([OTHER, KEY]);
+    expect(r.store.get(KEY)).toBe(ctaRebuilt);
+    expect(r.store.get(backup)).toBe(ctaPublished);
   });
+
+  it('new entries inside an existing list also count as added', () => {
+    const before = JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 }, noTripPeriods: ['late'] } }));
+    const after = JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 }, noTripPeriods: ['late', 'overnight'] } }));
+    expect(checkRereadReplacement(before, after)).toMatchObject({ ok: true, alreadyRead: 'adds-notrip' });
+  });
+
+  const conflicts: Array<[string, string, string]> = [
+    ['a figure differs beside the added lists', ctaPublished, ctaRebuilt.replace('"amPeak":8', '"amPeak":9')],
+    ['a noTripPeriods entry changed', JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 }, noTripPeriods: ['late'] } })), JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 }, noTripPeriods: ['overnight'] } }))],
+    ['a noTripPeriods list removed', JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 }, noTripPeriods: ['late'] } })), JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } } }))],
+    ['a route added with a list', JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } } })), JSON.stringify(sidecar('20261231', { 1: { rep: { h: 10 } }, 2: { rep: { h: 8 }, noTripPeriods: ['late'] } }))],
+    ['a top-level field differs', ctaPublished, ctaRebuilt.replace('"feedSha256":"abc"', '"feedSha256":"def"')],
+  ];
+  for (const [name, published, rebuilt] of conflicts) {
+    it(`${name}: CONFLICT, the run stops, nothing written (dry run and write)`, async () => {
+      for (const write of [false, true]) {
+        const { dir, r } = setup(published, rebuilt);
+        const { code, out } = await upload(dir, r, write);
+        expect(code).toBe(1);
+        expect(out).toContain('CONFLICT (CIV-4374 refused: the published sidecar is already read under the main-stretch rule)');
+        expect(out).toMatch(/^CONFLICT: 1 key\(s\)/m);
+        expect(r.overwritten).toEqual([]);
+        expect(r.store.get(KEY)).toBe(published);
+      }
+    });
+  }
 
   it('the dry run fails on any CONFLICT left in the upload plan', () => {
     const wf = readFileSync('.github/workflows/history-rebuild.yml', 'utf8');
