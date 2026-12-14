@@ -8,7 +8,8 @@ import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
 import { STUDIO_MAP_MEASURES, type MapMeasure } from '../live/components/routeMapModel';
-import { liveFrequencySegments, type LiveRowLine } from '../../utils/liveFrequencyColours';
+import { liveFrequencySegments, networkFrequencySegments, type LiveRowLine } from '../../utils/liveFrequencyColours';
+import { useLiveGapsNow } from '../../hooks/useLiveGapsNow';
 import { MAP_KEY_FREQUENCY } from '../../../shared/noticeCopy/mapKeys';
 import { useColorMode } from '../../hooks/useColorMode';
 import { periodChoices, timeChipLabel } from '../../components/Interval/pickers';
@@ -98,11 +99,11 @@ type ViewOptions = ReadonlyArray<readonly [StudioView, string]>;
 function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
   agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
-  // CIV-5476 (Ryan picked 1): a Frequency view, the line coloured by the real gaps between vehicles on the main map's tiers,
-  // shown first and by default at Now on an open route; elsewhere (the network, past periods) no view, as before. Undefined
-  // until the planner picks; their pick (or clearing it) then stands.
+  // CIV-5476 (Ryan picked 1): a Frequency view, the lines coloured by the real gaps between vehicles on the main map's tiers,
+  // shown first and by default at Now, for an open route (its card rows) and the network (phase 2: each route's gaps now
+  // from the cloud reader); past periods keep no view, as before. Undefined until the planner picks; their pick then stands.
   const [picked, setPicked] = useState<StudioView | null | undefined>(undefined);
-  const frequencyHere = bandSetting === NOW_PERIOD && !!route;
+  const frequencyHere = bandSetting === NOW_PERIOD;
   const view = picked === undefined ? (frequencyHere ? FREQUENCY_VIEW : null) : picked;
   const frequencyOn = view === FREQUENCY_VIEW && frequencyHere;
   const measure: MapMeasure | null = view === FREQUENCY_VIEW ? null : view;
@@ -120,7 +121,11 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
-  const mapModel = useMemo(() => (frequencyOn ? { ...m.model, segments: liveFrequencySegments(m.model.segments, shownRows, colorMode) } : m.model), [frequencyOn, m.model, shownRows, colorMode]);
+  const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
+  const mapModel = useMemo(() => {
+    if (!frequencyOn) return m.model;
+    return { ...m.model, segments: route ? liveFrequencySegments(m.model.segments, shownRows, colorMode) : networkFrequencySegments(m.model.segments, networkGaps, colorMode) };
+  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
   // in a ref: a new one each render would redraw the map every time.
