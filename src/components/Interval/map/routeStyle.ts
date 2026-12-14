@@ -205,6 +205,26 @@ export function agencyFocusWidth(agencyMatch: unknown): unknown[] {
   return widthByZoomWithFade((faded, base) => ['case', agencyMatch, base, faded]);
 }
 
+/**
+ * CIV-5717 (Ryan: "Why are these route lines so thick?"): a page map's line (PageMapLayer, every Studio map) as the main map
+ * draws it: the picked line at the selected route's width, a network line at the regular route width, and one faded behind
+ * a pick at the faded width. A page layer takes its widths from here only (lineWidthGuard), never the picked width alone.
+ */
+export function pageLineWidth(picked: unknown, faded: unknown = false): unknown[] {
+  return widthByZoomWithFade((fadedPx, base) => ['case', picked, SELECTED_ROUTE_WIDTH_PX, faded, fadedPx, base]);
+}
+/** CIV-5717: the halo under a page map's line: the picked line's halo (#1661), none under a network line, as on the main map. */
+export function pageLineHaloWidth(picked: unknown): unknown[] {
+  return ['case', picked, SELECTED_ROUTE_HALO_WIDTH_PX, 0];
+}
+/**
+ * CIV-5717: a page map's side-by-side offset (`offset`, px, set for the picked width) scaled with its line's width, so a
+ * network line's two directions sit as close as the picked line's do.
+ */
+export function pageLineOffset(offset: unknown, picked: unknown): unknown[] {
+  return widthByZoomWithFade((_fadedPx, base) => ['*', offset, ['case', picked, 1, base / SELECTED_ROUTE_WIDTH_PX]]);
+}
+
 /** The Live map's grey context lines (CIV-326), shared with the Live report maps (CIV-1405). */
 /** The context lines' regular width by zoom. */
 export const CONTEXT_LINE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 0, 1.0, ...ROUTE_LINE_WIDTH_STOPS] as const;

@@ -194,6 +194,19 @@ function weekAtCutoffs<T extends WeekWithCounts>(w: T, cut: Cutoffs, custom: Arr
   return { ...withoutCounts(w), ...(custom.length ? { atYourCutoffs: figuresAtCutoffs(w.cutoffCounts, cut, custom) } : {}) };
 }
 
+/**
+ * CIV-1615 (Atlas-Internal#1615): Live's direction numbers aren't the schedule's (TTC 505's 0 is westbound in Live, eastbound
+ * in route_frequency), so, as CIV-5258 did for the directions list, the delivered-by-hour rows carry the direction's label
+ * (directions[directionId]), never the number.
+ */
+export function withDirectionLabels<T>(value: T, labels: Readonly<Record<string, string>>): T {
+  if (Array.isArray(value)) return value.map(v => withDirectionLabels(v, labels)) as T;
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === 'byHourDirection' && Array.isArray(v)
+    ? v.map(({ directionId, ...row }: { directionId?: number }) => ({ direction: labels[String(directionId)] ?? null, ...row }))
+    : withDirectionLabels(v, labels)])) as T;
+}
+
 /** CIV-5478: the parts of the day left out for too few trips (the one asked, or all of them), said, so none reads as unmeasured. */
 function fewTripsNote(fewTrips: readonly string[] | undefined, band: string | null): { fewTrips?: string } {
   const parts = (fewTrips ?? []).filter(k => !band || k === band).map(k => bandLabel(k));
@@ -249,7 +262,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const f = await liveRoute(a, live.manifest, route, live.limits);
     if ('none' in f) return f.none;
     const bands = Object.fromEntries(Object.entries(f.file.reliability.bands).filter(([k]) => !band || k === band)
-      .map(([k, v]) => [bandLabel(k), v && { ...v, thisWeek: weekAtCutoffs(v.thisWeek, cutoffs, custom), lastWeek: weekAtCutoffs(v.lastWeek, cutoffs, custom) }]));
+      .map(([k, v]) => [bandLabel(k), v && withDirectionLabels({ ...v, thisWeek: weekAtCutoffs(v.thisWeek, cutoffs, custom), lastWeek: weekAtCutoffs(v.lastWeek, cutoffs, custom) }, f.file.reliability.directions)]));
     const missingRel = partOfDayMissing(band, f.file.reliability.bands, f.file.reliability.fewTrips);
     // #2320 (CIV-4540): every part of the day's late stops in one list, so a claim about all of them is read, not assembled.
     const everyPart = new Map<string, { stopId: string; name: string; direction: string; mostDelayMin: number; partsOfDay: string[] }>();

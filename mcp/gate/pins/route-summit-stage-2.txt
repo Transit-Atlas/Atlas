@@ -75,7 +75,7 @@ ok: true
    "period": "PM peak",
    "hours": "3–7 PM",
    "waitMinutes": 30,
-   "shown": "every 30 min",
+   "shown": "every 30 min until 6:11–6:23 PM",
    "filter": {
     "wait": 30,
     "keptAt": 60

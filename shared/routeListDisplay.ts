@@ -43,7 +43,11 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  */
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const filter = routeListFilterDisplay(features, period);
-  const card = filter.headway != null ? routeCardRange(features, period) : undefined;
+  const card0 = filter.headway != null ? routeCardRange(features, period) : undefined;
+  // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the
+  // filter's own edge names another spacing (Miami-Dade Metromover evening "every 2 min until 10:02 PM" beside the card's 5),
+  // the row keeps today's words.
+  const card = card0?.untilRange && filter.edge && filter.edge.every !== card0.high ? { ...card0, words: undefined, untilRange: undefined } : card0;
   // CIV-3210 (#1954, Ryan 2026-11-28, "1"): the list follows the map's tier tolerance, as CIV-3194 does for a row that slows
   // partway. Where the map grades the route (the filter's number, read with the tolerance) in a faster tier than the list's
   // own reading, or the card shows no number (CIV-1300 read Irregular) while the map colours the route in a tier, the list

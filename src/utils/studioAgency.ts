@@ -1,4 +1,5 @@
 import { metresBetween } from '../../shared/geoDistance';
+import { getSavedView, isValidLatitude } from './regionView';
 const KEY = 'atlas_studio_agency';
 
 /** CIV-1883: the agency Studio was last on, kept in this browser so Studio reopens on it (storage can be blocked: null then). */
@@ -15,15 +16,17 @@ export function saveStudioAgency(slug: string): void {
  * (?lat=&lon=), the one whose own centre is nearest, else null. The catalog's areas are coarse boxes around each centre
  * (Guelph's box holds Hamilton's downtown), so the nearest centre decides, not the smallest box: a map on Hamilton opens
  * Hamilton, on Toronto TTC (not YRT), on Guelph Guelph. An address without an agency opens on this before the remembered one.
+ * CIV-5715: an address with no ?lat=&lon= reads the view the map opens on instead (the saved view, regionView), since Studio
+ * keeps that view (CIV-4911): /studio/live over Milton opened the remembered YRT with YRT in a corner, not Brampton.
  */
 export function studioAgencyInView(
   search: string,
   agencies: ReadonlyArray<{ slug: string; bbox?: [number, number, number, number]; center?: [number, number] }>,
   listed: ReadonlySet<string> | null,
 ): string | null {
-  const q = new URLSearchParams(search);
-  const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
-  if (!q.get('lat') || !q.get('lon') || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const at = mapCentre(search);
+  if (!at) return null;
+  const { lat, lon } = at;
   let best: { slug: string; d: number } | null = null;
   for (const a of agencies) {
     if (!a.bbox || !a.center || (listed && !listed.has(a.slug))) continue;
@@ -33,6 +36,14 @@ export function studioAgencyInView(
     if (!best || d < best.d) best = { slug: a.slug, d };
   }
   return best?.slug ?? null;
+}
+
+/** The centre the map opens on: the address's ?lat=&lon=, else the saved view (CIV-5715), else none (a first visit). */
+export function mapCentre(search: string, saved: { lat: number; lon: number } | null = getSavedView()): { lat: number; lon: number } | null {
+  const q = new URLSearchParams(search);
+  const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
+  if (q.get('lat') && q.get('lon') && isValidLatitude(lat) && Number.isFinite(lon)) return { lat, lon };
+  return saved ? { lat: saved.lat, lon: saved.lon } : null;
 }
 
 /**

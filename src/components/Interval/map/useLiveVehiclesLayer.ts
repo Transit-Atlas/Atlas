@@ -11,7 +11,7 @@ import { vehicleHeading, type HeadingInput } from '../../../../shared/liveHeadin
 import { cardFramePadding, frameRoute } from './routeFraming';
 import { LIVE_VEHICLE_ARROW_EDGE_PX, LIVE_VEHICLE_ARROW_PX, LIVE_VEHICLE_LAYER_IDS, LIVE_VEHICLE_PICK_RADIUS_PX, pickLiveVehicles } from './liveVehiclePick';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
-import { mapCursorAt } from './mapHitTargets';
+import { addMapPointerTest, refreshMapPointer } from './mapPointer';
 import { focusOpacity } from '../../../utils/routeFocus';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
@@ -243,18 +243,20 @@ export function useLiveVehiclesLayer(
     container.appendChild(tip);
 
     let raf = 0;
-    // CIV-5458: off a vehicle, the cursor is the map's own (mapCursorAt), so a route or stop under the pointer keeps it;
-    // clearing it here ran after the main map's hover and left the hand over every route on Live.
-    const hide = (point?: { x: number; y: number }) => {
+    // CIV-5734: a vehicle under the pointer adds the pointer through the map's one cursor (mapPointer.ts); off a vehicle the
+    // other layers' tests decide, so this never clears a pointer a route, stop or Studio line set (CIV-5458).
+    let overVehicle = false;
+    const removePointerTest = addMapPointerTest(map, () => overVehicle);
+    const hide = () => {
       tip.style.display = 'none';
-      map.getCanvas().style.cursor = point ? mapCursorAt(map, point) : '';
+      if (overVehicle) { overVehicle = false; refreshMapPointer(map); }
     };
     const onMove = (e: maplibregl.MapMouseEvent) => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         const deck = deckOverlayRef.current;
-        if (!deck) return hide(e.point);
+        if (!deck) return hide();
         // The hover tip shows within the same reach as a click, so a tip never shows where a click opens nothing (CIV-1117).
         const info = deck.pickObject({ x: e.point.x, y: e.point.y, radius: LIVE_VEHICLE_PICK_RADIUS_PX, layerIds: LIVE_VEHICLE_LAYER_IDS });
         const html = info?.object ? vehicleTooltipHtml(info.object as LiveVehicle, colorMode) : null;
@@ -263,9 +265,9 @@ export function useLiveVehiclesLayer(
           tip.style.left = `${e.point.x + 12}px`;
           tip.style.top = `${e.point.y + 12}px`;
           tip.style.display = 'block';
-          map.getCanvas().style.cursor = 'pointer';
+          if (!overVehicle) { overVehicle = true; refreshMapPointer(map); }
         } else {
-          hide(e.point);
+          hide();
         }
       });
     };
@@ -276,6 +278,7 @@ export function useLiveVehiclesLayer(
       if (raf) cancelAnimationFrame(raf);
       map.off('mousemove', onMove);
       map.off('mouseout', onOut);
+      removePointerTest();
       tip.remove();
     };
   }, [mapLoaded, mapRef, deckOverlayRef, liveOverlay, colorMode]);
