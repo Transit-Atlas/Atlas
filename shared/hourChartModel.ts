@@ -126,6 +126,8 @@ export interface SharedStretchReading {
   headway: number;
   /** The late start or early end the card words with it ("every 30 min until 12:11 AM"). */
   edge?: PeriodEdge;
+  /** CIV-5418: a line held to a route whose own words aren't an edge ("every 23 min, with one 55 min gap") carries them whole. */
+  words?: string;
 }
 export type SharedStretchIn = (dirId: number, period: PeriodKey) => SharedStretchReading | null;
 
