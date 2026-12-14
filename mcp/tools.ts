@@ -385,7 +385,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
       periods: await Promise.all(PERIOD_KEYS.map(async p => {
         // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
-        const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst) : found.figures[p];
+        // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
+        const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext) : data.periodFigure(r, p, null, cardContext);
         // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
         const cardLines = cardLinesFor(r, p, cardContext, stopName);
         // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
