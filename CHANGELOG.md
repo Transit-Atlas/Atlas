@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
