@@ -184,6 +184,7 @@ shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
 shared/__tests__/sharedCopies-5341.test.ts
+shared/__tests__/speedEndArrival-4657.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
 shared/__tests__/vehicleHeadingGuard-5304.test.ts
 shared/__tests__/viewLayers.test.ts
