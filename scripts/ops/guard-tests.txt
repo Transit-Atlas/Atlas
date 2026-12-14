@@ -15,6 +15,7 @@ mcp/busesAnyTarget-5234.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
+mcp/cutListsSay-1710.test.ts
 mcp/codeVersion-5498.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
