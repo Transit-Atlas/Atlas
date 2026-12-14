@@ -55,7 +55,7 @@ async function poll() {
 
     const gapMin = list.length > 1 ? (ts - list[list.length - 2]) / 60_000 : null;
     let line = `[${new Date(ts).toISOString()}] vehicle ${vehicleId} at ${TARGET_STOPS[stopId]}` +
-      (gapMin != null ? ` — gap since previous bus: ${gapMin.toFixed(1)} min (scheduled ${cfg.scheduledHeadwayMin} min)` : ' — first bus seen');
+      (gapMin != null ? ` — gap since previous bus: ${gapMin.toFixed(1)} min` : ' — first bus seen');
 
     const prev = vehicleProgress.get(vehicleId);
     if (prev && prev.directionId === patternKey) {
@@ -90,7 +90,7 @@ async function main() {
     console.log(`\n${TARGET_STOPS[stopId]}: ${list.length} buses observed`);
     for (let i = 1; i < list.length; i++) {
       const gap = (list[i] - list[i - 1]) / 60_000;
-      console.log(`  gap ${i}: ${gap.toFixed(1)} min (scheduled ${cfg.scheduledHeadwayMin} min, diff ${(gap - cfg.scheduledHeadwayMin).toFixed(1)})`);
+      console.log(`  gap ${i}: ${gap.toFixed(1)} min`);
     }
   }
 }

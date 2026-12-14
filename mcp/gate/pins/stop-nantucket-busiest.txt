@@ -39,6 +39,17 @@ ok: true
    ]
   },
   {
+   "route": "2888",
+   "name": "2888 — Sconset",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular",
+    "Evening (7–11 PM)": "Irregular"
+   }
+  },
+  {
    "route": "6277",
    "name": "6277 — Airport",
    "destinations": [
@@ -50,13 +61,13 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠9 PM"
+   }
   }
  ],
- "noCardRow": [
-  "Sconset via Old South Road Route"
- ],
- "noCardRowNote": "The map's stop card has no row for route Sconset via Old South Road Route at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

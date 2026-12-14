@@ -58,6 +58,9 @@ export const READ_HOW_ATLAS_WORKS = 'Read how Atlas works';
 /** CIV-1733 (Ryan's exact text, 2026-11-16): what Atlas is, on About's "Built for looking closer." and the For Researchers intro. */
 export const ATLAS_INTRO_TEXT = 'Atlas gathers published agency schedules in one place. Planners, researchers and advocates can compare routes across cities, time periods and modes, and see the patterns in scheduled service.';
 
+/** CIV-5551 (the copy panel's settled pick): the For Researchers hero line. ATLAS_INTRO_TEXT, Ryan's exact text, stays on About's closing section. */
+export const RESEARCHERS_INTRO_TEXT = 'Atlas reads scheduled frequency the same way for every agency. Researchers can set one city against another, or a weekday against a Sunday, on the same scale.';
+
 export const WHATS_NEW_TITLE = PAGE_NAMES.whatsNew;
 
 export const ON_DEMAND_SERVICE_LABEL = 'On-demand service';

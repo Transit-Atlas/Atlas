@@ -27,7 +27,7 @@ import { STUDIO_NO_SEARCH, StudioSearchProvider, type StudioSearchState } from '
 import { AgencyDataSourceLink } from '../../components/Interval/cardUi';
 import { AgenciesChip } from '../../components/Interval/FilterChips';
 import { useDevFile } from './useDevFile';
-import { MODE_EASE, useModeLeaving } from '../../components/ModeTransition';
+import { ModeFoldSlot, MODE_EASE, useModeArriving, useModeLeaving } from '../../components/ModeTransition';
 import { FEATURES } from '../../../shared/config';
 import { StudioMapFrameProvider, studioFrameKey } from '../../context/StudioMapFrame';
 import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
@@ -169,6 +169,8 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const showTime = useCallback(() => { setTimeShown(true); return () => setTimeShown(false); }, []);
   useEffect(() => { if (timeShown) syncUrlParams(urlParamUpdate(MAP_URL.period, time as PeriodSetting)); }, [timeShown, time]);
   const leaving = useModeLeaving(open, true);
+  // CIV-5733: opening a page waits for the map's chips to fold away first (useModeArriving); its own chips then fold in.
+  const arriving = useModeArriving(open, true);
   // CIV-2054, #1618: where the no-data note moves the map: the agency's routes' extent (agencyFrameBounds), else its Live area.
   const noDataFrame = useMemo((): [number, number][] | null => {
     const b = agencyFrameBounds(agencyCatalog, slug, LIVE_AGENCY_BBOXES[slug]);
@@ -178,7 +180,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const held = useRef(now);
   if (open) held.current = now;
   const v = open ? now : held.current;
-  const frameKey = studioFrameKey(v.slug, v.route);
+  const frameKey = studioFrameKey(v.slug);
   // A key the user didn't pick for (a page opening on the map's or the remembered agency) counts as framed: the map stays put.
   if (!userPicked.current && framedMemory.current !== frameKey) framedMemory.current = frameKey;
   const mapFrame = useMemo(() => ({ frameKey, framedMemory }), [frameKey]);
@@ -197,14 +199,13 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     // no-data note; slug there is the list's fallback (YRT), which moved the map to Newmarket.
     const target = closed && inView ? inView : slug;
     const onAgency = closed && studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) === target;
-    if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target, keep);
+    if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target);
     go({ page: k, agency: target, route: keep });
   };
   // Remember the agency when it is the one asked for, never a fallback another page's list swapped in.
   useEffect(() => { if (active && page && slug && slug === wantedAgency && pageAgencies?.includes(slug)) saveStudioAgency(slug); }, [active, page, slug, wantedAgency, pageAgencies]);
   useEffect(() => { if (active) document.title = tabTitle(PAGE_NAMES.studio, agency); }, [active, agency]);
   const frameStyle = useSidebarFrame().style;
-  const chips = open ? headerPortal : null;
 
   return (
     <StudioSettingsProvider value={settings ?? null}>
@@ -225,8 +226,11 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
       )}
       {/* #1747 (Ryan: "Inside Studio why is the settings button hidden on the main page but it appears when you open Schedules
           app?"): with no page open the top bar still holds the Settings gear, alone; a page's chips bring it with their menus. */}
-      {active && closed && !leaving && <StudioChips container={headerPortal} menus={[]} />}
-      {(open || leaving) && (
+      {/* CIV-5733: each holds its chips in a fold slot (ModeFoldSlot), so opening and closing a page folds them in and out while
+          the map's own chips fold away under it (FilterChips' 'page' row), as CIV-1567's mode changes do. */}
+      {active && closed && !leaving && <ModeFoldSlot container={headerPortal}>{slot => <StudioChips container={slot} menus={[]} />}</ModeFoldSlot>}
+      {((open && !arriving) || leaving) && (
+        <ModeFoldSlot container={open ? headerPortal : null}>{chips => (
         <div className={open ? '' : `opacity-0 transition-opacity ${MODE_EASE} pointer-events-none`}>
           {v.noData && (
             <StudioNoData pageName={v.page ? STUDIO_PAGE_NAMES[v.page] : STUDIO_PAGE_NAMES.live} agencyName={v.fullAgency} rows={v.noDataRows} frameTo={v.noDataFrame} liveCities={v.page === 'live' || !v.page ? agencyCatalog : undefined} onPick={s => pick({ agency: s, route: null })} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} />
@@ -241,6 +245,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
             <Live key={v.slug} slug={v.slug} vehiclesOnly={vehiclesOnly.includes(v.slug)} frameTo={v.noDataFrame} route={v.route} setRoute={setRoute} state={liveState} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
           )}
         </div>
+        )}</ModeFoldSlot>
       )}
     </StudioMapFrameProvider>
     </StudioSearchProvider>

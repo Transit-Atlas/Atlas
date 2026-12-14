@@ -12,7 +12,7 @@
 import { buildSidecar, buildV2RoutesMerged, latestSupersedingKeys, periodFiguresChangedRoutes, sidecarKey, splitFeaturesBySource, SUPERSEDING_PREFIX, supersedingKey, writeSidecar, type HistoryV2Sink, type V2FeedPart } from './historyV2.js';
 import { readFeedEvidence } from './historyWeekend.js';
 import { readPickedWeekQuality } from './historyRefQuality.js';
-import { feedSetSha256 } from './feedPeek.js';
+import { feedSetSha256, zipSha256 } from './feedPeek.js';
 import type { AgencyFeedResult } from './agencyFeeds.js';
 import type { HistoryV2Sidecar } from '../shared/historyV2.js';
 import { historyWeekendPeriodsFor } from './historyV2Flag.js';
@@ -110,6 +110,7 @@ export async function writeRefreshSidecar(
   // The week was picked by vote (a holiday is a day that loses it), so no holiday flag is computed.
   sidecar.refDateQuality = await readPickedWeekQuality(v2Input.buf, evidence.refDate, v2Input.serviceWeekStart);
   sidecar.feedSha256 = historyFeedSha256(v2Input);
+  sidecar.mainZipSha256 = zipSha256(v2Input.buf);
   let routes = built.routes;
   if (await writeSidecar(store.sink, sidecar) === 'conflict') {
     const raw = await store.peek(sidecarKey(slug, periodKey));

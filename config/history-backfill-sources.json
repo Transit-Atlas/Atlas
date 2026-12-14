@@ -43,5 +43,60 @@
     "20240902": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202409020021/mdb-728-202409020021.zip",
     "20250901": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202509010049/mdb-728-202509010049.zip",
     "20260907": "https://files.mobilitydatabase.org/mdb-728/mdb-728-202609070133/mdb-728-202609070133.zip"
+  },
+  "mbta": {
+    "_note": "CIV-5110: MBTA History pilot, one archive file per rating (Winter 2023 to Winter 2027), from the MBTA archive index. Each zip's sha256 is pinned and the run fails on a mismatch. 20261204 is the schedule in force on 2026-12-12 and may be re-published, so a mismatch there fails the run on purpose. Study: Atlas-Internal/studies/2026-12-12-civ-5110-mbta-dense-history-plan.md.",
+    "20221209": {
+      "url": "https://cdn.mbtace.com/archive/20221209.zip",
+      "sha256": "68a2104661d217f1322e1725b5308d92d1d1686f8fee716428fc20e52031feea"
+    },
+    "20230227": {
+      "url": "https://cdn.mbtace.com/archive/20230227.zip",
+      "sha256": "32940e29c6f343d2307fc3350951e538e0a24cedb5f4eb48538a4198a07b385c"
+    },
+    "20230619": {
+      "url": "https://cdn.mbtace.com/archive/20230619.zip",
+      "sha256": "3e88f90bafdd2ba231d6619c952554f727321953fc80f058ca1ad899399aa3ea"
+    },
+    "20231203": {
+      "url": "https://cdn.mbtace.com/archive/20231203.zip",
+      "sha256": "aa42aef099a2a7a72f3902a67ba6f6dedbf6bd11226fda04798a6cdf6636c986"
+    },
+    "20240321": {
+      "url": "https://cdn.mbtace.com/archive/20240321.zip",
+      "sha256": "5b58b03c26c4b67dbf9508d09e1974966136a31bbaebdd4f8c022eb9aaa61e12"
+    },
+    "20240531": {
+      "url": "https://cdn.mbtace.com/archive/20240531.zip",
+      "sha256": "869a17fcaedfbc898015683c9f03aba8db09002dd53195e4b3f51f953adda06c"
+    },
+    "20241128": {
+      "url": "https://cdn.mbtace.com/archive/20241128.zip",
+      "sha256": "a034da05b7d71d9ce8977b9c59bee831cec52c4bf4a560ae3ad09e3064c27bcd"
+    },
+    "20250321": {
+      "url": "https://cdn.mbtace.com/archive/20250321.zip",
+      "sha256": "5175f70440a60c8f72893cc443237f3f6c4dc78d3a69d9efffdd865732e8c3b1"
+    },
+    "20250521": {
+      "url": "https://cdn.mbtace.com/archive/20250521.zip",
+      "sha256": "0080c5e7b934984d11c077e80a7f9e4fd1e69fa26436de70ac9051b3897b94a8"
+    },
+    "20251127": {
+      "url": "https://cdn.mbtace.com/archive/20251127.zip",
+      "sha256": "a85a605250e4b82a1589e311ecc22dd5d33617677d34299c7b83070d3b96a6d4"
+    },
+    "20260323": {
+      "url": "https://cdn.mbtace.com/archive/20260323.zip",
+      "sha256": "ff8022534e3052f68d4bd83f643b26fd23d989ff37cef738a7598da0a277c418"
+    },
+    "20260529": {
+      "url": "https://cdn.mbtace.com/archive/20260529.zip",
+      "sha256": "bcbe90f62abaefccb210495c871a54a49dd1c7279c00541fca24b0b4554133f9"
+    },
+    "20261204": {
+      "url": "https://cdn.mbtace.com/archive/20261204.zip",
+      "sha256": "3e8bd50f47177308431f1fee9c646ba83a81a58600976ff359522a97101eb0ef"
+    }
   }
 }

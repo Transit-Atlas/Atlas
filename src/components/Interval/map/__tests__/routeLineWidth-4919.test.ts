@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { ROUTE_LINE_WIDTH_STOPS, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM } from '../routeStyle';
 import { focusAgenciesInView } from '../useFocusAgencyInView';
-import { ROUTE_DETAIL_MIN_ZOOM } from '../routeStyle';
+import { ROUTE_DETAIL_MIN_ZOOM, buildFriendlyRouteWidthExpression } from '../routeStyle';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 describe('route line width (CIV-4919)', () => {
-  it('a line keeps its width through the overview-to-detail swap', () => {
-    const overviewStops = OVERVIEW_ROUTE_WIDTH_BY_ZOOM.slice(3);
-    expect(overviewStops.at(-2)).toBe(ROUTE_DETAIL_MIN_ZOOM);
+  it('a line keeps its width through the overview-to-detail swap: the two layers draw one curve', () => {
+    // CIV-4919 (Ryan, 2026-12-09: "the zoom line thickness issue iss till happening"): the overview had its own ramp that
+    // every route paint replaced with the detailed curve, so the two drifted apart below zoom 8.
+    expect(OVERVIEW_ROUTE_WIDTH_BY_ZOOM).toEqual(ROUTE_LINE_WIDTH_BY_ZOOM);
     expect(ROUTE_LINE_WIDTH_STOPS[0]).toBe(ROUTE_DETAIL_MIN_ZOOM);
-    expect(overviewStops.at(-1)).toBe(ROUTE_LINE_WIDTH_STOPS[1]);
   });
 
   it('pins the detailed widths from zoom 11 up, unchanged by today\'s merges (Ryan: "theyre too thin")', () => {
@@ -59,5 +61,36 @@ describe('faded lines follow the base width, never above it (CIV-4919)', () => {
     const { fadedRouteWidthAt, FADED_ROUTE_WIDTH_PX } = await import('../routeStyle');
     expect(fadedRouteWidthAt(11)).toBeCloseTo(FADED_ROUTE_WIDTH_PX);
     for (let i = 0; i < ROUTE_LINE_WIDTH_STOPS.length; i += 2) expect(fadedRouteWidthAt(ROUTE_LINE_WIDTH_STOPS[i])).toBeLessThan(ROUTE_LINE_WIDTH_STOPS[i + 1]);
+  });
+});
+
+/** A zoom interpolation whose outputs are `case` expressions, read for one feature: `pick` takes a case and returns its value. */
+function atCase(expr: readonly unknown[], z: number, pick: (c: unknown[]) => number): number {
+  const stops = (expr.slice(3) as unknown[]).map((v, i) => (i % 2 === 1 ? pick(v as unknown[]) : v)) as number[];
+  return at(['interpolate', ['linear'], ['zoom'], ...stops], z);
+}
+
+describe('rendered route width from zoom 7 to 10, every 0.25 (CIV-4919)', () => {
+  const zooms = Array.from({ length: 13 }, (_, k) => 7 + k / 4);
+  // The default map, both layers (5182, Spadina Ave, 2026-12-14: 1.80 from 7 to 8, then 1.82, 1.83 ... 1.93 at 10).
+  it('the default map: one width curve, no step at the swap', () => {
+    const table = zooms.map(z => [z, at(OVERVIEW_ROUTE_WIDTH_BY_ZOOM, z), at(ROUTE_LINE_WIDTH_BY_ZOOM, z)]);
+    for (const [z, overview, detail] of table) expect(overview, `zoom ${z}`).toBeCloseTo(detail, 6);
+    expect(table.map(([, w]) => Number(w.toFixed(2)))).toEqual([1.8, 1.8, 1.8, 1.8, 1.8, 1.82, 1.83, 1.85, 1.87, 1.88, 1.9, 1.92, 1.93]);
+  });
+
+  it('colour-vision mode: its base line follows the same curve, its frequent lines the same curve plus their extra', () => {
+    const friendly = buildFriendlyRouteWidthExpression(['get', 'h']);
+    const base = (c: unknown[]) => c[c.length - 1] as number;
+    const every10 = (c: unknown[]) => c[2] as number;
+    for (const z of zooms) {
+      expect(atCase(friendly, z, base), `zoom ${z}`).toBeCloseTo(at(ROUTE_LINE_WIDTH_BY_ZOOM, z), 6);
+      expect(atCase(friendly, z, every10) - atCase(friendly, z, base), `zoom ${z}`).toBeCloseTo(0.8, 6);
+    }
+  });
+
+  it('the route layers always take one width together (setRouteLayerWidth), never one layer on its own', () => {
+    const styling = readFileSync(join(import.meta.dirname, '..', 'useRouteStyling.ts'), 'utf8');
+    expect(styling).not.toMatch(/setLineWidth\(map, '(overview-routes|routes|local-routes)-layer'/);
   });
 });

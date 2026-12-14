@@ -18,6 +18,7 @@ import { bucketBytes } from '../../bucketReaders';
 import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
 import { routeModeOf } from './routeModes';
+import { FEED_AGE_LIMITS_SEC } from '../../../shared/rules/live';
 
 export interface V2Env {
   BUCKET: R2Bucket;
@@ -46,6 +47,18 @@ async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env): Promi
   return FeedMessage.toObject(FeedMessage.decode(new Uint8Array(await res.arrayBuffer())), FEED_DECODE_OPTIONS);
 }
 
+/**
+ * CIV-5746 (Atlas-Internal#1804): a message whose header is older than FEED_AGE_LIMITS_SEC.stale at the slot is a frozen feed
+ * (GRT's bare vehiclepositions stopped on 2026-02-17 and kept serving Feb 16's trips): it is left out, so a dead endpoint
+ * records nothing instead of trips no timetable has. A message with no header time is kept.
+ */
+export function freshMessages(messages: Decoded[], slotSec: number): Decoded[] {
+  return messages.filter(m => {
+    const ts = Number(m?.header?.timestamp ?? 0);
+    return !ts || slotSec - ts <= FEED_AGE_LIMITS_SEC.stale;
+  });
+}
+
 /** Feed messages read as one: the first one's header, all their entities. */
 function joinFeeds(messages: Decoded[]): Decoded | null {
   if (!messages.length) return null;
@@ -61,8 +74,9 @@ export async function snapshotFor(feed: LiveRecorderFeed, env: V2Env, slotSec: n
     pair.tripsUrl ? fetchFeed(pair.tripsUrl, feed, env).catch(() => null) : Promise.resolve(null),
   ])));
   // CIV-5313: an agency with more than one pair (GRT's ION) reads as one feed: the first pair's header, every pair's entities.
-  const positions = joinFeeds(read.map(([p]) => p))!;
-  const trips = read.some(([, t]) => t == null) ? null : joinFeeds(read.map(([, t]) => t!));
+  const fresh = read.filter(([p]) => freshMessages([p], slotSec).length > 0);
+  const positions = joinFeeds(fresh.map(([p]) => p)) ?? { header: read[0][0].header, entity: [] };
+  const trips = fresh.length === 0 || fresh.some(([, t]) => t == null) ? null : joinFeeds(freshMessages(fresh.map(([, t]) => t!), slotSec));
   const filter = new RegExp(feed.routeFilterSource);
   const names = liveRouteIdNames(feed.slug);
   // Every route the feed's filter keeps (history needs them all); headways pool under Live's short name where Live names the route.

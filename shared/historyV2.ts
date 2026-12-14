@@ -124,6 +124,11 @@ export interface HistoryV2Sidecar {
    * a later week; this proves it is the same feed. Absent on older sidecars.
    */
   feedSha256?: string;
+  /**
+   * CIV-5721: the plain sha256 of the main zip alone (no supplementals). Its first 16 hex end the zip's raw archive
+   * key, so a rebuild finds the period's zip from the keys. Absent on sidecars written before it.
+   */
+  mainZipSha256?: string;
   /** CIV-4374: HISTORY_V2_READING_MAIN_STRETCH when the routes were read under the main-stretch rule. Absent = the older reading. */
   reading?: typeof HISTORY_V2_READING_MAIN_STRETCH;
 }

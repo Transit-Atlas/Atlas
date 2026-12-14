@@ -14,6 +14,7 @@ import { parse } from 'dotenv';
 import { PRODUCT_FOCUS } from '../shared/rules/focus.js';
 import { MCP_COVERAGE_PREFIX } from '../shared/coverageRows.js';
 import type { LiveCoverage } from '../shared/liveCoverage.js';
+import { liveReadKeysFile } from './liveReadKeysFile.js';
 
 /**
  * This file's folder, inside the checkout whatever the process's working folder. Read when git runs, not when the module
@@ -26,7 +27,7 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
 
-/** The four settings this handler may read, from the main checkout's .env.local (the checkout the worktrees were made from). */
+/** The settings the private Live bucket readers may read, from the read-only key file (liveReadKeysFile). */
 // #1928: R2_LIVE_READ_* is a read-only token for the private Live bucket alone (the R2_RO_* token is scoped to the data and
 // archive buckets, so it is refused there); the reader prefers it and falls back to R2_RO_* while it is unset.
 export const MCP_COVERAGE_ENV_KEYS = ['R2_ACCOUNT_ID', 'R2_LIVE_READ_ACCESS_KEY_ID', 'R2_LIVE_READ_SECRET_ACCESS_KEY', 'R2_RO_ACCESS_KEY_ID', 'R2_RO_SECRET_ACCESS_KEY', 'MCP_LIVE_BUCKET'] as const;
@@ -40,15 +41,20 @@ export function mainCheckoutRoot(): string | null {
   try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', cwd: here(), stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { return null; }
 }
 
-/** The main checkout's .env.local, parsed; empty outside git or without the file. */
+/**
+ * The main checkout's .env.local, parsed; empty outside git or without the file. Only for the Live feed keys
+ * (liveFeedKeys.ts) and the one-time key-file setup; the private bucket's keys come from liveReadKeysFile (CIV-5732).
+ */
 export function mainCheckoutDotenv(): Record<string, string> {
   const root = mainCheckoutRoot();
   const file = root ? resolve(root, '.env.local') : null;
   return file && existsSync(file) ? parse(readFileSync(file, 'utf8')) : {};
 }
 
+/** The read-only keys from liveReadKeysFile(), allowed names only; {} when the file is missing. */
 export function mainCheckoutEnv(): Partial<Record<(typeof MCP_COVERAGE_ENV_KEYS)[number], string>> {
-  const all = mainCheckoutDotenv();
+  const file = liveReadKeysFile();
+  const all: Record<string, string> = existsSync(file) ? parse(readFileSync(file, 'utf8')) : {};
   return Object.fromEntries(MCP_COVERAGE_ENV_KEYS.filter(k => all[k]).map(k => [k, all[k]]));
 }
 

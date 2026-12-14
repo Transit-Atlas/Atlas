@@ -53,9 +53,10 @@ interface FilterChipsProps extends MapFilterControls {
    * as the full bar either way. 'history': Frequency and Time, with the map's own Time menu (CIV-389,
    * CIV-392; no "All day" since CIV-1097), and the Day chip only behind the beta day picker flag (CIV-1425);
    * without it History is weekday only. 'studio': Frequency, Day, Time and Mode, no Agencies, for Studio's map with no
-   * page open (CIV-2940, #1814; Ryan: "no need for the agency toggle", "We could have mode too").
+   * page open (CIV-2940, #1814; Ryan: "no need for the agency toggle", "We could have mode too"). 'page': a Studio page
+   * (Live, Fleet, Schedules) has its own chips, so every chip here is folded away (CIV-5733).
    */
-  variant?: 'full' | 'shared' | 'side' | 'history' | 'studio';
+  variant?: 'full' | 'shared' | 'side' | 'history' | 'studio' | 'page';
   /** History's Day chip (CIV-1646): the flag, and the open agency having weekend values; defaults to the flag. */
   historyDayPicker?: boolean;
   /** The connections top bar (CIV-1353, local only): replaces the filters while set. */
@@ -476,28 +477,27 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
   }
 
-  if (variant === 'studio') {
-    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}{modeChip('')}</>);
-  }
-
-  // CIV-1567 (beta): the full row, Compare's shared group and History's row are one row, so switching between them
-  // cross-fades: controls a mode doesn't use fade and fold away ("Both maps" and the group outline fade in for
-  // Compare), and the ones it keeps stay put (same elements) instead of blinking out and back.
-  if (variant === 'full' || variant === 'shared' || variant === 'history') {
+  // CIV-1567 (beta): the full row, Compare's shared group, History's row, Studio's map row and a Studio page's empty row
+  // are one row, so switching between them cross-fades: controls a mode doesn't use fade and fold away ("Both maps" and
+  // the group outline fade in for Compare), and the ones it keeps stay put (same elements) instead of blinking out and
+  // back. CIV-5733: Studio's map and pages joined this row; a separate early-return tree here pops instead of folding.
+  if (variant === 'full' || variant === 'shared' || variant === 'history' || variant === 'studio' || variant === 'page') {
     const shared = variant === 'shared';
     const history = variant === 'history';
     const full = variant === 'full';
-    // The full row tucks Frequency, Day and Time into "More filters" below lg; History always shows its own.
-    const coreClass = history ? '' : 'hidden lg:block';
+    const studio = variant === 'studio';
+    const page = variant === 'page';
+    // The full row tucks Frequency, Day and Time into "More filters" below lg; History and Studio's map always show their own.
+    const coreClass = history || studio ? '' : 'hidden lg:block';
     return (
       <div ref={rowRef} className="flex items-center">
         <ModeCollapse open={full}>
           {/* Compact "More filters" panel — only below lg */}
           {moreFiltersChip('relative lg:hidden pr-2')}
         </ModeCollapse>
-        <ModeCollapse open={!shared}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
-        <ModeCollapse open={full || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
-        <ModeCollapse open={!shared}><div className="pr-2">{periodChip(coreClass)}</div></ModeCollapse>
+        <ModeCollapse open={!shared && !page}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
+        <ModeCollapse open={full || studio || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
+        <ModeCollapse open={!shared && !page}><div className="pr-2">{periodChip(coreClass)}</div></ModeCollapse>
         {/* The shared group's outline and padding are there in both, transparent and pulled back on the full row; the outline fades with "Both maps". */}
         <div
           className={`flex items-center rounded-full border p-0.5 ${shared ? `${TOP_BAR_OUTLINE} ${FOLD_OUTLINE_OPEN}` : `-mx-[3px] border-transparent ${FOLD_OUTLINE_SHUT}`}`}
@@ -507,8 +507,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           <ModeCollapse open={shared}>
             {bothMapsLabel('pr-2.5')}
           </ModeCollapse>
-          <ModeCollapse open={!history}><div className="pr-2">{modeChip(shared ? '' : 'hidden lg:block')}</div></ModeCollapse>
-          <ModeCollapse open={!history}>{agenciesChip}</ModeCollapse>
+          <ModeCollapse open={!history && !page}><div className={studio ? '' : 'pr-2'}>{modeChip(shared || studio ? '' : 'hidden lg:block')}</div></ModeCollapse>
+          <ModeCollapse open={!history && !studio && !page}>{agenciesChip}</ModeCollapse>
         </div>
       </div>
     );

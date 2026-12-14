@@ -37,7 +37,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
     }
   }
   files.push([splitPaths.routeNames(a.slug), [...routeNames.values()]]);
-  files.push([splitPaths.stops(a.slug), stops.map((s): SplitStop => s.parent ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent] : [s.id, s.name, s.lon, s.lat, s.routeIds])]);
+  files.push([splitPaths.stops(a.slug), stops.map((s): SplitStop => s.routePeriodBits ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent ?? null, s.routePeriodBits] : s.parent ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent] : [s.id, s.name, s.lon, s.lat, s.routeIds])]);
   const cmp = await store.comparison(a.slug);
   if (cmp) files.push([splitPaths.comparison(a.slug), cmp]);
   const veh = await store.vehicles(a.slug);
