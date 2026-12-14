@@ -214,7 +214,7 @@ export const MCP_ANSWER_NOTES = {
   historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
   changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
   // CIV-1612 (Atlas-Internal#1612): 505 Late read "every 30 → every 10" while route_frequency keeps it at ≤60 on the map.
-  changesPartPeriodGrade: "This part of the day runs only part of its hours on one side, so the change is given in the route card's words (before, after). The map grades such a period by its waits including the start or end of the period, which these figures don't hold: give no map grade for it; for today's grade call route_frequency (filter.keptAt).",
+  changesPartPeriodGrade: "This part of the day runs only part of its hours on one side, so the change is given in the route card's words (before, after). The map grades such a period by its waits including the start or end of the period, which these figures don't hold: give no map grade for it, and don't call the change better or worse: say both parts (more or less often while it runs, and the hours it gained or lost). For today's grade call route_frequency (filter.keptAt).",
   // CIV-1612: YRT 360 read as removed while it runs on Sundays; the comparison is one day type.
   changesRemovedOtherDays: (day: string) => `routesRemoved compares ${day} service only. runsOtherDays names the removed routes that still run on another day today: say they were removed on ${day}s, not that they stopped.`,
   changesRouteUnchanged: 'No change in this schedule.',
@@ -276,6 +276,9 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
   creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
+  // CIV-5494 (Atlas-Internal#1704, planner sim PS16 on SF Muni): stop shares of 70-76% beside route shares of 14-28% with
+  // nothing saying why. The two count different departures.
+  lateStopsVsRoute: "A late stop's lateShare is the share of departures late at that stop, and lateStops are the few stops where that share is highest, so lateness built up along the route shows there. The route's late share counts each trip once, as it leaves its first stop. So a late stop's share is usually far above the route's: say which one you give, and never call the route's share the share at its stops.",
   // CIV-5362 (Atlas-Internal#1673): byDirection named no week, so its figures read as this week's.
   bunchingThinStops: `A worst stop marked thin counts fewer than ${LIVE_MIN_SAMPLE} departures, Live's minimum before it states a figure for a stop: say how few its departures are, and never call it the worst stop on the route on that alone.`,
   byDirectionDays: "Each part of the day's byDirection (startShare, where bunching forms, worstStops) counts every good recorded day in byDirectionDays, not one week: give those dates with them. thisWeek and lastWeek are the route's figures for one week each.",

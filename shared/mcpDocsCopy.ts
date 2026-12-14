@@ -5,7 +5,8 @@ import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
 import { mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
-import { namedAiText, supportedAiApps, type SupportedAiApp, type TallyApp } from './mcpTestTally';
+import { namedAiText, type TallyApp } from './mcpTestTally';
+import { MCP_APP_LABELS, type McpAppLabelKey } from './mcpAppLabels';
 /**
  * CIV-1900: the words on the MCP docs page (/internal/mcp). New UI text, waiting on Ryan's word-for-word OK. The tool
  * list itself is not here: the page reads it from the tool definitions (mcp/toolDefs.ts).
@@ -17,11 +18,14 @@ const MCP_LINK = mcpTesterLink('<your key>');
 /** The MCP page's name: its title, and where its subpages' back links return to (shared/backLinks rule). */
 const MCP_DOCS_TITLE = PAGE_NAMES.mcpDocs;
 
+/** CIV-4927 (Ryan: "rename Outside tester to External"): the outside links' word, on the kind tabs and the Include menu (CIV-5502). */
+const EXTERNAL = 'External';
+
 export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
-  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', calls: 'Calls' },
+  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
   card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
   intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
@@ -82,7 +86,7 @@ export const MCP_DOCS = {
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
-    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: 'External' } satisfies Record<McpLinkKind, string>,
+    kinds: { internal: HEADER_TAG_INTERNAL, agency: 'Agency', tester: EXTERNAL } satisfies Record<McpLinkKind, string>,
     // CIV-4237: Ryan's own word for the heading over the Agency and Tester tables ("internal external etc").
     kindHeading: (label: string, links: number) => `${label} (${countText(links)})`,
     // CIV-4927 (Ryan: "also rename to Retention: Forever format"): how long a kind's calls are kept, beside the tabs.
@@ -124,13 +128,23 @@ export const MCP_DOCS = {
     none: 'No calls from Agency links yet.',
     when: 'When', link: 'Link', question: 'Question', tool: 'Tool', answer: 'Answer',
   },
+  // CIV-5502 (Ryan, 2026-12-13: "multiselect drop down? like "include" or smth with "Internal" "Automation" and "External" or
+  // smth? idk"; "YEs" to the plan, External ticked by default). Not asked for: the button reading "Include: <the picks>", the
+  // line where the tests have no External rounds, and the line while the hosted server doesn't send groups yet.
+  include: {
+    label: 'Include',
+    options: { external: EXTERNAL, internal: HEADER_TAG_INTERNAL, automation: 'Automation' },
+    button: (picks: string) => `Include: ${picks}`,
+    noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
+    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
+  },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
     heading: 'Usage',
     // CIV-2944 (Ryan, 2026-11-25: "Why not show questions and calls as two different lines"): two lines with a key, so the
     // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
     // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
-    intro: 'Questions and calls to the hosted server each day, every tester together.',
+    intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
     chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
     axis: 'Per day',
     /** The hover sentence for one day. */
@@ -158,6 +172,12 @@ export const MCP_DOCS = {
     notRecorded: 'Not recorded',
     scoring: 'Most rounds so far were checked by reading the answers, with no pass or fail saved per question. From now on each round saves one, so the rates fill in.',
   },
+  // CIV-5500 (Ryan: "So why the fuck would we not make this a section on the page"): one row per test question. Not asked for:
+  // these words, the column names and the intro line.
+  questions: {
+    intro: 'Each test question, how often it was asked across every round and AI, and how it did, most failed first. Calls and cost average only the askings whose round saved them.',
+    question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
+  },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
@@ -170,6 +190,11 @@ export const MCP_DOCS = {
     // CIV-5198 (#1523): calls answered with "no such agency, route or stop", kept out of the errors (internal page; wording pending Ryan through CIV-5199).
     badInput: 'No match', average: 'Average time', slowest: 'Slowest',
     unknownApp: 'Before app tracking',
+    // CIV-5501 (Ryan picked 1: group unnamed clients as "Unknown app"; a Version tab beside App). Not asked for: the tabs' label.
+    unnamedApp: 'Unknown app',
+    tabsLabel: 'Calls by',
+    tabs: { app: 'By app', version: 'By version' },
+    beforeVersion: 'Before version tracking',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),
@@ -187,8 +212,10 @@ export const MCP_DOCS = {
 /** One AI app on the setup help page: who can add the MCP there, then its steps or the one command or config to paste. */
 export interface McpSetupApp {
   id: string;
-  /** The app's name in the MCP test tally; its shown name comes from AI_APPS, and it shows only once supportedAiApps lists it. */
-  tallyApp: TallyApp;
+  /** CIV-5527: the app's heading, "App · Platform", from the one label map (MCP_APP_LABELS). */
+  label: (typeof MCP_APP_LABELS)[McpAppLabelKey];
+  /** The app's name in the MCP test tally, where it has one (the web apps Ryan added by hand have none yet). */
+  tallyApp?: TallyApp;
   who?: string;
   /**
    * Ryan, 2026-12-10: "they shouldnt be here unless i have tested them". Only an app Ryan has set up himself shows on
@@ -239,7 +266,7 @@ export const MCP_SETUP = {
     // "writes" asks only for tools not marked read-only, and every Atlas tool is; gemini mcp add --help: --trust "bypass
     // all tool call confirmation prompts"). Not asked for: these words (Editorial to approve).
     {
-      id: 'claude', tallyApp: 'Claude', tested: true,
+      id: 'claude', label: MCP_APP_LABELS.claudeWeb, tallyApp: 'Claude', tested: true,
       // CIV-4998: Ryan's own steps, from his screenshots in the Admin chat (2026-12-05, Free plan, claude.ai): "in the
       // sidebar theyre called Plugins now", "It asks for permissions for each tool", and the Permissions tab's
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
@@ -247,22 +274,49 @@ export const MCP_SETUP = {
       steps: [
         { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
-        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected.` },
+        // CIV-5541 (Editorial, from the Testing chat's Claude · Web screenshot, 2026-12-13): Tool access in the chat.
+        { text: `Check it’s on: the ${MCP_SERVER_TITLE} page says Connected. In a Claude chat, click +, open Connectors > Tool access and choose “Tools already loaded”, so Claude uses ${MCP_SERVER_TITLE} instead of answering from memory.` },
+        { text: SETUP_TRY },
+      ],
+    },
+    // CIV-5524 / CIV-5519 (Ryan: "can i get a gemini for web mcp link and ca nadmin add it to my acct for me"; "i wonder if
+    // admin should test out chatgpt on web for me too"): both added on Ryan's own accounts on 2026-12-13 (Gemini Plus,
+    // ChatGPT Free), labels as their screens showed them. Neither asked before each tool. Not asked for: these words.
+    {
+      id: 'chatgpt-web', label: MCP_APP_LABELS.chatgptWeb, tested: true,
+      who: 'Any ChatGPT plan, Free included, on chatgpt.com.',
+      steps: [
+        { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
+        { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },
+        // CIV-5541 (Editorial, from the A/B on CIV-5519: picked 5 of 5, plain 3 of 5): pick it before each question.
+        { text: `Check it’s on: ${MCP_SERVER_TITLE} shows in Plugins. Before your question, click + in the message box and pick ${MCP_SERVER_TITLE}. Pick it again for each new question.` },
         { text: SETUP_TRY },
       ],
     },
     {
-      id: 'claude-code', tallyApp: 'Claude Code',
+      id: 'gemini-web', label: MCP_APP_LABELS.geminiWeb, tested: true,
+      who: 'Gemini on gemini.google.com, signed in with a Google account.',
+      steps: [
+        // CIV-5541 (Editorial): "In Gemini, open Connectors, choose + Custom, paste the Atlas Studio server URL, tick the notice and connect."
+        { text: `Add the connection: in Gemini, open Connectors, choose + Custom, paste your private link as the MCP Server URL, tick the notice and connect. One-click option: open gemini.google.com/customize/connectors?mcp_url= followed by your link and the box opens filled in, but the link then sits in your browser history. Your private link looks like this:`, code: MCP_LINK },
+        { text: 'Let its tools run without asking each time: nothing to set. Gemini runs them without asking.' },
+        { text: `Check it’s on: Gemini says ${MCP_SERVER_TITLE} is connected and ready to use. Start your question with “Using ${MCP_SERVER_TITLE},” so Gemini uses it.` },
+        { text: SETUP_TRY },
+      ],
+    },
+    {
+      id: 'claude-code', label: MCP_APP_LABELS.claudeCodeCli, tallyApp: 'Claude Code',
       who: SETUP_CLI_WHO,
       steps: [
-        { text: SETUP_CLI_ADD, code: `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${MCP_LINK}` },
+        // CIV-5002 (Ryan: "for claude cli i think we can give ppl a single command"). Hidden until he runs it himself.
+        { text: SETUP_CLI_ADD, code: `claude mcp add --transport http ${MCP_SERVER_NAME} ${MCP_LINK}` },
         { text: `Let its tools run without asking each time: start Claude Code, type /permissions and add mcp__${MCP_SERVER_NAME} as an Allow rule.` },
-        { text: `Check it’s on: type /mcp. ${MCP_SERVER_NAME} should show as connected.` },
+        { text: `Check it’s on: in the terminal, run this. ${MCP_SERVER_NAME} should show as connected.`, code: 'claude mcp list' },
         { text: SETUP_TRY },
       ],
     },
     {
-      id: 'codex', tallyApp: 'Codex',
+      id: 'codex', label: MCP_APP_LABELS.codexCli, tallyApp: 'Codex',
       who: SETUP_CLI_WHO,
       steps: [
         { text: SETUP_CLI_ADD, code: `codex mcp add ${MCP_SERVER_NAME} --url ${MCP_LINK}` },
@@ -274,7 +328,7 @@ export const MCP_SETUP = {
     // CIV-4287: Google moved most users to Antigravity CLI on 2026-06-18; Gemini CLI stays for these two (Google blog,
     // 2026-05-19). Antigravity CLI's steps couldn't be confirmed, so it isn't listed.
     {
-      id: 'gemini', tallyApp: 'Gemini',
+      id: 'gemini', label: MCP_APP_LABELS.geminiCli, tallyApp: 'Gemini',
       who: 'Gemini Code Assist for enterprise, or a paid Gemini API key.',
       steps: [
         { text: SETUP_CLI_ADD, code: `gemini mcp add --transport http --trust ${MCP_SERVER_NAME} ${MCP_LINK}` },
@@ -287,10 +341,11 @@ export const MCP_SETUP = {
   keepPrivate: 'The link is the key. Anyone who has it can use it, so keep it out of shared files and screenshots.',
 };
 
-/** The setup page's apps: those the supported list holds (supportedAiApps, CIV-4287), in MCP_SETUP's order, each named from it. */
-export function mcpSetupApps(supported: readonly SupportedAiApp[] = supportedAiApps()): readonly (McpSetupApp & { name: string })[] {
-  return MCP_SETUP.apps.flatMap(app => {
-    const listed = supported.find(a => a.tally === app.tallyApp);
-    return listed && 'tested' in app && app.tested ? [{ ...app, name: listed.app }] : [];
-  });
+/**
+ * The setup page's apps: those Ryan has set up himself (`tested`, his 2026-12-10 rule: "they shouldnt be here unless i have
+ * tested them"), in MCP_SETUP's order, each headed by its "App · Platform" label (CIV-5527). Whether an app is named on
+ * cards and help still waits on the test tally's bar (supportedAiApps); that is a different rule.
+ */
+export function mcpSetupApps(): readonly (McpSetupApp & { name: string })[] {
+  return MCP_SETUP.apps.flatMap(app => ('tested' in app && app.tested ? [{ ...app, name: app.label }] : []));
 }

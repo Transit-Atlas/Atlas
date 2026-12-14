@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_DOCS, MCP_SETUP, mcpSetupApps } from '../../shared/mcpDocsCopy';
+import { MCP_APP_LABELS } from '../../shared/mcpAppLabels';
 import { AI_ASSISTANT_COPY } from '../../shared/noticeCopy/marketingCards';
 import { AI_APPS, appsForStudioPage, MCP_TEST_TALLY, namedAiText, supportedAiApps, YOUR_AI_APP, type McpTestTally } from '../../shared/mcpTestTally';
 
@@ -39,17 +40,21 @@ describe('the supported AI apps list (CIV-4287)', () => {
   it('gives every tested app its steps, all in the same four-step shape', () => {
     // Ryan, 2026-12-10 ("they shouldnt be here unless i have tested them"): only apps marked tested show; every app,
     // shown or hidden, keeps the same shape.
-    const tested = mcpSetupApps(supportedAiApps(MCP_TEST_TALLY.apps));
-    expect(tested.map(app => app.tallyApp)).toEqual(MCP_SETUP.apps.filter(a => 'tested' in a && a.tested && MCP_TEST_TALLY.apps.some(r => r.app === a.tallyApp)).map(a => a.tallyApp));
-    expect(tested.map(app => app.id)).toEqual(['claude']);
+    const tested = mcpSetupApps();
+    expect(tested.map(app => app.id)).toEqual(MCP_SETUP.apps.filter(a => 'tested' in a && a.tested).map(a => a.id));
+    // CIV-5519 / CIV-5524: ChatGPT and Gemini on the web, added on Ryan's own accounts (2026-12-13).
+    expect(tested.map(app => app.id)).toEqual(['claude', 'chatgpt-web', 'gemini-web']);
     for (const app of MCP_SETUP.apps) {
       expect([app.id, app.steps.map(step => step.text.split(':')[0])]).toEqual([app.id, ['Add the connection', 'Let its tools run without asking each time', 'Check it’s on', 'Ask it about a route, such as how often it runs at midday.']]);
       expect([app.id, 'code' in app.steps[0]]).toEqual([app.id, true]);
     }
   });
 
-  it('the setup page shows exactly the supported apps, named from the list', () => {
-    expect(mcpSetupApps().map(app => app.name)).toEqual(supportedAiApps().filter(a => MCP_SETUP.apps.some(s => s.tallyApp === a.tally && 'tested' in s && s.tested)).map(a => a.app));
+  // CIV-5527: every heading is its "App · Platform" label from the one map; Claude Code stays hidden until CIV-5002.
+  it('heads each shown app with its App · Platform label, and keeps untested apps hidden', () => {
+    expect(mcpSetupApps().map(app => app.name)).toEqual([MCP_APP_LABELS.claudeWeb, MCP_APP_LABELS.chatgptWeb, MCP_APP_LABELS.geminiWeb]);
+    expect(mcpSetupApps().map(app => app.id)).not.toContain('claude-code');
+    expect(MCP_SETUP.apps.find(a => a.id === 'claude-code')!.steps[0].code).toMatch(/^claude mcp add --transport http atlas-studio /);
   });
 
   it('the AI page card and the MCP page name every supported AI and no other', () => {

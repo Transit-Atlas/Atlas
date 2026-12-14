@@ -84,17 +84,17 @@ function localStamp(sec: number, timeZone: string) {
  * CIV-4002: a route's directions named as the Live map names them. The map reads the whole route file, every day's
  * shapes, so this reads the route's rows for every day type.
  */
-async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }>) {
+async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }> | Promise<ReadonlyMap<string, { lat: number; lon: number }>>) {
   const short = route.shortName || route.name;
   // CIV-4019: a store with the route file (local) names directions from the shapes, as the map does; the split release
   // (hosted) has no shapes, so its rows carry the map's label, stamped when the release is built.
   const features = await data.currentStore().routeFeatures(a.slug);
   if (features) return liveDirectionNamesFromFeatures(features as unknown as GeoJSON.Feature[], short);
-  const rows = (await Promise.all(DAY_TYPES.map(async day => {
+  const [rows, stopsById] = await Promise.all([Promise.all(DAY_TYPES.map(async day => {
     const r = data.findRoute(await data.routeList(a, day), short);
     return r ? (await data.routeWithRows(a, day, r)).rows as unknown as NowRouteRow[] : [];
-  }))).flat();
-  return liveDirectionNamesFromRows(rows, stops, short);
+  })).then(x => x.flat()), stops]);
+  return liveDirectionNamesFromRows(rows, stopsById, short);
 }
 
 /** The route's Live analysis (its line, timetable and trips), the file the Live card reads; null where Live has none. */
@@ -301,20 +301,30 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (!timeZone) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.routesUnreadable(a) };
 
     const now = nowSec();
+    // CIV-5193: the half hour's readings and the map's vehicles don't depend on the schedule files, so they are read while
+    // those load, not after (a cold hosted call waited on each in turn). A failed read surfaces where it is awaited.
+    const snapshotsRead = source.snapshots(a.slug, now - NOW_WINDOW_MIN * 60, now);
+    snapshotsRead.catch(() => {});
+    const vehiclesRead = readLiveVehicles(a.slug);
     const clock = localClock(now, timeZone);
     // #1690: the same service day as the schedule tools' "now": after midnight, the previous day's late period.
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
-    const rows = (await data.routeWithRows(a, day, s)).rows;
-    const stops = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
+    const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
+    const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
+    const namesRead = liveNames(a, s, stopsRead);
+    namesRead.catch(() => {});
+    const routeIdsRead = period ? data.routeIdNames(a) : null;
+    routeIdsRead?.catch(() => {});
+    const [{ rows }, stops] = await Promise.all([data.routeWithRows(a, day, s), stopsRead]);
     // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
-    const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await liveNames(a, s, stops));
+    const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await namesRead);
     // CIV-5163 (#1594): each stop's scheduled gap is the stop card's figure there, as stop_now reads it (CIV-4975), never one
     // row's raw stop value (TTC 501 west at Gladstone, PM peak: its rows hold 17 and 10, so one stop read both).
     if (period) {
-      const names = await data.routeIdNames(a);
+      const names = await (routeIdsRead ?? data.routeIdNames(a));
       const ids = new Set(rows.map(x => String(x.routeId)));
       const card = await data.stopCardGapsAt(a, day, period, [...new Set(directions.flatMap(d => d.patterns.flat().map(st => st.stopId)))], ids, names);
       for (const d of directions) for (const st of d.patterns.flat()) st.scheduledGapMin = card.get(st.stopId)?.get(s.name)?.get(d.directionId) ?? null;
@@ -323,13 +333,13 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const routeIds = [...new Set(rows.map(x => String(x.routeId)))];
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
     if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, note: MCP_ANSWER_NOTES.routeNotRecorded };
-    const snapshots = await source.snapshots(a.slug, now - NOW_WINDOW_MIN * 60, now);
+    const snapshots = await snapshotsRead;
     // CIV-3242: each vehicle's number and next stop as the Live map's vehicle card shows them, from the map's own reader.
     // CIV-4314, CIV-4350: read first, so each vehicle's last stop passed comes before the next stop the map gives it.
-    const mapVehicles = new Map((await readLiveVehicles(a.slug) ?? []).map(v => [v.id, v]));
+    const mapVehicles = new Map((await vehiclesRead ?? []).map(v => [v.id, v]));
     const r = routeNow({ snapshots, routeIds, directions, nowSec: now, cutoffs, nextStopOf: id => mapVehicles.get(id)?.nextStop });
     // CIV-3173: the Live map card's own reading, from the same recordings, where Live has the route's analysis.
-    const analysis = await routeAnalysis(a.slug, s.shortName || s.name);
+    const analysis = await analysisRead;
     const ids = new Set(routeIds);
     const newest = snapshots.at(-1);
     // Each vehicle's direction, as the map gives the core its own: the feed's, else where route_now placed it (the pattern it

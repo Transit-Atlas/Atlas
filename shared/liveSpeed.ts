@@ -2,7 +2,8 @@
  * CIV-2919: Speed, the average speed of a route's recorded trips by stretch and time of day (Ryan's method pick: average speed
  * by time of day, no baseline). A stretch is consecutive stops merged until it is at least SPEED_MINIMUMS.stretchM long. Each
  * traversal runs from leaving its first stop (DEPARTURE_OFFSET_M past it) to reaching its last, so a trip's time at the first
- * stop isn't counted and its time at the stops along the stretch is. The traversals (start time and duration, no vehicle ids)
+ * stop isn't counted and its time at the stops along the stretch is. Reaching the last stop is arriving there: a wait at it
+ * isn't counted either (CIV-4657, arrivedAt). The traversals (start time and duration, no vehicle ids)
  * are the private file; summarizeSpeed builds the only figures a reader sees from them.
  */
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods.js';
@@ -11,6 +12,7 @@ import { SPEED_MINIMUMS, STUCK_TIME } from './rules/live.js';
 import { patternLineEnd, stuckSpells, type StuckOpts, type StuckSpell, type TrafficSignal } from './liveStuck.js';
 import { bandForHour, stopPassages, type Pattern, type Projected, SEGMENT_DEFAULTS } from './segmentDelay.js';
 import { roundTenth } from './liveFormat.js';
+import { detectHolds, type HoldEvent } from './segmentHolds.js';
 import { lineEndStops, touchesLineEnd } from './liveSpeedRank.js';
 
 /** One stretch of a pattern: pattern stop indexes from and to, and its length along the shape (metres). */
@@ -38,6 +40,8 @@ export interface SpeedTraversal {
    * patternLineEnd), so its time is mostly waiting to start or turn back; dropLineEnds leaves it out of Speed and Stuck.
    */
   lineEnd?: true;
+  /** CIV-4657: seconds of standing at the last stop left out (arrivedAt), for the build's count; never written out. */
+  waitLeftOutSec?: number;
 }
 
 export const speedStretchKey = (s: Pick<SpeedStretch, 'directionId' | 'fromStopId' | 'toStopId'>) => `${s.directionId}|${s.fromStopId}|${s.toStopId}`;
@@ -69,28 +73,47 @@ export function speedTraversals(
   stuck: StuckOpts | null = STUCK_TIME.enabled ? STUCK_TIME : null,
   /** CIV-4173: the agency's traffic signals, to tag red-light spells (their count is unchanged); null: no tags. */
   signals: readonly TrafficSignal[] | null = null,
+  /** CIV-4657: the stops where this run's timetable holds it (arrival before departure), so a standing spell there inside a stretch is left out. */
+  scheduledHoldStops: ReadonlySet<string> = new Set(),
 ): SpeedTraversal[] {
   const spells = stuck ? stuckSpells(projected, pattern, stuck, signals) : null;
   const atLineEnd = patternLineEnd(pattern);
   const arrivals = stopPassages(projected, pattern, SEGMENT_DEFAULTS, 0);
   const departures = stopPassages(projected, pattern, SEGMENT_DEFAULTS, offsetM);
+  // CIV-4657 (accuracy first): a stretch ends when the vehicle reaches its last stop, but where it stands at that stop (a
+  // timed hold: STA's Plaza Bay 3 holds 9 min) its positions can sit short of the stop's point until it leaves, so the
+  // crossing came at departure and the hold read as slow running. The stretch now ends where it began standing at that
+  // stop (detectHolds: 2+ min in place within 60 m), its arrival, so no wait at the end stop is counted, scheduled or not.
+  const standing = detectHolds(projected, pattern);
   const out: SpeedTraversal[] = [];
   // Both lists split the run into the same legs (the split doesn't depend on the offset).
   for (let leg = 0; leg < Math.min(arrivals.length, departures.length); leg++) {
     const left = new Map(departures[leg].map(p => [p.stopId, p.t]));
     const reached = new Map(arrivals[leg].map(p => [p.stopId, p.t]));
     for (const s of stretches) {
-      const a = left.get(s.fromStopId), b = reached.get(s.toStopId);
-      if (a == null || b == null || b <= a) continue;
+      const a = left.get(s.fromStopId), crossed = reached.get(s.toStopId);
+      if (a == null || crossed == null || crossed <= a) continue;
+      const b = arrivedAt(standing, s.toStopId, a, crossed);
+      // CIV-4657: a timed hold at a stop inside the stretch (STA route 36, Garland @ Regal: 7 min) is a wait, not running;
+      // where the timetable holds this run at a stop and it stood there, that spell is left out too. Ordinary dwell counts.
+      const heldInside = scheduledHoldStops.size ? standing.filter(h => h.stopId !== s.toStopId && h.stopId !== s.fromStopId && scheduledHoldStops.has(h.stopId) && h.start > a && h.end < b) : [];
+      const insideSec = heldInside.reduce((sum, h) => sum + (h.end - h.start), 0);
       const inside = spells?.flatMap(x => (x.end > a && x.start < b ? [{ ...x, start: Math.max(a, x.start), end: Math.min(b, x.end) }] : []));
       const lineEnd = atLineEnd(s.fromStopId) || atLineEnd(s.toStopId);
       out.push({
-        key: speedStretchKey(s), departT: Math.round(a), sec: Math.round(b - a), date,
+        key: speedStretchKey(s), departT: Math.round(a), sec: Math.round(b - a - insideSec), date,
         ...(inside ? { stuckSpells: inside } : {}), ...(lineEnd ? { lineEnd: true as const } : {}),
+        ...(b < crossed || insideSec > 0 ? { waitLeftOutSec: Math.round(crossed - b + insideSec) } : {}),
       });
     }
   }
   return out;
+}
+
+/** CIV-4657: when a run arrived at a stretch's last stop: where it stood there before crossing its point, the spell's start; else the crossing. */
+export function arrivedAt(standing: readonly HoldEvent[], stopId: string, left: number, crossed: number): number {
+  const spell = standing.find(h => h.stopId === stopId && h.start > left && h.start < crossed);
+  return spell ? spell.start : crossed;
 }
 
 /** A service date (YYYY-MM-DD) that falls Monday to Friday: the days Speed counts. */

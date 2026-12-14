@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import DataTable from '../../components/ui/DataTable';
-import { testColumns } from '../McpDocsPage';
+import { testColumns } from '../mcpTestColumns';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_TEST_TALLY, type TallyApp, type TallyRow } from '../../../shared/mcpTestTally';
@@ -29,7 +29,8 @@ function table() {
 describe('MCP page Test rounds table (CIV-4221)', () => {
   it('puts Scored between Questions and Passed', () => {
     const { headers } = table();
-    expect(headers).toEqual([TT.app, TT.rounds, TT.questions, TT.scored, TT.passed, TT.failed, TT.rate, TT.lastRound]);
+    // CIV-5499: the core columns first, the app's own (rounds, last round) after them.
+    expect(headers).toEqual([TT.app, TT.questions, TT.scored, TT.passed, TT.failed, TT.rate, TT.rounds, TT.lastRound]);
   });
 
   it("counts each app's test rounds (CIV-4494)", () => {
