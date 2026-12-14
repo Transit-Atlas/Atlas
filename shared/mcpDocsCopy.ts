@@ -154,6 +154,8 @@ export const MCP_DOCS = {
   // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
   // for: these names.
   overview: {
+    /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
+    intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,
     totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
     /** The returning-links tile's second line, as the site's "of visitors". */
     returningShare: (percent: string) => `${percent} of links`,

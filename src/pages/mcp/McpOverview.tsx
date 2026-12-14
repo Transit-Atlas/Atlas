@@ -6,6 +6,7 @@ import { MCP_TESTERS_API_URL } from '../../../shared/mcpTesters';
 import { countText, decimalText, percentText } from '../../../shared/numberText';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import FigureTile, { changeLine, FigureTiles } from '../../components/ui/FigureTile';
+import { PARAGRAPH } from './mcpShared';
 import { useFetchJson } from '../../hooks/useFetchJson';
 
 const O = C.overview;
@@ -26,6 +27,8 @@ export function Overview({ include = MCP_INCLUDES }: { include?: readonly McpInc
   const short = (text: string) => A.shorter(f.shorterDays, text);
   const counts = (['links', 'questions', 'calls'] as const);
   return (
+    <>
+    <p className={PARAGRAPH}>{O.intro(f.days)}</p>
     <FigureTiles
       top={counts.map(k => (
         <FigureTile key={k} name={O.totals[k]} value={countText(f.main[k])} shorter={short(countText(f.shorter[k]))} note={changeLine(f.main[k], f.previous[k], f.days)} />
@@ -37,5 +40,6 @@ export function Overview({ include = MCP_INCLUDES }: { include?: readonly McpInc
           note={O.returningShare(percentText(f.main.links > 0 ? f.main.returning / f.main.links : 0))} />
       </>}
     />
+    </>
   );
 }
