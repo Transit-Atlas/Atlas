@@ -5,6 +5,7 @@ import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
 import { mapCursorAt, topMapHit } from './mapHitTargets';
+import { addMapPointerTest } from './mapPointer';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
 import { moveMapView } from './mapView';
@@ -180,14 +181,7 @@ export function useMapClickEvents(
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    const onMouseMove = (e: maplibregl.MapMouseEvent) => {
-      if (pageViewRef.current) return;
-      map.getCanvas().style.cursor = mapCursorAt(map, e.point);
-    };
-    map.on('mousemove', onMouseMove);
-    return () => {
-      map.off('mousemove', onMouseMove);
-      map.getCanvas().style.cursor = '';
-    };
+    // CIV-5734: through the map's one cursor (mapPointer.ts); a page's own layers add their own test while it shows.
+    return addMapPointerTest(map, point => !pageViewRef.current && mapCursorAt(map, point) === 'pointer');
   }, [mapLoaded, mapRef, pageViewRef]);
 }

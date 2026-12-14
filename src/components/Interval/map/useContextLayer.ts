@@ -5,6 +5,7 @@ import {
   CONTEXT_FILL_OPACITY, CONTEXT_NO_DATA_COLOUR, contextFillColorExpr, contextNoDataFilter, contextValidFilter,
   type ContextMetric, type ContextProps,
 } from '../../../utils/contextLayer';
+import { addMapPointerTest } from './mapPointer';
 
 /** The layer needs the flag AND a data URL; with either missing nothing is ever added or fetched. */
 export const contextLayerAvailable = (): boolean => FEATURES.contextLayer && Boolean(CONTEXT_LAYER_URL);
@@ -91,7 +92,7 @@ export function useContextLayer(
       const layers = [CONTEXT_FILL_LAYER, CONTEXT_NODATA_LAYER].filter(id => map.getLayer(id));
       return layers.length ? map.queryRenderedFeatures(point, { layers })[0] : undefined;
     };
-    const routeAt = (point: maplibregl.Point) => {
+    const routeAt = (point: { x: number; y: number }) => {
       const layers = ['stops-layer', 'overview-routes-hit-layer', 'routes-hit-layer', 'local-routes-hit-layer'].filter(id => map.getLayer(id));
       return layers.length > 0 && map.queryRenderedFeatures([[point.x - 12, point.y - 12], [point.x + 12, point.y + 12]], { layers }).length > 0;
     };
@@ -112,7 +113,10 @@ export function useContextLayer(
     map.on('mousemove', onMove);
     map.on('click', onClick);
     map.getCanvas().addEventListener('mouseleave', onLeave);
+    // CIV-5734: a click on an area pins its figure, so the area adds its test to the map's one cursor (mapPointer.ts).
+    const removePointerTest = addMapPointerTest(map, point => !routeAt(point) && hit([point.x, point.y]) != null);
     return () => {
+      removePointerTest();
       map.off('sourcedata', onSourceData);
       map.off('mousemove', onMove);
       map.off('click', onClick);

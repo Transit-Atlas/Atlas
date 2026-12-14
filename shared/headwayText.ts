@@ -37,6 +37,9 @@
 import { MISSING_VALUE } from './missingValue.ts';
 import { RANGE_MAX_RATIO } from './rules/frequency.js';
 import { joinList } from './overflowText.ts';
+import { MINUTES_PER_DAY } from './rules/periods.ts';
+import { SERVICE_DAY_END_HOUR } from './serviceDay.ts';
+import { timeRange } from './timeText.ts';
 
 const MISSING = MISSING_VALUE;
 
@@ -260,6 +263,24 @@ export function withLongGaps(text: string, gaps: readonly number[]): string {
 export function periodShapeGap(text: string): number | null {
   const m = /^every [^,]+, with one ([\d.]+) min gap$/.exec(text);
   return m ? Number(m[1]) : null;
+}
+
+/**
+ * CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times ("every 8 min until 1:22 AM" and
+ * "every 8 min until 1:19 AM", TTC 505 Saturday Late) read as one range of end times: "every 8 min until 1:19–1:22 AM".
+ * Only plain "every N min until <time>" words with one N qualify; anything else (a "from", a "then", a gap, two spacings)
+ * returns undefined. Times before the service day's end hour are the night after (1:19 AM sorts after 11:58 PM).
+ */
+export function untilRangeShape(texts: readonly string[]): string | undefined {
+  const read = texts.map(t => /^every ([\d.]+) min until (\d{1,2})(?::(\d{2}))? (AM|PM)$/.exec(t));
+  if (read.length < 2 || read.some(m => m == null) || new Set(read.map(m => m![1])).size !== 1) return undefined;
+  const minutes = read.map(m => {
+    const h12 = Number(m![2]) % 12, h = m![4] === 'PM' ? h12 + 12 : h12;
+    const at = h * 60 + Number(m![3] ?? 0);
+    return h < SERVICE_DAY_END_HOUR ? at + MINUTES_PER_DAY : at;
+  });
+  const first = Math.min(...minutes), last = Math.max(...minutes);
+  return first === last ? undefined : `${headwayEvery(Number(read[0]![1]))} until ${timeRange(first, last)}`;
 }
 
 export function capitalizeFirst(text: string): string {
