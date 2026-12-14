@@ -42,6 +42,8 @@ function appOf(name: string, meta: { client?: string } | null, lines: Record<str
   if (client.startsWith('claude-code')) return 'Claude Code';
   if (client.startsWith('agy') || /gemini/i.test(name)) return 'Gemini';
   if (client.startsWith('codex') || /codex/i.test(name)) return 'Codex';
+  // CIV-5679: Cursor CLI rounds (cursor-agent; the CIV-5562 round's meta says "cursor-agent auto").
+  if (client.startsWith('cursor') || /cursor/i.test(name)) return 'Cursor';
   if (/claude/i.test(name)) return 'Claude Code';
   // Claude Code's own logs: its stream-json (a "result" per question) or a saved chat (sessionId on every line).
   if (lines.some(l => l.type === 'result' || typeof l.sessionId === 'string')) return 'Claude Code';
@@ -178,7 +180,7 @@ export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTall
 }
 
 // CIV-4922: "Claude on the web" is the Claude app (web or desktop); any other "Claude" in a heading is Claude Code.
-const LOG_APPS: [RegExp, TallyApp][] = [[/\bGemini\b/, 'Gemini'], [/\bCodex\b/, 'Codex'], [/\bClaude on the web\b/, 'Claude'], [/\bClaude\b(?! on the web)/, 'Claude Code']];
+const LOG_APPS: [RegExp, TallyApp][] = [[/\bGemini\b/, 'Gemini'], [/\bCodex\b/, 'Codex'], [/\bCursor\b/, 'Cursor'], [/\bClaude on the web\b/, 'Claude'], [/\bClaude\b(?! on the web)/, 'Claude Code']];
 const logAppOf = (heading: string): TallyApp | null => {
   const hits = LOG_APPS.filter(([re]) => re.test(heading));
   return hits.length === 1 ? hits[0][1] : null;
