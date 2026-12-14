@@ -242,11 +242,15 @@ jobs:
             [ "$REPICK" = true ] || npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/rebuilt" --out "$D/diff-weekend-merge.json" --md "$D/diff-weekend-merge.md" > /dev/null || true
           done
 
+      # Continue-on-error so the report still uploads; but a CONFLICT the write would refuse fails the dry run in the
+      # next step (CIV-4374: dry run 49146482743 passed with the CONFLICT that stopped write run 49195334925). Every
+      # agency is planned, so the dry run lists every conflict, not only the first agency's.
       - name: Upload plan (dry run, with the approved-replacement check)
         if: always() && env.FETCH_ONLY != 'true'
         continue-on-error: true
         run: |
           set -o pipefail
+          rc=0
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
             ticket="$TICKET"
@@ -255,10 +259,24 @@ jobs:
             [ -n "$ticket" ] && args+=(--replace-approved "$ticket")
             [ -n "$PERIOD" ] && args+=(--period "$PERIOD")
             # CIV-5048: an agency with no archived zip for any of its weeks has nothing to rebuild: named, not refused.
-            npx tsx pipeline/history-v2-upload.ts "${args[@]}" --zip-dir "$D/zips" 2>&1 | tee "$D/upload-plan.txt"
+            npx tsx pipeline/history-v2-upload.ts "${args[@]}" --zip-dir "$D/zips" 2>&1 | tee "$D/upload-plan.txt" || rc=1
           done
           skipped="$(cat "$OUT"/upload-plan.txt "$OUT"/*/upload-plan.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $rc
+
+      # CIV-4374: the same check the write's upload runs; any CONFLICT left in the plan (an already re-read file that
+      # differs from the rebuild included) fails the dry run, as the write would stop on it.
+      - name: Fail the dry run on any CONFLICT the write would refuse
+        if: always() && env.FETCH_ONLY != 'true'
+        run: |
+          conflicts="$(grep -l "^CONFLICT: " "$OUT"/upload-plan.txt "$OUT"/*/upload-plan.txt 2>/dev/null || true)"
+          if [ -n "$conflicts" ]; then
+            echo "The write would stop: CONFLICT in"; printf '%s\n' "$conflicts"
+            { echo "### CONFLICT: the write would stop"; printf '%s\n' "$conflicts" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "No CONFLICT in the upload plan."
 
       - name: Upload the report
         if: always()

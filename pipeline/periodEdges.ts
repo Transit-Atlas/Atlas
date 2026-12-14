@@ -105,6 +105,16 @@ export function slowStartEdge(t: readonly number[], start: number, end: number, 
 }
 
 /**
+ * CIV-5484 (CIV-4372, Ryan 2026-12-11: "The wait before the first bus or after the last bus is never counted as a gap"):
+ * a slow start's slower part reads the longest gap between its buses, rounded up like the period's own value. `waits` is
+ * [the wait from the period's start to the first bus, then each gap up to the steady run's first bus]; the first is left out.
+ */
+export function slowerPartGap(waits: readonly number[]): number {
+  const between = waits.slice(1);
+  return between.length ? Math.ceil(Math.max(...between)) : 0;
+}
+
+/**
  * CIV-4372 (Ryan, 2026-12-11, picked 1: "When a part of the day starts slowly and then settles, the card reads 'every N from
  * [time]': [time] is when buses start coming steadily, and N is the longest gap after it. The wait before the first bus or
  * after the last bus is never counted as a gap."): fallback where no start passes the 1.5x test. A ragged but steady run (no gap over 2x its
@@ -136,7 +146,12 @@ export function slowStartRagged(t: readonly number[], start: number, end: number
       // median above counts the wait to the first bus, which can tip it; the gaps between those buses decide alone.
       const between = before.slice(1).sort((a, b) => a - b);
       if (between.length >= 2 && between[Math.floor((between.length - 1) / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
-      return Math.ceil(Math.max(...before)) === value && n < value ? { from: t[k], every: n, before: value } : null;
+      // CIV-5484 (CIV-4372: the wait before the first bus is never a gap): the slower part reads its longest gap between
+      // buses, not the wait from the period's start (TransLink 99 eastbound AM read "every 23 min" for its 6:00 to 6:23 wait).
+      const slower = slowerPartGap(before);
+      if (Math.ceil(Math.max(...before)) !== value || n >= value) return null;
+      // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
+      return slower > n ? { from: t[k], every: n, before: slower } : { from: t[0], every: Math.max(n, slower) };
     }
   }
   return null;
@@ -159,7 +174,11 @@ export function slowStartEdgeStrict(t: readonly number[], start: number, end: nu
     if (sorted[Math.floor(sorted.length / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
     // Ryan (2026-11-13): the card names the longest wait from T on, rounded up like the period's own
     // value, not the typical gap, so it never reads better than the service runs.
-    return Math.ceil(Math.max(...before)) === value ? { from: t[k], every: Math.ceil(longest), before: value } : null;
+    // CIV-5484 (CIV-4372): the slower part's number is its longest gap between buses, never the wait to the first bus.
+    const slower = slowerPartGap(before);
+    if (Math.ceil(Math.max(...before)) !== value) return null;
+    // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
+    return slower > Math.ceil(longest) ? { from: t[k], every: Math.ceil(longest), before: slower } : { from: t[0], every: Math.max(Math.ceil(longest), slower) };
   }
   return null;
 }

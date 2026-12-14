@@ -107,7 +107,21 @@ export interface ReplacementCheck {
   changes: FieldChange[];
   /** Why it was refused, one line (absent when ok). */
   reason?: string;
+  /**
+   * CIV-4374 (write run 49195334925): a typed refusal the upload may act on. 'already-read' = mode 'reread' and the
+   * published sidecar already carries the main-stretch reading (an earlier run re-read it). The upload skips it only
+   * when the published sidecar equals the rebuilt one (sameSidecar); otherwise it stays a CONFLICT.
+   */
+  refusal?: 'already-read';
+  /**
+   * CIV-4374 (option 1 picked): set on an ok check for a sidecar already re-read whose rebuild only adds no-service
+   * lists (addsNoTripPeriodsOnly); the upload prints the replacement with ALREADY_READ_NOTRIP_REASON.
+   */
+  alreadyRead?: 'adds-notrip';
 }
+
+/** CIV-4374: the reason an already re-read sidecar that only gains no-service lists is replaced. */
+export const ALREADY_READ_NOTRIP_REASON = 'already-read: adds no-service lists only';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -227,7 +241,11 @@ export function checkRereadReplacement(oldBody: string, newBody: string): Replac
   const read = readSidecars(oldBody, newBody);
   if ('ok' in read) return read;
   const { oldJson, newJson } = read;
-  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the published sidecar is already read under the main-stretch rule' };
+  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) {
+    const changes = diffJson(oldJson, newJson);
+    if (changes.length > 0 && addsNoTripPeriodsOnly(oldJson, newJson)) return { ok: true, added: [], changes, alreadyRead: 'adds-notrip' };
+    return { ok: false, added: [], changes, reason: 'the published sidecar is already read under the main-stretch rule', refusal: 'already-read' };
+  }
   if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
   if (newJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the new file is not stamped as read under the main-stretch rule (reading)' };
   const changes = diffJson(oldJson, newJson);
@@ -238,6 +256,60 @@ export function checkRereadReplacement(oldBody: string, newBody: string): Replac
     return { ok: false, added: [], changes: top, reason: `a top-level field other than routes and reading differs (first: ${top[0]?.path ?? 'unknown'})` };
   }
   return { ok: true, added: [], changes: changes.filter(c => c.path !== 'reading') };
+}
+
+/**
+ * CIV-4374: whether a published sidecar and a rebuilt one hold the same values: every field at every depth, with no
+ * field ignored. A sidecar carries no generation timestamp or other per-run field (HistoryV2Sidecar), and a pinned
+ * rebuild copies every top-level field from the published file (backfill-history-v2.ts), so any differing value is a
+ * real difference. Only object key order and JSON formatting are not compared; array order is. Unparsable = not equal.
+ */
+export function sameSidecar(publishedBody: string, rebuiltBody: string): boolean {
+  let a: unknown;
+  let b: unknown;
+  try { a = JSON.parse(publishedBody); b = JSON.parse(rebuiltBody); } catch { return false; }
+  return diffJson(a, b).length === 0;
+}
+
+/**
+ * True when `after` is `before` with entries added and nothing changed or removed: `before` absent, or both arrays with
+ * every `before` entry still in `after` (no repeats in `after`), or both objects with every `before` key kept that way.
+ * Any other pair must be identical.
+ */
+function isAddOnly(before: unknown, after: unknown): boolean {
+  if (before === undefined) return after !== undefined;
+  if (Array.isArray(before) && Array.isArray(after)) {
+    const a = after.map(v => JSON.stringify(v));
+    return new Set(a).size === a.length && before.every(v => a.includes(JSON.stringify(v)));
+  }
+  if (isObj(before) && isObj(after)) return Object.keys(before).every(k => isAddOnly(before[k], after[k]));
+  return diffJson(before, after).length === 0;
+}
+
+/**
+ * CIV-4374 (option 1 picked): the only difference between two sidecars is added noTripPeriods: routes gaining the field,
+ * or new keys or entries inside it. Every other value at every depth (each figure, every top-level field, the route set)
+ * is identical; a changed or removed noTripPeriods entry is not an addition.
+ */
+export function addsNoTripPeriodsOnly(oldJson: Obj, newJson: Obj): boolean {
+  if (!isObj(oldJson.routes) || !isObj(newJson.routes)) return false;
+  const top = (o: Obj) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'routes'));
+  if (diffJson(top(oldJson), top(newJson)).length > 0) return false;
+  const oldRoutes = oldJson.routes;
+  const newRoutes = newJson.routes;
+  const keys = Object.keys(oldRoutes);
+  if (keys.length !== Object.keys(newRoutes).length || keys.some(k => !Object.prototype.hasOwnProperty.call(newRoutes, k))) return false;
+  for (const k of keys) {
+    const o = oldRoutes[k];
+    const n = newRoutes[k];
+    if (!isObj(o) || !isObj(n)) { if (diffJson(o, n).length > 0) return false; continue; }
+    const { noTripPeriods: oList, ...oRest } = o;
+    const { noTripPeriods: nList, ...nRest } = n;
+    if (diffJson(oRest, nRest).length > 0) return false;
+    if (oList === undefined && nList === undefined) continue;
+    if (!isAddOnly(oList, nList)) return false;
+  }
+  return true;
 }
 
 /** The check an approval's mode applies. */

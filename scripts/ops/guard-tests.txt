@@ -19,6 +19,7 @@ mcp/codeVersion-5498.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
+mcp/endsAfter-5536.test.ts
 mcp/emptyReasons-5509.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
@@ -31,6 +32,7 @@ mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
+mcp/plainAnswerText-5525.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/round3Tools-4418.test.ts
@@ -63,6 +65,7 @@ pipeline/__tests__/historyCurrentGrade-1515.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
+pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
@@ -175,6 +178,7 @@ shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/deliveredWords-5261.test.ts
 shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
 shared/__tests__/frequencyDisplay.test.ts
@@ -276,6 +280,7 @@ src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
 src/components/__tests__/analyticsConsentCopy.test.ts
+src/components/__tests__/cardColoursGuard-5550.test.ts
 src/components/__tests__/glossaryOrder.test.ts
 src/components/__tests__/infoPanelFooter.test.ts
 src/components/__tests__/measurementsLateRow.test.ts
@@ -322,6 +327,7 @@ src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
+src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx

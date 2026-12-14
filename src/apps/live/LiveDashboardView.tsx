@@ -13,7 +13,7 @@ import DirectionStrip, { StripsLegend } from './components/DirectionStrip';
 import { routeStripFromV3 } from './components/routeStripModel';
 import PillGroup, { PILL_ROW } from '../../components/ui/PillGroup';
 import { shortStopName } from '../../../shared/stopLabel';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import Card from '../../components/ui/Card';
 import { KPI_TILE } from './components/kpiTileStyle';
 import ArrowLink from '../../components/ui/ArrowLink';
@@ -191,7 +191,7 @@ export function periodNote(v3: LiveV3, directionId: number, uncertain: Uncertain
 function AlongRoute({ v3, dir, uncertain }: { v3: LiveV3; dir: number | null; uncertain: UncertainStart[] }) {
   const all = useMemo(() => dirsOf(v3, dir).map(d => routeStripFromV3(v3, d, 'all', uncertain)).filter(d => d.stops.length > 1), [v3, dir, uncertain]);
   // Phones show one direction at a time, so the two strips are not stacked down a long page.
-  const phone = useMediaQuery('(max-width: 479px)');
+  const phone = useMediaQuery(NARROW_PHONE_MEDIA_QUERY);
   const [phoneDir, setPhoneDir] = useState(0);
   const pickable = phone && all.length > 1;
   const dirs = pickable ? [all[Math.min(phoneDir, all.length - 1)]] : all;

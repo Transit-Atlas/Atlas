@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
-import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../../hooks/useMediaQuery';
 import { LEGEND_LAST_STEP_TAIL, LEGEND_TITLE, LESS_EXACT, MIN_N, NOT_MEASURED_CELL, NOT_MEASURED_KEY, SHOW_KEY_STOPS, STRIP_COLUMNS, STRIP_ROLE, TRACK_NAME, fewerThanText, gapsOffText, showAllStopsText, stripTableCaption, bunchParts, delayText, legendSteps, shownDelayMin, stepLabel, keyStops, labelLines, labelWidth, pickLabels, stepColor, stopDetail, stopStep, isFadedStop, stopValue, stretchSpan, stripSummary, type RouteStripMode, type RouteStripStop, type RouteStripStretch, type Step, type StretchSpan, stripLegendFlags } from './routeStripModel';
 import { shortStopName, stretchLabel, stripStopName } from '../../../../shared/stopLabel';
 import { percentText, countText } from '../../../../shared/numberText';
@@ -136,7 +136,7 @@ export default function RouteStrip({ stops, modes = ['delay', 'bunching'], direc
     const text = stripSummary(stops, t.mode, directionLabel, t.stretch);
     return k < tracks.length - 1 ? text.replace(/ Use the left and right arrow keys to hear each stop\.$/, '') : text;
   }).join(' '), [tracks, stops, directionLabel]);
-  const phone = useMediaQuery('(max-width: 479px)');
+  const phone = useMediaQuery(NARROW_PHONE_MEDIA_QUERY);
   const vertical = phone || (width > 0 && width < verticalBelow);
   const count = stops.length;
   const flags = useMemo(() => stripLegendFlags(stops, modes, minN), [stops, modes, minN]);

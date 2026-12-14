@@ -1,5 +1,5 @@
 import { routeRunsThroughNight, rowPassesNightGrade, type NightServiceFrequency } from '../../shared/nightService';
-import { agencyEntryCount } from '../../shared/agencyGroups';
+import { agencyCount } from '../../shared/agencyGroups';
 import { boundingBox, lineCoordinates } from '../../shared/routeGeometry';
 
 export interface NightServiceFeatureProperties {
@@ -84,5 +84,5 @@ export function countNightRoutesInView(
     routes.add(nightRouteKey(parentOf(agencySlug) ?? agencySlug, properties));
     agencies.add(agencySlug);
   }
-  return { routes: routes.size, agencies: agencyEntryCount([...agencies].map(slug => ({ slug, parentAgency: parentOf(slug) }))) };
+  return { routes: routes.size, agencies: agencyCount([...agencies].map(slug => ({ slug, parentAgency: parentOf(slug) }))) };
 }

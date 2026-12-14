@@ -4,6 +4,7 @@ import { getAgencyArtifactUrls, getAgencyCatalogUrl, ATLAS_MODE } from '../../sh
 import { isAgencyVisibleInBrowser } from '../../shared/agencyVisibility';
 import { markAtlasOnce } from '../lib/performance';
 import { agencyPreviewOnly } from '../../shared/agencyShows';
+import { reportLoadFailure } from '../lib/errorReports';
 
 export type AgenciesLoadState = 'loading' | 'ready' | 'error';
 
@@ -39,7 +40,7 @@ export function useAgencies() {
         markAtlasOnce('agency-catalog-ready');
         setAgenciesLoadState('ready');
       })
-      .catch(() => setAgenciesLoadState('error'));
+      .catch(() => { setAgenciesLoadState('error'); reportLoadFailure('index'); });
   }, []);
 
   useEffect(() => { load(); }, [load]);
