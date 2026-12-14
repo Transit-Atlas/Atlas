@@ -25,8 +25,9 @@ describe('US agency configs carry an NTD id or a reason (CIV-5779)', () => {
     }).map(c => c.slug);
     expect(bad).toEqual([]);
   });
-  it('legitimate: non-US configs carry neither', () => {
-    expect(configs.filter(c => countryForRegion(c.region) !== 'United States' && ('ntdId' in c || 'ntdIdMissing' in c)).map(c => c.slug)).toEqual([]);
+  it('legitimate: configs in another country carry neither (US territories such as Puerto Rico map to no country and may carry one)', () => {
+    const elsewhere = configs.filter(c => { const country = countryForRegion(c.region); return country != null && country !== 'United States'; });
+    expect(elsewhere.filter(c => 'ntdId' in c || 'ntdIdMissing' in c).map(c => c.slug)).toEqual([]);
   });
   it('the public catalog never carries them', () => {
     const catalog = buildAgencyCatalog(configs, 'dev').agencies as unknown as Array<Record<string, unknown>>;
