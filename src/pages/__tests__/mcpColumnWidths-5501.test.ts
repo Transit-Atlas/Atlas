@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PAGE_FIGURE_COLUMN_REM, PAGE_NAME_COLUMN_REM } from '../../components/ui/DataTable';
-import { modelColumns, testColumns, versionColumns } from '../mcpTestColumns';
+import { modelColumns, questionColumns, testColumns, versionColumns } from '../mcpTestColumns';
 
 const dir = join(__dirname, '..');
 const files = readdirSync(dir).filter(f => /^mcp.*\.tsx?$/i.test(f));
@@ -27,6 +27,10 @@ describe('MCP pages: one shared column width (CIV-5501)', () => {
   it('a 7-figure results table fits the page column with the shared names width, so its set widths hold', () => {
     // The page's content column is about 51rem at lg; 7 figure columns plus the names floor must fit it (CIV-4891 drops them otherwise).
     expect(PAGE_NAME_COLUMN_REM + testColumns.slice(1).length * PAGE_FIGURE_COLUMN_REM).toBeLessThanOrEqual(50);
-    for (const cols of [testColumns, modelColumns, versionColumns] as { width?: number }[][]) expect(cols[0].width).toBe(PAGE_NAME_COLUMN_REM);
+    for (const cols of [testColumns, modelColumns, versionColumns, questionColumns] as { width?: number }[][]) {
+      expect(cols[0].width).toBe(PAGE_NAME_COLUMN_REM);
+      expect(PAGE_NAME_COLUMN_REM + (cols.length - 1) * PAGE_FIGURE_COLUMN_REM).toBeLessThanOrEqual(50);
+      for (const col of cols.slice(1)) expect(col.width).toBe(PAGE_FIGURE_COLUMN_REM);
+    }
   });
 });

@@ -62,7 +62,7 @@ export const questionTableRows = (rows: readonly TallyQuestionRow[]): QuestionTa
 const QC = C.questions;
 const core = (key: string) => coreTestColumns<QuestionTableRow>().find(c => c.key === key)!;
 export const questionColumns: DataTableColumn<QuestionTableRow>[] = [
-  { key: 'question', header: QC.question, rowHeader: true, className: 'font-normal', cell: r => <>{r.text}<span className="block text-xs text-[var(--text-muted)]">{r.area}</span></> },
+  nameColumn({ key: 'question', header: QC.question, rowHeader: true, className: 'font-normal', cell: r => <>{r.text}<span className="block text-xs text-[var(--text-muted)]">{r.area}</span></> }),
   { ...core('questions'), header: QC.asked },
   core('passed'),
   core('failed'),
