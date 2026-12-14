@@ -2,7 +2,7 @@ ok: true
 {
  "agency": "Kingston Transit",
  "speed": null,
- "note": "Atlas records Live data for Kingston Transit but has no speed figures for it yet. It has the published schedule (trip_time).",
+ "note": "Atlas Live records Kingston Transit but has no speed figures for it yet. It has the published schedule (trip_time).",
  "scheduleValidThrough": "2027-05-02",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
  "credit": "[Contains information licensed under the Open Data Licence – City of Kingston.](https://cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf)",

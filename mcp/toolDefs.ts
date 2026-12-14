@@ -126,11 +126,11 @@ export const TOOL_SUMMARIES: Record<string, string> = {
   trip_time: 'Scheduled trip time between two stops, by the hour the trip leaves, for each route between them.',
   combined_frequency: 'How often a trip leaves one stop for another on any route between them, combined.',
   transfer_waits: 'Scheduled waits when changing from one route to another at one stop, by part of the day.',
-  route_reliability: `How a route ran against its schedule in past weeks, from ${LIVE}'s recordings.`,
-  route_bunching: `How evenly a route's vehicles were spaced in past weeks, from ${LIVE}'s recordings.`,
+  route_reliability: `How a route ran against its schedule in past weeks, from ${PRODUCT_NAMES.live}'s recordings.`,
+  route_bunching: `How evenly a route's vehicles were spaced in past weeks, from ${PRODUCT_NAMES.live}'s recordings.`,
   // Pending Ryan's word-for-word OK (CIV-4073).
-  route_speed: `How fast a route's vehicles moved over each stretch on recorded weekdays, slowest first, from ${LIVE}'s recordings.`,
-  network_slow_spots: `The slowest stretches across an agency's recorded routes on weekdays, from ${LIVE}'s recordings.`,
+  route_speed: `How fast a route's vehicles moved over each stretch on recorded weekdays, slowest first, from ${PRODUCT_NAMES.live}'s recordings.`,
+  network_slow_spots: `The slowest stretches across an agency's recorded routes on weekdays, from ${PRODUCT_NAMES.live}'s recordings.`,
   // Pending Ryan's word-for-word OK (CIV-1870).
   stop_now: 'When the next vehicles will reach a stop, from the agency\'s live predictions, with the gaps between them.',
   network_now: `How many of an agency's vehicles are out on a trip right now, across its whole network, from ${PRODUCT_NAMES.live}'s recorder.`,
