@@ -971,7 +971,7 @@
     "src/apps/studio/Fleet.tsx": 424,
     "src/apps/studio/Live.tsx": 204,
     "src/apps/studio/LiveGlance.tsx": 42,
-    "src/apps/studio/LiveVehiclesOnly.tsx": 148,
+    "src/apps/studio/LiveVehiclesOnly.tsx": 142,
     "src/apps/studio/RouteRightNow.tsx": 114,
     "src/apps/studio/Studio.tsx": 209,
     "src/apps/studio/StudioChips.tsx": 71,

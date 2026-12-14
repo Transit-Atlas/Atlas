@@ -33,6 +33,7 @@ import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
+import { useStudioLiveVehicles } from './useStudioLiveVehicles';
 import { PanelSectionsProvider } from '../live/components/panelSections';
 import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
@@ -68,7 +69,9 @@ export interface LiveProps extends StudioTime {
 }
 
 export default function Live({ vehiclesOnly, frameTo, ...props }: LiveProps) {
-  if (vehiclesOnly) return <LiveVehiclesOnly {...props} frameTo={frameTo} />;
+  // CIV-5723: every Live page draws the agency's current vehicles, the figures page too.
+  const live = useStudioLiveVehicles(props.slug, props.route);
+  if (vehiclesOnly) return <LiveVehiclesOnly {...props} frameTo={frameTo} live={live} />;
   return <LiveWithFigures {...props} />;
 }
 
