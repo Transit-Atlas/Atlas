@@ -286,7 +286,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     for (const [r, nb] of network) {
       const n3 = nb.v3;
       const dirs = Object.keys(n3.directionLabels).map(Number).sort((a, b) => a - b);
-      dirs.forEach((d, k) => { for (const seg of routeMapModel(n3, d, band, measure, [], loss(r, d), speedData.get(r)).segments) segments.push({ ...seg, route: r, label: r, offset: dirs.length > 1 ? (k === 0 ? 2.5 : -2.5) : 0 }); });
+      dirs.forEach((d, k) => { for (const seg of routeMapModel(n3, d, band, measure, [], loss(r, d), speedData.get(r)).segments) segments.push({ ...seg, route: r, label: r, directionId: d, offset: dirs.length > 1 ? (k === 0 ? 2.5 : -2.5) : 0 }); });
     }
     return { directionId: 0, segments, stops: [] };
   }, [v3, shown, band, measure, network, lossData, speedData]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -459,6 +459,8 @@ export interface DirectionNow {
   verdict: StopVerdictNow | null;
   /** The feed is behind or a car on the line couldn't be placed: no figures. */
   incomplete: boolean;
+  /** CIV-5476: the typical (median) gap in minutes, the figure the card's row dot is coloured by (LIVE_ROW_DOT_GAP); null with no gaps. */
+  medianMin?: number | null;
 }
 
 /**
@@ -476,7 +478,9 @@ export function routeDirectionsNow(data: SegmentDelayData & { tripDirections?: R
     if (!line) return [];
     const live = liveGaps(data, line, withStats(line, band), band, recent, nowSec, { skipUnseenAdded: true, countFewCars: true, wholeLine: true, extraTrips: extra.get(directionId) });
     if (!live) return [{ directionId, label, vehicles: 0, vehicleIds: [], gaps: null, verdict: null, incomplete: false }];
-    return [{ directionId, label, vehicles: live.cars, vehicleIds: live.carIds ?? [], gaps: live.incomplete ? null : gapExtremes(live), verdict: live.incomplete ? null : verdicts.get(directionId) ?? null, incomplete: !!live.incomplete }];
+    const gaps = live.incomplete ? null : gapExtremes(live);
+    const measured = live.gapsMin.filter((g): g is number => g != null);
+    return [{ directionId, label, vehicles: live.cars, vehicleIds: live.carIds ?? [], gaps, verdict: live.incomplete ? null : verdicts.get(directionId) ?? null, incomplete: !!live.incomplete, medianMin: gaps && measured.length ? median(measured) : null }];
   });
 }
 
