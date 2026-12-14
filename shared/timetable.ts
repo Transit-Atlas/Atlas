@@ -50,6 +50,13 @@ export interface Timetable {
    * Platform, where only 943 picks up). departuresFrom leaves them out. Missing on timetables built before it.
    */
   noPickup?: number[];
+  /**
+   * Atlas-Internal#1595 (CIV-5164): each trip's direction, the direction id its route's rows are grouped by (the feed's
+   * direction_id, or the one processing gave a feed without it), one per entry of trips. A trip's headsign can name the
+   * other direction's end (Kingston 2's 4:42 AM "B - Bus Terminal" runs the Division Street way) or carry words its rows'
+   * headsign doesn't (YRT 85's "Napa Valley Drive - WB"). Missing on timetables built before it.
+   */
+  tripDirections?: number[];
 }
 
 /** One place's visits in a shard: [trip, position in the trip, departure, arrival] repeated. */
@@ -76,6 +83,8 @@ export interface TimetableIndex {
   flagged?: FlaggedLeg[];
   /** #1654: the timetable's no-pickup visits (Timetable.noPickup). */
   noPickup?: number[];
+  /** #1595: each trip's direction (Timetable.tripDirections), one per entry of trips. */
+  tripDirections?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -155,7 +164,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections } : {}) },
     shards: out,
   };
 }
@@ -203,6 +212,24 @@ export function dayStartsByHeadsignOf(t: Pick<TimetableIndex, 'routes' | 'trips'
     const name = t.headsigns[h];
     (out.get(name) ?? out.set(name, []).get(name)!).push(start);
   }
+  return out;
+}
+
+/**
+ * Atlas-Internal#1595 (CIV-5164): dayStartsOf split by each trip's direction (Timetable.tripDirections), the id the route's
+ * rows are grouped by, so a direction's first and last read its own trips whatever their headsign says. Null on a timetable
+ * built before trips carried their direction: dayStartsByHeadsignOf is then all there is.
+ */
+export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType): Map<number, number[]> | null {
+  const dirs = t.tripDirections;
+  if (!dirs || dirs.length !== t.trips.length) return null;
+  const want = new Set(routeIds);
+  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
+  const out = new Map<number, number[]>();
+  t.trips.forEach(([route, , mask, , start], i) => {
+    if (start == null || !routes.has(route) || !(mask & DAY_BIT[day])) return;
+    (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(start);
+  });
   return out;
 }
 
@@ -368,6 +395,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   // #1654: the supplemental feed's no-pickup visits, on its trips' new numbers.
   const noPickup = [...(main.noPickup ?? []), ...(extra.noPickup ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
   if (noPickup.length) out.noPickup = noPickup;
+  // #1595: each trip's direction, only where both feeds' timetables have them (a trip without one would shift the rest).
+  if (main.tripDirections && extra.tripDirections) out.tripDirections = [...main.tripDirections, ...extra.tripDirections];
+  else delete out.tripDirections;
   // CIV-4513: the supplemental feed's child stops, on its trips' new numbers.
   if (main.childStops || extra.childStops) {
     const childStops: Record<string, number[]> = {};

@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { tripsBetween, departuresFrom, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -148,6 +148,12 @@ export async function routeFirstDeparture(slug: string, routeIds: readonly strin
 export async function routeStartsByHeadsign(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<string, number[]> | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
   return index ? dayStartsByHeadsignOf(index, routeIds, day) : null;
+}
+
+/** #1595 (CIV-5164): every trip start of a route on a day type by the trip's direction; null without a timetable, or one built before trips carried it. */
+export async function routeStartsByDirection(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<number, number[]> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? dayStartsByDirectionOf(index, routeIds, day) : null;
 }
 
 /**
