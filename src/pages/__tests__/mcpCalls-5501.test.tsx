@@ -10,10 +10,14 @@ import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } f
 import { modelColumns, testColumns, versionColumns } from '../mcpTestColumns';
 
 describe('Calls by app and version (CIV-5501)', () => {
-  it('names Claude Web and the Claude API from the one label map', () => {
-    expect(mcpClientAppName('Anthropic/ClaudeAI')).toBe('Claude Web');
-    expect(mcpClientAppName('Anthropic/API')).toBe('Claude API');
-    expect(mcpClientAppName('claude-code')).toBe('Claude Code');
+  it('names every app "App · Platform" from the one label map (CIV-5527)', () => {
+    expect(mcpClientAppName('Anthropic/ClaudeAI')).toBe('Claude · Web');
+    expect(mcpClientAppName('Anthropic/API')).toBe('Claude · API');
+    expect(mcpClientAppName('claude-code')).toBe('Claude Code · CLI');
+    expect(mcpClientAppName('codex-mcp-client')).toBe('Codex · CLI');
+    expect(mcpClientAppName('antigravity-client')).toBe('Gemini · CLI');
+    expect(mcpClientAppName('Gemini')).toBe('Gemini · Web');
+    expect(mcpClientAppName('Cursor')).toBe('Cursor · CLI');
   });
   it('counts bare client names as Unknown app, and keeps the check clients as checks', () => {
     for (const raw of ['mcp', 't', 'MCP', 'ab']) expect(mcpClientKey(raw)).toBe(MCP_UNKNOWN_APP_KEY);
