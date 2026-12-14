@@ -385,6 +385,7 @@ src/utils/__tests__/sidebarFrameGuard.test.ts
 src/utils/__tests__/stripUtm.test.ts
 src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
+workers/__tests__/dailyDeployWorkers-5746.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
