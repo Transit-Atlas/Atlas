@@ -11,12 +11,12 @@ import { dirIdNum } from '../../shared/routeCardTrunk';
 import { directionStretch, rowReadStop } from '../../shared/measuringStop';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { PERIOD_KEYS } from '../../shared/config';
-import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
+import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
-/** CIV-5339: the rows the route card draws: a row with a route id that is not a corridor (the card's own rows filter). */
-export const cardRows = (rows: readonly ShapeProperties[]): ShapeProperties[] => rows.filter(p => p && p.routeId != null && !p.isCorridor);
+import { cardRows } from './cardRows';
+export { cardRows };
 
 /**
  * CIV-4792: what the card names a direction by: the agency's own words (config directionLabels, the card's routeDirectionOverrides),
