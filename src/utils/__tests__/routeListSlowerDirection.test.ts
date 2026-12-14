@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-<<<<<<< HEAD
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
-=======
-import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
-import { routeListDisplay, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
->>>>>>> main
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import go47Rows from './fixtures/go-47-weekday.json';
 
