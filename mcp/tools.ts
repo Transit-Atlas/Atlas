@@ -51,6 +51,15 @@ import { sixtiethsToTenth } from '../shared/liveFormat';
 /** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
 const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } =>
   held.length ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${held.slice(0, 8).map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {};
+/** CIV-5618: a share of routes, with the words saying what it is a share of; rank_agencies and compare_agencies both give it. */
+const shareOfDay = (n: number, base: number, day: DayType, k: PeriodKey) => ({ percent: sharePercent(n, base), of: MCP_ANSWER_NOTES.shareBase(n, base, day, periodWithHours(k)) });
+/** CIV-5618: the ranking entry an agency belongs to, or an error naming it. */
+function entryOf<E extends { members: ReadonlyArray<{ slug: string }> }>(entries: readonly E[], a: { slug: string; name: string }): E {
+  const self = entries.find(x => x.members.some(m => m.slug === a.slug));
+  if (!self) throw new Error(`${a.name} is not in the index.`);
+  return self;
+}
+
 export const mapLabel = routeName;
 
 export * from './toolDefs';
@@ -279,8 +288,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const entries = await rankEntries(feeds, parts);
     if (args.similar_to != null) {
       const a = await needAgency(args.similar_to);
-      const self = entries.find(x => x.members.some(m => m.slug === a.slug));
-      if (!self) throw new Error(`${a.name} is not in the index.`);
+      const self = entryOf(entries, a);
       kind ??= self.kind;
       like = `${self.name}: ${self.weekdayRoutes} weekday routes, ${kindText(self)}`;
       selfSlug = self.slug;
@@ -289,8 +297,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-4790: an agency whose own place is wanted (Guelph among Ontario's), peers or not.
     if (args.agency != null && selfSlug == null) {
       const a = await needAgency(args.agency);
-      const self = entries.find(x => x.members.some(m => m.slug === a.slug));
-      if (!self) throw new Error(`${a.name} is not in the index.`);
+      const self = entryOf(entries, a);
       selfSlug = self.slug;
     }
     const byShare = args.rank_by === 'share';
@@ -317,8 +324,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #2333 (CIV-4556): each agency's own place, ties sharing it ("3rd, tied with 2 others"), read from the counts alone so
     // no extra file is read; an agency asked about (similar_to) that falls past the cap gets its place too.
     const placeOf = (m: number) => ({ rank: 1 + counted.filter(c => (fewest ? metric(c) < m : metric(c) > m)).length, tiedWith: counted.filter(c => metric(c) === m).length - 1 });
-    const baseText = (n: number, base: number) => MCP_ANSWER_NOTES.shareBase(n, base, dayType, periodWithHours(key));
-    const shareOf = (n: number, base: number) => ({ percent: sharePercent(n, base), of: baseText(n, base) });
+    const shareOf = (n: number, base: number) => shareOfDay(n, base, dayType, key);
     const selfAt = selfSlug ? counted.findIndex(c => c.a.slug === selfSlug) : -1;
     const selfEntry = selfSlug ? entries.find(x => x.slug === selfSlug) : null;
     // A peer asked about (similar_to) already in the rows has its place there; the agency asked about by name always gets its own block.
@@ -494,7 +500,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const by = (m: (c: NonNullable<typeof ranked>[number]) => number) => ({ rank: 1 + ranked.filter(c => m(c) > m(self)).length, tiedWith: ranked.filter(c => m(c) === m(self)).length - 1, ofAgencies: ranked.length });
       return { byRoutesMeeting: by(c => c.meeting.length), byShare: by(c => (c.running ? c.meeting.length / c.running : 0)), note: MCP_ANSWER_NOTES.rankHowToRead(ranked.length) };
     };
-    const shareOf = (n: number, base: number, day: DayType, k: PeriodKey) => ({ percent: sharePercent(n, base), of: MCP_ANSWER_NOTES.shareBase(n, base, day, periodWithHours(k)) });
+    const shareOf = shareOfDay;
     const rows = await Promise.all([...byEntry.values()].map(async ({ e }) => {
       const res = await data.entryRoutesMeeting(e, dayType, key, minutes);
       const ends = e.members.map(m => validThrough(m)).filter((x): x is string => !!x).sort();
