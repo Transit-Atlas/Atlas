@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **Atlas Studio's AI tools say when a route has no figure for the part of the day asked**: TTC 510's late-evening bunching came back empty with no reason; it now names the parts of the day that have figures.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
