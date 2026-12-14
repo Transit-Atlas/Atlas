@@ -109,6 +109,7 @@ scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/directionStampParity.test.ts
 scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/dryRunArtifactKinds-5556.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
