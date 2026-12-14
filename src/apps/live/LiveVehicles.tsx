@@ -413,14 +413,16 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const [shownDirs, setShownDirs] = useState<readonly number[]>([]);
   const onShownDirections = useCallback((ids: readonly number[]) => setShownDirs(prev => (prev.join() === ids.join() ? prev : ids)), []);
   const liveRowFor = useCallback((feature: { headsign?: unknown }) => {
-    if (!selectedGroup || !vehiclesByDirection || !canGroupByDirection) return null;
+    // CIV-5252 (Ryan picked 1: Studio's rows "actually looks pretty good"): every route card row reads its own vehicles and live gaps,
+    // as Studio's do, not only where the vehicles group by a named direction; a row none of the vehicles matches keeps its schedule.
+    if (!selectedGroup || !vehiclesByDirection) return null;
     const key = rowDirectionKey(feature.headsign, selectedGroup.routeShortName);
     const vehicles = key ? vehiclesByDirection.get(key) : undefined;
     if (!key || !vehicles?.length) return null;
     const gap = [...destinationGaps.values()].map(g => g.get(key)).find(m => m != null);
     const summary = directionSummary(vehicles, selectedRouteModeWord);
     return { key, subLabel: summary, gap, onClick: () => setSelectedDirection(prev => (prev === key ? null : key)) };
-  }, [selectedGroup, vehiclesByDirection, canGroupByDirection, selectedRouteModeWord, destinationGaps]);
+  }, [selectedGroup, vehiclesByDirection, selectedRouteModeWord, destinationGaps]);
   // #1877: live vehicles whose trips end at a stop none of the card's rows goes to (destinationKeys names that group by
   // the stop) sit in their own direction's section, as a row of their own, never in a list after the card.
   const sectionGroups = useMemo(() => {
@@ -514,7 +516,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         vehicles={selectedGroup.vehicles}
         feedDegraded={!!degradedBySlug[selectedGroup.agencySlug] || !!errorBySlug[selectedGroup.agencySlug]}
         scheduledRowsFor={scheduledRowsFor}
-        onDestinationGaps={onRows && canGroupByDirection ? onDestinationGaps : undefined}
+        onDestinationGaps={onRows ? onDestinationGaps : undefined}
         rowVehicles={vehiclesByDirection ?? undefined}
         staleInHeading={false}
         onShownDirections={onShownDirections}

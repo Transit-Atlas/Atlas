@@ -281,8 +281,8 @@ ok: true
    "route": "7",
    "name": "7 — City Point - Otis Street & Summer Street",
    "why": [
-    "Midday: every 45 min (every 24–45 min), not every 15 min or better",
-    "Evening: every 42 min (every 19–42 min), not every 15 min or better"
+    "Midday: every 45 min (every 24 min until 10:49 AM, then every 35–45 min), not every 15 min or better",
+    "Evening: every 42 min (every 19 min until 8:01 PM, then every 36–42 min), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "10:26 PM",
@@ -406,7 +406,7 @@ ok: true
    "name": "29 — Mattapan Station - Jackson Square Station",
    "why": [
     "Midday: every 90 min (Irregular), not every 15 min or better",
-    "Evening: every 75 min (every 70–75 min), not every 15 min or better"
+    "Evening: every 75 min (every 70 min), not every 15 min or better"
    ],
    "first": "6:20 AM",
    "last": "1 AM (after midnight)"
@@ -551,7 +551,7 @@ ok: true
    "name": "45 — Franklin Park - Ruggles Station",
    "why": [
     "Midday: every 25 min (every 25 min), not every 15 min or better",
-    "Evening: every 30 min (every 21–30 min), not every 15 min or better"
+    "Evening: every 30 min (every 21 min until 8:16 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1 AM (after midnight)"

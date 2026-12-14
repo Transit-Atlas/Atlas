@@ -170,6 +170,8 @@ export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext):
  */
 export const OWN_BUSES_RANGE_ROUTES: ReadonlySet<string> = new Set(['carta::XP1']);
 export const OWN_BUSES_RANGE_RULE = 'CIV-4201 (#2191): CARTA XP1 rows read their stretch to their own buses';
+/** CIV-4201: whether a row is on a route in OWN_BUSES_RANGE_ROUTES (its rows keep their stretch reading; CIV-4190 skips them). */
+export const ownBusesRangeRoute = (d: Pick<ShapeProperties, 'agencySlug' | 'routeShortName'>): boolean => d.agencySlug != null && OWN_BUSES_RANGE_ROUTES.has(`${d.agencySlug}::${d.routeShortName}`);
 
 /**
  * CIV-4201: on a route in OWN_BUSES_RANGE_ROUTES, a row whose number is its stretch's spacing (XP1 "to James Island", weekday AM
@@ -179,7 +181,7 @@ export const OWN_BUSES_RANGE_RULE = 'CIV-4201 (#2191): CARTA XP1 rows read their
 function ownBusesRange(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, words: RowWords): { low: number; high: number } | undefined {
   const { period } = ctx;
   if (period === 'all' || period === 'overnight' || ctx.hoveredHour != null || ctx.stretchValues === false) return undefined;
-  if (d.agencySlug == null || !OWN_BUSES_RANGE_ROUTES.has(`${d.agencySlug}::${d.routeShortName}`)) return undefined;
+  if (!ownBusesRangeRoute(d)) return undefined;
   if (words.rowNoRegular || words.edgeText != null || number.uneven != null || number.nightRow) return undefined;
   const key = period as PeriodKey;
   const own = d.headwayByPeriod?.[key];
@@ -407,7 +409,11 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
   // steady service, in place of a long wait or "limited"; the dot keeps the filter's colour unless that wait is over an hour
   // (CIV-4318, edgeWaitColour).
   // A period that is one gap between a few departures (#955) has no cadence to word.
-  const edgeText = !nightRow && hoveredHour == null && variantH === undefined && allDayH == null ? trips.partPeriod : undefined;
+  // CIV-4190: a one-off pattern (tier 'span') the map leaves grey gets no number on its row, in its words either (CIV-1959:
+  // "one-off trips get no number"); its row stays where it is. A pooled row speaks for every pattern on its stretch, so it keeps its own.
+  // CIV-4190 skips a route under Ryan's own CIV-4201 reading (CARTA XP1's span rows read "every 28–32"): his later, more specific pick.
+  const oneOffNoNumber = !nightRow && hoveredHour == null && d.tier === 'span' && displayH != null && pooledH === undefined && variantH === undefined && allDayH == null && !ownBusesRangeRoute(d);
+  const edgeText = !nightRow && hoveredHour == null && variantH === undefined && allDayH == null && !oneOffNoNumber ? trips.partPeriod : undefined;
   // #962: a row whose number would be its unsteady direction's worst wait reads no regular service.
   const fallbackUnsteady = !nightRow && displayH === directionH && pooledH === undefined && !uneven && allDayH == null
     && variantH === undefined && unsteadyDirectionFallback(d, period, trips);
@@ -427,7 +433,8 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
     // #1909: a pooled row speaks for every pattern on its stretch, so its own trips' spacing is no verdict on it (Broome 35
     // Saturday eastbound: two same-path patterns every 120 each, every 60 together).
     || (trips.waitNotCadence === true && pooledH === undefined)
-    || mapNoCadence);
+    || mapNoCadence
+    || oneOffNoNumber);
   const isLimited = rowNoRegular
     ? true
     : displayH == null && hoveredHour == null && routeCardDisplayLimited(d, period);

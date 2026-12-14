@@ -46,8 +46,7 @@ ok: true
    "period": "Midday",
    "hours": "9 AM–3 PM",
    "waitMinutes": 67,
-   "shown": "every 35–63 min",
-   "meaning": "Atlas grades this part of the day as every 67 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (every 67 min, then every 35 from 10:17 AM), and Atlas counts the wait to the edge of the period (9 AM–3 PM). This is Atlas's rule, not a data error.",
+   "shown": "every 35–63 min, then every 67 min",
    "filter": {
     "wait": 67,
     "keptAt": null

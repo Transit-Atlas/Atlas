@@ -114,7 +114,7 @@ ok: true
    "route": "12",
    "name": "12 — Niagara Falls / Burlington",
    "why": [
-    "Midday: every 67 min (every 35–63 min), not every 15 min or better",
+    "Midday: every 67 min (every 35–63 min, then every 67 min), not every 15 min or better",
     "Evening: every 64 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
@@ -145,7 +145,7 @@ ok: true
    "name": "17 — Waterloo / Hamilton",
    "why": [
     "Midday: every 120 min (every 55–80 min), not every 15 min or better",
-    "Evening: every 109 min (every 64–97 min), not every 15 min or better"
+    "Evening: every 109 min (every 64 min until 9:11 PM, then every 97 min), not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "9 PM",
@@ -176,7 +176,7 @@ ok: true
    "name": "21 — Milton",
    "why": [
     "Midday: every 68 min (Irregular), not every 15 min or better",
-    "Evening: every 62 min (every 30–62 min), not every 15 min or better"
+    "Evening: every 62 min (every 55–62 min, then every 30 min from 8:44 PM), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:20 AM (after midnight)"
@@ -380,7 +380,7 @@ ok: true
    "route": "BR",
    "name": "BR — Barrie",
    "why": [
-    "Midday: every 87 min (every 61–66 min), not every 15 min or better",
+    "Midday: every 87 min (every 66 min, then every 61 min from 10:27 AM), not every 15 min or better",
     "Evening: every 150 min (every 105–150 min), not every 15 min or better"
    ],
    "first": "during the 6 AM hour",
@@ -391,7 +391,7 @@ ok: true
    "route": "KI",
    "name": "KI — Kitchener",
    "why": [
-    "Midday: every 30 min (every 20–120 min), not every 15 min or better",
+    "Midday: every 30 min (every 20 min until 10:35 AM, then every 30–120 min), not every 15 min or better",
     "Evening: every 60 min (every 30–60 min), not every 15 min or better"
    ],
    "first": "5:50 AM",
