@@ -74,7 +74,11 @@ export interface RouteCardNotices {
   directions: CardDirectionNotice[];
   /** Data and schedule notices, and N1: below the rows (place 3), where every Learn more goes (CIV-1142, #1838). */
   footer: CardFooterNotice[];
-  /** Whether a row's words name its own hours ("until 9:40 PM", "from 7:12 AM"). */
+  /** Notices left out because the rows already say it (CIV-1202, "each fact once"), with why: for counts and tests. */
+  dropped: Array<{ code: CardNoticeCode; why: string }>;
+}
+
+/** Whether a row's words name its own hours ("until 9:40 PM", "from 7:12 AM"). */
 const hoursText = /\b(until|from) \d/;
 
 /** CIV-5641: the data and schedule notices under the card (N7, N6, N25, N2/N3, N4, N5, N1), in the card's order. */
@@ -153,10 +157,6 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
     }
   }
   return { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge };
-}
-
-/** Notices left out because the rows already say it (CIV-1202, "each fact once"), with why: for counts and tests. */
-  dropped: Array<{ code: CardNoticeCode; why: string }>;
 }
 
 export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices {
