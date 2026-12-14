@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId } from 'react';
 import {
   ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
   type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
@@ -12,7 +12,9 @@ import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
-import { STORY_CHART_PANEL } from './pageStyles';
+import { CHART_PANEL_PADDED as PANEL } from './pageStyles';
+import { KPI_TILE } from '../apps/live/components/kpiTileStyle';
+import { useFetchJson } from '../hooks/useFetchJson';
 import { REGION_TILES } from '../../shared/regionTileGrid';
 import { tabTitle } from '../../shared/pageNames';
 import { countText, percentText, signedPercentText } from '../../shared/numberText';
@@ -52,7 +54,6 @@ const BAR_FILL = 'var(--text-muted)';
 /** Tile shading: Free Child Fares' fill (text-muted mixed into the panel), from faint for one visitor to strong for the most. */
 const tileFill = (mix: number) => `color-mix(in srgb, var(--text-muted) ${mix}%, transparent)`;
 const TILE_MIX_MIN = 15, TILE_MIX_MAX = 90, TILE_DARK_FROM = 85;
-const PANEL = `${STORY_CHART_PANEL} p-5 sm:p-8`;
 
 function rowColumns(nameHeader: string, valueHeader: string): DataTableColumn<AnalyticsRow>[] {
   return [
@@ -76,7 +77,7 @@ function Figure({ name, value, shorter, note }: { name: string; value: string; s
   return (
     <Card tone="surface" padding="tight">
       <dt className="text-xs font-bold leading-5 text-[var(--text-muted)]">{name}</dt>
-      <dd className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{value}</dd>
+      <dd className={`${KPI_TILE.value} sm:text-4xl`}>{value}</dd>
       {shorter != null && <dd className="mt-1 text-xs leading-5 text-[var(--text-primary)]">{shorter}</dd>}
       <dd className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{note}</dd>
     </Card>
@@ -208,11 +209,9 @@ function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow 
 }
 
 export default function AnalyticsPage() {
-  const [data, setData] = useState<AnalyticsResponse | null>(null);
+  const load = useFetchJson(ANALYTICS_API_URL, d => d as AnalyticsResponse);
+  const data: AnalyticsResponse | null = load.state === 'loading' ? null : load.data ?? { available: false };
   useEffect(() => { document.title = tabTitle(C.title); }, []);
-  useEffect(() => {
-    fetch(ANALYTICS_API_URL).then(r => r.json() as Promise<AnalyticsResponse>).then(setData).catch(() => setData({ available: false }));
-  }, []);
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
   const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);

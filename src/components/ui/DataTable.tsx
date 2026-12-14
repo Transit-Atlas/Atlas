@@ -206,6 +206,8 @@ export const figureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> =>
  */
 export const PAGE_NAME_COLUMN_REM = 10;
 export const nameColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_NAME_COLUMN_REM });
+/** CIV-5532: a cell with no figure of its own ("Not scored", "Not recorded"), muted so the figures around it stand out. */
+export const mutedCell = (text: ReactNode): ReactNode => <span className="text-[var(--text-muted)]">{text}</span>;
 
 /**
  * A click anywhere on a linked row follows its link, and a middle, Cmd or Ctrl click opens it in a new tab. A click on a
