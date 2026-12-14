@@ -8,11 +8,11 @@ import { PageTable } from '../../../../components/ui/PageSection';
 import DirectionStrip, { StripsLegend } from '../DirectionStrip';
 import { branchNamesWrap } from '../BranchStrip';
 import { branchStripFromV3 } from '../branchStripModel';
-import PerPeriod, { PERIOD_BANDS_ONLY } from './PerPeriod';
+import PerPeriod from './PerPeriod';
 import Section from './Section';
 import { LIVE_BUILDUP_INTRO, MINUTES_LATE_AXIS, LIVE_BUILDUP_CHART_CAPTION } from '../../../../../shared/noticeCopy';
 import { ADDS_MOST_TITLE, BY_TIME_OF_DAY_TITLE, DELAY_LEGEND_TITLE, DELAY_STARTS_TITLE, GROWS_LABEL, ON_TIME_LABEL, TYPICAL_ADDED } from '../../../../../shared/liveWording';
-import { mins } from './figures';
+import { mins, periodBandsShown } from './figures';
 import { countText, percentText } from '../../../../../shared/numberText';
 import { SubsectionTitle } from '../../../../components/ui/PageTitle';
 import { LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
@@ -86,7 +86,7 @@ export default function BuildupSection({ v3, data, dir, uncertain, detail, bound
               {full && (
                 <PerPeriod
                   title={BY_TIME_OF_DAY_TITLE}
-                  rows={PERIOD_BANDS_ONLY.flatMap(([k, name]) => {
+                  rows={periodBandsShown(v3).flatMap(([k, name]) => {
                     const pb = v3.bands[k]?.buildup.find(x => x.directionId === b.directionId);
                     if (!pb) return [];
                     const text = pb.kind === 'forms' && pb.forms ? `starts at ${shortStopName(pb.forms.toName)} (+${mins(pb.forms.medianAddedMin)})` : pb.kind === 'gradual' ? 'builds slowly, no single stretch' : pb.kind === 'none' ? 'stays about level' : 'too few trips';

@@ -49,6 +49,9 @@ export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCal
 /** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
 export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester GROUP BY client_name, tool, server_version, tags`;
 
+/** CIV-5529: each hosted link's calls per app (client_name; null before CIV-4222), for its card's app breakdown. */
+export const LINK_APPS_SQL = 'SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls GROUP BY tester, client_name';
+
 /** A line of the local server's call log (_reports/mcp-calls/<YYYY-MM>.jsonl in the main checkout). */
 export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; /** CIV-5198: the error answered the input (absent on older lines). */ badInput?: boolean; error: string | null; ms: number; serverVersion: string }
 

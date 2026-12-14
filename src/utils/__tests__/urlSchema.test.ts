@@ -125,7 +125,8 @@ describe('older names and odd values still read', () => {
     expect(readLink('?sort=delivered', LIVE_AGENCY_URL).sort).toBe('delivered');
     // Live's band shares p with the map's period, and is always written while a route is open.
     expect(readLink('?p=midday', LIVE_MAP_URL).band).toBe('midday');
-    expect(readLink('?p=overnight', LIVE_MAP_URL).band).toBeUndefined();
+    // CIV-5478: Late and Overnight are Live periods, so their links read.
+    expect(readLink('?p=overnight', LIVE_MAP_URL).band).toBe('overnight');
     expect(linkUpdate(LIVE_MAP_URL, { band: 'all', details: true, dir: 2 })).toEqual({ p: 'all', view: 'details', dir: '2' });
   });
 
