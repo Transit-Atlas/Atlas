@@ -23,7 +23,7 @@ const visitsOf = (list: readonly number[] | undefined) => {
 };
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
 import { COMBINED_STRETCH_MIN_ROUTES, COMBINED_STRETCH_MIN_STOPS } from '../shared/rules/frequency.js';
-import type { DayType } from '../shared/rules/days.js';
+import { DAY_TYPES, type DayType } from '../shared/rules/days.js';
 
 export type StretchWaits = Record<PeriodKey, number | null>;
 
@@ -189,4 +189,20 @@ export function stretchFeatures(stretches: readonly CombinedStretch[], lines: re
     });
   }
   return out;
+}
+
+/** A stop's place as the timetable keeps it: a place itself, or a child stop's station (Timetable.childStops). */
+export function placeOfStop(t: Timetable): (stopId: string) => string {
+  const station = new Map<string, string>();
+  for (const [stop, pairs] of Object.entries(t.childStops ?? {})) {
+    const trip = t.trips[pairs[0]];
+    if (trip) station.set(stop, t.places[trip[3][pairs[1] * VISIT_FIELDS]]);
+  }
+  return id => station.get(id) ?? id;
+}
+
+/** CIV-1092: an agency's stretch lines for every day type in one FeatureCollection (`<slug>-stretches.json`, agencyStretchesKey). */
+export function agencyStretches(timetable: Timetable, lines: readonly RouteLineFeature[]) {
+  const placeOf = placeOfStop(timetable);
+  return { type: 'FeatureCollection' as const, features: DAY_TYPES.flatMap(day => stretchFeatures(findCombinedStretches(timetable, day), lines, day, placeOf)) };
 }

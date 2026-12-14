@@ -1,12 +1,8 @@
-import DataTable from '../../components/ui/DataTable';
-import { MISSING_VALUE } from '../../../shared/missingValue';
 import { useMemo, useState, type ReactNode } from 'react';
-import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods';
 import { PERIOD_IN_SENTENCE } from '../../../shared/periodWords';
 import { joinList } from '../../../shared/overflowText';
 import { weekDailyValues, type DashboardBand, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../shared/liveDashboard';
-import { usePanelSectionHeadings } from './components/panelSections';
-import { bunchingIsSplit, kpiTiles, weekNotComparableLine, type Kpi, type KpiTone } from '../../utils/liveKpi';
+import { kpiTiles, weekNotComparableLine, type Kpi, type KpiTone } from '../../utils/liveKpi';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { ANALYZE_DEV_HINT } from '../../lib/liveReportData';
 import DevHint from './components/DevHint';
@@ -14,7 +10,7 @@ import DirectionStrip, { StripsLegend } from './components/DirectionStrip';
 import { routeStripFromV3 } from './components/routeStripModel';
 import PillGroup, { PILL_ROW } from '../../components/ui/PillGroup';
 import { shortStopName } from '../../../shared/stopLabel';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import Card from '../../components/ui/Card';
 import { KPI_TILE } from './components/kpiTileStyle';
 import ArrowLink from '../../components/ui/ArrowLink';
@@ -22,21 +18,18 @@ import Section from './components/sections/Section';
 import LateByHourSection from './components/sections/LateByHourSection';
 import RunTimeSection from './components/sections/RunTimeSection';
 import WorstStopsSection from './components/sections/WorstStopsSection';
-import { dirsOf } from './components/sections/figures';
-import { ALONG_ROUTE_TITLE, DELAY_STARTS_LABEL, LATE_BY_HOUR_TITLE, LATE_STOPS_TITLE, TRIP_TIME_LABEL, WEEK_COMPARE_TITLE, sameAsLastWeekText, BUNCHING_FORMS_LABEL, bunchingSplitNote, OPEN_LATE_LIMIT_EVENT } from '../../../shared/liveWording';
-import { LIVE_FEW_MEASUREMENTS, LIVE_NO_STOPS_MEASURED, LIVE_NO_WEEK_COMPARISON, liveDrawError, DIRECTION_SHOWN_LABEL, LIVE_FULL_REPORT_VIEW, LIVE_EVERY_STOP_LINK, MEASURES_COLUMN_LABEL, THIS_WEEK_COLUMN, LAST_WEEK_COLUMN, LIVE_ALONG_ROUTE_INTRO, LIVE_DIRECTION_PICK_NOTE, LEARN_MORE_LABEL } from '../../../shared/noticeCopy';
+import { dirsOf, periodBandsShown } from './components/sections/figures';
+import { ALONG_ROUTE_TITLE, DELAY_STARTS_LABEL, LATE_BY_HOUR_TITLE, LATE_STOPS_TITLE, TRIP_TIME_LABEL, WEEK_COMPARE_TITLE, BUNCHING_FORMS_LABEL } from '../../../shared/liveWording';
+import { LIVE_FEW_MEASUREMENTS, LIVE_NO_STOPS_MEASURED, LIVE_NO_WEEK_COMPARISON, liveDrawError, DIRECTION_SHOWN_LABEL, LIVE_FULL_REPORT_VIEW, LIVE_EVERY_STOP_LINK, LIVE_ALONG_ROUTE_INTRO, LIVE_DIRECTION_PICK_NOTE } from '../../../shared/noticeCopy';
 import { countText } from '../../../shared/numberText';
 import { SubsectionTitle } from '../../components/ui/PageTitle';
-import { CardHelpNotice } from '../../components/Interval/cardUi';
 import { LIVE_MIN_SAMPLE } from '../../../shared/rules/live';
-import SectionNotes from './components/SectionNotes';
-import { FIGURE_HEAD, FIGURE_MAIN, FIGURE_OTHER, FIGURE_ROW_HEAD, FIGURE_ROW_LABEL, FIGURE_SCOPE_HEAD, FigureFootnote, FigureNotes, FiguresCard } from './components/FiguresCard';
 
 const MIN_N = LIVE_MIN_SAMPLE;
 
 
 /** The change arrow's colour by its tone: the tiles and the week table colour a change the same way. */
-const TONE_TEXT: Record<KpiTone, string> = { better: 'text-[var(--status-positive-text)]', worse: 'text-[var(--status-negative-text)]', same: 'text-[var(--text-muted)]' };
+export const TONE_TEXT: Record<KpiTone, string> = { better: 'text-[var(--status-positive-text)]', worse: 'text-[var(--status-negative-text)]', same: 'text-[var(--text-muted)]' };
 
 function Delta({ k }: { k: Kpi }) {
   if (!k.delta) return <span className="text-xs text-[var(--text-dim)]">{LIVE_NO_WEEK_COMPARISON}</span>;
@@ -71,87 +64,6 @@ export function KpiTile({ k, className = '', math, bare = false, caption = false
   );
 }
 
-/**
- * The week's figures as a small aligned table: the measure, this week, last week (numbers right-aligned). The small arrow
- * sits beside this week's value, coloured by the same tone as the tiles, and only where the rounded values differ; where
- * they match, the row says nothing extra (its hover text says "same as last week"). The short math lines are notes under
- * the table. One component for any surface that wants it; the planner's left panel uses it today.
- */
-export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, scope, period, excluding, excludingTitle, aboutLive, lead, onLeadLearnMore, label, lateNote }: {
-  tiles: Kpi[];
-  /** The lines that explain how the figures are worked out, in order, under the table. */
-  notes?: readonly string[];
-  caption?: string | null;
-  /** Hover text for the caption (the full rule behind it). */
-  captionTitle?: string;
-  /** What the figures cover, in the first column's header ("TTC"). */
-  scope?: string;
-  /** The time of day, at the right end of the title's line (Studio's route panel, CIV-3159), as Late departures by hour places it. */
-  period?: string;
-  /** The days left out, as one note directly under the table ("Excluding Oct 11 this week, Oct 4 last week"), with its hover reason. */
-  excluding?: string | null;
-  excludingTitle?: string;
-  /** Studio: a Bunching row with two figures gets its short definition and a Learn more link to the About panel's Live part. */
-  aboutLive?: boolean;
-  /** A line under the table about what it can show (CIV-2021: a held route's line, read where the figures are). */
-  lead?: string | null;
-  /** CIV-3478: the held line has a Learn more link (a diversion's explainer); it fires this. */
-  onLeadLearnMore?: () => void;
-  /** A short line over the table saying what its figures are (CIV-2021: Studio's route panel, recorded past service). */
-  label?: string;
-  /** CIV-2222 line B (N133): the agency publishes no on-time window; the note says which limit Late uses, with Learn more (E11). */
-  lateNote?: string | null;
-}) {
-  // CIV-2021: the section label and row-head style in Studio's route panel; CIV-3098: not where the panel keeps its titles.
-  const sections = usePanelSectionHeadings();
-  // A Bunching row with two figures says what each is, under the table (Ryan: numbers are explained, never decoded).
-  const split = tiles.some(bunchingIsSplit);
-  const notes = split && !aboutLive ? [...(givenNotes ?? []), bunchingSplitNote()] : givenNotes;
-  // CIV-5471 (Ryan: "This could be condensed too"): measures that read the same both weeks fold into one line; the rows that changed
-  // keep the table's layout (Editorial, TEXT.md "This week vs. last"). A measure with no last-week figure stays a row.
-  const unchanged = (k: Kpi) => k.lastWeekText != null && k.lastWeekText === k.value && (!k.delta || k.delta.arrow === 'none');
-  const same = tiles.filter(unchanged), changed = tiles.filter(k => !unchanged(k));
-  const sameItem = (k: Kpi) => `${k.label.charAt(0).toLowerCase()}${k.label.slice(1)} ${k.value}`;
-  return (
-    <FiguresCard label={WEEK_COMPARE_TITLE} title={sections ? WEEK_COMPARE_TITLE : undefined} end={period}
-      // The scope and the days left out under the title, as on the late-by-hour chart (SectionNotes), not in the table's head.
-      action={<SectionNotes scope={scope} excluding={excluding ? <span>{excludingTitle ?? excluding}</span> : null} />}>
-      {label && <FigureNotes lines={[label]} ruled={false} tone="secondary" />}
-      {same.length > 0 && changed.length === 0 && <FigureNotes lines={[sameAsLastWeekText(same.map(sameItem))]} ruled={false} tone="secondary" />}
-      {changed.length > 0 && <DataTable
-        caption={WEEK_COMPARE_TITLE}
-        rows={changed}
-        rowKey={k => k.key}
-        rowTitle={k => `${k.sub}. ${countText(k.n)} ${k.unit} this week${k.nLastWeek != null ? `, ${countText(k.nLastWeek)} last week` : ''}${k.delta ? `. ${k.delta.spoken}` : ''}${k.n < MIN_N ? `. ${LIVE_FEW_MEASUREMENTS}` : ''}`}
-        columns={[
-          { key: 'measure', header: <span className={sections ? FIGURE_ROW_HEAD : FIGURE_SCOPE_HEAD}><span className="sr-only">{MEASURES_COLUMN_LABEL}</span></span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.label}</span> },
-          // Ryan, 2026-11-27, picked 1: last week, then this week at the right (left to right in time), its arrow beside it.
-          { key: 'last', header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: FIGURE_OTHER, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.delta ? k.lastWeekText ?? MISSING_VALUE : MISSING_VALUE}</span> },
-          { key: 'now', header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: FIGURE_MAIN, cell: k => (
-            <span className={k.n < MIN_N ? 'opacity-60' : ''}>
-              {k.delta && k.delta.arrow !== 'none' && <span aria-hidden="true" data-tone={k.delta.tone} className={`mr-1 text-2xs font-bold ${TONE_TEXT[k.delta.tone]}`}>{k.delta.arrow === 'up' ? '▲' : '▼'}</span>}
-              {k.value}
-            </span>
-          ) },
-        ]}
-      />}
-      {same.length > 0 && changed.length > 0 && <FigureNotes lines={[sameAsLastWeekText(same.map(sameItem))]} ruled={false} tone="secondary" />}
-      {/* CIV-2021: a held route's line under the rows it explains, in the card notices' small grey style. */}
-      {lead && (onLeadLearnMore
-        ? <CardHelpNotice message={lead} actionLabel={LEARN_MORE_LABEL} onLearnMore={onLeadLearnMore} className="m-0 mt-1 border-t border-[var(--border-primary)] pt-1" />
-        : <FigureNotes lines={[lead]} tone="secondary" />)}
-      {/* The footnote: how the figures are worked out, kept visible but small and light (Live rule: math explanations stay visible). */}
-      {notes && notes.length > 0 && <FigureNotes lines={notes} />}
-      {caption && <FigureFootnote ruled={!notes?.length} title={captionTitle}>{caption}</FigureFootnote>}
-      {lateNote && tiles.some(k => k.key === 'late') && (
-        <CardHelpNotice message={lateNote} actionLabel={LEARN_MORE_LABEL} onLearnMore={() => window.dispatchEvent(new Event(OPEN_LATE_LIMIT_EVENT))}
-          className={`m-0 ${notes?.length || caption ? 'mt-0.5' : 'mt-1 border-t border-[var(--border-primary)] pt-1'}`} />
-      )}
-      {/* CIV-5473: Bunching's definition is behind Learn more and in the glossary, not under the table. */}
-    </FiguresCard>
-  );
-}
-
 /** The tiles row itself: the route dashboard and the agency dashboard show their figures the same way. */
 export function KpiTiles({ tiles, caption }: { tiles: Kpi[]; caption?: string | null }) {
   return (
@@ -166,8 +78,8 @@ export function KpiTiles({ tiles, caption }: { tiles: Kpi[]; caption?: string | 
 
 /** Run time against the schedule by the hour a trip starts, one chart per direction on one scale. */
 /** Each direction as a line of stops coloured by typical delay or by bunching, with where it starts marked. */
-/** The four daytime periods with their names in a sentence ("AM peak near King", "midday near Bay"), from the one list (CIV-3947). */
-const PERIODS: [DashboardBand, string][] = DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_IN_SENTENCE[k]]);
+/** The route's shown periods with their names in a sentence ("AM peak near King", "midday near Bay"), from the one list (CIV-3947, CIV-5478). */
+const periodsOf = (v3: LiveV3): [DashboardBand, string][] => periodBandsShown(v3).map(([k]) => [k, PERIOD_IN_SENTENCE[k]]);
 /** A period's marked stretch counts as "elsewhere" when it ends this many stops or more from the all-day one. */
 const ELSEWHERE_STOPS = 3;
 
@@ -179,7 +91,7 @@ export function periodNote(v3: LiveV3, directionId: number, uncertain: Uncertain
   const day = routeStripFromV3(v3, directionId, 'all', uncertain);
   const at = (id: string | undefined) => (id ? day.stops.findIndex(s => s.stopId === id) : -1);
   const dayEnd = at(day[kind]?.toStopId);
-  const parts = PERIODS.flatMap(([band, label]) => {
+  const parts = periodsOf(v3).flatMap(([band, label]) => {
     if (!v3.bands?.[band]) return [];
     const p = routeStripFromV3(v3, directionId, band, uncertain)[kind];
     const end = at(p?.toStopId);
@@ -194,7 +106,7 @@ export function periodNote(v3: LiveV3, directionId: number, uncertain: Uncertain
 function AlongRoute({ v3, dir, uncertain }: { v3: LiveV3; dir: number | null; uncertain: UncertainStart[] }) {
   const all = useMemo(() => dirsOf(v3, dir).map(d => routeStripFromV3(v3, d, 'all', uncertain)).filter(d => d.stops.length > 1), [v3, dir, uncertain]);
   // Phones show one direction at a time, so the two strips are not stacked down a long page.
-  const phone = useMediaQuery('(max-width: 479px)');
+  const phone = useMediaQuery(NARROW_PHONE_MEDIA_QUERY);
   const [phoneDir, setPhoneDir] = useState(0);
   const pickable = phone && all.length > 1;
   const dirs = pickable ? [all[Math.min(phoneDir, all.length - 1)]] : all;

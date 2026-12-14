@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../../hooks/useIntervalStats';
-import { partPeriodText, routeListDisplay } from '../../../../shared/effectiveHeadway';
+import { partPeriodText } from '../../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../../shared/routeListDisplay';
 import StopRouteGroup from '../panels/StopRouteGroup';
 import { hasRegularServiceInPeriod } from '../../../../shared/stretchCard';
 import { RouteCardHeadway } from '../panels/RouteCardHeadway';

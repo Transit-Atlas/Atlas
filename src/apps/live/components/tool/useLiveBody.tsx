@@ -10,7 +10,7 @@ import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveA
 import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
-import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
+import { agencyKpiTiles } from '../../../../utils/liveAgencyKpi';
 import { stretchLabel } from '../../../../../shared/stopLabel';
 import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
 import { PERIOD_LABELS, periodWithHours } from '../../../../../shared/config';
@@ -29,10 +29,10 @@ import ProblemsWidget from './ProblemsWidget';
 import { worstStopRows } from '../sections/WorstStopsSection';
 import RunTimeWidget from './RunTimeWidget';
 import useNetworkData, { type ReadyRoute } from './useNetworkData';
-import { WeekTable } from '../../LiveDashboardView';
+import { WeekTable } from '../WeekTable';
 import { mins } from '../sections/figures';
 import { CardBackLink } from '../../../../components/CardBack';
-import { withNiceNames } from '../../LiveRoutePage';
+import { withNiceNames } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
 import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../utils/timeLossReport';
 import { useTimeLossData } from './useTimeLossReports';
@@ -104,7 +104,7 @@ function speedLines(file: SpeedFile | undefined, band: DashboardBand, dir: numbe
   // CIV-4074: its stuck time there, where the file has it (STUCK_TIME, a trial): minutes per trip, then the share of trips.
   const stuck = s.stuck?.[band];
   const stuckLines = STUCK_VIEW_SHOWN && stuck && stuck.minPerTrip > 0 ? [STUDIO_LIVE_PENDING.stuckLine(stuck.minPerTrip), STUDIO_LIVE_PENDING.stuckShare(stuck.share), ...(stuck.redLightShare ? [STUDIO_LIVE_PENDING.stuckRedLight(stuck.redLightShare)] : [])] : [];
-  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band], s.weekdays)];
+  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band] ?? 0, s.weekdays)];
 }
 
 /** What the route's week figures cover (the Run time tile's own scope wording). */
@@ -130,7 +130,7 @@ function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean
   const weekLeft = excludingDays(s.weekly);
   const tiles = agencyKpiTiles(s, band, { oneBunchingFigure: inStudio });
   return [
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} scope={agencyWeekScope(band)} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={lateNote} /> }] : []),
   ];
 }
 
@@ -286,7 +286,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     for (const [r, nb] of network) {
       const n3 = nb.v3;
       const dirs = Object.keys(n3.directionLabels).map(Number).sort((a, b) => a - b);
-      dirs.forEach((d, k) => { for (const seg of routeMapModel(n3, d, band, measure, [], loss(r, d), speedData.get(r)).segments) segments.push({ ...seg, route: r, label: r, offset: dirs.length > 1 ? (k === 0 ? 2.5 : -2.5) : 0 }); });
+      dirs.forEach((d, k) => { for (const seg of routeMapModel(n3, d, band, measure, [], loss(r, d), speedData.get(r)).segments) segments.push({ ...seg, route: r, label: r, directionId: d, offset: dirs.length > 1 ? (k === 0 ? 2.5 : -2.5) : 0 }); });
     }
     return { directionId: 0, segments, stops: [] };
   }, [v3, shown, band, measure, network, lossData, speedData]); // eslint-disable-line react-hooks/exhaustive-deps

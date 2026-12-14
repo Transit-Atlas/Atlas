@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: a plain .mjs CI script with no type declarations
-import { DATA_WORKFLOWS, ON_DEMAND_BETA_URL, ON_DEMAND_CONFIG_DIR, ON_DEMAND_PREFIX, gateHold, jobLog, onDemandProblem, prProblem, releaseProblem, runProblem } from '../../.github/scripts/check-data-landed.mjs';
+import { DATA_WORKFLOWS, PAGES_BRANCH, pagesSuperseded, ON_DEMAND_BETA_URL, ON_DEMAND_CONFIG_DIR, ON_DEMAND_PREFIX, gateHold, jobLog, onDemandProblem, prProblem, releaseProblem, runProblem } from '../../.github/scripts/check-data-landed.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ON_DEMAND_PREFIX as SHARED_ON_DEMAND_PREFIX } from '../../shared/onDemandData';
@@ -122,5 +122,26 @@ describe('a release gate hold (CIV-5020)', () => {
   it('reads an unreadable log as no hold', async () => {
     const fetchImpl = async () => new Response('gone', { status: 410 });
     expect(await jobLog('Transit-Atlas/Atlas', 42, { token: 't0k', fetchImpl: fetchImpl as unknown as typeof fetch })).toBe('');
+  });
+});
+
+// CIV-5557: #2375 (pages for release-mxm8pu00) was closed when #2378 (release-mxmlccrp) replaced it and merged; the check
+// flagged #2375 as not live. A pages pull request is skipped when main's pages are newer; config pull requests stay strict.
+describe('superseded agency pages pull requests (CIV-5557)', () => {
+  const at = Date.parse('2026-12-14T10:00:00Z');
+  const pr2375 = { number: 2375, state: 'CLOSED', mergedAt: null, closedAt: '2026-12-13T22:16:24Z', createdAt: '2026-12-13T19:40:00Z', headRefName: PAGES_BRANCH, url: 'https://x/2375' };
+  const prPages = { releaseId: 'release-mxm8pu00', generatedAt: '2026-12-13T19:37:59.022Z' };
+  const mainPages = { releaseId: 'release-mxmlccrp', generatedAt: '2026-12-14T01:30:12.511Z' };
+  it('skips #2375 once #2378\'s newer pages are on main', () => {
+    expect(pagesSuperseded(prPages, mainPages)).toBe(true);
+    expect(prProblem(pr2375, at, { pr: prPages, main: mainPages })).toBeNull();
+  });
+  it('still flags it when main\'s pages are older or either header is unreadable', () => {
+    expect(prProblem(pr2375, at, { pr: mainPages, main: prPages })).toMatch(/closed without merging/);
+    expect(prProblem(pr2375, at, { pr: null, main: mainPages })).toMatch(/closed without merging/);
+    expect(prProblem(pr2375, at)).toMatch(/closed without merging/);
+  });
+  it('keeps the strict rule for a config refresh pull request, whatever the pages say', () => {
+    expect(prProblem({ ...pr2375, headRefName: 'automation/weekly-gtfs-refresh' }, at, { pr: prPages, main: mainPages })).toMatch(/closed without merging/);
   });
 });

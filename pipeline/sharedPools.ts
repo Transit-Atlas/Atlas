@@ -9,7 +9,8 @@
  */
 import type { GtfsData } from '../types/gtfs.js';
 import type { GeoJsonFeature } from './geojson-types.js';
-import { contiguousSharedRuns, isPoolablePattern, type SharedStretchPattern } from './sharedStretch.js';
+import { isPoolablePattern, type SharedStretchPattern } from './sharedStretch.js';
+import { contiguousSharedRuns } from './sharedRuns.js';
 import { firstVisitStopTimes } from './frequencyTemplates.js';
 import type { StopSharers } from './stopPools.js';
 import { patternPools } from './pieces.js';

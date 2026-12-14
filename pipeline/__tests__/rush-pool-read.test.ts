@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
-import { alignedSharedRuns, contiguousSharedRuns } from '../sharedStretch';
+import { alignedSharedRuns, contiguousSharedRuns } from '../sharedRuns';
 import { fixtureZipWithout } from './fixtureZipWithout';
 import { agencyTestOptions } from './agencyTestOptions';
 

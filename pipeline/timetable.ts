@@ -79,6 +79,8 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const childStops: Record<string, number[]> = {};
   // #1654 (CIV-5381): visits where riders can't board (pickup_type 1) and the trip goes on, as [trip, position] pairs.
   const noPickup: number[] = [];
+  // #1595 (CIV-5164): each entry's direction, as the route's rows are grouped (resultExtras' trips lookup reads it the same way).
+  const tripDirections: number[] = [];
   for (const t of trips) {
     let mask = 0;
     for (const k of ['Weekday', 'Saturday', 'Sunday'] as const) if (days[k] && byDay.get(days[k]!)?.has(t.service_id)) mask |= DAY_BIT[k];
@@ -89,6 +91,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
     const h = hs ? idx(headsignIdx, hs, () => headsigns.push(hs)) : -1;
     const first = visits[0].dep!;
     const km = kmOf(t.shape_id, visits.map(v => v.stop));
+    const dir = Number(t.direction_id ?? 0);
     const w = windows.get(t.trip_id);
     // A frequency-based trip: one entry per expanded start, its stop times shifted from the template's first departure.
     const starts = w ? expandTripFrequencyWindows(w, visits[visits.length - 1].arr! - first).map(s => Math.round(s)) : [first];
@@ -97,6 +100,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       const flat: number[] = [];
       for (const v of visits) flat.push(idx(placeIdx, v.place, () => places.push(v.place)), v.dep! + shift, v.arr! + shift);
       out.push(km == null ? [r, h, mask, flat] : [r, h, mask, flat, km]);
+      tripDirections.push(Number.isFinite(dir) ? dir : 0);
       visits.forEach((v, pos) => { if ((childrenOf.get(v.place)?.size ?? 0) > 1) (childStops[v.stop] ??= []).push(out.length - 1, pos); });
       visits.forEach((v, pos) => { if (v.noPickup && pos < visits.length - 1) noPickup.push(out.length - 1, pos); });
       for (const l of legsByTrip.get(t.trip_id) ?? []) {
@@ -106,5 +110,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}) };
 }

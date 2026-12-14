@@ -5,11 +5,15 @@ import { branchCodeOf } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
+import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
 import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
   return (hoveredBranch?.headsign === headsign || hoveredBranch?.headsigns?.includes(headsign ?? '') === true)
-    && (!hoveredBranch?.routeVariant || (routeVariant ?? '') === hoveredBranch.routeVariant);
+    // CIV-5558 (#1728, after #586 and #694): a card row's hover always names its pattern, '' for the row with none, so a
+    // plain "to Highway 407 Carpool" row never lights the "from Church St. + Dunn St." row sharing its destination.
+    // Only a hover with no pattern at all (a map or chart hover) means every pattern to that destination.
+    && (hoveredBranch?.routeVariant == null || (routeVariant ?? '') === hoveredBranch.routeVariant);
 }
 
 /** The row is the hovered one (the Shared stretch row's hover lights only itself, not the rows it combines). */
@@ -37,7 +41,7 @@ export function withBranchCode(label: string, code: string | null): string {
 
 export function rowHover(dirId: number, headsign: string | null | undefined, routeVariant?: string | null): HoveredBranch | null {
   if (!headsign) return null;
-  return { directionId: dirId, headsign, ...(routeVariant ? { routeVariant } : {}) };
+  return { directionId: dirId, headsign, routeVariant: routeVariant ?? '' };
 }
 
 /**
@@ -51,7 +55,7 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
     .map(({ value }) => (value && !value.isLimited ? value.headway : undefined))
     .filter((h): h is number => h != null))].sort((a, b) => a - b);
   const sharedLines = group.shared
-    ? [{ label: group.shared.label, value: `${group.shared.edgeText ?? frequencyText(group.shared.headway, group.shared.unevenTop, 'about')}${!branchSpread || branchHeadways.length === 0 ? ''
+    ? [{ label: group.shared.label, value: `${group.shared.edgeText ?? sharedUnevenText(group.shared) ?? frequencyText(group.shared.headway, group.shared.unevenTop, 'about')}${!branchSpread || branchHeadways.length === 0 ? ''
       // CIV-3750: the spread under the one range rule (CIV-1143 B): ends under 5 min apart read as the slowest branch. No
       // ratio cap: every branch's own row follows with its number, as a list's slow line does (CIV-2909).
       : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const }]
@@ -71,10 +75,10 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
  * stops (the number, then the slowest stop, which sharedStretchStopsTop already checked), else the number with its own words.
  * The Live map card had dropped the range and read one number beside the same row's range off Live.
  */
-export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeText' | 'unevenTop'>): { headway: number; trunkHeadway?: number; headwayLabel?: string } {
+export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeText' | 'unevenTop' | 'unevenLow'>): { headway: number; trunkHeadway?: number; headwayLabel?: string } {
   return shared.unevenTop != null
     ? { headway: shared.unevenTop, trunkHeadway: shared.headway }
-    : { headway: shared.headway, headwayLabel: shared.edgeText };
+    : { headway: shared.headway, headwayLabel: shared.edgeText ?? sharedUnevenText(shared) };
 }
 
 export function reportRowValueText(row: CardRow): string {
@@ -102,3 +106,7 @@ export function shortenUnderSameDestination(rows: CardRow[]): CardRow[] {
   return out;
 }
 
+/** CIV-5368: an uneven stretch's range words ("about 3–5 min"), by the one range formatter under its settled rule; undefined when steady. */
+export function sharedUnevenText(shared: Pick<CardSharedRow, 'headway' | 'unevenLow'>): string | undefined {
+  return shared.unevenLow != null ? frequencyText(shared.unevenLow, shared.headway, 'about', { settledRule: UNEVEN_SHARED_RANGE_RULE }) : undefined;
+}

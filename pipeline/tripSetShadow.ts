@@ -337,7 +337,7 @@ export function stampStretchShadow(
       if (!endSlot) delete p.stretchNamedRow;
     }
     p.stretchMeta = featureStretchMeta(stretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined, rowsOf,
-      nextMorningAt ? (stopId, own) => nextMorningAt(slot.group, slot.dirId, slot.day, stopId, own) : undefined);
+      nextMorningAt ? (stopId, own) => nextMorningAt(slot.group, slot.dirId, slot.day, stopId, own) : undefined, stretches.timesAtStop);
     // CIV-4561 (CIV-3534 Phase 4): the main stretch's hourly series as its own field, added beside the others; nothing reads it yet.
     const mainHourly = mainStretchHourlyValue(p as WithHours);
     if (mainHourly) p[MAIN_STRETCH_HOURLY_FIELD] = mainHourly;

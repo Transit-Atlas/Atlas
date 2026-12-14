@@ -8,8 +8,12 @@ import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { noServiceInPeriodText } from './noticeCopy';
 import { formatPeriodRangeLong, SPARKLINE_HOURS, TIME_PERIODS } from './config';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
-import { copyPeriodEdge } from './periodEdge';
+import { copyPeriodEdge, edgeHasTimes, type PeriodEdge } from './periodEdge';
+import { directionStretch } from './measuringStop';
+import { PERIOD_MINUTES } from './rules/periods';
 import { ownDeparturesInPeriod } from './ownDepartures';
+import { heldToBestPart } from './combinedService';
+import { rowTrips } from './rowTrips';
 import { directionHourSeries, type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { type CardRow, type CardGroup } from './routeCardRowTypes';
 
@@ -94,17 +98,71 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
   const branch = (ctx.branchReadings ?? BRANCH_READINGS_ENABLED) && ctx.stretchMode && !ctx.nightView ? directionBranchPieces(group, period) : null;
   // CIV-3777: a trunk with no number is never the headline, whatever the branches read.
   const pieces = branch?.pieces && branch.pieces.trunk.t !== 'limited' ? { ...branch.pieces, trunk: branch.pieces.trunk } : null;
-  const headline: SharedStretchReading | null = pieces
+  const raw: SharedStretchReading | null = pieces
     ? { headway: pieces.trunk.v, ...(pieces.trunk.t === 'tail' ? { edge: copyPeriodEdge(pieces.trunk) } : {}) }
     : parts.hasCoreSummary && parts.coreHeadway != null
       ? { headway: parts.coreHeadway, ...(parts.sharedEdge ? { edge: copyPeriodEdge(parts.sharedEdge) } : {}) }
       : null;
+  // CIV-5418 (Ryan picked 1): the Shared stretch line never reads worse than its best route alone, by the map's own rule
+  // (heldToBestPart, CIV-1092): RTD 15 westbound, weekday Late, read "every 89 min" beside its one branch's every 15. Only rows
+  // that run the whole stretch count; a line worded with its own edge keeps it.
+  // A line already worded with its edge ("every 15 min until 12:43 AM, then every 30 min") says how its trips run; it stays as it is.
+  const readings = raw && !raw.edge && period !== 'all' && !ctx.nightView ? wholeStretchReadings(group, period) : [];
+  const best = readings.length ? heldToBestPart(raw!.headway, readings.map(r => r.wait)) : null;
+  // CIV-5418 (Ryan's word-for-word OK, 2026-12-14): "if service ends early in a period, it reads 'every N until [time]'": where
+  // the stretch's last (or first) departure falls inside the period, the held figure carries that time, in the shared edge words.
+  const part = best?.fromPart && best.wait != null ? readings.find(r => r.wait === best.wait) : undefined;
+  const edged = part ? heldEdge(group, period, best!.wait!) : {};
+  const held = part ? { headway: best!.wait!, ...('edge' in edged ? edged : part.words ? { words: part.words } : {}) } : null;
+  const headline: SharedStretchReading | null = held ?? raw;
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
   // read each branch's own line; the headline above never does.
   const rowBranch = branch?.pieces || !branch || !(group.directionFeatures ?? group.realTier).some(f => f.branchLinesUnderNoNumberTrunk === true)
     ? branch
     : directionBranchPieces(group, period, true);
   return { parts, branch, rowBranch, headline };
+}
+
+/**
+ * CIV-5418: the words a held line carries, so it never claims the best route's figure for hours it doesn't run: the stretch's own
+ * end or start inside the period (its span at the stretch's stop), else the best route's own start or end words (its own reading's start or end, rowTrips' partPeriodEdge,
+ * GO 21 westbound evening: every 30 from 8:44 PM, after a gap in service).
+ */
+function heldEdge(group: RouteCardDirectionGroup, period: TimePeriod, every: number): { edge: PeriodEdge } | Record<string, never> {
+  return stretchSpanEdge(group, period, every);
+}
+
+/** CIV-5418: the stretch's own end (or start) inside the period, from its first and last departure at its stop (stretchMeta span), as an edge. */
+function stretchSpanEdge(group: RouteCardDirectionGroup, period: TimePeriod, every: number): { edge: PeriodEdge } | Record<string, never> {
+  if (period === 'all') return {};
+  const span = (group.realTier.map(d => directionStretch(d)).find(m => m?.span) as { span?: { first?: number; last?: number } } | null | undefined)?.span;
+  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
+  // Only an end (or start) more than one wait from the period's edge is early: a last bus at 10:56 PM in an evening that ends at
+  // 11 PM isn't an early end, and 145 of the first dry run's 428 edges were that close.
+  if (span?.last != null && span.last > start && span.last < end - every) return { edge: { until: span.last, every } };
+  if (span?.first != null && span.first > start + every && span.first < end) return { edge: { from: span.first, every } };
+  return {};
+}
+
+/**
+ * CIV-5418: the readings of the rows that run the whole stretch, as their card rows show them: a steady figure, or a figure with
+ * its own start or end time (partPeriodEdge, kept to word the held line); a row with other words counts by the figure its words
+ * give ("every 15 min, with one 30 min gap": 15), never a number it doesn't show.
+ */
+function wholeStretchReadings(group: RouteCardDirectionGroup, period: TimePeriod): { wait: number; words?: string }[] {
+  return group.realTier
+    .filter(d => d.stretchRole === 'main' || (d.stretchCovers ?? []).includes('main'))
+    .flatMap((d): { wait: number; words?: string }[] => {
+      const t = rowTrips(d, period, { ownTrips: true });
+      // A row whose own words are a start or end time reads them at its own stop, not the stretch's (SEPTA 99 eastbound weekday PM
+      // peak: "every 26 until 5:55 PM" at its last stop, while the stretch's stop runs every 35 to 6:24 PM), so it holds nothing: the
+      // held line is worded only from the stretch's own span (stretchSpanEdge).
+      if (t.partPeriodEdge && edgeHasTimes(t.partPeriodEdge)) return [];
+      // The figure the row shows: its words' own "every" where it has words ("every 15 min, with one 30 min gap": 15).
+      const shown = t.partPeriodEvery ?? t.value;
+      // GO 21 eastbound weekday midday: held to "every 23 min, with one 55 min gap", the words come too (accuracy first).
+      return shown != null ? [{ wait: shown, ...(t.partPeriod ? { words: t.partPeriod } : {}) }] : [];
+    });
 }
 
 /**
@@ -123,7 +181,7 @@ export function stampedHeadline(
   const stamped = [...(group.directionFeatures ?? []), ...group.realTier, ...group.span].find(f => f.directionReading)?.directionReading;
   if (!stamped || !(period in stamped)) return undefined;
   const s = stamped[period as PeriodKey | 'all'];
-  return s ? { headway: s.headway, ...(s.edge ? { edge: copyPeriodEdge(s.edge) } : {}) } : null;
+  return s ? { headway: s.headway, ...(s.edge ? { edge: copyPeriodEdge(s.edge) } : {}), ...(s.words ? { words: s.words } : {}) } : null;
 }
 
 /** A direction's reading for a period (see DirectionReading). Each part is worked out when first read. */

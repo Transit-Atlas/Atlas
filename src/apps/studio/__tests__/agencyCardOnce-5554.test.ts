@@ -1,0 +1,30 @@
+import { readFileSync } from 'fs';
+import { describe, expect, it } from 'vitest';
+import { STUDIO_GLANCE, LATE_LIMIT_TEXT, lateCardNote } from '../../../../shared/liveWording';
+
+// CIV-5554 / CIV-5552 (Ryan, Studio Live's agency card: "4 different notices", "we state the same thing twice", "it literally
+// says 'All routes · Evening' twice"): one card says its scope and time of day once (the card top's facts line) and the late
+// limit once (the CIV-2222 footnote); every measure is a table row.
+const src = (p: string) => readFileSync(p, 'utf8');
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+
+describe('Studio Live agency card says each thing once (CIV-5554)', () => {
+  it('the scope and time of day appear once: the card top, not the glance or the week table', () => {
+    expect(count(src('src/apps/studio/Live.tsx'), /agencyWeekScope\(band\)/g)).toBe(1);
+    expect(src('src/apps/live/components/tool/useLiveBody.tsx')).not.toMatch(/key: 'week', size: 'medium' as const, node: <WeekTable tiles=\{tiles\} \{\.\.\.weekCaptions[^>]*\bscope=/);
+    expect(src('src/apps/studio/LiveGlance.tsx')).toMatch(/if \(sections\) return <div className="mb-2 min-w-0">\{splitBar\}<\/div>;/);
+  });
+  it('the late limit appears once: the footnote, not the legend', () => {
+    expect(STUDIO_GLANCE.lateShort).not.toContain(LATE_LIMIT_TEXT);
+    expect(lateCardNote()).toContain(LATE_LIMIT_TEXT);
+    expect(src('src/apps/studio/LiveGlance.tsx')).not.toMatch(/G\.lateAt\(/);
+  });
+  it('every measure is a table row, never a "Same as last week" sentence', () => {
+    expect(src('src/apps/live/components/WeekTable.tsx')).not.toMatch(/sameAsLastWeekText\(/);
+  });
+  it('figures never clip: row names wrap, figures stay on one line', () => {
+    const f = src('src/apps/live/components/FiguresCard.tsx');
+    expect(f).toMatch(/FIGURE_ROW_LABEL = '[^']*whitespace-normal/);
+    expect(f).toMatch(/FIGURE_MAIN = '[^']*whitespace-nowrap/);
+  });
+});

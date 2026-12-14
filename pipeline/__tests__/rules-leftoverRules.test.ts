@@ -5,18 +5,19 @@ import { PREVIOUS_NIGHT_TAIL_LAST_DEPARTURE_BEFORE_MIN } from '../previousNightT
 import { PERIOD_BANDS_ONLY } from '../../src/apps/live/components/sections/figures';
 import { LIVE_DAY_HOURS } from '../../shared/sparklinePeriods';
 import { TIME_LOSS_BANDS } from '../../src/utils/timeLossReport';
-import { DAYTIME_PERIOD_KEYS } from '../../shared/rules/periods';
+import { LIVE_PERIOD_KEYS } from '../../shared/rules/periods';
 
 /**
  * CIV-1835: leftover hand-typed copies now read from shared/rules, each pinned to the literal it replaced so the swap is
- * proven to change nothing. scripts/live/live-segment-delay.ts builds its BANDS from the same ['all', ...DAYTIME_PERIOD_KEYS]
- * as TIME_LOSS_BANDS (the script runs on import, so it is pinned through the shared expression).
+ * proven to change nothing. scripts/live/segment-delay/v3-core.ts builds its BANDS from the same ['all', ...LIVE_PERIOD_KEYS]
+ * as TIME_LOSS_BANDS (the script runs on import, so it is pinned through the shared expression). CIV-5478 added Late and Overnight.
  */
 describe('leftover copies read from shared/rules (CIV-1835)', () => {
   it('keeps the Live bands', () => {
-    expect(TIME_LOSS_BANDS).toEqual(['all', 'amPeak', 'midday', 'pmPeak', 'evening']);
-    expect(['all', ...DAYTIME_PERIOD_KEYS]).toEqual(['all', 'amPeak', 'midday', 'pmPeak', 'evening']);
-    expect(PERIOD_BANDS_ONLY).toEqual([['amPeak', 'AM peak'], ['midday', 'Midday'], ['pmPeak', 'PM peak'], ['evening', 'Evening']]);
+    const six = ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'];
+    expect(TIME_LOSS_BANDS).toEqual(['all', ...six]);
+    expect(['all', ...LIVE_PERIOD_KEYS]).toEqual(['all', ...six]);
+    expect(PERIOD_BANDS_ONLY).toEqual([['amPeak', 'AM peak'], ['midday', 'Midday'], ['pmPeak', 'PM peak'], ['evening', 'Evening'], ['late', 'Late'], ['overnight', 'Overnight']]);
   });
 
   it('keeps the Live chart axis, 5 AM to 4 AM next day', () => {

@@ -15,8 +15,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import Papa from 'papaparse';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
+import { MDB_FILES_ORIGIN } from './mdbApi.js';
 
-const FEEDS_CSV = 'https://files.mobilitydatabase.org/feeds_v2.csv';
+const FEEDS_CSV = `${MDB_FILES_ORIGIN}/feeds_v2.csv`;
 const DEFAULT_RADIUS_KM = 25;
 
 /** Census 2020 CBSA / CMA population (thousands) for ranking. */

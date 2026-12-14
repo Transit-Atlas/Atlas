@@ -21,14 +21,14 @@ import type { GateReport } from '../../../pipeline/releaseDiff.js';
 import { isEntryPoint } from '../../../pipeline/historyPublishLib.js';
 import { downloadFeedBuffer } from '../../../pipeline/downloadFeed.js';
 import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
-import { hasLeakedMarkup, runAgent, type RunAgentResult } from '../lib/claude.js';
+import { hasLeakedMarkup, runAgent, SONNET_MODEL, type RunAgentResult } from '../lib/claude.js';
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';
 
 /** Caps: agencies per run, turns and output tokens per agency, and dollars per run. */
 export const LIMITS = { agencies: 5, maxTurns: 1, maxTokensPerTurn: 2_000, runBudgetUsd: 1 } as const;
-export const MODEL = 'claude-sonnet-5-5';
+export const MODEL = SONNET_MODEL;
 
 export type Verdict = 'publisher-error' | 'real-loss' | 'unclear';
 export interface Finding {

@@ -8,13 +8,14 @@ import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
-import { departuresInWindow, hourReadingWithNextMorning, computeDepartureSpan, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
+import { departuresInWindow, hourReadingWithNextMorning, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
 import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
 import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
+import { pooledReadingInWindow } from './stopPools.js';
 
 /**
  * The stretch selector's pattern rule on trips' first departures: at least MIN_SCHEDULE_DEPARTURES, not all within
@@ -278,7 +279,17 @@ export function periodEdgeWithEdgeWaits(times: readonly number[], start: number,
   return slowEnd ?? periodEdge(times, start, end, Math.ceil(Math.max(open, close)));
 }
 
-export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = []): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan } {
+function pooledOf(times: readonly number[]): { pooled?: Partial<Record<PeriodKey, number>> } {
+  const pooled: Partial<Record<PeriodKey, number>> = {};
+  for (const { key, start, end } of PERIOD_WINDOWS) {
+    if (key === 'overnight') continue;
+    const v = pooledReadingInWindow(times, start, end).value;
+    if (v != null) pooled[key] = Math.round(v);
+  }
+  return Object.keys(pooled).length ? { pooled } : {};
+}
+
+export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = [], /** CIV-5368: departures at the stretch's first stop. */ firstStopTimes?: readonly number[]): { period: Record<PeriodKey, number | null>; noRegular: PeriodKey[]; maxGap: Record<PeriodKey, number | null>; edge?: Partial<Record<PeriodKey, StretchPeriodEdge>>; departuresByHour: Record<number, number>; span?: DepartureSpan; pooled?: Partial<Record<PeriodKey, number>> } {
   const own = stretchPeriods(s);
   const night = hourReadingWithNextMorning(s.times, nextMorning);
   // CIV-1069: the longest gap between the same departures the value reads, so a card row never pairs
@@ -305,6 +316,11 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
     noRegular: PERIOD_WINDOWS.filter(({ key, start, end }) => own[key].coverage != null && (own[key].oneGap || departures(start, end) < MIN_SCHEDULE_DEPARTURES)).map(w => w.key),
     maxGap: Object.fromEntries(PERIOD_WINDOWS.map(({ key }) => [key, own[key].value == null ? null : gaps[key] ?? null])) as Record<PeriodKey, number | null>,
     ...(Object.keys(edges).length > 0 ? { edge: edges } : {}),
+    // CIV-5368 (Ryan, 2026-12-13, picked 1): combined_frequency's reading of the stretch (pooledReadingInWindow, the one it
+    // calls) over the departures at its first stop, as combined_frequency reads a stretch from its first stop to its last, so a
+    // card Shared stretch line reads "about 3–5 min" exactly where that is below its figure (TTC 504 King, Midday: Spadina's
+    // gaps of 2.5, 2.5 then 5 read 3 beside the card's 5). Parts of the day with no reading are left out.
+    ...pooledOf(firstStopTimes ?? s.times),
     // #1343: the departures per clock hour at the reference stop, the stop whose times decide whether the direction runs
     // through a period (runsThroughPeriod). The card names a part-period's hours from these, not from the row's
     // end-of-line counts (Bustang South's last evening bus passes mid-route about 8:45 PM but reaches Colorado Springs
@@ -316,15 +332,6 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
     // counts above (one calculation per fact), so the agency page's hours bar ends on exact times.
     ...(night.span ? { span: night.span } : {}),
   };
-}
-
-/**
- * CIV-1611: a stretch's first and last departure at its reference stop, in whole minutes after midnight, among the same
- * hours its departuresByHour counts (computeDepartureSpan), so the span never ends in an hour the counts leave out.
- */
-export function stretchDepartureSpan(times: readonly number[]): { span?: DepartureSpan } {
-  const span = computeDepartureSpan([...times], SPARKLINE_HOURS);
-  return span ? { span } : {};
 }
 
 /**
@@ -389,10 +396,13 @@ export function featureStretchMeta(
   rowsOf: (s: Stretch) => StretchRowValues = stretchRowValues,
   /** CIV-4514: the morning after the day at a stretch's reference stop, as a row reads it (nextMorningAt); none leaves the counts on the day's own times. */
   nextMorningAt?: (stopId: string, own: readonly number[]) => readonly number[],
+  /** CIV-5368: departures at any stop of the direction (DirectionStretches.timesAtStop), for the main stretch's first stop. */
+  timesAtStop?: (stop: string) => { times: readonly number[] },
 ) {
   const nightOf = (s: Stretch) => nextMorningAt?.(s.refStop, s.times) ?? [];
+  const firstOf = (s: Stretch) => (s.stops.length && timesAtStop ? timesAtStop(s.stops[0]).times : undefined);
   return {
-    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
+    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
     tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
   };
 }

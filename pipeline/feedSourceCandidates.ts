@@ -1,3 +1,5 @@
+import { MDB_DATED_SNAPSHOT_RE, mdbLatestZipUrl } from './mdbApi.js';
+
 export type FeedCandidateKind = 'configured' | 'fallback' | 'mdb-latest';
 
 export interface FeedCandidate {
@@ -11,14 +13,12 @@ export interface FeedCandidate {
  * equivalent on files.mobilitydatabase.org.
  */
 export function mobilityDatabaseLatestUrl(url: string): string | null {
-  const dated = url.match(
-    /^https:\/\/files\.mobilitydatabase\.org\/([^/]+)\/\1-\d+\/\1-\d+\.zip$/,
-  );
-  if (dated) return `https://files.mobilitydatabase.org/${dated[1]}/latest.zip`;
+  const dated = url.match(MDB_DATED_SNAPSHOT_RE);
+  if (dated) return mdbLatestZipUrl(dated[1]);
   const mirror = url.match(
     /^https:\/\/storage\.googleapis\.com\/(?:storage\/v1\/b\/)?mdb-latest\/(?:o\/)?[^/?]*-gtfs-(\d+)\.zip(?:\?alt=media)?$/,
   );
-  return mirror ? `https://files.mobilitydatabase.org/mdb-${mirror[1]}/latest.zip` : null;
+  return mirror ? mdbLatestZipUrl(`mdb-${mirror[1]}`) : null;
 }
 
 /** True for URLs on the retired Google-hosted Mobility Database mirror (#627). */
@@ -33,7 +33,7 @@ export function isRetiredMobilityDatabaseMirror(url: string): boolean {
 
 /** True for a dated snapshot that never picks up newer schedules (#629). */
 export function isDatedMobilityDatabaseSnapshot(url: string): boolean {
-  return /^https:\/\/files\.mobilitydatabase\.org\/([^/]+)\/\1-\d+\/\1-\d+\.zip$/.test(url);
+  return MDB_DATED_SNAPSHOT_RE.test(url);
 }
 
 /** Return configured sources followed by safe, automatically-derived fallbacks. */

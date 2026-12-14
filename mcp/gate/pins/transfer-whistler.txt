@@ -55,7 +55,8 @@ ok: true
      "longestWait": 133,
      "noLaterDeparture": 6
     }
-   ]
+   ],
+   "noArrivalsIn": "none"
   },
   {
    "arriving": "20 to Cheakamus - Via Function Jct, Cheakamus Crossing at Bayly Park and 1 more",
@@ -101,7 +102,8 @@ ok: true
      "longestWait": 144,
      "noLaterDeparture": 6
     }
-   ]
+   ],
+   "noArrivalsIn": "none"
   },
   {
    "arriving": "20 to Village - Via Function Jct",
@@ -132,6 +134,10 @@ ok: true
      "arrivals": 1,
      "noLaterDeparture": 1
     }
+   ],
+   "noArrivalsIn": [
+    "AM peak (6–9 AM)",
+    "Overnight (2–6 AM)"
    ]
   },
   {
@@ -163,11 +169,16 @@ ok: true
      "arrivals": 1,
      "noLaterDeparture": 1
     }
+   ],
+   "noArrivalsIn": [
+    "AM peak (6–9 AM)",
+    "Overnight (2–6 AM)"
    ]
   }
  ],
  "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each 20 trip arriving here, the minutes until the next 20X trip leaves, grouped by the part of the day the 20 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 20X trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "leftOutNote": "Left out: a 20 trip that starts at this stop doesn't arrive here, and a 20X trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no 20 arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "Schedules provided by BC Transit (Whistler) under the [BC Transit Open Data Terms of Use](https://www.bctransit.com/open-data/terms-of-use).",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."

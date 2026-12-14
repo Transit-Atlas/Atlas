@@ -12,10 +12,11 @@ import { resolve, basename } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
 import { r2Get } from '../../pipeline/r2.js';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import type { ShapeProperties } from '../../src/hooks/useIntervalStats';
 import { cardTextFindings, type CardTextFinding } from './cardTextCheck';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
+import { arg } from '../lib/cliArg';
 
 /**
  * CIV-4605: the agencies the live release has files for, the publicly shown ones. A hidden or Mac-only agency has none,
@@ -24,11 +25,9 @@ import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.j
 export const releaseSlugs = (entries: readonly (ShowsEntry & { slug: string })[]): string[] =>
   entries.filter(a => agencyShowsPublicly(a)).map(a => a.slug);
 
-const args = process.argv.slice(2);
-const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const out = opt('--out');
-const dir = opt('--dir');
-const only = new Set((opt('--slugs') ?? '').split(',').filter(Boolean));
+const out = arg('--out');
+const dir = arg('--dir');
+const only = new Set((arg('--slugs') ?? '').split(',').filter(Boolean));
 
 type Json = { features?: GeoJSON.Feature[]; releaseId?: string } | null;
 

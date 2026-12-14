@@ -8,6 +8,7 @@
  * from our own chats and test runs are kept forever; a call through a tester's link is deleted 12 months after it was
  * made (docs/legal/PRIVACY.md #mcp).
  */
+import { TAGS_SQL, type McpTagsKey } from './mcpInclude';
 
 /** The app named in initialize, as far as the log keeps it. */
 export interface McpClientInfo { name: string | null; version: string | null }
@@ -40,21 +41,29 @@ export function clientInfoOfSession(id: string | null): McpClientInfo {
 
 /** One app and tool's calls, as the hosted server's GET /admin/calls answers and the local log is added up. */
 /** errors: failures only; badInput: answers to input the tool couldn't take (no such agency, route or stop), CIV-5198 (#1523). */
-export interface McpCallGroup { client: string | null; tool: string; calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }
+export interface McpCallGroup { client: string | null; tool: string; /** CIV-5501: the Atlas Studio version that answered (null before it was logged). */ version?: string | null; /** CIV-5502: the Include tags, as a key (absent from a server deployed before it). */ tags?: McpTagsKey | null; calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }
 /** Where the page's call totals came from: hosted and local, each null when it couldn't be read. */
-export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null }
+export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null; /** CIV-5498: each version's build date (YYYY-MM-DD, its commit's date), where the dev server could read it. */ builtOn?: Record<string, string> }
+
+/** CIV-5498: the commit a stamped version names ("0.33.8+eca491f" -> "eca491f"), or null for a bare version. */
+export const versionCommit = (version: string | null | undefined): string | null => /\+([0-9a-f]{7,40})$/.exec(version ?? '')?.[1] ?? null;
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
-export const CALL_GROUPS_SQL = 'SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs FROM calls GROUP BY client_name, tool';
+/** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
+export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester GROUP BY client_name, tool, server_version, tags`;
+
+/** CIV-5529: each hosted link's calls per app (client_name; null before CIV-4222), for its card's app breakdown. */
+export const LINK_APPS_SQL = 'SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls GROUP BY tester, client_name';
 
 /** A line of the local server's call log (_reports/mcp-calls/<YYYY-MM>.jsonl in the main checkout). */
 export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; /** CIV-5198: the error answered the input (absent on older lines). */ badInput?: boolean; error: string | null; ms: number; serverVersion: string }
 
-export function groupCalls(calls: Iterable<Pick<McpLocalCall, 'client' | 'tool' | 'ok' | 'badInput' | 'ms'>>): McpCallGroup[] {
+export function groupCalls(calls: Iterable<Pick<McpLocalCall, 'client' | 'tool' | 'ok' | 'badInput' | 'ms'> & { serverVersion?: string | null }>, tagsOf?: (client: string | null) => McpTagsKey): McpCallGroup[] {
   const groups = new Map<string, McpCallGroup>();
   for (const c of calls) {
-    const key = `${c.client ?? ''}\u001f${c.tool}`;
-    const g = groups.get(key) ?? { client: c.client, tool: c.tool, calls: 0, errors: 0, badInput: 0, totalMs: 0, maxMs: 0 };
+    const tags = tagsOf ? tagsOf(c.client) : null;
+    const key = `${c.client ?? ''}\u001f${c.tool}\u001f${c.serverVersion ?? ''}\u001f${tags ?? ''}`;
+    const g = groups.get(key) ?? { client: c.client, tool: c.tool, version: c.serverVersion ?? null, ...(tags ? { tags } : {}), calls: 0, errors: 0, badInput: 0, totalMs: 0, maxMs: 0 };
     g.calls++; if (!c.ok) { if (c.badInput) g.badInput++; else g.errors++; } g.totalMs += c.ms; g.maxMs = Math.max(g.maxMs, c.ms);
     groups.set(key, g);
   }
@@ -62,11 +71,11 @@ export function groupCalls(calls: Iterable<Pick<McpLocalCall, 'client' | 'tool' 
 }
 
 export interface McpCallTotal { key: string | null; calls: number; errors: number; badInput: number; averageMs: number; maxMs: number }
-/** Totals by app (`client`) or by tool, busiest first; an app missing from the log is null. */
-export function callTotals(groups: readonly McpCallGroup[], by: 'client' | 'tool'): McpCallTotal[] {
+/** Totals by app (`client`), tool or Atlas Studio version (CIV-5501), busiest first; an app or version missing from the log is null. */
+export function callTotals(groups: readonly McpCallGroup[], by: 'client' | 'tool' | 'version'): McpCallTotal[] {
   const out = new Map<string | null, { calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }>();
   for (const g of groups) {
-    const k = by === 'client' ? g.client : g.tool;
+    const k = by === 'client' ? g.client : by === 'version' ? (g.version ?? null) : g.tool;
     const t = out.get(k) ?? { calls: 0, errors: 0, badInput: 0, totalMs: 0, maxMs: 0 };
     t.calls += Number(g.calls); t.errors += Number(g.errors); t.badInput += Number(g.badInput ?? 0); t.totalMs += Number(g.totalMs); t.maxMs = Math.max(t.maxMs, Number(g.maxMs));
     out.set(k, t);

@@ -12,11 +12,12 @@ import { planReleasePrune } from './releasePrune.js';
 import { releasePrefixOf } from './releaseGuard.js';
 import { RUN_PREFIX, assertDeletableRunKeys, planRunsPrune, runIdOfKey, type KeptRelease } from './runsPrune.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
 assertKnownFlags(process.argv.slice(2), { '--apply': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const apply = process.argv.includes('--apply');
 
-const pointerText = await r2Get('atlas/release.json');
+const pointerText = await r2Get(RELEASE_POINTER_KEY);
 if (!pointerText) throw new Error('atlas/release.json is missing; not pruning runs.');
 const liveId = (JSON.parse(pointerText) as { releaseId?: string }).releaseId;
 if (!liveId) throw new Error('atlas/release.json has no releaseId; not pruning runs.');

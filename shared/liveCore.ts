@@ -5,7 +5,8 @@
  * Its numbers live in shared/rules/live.ts; src/utils/livePerformance.ts re-exports it for the app.
  */
 import { MIN_DAYS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
-import { lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
+import { RAD, lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
+import { EARTH_RADIUS_M } from './rules/limits.js';
 import { liveCloudServesVehicles } from './liveAccess.js';
 import { median } from './segmentStats.js';
 import { SEGMENT_DEFAULTS } from './segmentProjection.js';
@@ -136,23 +137,45 @@ export function withStats(line: LineModel, band: SegmentBand): LineStop[] {
 }
 
 /** Place a point on the line: the stop pair it's on and how far along (0..1). */
-export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
-  let best: { segIndex: number; frac: number; distM: number } | null = null;
-  line.segments.forEach((seg, segIndex) => {
-    const c = seg.coordinates;
-    if (c.length < 2) return;
+/** Each segment's piece lengths and total, worked out once per line (CIV-5193: placeOnLine ran them for every reading). */
+const pieceLengths = new WeakMap<readonly (readonly number[])[], { lens: number[]; total: number }>();
+function lengthsOf(c: readonly (readonly number[])[]): { lens: number[]; total: number } {
+  let v = pieceLengths.get(c);
+  if (!v) {
     const lens: number[] = [];
     let total = 0;
     for (let i = 1; i < c.length; i++) { const d = lonLatDist(c[i - 1], c[i]); lens.push(d); total += d; }
+    pieceLengths.set(c, v = { lens, total });
+  }
+  return v;
+}
+const METRES_PER_DEGREE = RAD * EARTH_RADIUS_M;
+
+export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
+  let best: { segIndex: number; frac: number; distM: number } | null = null;
+  const p = lonLatPoint(lonLat);
+  line.segments.forEach((seg, segIndex) => {
+    const c = seg.coordinates;
+    if (c.length < 2) return;
+    const { lens, total } = lengthsOf(c);
     let run = 0;
     for (let i = 1; i < c.length; i++) {
-      const { t, offM: d } = projectOntoSegment(lonLatPoint(lonLat), c[i - 1], c[i]);
-      if (!best || d < best.distM) best = { segIndex, frac: total > 0 ? (run + lens[i - 1] * t) / total : 0, distM: d };
+      const a = c[i - 1], b = c[i];
+      // CIV-5193: a piece whose box is already farther than the best match can't beat it, in projectOntoSegment's own frame
+      // (its distance is at least the north and the east gap to the box), so it is skipped; the answer is unchanged.
+      const bound = Math.max(boxGap(p.lat, a[1], b[1]) * METRES_PER_DEGREE, boxGap(p.lon, a[0], b[0]) * METRES_PER_DEGREE * Math.cos(((a[1] + b[1]) / 2) * RAD));
+      if (bound <= (best ? (best as { distM: number }).distM : Infinity) + 1e-6) {
+        const { t, offM: d } = projectOntoSegment(p, a, b);
+        if (!best || d < best.distM) best = { segIndex, frac: total > 0 ? (run + lens[i - 1] * t) / total : 0, distM: d };
+      }
       run += lens[i - 1];
     }
   });
   return best && (best as { distM: number }).distM <= maxM ? best : null;
 }
+
+/** How far x lies outside the range of u and v (0 inside it), in the same units. */
+const boxGap = (x: number, u: number, v: number) => Math.max(0, Math.min(u, v) - x, x - Math.max(u, v));
 
 /** The passing time is interpolated only between reports at most this far apart (as in the analysis). */
 export const MAX_BRACKET_SEC = SEGMENT_DEFAULTS.maxBracketGapSec;
@@ -459,6 +482,8 @@ export interface DirectionNow {
   verdict: StopVerdictNow | null;
   /** The feed is behind or a car on the line couldn't be placed: no figures. */
   incomplete: boolean;
+  /** CIV-5476: the typical (median) gap in minutes, the figure the card's row dot is coloured by (LIVE_ROW_DOT_GAP); null with no gaps. */
+  medianMin?: number | null;
 }
 
 /**
@@ -470,13 +495,15 @@ export function routeDirectionsNow(data: SegmentDelayData & { tripDirections?: R
   const band: SegmentBand = liveBandFor(data, period) ?? 'all';
   const extra = liveTripDirections(vehicles, data.tripDirections);
   const verdicts = stopVerdictsNow(data, recent, nowSec, band);
-  return Object.entries(data.directionLabels ?? {}).flatMap(([id, label]) => {
+  return Object.entries(data.directionLabels ?? {}).flatMap(([id, label]): DirectionNow[] => {
     const directionId = Number(id);
     const line = lineModel(data, directionId);
     if (!line) return [];
     const live = liveGaps(data, line, withStats(line, band), band, recent, nowSec, { skipUnseenAdded: true, countFewCars: true, wholeLine: true, extraTrips: extra.get(directionId) });
     if (!live) return [{ directionId, label, vehicles: 0, vehicleIds: [], gaps: null, verdict: null, incomplete: false }];
-    return [{ directionId, label, vehicles: live.cars, vehicleIds: live.carIds ?? [], gaps: live.incomplete ? null : gapExtremes(live), verdict: live.incomplete ? null : verdicts.get(directionId) ?? null, incomplete: !!live.incomplete }];
+    const gaps = live.incomplete ? null : gapExtremes(live);
+    const measured = live.gapsMin.filter((g): g is number => g != null);
+    return [{ directionId, label, vehicles: live.cars, vehicleIds: live.carIds ?? [], gaps, verdict: live.incomplete ? null : verdicts.get(directionId) ?? null, incomplete: !!live.incomplete, medianMin: gaps && measured.length ? median(measured) : null }];
   });
 }
 

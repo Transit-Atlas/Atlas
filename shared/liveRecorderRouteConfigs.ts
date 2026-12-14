@@ -4,11 +4,10 @@
  * Feed URLs come from the recorder's entry and headways from the schedule (live-scheduled-headways.json), never retyped.
  */
 import { LIVE_RECORDER_ONLY_FEEDS } from './liveArchiveFeeds.js';
-import scheduledHeadways from './data/live-scheduled-headways.json' with { type: 'json' };
+import { scheduledHeadway } from './liveScheduleHeadways.js';
 import type { LiveRouteConfig } from './livePollingConfig.js';
 
-const scheduled = (slug: string, route: string): number =>
-  (scheduledHeadways.headways as Record<string, Record<string, number>>)[slug]?.[route] ?? Number.NaN;
+const scheduled = scheduledHeadway;
 const recorderFeeds = (slug: string) => {
   const f = LIVE_RECORDER_ONLY_FEEDS.find(x => x.slug === slug);
   if (!f) throw new Error(`liveRecorderRouteConfigs: no recorder feed for ${slug}`);

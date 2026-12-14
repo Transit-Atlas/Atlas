@@ -59,7 +59,7 @@ import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import './loadEnv.js';
-import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
+import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put } from './r2.js';
 import { feedPeriodStart, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -68,24 +68,10 @@ import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
-import {
-  feedDateRefusal,
-  matchesExpiredFeedPin,
-  type ExpiredFeedPin,
-  includeHiddenArgError,
-  includeUnrefreshedArgError,
-  reprocessAllowsMissingLive,
-  isReprocessTarget,
-  parseSkipSlugs,
-  partitionSkippedSlugs,
-  skipSlugArgErrors,
-  peekFeedDates,
-  zipFileDate,
-  reprocessCountryLaunchSkip,
-  outputDropRefusal,
-  liveExpiryToCompare,
-  type ArtifactCounts,
-} from './archiveSelection.js';
+import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
+import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
+import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
   applyOverrides,
   blockReason,
@@ -118,6 +104,7 @@ import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
 import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } from './studioVehiclesFile.js';
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 interface Agency extends AgencyProcessingOptions {
   slug: string;
@@ -133,6 +120,8 @@ interface Agency extends AgencyProcessingOptions {
   lastPeekedExpiry?: string | null;
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
+  /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
+  lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
   lastRefreshedAt?: string | null;
   /** When Atlas first obtained the current main feed file (YYYYMMDD). */
@@ -178,7 +167,7 @@ const readBaseline = releaseBaselineReader(r2Get);
  * The processed feed's raw expiry dates (#837) and its quality rating (CIV-533) per agency, recorded in
  * index.json and the agency config once its artifacts are published.
  */
-const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; runDate: string }>();
+const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; runDate: string }>();
 let qualityUpdates = 0;
 const expiryUpdates: string[] = [];
 
@@ -308,7 +297,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       : null;
     gateInputs.set(agency.slug, { sameWeek, candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
-    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
+    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
     const countRules = assessByCounts({ ...result.feedQuality.metrics, checkedAt: result.feedQuality.checkedAt });
     row.feedQualityCountRules = { status: countRules.status, score: countRules.score };
@@ -324,6 +313,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     writeFileSync(resolve(agencyDir, `${agency.slug}-sections.json`), result.sectionsJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-stop-edges.json`), result.stopEdgesJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-timetable.json`), result.timetableJson);
+    writeFileSync(resolve(agencyDir, `${agency.slug}${STRETCHES_SUFFIX}.json`), result.stretchesJson);
     row.studioVehicles = writeStudioVehicles(agency.slug, serviceDays.value, basename(row.sourceKey!));
 
     return {
@@ -421,6 +411,10 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   if (!dates) return;
   const expiryChanged = stampReprocessedFeedExpiry(agency, { ...dates, todayYmd });
   agency.feedQuality = dates.feedQuality;
+  // CIV-5516 (a): the settings these files were built with, so the refresh's settings-key check (CIV-5468) has a baseline
+  // for agencies no refresh has processed since (TTC was last processed by the 12-12 full rebuild).
+  const configKey = processConfigKey(agency);
+  agency.lastProcessConfigKey = configKey;
   // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
   const input = gateInputs.get(row.slug);
   const sameWeek = input?.sameWeek && !outputDropRefusal(input.sameWeek.counts, input.candidate.next.counts)
@@ -434,6 +428,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
     const source = JSON.parse(readFileSync(configPath, 'utf8')) as Agency;
     if (expiryChanged) stampReprocessedFeedExpiry(source, { ...dates, todayYmd });
     source.feedQuality = dates.feedQuality;
+    source.lastProcessConfigKey = configKey;
     recordSameWeek(source);
     writeFileSync(configPath, `${JSON.stringify(source, null, 2)}\n`);
   }

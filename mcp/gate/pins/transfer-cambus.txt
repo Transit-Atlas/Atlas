@@ -39,6 +39,11 @@ ok: true
    "noLaterDeparture": 3
   }
  ],
+ "noArrivalsIn": [
+  "Late (11 PM–2 AM)",
+  "Overnight (2–6 AM)"
+ ],
  "note": "Scheduled waits at this stop: for each 31 trip arriving here, the minutes until the next 34 trip leaves, grouped by the part of the day the 31 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no 34 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "leftOutNote": "Left out: a 31 trip that starts at this stop doesn't arrive here, and a 34 trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no 31 arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency."
 }

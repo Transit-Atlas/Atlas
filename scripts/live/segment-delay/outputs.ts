@@ -2,7 +2,7 @@
 import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type SpeedFile } from '../../../shared/liveSpeed.js';
 import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
 import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
-import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods.js';
+import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { writeFileSync, existsSync, mkdirSync, rmSync } from 'fs';
 import { dirname, join } from 'path';
 import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../shared/segmentDelay.js';
@@ -66,7 +66,9 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),
     };
     writeFileSync(SPEED_SUMMARY_OUT, JSON.stringify(file));
-    console.log(`speed: ${file.stretches.length} stretches, ${file.stretches.filter(s => !s.notMeasured).length} measured, ${file.dates.length} weekdays`);
+    // CIV-4657: how many stretches had a wait at their last stop left out (counts only).
+    const waited = new Set(kept.filter(t => t.waitLeftOutSec).map(t => t.key));
+    console.log(`speed: ${file.stretches.length} stretches, ${file.stretches.filter(s => !s.notMeasured).length} measured, ${file.dates.length} weekdays, ${waited.size} with a wait at the last stop left out`);
   }
 }
 if (RUNTIMES_OUT) writeFileSync(RUNTIMES_OUT, JSON.stringify(windowRunTimes.map(r => { const x = r as typeof r & { tripId: string; patternId: string }; return { ...r, tripId: rawTripId_(x.tripId), patternId: rawShapeIdOf(x.patternId) }; })));
@@ -74,14 +76,14 @@ console.log(`v3: window ${windowDates.length} days (${windowDates[0]}..${windowD
 
 /**
  * CIV-4173 trial (review only, never published): every stuck spot the count uses (line ends dropped; weekdays and the
- * daytime periods, as summarizeStuck counts), tagged when it meets the red-light test. Tagged spots stay in the count.
+ * Live periods, as summarizeStuck counts), tagged when it meets the red-light test. Tagged spots stay in the count.
  */
 function writeStuckSpots(path: string, counted: ReturnType<typeof countedSpells>) {
   const name = (id: string) => stopsById.get(id)?.stop_name ?? id;
   const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
   const spots = counted.flatMap(({ traversal: t, spell: s }) => {
     const band = bandForHour(hourOf(t.departT)), dir = t.key.split('|')[0];
-    if ((!STUCK_TIME.weekends && !isWeekday(t.date)) || !(DAYTIME_PERIOD_KEYS as readonly string[]).includes(band)) return [];
+    if ((!STUCK_TIME.weekends && !isWeekday(t.date)) || !(LIVE_PERIOD_KEYS as readonly string[]).includes(band)) return [];
     const weekday = new Date(`${t.date}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', timeZone: 'UTC' });
     return [{
       date: t.date, weekday, band, dir: directionLabels[dir] ?? dir, sec: Math.round(s.end - s.start), lat: round5(s.lat), lon: round5(s.lon),

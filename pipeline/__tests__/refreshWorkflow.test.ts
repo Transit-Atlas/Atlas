@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 describe('weekly refresh workflow contract', () => {
@@ -136,5 +138,37 @@ describe('weekly refresh workflow contract', () => {
     // The generator runs inside publish-data-release, after the pointer moves.
     const publishSrc = readFileSync(resolve('pipeline/publish-data-release.ts'), 'utf8');
     expect(publishSrc.indexOf('build-agency-page-summaries.ts')).toBeGreaterThan(publishSrc.indexOf('Published Atlas data release'));
+  });
+});
+
+// Run 49171304509 (2026-12-13): the TTC refresh ran out of Node's default ~4 GB heap. The refresh step gets 8 GB, as the
+// PMTiles step does, and reports its peak memory.
+describe('the refresh step has room for TTC (heap)', () => {
+  it('sets a 12 GB heap (CIV-5544: TTC peaked at 6.8 of 8 GB) and reports peak memory', () => {
+    const wf = readFileSync('.github/workflows/refresh-feeds.yml', 'utf8');
+    const step = wf.slice(wf.indexOf('- name: Refresh agency feeds'), wf.indexOf('\n      - name:', wf.indexOf('- name: Refresh agency feeds') + 10));
+    expect(step).toContain('NODE_OPTIONS: --max-old-space-size=12288');
+    expect(step).toMatch(/scripts\/ci\/peak-memory\.sh "Refresh" npm run refresh/);
+  });
+});
+
+// CIV-5544: the wrapper warns on the run page past 75% of the heap limit, so growth shows before a failure.
+describe('peak-memory.sh warns before the heap runs out (CIV-5544)', () => {
+  const run = (kb: number, limit: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'peak-'));
+    const fakeTime = join(dir, 'time');
+    writeFileSync(fakeTime, `#!/bin/bash\nif [ "$1" = "-v" ] && [ "$2" = "true" ]; then exit 0; fi\nshift; out=$2; shift 2; "$@"; code=$?; echo "Maximum resident set size (kbytes): ${kb}" > "$out"; exit $code\n`);
+    chmodSync(fakeTime, 0o755);
+    const script = readFileSync('scripts/ci/peak-memory.sh', 'utf8').replaceAll('/usr/bin/time', fakeTime);
+    const path = join(dir, 'peak.sh');
+    writeFileSync(path, script);
+    chmodSync(path, 0o755);
+    return execFileSync('bash', [path, 'Refresh', 'true'], { env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${limit}`, GITHUB_STEP_SUMMARY: '' }, encoding: 'utf8' });
+  };
+  it('warns over 75% of the limit', () => {
+    expect(run(7 * 1024 * 1024, '8192')).toMatch(/::warning::Refresh peaked at 7168 MB, over 75% of its 8192 MB heap limit/);
+  });
+  it('stays quiet under it', () => {
+    expect(run(5 * 1024 * 1024, '8192')).not.toMatch(/::warning::/);
   });
 });

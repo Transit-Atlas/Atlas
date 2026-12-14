@@ -4,6 +4,7 @@ import { useOnDemandStatus } from '../hooks/useOnDemandData';
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useStretchesAvailable } from '../hooks/useStretchesAvailable';
 import { useViewportLoadGate } from '../hooks/useViewportLoadGate';
 import { centreAgencySlugs, useAgencyData, viewportAgencySlugs } from '../hooks/useAgencyData';
 import { useIntervalStats } from '../hooks/useIntervalStats';
@@ -60,7 +61,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [contextMetric, setContextMetric] = useState<ContextMetric | null>(null);
   const [contextYear, setContextYear] = useState<number | null>(null);
   const [mapContextOpen, setMapContextOpen] = useState(false);
-  // CIV-1092 corridor mode (the dev server only): a Settings switch, off until switched on (or opened with ?corridors=1
+  // CIV-1092 corridor mode: a Settings switch, off until switched on (or opened with ?corridors=1
   // for review), never remembered.
   const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && searchParams.get('corridors') === '1');
   const [mapContextView, setMapContextView] = useState<'agencies' | 'routes'>('routes');
@@ -238,6 +239,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   }, [layers, onLayersChange]);
 
   const viewportSlugKey = useMemo(() => viewportAgencySlugs(agencies, bounds, mapZoom).sort().join('|'), [agencies, bounds, mapZoom]);
+  // CIV-1092: the "Combine shared stretches" switch shows only where an agency in view has a published stretches file.
+  const stretchesAvailable = useStretchesAvailable(agencies, viewportSlugKey, FEATURES.corridors);
   // #1692: an agency credited only for its feed's publisher (511) shows that publisher's line, not its own name.
   // CIV-3120 (Ryan, 2026-11-27: "Credit an agency in the pill only while at least one of its routes is drawn on the map"):
   // the agencies with a route drawn, from the same drawn routes the route count reads (MapCanvas → drawnAgencySlugs).
@@ -426,7 +429,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     setLivePollingOnly, onInfoOpen, maxHeadway, setMaxHeadway, selectedModes, setSelectedModes, day, setDay, period,
     setPeriod, periodNow, agencies, allAgencies, selectedAgencies, bounds, hideLowQuality, setHideLowQuality,
     showMapLegend, setShowMapLegend, dataSaver, setDataSaver,
-    corridorsOn, setCorridorsOn: FEATURES.corridors && !nightServiceView && !frequentServiceView && !compareActive ? setCorridorsOn : undefined,
+    corridorsOn, setCorridorsOn: FEATURES.corridors && stretchesAvailable && !nightServiceView && !frequentServiceView && !compareActive ? setCorridorsOn : undefined,
     limitedServiceRouteCount: isLoading ? null : stats?.limitedService ?? null,
     inFrequency: showUi,
     setSelectedAgencies: setSelectedAgenciesByUser,
@@ -435,7 +438,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // The map's and the comparison map's; each still passes its own layers, day, filters and callbacks.
   const sharedMapProps = {
     periodFollowsNow: periodSetting === NOW_PERIOD,
-    corridorsOn: FEATURES.corridors && corridorsOn && !compareActive,
+    corridorsOn: FEATURES.corridors && stretchesAvailable && corridorsOn && !compareActive,
     contextMetric, agencies, layers: overlayLayers, selectedRoute, highlightRoutes, hoveredSearchRoute, hoveredBranch,
     setSelectedRoute, selectedStop, setSelectedStop, setDisambiguationRoutes, lightMode, resetViewKey, areaFocus,
     onLocate, mapContextOpen, mapContextView, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, focusAgencySlugs: drawnFocusSlugs,

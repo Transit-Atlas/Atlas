@@ -20,6 +20,13 @@ ok: true
      "typicalWait": 196,
      "longestWait": 196
     }
+   ],
+   "noArrivalsIn": [
+    "AM peak (6–9 AM)",
+    "PM peak (3–7 PM)",
+    "Evening (7–11 PM)",
+    "Late (11 PM–2 AM)",
+    "Overnight (2–6 AM)"
    ]
   },
   {
@@ -33,10 +40,18 @@ ok: true
      "typicalWait": 103,
      "longestWait": 103
     }
+   ],
+   "noArrivalsIn": [
+    "AM peak (6–9 AM)",
+    "Midday (9 AM–3 PM)",
+    "Evening (7–11 PM)",
+    "Late (11 PM–2 AM)",
+    "Overnight (2–6 AM)"
    ]
   }
  ],
  "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each Coalinga Transit trip arriving here, the minutes until the next Southeast Transit trip leaves, grouped by the part of the day the Coalinga Transit trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Southeast Transit trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "leftOutNote": "Left out: a Coalinga Transit trip that starts at this stop doesn't arrive here, and a Southeast Transit trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no Coalinga Transit arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency."
 }

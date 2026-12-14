@@ -25,7 +25,7 @@ describe('routes_by_hours reads the first trip route_frequency gives (#2284)', (
   });
 
   it('both tools take the timetable first through routeServiceSpan, the one path', () => {
-    const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
+    const src = (readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8') + readFileSync(join(import.meta.dirname, 'routeSpanTools.ts'), 'utf8'));
     expect(src.match(/routeFirstDeparture\(/g)).toHaveLength(1);
     expect(src).toMatch(/routesByHours\([^)]*routeServiceSpan\(/);
     expect(src).toMatch(/service: allNight \? [^\n]*routeServiceSpan\(/);

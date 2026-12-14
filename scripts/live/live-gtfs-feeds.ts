@@ -103,13 +103,6 @@ export function canonicalShapeIds(trips: readonly TripShape[], feedKeysOldestFir
   return remap;
 }
 
-/**
- * Known limit: if the TTC adds or removes a stop on a pattern at a feed change, the two versions have different stop
- * sequences and are NOT merged by canonicalShapeIds, so they count as two patterns; a pattern with fewer trips can then fall
- * below the regular-pattern thresholds and one feed's days can drop out of the run-time stats. Pinned by a test.
- */
-export const PATTERN_MERGE_REQUIRES_SAME_STOPS = true;
-
 /** The feeds whose date range overlaps [first, last] (service dates, YYYY-MM-DD or YYYYMMDD); all of them when none does, so a gap is reported rather than hidden. */
 export function feedsOverlapping(feeds: readonly FeedCoverage[], first: string, last: string): FeedCoverage[] {
   const a = first.replace(/-/g, ''), b = last.replace(/-/g, '');

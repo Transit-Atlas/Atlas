@@ -12,6 +12,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import { R2_PUBLIC_URL } from '../shared/config.js';
 import { tilesForAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
+import { getZxyWithRetry } from './pmtilesRead.js';
 
 interface Agency {
   slug: string;
@@ -27,24 +28,6 @@ interface Manifest {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
-
-async function getZxyWithRetry(pmtiles: PMTiles, z: number, x: number, y: number, retries = 3) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      return await Promise.race([
-        pmtiles.getZxy(z, x, y),
-        new Promise<never>((_, reject) => setTimeout(
-          () => reject(new Error(`PMTiles request timeout after ${REQUEST_TIMEOUT_MS}ms`)),
-          REQUEST_TIMEOUT_MS,
-        )),
-      ]);
-    } catch (error) {
-      if (attempt === retries) throw error;
-      await new Promise(resolve => setTimeout(resolve, 750 * 2 ** attempt));
-    }
-  }
-  throw new Error('unreachable');
-}
 
 function readManifest(): Manifest {
   const manifestPath = 'tmp/atlas-release-manifest.json';
@@ -88,7 +71,7 @@ for (const agency of sampledAgencies) {
 
 let checked = 0;
 const tasks = Array.from(tileKeys.values()).map(({ x, y }) => async () => {
-  const result = await getZxyWithRetry(pmtiles, zoom, x, y);
+  const result = await getZxyWithRetry(pmtiles, zoom, x, y, { retries: 3, timeoutMs: REQUEST_TIMEOUT_MS, delayMs: attempt => 750 * 2 ** attempt });
   if (result) new VectorTile(new PbfReader(new Uint8Array(result.data)));
   checked++;
 });

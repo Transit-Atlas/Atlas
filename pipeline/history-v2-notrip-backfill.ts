@@ -45,7 +45,7 @@ async function main(): Promise<number> {
   const { pinnedReadFor } = await import('./historyV2Pin.js');
   const { historyNoTripPeriods } = await import('./noTripPeriods.js');
   const { historyRouteKey } = await import('./historyRouteKey.js');
-  const { peekFeedDates } = await import('./archiveSelection.js');
+  const { peekFeedDates } = await import('./feedDates.js');
   const { feedSetSha256 } = await import('./feedPeek.js');
 
   const sidecarKeys = (await r2.r2ListArchive(`history-v2/${slug}/`)).filter(k => k.endsWith('.json')).sort();

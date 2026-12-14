@@ -37,6 +37,7 @@ const AgencyPage = React.lazy(() => import('./pages/AgencyPage'));
 const LiveRoutePage = React.lazy(() => import('./apps/live/LiveRoutePage'));
 const LiveAgencyPage = React.lazy(() => import('./apps/live/LiveAgencyPage'));
 const ResearchPage = React.lazy(() => import('./apps/ResearchPage'));
+const SchedulesHoldPage = React.lazy(() => import('./research/schedules-mostly-hold/SchedulesHoldPage'));
 const AreaPage = React.lazy(() => import('./pages/AreaPage'));
 const RegionPage = React.lazy(() => import('./pages/RegionPage'));
 const AgenciesIndexPage = React.lazy(() => import('./pages/AgenciesIndexPage'));
@@ -193,6 +194,7 @@ ReactDOM.createRoot(rootElement).render(
           <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<AgencyPage />} />
           <Route path={`${OLD_AGENCY_PATH_PREFIX}:slug`} element={<OldAgencyPageRedirect />} />
           {FEATURES.researchApps && <Route path={FEATURE_ROUTES.research} element={<ResearchPage />} />}
+          {FEATURES.researchApps && <Route path={FEATURE_ROUTES.schedulesHold} element={<SchedulesHoldPage />} />}
           <Route path={`${AREA_PATH_PREFIX}:slug`} element={<AreaPage />} />
           <Route path={`${REGION_PATH_PREFIX}:slug`} element={<RegionPage />} />
           <Route path={AGENCY_INDEX_PATH} element={<AgenciesIndexPage />} />

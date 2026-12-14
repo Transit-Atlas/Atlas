@@ -5,7 +5,7 @@ ok: true
  "name": "2 — Barton",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -103,7 +103,7 @@ ok: true
    "hours": "7–11 PM",
    "waitMinutes": 15,
    "shown": "every 15–20 min",
-   "meaning": "every 15 min one way (the card's \"to Hamilton GO Centre\" line), every 20 min the other way (the card's \"to Bell Manor Loop\" line): the range is between the two directions, not parts of the route",
+   "meaning": "every 15 min one way (Westbound), every 20 min the other way (Eastbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 15,
     "keptAt": 20
@@ -165,7 +165,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (9), but no regular frequency",
-   "meaning": "All 9 start the morning, in the 5 AM hour; the night's last boarding is at 1:33 AM (after midnight), so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 1:33 AM (after midnight), and these 9 are morning trips, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null

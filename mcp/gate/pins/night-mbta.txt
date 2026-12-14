@@ -11,6 +11,579 @@ ok: true
  "routesOnDay": 182,
  "routes": [],
  "routesNotMeetingGrade": 114,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "1",
+   "name": "1 — Harvard Square - Nubian Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "7",
+   "name": "7 — City Point - Otis Street & Summer Street",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "8",
+   "name": "8 — Harbor Point - Kenmore Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "9",
+   "name": "9 — City Point - Copley Square",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "10",
+   "name": "10 — City Point - Arlington Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "11",
+   "name": "11 — City Point - Chauncy Street & Summer Street",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "15",
+   "name": "15 — Fields Corner Station - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "16",
+   "name": "16 — Forest Hills Station - Andrew Station or Harbor Point",
+   "overnight": "some trips (13), but no regular frequency"
+  },
+  {
+   "route": "17",
+   "name": "17 — Fields Corner Station - Andrew Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "21",
+   "name": "21 — Ashmont Station - Forest Hills Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "22",
+   "name": "22 — Ashmont Station - Ruggles Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "23",
+   "name": "23 — Ashmont Station - Ruggles Station",
+   "overnight": "some trips (12), but no regular frequency"
+  },
+  {
+   "route": "24",
+   "name": "24 — Wakefield Avenue & Truman Parkway - Ashmont Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "26",
+   "name": "26 — Ashmont Station - Norfolk Street Loop",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "28",
+   "name": "28 — Mattapan Station - Ruggles Station",
+   "overnight": "some trips (8), but no regular frequency"
+  },
+  {
+   "route": "30",
+   "name": "30 — Mattapan Station - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "31",
+   "name": "31 — Mattapan Station - Forest Hills Station",
+   "overnight": "some trips (11), but no regular frequency"
+  },
+  {
+   "route": "32",
+   "name": "32 — Wolcott Square - Forest Hills Station",
+   "overnight": "some trips (17), but no regular frequency"
+  },
+  {
+   "route": "34",
+   "name": "34 — Dedham Mall - Forest Hills Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "34E",
+   "name": "34E — Walpole Center - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "35",
+   "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "36",
+   "name": "36 — Millennium Park or VA Hospital - Forest Hills Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "37",
+   "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "38",
+   "name": "38 — Wren Street - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "39",
+   "name": "39 — Forest Hills Station - Back Bay Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "40",
+   "name": "40 — Georgetowne - Forest Hills Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "41",
+   "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "42",
+   "name": "42 — Forest Hills Station - Nubian Station",
+   "overnight": "some trips (8), but no regular frequency"
+  },
+  {
+   "route": "43",
+   "name": "43 — Ruggles Station - Park Street Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "44",
+   "name": "44 — Jackson Square Station - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "45",
+   "name": "45 — Franklin Park - Ruggles Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "47",
+   "name": "47 — Central Square, Cambridge - Broadway Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "57",
+   "name": "57 — Watertown Yard - Kenmore Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "60",
+   "name": "60 — Chestnut Hill - Kenmore Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "62",
+   "name": "62 — Bedford VA Hospital - Alewife Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "64",
+   "name": "64 — Oak Square - Kendall/MIT Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "65",
+   "name": "65 — Brighton Center - Ruggles Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "66",
+   "name": "66 — Harvard Square - Nubian Station",
+   "overnight": "some trips (7), but no regular frequency"
+  },
+  {
+   "route": "69",
+   "name": "69 — Harvard Square - Lechmere Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "70",
+   "name": "70 — Market Place Drive or Waltham Center - University Park",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "71",
+   "name": "71 — Watertown Square - Harvard Station",
+   "overnight": "some trips (8), but no regular frequency"
+  },
+  {
+   "route": "73",
+   "name": "73 — Waverley Square - Harvard Station",
+   "overnight": "some trips (9), but no regular frequency"
+  },
+  {
+   "route": "74",
+   "name": "74 — Belmont Center - Harvard",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "75",
+   "name": "75 — Belmont Center - Harvard",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "77",
+   "name": "77 — Arlington Heights - Harvard Station",
+   "overnight": "some trips (8), but no regular frequency"
+  },
+  {
+   "route": "78",
+   "name": "78 — Arlmont Village - Harvard Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "80",
+   "name": "80 — Arlington Center - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "83",
+   "name": "83 — Rindge Avenue - Central Square, Cambridge",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "86",
+   "name": "86 — Harvard Square - Reservoir Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "87",
+   "name": "87 — Arlington Center - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "88",
+   "name": "88 — Clarendon Hill - Lechmere Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "89",
+   "name": "89 — Clarendon Hill or Davis Station - Sullivan Square Station",
+   "overnight": "some trips (7), but no regular frequency"
+  },
+  {
+   "route": "91",
+   "name": "91 — Sullivan Square Station - Central Square, Cambridge",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "92",
+   "name": "92 — Sullivan Square Station - Downtown",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "93",
+   "name": "93 — Sullivan Square Station - Downtown",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "95",
+   "name": "95 — West Medford or Arlington Center - Sullivan Square Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "96",
+   "name": "96 — Medford Square - Harvard Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "100",
+   "name": "100 — Elm Street - Wellington Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "101",
+   "name": "101 — Malden Center Station - Sullivan Square Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "104",
+   "name": "104 — Malden Center Station - Airport Station",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "105",
+   "name": "105 — Malden Center Station - Sullivan Square Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "106",
+   "name": "106 — Lebanon Loop - Wellington Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "108",
+   "name": "108 — Linden Square - Wellington Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "109",
+   "name": "109 — Linden Square - Harvard Square",
+   "overnight": "some trips (8), but no regular frequency"
+  },
+  {
+   "route": "110",
+   "name": "110 — Wonderland Station - Wellington Station",
+   "overnight": "some trips (9), but no regular frequency"
+  },
+  {
+   "route": "111",
+   "name": "111 — Woodlawn - Haymarket Station",
+   "overnight": "some trips (21), but no regular frequency"
+  },
+  {
+   "route": "116",
+   "name": "116 — Wonderland Station - Maverick Station",
+   "overnight": "some trips (14), but no regular frequency"
+  },
+  {
+   "route": "119",
+   "name": "119 — Northgate Shopping Center - Beachmont Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "120",
+   "name": "120 — Orient Heights Station - Jeffries Point",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "132",
+   "name": "132 — Redstone Shopping Center - Malden Center Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "134",
+   "name": "134 — North Woburn - Wellington Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "137",
+   "name": "137 — Reading Depot - Malden Center Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "201",
+   "name": "201 — Fields Corner Loop",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "210",
+   "name": "210 — Quincy Center Station - Fields Corner Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "216",
+   "name": "216 — Houghs Neck - Quincy Center Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "220",
+   "name": "220 — Hingham Depot - Quincy Center Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "222",
+   "name": "222 — Lovell Corners - Quincy Center Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "225",
+   "name": "225 — Weymouth Landing - Quincy Center Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "230",
+   "name": "230 — Montello Station - Quincy Center Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "238",
+   "name": "238 — Holbrook/Randolph Station - Quincy Center Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "240",
+   "name": "240 — Avon Square - Ashmont Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "426",
+   "name": "426 — Central Square, Lynn - Haymarket or Wonderland Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "441",
+   "name": "441 — Marblehead - Wonderland Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "441/442",
+   "name": "441/442 — Marblehead - Wonderland Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "442",
+   "name": "442 — Marblehead - Wonderland Station",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "450",
+   "name": "450 — Salem Depot - Wonderland or Haymarket Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "455",
+   "name": "455 — Salem Depot - Wonderland Station",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "712",
+   "name": "712 — Point Shirley - Orient Heights Station",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "713",
+   "name": "713 — Point Shirley - Orient Heights Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "714",
+   "name": "714 — Hull Ferry - Hingham Depot",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "B",
+   "name": "Green Line B",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "Blue Line",
+   "name": "Blue Line",
+   "overnight": "some trips (11), but no regular frequency"
+  },
+  {
+   "route": "C",
+   "name": "Green Line C",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "D",
+   "name": "Green Line D",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "E",
+   "name": "Green Line E",
+   "overnight": "some trips (10), but no regular frequency"
+  },
+  {
+   "route": "Fairmount Line",
+   "name": "Fairmount Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Fall River/New Bedford Line",
+   "name": "Fall River/New Bedford Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Framingham/Worcester Line",
+   "name": "Framingham/Worcester Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Haverhill Line",
+   "name": "Haverhill Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Hingham/Hull Ferry",
+   "name": "Hingham/Hull Ferry",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Kingston Line",
+   "name": "Kingston Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Lowell Line",
+   "name": "Lowell Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Mattapan Line",
+   "name": "Mattapan Line",
+   "overnight": "some trips (7), but no regular frequency"
+  },
+  {
+   "route": "Needham Line",
+   "name": "Needham Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Newburyport/Rockport Line",
+   "name": "Newburyport/Rockport Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Orange Line",
+   "name": "Orange Line",
+   "overnight": "some trips (6), but no regular frequency"
+  },
+  {
+   "route": "Providence/Stoughton Line",
+   "name": "Providence/Stoughton Line",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Red Line",
+   "name": "Red Line",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "SL1",
+   "name": "SL1 — Logan Airport Terminals - South Station",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "SL2",
+   "name": "SL2 — Design Center - South Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "SL3",
+   "name": "SL3 — Chelsea Station - South Station",
+   "overnight": "some trips (12), but no regular frequency"
+  },
+  {
+   "route": "SL4",
+   "name": "SL4 — Nubian Station - South Station",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "SL5",
+   "name": "SL5 — Nubian Station - Temple Place",
+   "overnight": "some trips (7), but no regular frequency"
+  },
+  {
+   "route": "SLW",
+   "name": "SLW — Silver Line Way - South Station",
+   "overnight": "some trips (6), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 114 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 68 routes have no Overnight service.",
  "note": "No Massachusetts Bay Transportation Authority route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2026-12-12",

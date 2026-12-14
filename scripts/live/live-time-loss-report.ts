@@ -12,12 +12,12 @@ import { join, resolve } from 'path';
 import { TIME_LOSS_BANDS, timeLossReport, type TimeLossReport, type TimeLossRow } from '../../src/utils/timeLossReport';
 import type { SegmentBand, SegmentDelayData } from '../../src/utils/segmentDelayView';
 import { minutesText } from '../../shared/liveFormat';
-import { DAYTIME_PERIOD_KEYS, PERIOD_LABELS } from '../../shared/rules/periods';
+import { LIVE_PERIOD_KEYS, PERIOD_LABELS } from '../../shared/rules/periods';
 import { ALL_DAY_LABEL } from '../../mcp/allDayLabel';
 import { timeLostLine } from '../../shared/liveWording';
 
 /** The Live card's band names: ALL_DAY_LABEL, then the map's period labels ("AM peak", "Midday"), as the card shows them (CIV-3947). */
-const BAND_NAMES: Record<SegmentBand, string> = { all: ALL_DAY_LABEL, ...Object.fromEntries(DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_LABELS[k]])) } as Record<SegmentBand, string>;
+const BAND_NAMES: Record<SegmentBand, string> = { all: ALL_DAY_LABEL, ...Object.fromEntries(LIVE_PERIOD_KEYS.map(k => [k, PERIOD_LABELS[k]])) } as Record<SegmentBand, string>;
 
 const sample = (r: TimeLossRow) => `${r.passes} trips, ${r.days} days`;
 /** Card wording: "{X} lost" (timeLostLine, the Delays start cards' own). */

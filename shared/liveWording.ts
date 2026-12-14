@@ -1,6 +1,7 @@
 import { noDataText } from './noDataText.ts';
+import { headwayEvery, headwayExactAmount } from './headwayText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange } from './dateText.ts';
+import { dateRange, shortDate } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
@@ -36,8 +37,6 @@ export const LATE_STOPS_TITLE = 'Stops most often late';
 /** The week table's section and caption. */
 /** Ryan, 2026-11-27: "This Week vs. Last or smth" (sentence case). */
 export const WEEK_COMPARE_TITLE = 'This week vs. last';
-/** CIV-5471 (Ryan: "This could be condensed too"; Editorial's words): the measures that didn't change, as one line under the rows that did. */
-export const sameAsLastWeekText = (items: readonly string[]): string => `Same as last week: ${items.join(', ')}`;
 /**
  * #1831 (CIV-3001): the week table's scope line names the time of day its figures are for, where one is picked ("both
  * directions · Evening"), so they aren't read against the all-day late-by-hour chart below them (TTC 504: "Late 18%" for the
@@ -111,8 +110,12 @@ export const liveLineText = ({ from, longest }: LiveRowGap): string =>
 export const scheduleLineText = (amount: string): string => {
   // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
   const m = amount.match(/^(\S+ (?:min|sec))(.*)$/);
-  return m ? `scheduled ${m[1]} apart${m[2]}` : `scheduled ${amount}`;
+  return m ? `scheduled ${m[1]} apart${m[2].replace(THEN_EVERY, ', then $1 min apart')}` : `scheduled ${amount}`;
 };
+/** CIV-5469 follow-up: a later figure reads the same way, "…, then every 12 min" -> "…, then 12 min apart" ("then every 17 from
+ *  4:37 PM" -> "then 17 min apart from 4:37 PM"), so one line never mixes "apart" with "every". The lead word is the shared one. */
+const EVERY_WORD = headwayEvery(1).slice(0, -headwayExactAmount(1).length).trim();
+const THEN_EVERY = new RegExp(`, then ${EVERY_WORD} (\\S+?)(?: min)?(?=,| from|$)`);
 /** The period picker's label. */
 export const TIME_OF_DAY_LABEL = 'Time of day';
 /** The heading over what else was measured in a stretch, and its glossary term (Ryan, CIV-1795 question 8, option a; was "Linked to"). */
@@ -435,6 +438,8 @@ export const STUDIO_GLANCE = {
   late: LATE_THRESHOLD.charAt(0).toUpperCase() + LATE_THRESHOLD.slice(1),
   /** #1925: at the agency's own late limit where it publishes one ("More than 5 min late", TTC), as every other Late line. */
   lateAt: (t?: OnTimeWords | null): string => { const s = lateThreshold(t); return s.charAt(0).toUpperCase() + s.slice(1); },
+  /** CIV-5552 (Editorial under CIV-4304): the agency card's legend, "4% late"; the limit is in the card's Late footnote once. */
+  lateShort: LATE_LABEL.toLowerCase(),
 } as const;
 
 /**
@@ -501,7 +506,11 @@ export const ROUTE_MENU_LABEL = 'Route';
 
 export const NOTE_COLUMN = 'Note';
 
-export const DELIVERED_BY_DAY_LABEL = 'Share of scheduled trips that ran, day by day';
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+// CIV-5261 (#1620): an unseen trip isn't known not to have run, so the label reads the settled share words.
+export const DELIVERED_BY_DAY_LABEL = `Share ${DELIVERED_SHARE_WORDS}, day by day`;
 
 export const STOP_COLUMN = 'Stop';
 
@@ -598,9 +607,6 @@ export const LATE_PERCENT_LEGEND = 'Late %';
 /** The Service delivered table and tile: trips that ran, by day. */
 export const RAN_COLUMN = 'Ran';
 
-/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
- *  under its number isn't known not to have run, so never "ran". */
-export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
 export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
 
 /** Live's network view: the route menu's first choice and the week table's scope. */
@@ -636,6 +642,8 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   weekdaysLabel: 'Weekdays only, Monday to Friday',
   thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
   trendTitle: 'Week by week',
+  // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
+  recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
   weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */

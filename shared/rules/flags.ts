@@ -5,6 +5,7 @@
  * docs/FEATURE_FLAGS.md.
  */
 import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { resolveAtlasMode, type AtlasMode } from '../atlasMode.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
 // off by default until that's resolved. Env-driven rather than a hardcoded constant so production
@@ -36,18 +37,12 @@ export const BRANCH_READINGS_ENABLED = true;
 // shared/routeReadingFields.ts. On since Ryan's go for the Phase 4 batch (2026-12-08, picked 1). A constant, not an env switch, for the #1825
 // reason above: the MCP and agency pages run in Node and must read what the cards read.
 export const MAIN_STRETCH_READINGS_ENABLED = true;
-export type AtlasMode = 'public' | 'preview' | 'beta' | 'dev';
+export type { AtlasMode } from '../atlasMode.ts';
 
 function getAtlasMode(): AtlasMode {
   // Plain import.meta.env (not import.meta?.env) so Vite and Vitest both resolve it; the
   // guard covers tsx scripts, where import.meta.env is undefined.
-  const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : undefined;
-  const configured = env?.VITE_ATLAS_MODE;
-  if (configured === 'public' || configured === 'preview' || configured === 'beta' || configured === 'dev') return configured;
-  // Preserve the existing defaults when the explicit mode is not configured yet.
-  if (env?.DEV) return 'dev';
-  if (envFlag('VITE_PREVIEW_BUILD')) return 'preview';
-  return envFlag('VITE_BETA_BUILD') ? 'beta' : 'public';
+  return resolveAtlasMode(typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : undefined);
 }
 
 export const ATLAS_MODE = getAtlasMode();
@@ -156,10 +151,10 @@ export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!imp
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
 // frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
 export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
-// CIV-1092 (Ryan, 2026-10-29, "1"): the corridors prototype, a Settings switch "Combine shared stretches" (off by default)
-// that colours shared stretches by their combined service. The dev server only: its lines are built into the local
-// public/data (scripts/corridors/build-local-stretches.ts), and showing it publicly is Ryan's call.
-export const CORRIDORS_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-1092 (Ryan, 2026-10-29, "1"; public, Ryan picked 1 on CIV-1092): a Settings switch "Combine shared stretches" that
+// colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
+// Its lines are the release's `<slug>-stretches.json`.
+export const CORRIDORS_ENABLED = true;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -261,6 +256,8 @@ export const FEATURE_ROUTES = {
   bustangConnections: researchPagePath('bustang-connections'),
   /** #1074: on the Frequent service story's switch, not listed on /research yet. */
   falloffStory: researchPagePath('weekday-to-sunday'),
+  /** CIV-5482: the "Schedules mostly hold" story. */
+  schedulesHold: researchPagePath('schedules-mostly-hold'),
   frequentService: {
     map: researchPagePath('frequent-service'),
     story: researchStoryPath('frequent-service'),

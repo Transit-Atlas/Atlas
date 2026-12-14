@@ -16,7 +16,8 @@ describe('vehicleCardBack (CIV-5302)', () => {
 });
 
 describe('Live wires every vehicle card open and its back link through it', () => {
-  const src = readFileSync(resolve(__dirname, '..', 'LiveVehicles.tsx'), 'utf8');
+  // CIV-5579: the card's open (from a dot or the pick list) moved into useLiveMapActions; its back link stays in the view.
+  const src = ['LiveVehicles.tsx', 'liveVehicles/useLiveMapActions.ts'].map(f => readFileSync(resolve(__dirname, '..', f), 'utf8')).join('\n');
   it('records where each card was opened from', () => {
     const opens = src.match(/setVehicleCard\(\{[^}]*\}\)/g) ?? [];
     expect(opens.length).toBeGreaterThanOrEqual(2);

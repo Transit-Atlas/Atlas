@@ -12,20 +12,15 @@ import { privacyRegionResponse } from '../shared/privacyRegionResponse.js';
  * geolocation service or API key.
  */
 /** The visitor's own browser may keep its approximate location an hour (CIV-977): repeat lookups skip the function. Never a shared cache. */
-export const GEO_CACHE_HEADERS = { 'Cache-Control': 'private, max-age=3600' };
+const GEO_CACHE_HEADERS = { 'Cache-Control': 'private, max-age=3600' };
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const url = requestUrl(req);
   if (url.searchParams.get('mode') === 'privacy-region') {
-    const headers = new Headers();
-    const sourceHeaders = req.headers;
-    if (typeof (sourceHeaders as Headers).forEach === 'function') {
-      (sourceHeaders as Headers).forEach((value, name) => headers.set(name, value));
-    } else {
-      for (const [name, value] of Object.entries(sourceHeaders as Record<string, string | string[] | undefined>)) {
-        if (typeof value === 'string') headers.set(name, value);
-        else if (Array.isArray(value) && value[0]) headers.set(name, value[0]);
-      }
+    const headers: Record<string, string> = {};
+    for (const name of ['x-vercel-ip-country', 'cf-ipcountry']) {
+      const value = requestHeader(req, name);
+      if (value) headers[name] = value;
     }
     const response = privacyRegionResponse(new Request(url, { headers }));
     res.statusCode = response.status;

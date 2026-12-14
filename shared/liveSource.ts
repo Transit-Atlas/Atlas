@@ -48,9 +48,34 @@ export async function latestSnapshot(store: LiveStore, slug: string, nowSec: num
   return null;
 }
 
+/**
+ * CIV-5193: snapshots already read and parsed, by key, kept across calls in one process or Worker isolate (a stored
+ * snapshot never changes). route_now read and parsed all 60 of the half hour's network-wide snapshots on every call.
+ * Holds at most `max`, the oldest read dropped first.
+ */
+export interface SnapshotMemo { get(key: string): LiveSnapshotV2 | undefined; set(key: string, snap: LiveSnapshotV2): void }
+export function snapshotMemo(max: number): SnapshotMemo {
+  const kept = new Map<string, LiveSnapshotV2>();
+  return {
+    get: key => kept.get(key),
+    set(key, snap) {
+      kept.set(key, snap);
+      while (kept.size > max) kept.delete(kept.keys().next().value!);
+    },
+  };
+}
+
 /** Every snapshot from `fromSec` to `toSec`, oldest first, read slot by slot (missing slots are skipped). */
-export async function snapshotsBetween(store: LiveStore, slug: string, fromSec: number, toSec: number, paceSec: number): Promise<LiveSnapshotV2[]> {
-  const snaps = await Promise.all(slotsBack(toSec, fromSec, paceSec).map(slot => read(store, liveSlotKey(slug, slot))));
+export async function snapshotsBetween(store: LiveStore, slug: string, fromSec: number, toSec: number, paceSec: number, memo?: SnapshotMemo): Promise<LiveSnapshotV2[]> {
+  const snaps = await Promise.all(slotsBack(toSec, fromSec, paceSec).map(async slot => {
+    const key = liveSlotKey(slug, slot);
+    const kept = memo?.get(key);
+    if (kept) return kept;
+    const snap = await read(store, key);
+    // A missing slot isn't kept: the recorder may still write it.
+    if (snap && memo) memo.set(key, snap);
+    return snap;
+  }));
   return snaps.filter((s): s is LiveSnapshotV2 => s != null).sort((a, b) => a.capturedAt - b.capturedAt);
 }
 
