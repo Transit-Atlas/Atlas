@@ -8,11 +8,9 @@
  */
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { findCombinedStretches, stretchFeatures, type RouteLineFeature } from '../../pipeline/combinedStretches';
-import { DAY_TYPES } from '../../shared/dayTypes';
+import { agencyStretches, type RouteLineFeature } from '../../pipeline/combinedStretches';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, localCorridorsFile } from '../../shared/rules/paths';
 import type { Timetable } from '../../shared/timetable';
-import { placeOfStop } from './build-local-stretches-lib';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
 const get = async <T>(key: string): Promise<T> => {
@@ -27,9 +25,8 @@ const release = await get<{ agencyPrefix: string }>(RELEASE_POINTER_KEY);
 for (const slug of slugs) {
   const timetable = await get<Timetable>(`atlas/${slug}-timetable.json`);
   const routes = await get<{ features: RouteLineFeature[] }>(`${release.agencyPrefix.replace(/\/$/, '')}/${slug}.json`);
-  const placeOf = placeOfStop(timetable);
-  const features = DAY_TYPES.flatMap(day => stretchFeatures(findCombinedStretches(timetable, day), routes.features, day, placeOf));
+  const collection = agencyStretches(timetable, routes.features);
   const file = resolve('public/data', localCorridorsFile(slug));
-  writeFileSync(file, JSON.stringify({ type: 'FeatureCollection', features }));
-  console.log(`${slug}: ${features.length} stretch lines -> ${file}`);
+  writeFileSync(file, JSON.stringify(collection));
+  console.log(`${slug}: ${collection.features.length} stretch lines -> ${file}`);
 }

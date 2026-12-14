@@ -1,5 +1,6 @@
 /** Shared in-memory cache for agency route GeoJSON (Frequency + Corridors). */
 import { idbGet, idbSet, idbPruneStale } from './idbCache';
+import { STRETCHES_SUFFIX } from '../../shared/rules/paths';
 import { BETA_R2_PUBLIC_URL, FEATURES, getAgencyArtifactUrls, R2_PUBLIC_URL } from '../../shared/config';
 import { applyAgencySections, type AgencySections } from '../../shared/agencySections';
 import type { AgencyStopEdges } from '../../shared/stopEdges';
@@ -234,6 +235,31 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
     stopEdgesCache.set(agency.slug, pending);
   }
   return pending;
+}
+
+/**
+ * CIV-1092: an agency's shared-stretch lines (`<slug>-stretches.json`, every day type), read from the release like the stop
+ * edges. An empty list when the file can't be read: the switch then draws nothing for that agency.
+ */
+const stretchesCache = new Map<string, Promise<GeoJSON.Feature[]>>();
+export function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+  let pending = stretchesCache.get(agency.slug);
+  if (!pending) {
+    // Kept for the session, so the switch's check and the layer share one request; a failed fetch is not kept.
+    pending = readAgencyStretches(agency).catch(() => { stretchesCache.delete(agency.slug); return []; });
+    stretchesCache.set(agency.slug, pending);
+  }
+  return pending;
+}
+async function readAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+  const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
+  const url = release
+    ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
+    : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stretchesUrl;
+  const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
+  if (!r.ok) return [];
+  const file = await r.json() as GeoJSON.FeatureCollection | null;
+  return file && Array.isArray(file.features) ? file.features : [];
 }
 
 export function getCachedAgencyGeo(slug: string): GeoJSON.FeatureCollection | undefined {
