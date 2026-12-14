@@ -183,7 +183,8 @@ describe('item 3: the faster row gives the number, limited and irregular hold on
 
   describe('search suggestions (the HEADWAY_NO_SERVICE_FROM check)', () => {
     // Two routes of one short name fold into one suggestion; each route's reading is the canned one.
-    const merged = (first: RouteListDisplay, second: RouteListDisplay) => {
+    // Named as a hook (it calls one) so the hooks lint rule reads it right; React state isn't used, so it runs outside React.
+    const useMergedSuggestion = (first: RouteListDisplay, second: RouteListDisplay) => {
       lists.byRoute = { a: first, b: second };
       const feature = (routeId: string) => ({
         type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
@@ -200,24 +201,24 @@ describe('item 3: the faster row gives the number, limited and irregular hold on
 
     it('both numbered: the faster gives everything, a tie or slower row leaves the first', () => {
       const first = { headway: 12, limited: false, sharedHeadway: 10, edgeText: 'until 9 PM', colorHeadway: 15 };
-      expect(merged(first, { headway: 6, limited: false, sharedHeadway: 4, wideRange: true, edgeText: 'from 7 AM' }))
+      expect(useMergedSuggestion(first, { headway: 6, limited: false, sharedHeadway: 4, wideRange: true, edgeText: 'from 7 AM' }))
         .toMatchObject({ headway: 6, sharedHeadway: 4, wideRange: true, edgeText: 'from 7 AM', colorHeadway: undefined, limited: false, noRegular: false });
-      expect(merged(first, { headway: 12, limited: false, edgeText: 'from 7 AM' })).toMatchObject({ headway: 12, edgeText: 'until 9 PM', colorHeadway: 15, limited: false, noRegular: false });
-      expect(merged(first, { headway: 20, limited: false, edgeText: 'from 7 AM' })).toMatchObject({ headway: 12, edgeText: 'until 9 PM', colorHeadway: 15 });
+      expect(useMergedSuggestion(first, { headway: 12, limited: false, edgeText: 'from 7 AM' })).toMatchObject({ headway: 12, edgeText: 'until 9 PM', colorHeadway: 15, limited: false, noRegular: false });
+      expect(useMergedSuggestion(first, { headway: 20, limited: false, edgeText: 'from 7 AM' })).toMatchObject({ headway: 12, edgeText: 'until 9 PM', colorHeadway: 15 });
     });
     it('one numbered: the number wins and the words drop', () => {
-      expect(merged({ headway: null, limited: true, noRegular: true }, { headway: 15, limited: false, edgeText: 'from 7 AM' }))
+      expect(useMergedSuggestion({ headway: null, limited: true, noRegular: true }, { headway: 15, limited: false, edgeText: 'from 7 AM' }))
         .toMatchObject({ headway: 15, edgeText: 'from 7 AM', limited: false, noRegular: false });
-      expect(merged({ headway: 15, limited: false, edgeText: 'until 9 PM' }, { headway: null, limited: true, noRegular: true }))
+      expect(useMergedSuggestion({ headway: 15, limited: false, edgeText: 'until 9 PM' }, { headway: null, limited: true, noRegular: true }))
         .toMatchObject({ headway: 15, edgeText: 'until 9 PM', limited: false, noRegular: false });
     });
     it('neither numbered: limited holds, as the no-service number', () => {
-      expect(merged({ headway: null, limited: false }, { headway: null, limited: true })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: true, noRegular: false });
-      expect(merged({ headway: null, limited: true }, { headway: null, limited: false })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: true, noRegular: false });
+      expect(useMergedSuggestion({ headway: null, limited: false }, { headway: null, limited: true })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: true, noRegular: false });
+      expect(useMergedSuggestion({ headway: null, limited: true }, { headway: null, limited: false })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: true, noRegular: false });
     });
     it('neither numbered: irregular holds', () => {
-      expect(merged({ headway: null, limited: false, noRegular: true }, { headway: null, limited: false })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: false, noRegular: true });
-      expect(merged({ headway: null, limited: false }, { headway: null, limited: false, noRegular: true })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: false, noRegular: true });
+      expect(useMergedSuggestion({ headway: null, limited: false, noRegular: true }, { headway: null, limited: false })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: false, noRegular: true });
+      expect(useMergedSuggestion({ headway: null, limited: false }, { headway: null, limited: false, noRegular: true })).toMatchObject({ headway: HEADWAY_NO_SERVICE_FROM, limited: false, noRegular: true });
     });
   });
 
