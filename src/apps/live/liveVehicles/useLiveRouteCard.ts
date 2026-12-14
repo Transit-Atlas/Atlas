@@ -6,7 +6,7 @@ import { routeDirectionOverrides, buildDirectionGroups } from '../../../../share
 import { buildCurrentRoute, routeCardFeedDates, routeVariantFamily } from '../../../../shared/routeCardRoute';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { liveRouteKeyNow } from './liveRouteKeyNow';
-import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
+import { liveAgencyDayHour, liveNoTripsNow, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
 
@@ -47,5 +47,9 @@ export function useLiveRouteCard(selectedGroup: Pick<RouteGroup, 'agencySlug' | 
   const scheduledRowsFor = useCallback((directionId: number, label: string) => (
     selectedGroup && !agencies.some(a => a.slug === selectedGroup.agencySlug && scheduleEndedLong(a)) ? liveScheduledRowsNow(routeLayer(selectedGroup.agencySlug), agencies, selectedGroup.agencySlug, selectedGroup.routeShortName, { directionId, label }) : null
   ), [selectedGroup, routeLayer, agencies]);
-  return { cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch, routeCard, scheduledRowsFor };
+  // CIV-5765: the card's no-trips line when the route has none in this part of the day (none for a long-ended schedule).
+  const noTripsAt = useCallback((ms: number) => (
+    selectedGroup && !agencies.some(a => a.slug === selectedGroup.agencySlug && scheduleEndedLong(a)) ? liveNoTripsNow(routeLayer(selectedGroup.agencySlug), selectedGroup.agencySlug, selectedGroup.routeShortName, new Date(ms)) : null
+  ), [selectedGroup, routeLayer, agencies]);
+  return { cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch, routeCard, scheduledRowsFor, noTripsAt };
 }
