@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
+- **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
@@ -31,6 +33,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Site wording on the home, About, product and audience pages is tightened**: plainer lines, and links that say they lead to a page about each product.
 - **History rebuilds read the feed a period was published from**: where a period had several archived feeds, the rebuild took the first by name, because its recorded fingerprint never matched.
 - **History figures follow one rule across every period**: a period read again from the same feed now takes today's rules instead of keeping the figures it was first published with; a period whose feed differs is still kept and flagged.
+- **Live says when a route has no trips in this part of the day**: a route that doesn't run then (MiWay 108 late at night) showed no line saying so; Live, Studio's Live panel and Atlas Studio's route_now now give the route card's own "No trips from ..." line and no scheduled figure, while a part of the day with some trips keeps the card's own words.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.

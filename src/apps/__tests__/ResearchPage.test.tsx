@@ -17,7 +17,13 @@ describe('the Research page (CIV-1550, CIV-5082)', () => {
     expect(draft).toHaveLength(1);
     expect(draft[0]).toHaveAttribute('href', '/research/airports/story');
     expect(draft[0]).toHaveTextContent(/^DraftStory/);
-    expect(screen.queryByText('A stand-in line.')).toBeNull();
+    // CIV-5749 (Ryan: "I still don't see the airport story here because why?"): its line is on its card, so the subject shows.
+    expect(draft[0]).toHaveTextContent('A stand-in line.');
     expect(screen.queryByText(/Every Study/i)).toBeNull();
+  });
+
+  it('shows one card for every draft, so none drops off the page (CIV-5749)', () => {
+    render(<MemoryRouter><ResearchPage /></MemoryRouter>);
+    expect(screen.getAllByRole('link').filter(a => a.getAttribute('href') === '/research/airports/story')).toHaveLength(1);
   });
 });
