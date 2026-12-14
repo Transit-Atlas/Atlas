@@ -42,7 +42,7 @@ export const KNOWN_COPIES: Record<string, Partial<Record<RuleKind, number>>> = {
   // CIV-4885: the export's own route casing, light and dark (the export has its own paper palette, mapExport.ts).
   'src/components/Interval/map/useMapExport.ts': { 'colour': 1 },
   // CIV-4885: invisible hit-layer paints (#000 at opacity 0) and the debug highlight palette, not colours anyone reads.
-  'src/components/Interval/map/mapLayers.ts': { 'colour': 6 },
+  'src/components/Interval/map/mapLayers.ts': { 'colour': 4 },
   // CIV-4885: the stop dot's own dim grey and its selected white fill; no token or rules colour means them.
   'src/components/Interval/map/stopStyle.ts': { 'colour': 2 },
   // CIV-4885: the context fill's base paint, recoloured by the ramp in contextLayer.ts.

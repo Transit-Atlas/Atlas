@@ -219,11 +219,7 @@ function addRouteLayers(map: maplibregl.Map) {
     source: 'atlas-pmtiles',
     'source-layer': 'routes',
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
-    paint: {
-      'line-color': '#000000',
-      'line-width': ROUTE_HIT_WIDTH_PX,
-      'line-opacity': 0
-    }
+    paint: { ...HIT_LAYER_PAINT }
   });
 }
 
@@ -447,11 +443,7 @@ function addFrequencySegmentLayers(map: maplibregl.Map) {
     id: 'frequency-qualifying-segments-hit-layer',
     type: 'line',
     source: 'frequency-qualifying-segments',
-    paint: {
-      'line-color': '#000000',
-      'line-width': ROUTE_HIT_WIDTH_PX,
-      'line-opacity': 0,
-    },
+    paint: { ...HIT_LAYER_PAINT },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
   });
 }

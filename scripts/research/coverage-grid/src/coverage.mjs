@@ -21,23 +21,6 @@ const num = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
-export function pointInGeometry(point, geometry) {
-  const inRing = (ring) => {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const a = ring[i]; const b = ring[j];
-      if (!a || !b) continue;
-      const hit = ((a[1] > point[1]) !== (b[1] > point[1])) && point[0] < ((b[0] - a[0]) * (point[1] - a[1])) / (b[1] - a[1]) + a[0];
-      if (hit) inside = !inside;
-    }
-    return inside;
-  };
-  const polygon = (rings) => inRing(rings[0]) && !rings.slice(1).some(inRing);
-  if (geometry.type === 'Polygon') return polygon(geometry.coordinates);
-  if (geometry.type === 'MultiPolygon') return geometry.coordinates.some(polygon);
-  return false;
-}
-
 export function distance(a, b) {
   const lat1 = a[1] * Math.PI / 180; const lat2 = b[1] * Math.PI / 180;
   const dLat = lat2 - lat1; const dLon = (b[0] - a[0]) * Math.PI / 180;

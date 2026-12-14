@@ -12,7 +12,7 @@
  * Read-only. Used by `scripts/audit/audit-card-text.ts` and the data-check report.
  */
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
-import { TIME_PERIODS } from '../../shared/config';
+import { PERIOD_KEYS } from '../../shared/config';
 import { isCodeDestination } from '../../shared/cleanHeadsign';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../shared/routeCardRows';
@@ -32,7 +32,6 @@ export interface CardTextFinding {
   text: string;
 }
 
-const PERIODS = TIME_PERIODS.map(p => p.key as TimePeriod);
 const PLACEHOLDER = /^(route|line|trip|destination|unknown|none|n\/?a|tbd|-+|\.+|\?+)$/i;
 const LEAKED = /\b(undefined|null|NaN)\b|\[object /;
 
@@ -65,7 +64,7 @@ export function cardTextFindings(agency: string, features: readonly ShapePropert
     const day = k.slice(0, k.indexOf('|'));
     const first = feats[0];
     const route = String(first.routeShortName || first.routeLongName || first.routeId);
-    for (const period of PERIODS) {
+    for (const period of PERIOD_KEYS) {
       const directions = routeCardDirectionOrder(feats, period);
       const card = { routeShortName: first.routeShortName ?? null, routeLongName: first.routeLongName ?? null, directions };
       const model = buildRouteCardModel({ ...card, directionGroups: buildDirectionGroups(card, period), agencyFeatures, period, maxHeadway: Infinity, nightView: false, stableColors: true, hideSpan: false });

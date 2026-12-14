@@ -7,6 +7,7 @@ import { featurePassesHeadwayFilter, routeFilterColourHeadway } from './routeHea
 import { filterHeadway } from './routeReadingFields.js';
 
 import { headwayToTierColor } from './colors.js';
+import { FREQUENT_MINUTES, PUBLIC_TIER_MAXES } from './rules/frequency.js';
 
 /** In a flat [x0, y0, x1, y1, …] list, the offset of the next point's y from a point's x (CIV-3743: an index, not a frequency). */
 const NEXT_POINT_Y = 3;
@@ -23,7 +24,8 @@ export const SHARE_IMAGE_HEIGHT = 630;
 /** The city pictures' scale: 1200 px across at web-map zoom 11.7 (512 px tiles), i.e. 12.7 in 256 px tile terms. */
 const VIEW_ZOOM = 12.7;
 const TILE_ZOOM = 12;
-const VIEW = { period: 'amPeak', day: 'Weekday', maxHeadway: 60 } as const;
+// CIV-5651: the map's widest public tier (every 60) and Frequent (every 15) from their one source, never retyped.
+const VIEW = { period: 'amPeak', day: 'Weekday', maxHeadway: PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1] } as const;
 /** Line widths in output pixels, wider for the more frequent tiers so the picture reads at thumbnail size. */
 const WIDTH_BEST = 5;
 const WIDTH_OTHER = 3.6;
@@ -75,7 +77,7 @@ export function tileLines(data: ArrayBuffer | Uint8Array, tile: { z: number; x: 
         pts[k * 2] = (tile.x * TILE_PX + (p.x / layer.extent) * TILE_PX) - left;
         pts[k * 2 + 1] = (tile.y * TILE_PX + (p.y / layer.extent) * TILE_PX) - top;
       });
-      lines.push({ colour, width: rank <= 15 ? WIDTH_BEST : WIDTH_OTHER, rank, points: pts });
+      lines.push({ colour, width: rank <= FREQUENT_MINUTES ? WIDTH_BEST : WIDTH_OTHER, rank, points: pts });
     }
   }
   return lines;

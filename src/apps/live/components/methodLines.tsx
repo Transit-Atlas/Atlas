@@ -3,7 +3,7 @@
  * way everywhere. Their words live in shared/liveGlossary (the Docs Glossary's one home); only the page-only clauses
  * and the Ahead line are written here.
  */
-import { AGENCY_FIGURES_TEXT, COLOURED_CHANGES_TERM, PHONE_METHOD_TEXT, EXTRA_WAIT_TEXT, POSITIONS_TERM, POSITIONS_TEXT, RECORDING_GAPS_TERM, STOPS_TERM, STOPS_TEXT, TRIP_MATCH_TERM, bunchingText, deliveredText, tripMatchText, tripTimeText } from '../../../../shared/liveGlossary';
+import { AGENCY_FIGURES_TEXT, COLOURED_CHANGES_TERM, PHONE_METHOD_TEXT, EXTRA_WAIT_TEXT, POSITIONS_TERM, POSITIONS_TEXT, RECORDING_GAPS_TERM, STOPS_TERM, STOPS_TEXT, TRIP_MATCH_TERM, bunchingText, deliveredText, tripMatchText, tripTimeText, TRIP_MATCH_RULE } from '../../../../shared/liveGlossary';
 import { COLOURED_CHANGES } from '../../../../shared/liveDashboard';
 import { AGENCY_FIGURES_TERM, BUNCHING_LABEL, DELIVERED_LABEL, EXTRA_WAIT_LABEL, LATE_DEFINITION, LATE_LABEL, RECORDING_GAPS, TRIP_TIME_LABEL, lateDefinition, type OnTimeWords } from '../../../../shared/liveWording';
 import { Term } from './MethodFootnote';
@@ -27,7 +27,7 @@ export const deliveredLine = () => <Term t={DELIVERED_LABEL}>{deliveredText()}</
 
 export const positionsLine = <Term t={POSITIONS_TERM}>{POSITIONS_TEXT}</Term>;
 export const tripMatchLine = (rule = false) => (
-  <Term t={TRIP_MATCH_TERM}>{tripMatchText(rule ? '; a trip 15+ minutes off its own slot counts as another trip that fits within 3 minutes at most stops, or else is left out' : '')}</Term>
+  <Term t={TRIP_MATCH_TERM}>{tripMatchText(rule ? TRIP_MATCH_RULE : '')}</Term>
 );
 
 export const colourLine = <Term t={COLOURED_CHANGES_TERM}>{COLOURED_CHANGES}</Term>;
