@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Live shows MiWay's Express routes**: Mississauga's 101, 103, 107, 108, 109, 110, 126 and 135 were recorded but left off the map.
+- **Live says when a route has no trips in this part of the day**: a route that doesn't run then (MiWay 108 late at night) showed no line saying so; Live, Studio's Live panel and Atlas Studio's route_now now give the route card's own "No trips from ..." line and no scheduled figure, while a part of the day with some trips keeps the card's own words.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
