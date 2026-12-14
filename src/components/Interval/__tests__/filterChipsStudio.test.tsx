@@ -22,7 +22,8 @@ const props = {
 
 const chipLabels = (variant: 'studio' | 'full') => {
   const { container } = render(<FilterChips {...props} variant={variant} />);
-  return [...container.querySelectorAll('button')].map(b => b.textContent?.trim() ?? '');
+  // CIV-5733: every top-bar variant is one row, so chips a variant doesn't use are folded away (still mounted): count the shown ones.
+  return [...container.querySelectorAll('button')].filter(b => !b.closest('[data-mode-collapse="shut"]') && !b.closest('.lg\\:hidden')).map(b => b.textContent?.trim() ?? '');
 };
 
 describe('FilterChips studio variant', () => {

@@ -29,13 +29,14 @@ function setup(url: string) {
 
 // #1747: with no page open, Studio's top bar still holds the Settings gear.
 describe('Studio with no page open (#1747)', () => {
-  it('shows the Settings gear in the top bar, alone', () => {
+  it('shows the Settings gear in the top bar, alone', async () => {
     const tabs = document.createElement('div');
     const header = document.createElement('div');
     document.body.append(tabs, header);
     render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={tabs} headerPortal={header} settings={{ lightMode: true, setLightMode: () => {}, showMapLegend: true, setShowMapLegend: () => {}, dataSaver: false, setDataSaver: () => {} }} /></PageMapOverlayProvider></MemoryRouter>);
     expect(screen.queryByText('live panel')).toBeNull();
-    expect(within(header).getAllByRole('button', { name: /settings/i }).length).toBe(1);
+    // CIV-5733: it folds in (ModeFoldSlot), so it is named once the fold has opened.
+    expect((await within(header).findAllByRole('button', { name: /settings/i })).length).toBe(1);
   });
 });
 
@@ -84,13 +85,14 @@ describe('Studio keeps the agency (CIV-1883)', () => {
 });
 
 describe('Studio opens with no panel (Ryan, 2026-11-18)', () => {
-  it('no page in the address shows no panel, with every tab inactive', () => {
+  it('no page in the address shows no panel, with every tab inactive', async () => {
     localStorage.clear();
     const tabs = setup('/studio');
     expect(screen.queryByText('live panel')).toBeNull();
     expect(screen.queryByText('fleet panel')).toBeNull();
     fireEvent.click(tabs.querySelectorAll('button')[0]);
-    expect(screen.getByText('live panel')).toBeTruthy();
+    // CIV-5733: a page opened from no page mounts once the map's chips have folded away (useModeArriving).
+    expect(await screen.findByText('live panel')).toBeTruthy();
   });
 });
 
@@ -149,12 +151,12 @@ describe('Studio keeps the map where it is between its screens (#1763)', () => {
   }
   afterEach(() => window.history.replaceState(null, '', '/'));
 
-  it('opening a page from the main menu while the map is on that agency needs no new framing', () => {
+  it('opening a page from the main menu while the map is on that agency needs no new framing', async () => {
     localStorage.clear();
     window.history.replaceState(null, '', '/studio?lat=44.25&lon=-76.5&z=12');
     const tabs = setupWith('/studio?lat=44.25&lon=-76.5&z=12');
     fireEvent.click(tabs.querySelectorAll('button')[1]);
-    expect(screen.getByTestId('frame').textContent).toBe('kingston:agency|kingston:agency');
+    expect((await screen.findByTestId('frame')).textContent).toBe('kingston:agency|kingston:agency');
   });
 
   it('a page switch writes the map\'s position as it is now, not where it was when Studio opened', () => {
