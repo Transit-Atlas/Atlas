@@ -7,6 +7,7 @@ import { routeReading } from '../../../../shared/routeReading';
 import { combineSuggestedRouteNames, suggestedRouteGroupKey } from '../../../utils/routeSuggestion';
 import { buildRouteFacts, labelShortNameOf } from '../../../../shared/routeFacts';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
+import { foldFasterRow } from '../../../utils/fasterRowRule';
 import { HEADWAY_NO_SERVICE_FROM } from '../../../../shared/rules/limits';
 import type { CompareSide } from '../../../utils/compareSides';
 
@@ -69,15 +70,16 @@ export function useSuggestedRoutes({ nonCorridorLayers, searchFocused, drawnAgen
           routes.set(groupKey, { key: facts.key, shortName: slug === 'bart' ? suggestedRouteGroupKey(slug, shortName) : shortName, labelShortName: slug === 'bart' ? suggestedRouteGroupKey(slug, shortName) : labelShortNameOf(p), agencySlug: slug, longNames: longName ? [longName] : [], agencyName, routeType: facts.routeType, headway, limited, noRegular, sharedHeadway, ...(wideRange ? { wideRange } : {}), edgeText, colorHeadway });
         } else {
           if (longName && !existing.longNames.includes(longName)) existing.longNames.push(longName);
-          if (headway < existing.headway) {
+          const { takesReading, holdsWords } = foldFasterRow(existing.headway, headway, h => h < HEADWAY_NO_SERVICE_FROM);
+          if (takesReading) {
             existing.headway = headway;
             existing.sharedHeadway = sharedHeadway;
             existing.wideRange = wideRange;
             existing.edgeText = edgeText;
             existing.colorHeadway = colorHeadway;
           }
-          existing.limited = existing.headway >= HEADWAY_NO_SERVICE_FROM && (existing.limited || limited);
-          existing.noRegular = existing.headway >= HEADWAY_NO_SERVICE_FROM && (existing.noRegular === true || noRegular);
+          existing.limited = holdsWords && (existing.limited || limited);
+          existing.noRegular = holdsWords && (existing.noRegular === true || noRegular);
         }
       }
     }
