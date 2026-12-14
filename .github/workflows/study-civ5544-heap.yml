@@ -1,0 +1,68 @@
+# CIV-5544 study, read-only: TTC's heap grew about 325 MB at the CIV-4916 merge (live after GC at its peak, "Deriving
+# per-stop metadata"). This runs TTC's current feed through the pipeline as a dry run at the merge's parent and at the
+# merge, samples live allocations by stack at that stage (scripts/research/civ5544/heapAtStage.mjs), and diffs them by
+# pipeline frame (diffProfiles.mjs). Runs only on a pushed study/civ-5544-heap* tag. Nothing is written to R2 or the
+# repo; the two profiles and the diff are artifacts kept 1 day (counts and code locations only).
+name: "Study: CIV-5544 TTC heap at the CIV-4916 merge"
+
+on:
+  push:
+    tags: ['study/civ-5544-heap*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-civ5544-heap
+  cancel-in-progress: false
+
+env:
+  BEFORE: d86f31fa7^1
+  AFTER: d86f31fa7
+  ATLAS_RUN_AT: 2026-12-14T12:00:00-05:00
+
+jobs:
+  heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      # process-gtfs --dry-run reads fare-overrides.json from the public URL (the raw bucket host; see study-civ5482-pop2019.yml).
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The study scripts and TTC's feed, kept outside the checkout
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/study" "$RUNNER_TEMP/out"
+          cp scripts/research/civ5544/*.mjs "$RUNNER_TEMP/study/"
+          url=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("config/agencies/ttc.json","utf8")).feedUrl)')
+          curl -sSL --retry 3 -o "$RUNNER_TEMP/ttc.zip" "$url"
+          ls -la "$RUNNER_TEMP/ttc.zip"
+      - name: TTC at each commit, profiled at the peak stage
+        run: |
+          set -euo pipefail
+          for side in before after; do
+            ref=$([ "$side" = before ] && echo "$BEFORE" || echo "$AFTER")
+            git checkout -q --detach "$ref"
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm run build:agency-index
+            HEAP_PROFILE_OUT="$RUNNER_TEMP/out/$side.heapprofile" node --max-old-space-size=12288 --import "$RUNNER_TEMP/study/heapAtStage.mjs" --import tsx \
+              pipeline/process-gtfs.ts "$RUNNER_TEMP/ttc.zip" ttc --dry-run 2>&1 | tr '\r' '\n' | grep -E '\[civ5544\]|Service week|DRY RUN|Error' || true
+          done
+      - name: Diff by pipeline frame
+        run: node "$RUNNER_TEMP/study/diffProfiles.mjs" "$RUNNER_TEMP/out/before.heapprofile" "$RUNNER_TEMP/out/after.heapprofile" | tee "$RUNNER_TEMP/out/diff.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: civ5544-heap
+          path: ${{ runner.temp }}/out
+          retention-days: 1
