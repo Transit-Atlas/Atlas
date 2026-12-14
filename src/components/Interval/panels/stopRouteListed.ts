@@ -1,0 +1,24 @@
+import { resolveBranchLabel } from '../../../../shared/format';
+import type { StopBranch, StopRoute } from '../../../../shared/stopRoutes';
+
+/**
+ * A destination row's label at this stop (resolveBranchLabel); '' when it names no place it goes, which leaves the row out.
+ * CIV-5456: the card's route count reads the same labels (stopRouteListed), so it counts only routes the card lists.
+ */
+export function stopBranchLabel(branch: StopBranch, route: { shortName: string; longName: string; stopName?: string }, multipleDirections: boolean): string {
+  return resolveBranchLabel({
+    headsign: branch.headsign ?? branch.endStopName ?? null,
+    shortName: route.shortName,
+    longName: route.longName,
+    directionId: branch.directionId,
+    multipleDirections,
+    stopName: route.stopName,
+  });
+}
+
+/** Whether the stop card lists this route: a no-number line, or at least one destination row with a label (CIV-5456). */
+export function stopRouteListed(route: Pick<StopRoute, 'shortName' | 'longName' | 'branches' | 'noNumber'>, stopName?: string): boolean {
+  if (route.noNumber) return true;
+  const multiple = new Set(route.branches.map(b => b.directionId)).size > 1;
+  return route.branches.some(b => stopBranchLabel(b, { shortName: route.shortName, longName: route.longName, stopName }, multiple) !== '');
+}

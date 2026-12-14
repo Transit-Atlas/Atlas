@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agencyEntryCount, agencyGroupName, groupAgencies } from './agencyGroups';
+import { agencyCount, agencyGroupName, groupAgencies } from './agencyGroups';
 
 const a = (slug: string, parentAgency?: string) => ({ slug, name: slug.toUpperCase(), ...(parentAgency ? { parentAgency } : {}) });
 
@@ -15,6 +15,6 @@ describe('groupAgencies', () => {
     expect(groupAgencies([a('x', 'not-a-parent')]).map(g => [g.slug, g.parent])).toEqual([['x', undefined]]);
   });
   it('counts a parent once', () => {
-    expect(agencyEntryCount([a('exo', 'exo'), a('exo-laurentides', 'exo'), a('stm')])).toBe(2);
+    expect(agencyCount([a('exo', 'exo'), a('exo-laurentides', 'exo'), a('stm')])).toBe(2);
   });
 });

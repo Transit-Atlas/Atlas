@@ -46,9 +46,17 @@ export function verifiedReleaseRequired(): boolean {
 }
 
 const releases = new Map<string, Promise<DataRelease | null>>();
+/** The release id the session's data came from, once release.json has loaded (null before, or with no verified release). */
+let loadedRelease: string | null = null;
+
+/** CIV-5467: the release id this session reads, for reports to name; null until release.json has loaded. */
+export function loadedReleaseId(): string | null {
+  return loadedRelease;
+}
 
 export function clearDataReleaseCache(): void {
   releases.clear();
+  loadedRelease = null;
 }
 
 function releaseUrl(baseUrl: string): string {
@@ -77,7 +85,8 @@ export function resolveDataRelease(baseUrl = R2_PUBLIC_URL): Promise<DataRelease
   // One retry so a single network blip does not leave the session without data.
   const request = first()
     .catch(() => load())
-    .catch(() => null);
+    .catch(() => null)
+    .then(release => { if (key === R2_PUBLIC_URL.replace(/\/$/, '')) loadedRelease = release?.releaseId ?? null; return release; });
   releases.set(key, request);
   return request;
 }

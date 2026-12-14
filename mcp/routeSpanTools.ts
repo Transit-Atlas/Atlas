@@ -54,7 +54,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
     const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
-    return { agency: a.name, day: dayType, figure: `${gradeFigure('Each figure is', 'route_frequency')}${'olderReading' in h && h.olderReading ? ' Except the schedules olderReading names, which were read the older way.' : ''} The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.`, ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
+    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
   },
   // CIV-4787: each route's figure, first and last trip, and pass or fail against "every N" over a span, from routes_at_frequency's own reading.
   route_standards: async (args) => {
@@ -82,7 +82,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
       ...(split?.edge.length ? { periodsPartlyInSpan: split.edge.map(periodWithHours) } : {}),
-      figure: `waitMinutes is ${FIGURE_LABELS.typical}`,
+      figureNote: MCP_ANSWER_NOTES.figureTypical(FIGURE_LABELS.typical),
       tested: res.rows.length, pass: pass.length, fail: fail.length, routesOnDay: res.routesOnDay, notRunningInSpan: res.notRunning.length,
       // CIV-4902 (round 5 AG6): each tested part of the day's missing routes, counted here, so "6 of 8 miss the evening" is read, not
       // counted from the failing rows (HSR: the answer said 6 and left out the 52). Span-edge misses (first and last trips) aren't a part of the day's.
@@ -113,10 +113,11 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const dayType = data.parseDay(args.day);
     const endsBefore = args.ends_before != null ? data.serviceNightClock(data.parseClock(args.ends_before)) : null;
     const startsAfter = args.starts_after != null ? data.parseClock(args.starts_after) : null;
+    const endsAfter = args.ends_after != null ? data.serviceNightClock(data.parseClock(args.ends_after)) : null;
     // #1709 (C8): a time given but unreadable is an error, never read as not given.
-    for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
-    if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
-    const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter], ['ends_after', endsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
+    if (endsBefore == null && startsAfter == null && endsAfter == null) throw inputError('Give ends_before, ends_after or starts_after as a clock time, such as "22:00".');
+    const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType), endsAfter);
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

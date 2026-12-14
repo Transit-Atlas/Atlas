@@ -28,6 +28,19 @@ export const DATA_WORKFLOWS = [
 ];
 /** Branches whose pull requests carry a data run's config (feed versions and dates) or its pages. */
 export const DATA_BRANCHES = ['automation/weekly-gtfs-refresh', 'automation/reprocess-metadata', 'automation/agency-pages'];
+/**
+ * CIV-5557: the agency pages' branch and file. A pages pull request is closed on purpose when a newer one replaces it
+ * (#2375 for release-mxm8pu00, closed for #2378's release-mxmlccrp), so it is flagged only when main's pages are not
+ * newer. The config branches keep the strict rule: their feed versions and dates exist only in their own pull request.
+ */
+export const PAGES_BRANCH = 'automation/agency-pages';
+export const PAGES_FILE = 'shared/data/agency-pages.json';
+
+/** Whether main's pages (releaseId, generatedAt) were generated after the pull request's, so the pull request is superseded. Exported for the test. */
+export function pagesSuperseded(prPages, mainPages) {
+  const pr = Date.parse(prPages?.generatedAt ?? ''), main = Date.parse(mainPages?.generatedAt ?? '');
+  return Number.isFinite(pr) && Number.isFinite(main) && main > pr;
+}
 
 /**
  * The on-demand beta release (CIV-4640): where it lives and the config it is built from. Copies of shared values a guard
@@ -88,8 +101,12 @@ export function runProblem(workflow, run, steps, liveSince = null, hold = null) 
   return null;
 }
 
-/** A data pull request's problem, or null. Exported for the test. */
-export function prProblem(pr, now) {
+/**
+ * A data pull request's problem, or null. `pages`: for a pages pull request, its own and main's pages header
+ * ({ pr, main }), so one superseded by newer pages on main isn't flagged (CIV-5557). Exported for the test.
+ */
+export function prProblem(pr, now, pages = null) {
+  if (pr.headRefName === PAGES_BRANCH && pagesSuperseded(pages?.pr, pages?.main)) return null;
   if (pr.state === 'CLOSED' && !pr.mergedAt && hoursSince(pr.closedAt, now) <= LOOKBACK_HOURS) {
     return `Pull request #${pr.number} (${pr.headRefName}) was closed without merging: the feed versions and dates it carried aren't on main. ${pr.url}`;
   }
@@ -132,6 +149,11 @@ export async function readPointer(file, publicUrl, fetchImpl = fetch) {
 }
 
 const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+/** CIV-5557: a pages pull request's pages header at its head commit (still readable after the branch is gone), or null. */
+function prPagesHeader(repo, sha) {
+  if (!sha) return null;
+  try { const { releaseId, generatedAt } = gh('api', `repos/${repo}/contents/${PAGES_FILE}?ref=${sha}`, '-H', 'Accept: application/vnd.github.raw'); return { releaseId, generatedAt }; } catch { return null; }
+}
 /**
  * A job's log text, or '' when it can't be read (an expired log reads as no hold). CIV-5020: fetched over the API, not
  * with `gh api`, which refuses to print a log holding terminal escape sequences (the gate report is coloured), so every
@@ -167,9 +189,15 @@ async function main() {
       if (p) problems.push(p);
     }
   }
+  // CIV-5557: main's pages header, from this checkout of main (the workflow checks it out).
+  const mainPages = (() => { try { const { releaseId, generatedAt } = JSON.parse(readFileSync(PAGES_FILE, 'utf8')); return { releaseId, generatedAt }; } catch { return null; } })();
   for (const branch of DATA_BRANCHES) {
-    const prs = gh('pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--limit', '10', '--json', 'number,state,mergedAt,closedAt,createdAt,mergeable,headRefName,url');
-    for (const pr of prs) { const p = prProblem(pr, now); if (p) problems.push(p); }
+    const prs = gh('pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--limit', '10', '--json', 'number,state,mergedAt,closedAt,createdAt,mergeable,headRefName,headRefOid,url');
+    for (const pr of prs) {
+      const pages = branch === PAGES_BRANCH ? { pr: prPagesHeader(repo, pr.headRefOid), main: mainPages } : null;
+      const p = prProblem(pr, now, pages);
+      if (p) problems.push(p);
+    }
   }
   const rp = releaseProblem(pointer, now, pointerError);
   if (rp) problems.push(rp);

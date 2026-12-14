@@ -28,6 +28,9 @@
  *                                 'weekend' allows only added weekend p / t / tp (checkWeekendOnlyAddition),
  *                                 mode 'full' any route change with every top-level field unchanged
  *                                 (checkFullReplacement); CIV-4374 covers every slug (APPROVED_REREADS), mode 'reread' (checkRereadReplacement);
+ *                                 under 'reread', a sidecar already re-read whose values equal the rebuild's
+ *                                 (sameSidecar) is a SKIP, not a conflict (CIV-4374, write run 49195334925), and
+ *                                 one whose rebuild only adds noTripPeriods (addsNoTripPeriodsOnly) a REPLACE;
  *                                 anything else stays a CONFLICT,
  *                                 is reported field by field, and stops the run with nothing written. Shapes
  *                                 files are never replaced. Before each replacement the old body is copied to
@@ -51,9 +54,13 @@ import { parseHistoryV2Sidecar } from '../shared/historyV2Reader.js';
 import type { HistoryV2Sink } from './historyV2.js';
 import { assertWriteGate, byteLength, hasR2Credentials, isEntryPoint, parseFlags, type Env } from './historyPublishLib.js';
 import { assertRailOnlyApproved, checkRailOnlySidecar, periodKeyPrefixes, periodKeysInUse } from './historyV2RailOnly.js';
-import { assertReplacementApproved, checkReplacement, countAdded, replacementBackupKey, sha256Hex, type ReplacementCheck, type ReplacementMode } from './historyV2Replace.js';
+import { ALREADY_READ_NOTRIP_REASON, assertReplacementApproved, checkReplacement, countAdded, replacementBackupKey, sameSidecar, sha256Hex, type ReplacementCheck, type ReplacementMode } from './historyV2Replace.js';
 
-export type UploadState = 'new' | 'identical' | 'conflict' | 'replace' | 'unknown';
+/**
+ * 'already-read' (CIV-4374): under the main-stretch re-read, a sidecar an earlier run already re-read whose published
+ * values equal the rebuild's (sameSidecar). Printed as SKIP, never written, not a conflict; the run goes on.
+ */
+export type UploadState = 'new' | 'identical' | 'conflict' | 'replace' | 'already-read' | 'unknown';
 
 export interface UploadItem {
   key: string;
@@ -198,10 +205,11 @@ export function railOnlyErrors(items: UploadItem[], railUrls: readonly string[])
 }
 
 function totals(items: UploadItem[]) {
-  const t = { objects: items.length, bytes: 0, newObjects: 0, newBytes: 0, identicalObjects: 0, identicalBytes: 0, conflictObjects: 0, conflictBytes: 0, replaceObjects: 0 };
+  const t = { objects: items.length, bytes: 0, newObjects: 0, newBytes: 0, identicalObjects: 0, identicalBytes: 0, conflictObjects: 0, conflictBytes: 0, replaceObjects: 0, alreadyReadObjects: 0 };
   for (const i of items) {
     t.bytes += i.bytes;
     if (i.state === 'replace') t.replaceObjects++;
+    if (i.state === 'already-read') t.alreadyReadObjects++;
     if (i.state === 'new') { t.newObjects++; t.newBytes += i.bytes; }
     else if (i.state === 'identical') { t.identicalObjects++; t.identicalBytes += i.bytes; }
     else if (i.state === 'conflict') { t.conflictObjects++; t.conflictBytes += i.bytes; }
@@ -267,6 +275,8 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
         item.existing = existing!;
         item.check = checkReplacement(mode!, existing!, item.body);
         if (item.check.ok) item.state = 'replace';
+        // CIV-4374: an already re-read file is skipped only when it holds exactly the rebuilt values; any difference stays a CONFLICT.
+        else if (item.check.refusal === 'already-read' && sameSidecar(existing!, item.body)) item.state = 'already-read';
       }
     }
   }
@@ -288,7 +298,8 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (railTicket) log(remote ? `rail-only (${railTicket}): no other ${slug} archive file uses these period keys` : `rail-only (${railTicket}): period-key check skipped (no credentials); --write runs it`);
   for (const i of scan.items) {
     const verb = i.state === 'new' ? 'put (new)' : i.state === 'identical' ? 'no-op (identical)'
-      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
+      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : i.check!.alreadyRead === 'adds-notrip' ? ALREADY_READ_NOTRIP_REASON : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
+      : i.state === 'already-read' ? `SKIP (${ticket}: already read under the main-stretch rule, published values equal the rebuild)`
       : i.state === 'conflict' ? (i.check ? `CONFLICT (${ticket} refused: ${i.check.reason})` : 'CONFLICT (differs, never overwritten)') : 'put or no-op (state unknown)';
     log(`  ${i.key}  ${i.bytes} bytes  ${verb}`);
     if (i.state === 'conflict' && i.check) for (const c of i.check.changes.slice(0, 20)) log(`      ${c.path}: ${c.before ?? '(absent)'} -> ${c.after ?? '(absent)'}`);
@@ -297,7 +308,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   for (const s of scan.skipped) log(`  SKIPPED period ${s.periodKey}: ${s.reason}`);
   for (const w of scan.warnings) log(`  warning: ${w}`);
   const t = totals(scan.items);
-  log(`Totals: ${t.objects} objects, ${t.bytes} bytes; new ${t.newObjects} (${t.newBytes} bytes), identical ${t.identicalObjects} (${t.identicalBytes} bytes), conflict ${t.conflictObjects} (${t.conflictBytes} bytes), ${ticket ? `replace ${t.replaceObjects}, ` : ''}skipped periods ${scan.skipped.length}`);
+  log(`Totals: ${t.objects} objects, ${t.bytes} bytes; new ${t.newObjects} (${t.newBytes} bytes), identical ${t.identicalObjects} (${t.identicalBytes} bytes), conflict ${t.conflictObjects} (${t.conflictBytes} bytes), ${ticket ? `replace ${t.replaceObjects}, ` : ''}${t.alreadyReadObjects ? `already read ${t.alreadyReadObjects}, ` : ''}skipped periods ${scan.skipped.length}`);
 
   const conflicts = scan.items.filter(i => i.state === 'conflict');
   if (conflicts.length > 0) {
@@ -313,8 +324,10 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   let written = 0;
   let unchanged = 0;
   let replaced = 0;
+  let alreadyRead = 0;
   for (const item of scan.items) {
     if (item.state === 'identical') { unchanged++; continue; }
+    if (item.state === 'already-read') { alreadyRead++; continue; }
     if (item.state === 'replace') {
       const err = await replaceOne(remote!, ticket!, item, mode!);
       if (err) {
@@ -332,7 +345,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
     }
     if (res === 'written') written++; else unchanged++;
   }
-  log(`Uploaded ${slug}: ${written} written, ${unchanged} already identical${ticket ? `, ${replaced} replaced under ${ticket}` : ''}.`);
+  log(`Uploaded ${slug}: ${written} written, ${unchanged} already identical${ticket ? `, ${replaced} replaced under ${ticket}` : ''}${alreadyRead ? `, ${alreadyRead} skipped as already read` : ''}.`);
   return 0;
 }
 

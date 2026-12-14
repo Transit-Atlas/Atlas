@@ -4,6 +4,7 @@
  */
 import type { NearbyRoute } from '../hooks/useNearbyRoutes';
 import { compareHeadwayThenNumber } from './sortCompare';
+import { foldFasterRow } from './fasterRowRule';
 
 /** One row's reading, as routeReading's `list` gives it. */
 export interface NearbyRouteReading {
@@ -35,15 +36,16 @@ export interface NearbyRouteStop {
  */
 export function mergeNearbyRouteReading(existing: NearbyRoute, reading: NearbyRouteReading, stop: NearbyRouteStop): NearbyRoute {
   const next: NearbyRoute = { ...existing };
-  if (reading.headway != null && (next.headway === null || reading.headway < next.headway)) {
+  const { takesReading, holdsWords } = foldFasterRow(next.headway, reading.headway, headway => headway != null);
+  if (takesReading) {
     next.headway = reading.headway;
     next.sharedHeadway = reading.sharedHeadway;
     next.wideRange = reading.wideRange;
     next.edgeText = reading.edgeText;
     next.colorHeadway = reading.colorHeadway;
   }
-  next.limited = next.headway == null && (next.limited || reading.limited);
-  next.noRegular = next.headway == null && (next.noRegular === true || reading.noRegular === true);
+  next.limited = holdsWords && (next.limited || reading.limited);
+  next.noRegular = holdsWords && (next.noRegular === true || reading.noRegular === true);
   if (stop.distanceMeters < next.distanceMeters) {
     next.distanceMeters = stop.distanceMeters;
     next.nearestStopName = stop.stopName;

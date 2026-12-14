@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
-import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../../hooks/useMediaQuery';
 import { isMajorStop, shortStopName, stripStopName } from '../../../../shared/stopLabel';
 import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, isFadedStop, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
 import { COL_X, NAME_LEFT, StretchBracketPiece, StretchNote, phoneDotSize, phoneRowHeight, PHONE_TAP_ROW, StripFrame, StripLegend, Tooltip, swatchStyle } from './RouteStrip';
@@ -94,7 +94,7 @@ export default function BranchStrip({ model, selected = null, onSelect, modes = 
   const [allStops, setAllStops] = useState(false);
   const tableId = useId();
   const liveId = useId();
-  const phone = useMediaQuery('(max-width: 479px)');
+  const phone = useMediaQuery(NARROW_PHONE_MEDIA_QUERY);
   const vertical = phone || (width > 0 && width < verticalBelow);
   const stops = useMemo(() => allBranchStops(model), [model]);
   const faded = (s: RouteStripStop, mode: RouteStripMode) => isFadedStop(s, mode, minN);

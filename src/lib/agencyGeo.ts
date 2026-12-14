@@ -10,6 +10,7 @@ import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
 import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVerifiedDataReleaseError, releaseHasAgencyDayFiles, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
 import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
+import { reportLoadFailure } from './errorReports';
 
 /** A hung agency download must fail (and be retried) rather than hold the load queue forever. */
 export const AGENCY_FETCH_TIMEOUT_MS = 60_000;
@@ -335,6 +336,8 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
         return data;
       }).catch(err => {
         inflight.delete(agency.slug);
+        // CIV-5466: an agency's route file the visitor asked for didn't load; an aborted request (a new view) isn't a failure.
+        if ((err as Error)?.name !== 'AbortError') reportLoadFailure('data');
         throw err;
       }).finally(() => {
         inflight.delete(agency.slug);

@@ -905,12 +905,13 @@
       "slug": "ncsu-wolfline",
       "check": "headway-shift",
       "firstHeld": "2026-12-11",
-      "lastHeld": "2026-12-11",
-      "runs": 2,
+      "lastHeld": "2026-12-14",
+      "runs": 3,
       "message": "5 of 7 lines' filter headway halves or doubles in some day and period (71%; 20 Weekday all 13->26 min, 30 Weekday pmPeak 8->30 min, 42 Weekday evening 25->71 min, 43 Weekday all 14->28 min, 52 Weekday all 18->36 min)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: headway-shift: 5 of 7 lines' filter headway halves or doubles in some day and period (71%; 20 Weekday all 13->26 min, 30 Weekday pmPeak 8->30 min, 42 Weekday evening 25->71 min, 43 Weekday all 14->28 min, 52 Weekday all 18->36 min)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-14"
     },
     {
       "slug": "uga",
