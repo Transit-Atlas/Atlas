@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
-import { normalizeRouteFilterFeatures, routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 
 async function weekdayRoute(fixture: string, slug: string): Promise<any[]> {
   const zip = new JSZip();

@@ -78,6 +78,87 @@ export interface RouteCardNotices {
   dropped: Array<{ code: CardNoticeCode; why: string }>;
 }
 
+/** Whether a row's words name its own hours ("until 9:40 PM", "from 7:12 AM"). */
+const hoursText = /\b(until|from) \d/;
+
+/** CIV-5641: the data and schedule notices under the card (N7, N6, N25, N2/N3, N4, N5, N1), in the card's order. */
+function footerNotices(input: RouteCardNoticeInput): CardFooterNotice[] {
+  const { directions } = input;
+  // Data and schedule notices, in the card's order. Only say the map is unavailable when nothing of this route is
+  // drawn: a route with one shaped direction still shows its line.
+  const footer: CardFooterNotice[] = [];
+  if (directions.length > 0 && directions.every(direction => direction.noRouteShape)) footer.push({ code: 'N7', text: NO_ROUTE_SHAPE_NOTICE, place: 3 });
+  if (directions.some(direction => direction.routeDataQualityWarning === ROUTE_DATA_QUALITY_WARNING)) footer.push({ code: 'N6', text: ROUTE_DATA_QUALITY_WARNING_MESSAGE, place: 3 });
+  // N25 (CIV-1055): most of the agency's routes stopped being listed; an ended timetable (N2) says more, so it wins.
+  if (input.listingEndedDate) footer.push({ code: 'N25', text: listingEndedNotice(input.listingEndedDate, input.listingEnded), place: 3 });
+  if (input.routeIsStale) {
+    footer.push({ code: input.agency?.manualFeedSource ? 'N3' : 'N2', text: expiredFeedNotice(input.agency?.name ?? 'This agency', input.expDateStr, input.agency?.manualFeedSource), place: 3 });
+  }
+  if (input.agency?.feedReviewStatus === 'review' && !input.agency.overrideNote) footer.push({ code: 'N4', place: 3 });
+  if (input.agency && input.routeOverrideNote) footer.push({ code: 'N5', place: 3 });
+  if (directions.some(direction => direction.weekdayTierVariation)) footer.push({ code: 'N1', text: WEEKDAY_VARIATION_NOTICE, place: 3 });
+  return footer;
+}
+
+/** CIV-5641: the direction notes. */
+function directionNoServiceNotices(input: RouteCardNoticeInput, selectedPeriod: (typeof TIME_PERIODS)[number] | undefined): CardDirectionNotice[] {
+  const { model } = input;
+  // Direction notes, in the card's group order: a heading with no rows in the period, and a direction whose only
+  // passing part is the shared section.
+  const directionNotices: CardDirectionNotice[] = [];
+  for (const group of model.groups) {
+    if (model.showDirectionSections && group.boundLabel && !group.hasVisibleRows && selectedPeriod && !input.nightView) {
+      directionNotices.push({ dirId: group.dirId, kind: 'no-service', text: noServiceInPeriodText(formatPeriodRangeLong(selectedPeriod.startHour, selectedPeriod.endHour)), place: 2 });
+    }
+  }
+  return directionNotices;
+}
+
+/** CIV-5641: what the rows already say (their numbers and words), read from the rows as the card shows them. */
+function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeInput['period'], maxHeadway: number) {
+  const rowNumbers: number[] = [];
+  const rowWords: string[] = [];
+  // Whether every row names its own hours (#1226). The part-period lines also drop when one row gives their same hours
+  // (CIV-1199, rowsGiveSameHours below).
+  let everyRowGivesHours = true;
+  let rowCount = 0;
+  // Whether every row shows a number (no "Runs irregularly", no limited row).
+  let everyRowNumbered = true;
+  // CIV-1241 (Ryan, 2026-11-01): the rows that fall short of the filter, and whether each names its until or from time
+  // from its period edge, the words the row prints (rowReadsPeriodEdge, as the stop card reads them).
+  let shortRows = 0;
+  let everyShortRowGivesEdge = true;
+  for (const group of model.groups) {
+    // CIV-1251 row 8: a Shared stretch row that gives its hours says when the shared stretch runs.
+    if (group.shared) {
+      rowNumbers.push(group.shared.headway);
+      if (group.shared.edgeText) rowWords.push(group.shared.edgeText);
+      else everyRowGivesHours = false;
+    }
+    for (const row of group.rows) {
+      if (row.night) continue;
+      const shown = row.display(null);
+      const v = shown.value;
+      if (v.headwayLabel) rowWords.push(v.headwayLabel);
+      if (shown.limitedLabel) rowWords.push(shown.limitedLabel);
+      rowCount++;
+      if (!hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`)) everyRowGivesHours = false;
+      // A row falls short when its own direction's filter value misses the filter (the route's dims every row).
+      const own = period !== 'all' ? row.feature?.directionFilterHeadwayByPeriod?.[period] : undefined;
+      if (typeof own === 'number' ? own > maxHeadway : v.dimmed) {
+        shortRows++;
+        if (!hoursText.test(v.edgeText ?? '')) everyShortRowGivesEdge = false;
+      }
+      if (v.rowNoRegular || v.isLimited || v.headway == null) {
+        everyRowNumbered = false;
+        continue;
+      }
+      rowNumbers.push(v.headway);
+    }
+  }
+  return { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge };
+}
+
 export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices {
   const { directions, model, period, maxHeadway } = input;
   const selectedPeriod = period !== 'all' ? TIME_PERIODS.find(p => p.key === period) : undefined;
@@ -188,71 +269,12 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
     if (unevenGap > 0) periodNotice = { code: 'N10', text: unevenServiceNotice(unevenGap), place: 3 };
   }
 
-  // Data and schedule notices, in the card's order. Only say the map is unavailable when nothing of this route is
-  // drawn: a route with one shaped direction still shows its line.
-  const footer: CardFooterNotice[] = [];
-  if (directions.length > 0 && directions.every(direction => direction.noRouteShape)) footer.push({ code: 'N7', text: NO_ROUTE_SHAPE_NOTICE, place: 3 });
-  if (directions.some(direction => direction.routeDataQualityWarning === ROUTE_DATA_QUALITY_WARNING)) footer.push({ code: 'N6', text: ROUTE_DATA_QUALITY_WARNING_MESSAGE, place: 3 });
-  // N25 (CIV-1055): most of the agency's routes stopped being listed; an ended timetable (N2) says more, so it wins.
-  if (input.listingEndedDate) footer.push({ code: 'N25', text: listingEndedNotice(input.listingEndedDate, input.listingEnded), place: 3 });
-  if (input.routeIsStale) {
-    footer.push({ code: input.agency?.manualFeedSource ? 'N3' : 'N2', text: expiredFeedNotice(input.agency?.name ?? 'This agency', input.expDateStr, input.agency?.manualFeedSource), place: 3 });
-  }
-  if (input.agency?.feedReviewStatus === 'review' && !input.agency.overrideNote) footer.push({ code: 'N4', place: 3 });
-  if (input.agency && input.routeOverrideNote) footer.push({ code: 'N5', place: 3 });
-  if (directions.some(direction => direction.weekdayTierVariation)) footer.push({ code: 'N1', text: WEEKDAY_VARIATION_NOTICE, place: 3 });
+  const footer = footerNotices(input);
 
-  // Direction notes, in the card's group order: a heading with no rows in the period, and a direction whose only
-  // passing part is the shared section.
-  const directionNotices: CardDirectionNotice[] = [];
-  for (const group of model.groups) {
-    if (model.showDirectionSections && group.boundLabel && !group.hasVisibleRows && selectedPeriod && !input.nightView) {
-      directionNotices.push({ dirId: group.dirId, kind: 'no-service', text: noServiceInPeriodText(formatPeriodRangeLong(selectedPeriod.startHour, selectedPeriod.endHour)), place: 2 });
-    }
-  }
+  const directionNotices = directionNoServiceNotices(input, selectedPeriod);
 
   // Each fact once (CIV-1202): what the rows already say, read from the rows as the card shows them.
-  const rowNumbers: number[] = [];
-  const rowWords: string[] = [];
-  const hoursText = /\b(until|from) \d/;
-  // Whether every row names its own hours (#1226). The part-period lines also drop when one row gives their same hours
-  // (CIV-1199, rowsGiveSameHours below).
-  let everyRowGivesHours = true;
-  let rowCount = 0;
-  // Whether every row shows a number (no "Runs irregularly", no limited row).
-  let everyRowNumbered = true;
-  // CIV-1241 (Ryan, 2026-11-01): the rows that fall short of the filter, and whether each names its until or from time
-  // from its period edge, the words the row prints (rowReadsPeriodEdge, as the stop card reads them).
-  let shortRows = 0;
-  let everyShortRowGivesEdge = true;
-  for (const group of model.groups) {
-    // CIV-1251 row 8: a Shared stretch row that gives its hours says when the shared stretch runs.
-    if (group.shared) {
-      rowNumbers.push(group.shared.headway);
-      if (group.shared.edgeText) rowWords.push(group.shared.edgeText);
-      else everyRowGivesHours = false;
-    }
-    for (const row of group.rows) {
-      if (row.night) continue;
-      const shown = row.display(null);
-      const v = shown.value;
-      if (v.headwayLabel) rowWords.push(v.headwayLabel);
-      if (shown.limitedLabel) rowWords.push(shown.limitedLabel);
-      rowCount++;
-      if (!hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`)) everyRowGivesHours = false;
-      // A row falls short when its own direction's filter value misses the filter (the route's dims every row).
-      const own = period !== 'all' ? row.feature?.directionFilterHeadwayByPeriod?.[period] : undefined;
-      if (typeof own === 'number' ? own > maxHeadway : v.dimmed) {
-        shortRows++;
-        if (!hoursText.test(v.edgeText ?? '')) everyShortRowGivesEdge = false;
-      }
-      if (v.rowNoRegular || v.isLimited || v.headway == null) {
-        everyRowNumbered = false;
-        continue;
-      }
-      rowNumbers.push(v.headway);
-    }
-  }
+  const { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge } = rowFacts(model, period, maxHeadway);
   const words = rowWords.join(' | ');
   const rowGivesHours = hoursText.test(words);
   // The gaps the rows name: "with a 32 min gap", "longest gap 32 min", and a range's top ("every 25–30 min").

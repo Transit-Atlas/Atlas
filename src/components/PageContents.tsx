@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ON_THIS_PAGE_LABEL } from '../../shared/noticeCopy';
 import { STICK_BELOW_HEADER, TRANSITION_SLOW } from '../styles';
+import { prefersReducedMotion } from '../utils/reducedMotion';
 
 type PageContentsItem = { id: string; label: string };
 /** A link to another page, listed under a line below the section links (CIV-4614), each with the in-Atlas › arrow. */
@@ -169,7 +170,7 @@ export default function PageContents({ items, title, links, back }: { items: rea
     if (!target) return;
     event.preventDefault();
     select(id);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefersReducedMotion();
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     window.history.pushState(null, '', `#${id}`);
   };

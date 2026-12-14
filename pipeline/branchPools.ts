@@ -2,7 +2,9 @@ import type { GtfsData, DayName, DayType } from '../types/gtfs.js';
 import { WEEKDAYS } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
 import type { GeoJsonFeature } from './geojson-types.js';
-import { servesMostOfLine, offEndTripsPerRow, loneRowTripCount } from './frequencyTemplates.js';
+import { servesMostOfLine, offEndTripsPerRow, offEndTimesPerRow, loneRowTripCount } from './frequencyTemplates.js';
+import { rowEndStopTimes } from './rowPeriodValues.js';
+import { hourReadingWithNextMorning } from './headway/periods.js';
 
 /** The fields of a trip's route/direction/day group that the branch pools read. */
 export interface BranchTripGroup {
@@ -189,6 +191,7 @@ export function createBranchPools({ gtfs, frequencyTemplateTripIds, tripGroupByT
       const tripStops = [...(tripsByGroup.get(k) ?? [])].map(tid => {
         const headsign = headsignByGroupTrip.has(`${k}::${tid}`) ? headsignByGroupTrip.get(`${k}::${tid}`) : undefined;
         const served = new Set<string>();
+        const at = new Map<string, number>();
         let start = Infinity;
         for (const i of stopTimeIdxByTrip!.get(tid) ?? []) {
           const id = sts[i].stop_id;
@@ -198,11 +201,21 @@ export function createBranchPools({ gtfs, frequencyTemplateTripIds, tripGroupByT
           const timeStr = sts[i].departure_time || sts[i].arrival_time;
           const mins = timeStr ? t2m(timeStr) : null;
           if (mins != null && mins < start) start = mins;
+          if (mins != null) { at.set(id, mins); if (parent) at.set(parent, mins); }
         }
-        return { served, start, headsign };
+        return { served, start, headsign, at };
       }).filter(t => t.served.size > 0);
       offEndTripsPerRow(rowStops, tripStops.map(t => t.served)).forEach((n, i) => {
         if (n > 0) rows[i].properties.departuresInDay = (rows[i].properties.departuresInDay as number) + n;
+      });
+      // CIV-5487 (#1701): the same trips count in the row's hours and span, read at the last row stop each serves.
+      offEndTimesPerRow(rowStops, tripStops.map(t => t.at)).forEach((times, i) => {
+        const base = rowEndStopTimes.get(rows[i]);
+        const extra = base ? times.filter(t => !base.includes(t)) : [];
+        if (!base || extra.length === 0) return;
+        const reading = hourReadingWithNextMorning([...base, ...extra]);
+        rows[i].properties.departuresByHour = reading.byHour;
+        rows[i].properties.departureSpan = reading.span;
       });
       // CIV-3154: a lone row counts every trip of its group with its own headsign that runs most of its line.
       if (rows.length === 1) {

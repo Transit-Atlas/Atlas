@@ -5,7 +5,7 @@ ok: true
  "name": "Boreas Pass Loop",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -138,7 +138,7 @@ ok: true
    "hours": "11 PM–2 AM",
    "waitMinutes": null,
    "shown": "some trips (4), but no regular frequency",
-   "meaning": "Of these 4, 2 end the night, the last boarding at 12:17 AM (after midnight), and 2 start the morning, in the 11 PM hour",
+   "meaning": "Of these 4, 2 are the night's last, with the last boarding at 12:17 AM (after midnight), and 2 are morning trips, in the 11 PM hour",
    "filter": {
     "wait": null,
     "keptAt": null

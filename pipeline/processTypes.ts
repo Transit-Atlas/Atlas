@@ -94,6 +94,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
    * first and last stop timed) gets no computed headway. See findBlockTrips in transit-phase1.ts.
    */
   skipBlockTripHeadways?: boolean;
+  /** CIV-5563: agency opt-in (WSF); read the anchor week when the picked week would leave out routes that run in it (pickRiderWeek). */
+  anchorWeekWhenRoutesDrop?: boolean;
   /** Read-only view of the phase 2 results, for tests and audits. Does not change the output. */
   onAnalysisResults?: (results: readonly AnalysisResult[]) => void;
   /** Tests only (frequency focus step 3): the stretch selector's output beside stopDepsByGroup, for the trip-membership check. */

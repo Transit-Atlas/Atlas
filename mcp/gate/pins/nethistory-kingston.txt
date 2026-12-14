@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figure": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives.",
+ "figureNote": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives.",
  "yearsWithHistory": [
   2016,
   2017,

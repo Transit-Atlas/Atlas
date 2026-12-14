@@ -1,5 +1,6 @@
 import { withoutMapPosition } from '../lib/analytics';
 import { mailto } from '../../shared/contact';
+import { loadedReleaseId } from '../lib/dataRelease';
 const ATLAS_ISSUE_URL = 'https://github.com/Transit-Atlas/Atlas/issues/new';
 const MAX_MAILTO_LENGTH = 18_000;
 
@@ -21,6 +22,8 @@ export const REPORT_DETAIL_LABELS = {
   // CIV-1814 item 11 (Ryan, "1"): plain labels; the dates stay machine values (YYYY-MM-DD).
   scheduleAdded: 'Schedule added',
   scheduleCoversUntil: 'Schedule covers service until',
+  // CIV-5467: the data release the screen was read from, so a report can be checked against the same data.
+  dataRelease: 'Data release',
 } as const;
 
 export type ReportDetailLine = readonly [label: string, value: string] | string;
@@ -29,9 +32,10 @@ export type ReportDetailLine = readonly [label: string, value: string] | string;
  * Every card's report details in one format (CIV-999): each field on its own line as "**Label:** value",
  * other lines as written, and the Atlas URL last, so every report ends with the link to what was on screen.
  */
-export function reportDetails(lines: readonly ReportDetailLine[], url: string = currentAtlasUrl()): string {
+export function reportDetails(lines: readonly ReportDetailLine[], url: string = currentAtlasUrl(), release: string | null = loadedReleaseId()): string {
   return [
     ...lines.map(line => (typeof line === 'string' ? line : `**${line[0]}:** ${line[1]}`)),
+    ...(release ? [`**${REPORT_DETAIL_LABELS.dataRelease}:** ${release}`] : []),
     `**Atlas URL:** ${url}`,
   ].join('\n');
 }

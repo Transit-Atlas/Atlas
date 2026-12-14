@@ -26,6 +26,13 @@ function periodOf(m: number): PeriodKey | null {
 }
 
 /** Each arrival's wait until the next departure at or after it, in minutes; null where none leaves later that service day. */
+/** #1710 (D9): a station's stop names, at most TRANSFER_STOPS_SHOWN, and how many more were read. */
+const TRANSFER_STOPS_SHOWN = 4;
+const shownNames = (key: string, stops: readonly { name: string }[]) => {
+  const names = [...new Set(stops.map(s => s.name))];
+  return { [key]: names.slice(0, TRANSFER_STOPS_SHOWN), ...(names.length > TRANSFER_STOPS_SHOWN ? { [`${key}More`]: N.moreLeftOut(names.length - TRANSFER_STOPS_SHOWN, 'stops of this place read', 'every one is counted in the waits') } : {}) };
+};
+
 export function transferWaits(arrivals: readonly number[], departures: readonly number[]): Array<{ arrive: number; wait: number | null }> {
   const deps = [...departures].sort((a, b) => a - b);
   let j = 0;
@@ -190,7 +197,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
     const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
     const scheduleRead = inRead.index.days[day];
-    const stopsRead = oneStation || cross ? { fromStops: [...new Set(fromAt.map(s => s.name))].slice(0, 4), toStops: [...new Set(toAt.map(s => s.name))].slice(0, 4), stopsNote: N.transferOwnStops } : {};
+    const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }

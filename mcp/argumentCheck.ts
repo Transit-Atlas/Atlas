@@ -9,7 +9,7 @@
  *   answer as ignored, so an answer is never read as if it used it.
  */
 import { inputError } from '../shared/mcpInputError';
-import { LIST_PAGE_MAX } from '../shared/rules/limits';
+import { LIST_PAGE_MAX, SPEED_LIST_MAX } from '../shared/rules/limits';
 import { STOP_NOW_MAX_ARRIVALS } from '../shared/rules/live';
 import { DAY_TYPES } from '../shared/rules/days';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -29,6 +29,8 @@ const TOOL_RANGES: Record<string, Record<string, Range>> = {
   // The paged lists (pageOf) hold at most LIST_PAGE_MAX rows; stop_now lists at most STOP_NOW_MAX_ARRIVALS arrivals.
   service_amounts: { limit: { min: 1, max: LIST_PAGE_MAX } }, route_standards: { limit: { min: 1, max: LIST_PAGE_MAX } },
   schedule_changes: { limit: { min: 1, max: LIST_PAGE_MAX } }, stop_now: { count: { min: 1, max: STOP_NOW_MAX_ARRIVALS } },
+  // #1710 (D2): the speed lists hold at most SPEED_LIST_MAX rows; a higher limit was cut to it silently.
+  route_speed: { limit: { min: 1, max: SPEED_LIST_MAX } }, network_slow_spots: { limit: { min: 1, max: SPEED_LIST_MAX } },
 };
 const rangeText = (r: Range) => [r.above != null ? `over ${r.above}` : null, r.min != null ? `at least ${r.min}` : null, r.max != null ? `at most ${r.max}` : null].filter(Boolean).join(' and ');
 

@@ -3,6 +3,8 @@ import { heldRowStyles, type HeldSize } from '../../utils/heldLayout';
 import { ChevronRight } from 'lucide-react';
 import { frequencyShown, frequencyText } from '../../../shared/frequencyDisplay';
 import { FLAG_LABEL_PART, HeadwayBadge, LimitedBadge, twoPart } from './cardUi';
+// CIV-5626: keyboardFocusHover lives in cardUi (cardUi imported it back from this file, a cycle).
+import { keyboardFocusHover } from './cardUi/focusHover';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
 import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
@@ -77,21 +79,6 @@ interface Props {
   value?: React.ReactNode;
 }
 
-/**
- * Keyboard focus shows a row on the map as hovering does (CIV-1053). Only focus the browser marks as
- * keyboard focus (:focus-visible), so a tap on a phone stays a tap.
- */
-export function keyboardFocusHover(onHoverStart?: () => void, onHoverEnd?: () => void) {
-  if (!onHoverStart || !onHoverEnd) return {};
-  return {
-    onFocus: (e: React.FocusEvent<HTMLElement>) => {
-      let keyboard = false;
-      try { keyboard = e.currentTarget.matches(':focus-visible'); } catch { /* no :focus-visible support */ }
-      if (keyboard) onHoverStart();
-    },
-    onBlur: onHoverEnd,
-  };
-}
 
 /**
  * Single direction row in the route card panel.

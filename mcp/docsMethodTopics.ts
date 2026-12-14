@@ -10,5 +10,3 @@ export const DOCS_METHOD_TOPICS = [
   { key: 'glossary', about: 'the glossary: headway, frequency tier, route rating, service periods, branch, shared stretch and more', sections: ['glossary'] },
   { key: 'live', about: 'Live\'s measures: trip time, extra wait, bunching, delivered trips, lateness', sections: [] },
 ] as const;
-
-export type DocsMethodTopic = (typeof DOCS_METHOD_TOPICS)[number]['key'];

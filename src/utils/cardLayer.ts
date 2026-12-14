@@ -10,3 +10,19 @@ export const CARD_LAYER_ATTR = 'data-card-layer';
 export function isInCardLayer(target: EventTarget | null): boolean {
   return typeof Element !== 'undefined' && target instanceof Element && target.closest(`[${CARD_LAYER_ATTR}]`) != null;
 }
+
+/**
+ * CIV-5553 (#1723, Ryan: the About panel's × "reopens" it): the button that opens and closes a panel is outside the panel, so
+ * a press on it while the panel was open counted as a click outside and closed the panel, then the button's own click
+ * toggled it open again. Where the × sits just under that button, a press meant for the × landed on it. A panel's toggle
+ * button carries this attribute with the panel's name, and that panel's outside-click handler leaves it to the button.
+ */
+export const PANEL_TOGGLE_ATTR = 'data-panel-toggle';
+
+/** The About panel's name for PANEL_TOGGLE_ATTR (the header's (i) button). */
+export const ABOUT_PANEL_TOGGLE = 'about';
+
+/** True when the event target is inside the toggle button of the named panel (marked with PANEL_TOGGLE_ATTR). */
+export function isPanelToggle(target: EventTarget | null, panel: string): boolean {
+  return typeof Element !== 'undefined' && target instanceof Element && target.closest(`[${PANEL_TOGGLE_ATTR}="${panel}"]`) != null;
+}
