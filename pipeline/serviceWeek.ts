@@ -7,6 +7,7 @@ import type { GtfsData, RawRouteDepartures } from '../types/gtfs.js';
 import { DAY_TYPES, WEEKDAYS, type DayName, type DayType } from '../types/gtfs.js';
 import { ALL_DAYS } from '../shared/dayTypes.js';
 import { runNow } from '../shared/runClock.js';
+import { dateToYmd } from '../shared/ymdDates.js';
 import type { ProcessOptions } from './process-core.js';
 import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
@@ -27,8 +28,7 @@ import { fullRouteShapeKeys } from './fullRouteShapes.js';
 
 /** Local run date as YYYYMMDD. */
 function runDateYmd(): string {
-  const d = runNow(); // #1523: ATLAS_RUN_AT pins it
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return dateToYmd(runNow()); // #1523: ATLAS_RUN_AT pins it
 }
 
 export function readServiceWeek(

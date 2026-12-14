@@ -46,6 +46,8 @@ export interface MapExportText {
   keyTitle?: string;
   /** Citation line: data source, feed date and site. Wraps between parts, never cut short. */
   citation?: string | null;
+  /** CIV-4490: the agencies' required credits, under the citation; wraps between credits, never cut short. */
+  credits?: string | null;
 }
 
 export const MAP_EXPORT_BRAND = 'Explore the map at transitatlas.fyi';
@@ -192,6 +194,7 @@ export interface MapExportPlan {
   keyRows: { cells: KeyCell[]; y: number }[];
   brand: { text: string; y: number };
   source: { text: string; y: number }[];
+  credits: { text: string; y: number }[];
   credit: { text: string; y: number };
   footerHeight: number;
 }
@@ -273,14 +276,19 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
     brand = { text: brandText, y: m.footerGap + m.key.row / 2 };
   }
   // Citation sits just above the tile credit, in the same corner.
-  const sourceText = text.citation?.trim();
-  const source = sourceText
-    ? wrapExportLine(value => measure(value, SOURCE_WEIGHT, m.source.size), sourceText, textWidth).map(line => ({ text: line, y: footer.place(m.source.row) }))
-    : [];
+  const placeSourceLines = (value: string | null | undefined) => {
+    const trimmed = value?.trim();
+    return trimmed
+      ? wrapExportLine(line => measure(line, SOURCE_WEIGHT, m.source.size), trimmed, textWidth).map(line => ({ text: line, y: footer.place(m.source.row) }))
+      : [];
+  };
+  const source = placeSourceLines(text.citation);
+  // CIV-4490: the agencies' required credits, in the citation's size, under it.
+  const credits = placeSourceLines(text.credits);
   const credit = { text: MAP_EXPORT_CREDIT, y: footer.place(m.credit.row) };
   const footerHeight = footer.end() + m.footerPad;
 
-  return { metrics: m, portrait, eyebrow, title, lines, route, headerHeight, keyRows, brand, source, credit, footerHeight };
+  return { metrics: m, portrait, eyebrow, title, lines, route, headerHeight, keyRows, brand, source, credits, credit, footerHeight };
 }
 
 export interface MapExportLayout {
