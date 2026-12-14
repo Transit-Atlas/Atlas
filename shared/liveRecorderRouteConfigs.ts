@@ -112,11 +112,13 @@ export const RECORDER_AGENCY_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: '901',
     routeIds: ['901'],
     scheduledHeadwayMin: scheduled('drt', '901'),
-    targetStops: { '1029': 'Lakeview Park Westbound @ Ritson', '674': 'Simcoe Northbound @ John', '93026_merged_94459': 'Simcoe Southbound @ Windfields Farm', '659': 'Centre Southbound @ King' },
+    // CIV-5741: stops on the trunk 90%+ of trips run (Lakeview Park got 43 of 100, Windfields Farm 1 to 3); minutes from
+    // DRT's GTFS (2026-12-15 weekday), median over the trips that serve all three.
+    targetStops: { '3228': 'Gibb Eastbound @ Nassau', '682': 'Simcoe Northbound @ Hillcroft', '698': 'Ontario Tech / Durham College North Campus', '650': 'Simcoe Southbound @ Rossland', '3227': 'Gibb Westbound @ Nassau' },
     ...DRT_FEEDS,
     scheduleOffsetMin: {
-      '0': { '1029': 0, '674': 21, '93026_merged_94459': 41 },
-      '1': { '93026_merged_94459': 0, '659': 22, '1029': 43 },
+      '0': { '3228': 0, '682': 8, '698': 22 },
+      '1': { '698': 0, '650': 12, '3227': 21 },
     },
   },
   {
@@ -136,11 +138,13 @@ export const RECORDER_AGENCY_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: '905',
     routeIds: ['905'],
     scheduledHeadwayMin: scheduled('drt', '905'),
-    targetStops: { '2576': 'Whitby Station', '2733': 'Simcoe Northbound @ Greenway', '93704': 'Railway Southbound @ Albert', '2464': 'Simcoe Southbound @ Snow Ridge' },
+    // CIV-5742: stops every trip runs (the Uxbridge branch stops got 12 of 62 to 63); minutes from DRT's GTFS (2026-12-15
+    // weekday), median over the trips that serve all three.
+    targetStops: { '2576': 'Whitby Station', '278': 'Thickson Northbound @ Pine Hills', '3557': 'Simcoe Northbound @ Britannia', '3556': 'Simcoe Southbound @ Britannia', '313': 'Thickson Southbound @ Dundas' },
     ...DRT_FEEDS,
     scheduleOffsetMin: {
-      '0': { '2576': 0, '2733': 50, '93704': 93 },
-      '1': { '93704': 0, '2464': 49, '2576': 93 },
+      '0': { '2576': 0, '278': 12, '3557': 32 },
+      '1': { '3556': 0, '313': 25, '2576': 35 },
     },
   },
   {

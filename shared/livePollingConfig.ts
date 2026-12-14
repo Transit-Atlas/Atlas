@@ -365,12 +365,14 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayName: 'VIVA Purple',
     routeIds: ['603', '60301'],
     scheduledHeadwayMin: scheduled('yrt', 'purple'),
-    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9865': 'Highway 7 / Warden Av', '9866': 'Highway 7 / Warden Av', '9886': 'Cornell Bus Terminal Platform 8' },
+    // CIV-5739: the middle stops are on the trunk both routings run (Warden got only the Highway 7 routing, 56 of 111 trips);
+    // minutes from YRT's GTFS (2026-12-15 weekday), median over the trips that serve all three.
+    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9738': 'Hwy 7 / Montgomery', '9737': 'Hwy 7 / Woodbine', '9886': 'Cornell Bus Terminal Platform 8' },
     tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
     vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
-      '0': { '9820': 0, '9865': 28, '9886': 56 },
-      '1': { '9886': 0, '9866': 24, '9820': 48 },
+      '0': { '9820': 0, '9738': 21, '9886': 57 },
+      '1': { '9886': 0, '9737': 32, '9820': 50 },
     },
   },
   {
