@@ -42,6 +42,8 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     // is answered from Atlas, not from memory. Routes in neither list have no Overnight service.
     const notMeeting = list.filter(r => !meets.includes(r) && r.figures.overnight.shown !== 'no service').sort(byNumber);
     const listMissing = args.not_meeting === true || args.not_meeting === 'true';
+    // CIV-5510 (Atlas-Internal#1712 F6): the routes with some overnight trips but no regular frequency are named by default.
+    const someTripsOnly = listMissing ? [] : notMeeting.filter(r => r.figures.overnight.waitMinutes == null);
     return {
       agency: a.name, day, rule: nightRuleText(every),
       periods: Object.fromEntries(LATE_PERIODS.map(k => [k, periodWithHours(k)])),
@@ -50,6 +52,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
       routesNotMeetingGrade: listMissing
         ? notMeeting.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown }))
         : notMeeting.length,
+      ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown })), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
       routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
       ...(meets.length ? {} : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
       scheduleValidThrough: validThrough(a), source: SOURCE,

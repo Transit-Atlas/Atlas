@@ -11,6 +11,19 @@ ok: true
  "routesOnDay": 6,
  "routes": [],
  "routesNotMeetingGrade": 2,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "1",
+   "name": "1 — Delores",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "2",
+   "name": "2 — Whipple",
+   "overnight": "some trips (2), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 2 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 4 routes have no Overnight service.",
  "note": "No Union City Transit route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-08-16",

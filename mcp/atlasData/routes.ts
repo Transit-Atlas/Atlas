@@ -411,10 +411,18 @@ export function startsAfterClock(first: number, startsAfter: number): number {
   return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
 }
 
+/** CIV-5510 (Atlas-Internal#1712 F4): the all-night routes a starts_after filter leaves out, named apart (service_amounts' runsAllNight rule). */
+export async function allNightRoutesByHours(agency: CatalogAgency, day: DayType, startsAfter: number | null): Promise<string[]> {
+  if (startsAfter == null) return [];
+  return (await routeList(agency, day)).filter(r => r.bounds && runsThroughNight(r.night)).map(r => r.name).sort(compareRouteNumber);
+}
+
 export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
+    // CIV-5510: a route that runs all night has no first trip to start after (first and last read null): named in allNightRoutes.
+    if (startsAfter != null && runsThroughNight(r.night)) continue;
     // CIV-4464: the first trip as route_frequency gives it (spanOf: the timetable's first departure, so a trip before Atlas's
     // 5 AM day start counts: PRT 1 at 4:30 AM, Mason Transit 21 at 3:25 AM), and the filter reads that time.
     const span = await spanOf(r);
