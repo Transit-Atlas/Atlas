@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import type { TimePeriod } from '../../../shared/cardTypes';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';

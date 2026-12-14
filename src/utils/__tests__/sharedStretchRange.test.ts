@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+<<<<<<< HEAD
 import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
 import { routeListDisplayHeadway, routeListHeadwayText } from '../../../shared/effectiveHeadway';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
+=======
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
+import { routeListDisplay, routeListDisplayHeadway, routeListHeadwayText } from '../../../shared/effectiveHeadway';
+>>>>>>> main
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import fixtures from './fixtures/shared-stretch-range.json';
 

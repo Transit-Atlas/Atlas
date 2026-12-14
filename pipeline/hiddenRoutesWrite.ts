@@ -7,7 +7,8 @@ import { r2Get, r2Put } from './r2.js';
 import { mergeHiddenRoutes, type HiddenRouteRecord, type HiddenRoutesFile } from './hiddenRoutes.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
-export const HIDDEN_ROUTES_KEY = 'atlas/hidden-routes.json';
+import { HIDDEN_ROUTES_KEY } from '../shared/rules/paths.js';
+export { HIDDEN_ROUTES_KEY };
 
 export interface HiddenRoutesIo {
   get: (key: string) => Promise<string | null>;

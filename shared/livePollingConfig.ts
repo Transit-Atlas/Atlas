@@ -5,7 +5,7 @@ import {
   TTC_VEHICLE_POSITIONS_URL,
 } from './liveArchiveFeeds.js';
 import { agencyShows } from './agencyShows.js';
-import scheduledHeadways from './data/live-scheduled-headways.json' with { type: 'json' };
+import { scheduledHeadway } from './liveScheduleHeadways.js';
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
 import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
@@ -15,8 +15,7 @@ import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
  * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
  */
 export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton', 'drt'] as const;
-const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number =>
-  (scheduledHeadways.headways as Record<string, Record<string, number>>)[slug]?.[route] ?? Number.NaN;
+const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number => scheduledHeadway(slug, route);
 /**
  * Shared GTFS-RT schedule-adherence config for on-demand API, POC scripts, and the UI.
  *

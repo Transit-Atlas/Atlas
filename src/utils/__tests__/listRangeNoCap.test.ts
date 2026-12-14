@@ -4,7 +4,7 @@ import { routeListCellText } from '../../../shared/effectiveHeadway';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { headwayEvery, headwayEveryRange, headwayRangeShown } from '../headwayText';
 import { RANGE_MAX_RATIO } from '../../../shared/rules/frequency';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { routeFilterReading } from '../../../shared/routeHeadwayFilter';
 import rtd31json from './fixtures/rtd-31-weekday.json';
 

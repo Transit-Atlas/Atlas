@@ -1,7 +1,7 @@
 /** CIV-5667: one agency's page numbers from its release route file, for the agency-page build (build-agency-page-summaries.ts). */
 import { effectiveMode } from '../../shared/modes';
 import { routeGroupKey } from '../../shared/routeGroupKey';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
 import type { ShapeProperties } from '../../src/hooks/useAgencyData';

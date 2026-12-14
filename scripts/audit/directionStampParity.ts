@@ -13,7 +13,7 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 import { PERIOD_KEYS } from '../../shared/config';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';

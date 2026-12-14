@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { rowTrips } from '../../../shared/rowTrips';
+<<<<<<< HEAD
 import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
 import { routeCardDisplayHeadway, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
+=======
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
+import { routeCardDisplayHeadway, routeListDisplay, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
+>>>>>>> main
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import fixtures from './fixtures/bunched-period-weekday.json';
 

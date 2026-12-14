@@ -12,7 +12,7 @@ import { buildRouteSnapshots, joinCandidates, newBuildReport, visibilityCheck } 
 import { mergeAliasedRoutes, currentRouteShortNamesFor } from '../historyIdentity.js';
 import { historyFlagFor } from '../../shared/historyV2.js';
 import type { PeriodKey } from '../../shared/config.js';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize.js';
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats.js';
 import { routeListLowEnd } from '../../shared/routeListDisplay.js';
 

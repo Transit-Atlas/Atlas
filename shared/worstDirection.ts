@@ -136,24 +136,8 @@ export function selectDirectionAllDayPool<T extends { tier: string | null | unde
   return pool.filter(c => c.steady || c.periodsRun >= keptPeriods);
 }
 
-/**
- * Stamp worst-direction headway on every feature for client-side filter gating (AI-182).
- *
- * Whole-route filter semantics:
- * 1. Period: among destinations that are **real in that period** (not marked unsustained),
- *    take the **worst** (largest) headway per direction, then the worst of the two directions.
- *    Peak-only / ghost period patterns (TTC 63 St Clair midday) are unsustained and drop out.
- *    Two real destinations with different cadence (TTC 507 Long Branch 8 vs Marine Parade 25)
- *    keep the outer bar — dense trunk service is the frequency cut-back / stop path, not this score.
- * 2. All-day and period alike: drop pure `infrequent` siblings when the direction also has a
- *    regular tier pattern (short-turn / extension debris shouldn't set the filter).
- * 3. Period coverage (the full-window wait) uses the same per-direction pool as the period
- *    headway (`selectDirectionPeriodPool`). When no pattern in a direction is steady in the
- *    period, the patterns that run there decide (`selectDirectionCoveragePool`); when none runs,
- *    every sibling's coverage does. A late-start or sparse direction still fails (#507) and never
- *    vanishes from the check (#601).
- */
-export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): void {
+/** CIV-5642: coverage groups: every sibling (span included) per route and day, for the coverage pass. */
+function coverageGroupsOf(features: WorstDirectionFeature[]): Map<string, WorstDirectionFeature[]> {
   // Coverage groups hold every sibling (span included) for the fallback below and the
   // mixed-artifact guard. Never invent an absent direction.
   const coverageGroups = new Map<string, WorstDirectionFeature[]>();
@@ -165,6 +149,14 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
     group.push(f);
     coverageGroups.set(key, group);
   }
+  return coverageGroups;
+}
+
+/** CIV-5642: each route and day's all-day and per-period candidates, by direction (span rows left out). */
+function directionCandidates(features: WorstDirectionFeature[]): {
+  dirAllDay: Map<string, Map<number, AllDayCandidate[]>>;
+  dirPeriodCandidates: Map<string, Map<number, Map<PeriodKey, PeriodCandidate[]>>>;
+} {
   // route+day → directionId → candidate all-day headways with tier
   const dirAllDay = new Map<string, Map<number, AllDayCandidate[]>>();
   // route+day → directionId → period → candidate period headways with tier
@@ -231,7 +223,11 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
       }
     }
   }
+  return { dirAllDay, dirPeriodCandidates };
+}
 
+/** CIV-5642: the all-day pass. */
+function allDayWorst(dirAllDay: Map<string, Map<number, AllDayCandidate[]>>): Map<string, number> {
   // All-day: per direction, max among regular-tier candidates when mixed with infrequent. An
   // occasional pattern, steady in no period and running in fewer daytime periods than the steady ones,
   // does not set the all-day value (#749: TTC 102's 3-trip Markham short turn read 657, TriMet
@@ -247,7 +243,11 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
     }
     if (routeWorst != null) routeWorstHw.set(key, routeWorst);
   }
+  return routeWorstHw;
+}
 
+/** CIV-5642: the per-period pass. */
+function periodWorst(dirPeriodCandidates: Map<string, Map<number, Map<PeriodKey, PeriodCandidate[]>>>): Map<string, HeadwayByPeriod> {
   // Period: same rule as all-day, per direction. When the direction has a regular-tier pattern
   // running in the period, occasional `infrequent` siblings (TransLink 99's three AM Boundary
   // Loop extension trips, every 23) do not count against it. Then the worst sustained value per
@@ -269,7 +269,43 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
     }
     if (Object.keys(worst).length > 0) routeWorstHwByPeriod.set(key, worst);
   }
+  return routeWorstHwByPeriod;
+}
 
+/** CIV-5642: the #899 midday cap for one route and day (see the coverage pass), set in middayCaps when it applies. */
+function stampMiddayCap(key: string, group: WorstDirectionFeature[], directions: Set<number>, middayCaps: Map<string, number>): void {
+  const dirList = [...directions];
+  // The pipeline's direction-level midday wait (its best-served stop over every trip; process-core).
+  // Older artifacts without it get no cap.
+  const complete = group.every(f => f.properties.directionMiddayWait !== undefined);
+  const wait = (direction: number): number | null => {
+    const waits = group.filter(f => f.properties.directionId === direction)
+      .map(f => f.properties.directionMiddayWait).filter((v): v is number => v != null);
+    return waits.length ? Math.min(...waits) : null;
+  };
+  const waits = dirList.map(wait);
+  // A direction with a midday headway reading on a drawn line and a wait under three hours is
+  // judged by the sustained and coverage rules as before (GO 94 to Pickering: 09:35, 11:40,
+  // then hourly, a 125 wait). A reading from two trips at the edge of the window does not
+  // count: MBTA 354's AM run leaves at 09:10 and 09:40, then nothing until 16:00 (wait 320).
+  const hasReading = dirList.map((direction, i) => waits[i] != null && waits[i]! < MIDDAY_READING_MAX_WAIT && group.some(f =>
+    f.properties.directionId === direction && f.properties.headwayByPeriod?.midday != null));
+  const runs = waits.map((v, i) => hasReading[i] || (v != null && v <= ALL_DAY_MIDDAY_MAX_WAIT));
+  if (complete && runs.some(Boolean) && !runs.every(Boolean)) {
+    middayCaps.set(key, NO_PERIOD_SERVICE_TILE_VALUE);
+  } else if (complete && runs.every(Boolean)) {
+    const caps = dirList
+      .map((_, i) => hasReading[i] ? null : waits[i])
+      .filter((v): v is number => v != null);
+    if (caps.length > 0) middayCaps.set(key, Math.max(...caps));
+  }
+}
+
+/** CIV-5642: the coverage pass, with the midday caps it sets. */
+function coverageWorst(
+  coverageGroups: Map<string, WorstDirectionFeature[]>,
+  dirPeriodCandidates: Map<string, Map<number, Map<PeriodKey, PeriodCandidate[]>>>,
+): { coverageStamps: Map<string, HeadwayByPeriod>; middayCaps: Map<string, number> } {
   // Coverage: per direction, the worst full-window wait among the same pool the period headway
   // uses. A direction with no steady pattern in the period keeps every sibling's coverage, so a
   // direction that leaves most of the window without service still fails the route.
@@ -320,36 +356,36 @@ export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): 
       // A direction with a midday headway is already read at its midday cadence. The cap is
       // its own value, not the all-day one, which also colours the line: colour, cards and "All
       // frequencies" are unchanged. Mixed old/new artifacts give no cap.
-      if (period === 'midday' && directions.size > 1) {
-        const dirList = [...directions];
-        // The pipeline's direction-level midday wait (its best-served stop over every trip; process-core).
-        // Older artifacts without it get no cap.
-        const complete = group.every(f => f.properties.directionMiddayWait !== undefined);
-        const wait = (direction: number): number | null => {
-          const waits = group.filter(f => f.properties.directionId === direction)
-            .map(f => f.properties.directionMiddayWait).filter((v): v is number => v != null);
-          return waits.length ? Math.min(...waits) : null;
-        };
-        const waits = dirList.map(wait);
-        // A direction with a midday headway reading on a drawn line and a wait under three hours is
-        // judged by the sustained and coverage rules as before (GO 94 to Pickering: 09:35, 11:40,
-        // then hourly, a 125 wait). A reading from two trips at the edge of the window does not
-        // count: MBTA 354's AM run leaves at 09:10 and 09:40, then nothing until 16:00 (wait 320).
-        const hasReading = dirList.map((direction, i) => waits[i] != null && waits[i]! < MIDDAY_READING_MAX_WAIT && group.some(f =>
-          f.properties.directionId === direction && f.properties.headwayByPeriod?.midday != null));
-        const runs = waits.map((v, i) => hasReading[i] || (v != null && v <= ALL_DAY_MIDDAY_MAX_WAIT));
-        if (complete && runs.some(Boolean) && !runs.every(Boolean)) {
-          middayCaps.set(key, NO_PERIOD_SERVICE_TILE_VALUE);
-        } else if (complete && runs.every(Boolean)) {
-          const caps = dirList
-            .map((_, i) => hasReading[i] ? null : waits[i])
-            .filter((v): v is number => v != null);
-          if (caps.length > 0) middayCaps.set(key, Math.max(...caps));
-        }
-      }
+      if (period === 'midday' && directions.size > 1) stampMiddayCap(key, group, directions, middayCaps);
     }
     coverageStamps.set(key, stamp);
   }
+  return { coverageStamps, middayCaps };
+}
+
+/**
+ * Stamp worst-direction headway on every feature for client-side filter gating (AI-182).
+ *
+ * Whole-route filter semantics:
+ * 1. Period: among destinations that are **real in that period** (not marked unsustained),
+ *    take the **worst** (largest) headway per direction, then the worst of the two directions.
+ *    Peak-only / ghost period patterns (TTC 63 St Clair midday) are unsustained and drop out.
+ *    Two real destinations with different cadence (TTC 507 Long Branch 8 vs Marine Parade 25)
+ *    keep the outer bar — dense trunk service is the frequency cut-back / stop path, not this score.
+ * 2. All-day and period alike: drop pure `infrequent` siblings when the direction also has a
+ *    regular tier pattern (short-turn / extension debris shouldn't set the filter).
+ * 3. Period coverage (the full-window wait) uses the same per-direction pool as the period
+ *    headway (`selectDirectionPeriodPool`). When no pattern in a direction is steady in the
+ *    period, the patterns that run there decide (`selectDirectionCoveragePool`); when none runs,
+ *    every sibling's coverage does. A late-start or sparse direction still fails (#507) and never
+ *    vanishes from the check (#601).
+ */
+export function stampWorstDirectionHeadways(features: WorstDirectionFeature[]): void {
+  const coverageGroups = coverageGroupsOf(features);
+  const { dirAllDay, dirPeriodCandidates } = directionCandidates(features);
+  const routeWorstHw = allDayWorst(dirAllDay);
+  const routeWorstHwByPeriod = periodWorst(dirPeriodCandidates);
+  const { coverageStamps, middayCaps } = coverageWorst(coverageGroups, dirPeriodCandidates);
 
   for (const f of features) {
     if (!f.properties) continue;
