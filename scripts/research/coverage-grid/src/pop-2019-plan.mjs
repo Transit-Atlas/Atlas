@@ -18,7 +18,7 @@ export function planPop2019(catalog, index, mode) {
     if (!agency) throw new Error(`${slug} is not in Atlas's agency index`);
     const area = areaOf(agency);
     if (!PRUID[area] && !stateFips(area)) throw new Error(`${slug}: region ${agency.region} is not a US state or Canadian province`);
-    (byArea.get(area) ?? byArea.set(area, []).get(area)).push(slug);
+    for (const a of [area, ...(catalog.alsoInAreas?.[slug] ?? [])]) (byArea.get(a) ?? byArea.set(a, []).get(a)).push(slug);
   }
   const split = catalog.splitAreas ?? {};
   const areas = [...byArea].sort(([a], [b]) => a.localeCompare(b)).flatMap(([area, list]) => {

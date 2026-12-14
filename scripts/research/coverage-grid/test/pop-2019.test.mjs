@@ -38,6 +38,7 @@ test('the plan: areas runs only the rerun areas, with the same agencies and band
   const part = planPop2019(catalog, index, 'areas'), full = planPop2019(catalog, index, 'full');
   assert.deepEqual(part.areas.map(a => a.area), catalog.rerunAreas);
   assert.ok(part.agencies.includes('ctran') && part.agencies.includes('nice'));
+  assert.ok(part.areas.find(a => a.area === 'Oregon').agencies.split(',').includes('ctran'));
   for (const a of part.areas) assert.deepEqual(a, full.areas.find(f => f.area === a.area));
 });
 
