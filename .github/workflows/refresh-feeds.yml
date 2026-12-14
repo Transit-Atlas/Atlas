@@ -110,11 +110,15 @@ jobs:
             allow_args+=(--force)
           fi
           if [ -n "${{ inputs.agencies }}" ]; then
-            npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
+            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
           else
-            npm run refresh -- "${allow_args[@]}"
+            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${allow_args[@]}"
           fi
         env:
+          # Node's default ~4 GB heap ran out processing TTC (write run 49171304509, 2026-12-13, about 3.9 GB at the
+          # failure; the no-write TTC run on f13372213 that morning fit). The runner has 16 GB, as the PMTiles step below
+          # uses; the wrapper puts the step's peak memory in the run summary, so growth shows before it fails.
+          NODE_OPTIONS: --max-old-space-size=8192
           ALLOW_INPUT: ${{ inputs.allow }}
           FORCE_INPUT: ${{ inputs.force }}
           # CIV-1959 (#1620, #1086): the four pieces switches, set as repo variables so publish and the weekly refresh always agree. Unset = empty = off.
