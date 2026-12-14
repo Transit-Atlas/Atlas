@@ -5,8 +5,8 @@
  * - **The cloud, by default.** The daily studio-live-refresh.yml builds every recorded agency's files (TTC included) and
  *   writes them to the private Live bucket (MCP_LIVE_BUCKET) under studio-live/runs/<run>/<slug>/, naming the current run
  *   per agency in studio-live/current.json (scripts/studioLiveRun.ts). This reads that pointer and the files it names
- *   with the READ-ONLY keys picked out of the main checkout's .env.local (mcp-coverage.ts mainCheckoutEnv: account,
- *   read-only key pair and bucket only; the write keys never enter this process). Nothing is written to disk: files are
+ *   with the READ-ONLY keys from their own key file (mcp-coverage.ts mainCheckoutEnv, CIV-5732: account, read-only
+ *   key pair and bucket only; the write keys never enter this process). Nothing is written to disk: files are
  *   kept in memory per run, so a new run is read once.
  * - **A folder, only when asked.** Setting LIVE_SEGMENTS_DIR (a local same-zip comparison, or the endpoint tests) reads that
  *   folder instead, as before.

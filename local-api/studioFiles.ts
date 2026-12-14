@@ -4,7 +4,7 @@
  *
  * - **The cloud, by default.** The cloud rebuild (rebuild-release.yml, scripts/studio/studio-builds.ts) uploads them to the
  *   private Live bucket (MCP_LIVE_BUCKET) under STUDIO_FILES_PREFIX (scripts/studio/studio-files-upload.ts). They are read with
- *   the READ-ONLY keys picked out of the main checkout's .env.local (mcp-coverage.ts mainCheckoutEnv), and kept in memory
+ *   the READ-ONLY keys from their own key file (mcp-coverage.ts mainCheckoutEnv, CIV-5732), and kept in memory
  *   for a few minutes; nothing is written to disk.
  * - **A folder, only when asked.** STUDIO_DIR (for example tmp/studio after a local build) reads that folder instead.
  *

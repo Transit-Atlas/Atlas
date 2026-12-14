@@ -1,7 +1,7 @@
 /**
  * CIV-2914: the one way local code reads the private Live bucket (MCP_LIVE_BUCKET: Live analysis, Studio's files, the
- * MCP's Live files), with the READ-ONLY keys picked out of the main checkout's .env.local (mcp-coverage.ts
- * mainCheckoutEnv; the write keys never enter this process). Without them it throws: a reader that quietly answered
+ * MCP's Live files), with the READ-ONLY keys from their own key file (mcp-coverage.ts mainCheckoutEnv and
+ * liveReadKeysFile, CIV-5732; the write keys never enter this process). Without them it throws: a reader that quietly answered
  * "nothing" would look like missing data, not a missing key.
  */
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
@@ -15,7 +15,7 @@ export interface PrivateBucket {
   list(prefix: string): Promise<string[]>;
 }
 
-export const NO_READ_KEYS = 'The private Live bucket needs the read-only keys (R2_ACCOUNT_ID, R2_LIVE_READ_ACCESS_KEY_ID and R2_LIVE_READ_SECRET_ACCESS_KEY, and MCP_LIVE_BUCKET) in the main checkout\'s .env.local.';
+export const NO_READ_KEYS = 'The private Live bucket needs the read-only keys (R2_ACCOUNT_ID, R2_LIVE_READ_ACCESS_KEY_ID and R2_LIVE_READ_SECRET_ACCESS_KEY, and MCP_LIVE_BUCKET) in ~/.config/atlas-live-read/keys.env: run `npx tsx scripts/ops/setup-live-read-keys.ts` once to copy them there.';
 
 /**
  * #1928: the Live bucket's own read-only token, both values or neither. CIV-4288: no fallback to R2_RO_*: the Live
