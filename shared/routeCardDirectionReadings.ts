@@ -112,7 +112,7 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
   // CIV-5418 (Ryan's word-for-word OK, 2026-12-14): "if service ends early in a period, it reads 'every N until [time]'": where
   // the stretch's last (or first) departure falls inside the period, the held figure carries that time, in the shared edge words.
   const part = best?.fromPart && best.wait != null ? readings.find(r => r.wait === best.wait) : undefined;
-  const edged = part ? heldEdge(group, period, best!.wait!, part.edge) : {};
+  const edged = part ? heldEdge(group, period, best!.wait!) : {};
   const held = part ? { headway: best!.wait!, ...('edge' in edged ? edged : part.words ? { words: part.words } : {}) } : null;
   const headline: SharedStretchReading | null = held ?? raw;
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
@@ -128,10 +128,8 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
  * end or start inside the period (its span at the stretch's stop), else the best route's own start or end words (its own reading's start or end, rowTrips' partPeriodEdge,
  * GO 21 westbound evening: every 30 from 8:44 PM, after a gap in service).
  */
-function heldEdge(group: RouteCardDirectionGroup, period: TimePeriod, every: number, own?: PeriodEdge): { edge: PeriodEdge } | Record<string, never> {
-  const span = stretchSpanEdge(group, period, every);
-  if ('edge' in span) return span;
-  return own ? { edge: { ...own, every } } : {};
+function heldEdge(group: RouteCardDirectionGroup, period: TimePeriod, every: number): { edge: PeriodEdge } | Record<string, never> {
+  return stretchSpanEdge(group, period, every);
 }
 
 /** CIV-5418: the stretch's own end (or start) inside the period, from its first and last departure at its stop (stretchMeta span), as an edge. */
@@ -151,12 +149,15 @@ function stretchSpanEdge(group: RouteCardDirectionGroup, period: TimePeriod, eve
  * its own start or end time (partPeriodEdge, kept to word the held line); a row with other words counts by the figure its words
  * give ("every 15 min, with one 30 min gap": 15), never a number it doesn't show.
  */
-function wholeStretchReadings(group: RouteCardDirectionGroup, period: TimePeriod): { wait: number; edge?: PeriodEdge; words?: string }[] {
+function wholeStretchReadings(group: RouteCardDirectionGroup, period: TimePeriod): { wait: number; words?: string }[] {
   return group.realTier
     .filter(d => d.stretchRole === 'main' || (d.stretchCovers ?? []).includes('main'))
-    .flatMap((d): { wait: number; edge?: PeriodEdge; words?: string }[] => {
+    .flatMap((d): { wait: number; words?: string }[] => {
       const t = rowTrips(d, period, { ownTrips: true });
-      if (t.partPeriodEdge && edgeHasTimes(t.partPeriodEdge) && t.partPeriodEvery != null) return [{ wait: t.partPeriodEvery, edge: copyPeriodEdge(t.partPeriodEdge) }];
+      // A row whose own words are a start or end time reads them at its own stop, not the stretch's (SEPTA 99 eastbound weekday PM
+      // peak: "every 26 until 5:55 PM" at its last stop, while the stretch's stop runs every 35 to 6:24 PM), so it holds nothing: the
+      // held line is worded only from the stretch's own span (stretchSpanEdge).
+      if (t.partPeriodEdge && edgeHasTimes(t.partPeriodEdge)) return [];
       // The figure the row shows: its words' own "every" where it has words ("every 15 min, with one 30 min gap": 15).
       const shown = t.partPeriodEvery ?? t.value;
       // GO 21 eastbound weekday midday: held to "every 23 min, with one 55 min gap", the words come too (accuracy first).
