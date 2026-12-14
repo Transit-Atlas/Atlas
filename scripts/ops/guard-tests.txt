@@ -116,6 +116,7 @@ scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
+scripts/__tests__/dailyDeployWorkers-5746.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
@@ -385,7 +386,6 @@ src/utils/__tests__/sidebarFrameGuard.test.ts
 src/utils/__tests__/stripUtm.test.ts
 src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
-workers/__tests__/dailyDeployWorkers-5746.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
