@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
+- **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
 - **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
