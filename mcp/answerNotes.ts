@@ -19,9 +19,6 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
 
-interface NamedRoute { name: string; mode: string }
-
-const routeAndMode = (r: NamedRoute) => `${r.name} (${r.mode.toLowerCase()})`;
 
 export const MCP_ANSWER_NOTES = {
   // CIV-5153 (#1584): the API connector drops the server instructions, so the end-date rule rides beside the date in every
@@ -71,8 +68,8 @@ export const MCP_ANSWER_NOTES = {
   // route_frequency stops (CIV-4788)
   stopsInOrder: "Each direction's stops in order from the published schedule, along its main pattern (the one most trips run), first to last, with the count. otherPatterns are the branches, short turns and patterns that skip stops: each lists its own stops, the ones the main pattern lacks (notOnMainPattern) and the main pattern's stops it doesn't serve (mainStopsNotServed). A stop is served by a pattern only when it is in that pattern's own list. Atlas gives no trip times here.",
   branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
-  alsoNamed: (asked: unknown, others: readonly NamedRoute[], answer: NamedRoute) =>
-    `"${asked}" also names ${others.map(routeAndMode).join(', ')}. This answer is ${routeAndMode(answer)}; say so, name the other, and offer it.`,
+  // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
+  routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. When the question names a place rather than ${agency}, name them: they serve the same area.`,
@@ -271,6 +268,8 @@ export const MCP_ANSWER_NOTES = {
   reliabilityOnePart: (part: string) => `This answer reads ${part} only, as asked: its late stops are ${part}'s. Atlas records late stops for every part of the day; called without a period, route_reliability lists them all. Don't say a stop is late only in ${part}.`,
   // CIV-4902 (round 5 L9): a midday late share was given as "weekday midday"; the figures count every recorded day.
   reliabilityDays: 'Every figure here counts every day of the recorded weeks (the dates listed), weekends included: Atlas has no weekday-only figure. Say so when you give a part of the day.',
+  // CIV-5492: a file with weekday blocks (CIV-5237) has weekday-only figures beside the every-day ones.
+  reliabilityDaysWithWeekdays: "Each part of the day's main figures count every day of the recorded weeks (the dates listed), weekends included; its weekdays block gives the same weeks over Monday to Friday only. Say which you give.",
   // CIV-5166 (Atlas-Internal#1597): TTC 501 evening's late stops counted 684 departures beside the route's 574 this week.
   // CIV-5280 (Atlas-Internal#1639): NFTA ended 2026-12-05 and read as current.
   scheduleEndedRecently: (n: number) => `${n === 1 ? 'its schedule has' : 'their schedules have'} ended. Atlas still shows ${n === 1 ? 'its' : 'their'} figures for ${ENDED_SCHEDULE_HIDE_DAYS} days after the end, as the ended schedule's: say ${n === 1 ? 'it has' : 'they have'} ended before giving any figure.`,
@@ -383,7 +382,8 @@ export const MCP_ANSWER_NOTES = {
     // CIV-4813 (#1512): the one place the two differ on purpose, said where it applies; the routes running are counted alike.
     ? `On top of that, each route's first and last waits count here (for a frequency the map doesn't grade, or at the span's own edges), so a route listed as "Last wait" or "First wait" fails here though routes_at_frequency lists it as meeting. The routes running are counted the same way in both.`
     : 'Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.'}`,
-  routeStandardsSpanEdge: (edge: string) => `Atlas grades whole parts of the day, so ${edge} overlap the span only in part and their frequency there is not graded. Their part inside the span is checked for its first or last wait only (CIV-4813): a route fails when the wait from the span's opening to its first trip, or from its last trip to the span's close, breaks the standard under Atlas's first- and last-wait rule, read from the route's trip start times in both directions together. Each route's first and last trip are given too; startsAfterSpanOpens and endsBeforeSpanCloses name the routes whose first or last trip falls inside the span, for information.`,
+  routeStandardsSpanEdge: (edge: string) => `Atlas grades whole parts of the day, so ${edge} overlap the span only in part. The hours of each inside the span are graded against the same standard (CIV-5419), each direction alone at the stop the map grades it at, by the band test the map's grades use; a direction with fewer than two trips in those hours isn't graded. Their first and last waits are checked too (CIV-4813): a route fails when the wait from the span's opening to its first trip, or from its last trip to the span's close, breaks the standard under Atlas's first- and last-wait rule, read from the route's trip start times in both directions together. Each route's first and last trip are given too; startsAfterSpanOpens and endsBeforeSpanCloses name the routes whose first or last trip falls inside the span, for information.`,
+  routeStandardsPartUnread: (count: number) => `The covered hours of the partly covered periods couldn't be read for ${count === 1 ? '1 route' : `${count} routes`} (named in partlyCoveredNotGraded): Atlas has no stop it can read each direction at there, so only their first and last waits in those hours were checked. Don't call their pass a pass for those hours.`,
   routeStandardsEdgeWaitsUnchecked: (count: number) => `First and last waits couldn't be checked for ${count === 1 ? '1 route' : `${count} routes`}: Atlas has no published timetable for them here, so only their period figures were tested.`,
   /** CIV-4813: a first or last wait that breaks the standard, with the trip and the edge it is measured to. #1596: the trip is
    *  named as the last to start before the edge (or first after it), from both directions, so a later last trip (HSR 11's
@@ -391,7 +391,10 @@ export const MCP_ANSWER_NOTES = {
   routeStandardsEdgeMiss: (m: { side: 'open' | 'close'; wait: number; trip: number | null; window: { start: number; end: number } }, every: number, of: string) => m.side === 'close'
     ? `Last wait: ${m.wait} min from the last trip to start before ${clockTime(m.window.end)} (${clockTime(m.trip ?? m.window.start)}, either direction) to ${clockTime(m.window.end)}, the end of ${of}, which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`
     : `First wait: ${m.wait} min from ${clockTime(m.window.start)}, the start of ${of}, to the first trip to start after it (${clockTime(m.trip ?? m.window.end)}, either direction), which breaks ${headwayOrBetter(every)} under Atlas's first- and last-wait rule`,
-  routeStandardsPartPeriods: (periods: readonly string[]) => `${joinList(periods)} ${periods.length > 1 ? 'are' : 'is'} only partly inside the span: its frequency there isn't graded, but the wait to the span's edge is checked.`,
+  routeStandardsPartPeriods: (periods: readonly string[]) => `${joinList(periods)} ${periods.length > 1 ? 'are' : 'is'} only partly inside the span: the hours inside it are graded against the same standard, and the wait to the span's edge is checked.`,
+  /** CIV-5419: a direction that breaks the standard in the covered hours of a part of the day the span only partly covers. */
+  routeStandardsPartMiss: (m: { window: { start: number; end: number }; direction: string; typical: number; longest: number; trips: number }, every: number, period: string) =>
+    `${period}, the part inside the span (${clockTime(m.window.start)} to ${clockTime(m.window.end)}), ${m.direction}: ${headwayEvery(m.typical)} typical, longest wait ${m.longest} min over ${m.trips} trips, not ${headwayOrBetter(every)}`,
   routeStandardsWhole: 'No Atlas period lies wholly inside the span, so the periods it overlaps are tested whole.',
   routeStandardsPeriodsOnly: 'The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas\'s rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.',
   routeStandardsTotals: (tested: number, pass: number, fail: number, notRunning: number, onDay: number) => `${pass} pass and ${fail} fail, ${tested} routes running in these periods; ${notRunning} of the ${onDay} routes on this day ${notRunning === 1 ? 'has' : 'have'} no trip in them; they and any routes with only some trips (someTripsOnlyRoutes) are not counted. Pass plus fail is the routes running.`,

@@ -39,8 +39,11 @@ permissions:
 env:
   TZ: America/Toronto
 
+# A publish (scheduled, or dispatched as publish) queues in studio-live-refresh, one at a time. A dry run (read-only keys,
+# uploads nothing) gets a group of its own run, keyed by ref and run id, so it never replaces a pending publish or another
+# dry run (GitHub keeps one pending run per group; see live-report-refresh.yml, 2026-12-13).
 concurrency:
-  group: studio-live-refresh
+  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && 'studio-live-refresh' || format('studio-live-dry-run-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:

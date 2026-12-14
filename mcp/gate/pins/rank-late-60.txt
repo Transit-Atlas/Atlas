@@ -48,24 +48,24 @@ ok: true
    "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",
    "weekdayRoutes": 31,
    "routesOnDay": 31,
-   "routesMeeting": 18,
-   "routesRunningInPeriod": 27,
+   "routesMeeting": 19,
+   "routesRunningInPeriod": 28,
    "share": {
-    "percent": 67,
-    "of": "18 of the 27 routes running on weekdays in the Late (11 PM–2 AM)"
+    "percent": 68,
+    "of": "19 of the 28 routes running on weekdays in the Late (11 PM–2 AM)"
    },
-   "routesListed": "routes names 10 of the 18 routes meeting the bar; routesMeeting counts all 18. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListed": "routes names 10 of the 19 routes meeting the bar; routesMeeting counts all 19. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "2 — Barton (every 20 min)",
     "20 — A-Line Express (every 20 min)",
     "3 — Cannon (every 30 min)",
+    "4 — Bayfront (every 30 min)",
     "10 — B-Line Express (every 30 min)",
     "16 — Ancaster (every 30 min)",
     "18 — Waterdown Mountaineer (every 30 min)",
     "23 — Upper Gage (every 30 min)",
     "24 — Upper Sherman (every 30 min)",
-    "27 — Upper James (every 30 min)",
-    "43 — Stone Church (every 30 min)"
+    "27 — Upper James (every 30 min)"
    ]
   },
   {

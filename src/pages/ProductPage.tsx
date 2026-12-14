@@ -3,11 +3,11 @@ import ArrowLink from '../components/ui/ArrowLink';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords, type PageCard } from '../../shared/featureInventory';
-import { FEATURES, FEATURE_ROUTES } from '../../shared/rules/flags';
+import { FEATURES, FEATURE_ROUTES, MCP_TESTED_WITH_ENABLED } from '../../shared/rules/flags';
 import { coverageAgenciesText } from '../../shared/rules/coverage';
 import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
 import { countOf } from '../../shared/overflowText';
-import { appsForStudioPage } from '../../shared/mcpTestTally';
+import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
 import { PRODUCT_CARDS } from '../content/productCards';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours, FeatureCardText } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
@@ -31,7 +31,9 @@ function mcpCopy(): ProductCopy {
   const coverage = AI_ASSISTANT_COPY.coverage(coverageAgenciesText(), countOf(redistributionExcludedSlugs().length, 'agency', 'agencies'));
   const testedApps = appsForStudioPage();
   const tested = testedApps.length ? AI_ASSISTANT_COPY.tested(testedApps.map(a => ({ app: a.app, questions: countOf(a.questions, 'question') }))) : null;
-  return mcpProductCopy(coverage, tested);
+  // CIV-5376: on the dev server, the "Tested with" mock stands in until an app qualifies.
+  const withApps = MCP_TESTED_WITH_ENABLED && !tested ? testedWithApps() : [];
+  return mcpProductCopy(coverage, tested ?? (withApps.length ? AI_ASSISTANT_COPY.testedWith(withApps) : null));
 }
 
 /** CIV-4543: the MCP cards with a real map picture, by title (the card's words are AI_ASSISTANT_COPY's). */

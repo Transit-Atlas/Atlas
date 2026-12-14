@@ -28,6 +28,7 @@ import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
+import { partialPeriodReadings } from './partialReadings';
 import { agencyCount, agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, window, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, gradeFigure, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote, endedRecentlyIso } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
@@ -365,6 +366,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const found = data.findRoute(list, String(args.route ?? ''));
     if (!found) throw inputError(await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a)));
     const also = data.otherExactMatches(list, String(args.route ?? ''), found);
+    // CIV-5481 (#1698, accuracy first): a name that is exactly two routes' (GO's bus 18 and the LW train, both "Lakeshore
+    // West") answers for neither: the first in the list was a guess. Every mode alike (CIV-2025); the short name typed
+    // ("18", "LW") still picks its route.
+    if (also.length) return { agency: a.name, route: args.route, matches: [found, ...also].map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), note: MCP_ANSWER_NOTES.routeNameTie(args.route), scheduleValidThrough: validThrough(a) };
     const r = await data.routeWithRows(a, dayType, found);
     const sameRoutes = await data.sameNameRoutes(a, dayType, r);
     const othersAlong = await data.otherAgenciesAlong(a, found.routeIds);
@@ -423,7 +428,6 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
       ...(!LIVE_ARCHIVE_SLUGS.includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
       ...(now ? nowBlock(now, found.figures[now.period]?.shown === 'no service') : {}),
-      ...(also.length ? { alsoNamed: also.map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), alsoNamedNote: MCP_ANSWER_NOTES.alsoNamed(args.route, also, found) } : {}),
       ...(othersAlong.length ? { otherAgenciesAlong: othersAlong, otherAgenciesAlongNote: MCP_ANSWER_NOTES.otherAgenciesAlong(a.name) } : {}),
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),
       ...(() => { const same = sameRoutes; return same.length ? { sameNameRoutes: same, sameNameNote: MCP_ANSWER_NOTES.sameName(a.name) } : {}; })(),
@@ -746,7 +750,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const split = w ? data.periodsForSpan(w) : null;
     const periods = split ? split.tested : PERIOD_KEYS.filter(k => asked.includes(k));
     if (!periods.length) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
-    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType));
+    // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
+    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) });
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;
@@ -766,6 +771,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay),
       periodsNote: MCP_ANSWER_NOTES.routeStandardsPeriods(minutes, periods.map(periodWithHours).join(', '), w ? `the clock span ${w.label}` : 'the span of the periods asked for', res.edgesRead),
       ...(res.edgesUnread ? { edgeWaitsNote: MCP_ANSWER_NOTES.routeStandardsEdgeWaitsUnchecked(res.edgesUnread) } : {}),
+      ...(res.partialUnread.length /* CIV-5419: never a silent skip */ ? { partlyCoveredNotGraded: res.partialUnread, partlyCoveredNotGradedNote: MCP_ANSWER_NOTES.routeStandardsPartUnread(res.partialUnread.length) } : {}),
       ...(split?.edge.length ? { partlyCoveredPeriodsNote: MCP_ANSWER_NOTES.routeStandardsPartPeriods(split.edge.map(periodWithHours)) } : {}),
       ...(split?.wholeOverlap ? { wholeOverlapNote: MCP_ANSWER_NOTES.routeStandardsWhole } : {}),
       edgeNote: split ? (split.edge.length ? MCP_ANSWER_NOTES.routeStandardsSpanEdge(split.edge.map(periodWithHours).join(', ')) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly,

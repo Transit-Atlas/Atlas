@@ -467,7 +467,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
       claimedLive.add(live.key);
       // Ryan, 2026-11-27: "Why is the number of vehicles on a third line instead of on the fist line like i asked": the
       // destination with its vehicles at the right on line 1. CIV-3158 (Ryan, 2026-11-28): then the live gaps, bold with
-      // the dot, then the timetable ("live 10–13 min" over "schedule 10 min"), never "every 10 min · gaps 10–13 min".
+      // the dot, then the timetable ("10–13 min apart now" over "scheduled 10 min apart", CIV-5469), never "every 10 min · gaps 10–13 min".
       const value = liveOrScheduleProps(live.gap, schedule);
       return { props: { labelEnd: live.subLabel, ...value, onClick: live.onClick, chevron: !!live.onClick }, below: live.below ?? null };
     };

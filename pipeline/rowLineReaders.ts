@@ -332,10 +332,12 @@ export function makeRowLineReaders(ctx: RowLineContext) {
   // (cta J14 Saturday), and a four-trip shape every stop of which pools with the trunk stayed
   // infrequent. Stops without an all-day reading carry no grade, so a limited tail never
   // drags the line. Every mode (CIV-2025), only where the line has a headline: a limited line keeps its own tier.
-  const settleTierOnStops = (drawnStopIds: readonly string[], lift?: { gradeOnWeekday: (stopId: string, weekday: { name: DayName; tripIds: Set<string> }) => string | null; otherWeekdays: () => Array<{ name: DayName; tripIds: Set<string> }> }): void => {
+  const settleTierOnStops = (drawnStopIds: readonly string[], lift?: { gradeOnWeekday: (stopId: string, weekday: { name: DayName; tripIds: Set<string> }) => string | null; otherWeekdays: () => Array<{ name: DayName; tripIds: Set<string> }> }, stretch?: ReadonlySet<string> | null): void => {
     if (!publishedStopTiers || feature.properties.headway == null
       || feature.properties.serviceClass === 'irregular' || feature.properties.tier === 'span') return;
-    const stopTiers = publishedStopTiers;
+    // CIV-4916: a full line drawn over its short turn is graded on the stretch both serve, as its headline is read: stops
+    // past the short turn's end neither drag the tier down nor refuse a lift (cdta 1 Sunday read 60 from 00031 past it).
+    const stopTiers = stretch ? Object.fromEntries(Object.entries(publishedStopTiers).filter(([id]) => stretch.has(id))) : publishedStopTiers;
     const current = feature.properties.tier as string;
     let worst: string | null = null;
     for (const tier of Object.values(stopTiers)) {

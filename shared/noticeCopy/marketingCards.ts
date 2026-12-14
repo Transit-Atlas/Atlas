@@ -1,7 +1,8 @@
 import { joinList } from '../overflowText';
 import { PAGE_NAMES } from '../pageNames';
 import { countWord } from '../numberText';
-import { MCP_APP_NAMING_BAR } from '../mcpTestTally';
+import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
+import { longDate } from '../dateText';
 import { AI_EXAMPLE_ANSWER, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
@@ -102,6 +103,14 @@ export const AI_ASSISTANT_COPY = {
   tested: (apps: readonly { app: string; questions: string }[]): FeatureCardCopy => ({
     title: 'Tested in These AI Apps',
     text: `So far we’ve asked the tool real questions in ${joinList(apps.map(a => `${a.app} (${a.questions})`))}. We list an AI app here once it gets at least ${Math.round(MCP_APP_NAMING_BAR.rightShare * 10)} in 10 right across ${MCP_APP_NAMING_BAR.questions} different questions.`,
+  }),
+  /**
+   * CIV-5376 (Ryan, 2026-12-13): the dev-only "Tested with" mock, each planner app with its latest round's score from the
+   * tally (testedWithApps), never typed here. Proposed wording, waiting on Ryan's OK.
+   */
+  testedWith: (apps: readonly TestedWithApp[]): FeatureCardCopy => ({
+    title: 'Tested With',
+    text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
   exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,

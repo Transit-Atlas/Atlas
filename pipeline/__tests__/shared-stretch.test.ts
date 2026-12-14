@@ -271,12 +271,14 @@ describe('shared stretch pooling (patterns)', () => {
       { id: 'M', direction: 0, headsign: 'Downtown', stops: seq(0, 9), every: 30 },
       { id: 'T', direction: 0, headsign: 'Downtown', stops: [...seq(0, 9), 's10'], every: 60, offset: 15 },
     ]);
-    // One destination: dedupe keeps one line and every stop reads the whole destination: gaps
-    // 15, 15, 30, mean 20 (19 where the 9-15h window cuts the terminal's list to 17 gaps), and
-    // the headline is the worst stop on the drawn line (#771).
+    // One destination: dedupe keeps one line and every common stop reads the whole destination: gaps
+    // 15, 15, 30, mean 20 (19 where the 9-15h window cuts the terminal's list to 17 gaps). Since CIV-4916 the drawn line is
+    // T, the full version (every 60, at least OWN_ROW_MIN_DAY_TRIPS trips); its headline is read on the stretch both serve
+    // (Ryan, 2026-12-11), so the tail stop s10's own 60 stays a stop value and the line reads the whole destination's 19.
     expect(routes).toHaveLength(1);
     const line = routes[0];
-    expect([19, 20]).toContain(line.headway);
+    expect(line.stopOrder).toContain('s10');
+    expect(line.headway).toBe(19);
     for (const stopId of line.stopOrder.slice(0, 10)) expect([19, 20]).toContain(line.stopHeadways[stopId]);
     expectStretchesSound(routes);
   });

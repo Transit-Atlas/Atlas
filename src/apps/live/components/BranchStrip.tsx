@@ -8,6 +8,7 @@ import { COL_X, NAME_LEFT, StretchBracketPiece, StretchNote, phoneDotSize, phone
 import { allBranchStops, columnsOf, phoneSections, phoneStretchRows, type BranchModel } from './branchStripModel';
 import { countOf } from '../../../../shared/overflowText';
 import { percentText, countText } from '../../../../shared/numberText';
+import { CHART_LABEL } from '../../../components/charts/useActivePart';
 
 export interface BranchStripProps {
   model: BranchModel;
@@ -225,7 +226,7 @@ export default function BranchStrip({ model, selected = null, onSelect, modes = 
               // The label starts at the bracket's left end; where it would run past the strip's right edge it ends at the bracket's right end instead.
               const w = m.label.length * 7 + 4, left = xOf(m.a) - 7;
               const flip = left + w > width - 2;
-              return <text x={flip ? Math.min(width - 2, xOf(m.b) + 7) : left} textAnchor={flip ? 'end' : 'start'} y={rowY(t, 0) - 19} fontSize={12} fontWeight={700} fill="var(--text-primary)">{m.label}</text>;
+              return <text x={flip ? Math.min(width - 2, xOf(m.b) + 7) : left} textAnchor={flip ? 'end' : 'start'} y={rowY(t, 0) - 19} className={CHART_LABEL} fontWeight={700} fill="var(--text-primary)">{m.label}</text>;
             })()}
           </g>
         ))}
