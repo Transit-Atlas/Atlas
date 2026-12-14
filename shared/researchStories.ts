@@ -9,6 +9,14 @@
  * so the SEO table and the prerender can load it.
  */
 
+/**
+ * CIV-5769 (Ryan picked "yes"): the fixed list of story stages, in order, the one source for a story's stage. Each draft in
+ * Atlas-Editorial gives its stage (EditorialDraft.stage); a story published into Atlas (src/data/research.ts) is Published.
+ * /internal/research filters by these.
+ */
+export const STORY_STAGES = ['Idea', 'Researching', 'Drafting', 'Ready for review', 'Published', 'Dropped'] as const;
+export type StoryStage = (typeof STORY_STAGES)[number];
+
 export interface ResearchStoryText {
   /** The page's address. */
   path: string;
