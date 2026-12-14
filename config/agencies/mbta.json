@@ -18,6 +18,16 @@
   "feedUrl": "https://cdn.mbta.com/MBTA_GTFS.zip",
   "sameNameRoutes": [
     {
+      "shortName": "Green Line Shuttle",
+      "longName": "Kenmore - Copley",
+      "name": "Kenmore–Copley Shuttle"
+    },
+    {
+      "shortName": "Green Line Shuttle",
+      "longName": "Lechmere - North Station",
+      "name": "Lechmere–North Station Shuttle"
+    },
+    {
       "shortName": "Shuttle",
       "longName": "Boston College - Kenmore (Shuttle)",
       "name": "Boston College–Kenmore Shuttle"
