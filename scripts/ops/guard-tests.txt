@@ -58,6 +58,7 @@ pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/calendarSwitch-5547.test.ts
+pipeline/__tests__/civ5337Equivalence.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
