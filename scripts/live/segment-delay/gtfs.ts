@@ -125,7 +125,7 @@ const rawShapeIds = new Map(trips.map(t => [t.shape_id, t._rawShape ?? t.shape_i
 export const rawShapeIdOf = (id: string) => rawShapeIds.get(id) ?? id;
 if (MULTI) {
   // A pattern whose stops change at a feed change (a stop added or removed) is two patterns here, one per feed: see
-  // PATTERN_MERGE_REQUIRES_SAME_STOPS in live-gtfs-feeds.ts.
+  // live-gtfs-feeds.ts, where patterns merge only when their stops match.
   const remap = canonicalShapeIds(trips.map(t => ({ feed: t._feed, shapeId: t.shape_id, direction: t.direction_id, stops: (timesByTrip.get(t.trip_id) ?? []).map(x => x.stopId) })), FEEDS.map(f => f.key));
   for (const t of trips) t.shape_id = remap.get(t.shape_id) ?? t.shape_id;
 }

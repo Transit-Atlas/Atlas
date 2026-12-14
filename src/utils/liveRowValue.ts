@@ -14,11 +14,11 @@ export function liveDotMinutes(gap: LiveRowGap): number {
   return gap[LIVE_ROW_DOT_GAP];
 }
 
-/** "schedule 10 min", "schedule 6–12 min", "schedule 10 min until 5:05 PM", or the row's own limited words where it has no regular figure. */
+/** "scheduled 10 min apart", "scheduled 6–12 min apart", "scheduled 10 min apart until 5:05 PM", or the row's own limited words where it has no regular figure. */
 export function scheduleLine(s: RowSchedule): string | undefined {
   if (s.limited || s.headway == null) return s.limitedLabel;
   // The row's settled words stay whole ("until 5:05 PM", "from 4:37 PM", "with one 32 min gap"; CIV-3121, CIV-3135):
-  // only the lead word changes, "every 10 min until 5:05 PM" -> "schedule 10 min until 5:05 PM".
+  // only the lead word changes, "every 10 min until 5:05 PM" -> "scheduled 10 min apart until 5:05 PM" (CIV-5469).
   if (s.headwayLabel?.startsWith(EVERY_PREFIX)) return scheduleLineText(s.headwayLabel.slice(EVERY_PREFIX.length));
   return scheduleLineText(frequencyWithLowText(s.headway, s.trunkHeadway, 'everyCompact'));
 }

@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel } from './routeCardRows';
-import { frequencyShown } from './frequencyDisplay';
+import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { periodShapeGap } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
@@ -40,6 +40,12 @@ export interface RouteCardRange {
    * such gap, so the list keeps the card's note after the range (AC Transit 60 weekday AM: "every 26–45 min, with one 45 min gap").
    */
   gap?: number;
+  /**
+   * CIV-5403 (Ryan, 2026-12-13, "1 and next"): where the range's fast end comes only from a line that runs part of the period,
+   * the list keeps that line's words and then the rest of the period, as the card says it: YRT 85 weekday evening "every 16
+   * min until 8:17 PM, then every 27–30 min" (not "every 16–30 min").
+   */
+  partWords?: string;
 }
 
 /**
@@ -86,6 +92,8 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
     let color = 0;
     // `full`: the row's own number for the period (its colour), where `h` can be the spacing its words name (#1825).
     const worded: Array<{ g: number; h: number; full: number; words: string; gap?: number }> = [];
+    // CIV-5403: each number the list reads, with the card's words where its line runs only part of the period ("until"/"from").
+    const parts: Array<{ h: number; timed?: string; then?: number }> = [];
     // CIV-2909: each row number with whether its row's own trips pass rule D (3 or more, evenly spaced).
     const ownNumbers: Array<{ h: number; own: boolean }> = [];
     // #1946: per direction (card group), the best number its Shared stretch or a row reads plainly ("every 10 min", no words).
@@ -97,6 +105,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
       // evening: "every 18 min until 9:45 PM", not its full-window 75).
       if (typeof group.shared?.headway === 'number') {
         shown.push(group.shared.edgeEvery ?? group.shared.headway);
+        parts.push({ h: group.shared.edgeEvery ?? group.shared.headway, ...(group.shared.edgeEvery != null && group.shared.edgeText && saysStartOrStop(group.shared.edgeText) ? { timed: group.shared.edgeText } : {}) });
         if (group.shared.edgeEvery == null) plainSeen(group.shared.headway);
       }
       for (const row of group.rows) {
@@ -114,16 +123,17 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
         const slowSetsGrade = v.shownThen != null && v.shownHeadway != null && tierOfHeadway(v.colorHeadway ?? v.headway) !== tierOfHeadway(v.shownHeadway);
         const h = v.edgeText != null && v.shownHeadway != null ? (bare && slowSetsGrade ? Math.max(v.shownHeadway, v.shownThen!) : v.shownHeadway) : v.headway;
         shown.push(h);
+        parts.push({ h, ...(v.edgeText != null && v.shownHeadway != null && h === v.shownHeadway && v.headwayLabel && saysStartOrStop(v.headwayLabel) ? { timed: v.headwayLabel, ...(v.shownThen != null ? { then: v.shownThen } : {}) } : {}) });
         ownNumbers.push({ h, own: shownRow.pieceNumber === true || rowOwnTripsEven(row.feature, period) });
         color = Math.max(color, h, v.colorHeadway ?? 0);
         const range = frequencyShown(v.trunkHeadway, h)?.top != null;
-        if (range) shown.push(v.trunkHeadway!);
+        if (range) { shown.push(v.trunkHeadway!); parts.push({ h: v.trunkHeadway! }); }
         else if (!v.headwayLabel) plainSeen(h);
         else worded.push({ g: gi, h, full: v.headway, words: v.headwayLabel, ...(periodShapeGap(v.headwayLabel) != null ? { gap: periodShapeGap(v.headwayLabel)! } : {}) });
       }
       plainBest[gi] = best;
     }
-    return { shown, color, worded, ownNumbers, plainBest };
+    return { shown, color, worded, ownNumbers, plainBest, parts };
   };
   const worded = read(false);
   if (!worded.shown.length) return undefined;
@@ -151,10 +161,39 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const shownRange = words ? { range: false } : listRangeShown(bare);
   // A row "every 26 min, with one 45 min gap" is the range's slow end by its own number (45), though the list reads its 26.
   const gaps = shownRange.range ? bare.worded.filter(w => w.full === high && w.gap != null).map(w => w.gap!) : [];
+  // The numbers the list actually reads (the bare read where it shows a range), so the words name the range's own fast end.
+  const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
   return {
+    ...(partWords ? { partWords } : {}),
     low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
+}
+
+/**
+ * CIV-5403 (Ryan, 2026-12-13, "1 and next"): where every line at a range's fast end runs only part of the period and they
+ * say it in one set of words, the list says those words and then the rest of the period, in the card's and the lists' own
+ * wordings: "every 16 min until 8:17 PM, then every 27–30 min" (an early end), "every 27–30 min, then every 9 min from
+ * 7:12 AM" (a late start). A line's own later change ("…, then every 66 min") joins the rest. Undefined otherwise.
+ */
+/** CIV-5403: the rest of the period reads its own lowest to highest, as Ryan's pick words it ("then every 27–30 min"). */
+const PART_PERIOD_REST_RULE = 'CIV-5403 (Ryan, 2026-12-13): after a part-period line, the list reads the rest of the period lowest to highest';
+
+export function partPeriodWords(parts: ReadonlyArray<{ h: number; timed?: string; then?: number }>): string | undefined {
+  if (parts.length < 2) return undefined;
+  const low = Math.min(...parts.map(p => p.h));
+  const fast = parts.filter(p => p.h === low);
+  const said = new Set(fast.map(p => p.timed));
+  if (said.size !== 1 || fast.some(p => p.timed == null)) return undefined;
+  const timed = fast[0].timed!;
+  const own = timed.replace(/,\s*then\b.*$/, '');
+  const rest = [...parts.filter(p => p.h !== low).map(p => p.h), ...fast.flatMap(p => (p.then != null ? [p.then] : []))];
+  const thenWords = /,\s*then\s+every\s+(\d+)/.exec(timed);
+  if (thenWords) rest.push(Number(thenWords[1]));
+  if (!rest.length) return undefined;
+  const restLow = Math.min(...rest), restHigh = Math.max(...rest);
+  const restText = restLow < restHigh ? frequencyText(restLow, restHigh, 'every', { settledRule: PART_PERIOD_REST_RULE }) : frequencyText(restHigh, null);
+  return /\buntil\b/.test(own) ? `${own}, then ${restText}` : `${restText}, then ${own}`;
 }
 
 /**

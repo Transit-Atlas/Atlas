@@ -13,11 +13,12 @@
  * write, nothing else. No HTTP route: only the cron starts a run.
  */
 
+import { CODE_REPO } from '../../../shared/codeRepo';
+
 interface Env {
   GITHUB_DISPATCH_TOKEN: string;
 }
 
-const REPO = 'Transit-Atlas/Atlas';
 const DAILY_DEPLOY = 'vercel-daily-deploy.yml';
 const UPTIME_CHECK = 'uptime-check.yml';
 /** CIV-3199: the weekly AI question bank, Mondays after that morning's deploy. */
@@ -26,7 +27,7 @@ export const MCP_BANK_UTC = { weekday: 1, hour: 12, minute: 5 };
 /** The daily deploy's start, inside the Vercel ignored-build step's daily window (scripts/vercel-ignore-build.sh). */
 export const DAILY_DEPLOY_UTC = { hour: 10, minute: 5 };
 
-const workflowUrl = (workflow: string) => `https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`;
+const workflowUrl = (workflow: string) => `https://api.github.com/repos/${CODE_REPO}/actions/workflows/${workflow}/dispatches`;
 
 function headers(env: Env): HeadersInit {
   return {

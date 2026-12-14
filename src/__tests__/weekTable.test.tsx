@@ -12,15 +12,17 @@ const spread = { late: [0.01, 0.2, 0.1], tripTime: [20, 40, 30], extraWait: [0.1
 
 describe('WeekTable', () => {
   const tiles = kpiTiles(weekly, spread);
-  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4, 11 left out: gaps in our recordings those days" />);
+  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4 and 11 left out: gaps in the recordings those days" />);
 
   it('is a real table: measures as row headers, This week and Last week as column headers', () => {
     view();
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Measure', 'Last week', 'This week']);
     // The scope and the days left out sit top right beside the title, as on the late-by-hour chart (Ryan, 2026-11-27).
-    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Excluding Oct 11 and Oct 4');
-    expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
+    // CIV-5473: the note shows the reason (excludingTitle) where a caller passes it.
+    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out: gaps in the recordings those days');
+    // CIV-5471: only the measures that moved are rows; the three that match fold into the line under the table.
+    expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Bunching']);
   });
   it('puts this week and last week in their own columns, bunching in two parts that add up to the total', () => {
     view();
@@ -28,20 +30,22 @@ describe('WeekTable', () => {
     expect(row('Late')).toEqual(['7%', '▲12%']);
     expect(row('Bunching')).toEqual(['20% · 10%', '▼14% · 8%']); // 21.5% rounds to 22%: 14 + 8; it fell from 30%
   });
-  it('shows the arrow only where the rounded values differ; equal values say "same as last week" in the row\'s hover', () => {
+  it('shows the arrow only where the rounded values differ; equal values fold into the "Same as last week" line instead of a row', () => {
     const { container } = view();
     expect(container.querySelectorAll('[data-tone]').length).toBe(2); // late and bunching moved; the other three match
-    const rows = screen.getAllByRole('row');
-    const runTime = rows.find(r => r.textContent?.startsWith('Trip time'))!;
-    expect(runTime.querySelector('[data-tone]')).toBeNull();
-    expect(runTime.getAttribute('title')).toMatch(/same as last week/);
+    // CIV-5471: equal values are no longer rows; each label is lower-cased at its first letter in the one line.
+    expect(screen.queryByRole('row', { name: /^Trip time/ })).toBeNull();
+    const line = screen.getByText(/^Same as last week: /).textContent!;
+    expect(line).toMatch(/^Same as last week: trip time .+, extra wait .+, service delivered .+$/);
+    expect(line).not.toMatch(/late|bunching/i);
   });
   it('keeps the notes, the colour caption with its rule, and the days left out under the table', () => {
     view();
     expect(screen.getByText('more than 5½ min late')).toBeTruthy();
     expect(screen.getByText('Grey = within normal day-to-day change').getAttribute('title')).toBe('rule');
-    expect(screen.getAllByText('Excluding Oct 11 and Oct 4')).toHaveLength(1); // once, directly under the table
-    expect(screen.getByText('Excluding Oct 11 and Oct 4').getAttribute('title')).toMatch(/left out: gaps in our recordings/);
+    // CIV-5473: the reason is shown in words, once, not "Excluding …" with a hover.
+    expect(screen.getAllByText(/left out: gaps in the recordings those days/)).toHaveLength(1);
+    expect(screen.queryByText(/Excluding/)).toBeNull();
   });
 });
 
@@ -54,8 +58,11 @@ describe('one arrow rule for all five rows', () => {
     const noisy = { late: [0.01, 0.2, 0.1], tripTime: [20, 40, 30], extraWait: [0.1, 2, 1], bunching: [0.1, 0.5, 0.3], delivered: [0.9, 1, 0.95] };
     render(<WeekTable tiles={kpiTiles(w, noisy)} />);
     const arrows = Object.fromEntries(screen.getAllByRole('row').slice(1).map(r => [r.querySelector('th')!.textContent, r.querySelector('[data-tone]')?.textContent ?? '']));
-    // Late 7% and 7%, Extra wait 1.2 and 1.2 and Bunching 21% (14% · 7% against 12% · 9%: the same total) show nothing; Run time 31 against 32 and Delivered 99.8 against 99.9 always do.
-    expect(arrows).toEqual({ Late: '', 'Trip time': '▼', 'Extra wait': '', Bunching: '', 'Service delivered': '▼' });
+    // Late 7% and 7%, Extra wait 1.2 and 1.2 and Bunching 21% (14% · 7% against 12% · 9%: the same total) show no arrow; Run time 31 against 32 and Delivered 99.8 against 99.9 always do.
+    // CIV-5471: Late and Extra wait read the same both weeks, so they are in the "Same as last week" line, not rows. Bunching stays a row
+    // with no arrow: its two parts read differently (14% · 7% against 12% · 9%) though the total matches.
+    expect(arrows).toEqual({ 'Trip time': '▼', Bunching: '', 'Service delivered': '▼' });
+    expect(screen.getByText(/^Same as last week: late .+, extra wait .+$/)).toBeTruthy();
     // None of them beats the day-to-day spread here, so every arrow is grey.
     expect([...document.querySelectorAll('[data-tone]')].every(a => a.getAttribute('data-tone') === 'same')).toBe(true);
   });

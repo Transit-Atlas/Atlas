@@ -11,20 +11,19 @@ import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentD
 import { headwayEvery } from '../../../../shared/headwayText';
 import { liveAgencyDayHour, type LiveScheduledRow } from '../../../../shared/liveScheduledHeadway';
 import { ownStopsByRow, vehiclesByPattern } from '../../../../shared/livePatterns';
-import { gapText } from '../../../../shared/liveFormat';
 import { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
-import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, rowLineModel, stopVerdictsNow, type RecentSnapshot, withStats, type LineModel, type LiveGaps } from '../../../utils/livePerformance';
+import { addSnapshot, gapExtremes, lineModel, liveGaps, liveTripDirections, positionsSnapshot, rowLineModel, type RecentSnapshot, withStats, type LineModel, type LiveGaps } from '../../../utils/livePerformance';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { vehicleStatus } from '../../../../shared/colors';
 import { LIVE_FEED_INCOMPLETE, LIVE_ROUTE_FIGURES_UNAVAILABLE, LOADING_LABEL, LIVE_UNMATCHED_DESTINATION, RIGHT_NOW_LABEL, VEHICLES_LABEL, SCHEDULED_COLUMN } from '../../../../shared/noticeCopy';
-import { LIVE_SHARED_GAP_KEY, LONGEST_GAP_LABEL, ON_TIME_LABEL, SHORTEST_GAP_LABEL, type LiveRowGap } from '../../../../shared/liveWording';
+import { LIVE_SHARED_GAP_KEY, ON_TIME_LABEL, type LiveRowGap } from '../../../../shared/liveWording';
+import type { LiveRowLine } from '../../../utils/liveFrequencyColours';
 import { liveOrScheduleProps } from '../../../utils/liveRowValue';
 import { median } from '../../../../shared/segmentDelay';
 import { rowDirectionKey, soleDestinationRow } from '../../../../shared/liveGrouping';
 import { LIVE_RECENT_REFRESH_SEC, LIVE_STALE_SEC, RIGHT_NOW_STALE_SEC } from '../../../../shared/rules/live';
 import { CARD_NOTE } from '../../../styles';
 
-const AMBER = 'var(--status-caution-text)';
 
 /** The agency's hour (liveAgencyDayHour, LIVE_AGENCY_TIMEZONES); the browser's clock when the agency has no zone listed. */
 export function agencyHour(slug: string, d = new Date()): number {
@@ -119,6 +118,11 @@ interface Props {
    */
   rowVehicles?: ReadonlyMap<string, readonly LiveVehicle[]>;
   /**
+   * CIV-5476: with onDestinationGaps, each direction's card rows as Studio's Frequency view colours the line: the row's
+   * live gaps and its own shape, under the analysis's direction number (the map's). Must be stable.
+   */
+  onRowLines?: (directionId: number, rows: readonly LiveRowLine[]) => void;
+  /**
    * #1619: main Live's card without route rows lists each direction once. The directions shown with a figures block are
    * reported here (none while there is no block), and `directionFooter` puts that direction's way into its vehicles
    * under its block, so the list after the card leaves them out. Must be stable (a state setter or useCallback).
@@ -193,7 +197,7 @@ export function pageReading(seed: RecordedHalfHour | null, polls: RecentSnapshot
  * as the regular card lists them, with no toggle; the card's own destination rows already give the schedule. Studio's panel
  * (CIV-2021) steers it to one direction with its own Direction chip and keeps the Scheduled lines, having no route card.
  */
-export default function LiveRoutePerformance({ slug, routeShortName, vehicles, feedDegraded, onCounted, scheduledRows, scheduledRowsFor, direction, unavailableMessage = LIVE_ROUTE_FIGURES_UNAVAILABLE, liveEnabled, onDestinationGaps, rowVehicles, staleInHeading = true, onShownDirections, directionFooter }: Props) {
+export default function LiveRoutePerformance({ slug, routeShortName, vehicles, feedDegraded, onCounted, scheduledRows, scheduledRowsFor, direction, unavailableMessage = LIVE_ROUTE_FIGURES_UNAVAILABLE, liveEnabled, onDestinationGaps, onRowLines, rowVehicles, staleInHeading = true, onShownDirections, directionFooter }: Props) {
   const steered = direction !== undefined;
   const { data: loaded, settled } = useSegmentDelayStatus(slug, routeShortName, liveEnabled);
   const data = loaded as (SegmentDelayData & { tripDirections?: Record<string, string[]> }) | null;
@@ -250,7 +254,7 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
         {shown.map(([id, label]) => (
           <DirectionRightNow key={id} data={data} directionId={id} directionLabel={label} heading={null} slug={slug} routeShortName={routeShortName}
             vehicles={vehicles} recent={recent} ownRecent={ownRecent} ownNow={now} seedSettled={seedSettled} now={clockMs} scheduledRows={scheduledRowsFor?.(id, label) ?? null}
-            scheduledBlock={null} onDestinationGaps={onDestinationGaps} rowVehicles={rowVehicles} />
+            scheduledBlock={null} onDestinationGaps={onDestinationGaps} onRowLines={onRowLines} rowVehicles={rowVehicles} />
         ))}
       </>
     );
@@ -301,7 +305,7 @@ function scheduledRowProps(r: LiveScheduledRow) {
 }
 
 /** One direction's "Right now": its vehicles by destination row, each with its longest gap (CIV-2047). */
-function DirectionRightNow({ data, directionId, directionLabel, heading, slug, routeShortName, vehicles, recent, ownRecent, ownNow, seedSettled, now, scheduledRows, scheduledBlock, onCounted, footer, onDestinationGaps, rowVehicles }: {
+function DirectionRightNow({ data, directionId, directionLabel, heading, slug, routeShortName, vehicles, recent, ownRecent, ownNow, seedSettled, now, scheduledRows, scheduledBlock, onCounted, footer, onDestinationGaps, onRowLines, rowVehicles }: {
   data: SegmentDelayData & { tripDirections?: Record<string, string[]> };
   directionId: number;
   directionLabel: string;
@@ -322,6 +326,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
   onCounted?: Props['onCounted'];
   /** #1877: report the destinations' gaps and draw nothing (see Props). */
   onDestinationGaps?: Props['onDestinationGaps'];
+  onRowLines?: Props['onRowLines'];
   rowVehicles?: Props['rowVehicles'];
   /** #1619: the direction's way into its vehicles, under its figures (one entry per direction). */
   footer?: ReactNode;
@@ -429,14 +434,21 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
     // direction's shared-stretch figure on the other direction's row.
     onDestinationGaps(cardDirId ?? directionId, gaps);
   }, [onDestinationGaps, gapsKey, directionId, cardDirId]);
-  // CIV-2045: the longest and shortest gap, only where the card has no destination rows to carry them. CIV-3735: judged
-  // where vehicles pass stops (stopVerdictsNow, route_now's own calculation), over the snapshots behind the reading shown.
-  const showExtremes = !!line && !!live && !live.incomplete && !onDestinationGaps && !(scheduledRows && scheduledRows.length > 0 && rowFigures);
-  const fromOwn = live === own;
-  const extremes = useMemo(
-    () => (showExtremes ? stopVerdictsNow(data, fromOwn ? ownRecent : recent, Math.floor((fromOwn ? ownNow : now) / 1000), liveBand).get(directionId) ?? null : null),
-    [showExtremes, data, fromOwn, ownRecent, recent, ownNow, now, liveBand, directionId],
-  );
+  // CIV-5476: the same rows for the map's Frequency view, each with its shape, under the analysis's direction (the map's own).
+  const rowsKey = scheduledRows?.map(r => `${r.key}:${r.coordinates?.length ?? 0}`).join('|') ?? '';
+  useEffect(() => {
+    if (!onRowLines) return;
+    const byDest = new Map<string, LiveRowGap>();
+    for (const l of gapsKey ? gapsKey.split('\n') : []) {
+      const [k, from, longest, mid] = l.split('\t');
+      if (!byDest.has(k)) byDest.set(k, { from: from === '' ? null : Number(from), longest: Number(longest), median: Number(mid) });
+    }
+    onRowLines(directionId, (scheduledRows ?? []).map(r => {
+      const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : rowDirectionKey(r.headsign, routeShortName);
+      return { shared: r.key === 'shared', gap: dest ? byDest.get(dest) ?? null : null, coordinates: r.coordinates ?? null };
+    }));
+  }, [onRowLines, gapsKey, rowsKey, directionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // CIV-5252 (Ryan picked 1): the longest / shortest gap grid is gone; the card's destination rows carry the live gaps, as in Studio.
   if (onDestinationGaps) return null;
   // #1619: a direction with no reading still keeps its one entry, so its vehicles are never listed apart from it.
   if (!line || !live) return footer ? <div className="flex flex-col gap-2">{heading && <CardSectionLabel className="mb-0">{heading}</CardSectionLabel>}{footer}</div> : null;
@@ -492,12 +504,6 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
             );
           })()}
           {period && !(scheduledRows ?? []).some(r => r.key !== 'shared' && rowFigures?.has(r.key)) && scheduledBlock}
-          {extremes && (extremes.longest || extremes.shortest) && (
-            <Stats items={[
-              ...(extremes.longest ? [[LONGEST_GAP_LABEL, gapText(extremes.longest.min), extremes.longest.tooFar ? AMBER : undefined] as [string, string, string | undefined]] : []),
-              ...(extremes.shortest ? [[SHORTEST_GAP_LABEL, gapText(extremes.shortest.min), extremes.shortest.tooClose ? AMBER : undefined] as [string, string, string | undefined]] : []),
-            ]} />
-          )}
         </>
       )}
       {footer}

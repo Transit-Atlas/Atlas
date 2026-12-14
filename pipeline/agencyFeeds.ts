@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
 import { earliestResumeDate } from './resumeRerun.js';
 import type { BranchEndOverride } from './branchEnds.js';
@@ -149,6 +151,29 @@ export interface AgencyFeedResult extends ProcessResult {
   stopEdgesJson: string;
 }
 
+/**
+ * CIV-5468: a key of everything the agency's config tells processing (agencyProcessOptions), so the refresh reprocesses an
+ * unchanged feed when the settings change. Keys are sorted, so the same settings give the same key.
+ */
+export function processConfigKey(agency: AgencyFeedConfig): string {
+  const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sorted((v as Record<string, unknown>)[k])]).filter(([, x]) => x !== undefined))
+    : v);
+  return createHash('sha256').update(JSON.stringify(sorted(agencyProcessOptions(agency)))).digest('hex').slice(0, 16);
+}
+
+/**
+ * CIV-5516 (b): the commit (and workflow run, in the cloud) an agency file was built from, so "which code built this
+ * agency" is read from the file, not from run logs. Empty when neither is known (a test).
+ */
+export function buildStamp(env: Record<string, string | undefined> = process.env, head: () => string | null = gitHead): { builtFrom?: { commit: string; runId?: string } } {
+  const commit = env.GITHUB_SHA || head();
+  return commit ? { builtFrom: { commit, ...(env.GITHUB_RUN_ID ? { runId: env.GITHUB_RUN_ID } : {}) } } : {};
+}
+function gitHead(): string | null {
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
+}
+
 /** The single ProcessOptions builder, so the main feed and every supplemental get identical options. */
 export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: AgencyProcessOverrides = {}): ProcessOptions {
   return {
@@ -254,7 +279,7 @@ export async function loadSupplementalFeeds(
   return feeds;
 }
 
-type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; routeLastDates?: Record<string, string> };
+type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; letterBranches?: Array<{ branch: string; parent: string }>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; routeLastDates?: Record<string, string> };
 type StopsMeta = { generatedAt: string; stopCount: number; stops: unknown[] };
 
 /**
@@ -301,6 +326,8 @@ export async function processAgencyFeeds(
   const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
   const directionSplits = [...(primary.directionSplits ?? [])];
+  // CIV-5490: letter-branch folds, by route id; a supplemental feed's add to the main feed's.
+  const letterBranches = [...(primaryCollection.letterBranches ?? [])];
   const corridorFeatures = (JSON.parse(primary.corridorsGeojson) as FeatureCollection).features;
   const stopsIndex = JSON.parse(primary.stopsJson) as Record<string, unknown>;
   const tripsIndex = JSON.parse(primary.tripsJson) as Record<string, unknown>;
@@ -337,6 +364,7 @@ export async function processAgencyFeeds(
     for (const [id, ended] of Object.entries(suppCollection.endedRoutes ?? {})) endedRoutes[id] ??= ended;
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     directionSplits.push(...(supp.directionSplits ?? []));
+    letterBranches.push(...(suppCollection.letterBranches ?? []));
     corridorFeatures.push(...(JSON.parse(supp.corridorsGeojson) as FeatureCollection).features);
     Object.assign(stopsIndex, JSON.parse(supp.stopsJson));
     Object.assign(tripsIndex, JSON.parse(supp.tripsJson));
@@ -367,7 +395,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),

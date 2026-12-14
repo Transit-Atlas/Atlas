@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { LiveRowLine } from '../../utils/liveFrequencyColours';
 import LiveRouteCardView from '../live/components/LiveRouteCardView';
 import { useLiveRouteCard } from '../live/liveVehicles/useLiveRouteCard';
 import LiveRoutePerformance from '../live/components/LiveRoutePerformance';
@@ -26,7 +27,9 @@ import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
  * direction, each destination once with its live vehicles and gaps, as main Live's card does. Live's "Right now" reading
  * runs behind it only to hand each destination its gaps. Studio's week figures stay below it.
  */
-export default function RouteRightNow({ slug, routeShortName, card }: { slug: string; routeShortName: string; /** Not used: every direction shows, as on the map's card (#1921). */ direction?: number | null
+export default function RouteRightNow({ slug, routeShortName, card, onRowLines }: { slug: string; routeShortName: string; /** Not used: every direction shows, as on the map's card (#1921). */ direction?: number | null
+  /** CIV-5476: each direction's rows with their live gaps and shapes, for the map's Frequency view (stable). */
+  onRowLines?: (directionId: number, rows: readonly LiveRowLine[]) => void;
   /**
    * CIV-5297: a route's own panel passes its back link (and anything it adds under the card) to draw THE Live route card
    * (LiveRouteCardView, main Live's card) in place of its own header; left out (the agency's list of running routes), only
@@ -95,6 +98,7 @@ export default function RouteRightNow({ slug, routeShortName, card }: { slug: st
       // With the card's rows to carry them, the reading only hands up each destination's gaps; while the route's shapes
       // load, it draws its own rows.
       onDestinationGaps={model || (card && live.routeCard) ? onDestinationGaps : undefined}
+      onRowLines={onRowLines}
       rowVehicles={groups}
       unavailableMessage={STUDIO_ROUTE_PANEL_PENDING.noReading}
       liveEnabled

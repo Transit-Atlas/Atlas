@@ -329,6 +329,9 @@ export function routeListDisplay(features: readonly ShapeProperties[], period: T
       return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
     }
   }
+  // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
+  // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
+  if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
   return display;
 }
 
