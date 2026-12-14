@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
 - **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.
@@ -13,11 +14,16 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live names its agency once**: the back link already says "York Region Transit", so the heading under it is gone, and the Views chip names the view shown ("Late").
 - **The home page's product cards read Map, Live, Studio and MCP**: the cards drop "Atlas" from their names and links, matching the footer, and each card takes its own clearly different pale colour.
 
+- **Atlas Studio's right-now answers come back faster**: a TTC route took 6 to 40 seconds on the hosted server, because each answer re-read the last half hour of the whole network's vehicle readings and measured every piece of the line for each one
+- **Atlas Studio's late-stop list covers every part of the day again when one part is asked about**: it listed only that part's stops, so assistants called stops late "in the evening only" that are late at midday too.
+- **Atlas Studio's right-now answers no longer call a stop a long wait when vehicles have gone past it**: Hamilton's B-Line read a 24-minute wait at Queenston at Nash though a bus had since passed stops beyond it; stops vehicles went around (a diversion or lost readings) are now listed apart ([#1573](https://github.com/Transit-Atlas/Atlas-Internal/issues/1573))
+- **Atlas Studio's AI tools no longer call a part-day schedule change better or worse**: HSR 03's AM peak, every 20 min to every 15 min from 6:29 AM, was called worse because the earlier start was counted as a long wait.
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
 - **Chart labels match the rest of the app's text**: axis numbers, axis titles and point labels on Atlas's charts were drawn larger than the app's own small text; they now use its size.
 - **Atlas Studio's AI tools ask which route is meant when two share a name**: asking about GO's "Lakeshore West" answered for bus 18, not the train of the same name, because it came first in the list.
+- **A route card's Shared stretch line gives a range where its trips come unevenly, and Atlas Studio's AI tools give the same**: the 504 King between Spadina and Sumach read "every 5 min" on the card and "every 3 min" in the AI tool for the same trips, which come about 2.5, 2.5, then 5 minutes apart; it now reads "every 3–5 min" in both.
 -- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.

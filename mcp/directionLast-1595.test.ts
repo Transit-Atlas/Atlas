@@ -46,7 +46,7 @@ describe("each direction's last trip comes from the timetable too (#1595)", () =
   });
 
   it("route_frequency's service span reads the timetable's last", () => {
-    const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
+    const src = (readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8') + readFileSync(join(import.meta.dirname, 'routeSpanTools.ts'), 'utf8'));
     expect(src).toMatch(/data\.withTimetableLast\(/);
   });
 });
