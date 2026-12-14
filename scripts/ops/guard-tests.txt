@@ -325,6 +325,7 @@ src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
+src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpQuestions-5500.test.tsx
