@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Notes written as sentences are no longer bold**: Fleet's spare-bus note, the Live weeks note, the Compare picker note, the map export note and others read as plain notes, not labels.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
