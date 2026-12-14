@@ -12,6 +12,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live's view chip reads "View", with the shown view's name beside it in light text**: the chip showed only the view's name ("Frequency"), so it didn't read as the place to change views.
 - **Live shows MiWay's Express routes**: Mississauga's 101, 103, 107, 108, 109, 110, 126 and 135 were recorded but left off the map.
 - **The pointer turns to a hand-pointer over everything you can click, on every map**: on Studio's Live page it stayed the open hand over the lines, because the vehicle hover reset it a moment later.
+
+- **Picking or unpicking a route in Studio leaves the map where it is**: unpicking a route zoomed the map out to the whole agency.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
