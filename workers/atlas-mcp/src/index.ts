@@ -19,6 +19,7 @@ import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { readUsage } from './usage';
 import { CALL_GROUPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
+import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
@@ -194,6 +195,9 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
     case 'initialize': {
       const res = rpcResult(id, initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA), INSTRUCTIONS));
       res.headers.set(SESSION_HEADER, sessionIdFor(mcpClientFrom(params?.clientInfo?.name), clientInfoFrom(params?.clientInfo)));
+      // CIV-5464: who connected, with which app, and which instructions they were sent.
+      ctx.waitUntil(instructionsHash(INSTRUCTIONS).then(h => logConnection(env.DB, { tester: tester.name, event: 'initialize', client: clientInfoFrom(params?.clientInfo),
+        protocolVersion: typeof params?.protocolVersion === 'string' ? params.protocolVersion.slice(0, 40) : null, instructionsHash: h, serverVersion: stampedVersion(env.BUILD_SHA) })));
       return res;
     }
     case 'ping': return rpcResult(id, {});
@@ -454,9 +458,14 @@ export default {
       const token = linkToken(request, url);
       if (token !== undefined) {
         const tester = token ? await testerFor(token, env) : null;
-        if (!tester) return json({ error: 'This link is not valid.' }, 401);
+        // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
+        const refused = async (name: string | null, reason: RefusalReason) => {
+          const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
+          ctx.waitUntil(logConnection(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA) }));
+        };
+        if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
         // CIV-4992: an expired link is refused, in plain words.
-        if (mcpLinkExpired(tester.expiresAt, new Date())) return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401);
+        if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
         return await handleMcp(request, env, ctx, tester);
       }
       return json({ error: 'Not found' }, 404);
@@ -471,6 +480,8 @@ export default {
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));
     // CIV-5453: the blocked-minute counts age out the same way.
     ctx.waitUntil(deleteOldBlocked(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldBlocked: n }))));
+    // CIV-5464: and so do the connection rows.
+    ctx.waitUntil(deleteOldConnections(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldConnections: n }))));
     // CIV-4354: the email on an answered request for more use is deleted (the form and the tool promise it).
     const key = (env as TestEnv).LINEAR_API_KEY_MCP_REQUESTS;
     if (key) ctx.waitUntil(deleteAnsweredEmails(new LinearClient(key)).then(n => console.log(JSON.stringify({ deletedRequestEmails: n })), e => console.error(JSON.stringify({ error: `request emails not deleted: ${e instanceof Error ? e.message : String(e)}` }))));
