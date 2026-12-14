@@ -22,7 +22,7 @@ import { peekFeedDates } from './archiveSelection.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
-import { releaseAgenciesPrefix } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releaseAgenciesPrefix } from '../shared/rules/paths.js';
 import {
   applyOverrides,
   buildGateReport,
@@ -58,7 +58,7 @@ async function main(): Promise<void> {
   if (errors.length) throw new Error(errors.join('\n'));
 
   const get = publicBucketGetter(R2_PUBLIC_URL);
-  const release = JSON.parse((await get('atlas/release.json')) ?? 'null') as { releaseId?: string; agencyPrefix?: string } | null;
+  const release = JSON.parse((await get(RELEASE_POINTER_KEY)) ?? 'null') as { releaseId?: string; agencyPrefix?: string } | null;
   const prefixes = [...(release?.agencyPrefix ? [release.agencyPrefix.replace(/\/$/, '')] : []), 'atlas'];
   const registry = new Map(index.agencies.map(a => [a.slug, a]));
   const keep = (slug: string) => onlySlugs.length === 0 || onlySlugs.includes(slug);

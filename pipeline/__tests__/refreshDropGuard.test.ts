@@ -89,7 +89,7 @@ describe('refresh drop guard', () => {
     const publishSource = readFileSync(resolve('pipeline/publish-data-release.ts'), 'utf8');
     const gate = publishSource.indexOf('evaluateRun(');
     expect(gate).toBeGreaterThan(0);
-    expect(publishSource.indexOf("r2Put('atlas/release.json'")).toBeGreaterThan(publishSource.indexOf('if (gateReport.blocked.length)'));
+    expect(publishSource.indexOf('r2Put(RELEASE_POINTER_KEY,')).toBeGreaterThan(publishSource.indexOf('if (gateReport.blocked.length)'));
     expect(publishSource.indexOf('if (gateReport.blocked.length)')).toBeGreaterThan(gate);
   });
 

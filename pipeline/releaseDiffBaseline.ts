@@ -1,5 +1,6 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
+import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
 export function cachedSummaryReader(read: (slug: string) => Promise<ArtifactSummary | null>): (slug: string) => Promise<ArtifactSummary | null> {
@@ -24,7 +25,7 @@ export async function liveBaselinePrefixes(
 ): Promise<string[]> {
   let raw: string | null;
   try {
-    raw = await get('atlas/release.json');
+    raw = await get(RELEASE_POINTER_KEY);
   } catch (error) {
     onNoRelease(`atlas/release.json could not be read (${error instanceof Error ? error.message : String(error)})`);
     return ['atlas'];
