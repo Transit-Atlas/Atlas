@@ -1,6 +1,7 @@
 import { noDataText } from './noDataText.ts';
+import { headwayEvery, headwayExactAmount } from './headwayText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange } from './dateText.ts';
+import { dateRange, shortDate } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
@@ -111,8 +112,12 @@ export const liveLineText = ({ from, longest }: LiveRowGap): string =>
 export const scheduleLineText = (amount: string): string => {
   // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
   const m = amount.match(/^(\S+ (?:min|sec))(.*)$/);
-  return m ? `scheduled ${m[1]} apart${m[2]}` : `scheduled ${amount}`;
+  return m ? `scheduled ${m[1]} apart${m[2].replace(THEN_EVERY, ', then $1 min apart')}` : `scheduled ${amount}`;
 };
+/** CIV-5469 follow-up: a later figure reads the same way, "…, then every 12 min" -> "…, then 12 min apart" ("then every 17 from
+ *  4:37 PM" -> "then 17 min apart from 4:37 PM"), so one line never mixes "apart" with "every". The lead word is the shared one. */
+const EVERY_WORD = headwayEvery(1).slice(0, -headwayExactAmount(1).length).trim();
+const THEN_EVERY = new RegExp(`, then ${EVERY_WORD} (\\S+?)(?: min)?(?=,| from|$)`);
 /** The period picker's label. */
 export const TIME_OF_DAY_LABEL = 'Time of day';
 /** The heading over what else was measured in a stretch, and its glossary term (Ryan, CIV-1795 question 8, option a; was "Linked to"). */
@@ -636,6 +641,8 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   weekdaysLabel: 'Weekdays only, Monday to Friday',
   thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
   trendTitle: 'Week by week',
+  // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
+  recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
   weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */

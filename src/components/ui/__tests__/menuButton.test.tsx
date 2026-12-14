@@ -37,4 +37,14 @@ describe('MenuButton', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   });
+  it('CIV-5502: with multiple, ticks several as checkbox items and stays open after each pick', () => {
+    const onToggle = vi.fn();
+    render(<MenuButton multiple label="Include: This week" values={['week']} options={options} onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole('button', { name: /Include/ }));
+    const items = screen.getAllByRole('menuitemcheckbox');
+    expect(items.map(i => i.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Yesterday' }));
+    expect(onToggle).toHaveBeenCalledWith('yesterday');
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
 });
