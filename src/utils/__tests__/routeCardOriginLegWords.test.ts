@@ -5,7 +5,7 @@ import { buildDirectionGroups, routeDirectionOverrides } from '../../../shared/r
 import { buildRouteCardModel, cardGroupLines } from '../../../shared/routeCardRows';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { buildRouteFacts } from '../../../shared/routeFacts';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 
 // CIV-3805 (#2106, Ryan on GO Lakeshore West eastbound: "This also looks a little weird"): a leg that starts partway along the
 // line and ends where a row already there goes names only where it starts, so the destination isn't said twice and the figure

@@ -12,7 +12,7 @@ import { resolve, basename } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
 import { r2Get } from '../../pipeline/r2.js';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import type { ShapeProperties } from '../../src/hooks/useIntervalStats';
 import { cardTextFindings, type CardTextFinding } from './cardTextCheck';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
