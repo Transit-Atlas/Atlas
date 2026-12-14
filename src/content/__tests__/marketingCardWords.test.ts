@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
-  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText,
+  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro, LIVE_RAN_CLAUSE,
 } from '../../../shared/noticeCopy';
+import { PRODUCT_NAMES } from '../../../shared/pageNames';
 import { FEATURE_NAMES, PAGE_NAMES } from '../../../shared/pageNames';
 import { LIVE_MAP_TITLE } from '../../../shared/liveWording';
 import { RESEARCH_STORIES } from '../../../shared/researchStories';
@@ -44,6 +45,8 @@ function namesIn(literal: string): string[] {
 /** Every marketing card's words, by where they live. */
 const CARD_STRINGS: Record<string, string> = {
   ABOUT_HEADLINE, ABOUT_CLOSER_HEADING, ABOUT_RESEARCH_HEADING, DATA_SOURCE_TITLE,
+  // CIV-5753: both versions of the About hero, with and without Live.
+  'aboutHeadline(true)': aboutHeadline(true), 'aboutHeadline(false)': aboutHeadline(false), 'aboutIntro(true)': aboutIntro(true), 'aboutIntro(false)': aboutIntro(false),
   dataSourceText: dataSourceText('100', 'Canada'),
   ...Object.fromEntries(ABOUT_QUESTIONS.flatMap((q, i) => [[`ABOUT_QUESTIONS.${i}.title`, q.title], [`ABOUT_QUESTIONS.${i}.body`, q.body]])),
   'PLANNERS_COPY.intro': PLANNERS_COPY.intro, 'PLANNERS_COPY.demo': PLANNERS_COPY.demo, 'RESEARCHERS_COPY.demo': RESEARCHERS_COPY.demo,
@@ -127,5 +130,21 @@ describe('marketing cards never mention left-out agencies or data terms (CIV-571
     expect(LEFT_OUT.test('except 26 agencies whose data terms don’t allow Atlas to pass their data on to other tools')).toBe(true);
     expect(LEFT_OUT.test('Every Agency on the Map, With a Few Exceptions')).toBe(false);
     expect(LEFT_OUT.test('Answers cover most of the 1,200 agencies on the Atlas map.')).toBe(false);
+  });
+});
+
+// CIV-5753 (Ryan, 2026-12-14: "scheduled" "ignores that we have live data too"): where Live shows, the About hero covers both
+// sources and scopes Live to the agencies it records; where it doesn't, the hero names no Live at all.
+describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
+  it('with Live: schedules for every route, Live only for the agencies it records', () => {
+    for (const line of [aboutHeadline(true), aboutIntro(true)]) {
+      expect(line).toContain(PRODUCT_NAMES.live);
+      expect(line).toMatch(/for the agencies Atlas Live records/);
+      expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+    }
+    expect(aboutHeadline(true)).toContain(LIVE_RAN_CLAUSE);
+  });
+  it('without Live: no Live in the hero', () => {
+    for (const line of [aboutHeadline(false), aboutIntro(false)]) expect(line).not.toMatch(/\bLive\b|ran late/);
   });
 });

@@ -21,6 +21,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The pointer turns to a hand-pointer over everything you can click, on every map**: on Studio's Live page it stayed the open hand over the lines, because the vehicle hover reset it a moment later.
 
 - **Picking or unpicking a route in Studio leaves the map where it is**: unpicking a route zoomed the map out to the whole agency.
+- **Where Live is on, the About headline and the Planners intro cover Live too**: they say Atlas Live shows where vehicles ran late or close together, for the agencies it records, instead of naming schedules alone.
 - **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
 - **The MCP page shows its example question and Atlas's answer as a chat**: a sentence retelling what the answer said read badly; now the real exchange is shown.
 - **Site wording on the home, About, product and audience pages is tightened**: plainer lines, and links that say they lead to a page about each product.
