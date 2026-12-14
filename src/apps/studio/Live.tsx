@@ -38,6 +38,7 @@ import { PanelSectionsProvider } from '../live/components/panelSections';
 import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
+import PillCount from '../../components/ui/PillCount';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
 import StudioWeekTrend from './StudioWeekTrend';
 import StudioNotSeenByHour from './StudioNotSeenByHour';
@@ -245,10 +246,12 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
  */
 function ViewsPill({ value, options, onPick }: { value: string; options: ViewOptions; onPick: (k: string) => void }) {
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<'views'>();
+  const shown = options.find(([key]) => key === value)?.[1];
   return (
     <div ref={rowRef}>
-      {/* CIV-5474 (Ryan picked 1): the chip names the view shown ("Late ▾"), from the views' own labels; "Views" while none is. */}
-      <ChipMenu label={options.find(([key]) => key === value)?.[1] ?? MEASURE_LABEL} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
+      {/* CIV-5722 (Ryan: "This should be renamed to "View" then in light text like beside live here we can put the name of the
+          view"): "View", then the shown view's name from the views' own labels in the top bar's light count style. */}
+      <ChipMenu label={<span>{MEASURE_LABEL}{shown && <>{' '}<PillCount>{shown}</PillCount></>}</span>} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
         <ChipOptions value={value} onPick={k => { onPick(k); setOpenChip(null); }} options={options.map(([key, label]) => ({ key, label }))} />
       </ChipMenu>
     </div>
