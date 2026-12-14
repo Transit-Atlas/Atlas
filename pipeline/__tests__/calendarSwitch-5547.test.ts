@@ -20,6 +20,13 @@ describe('same-feed calendar switch (CIV-5547)', () => {
     expect(isSameFeedCalendarSwitch({ liveDigest: null, nextDigest: 'a1b2c3d4e5f60718', liveWeek: '20261207', nextWeek: '20261214' })).toBe(false);
     expect(isSameFeedCalendarSwitch({ liveDigest: 'a1b2c3d4e5f60718', nextDigest: 'a1b2c3d4e5f60718', liveWeek: null, nextWeek: '20261214' })).toBe(false);
   });
+  it('is a new file holding the same timetable (trips and stop times), read for another week: Passio republishes monthly', () => {
+    const passio = { liveDigest: 'a1b2c3d4e5f60718', nextDigest: 'ffffffffffffffff', liveWeek: '20261207', nextWeek: '20270111' };
+    expect(isSameFeedCalendarSwitch({ ...passio, liveTimetableKey: '0fba669f08161fbe', nextTimetableKey: '0fba669f08161fbe' })).toBe(true);
+    // New trips or times are a changed feed, held as before; an unknown timetable never matches.
+    expect(isSameFeedCalendarSwitch({ ...passio, liveTimetableKey: '0fba669f08161fbe', nextTimetableKey: '1111111111111111' })).toBe(false);
+    expect(isSameFeedCalendarSwitch({ ...passio, liveTimetableKey: null, nextTimetableKey: null })).toBe(false);
+  });
   it('lets the headway-shift through as yellow and keeps a drop red', () => {
     const out = acceptCalendarSwitch([red('headway-shift'), red('drop')], 'ncsu-wolfline', { live: '20261207', next: '20261214' });
     expect(out.find(f => f.flag === 'headway-shift')?.level).toBe('yellow');

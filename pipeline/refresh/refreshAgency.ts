@@ -341,6 +341,7 @@ export async function refreshAgency(
   if (hasRedHeadwayShift(agencyFlags, agency.slug) && isSameFeedCalendarSwitch({
     liveDigest: rawArchiveKeyDigest(agencyBeforeRebuild.lastRawArchiveKey), nextDigest: feedDigest,
     liveWeek: agencyBeforeRebuild.lastServiceWeek, nextWeek: serviceWeek,
+    liveTimetableKey: agencyBeforeRebuild.lastTimetableKey, nextTimetableKey: timetableKey,
   })) {
     agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) });
     writeLog(`\n  [info] same feed file, calendar moved (week ${agencyBeforeRebuild.lastServiceWeek} -> ${serviceWeek}): headway-shift let through\n  `);
