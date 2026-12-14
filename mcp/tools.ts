@@ -44,6 +44,7 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { leftOutIn, unknownCountry, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 import { historyShowsRange, routeServiceSpan, routeSpanHandlers } from './routeSpanTools';
+import { sixtiethsToTenth } from '../shared/liveFormat';
 
 /** CIV-3508: a route as the map and cards label it (mcp/routeName.ts). */
 
@@ -515,7 +516,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const all = await data.routeList(a, dayType);
     const asked = args.route != null ? data.findRoute(all, String(args.route)) : null;
     if (args.route != null && !asked) throw inputError(await data.routeNotFoundNote(a, String(args.route), dayType, validThrough(a)));
-    const hours = (minutes: number) => Math.round(minutes / 6) / 10;
+    const hours = sixtiethsToTenth;
     const addUp = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
     const rows: Array<{ route: string; name: string; mode: string; trips: number; tripHours: number; km?: number; tripsWithoutKm?: number; first: string | null; last: string | null; runsAllNight?: true; firstMin: number | null; lastMin: number | null; minutes: number }> = [];
     const notCounted: string[] = [];

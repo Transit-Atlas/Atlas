@@ -43,6 +43,7 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PRODUCT_NAMES } from '../shared/pageNames';
 import { livePaceSec } from '../shared/rules/live';
 import { inputError } from '../shared/mcpInputError';
+import { sixtiethsToTenth } from '../shared/liveFormat';
 /**
  * Where route_now's and vehicles_now's figures come from. CIV-5437 (#1690): each agency's reading pace, from the recorder's
  * own setting (livePaceSec: the TTC every 30 s, Hamilton every minute, SF every 90 s), never one fixed "one a minute".
@@ -131,7 +132,7 @@ async function liveToolAgency(q: unknown) {
  */
 export function gapWithKind(gapSec: number, scheduledGapMin: number | null, cutoffs: Parameters<typeof gapKind>[2]): { minutes: number; kind?: ReturnType<typeof gapKind> } {
   const kind = gapKind(gapSec, scheduledGapMin, cutoffs);
-  return { minutes: Math.round(gapSec / 6) / 10, ...(scheduledGapMin != null || kind === 'bunched' ? { kind } : {}) };
+  return { minutes: sixtiethsToTenth(gapSec), ...(scheduledGapMin != null || kind === 'bunched' ? { kind } : {}) };
 }
 
 export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
@@ -277,7 +278,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (!count) return { agency: a.name, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noVehicleCount(a, asOf) };
     const words = fleetNetworkText(undefined);
     return {
-      agency: a.name, asOf, dataAgeMin: Math.round((answer!.ageSec) / 6) / 10, timeZone,
+      agency: a.name, asOf, dataAgeMin: sixtiethsToTenth(answer!.ageSec), timeZone,
       inServiceNow: count.onTrip,
       ...(count.noTrip != null ? { notOnATrip: count.noTrip, ...(count.atGarage != null ? { ofThemAtGarages: count.atGarage } : {}) } : {}),
       definitions: {
@@ -400,7 +401,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     }
     return {
       ...base,
-      asOf, dataAgeMin: Math.round((r.ageSec ?? 0) / 6) / 10, timeZone,
+      asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
       definitions: {
