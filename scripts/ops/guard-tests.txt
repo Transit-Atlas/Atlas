@@ -109,6 +109,7 @@ scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
+scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
