@@ -96,7 +96,7 @@ export function rangeWhereIn(dirs: ReadonlyArray<{ direction: string | null; lin
     const whole = line.value === headwayEvery(top);
     return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines: ${top} is the card's "${line.label}" line${dir ? ` (${dir})` : ''}${whole ? '' : `, only where it reads "${line.value}"`}`;
   }
-  return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines (cardLines gives each line's own figure)`;
+  return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines`;
 }
 
 /**
@@ -134,9 +134,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     ? `Atlas colours and filters this route by ${headwayEvery(waitMinutes)}, the typical wait on its least frequent part or direction${slowestPartWords(r.rows, period, waitMinutes) || slowerStartPartway(r, period, waitMinutes)}, which is slower than anything "shown" gives (${shown}). Give both figures, and say the map grades the route by the slower one.`
     : null;
   const earlierFirst = split && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period) && firstStart < split.firstHour * 60 ? firstStart : null;
+  // CIV-5538 (Editorial, CIV-4304): "All 3 start the morning" read as "three morning-starting trips" overnight.
+  const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : '';
+  const morningTrips = (m: number) => (m === 1 ? 'this 1 is a morning trip' : `these ${m} are morning trips`);
+  // #1581 (CIV-5140): the hour is read at the route's measuring stop, so beside an earlier first trip from the timetable
+  // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
+  const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} end the night, the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} start the morning, ${split.morningHours}${earlierFirst ? `; the route's first trip of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : ''}`
-    : `All ${split.morning} start the morning, ${split.morningHours}${earlierFirst ? `; the route's first trip of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : ''}; the night's last boarding is at ${serviceClock(lastBoarding!)}, so none run in the night`;
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
+    : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".

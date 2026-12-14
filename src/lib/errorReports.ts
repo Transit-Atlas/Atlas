@@ -50,10 +50,10 @@ export function scrubEvent(event: SentryEvent): SentryEvent {
 
 let sentry: Sentry | null = null;
 let loading = false;
-const queue: { error: unknown; view?: string }[] = [];
+const queue: { error: unknown; view?: string; load?: LoadStage }[] = [];
 
-function hold(error: unknown, view?: string) {
-  if (queue.length < QUEUE_LIMIT) queue.push({ error, view });
+function hold(error: unknown, view?: string, load?: LoadStage) {
+  if (queue.length < QUEUE_LIMIT) queue.push({ error, view, load });
 }
 
 /** Before the SDK arrives: hold window errors and unhandled rejections; Sentry's own handlers take over after. */
@@ -90,14 +90,15 @@ export function loadErrorReports(): void {
         });
         stopHolding();
         sentry = { init, captureException };
-        for (const item of queue.splice(0)) send(item.error, item.view);
+        for (const item of queue.splice(0)) send(item.error, item.view, item.load);
       })
       .catch(() => { loading = false; stopHolding(); queue.length = 0; });
   });
 }
 
-function send(error: unknown, view?: string) {
-  sentry?.captureException(error, view ? { tags: { view } } : undefined);
+function send(error: unknown, view?: string, load?: LoadStage) {
+  const tags = { ...(view ? { view } : {}), ...(load ? { load } : {}) };
+  sentry?.captureException(error, Object.keys(tags).length ? { tags } : undefined);
 }
 
 /** ErrorBoundary's report: what broke and which view it was in. A no-op where error reports are off. */
@@ -106,8 +107,27 @@ export function reportError(error: unknown, view?: string): void {
   if (loading) hold(error, view);
 }
 
+/** CIV-5466: the stages a page's data loads in, each counted on its own (Strategy's logging review, CIV-5454 item 9). */
+export type LoadStage = 'index' | 'data' | 'tiles';
+const loadFailuresSent = new Set<LoadStage>();
+
+/**
+ * A data load the visitor saw fail (the agency list, an agency's route file, or map tiles after their retries): one tagged
+ * report per stage per visit, so Sentry counts broken maps by stage without one bad tile flooding it. A no-op where error
+ * reports are off. Only the stage and the view go with it, never an address or what was asked for.
+ */
+export function reportLoadFailure(stage: LoadStage, view?: string): void {
+  if (loadFailuresSent.has(stage)) return;
+  loadFailuresSent.add(stage);
+  const error = new Error(`Atlas ${stage} load failed`);
+  error.name = 'LoadFailure';
+  if (sentry) { send(error, view, stage); return; }
+  if (loading) hold(error, view, stage);
+}
+
 /** Tests only. */
 export function resetErrorReports(): void {
+  loadFailuresSent.clear();
   if (typeof window !== 'undefined') stopHolding();
   sentry = null;
   loading = false;

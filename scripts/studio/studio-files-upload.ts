@@ -16,12 +16,12 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../../shared/studioFiles';
 import { getR2Client, privateLiveBucketName } from '../../pipeline/r2';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
+import { arg } from '../lib/cliArg';
 
 assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--from': 'value', '--only': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const argv = process.argv.slice(2);
-const opt = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const from = resolve(opt('--from') ?? 'tmp/studio');
-const only = opt('--only')?.split(',').filter(Boolean);
+const from = resolve(arg('--from') ?? 'tmp/studio');
+const only = arg('--only')?.split(',').filter(Boolean);
 const dryRun = argv.includes('--dry-run');
 
 const slugOf = (name: string) => name.replace(/-(?:vehicles|before-after)\.json$/, '');

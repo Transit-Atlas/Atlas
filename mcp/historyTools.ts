@@ -23,7 +23,7 @@ export const historyHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (years.every(y => 'figures' in y)) return { agency: a.name, day: dayType, history: null, yearsWithHistory: net.years, note: MCP_ANSWER_NOTES.noNetworkDayFigures(dayType) };
     return {
       agency: a.name, day: dayType, period: periodWithHours(key), every: minutes,
-      figure: gradeFigure("Each route's figure is", 'routes_at_frequency'),
+      figureNote: gradeFigure("Each route's figure is", 'routes_at_frequency'),
       yearsWithHistory: net.years, years,
       note: MCP_ANSWER_NOTES.networkHistory,
       scheduleValidThrough: validThrough(a), source: "Atlas's History data.",

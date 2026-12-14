@@ -1,5 +1,5 @@
-import { shortDate } from '../dateText';
-import { agencyTodayYmd, givesNoEndDate, isExpiredFeedExpiry } from '../feedAvailability';
+import { isoDate, shortDate } from '../dateText';
+import { agencyTodayYmd, earliestFeedExpiry, givesNoEndDate, isExpiredFeedExpiry, type SupplementalFeedExpiryEntry } from '../feedAvailability';
 import { isTimetableStale, monthYear } from '../timetableAge';
 import type { AgencyPageSummary } from './types';
 
@@ -28,6 +28,17 @@ export const timetableStaleLine = (monthYearText: string) => `The agency hasn’
 // CIV-3115 (Ryan's exact text, 2026-11-27): the MCP's "schedule valid through" for a feed with no end date, with the same
 // warning as the page once its timetable hasn't changed for TIMETABLE_STALE_MONTHS.
 export const NO_END_DATE_SHORT = 'no end date';
+/**
+ * CIV-5569: the schedule end a card's report sends ("Schedule covers until"): the earliest feed's end, or "no end date" when
+ * that end is a placeholder (givesNoEndDate, CIV-3115/CIV-5281). The cards read earliestFeedExpiry as it stands, so
+ * Petaluma's report said 2099-12-31.
+ */
+export function scheduleCoversUntilText(a: SupplementalFeedExpiryEntry & { noFeedEnd?: boolean; timezone?: string | null }, todayYmd: string = agencyTodayYmd(a)): string {
+  const end = earliestFeedExpiry(a);
+  if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end }, todayYmd)) return NO_END_DATE_SHORT;
+  return isoDate(end) ?? 'unknown';
+}
+
 export function noEndDateValidThrough(a: { timetableChangedAt?: string | null }, todayYmd: string): string {
   const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
   return changed ? `${NO_END_DATE_SHORT}; ${timetableStaleLine(changed).replace(/^The /, 'the ').replace(/\.$/, '')}` : NO_END_DATE_SHORT;

@@ -42,11 +42,8 @@ export const EXCLUDE_HEADSIGN = args['exclude-headsign'] ? String(args['exclude-
 export const SEPARATE_SERVICE = args['separate-service'] ? String(args['separate-service']).toLowerCase() : null;
 // CIV-2033: the departure offset and the delay cap are History's and Live's alike (shared/stopDelay.ts).
 export const MAX_DELAY_SEC = MAX_STOP_DELAY_SEC;
-/** A run whose median delay is this far off its own trip may be on a swapped trip number... */
-export const SWAP_OFF_SEC = 900;
-/** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
-export const SWAP_FIT_SEC = 180;
-export const SWAP_FIT_SHARE = 0.8;
+// The trip-number swap check's limits (CIV-5585: shared/rules/live.ts, which the method text reads too).
+export { SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC } from '../../../shared/rules/live.js';
 /**
  * CIV-5312 (CIV-5409): a far-off run that fits another service day's trip is left out as a timetable mismatch only on a
  * service date where at least this share of the route's runs do so. A late bus fits a weekend trip by chance (5-29% of

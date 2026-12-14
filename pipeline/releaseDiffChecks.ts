@@ -383,10 +383,16 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   const liveEnd = service?.liveFeedExpiry, start = service?.start;
   const liveEndedFirst = !!liveEnd && !!start && daysBetween(liveEnd, start) >= LIVE_END_GAP_DAYS;
   const feedEnd = service?.calendarEnd ?? service?.end ?? null;
+  // CIV-5480: a new line that carries a lost line's route id is that line under a new name (ESTA 76755 "Purple" became
+  // "Purple Line", held 5 days as lost). Matched by route id first; the name and ends test (renameOf) only where no id carries over.
+  const newLineByRouteId = new Map<string, string>();
+  for (const candidate of newLines) for (const id of next.lineRouteIds?.[candidate] ?? []) if (!newLineByRouteId.has(id)) newLineByRouteId.set(id, candidate);
   const out: LostLine[] = [];
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];
     if (ids.some(id => resumingIds[id])) continue;
+    const sameId = ids.find(id => newLineByRouteId.has(id));
+    if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];

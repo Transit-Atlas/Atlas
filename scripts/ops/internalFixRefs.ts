@@ -5,7 +5,9 @@
  * commit-msg hook can warn on the bare one and the push backstop (close-internal-fixes.ts) can close what GitHub left open.
  */
 
-export const INTERNAL_REPO = 'Transit-Atlas/Atlas-Internal';
+import { ISSUES_REPO } from '../agents/lib/github';
+
+export const INTERNAL_REPO = ISSUES_REPO;
 
 export interface FixRefs {
   /** Issue numbers named in the full form, Transit-Atlas/Atlas-Internal#N. */

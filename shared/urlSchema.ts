@@ -4,8 +4,8 @@ import type { DayType } from './rules/days';
 import { NOW_PERIOD, type PeriodSetting } from './nowPeriod';
 import { DAY_TYPES } from './dayTypes';
 import type { DashboardBand } from './liveDashboard';
-import { NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, type NightServiceFrequency } from './nightService';
-import { parseFrequentServiceDays, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
+import { DEFAULT_NIGHT_GRADE, NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, type NightServiceFrequency } from './nightService';
+import { DEFAULT_FREQUENT_GRADE, FREQUENT_GRADES, parseFrequentServiceDays, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
 import type { MapMeasure } from './liveTypes';
 import { currentAgencyKey } from './formerSlugs';
 import { AREA_PARAM } from './areaIndex';
@@ -150,7 +150,7 @@ export const NIGHT_URL = {
   frequency: {
     key: 'nightFrequency', presence: 'nonEmpty',
     parse: (raw): NightServiceFrequency | undefined => (raw === String(NIGHT_GRADE_STRICTEST) ? NIGHT_GRADE_STRICTEST : raw === String(NIGHT_GRADE_WIDEST) ? NIGHT_GRADE_WIDEST : undefined),
-    serialize: value => (value === 60 ? null : String(value)),
+    serialize: value => (value === DEFAULT_NIGHT_GRADE ? null : String(value)),
   } satisfies UrlParam<NightServiceFrequency>,
 } as const;
 
@@ -163,8 +163,8 @@ export const FREQUENT_URL = {
   } satisfies UrlParam<DayType[]>,
   frequency: {
     key: 'frequency', presence: 'nonEmpty',
-    parse: (raw): FrequentServiceFrequency | undefined => (raw === '30' ? 30 : undefined),
-    serialize: value => (value === 15 ? null : String(value)),
+    parse: (raw): FrequentServiceFrequency | undefined => FREQUENT_GRADES.find(g => g !== DEFAULT_FREQUENT_GRADE && String(g) === raw),
+    serialize: value => (value === DEFAULT_FREQUENT_GRADE ? null : String(value)),
   } satisfies UrlParam<FrequentServiceFrequency>,
   window: oneOf<FrequentServiceWindow>('window', ['daytime', 'extended'], 'daytime'),
 } as const;

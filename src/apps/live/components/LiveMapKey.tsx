@@ -8,6 +8,7 @@ import { minutesText } from '../../../../shared/liveFormat';
 import { headwayBandLabel } from '../../../../shared/headwayText';
 import { MAP_COLOURS_LABEL } from '../../../../shared/noticeCopy';
 import { DELAY_STARTS_NOTE } from '../../../../shared/liveGlossary';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR } from '../../../../shared/rules/live';
 
 /** The three step labels of a measure's key: the bunching key the strips already use, and the same shape for the others. */
 function stepLabels(measure: MapMeasure): [string, string, string] {
@@ -23,8 +24,11 @@ const NOT_MEASURED_SWATCH = dashedLineSwatch('var(--strip-delay-0)');
 /** Delay starts' definition, after its name in the key (Ryan, 2026-10-26, word for word), from the rule's numbers (CIV-5584). */
 export { DELAY_STARTS_NOTE };
 
+/** CIV-5583: Bunching's key definition, built from the shared limits (BUNCHED_GAP_SEC, GAPPED_FACTOR): "gaps under 2 min or over 2× scheduled". */
+export const BUNCHING_KEY_DEFINITION = `gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} or over ${GAPPED_FACTOR}× scheduled`;
+
 /** The picked measure's one-line definition, first in the key (Ryan, 2026-10-26, word for word). Run time has none; Delay starts' is its note. */
-const KEY_DEFINITION: Partial<Record<MapMeasure, string>> = { late: `${lateKeyLimit()} late`, extraWait: 'wait beyond the scheduled gap', bunching: 'gaps under 2 min or over 2× scheduled', delayStarts: DELAY_STARTS_NOTE };
+const KEY_DEFINITION: Partial<Record<MapMeasure, string>> = { late: `${lateKeyLimit()} late`, extraWait: 'wait beyond the scheduled gap', bunching: BUNCHING_KEY_DEFINITION, delayStarts: DELAY_STARTS_NOTE };
 /** The definition at the agency's own late limit where it has one (CIV-3151). */
 const keyDefinition = (measure: MapMeasure, window?: OnTimeWords | null): string | undefined => (measure === 'late' ? `${lateKeyLimit(window)} late` : KEY_DEFINITION[measure]);
 
