@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://myvalleystops.wrtaonline.com/InfoPoint/gtfs-zip.ashx",
   "region": "Ohio",
+  "ntdId": "50024",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "20261111",
   "lastRefreshedAt": "2026-11-23",

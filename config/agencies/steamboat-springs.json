@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/steamboatsprings-co-us/steamboatsprings-co-us.zip",
   "region": "Colorado",
+  "ntdId": "80186",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5757/latest.zip",
   "bbox": [
     40.44,

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/prairieexpress-co-us/prairieexpress-co-us.zip",
   "region": "Colorado",
+  "ntdId": "80221",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-801/latest.zip",
   "bbox": [
     40.61,

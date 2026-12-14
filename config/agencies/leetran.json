@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-324/latest.zip",
   "region": "Florida",
+  "ntdId": "40028",
   "lastFeedExpiry": "20261118",
   "lastFeedVersion": "S1000223",
   "lastRefreshedAt": "2026-11-02",

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "region": "Michigan",
+  "ntdId": "50035",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-674/latest.zip",
   "lastFeedExpiry": "20270329",
   "lastFeedVersion": "20261123",

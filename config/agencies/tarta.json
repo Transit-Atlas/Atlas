@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://s3.amazonaws.com/etatransit.gtfs/tarta.etaspot.net/gtfs.zip",
   "region": "Ohio",
+  "ntdId": "50022",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-1716_1/latest.zip",
   "lastFeedExpiry": "20271203",
   "lastFeedVersion": "481",

@@ -11,6 +11,7 @@
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11767/CityofKokomo_Transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-50145/latest.zip",
   "region": "Indiana",
+  "ntdId": "50145",
   "lastFeedExpiry": "20280504",
   "lastFeedVersion": "20260610",
   "lastRefreshedAt": "2026-11-02",

@@ -4,6 +4,7 @@
   "displayArea": "Durham",
   "websiteUrl": "https://godurhamtransit.org/",
   "region": "North Carolina",
+  "ntdId": "40087",
   "stopRenames": [
     {
       "stopId": "6611",

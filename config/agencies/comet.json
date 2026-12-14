@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2209/latest.zip",
   "region": "South Carolina",
+  "ntdId": "40141",
   "lastRefreshedAt": "2026-12-11",
   "lastFeedExpiry": "20270515",
   "lastFeedVersion": "f5d219df-fe61-455f-818b-b8b227727f3f",

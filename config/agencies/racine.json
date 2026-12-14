@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://racine.connexionz.net/rtt/public/utility/gtfs.aspx",
   "region": "Wisconsin",
+  "ntdId": "50006",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2246/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261203",

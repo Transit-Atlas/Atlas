@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://startran.connexionz.net/rtt/public/resource/gtfs.zip",
   "region": "Nebraska",
+  "ntdId": "70001",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2269/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261211",

@@ -17,6 +17,7 @@
   "feedUrl": "https://ridematbus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-80003/latest.zip",
   "region": "North Dakota",
+  "ntdId": "80003",
   "lastFeedExpiry": "20281208",
   "lastFeedVersion": "11/30/26 Schedule",
   "lastRefreshedAt": "2026-12-08",

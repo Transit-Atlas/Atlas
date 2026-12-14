@@ -16,6 +16,7 @@
   "feedUrl": "https://catchacat.org/wp-content/uploads/CAT_S70_GTFSExport_2026-08-27.zip",
   "historyMdbFeedIds": ["mdb-2080", "mdb-351"],
   "region": "Georgia",
+  "ntdId": "40025",
   "lastFeedExpiry": "20261122",
   "lastFeedVersion": "S1000070",
   "lastRefreshedAt": "2026-11-16",

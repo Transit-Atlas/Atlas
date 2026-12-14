@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/sheboygan-wi-us/sheboygan-wi-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-399/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50088",
   "cities": [
     "Sheboygan, Wisconsin",
     "Sheboygan County, Wisconsin"
