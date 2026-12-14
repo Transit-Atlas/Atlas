@@ -65,7 +65,7 @@ describe('the cloud script (public repository)', () => {
   // only these counts; anything else (a slug, route, reason or error message) must go to the private log.
   const COUNTS = new Set(['++agenciesDone',
     // CIV-3866: the daily watch's totals (names only in the private log).
-    'staleCount', 'thinCount', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
+    'staleCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
     'Object.keys(built).length', 'Object.keys(pointer.agencies).length',
     // #1789 (CIV-2907): the partway-start totals; the per-agency lines go to the private log.
     'partwayTotal.runs', 'partwayTotal.starts', 'partway.size',
@@ -124,6 +124,18 @@ describe('the cloud script (public repository)', () => {
       expect(call, call).not.toMatch(/^\(\s*[a-zA-Z_][\w.]*\s*[,)]/);
     }
     expect(src).not.toMatch(/stdio:\s*'inherit'/);
+  });
+
+  // CIV-5463: the watch's public text (watch.md, the issue) carries counts only; the health rows and collapsed names go to the private bucket.
+  it('the watch report body interpolates only counts, the day, the run URL and the private key; health files go to the private bucket only', () => {
+    const watch = readFileSync(resolve(__dirname, '../studioLiveWatch.ts'), 'utf8');
+    const fn = watch.slice(watch.indexOf('export function watchReport'));
+    const exprs = [...fn.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1].trim());
+    expect(exprs.length).toBeGreaterThan(4);
+    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
+    expect(src).toMatch(/Bucket: PRIVATE, Key: healthKey\(slug\)/);
+    expect(src).toMatch(/if \(!dryRun\) for \(const \[slug, rows\] of healthBySlug\)/);
+    expect(src).toMatch(/if \(!dryRun\) \{\n\s*writeFileSync\(join\(work, 'watch\.md'\)/);
   });
 
   it('switches the pointer only after every file is up, and deletes only under its own prefix', () => {
