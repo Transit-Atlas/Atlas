@@ -18,7 +18,9 @@ const route = { key: '7', name: '7', shortName: '7', longName: null, mode: 'bus'
 describe("Overnight's words name the timetable's first trip (#1581)", () => {
   it('a first trip before the hour the morning trips are counted from is named', () => {
     expect(periodFigure(route, 'overnight').meaning).toMatch(/^None run through the night: the last boarding is at .*, and these 3 are morning trips, in the 5 AM hour$/);
-    expect(periodFigure(route, 'overnight', 270).meaning).toMatch(/these 3 are morning trips, in the 5 AM hour; the first of the morning, from the timetable, leaves at 4:30 AM$/);
+    expect(periodFigure(route, 'overnight', 270).meaning).toMatch(/these 3 are morning trips; the first of the morning, from the timetable, leaves at 4:30 AM$/);
+    // #1581 (CIV-5140): no "5 AM hour" beside an earlier first trip (TTC 504 weekday Overnight, 4:03 AM).
+    expect(periodFigure(route, 'overnight', 243).meaning).not.toMatch(/AM hour/);
   });
 
   it('a first trip inside those hours, or none, leaves the words as they were', () => {

@@ -137,9 +137,12 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // CIV-5538 (Editorial, CIV-4304): "All 3 start the morning" read as "three morning-starting trips" overnight.
   const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : '';
   const morningTrips = (m: number) => (m === 1 ? 'this 1 is a morning trip' : `these ${m} are morning trips`);
+  // #1581 (CIV-5140): the hour is read at the route's measuring stop, so beside an earlier first trip from the timetable
+  // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
+  const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips, ${split.morningHours}${firstOfMorning}`
-    : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}, ${split.morningHours}${firstOfMorning}`;
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
+    : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
