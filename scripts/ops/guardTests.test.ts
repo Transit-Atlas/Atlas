@@ -5,7 +5,9 @@
 //
 // This test keeps the list honest: any test that looks like a guard must be on it, and every listed file must exist.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const LIST = 'scripts/ops/guard-tests.txt';
@@ -52,12 +54,30 @@ describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', () => {
       const why = set.has(f) ? null : guardReason(f, readFileSync(f, 'utf8'), rootFiles);
       return why ? [`${f} (${why})`] : [];
     });
-    expect(missing, `Add these to ${LIST} (kept sorted), so worker and merge checks run them:\n${missing.join('\n')}\n`).toEqual([]);
+    expect(missing, `Add these to ${LIST} so worker and merge checks run them:\n${missing.join('\n')}\n`).toEqual([]);
   });
 
-  it('lists only test files that exist, each once, in sorted order', () => {
+  // CIV-5121: merges join this list with merge=union (.gitattributes), so two branches' new lines both land without a
+  // conflict. A union can't keep the lines sorted, so order isn't checked; each test listed once still is.
+  it('lists only test files that exist, each once', () => {
     expect(listed.filter(f => !/\.test\.tsx?$/.test(f) || !existsSync(f))).toEqual([]);
-    expect(listed).toEqual([...new Set(listed)].sort());
+    expect(listed.filter((f, i) => listed.indexOf(f) !== i)).toEqual([]);
+  });
+  it('merges the list with union, so concurrent additions never conflict (CIV-5121)', () => {
+    expect(readFileSync('.gitattributes', 'utf8')).toMatch(/^scripts\/ops\/guard-tests\.txt merge=union$/m);
+    // Two branches add a line at the same spot: the merge keeps both, with no conflict.
+    const dir = mkdtempSync(join(tmpdir(), 'guard-union-'));
+    try {
+      const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
+      git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.invalid'); git('config', 'user.name', 't');
+      writeFileSync(join(dir, '.gitattributes'), 'list.txt merge=union\n');
+      writeFileSync(join(dir, 'list.txt'), 'a.test.ts\nz.test.ts\n');
+      git('add', '.'); git('commit', '-qm', 'base');
+      git('switch', '-qc', 'one'); writeFileSync(join(dir, 'list.txt'), 'a.test.ts\nm.test.ts\nz.test.ts\n'); git('commit', '-qam', 'one');
+      git('switch', '-q', 'main'); writeFileSync(join(dir, 'list.txt'), 'a.test.ts\nn.test.ts\nz.test.ts\n'); git('commit', '-qam', 'two');
+      git('merge', '-q', '--no-edit', 'one');
+      expect(readFileSync(join(dir, 'list.txt'), 'utf8').split('\n').filter(Boolean).sort()).toEqual(['a.test.ts', 'm.test.ts', 'n.test.ts', 'z.test.ts']);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('spots a guard from what it reads, not only its name', () => {
