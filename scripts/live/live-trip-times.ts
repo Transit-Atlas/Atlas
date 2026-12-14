@@ -14,13 +14,12 @@ import { join } from 'path';
 import { readCsv } from './live-agency-summary';
 import { addStopTime, buildRouteTripTimes, routeTripTimesFile, type RouteTripTimes, type TimesByTrip } from '../../shared/tripTimes';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
+import { arg } from '../lib/cliArg';
 
 assertKnownFlags(process.argv.slice(2), { '--agency': 'value', '--gtfs': 'value', '--out': 'value' });
-const argv = process.argv.slice(2);
-const opt = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const slug = opt('--agency');
-const dirs = opt('--gtfs')?.split(',').filter(Boolean) ?? [];
-const out = opt('--out');
+const slug = arg('--agency');
+const dirs = arg('--gtfs')?.split(',').filter(Boolean) ?? [];
+const out = arg('--out');
 if (!slug || !dirs.length || !out) throw new Error('Usage: --agency <slug> --gtfs <dir>[,<dir>...] --out <dir>');
 
 const read = (dir: string, file: string) => (existsSync(join(dir, file)) ? readCsv(readFileSync(join(dir, file), 'utf8')) : []);

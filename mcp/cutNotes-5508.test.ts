@@ -10,7 +10,7 @@ import { stopsCut } from './tripData';
 import { noArrivalsIn } from './transferTools';
 import { withThinStops } from './liveTools';
 import { findRouteList } from './findRouteList';
-import { BUNCHING_WORST_STOPS_SHOWN, FIND_ROUTE_FAMILY_MAX, SPEED_LIST_MAX, TRANSFER_STOP_NAMES_SHOWN, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
+import { BUNCHING_WORST_STOPS_SHOWN, FIND_ROUTE_FAMILY_MAX, SPEED_LIST_MAX, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { periodWithHours, PERIOD_KEYS } from '../shared/config';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Stop ${i}`);
@@ -43,7 +43,7 @@ describe('cut lists name what they left out', () => {
     const all = Array.from({ length: FIND_ROUTE_FAMILY_MAX + 4 }, (_, i) => ({ shortName: `Zum ${i}`, name: `Zum ${i}`, longName: null, mode: 'bus', routeIds: [`z${i}`] })) as never[];
     const out = findRouteList({ slug: 'x', name: 'X' }, all, 'Zum');
     expect(out.routes.length).toBe(FIND_ROUTE_FAMILY_MAX);
-    expect(out.routesMore).toMatch(new RegExp(`^${FIND_ROUTE_FAMILY_MAX} of ${FIND_ROUTE_FAMILY_MAX + 4} shown; `));
+    expect(out.routesNote).toContain('4 more'); // CIV-5488's moreLeftOut wording
   });
   it('transfer_waits: parts of the day with no arrival are named, or "none"', () => {
     const all = PERIOD_KEYS.map(k => ({ period: periodWithHours(k) }));
@@ -51,10 +51,7 @@ describe('cut lists name what they left out', () => {
     expect(noArrivalsIn(all.slice(1))).toEqual([periodWithHours(PERIOD_KEYS[0])]);
   });
   it('the other notes read their caps from the one constants', () => {
-    expect(TRANSFER_STOP_NAMES_SHOWN).toBe(4);
     expect(MCP_ANSWER_NOTES.speedCoverage(33, 192, 'Because.')).toMatch(/^33 of 192 routes Live analysed have Speed figures; the other 159 /);
-    expect(MCP_ANSWER_NOTES.sidesWithoutArrivals(2, 5)).toContain('2 of the 5 stops');
-    expect(MCP_ANSWER_NOTES.routesWithoutTrips(3)).toContain('3 of the routes');
     expect(MCP_ANSWER_NOTES.transferLeftOut('A', 'B')).toContain('noArrivalsIn');
   });
 });

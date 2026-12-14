@@ -188,6 +188,13 @@ export const MCP_ANSWER_NOTES = {
   conflictNowDay: (day: string) => `day ${day} was used for the figures; "now" gave only the part of the day and the time. Say so, and that today's own day type may differ.`,
   conflictIgnored: (args: readonly string[], why: string) => `${args.join(' and ')} ${args.length === 1 ? 'was' : 'were'} not used: ${why}. Say so if the question relied on ${args.length === 1 ? 'it' : 'them'}.`,
   dayAsPeriod: (day: string, periods: readonly string[]) => `"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${periods.join(', ')}.`,
+  // #1710 (CIV-5488): a list cut short says how many were left out and how to see them, never a silent cut.
+  // #1710 (D14): routes the day lists with no first or last trip can't be tested against a cut-off.
+  routesWithNoTimes: (n: number) => `${n} of routesOnDay ${n === 1 ? 'has' : 'have'} no first or last trip on this day and can't be tested against the time asked; ${n === 1 ? 'it isn\'t' : 'they aren\'t'} in routes.`,
+  // #1710 (D7, D8): stop_now's stops of the name it read with no arrivals, and ones past its cap.
+  stopsNoArrivals: (n: number) => `${n} other ${n === 1 ? 'stop' : 'stops'} of this name had no arrivals in the next hour, so ${n === 1 ? 'it isn\'t' : 'they aren\'t'} listed.`,
+  stopsNotRead: (n: number, cap: number) => `${n} more ${n === 1 ? 'stop' : 'stops'} of this name past the first ${cap} ${n === 1 ? 'wasn\'t' : 'weren\'t'} read; ask with a route or a stop_id to read one.`,
+  moreLeftOut: (left: number, what: string, how: string) => `${left} more ${what} not listed here; ${how}.`,
   giveAgency: 'No agency was given. Call again with agency set to the agency\'s name or short name, such as "TTC"; list_agencies finds it.',
   // #1634: an argument the tool doesn't take.
   ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,
@@ -401,8 +408,6 @@ export const MCP_ANSWER_NOTES = {
   transferRouteNotHere: 'The routes in routeNotHere don\'t stop at a stop of this name; routesHere are the ones that do. nearestStops gives, for each, its closest stops and how far they are from this one: one a few metres away is the same corner under another name, so say the route stops there and call transfer_waits again with that stop\'s name if both routes serve it. Never say the route doesn\'t serve the corner.',
   // CIV-5508 (D10, D11): what the arrivals and departures leave out, and a part of the day with none said as such.
   transferLeftOut: (from: string, to: string) => `Left out: a ${from} trip that starts at this stop doesn't arrive here, and a ${to} trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no ${from} arrival ("none" when every part has one): never say a part of the day with no row has a wait.`,
-  routesWithoutTrips: (n: number) => `${n} of the routes counted in routesOnDay have no trips on this day, so no first or last trip to compare with the time asked; they are not in routes and not in count.`,
-  sidesWithoutArrivals: (without: number, read: number) => `${without} of the ${read} stops read of this name had no arrivals to give (no reading, or none for the route asked); they are left out of sides.`,
   transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
   transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',

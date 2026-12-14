@@ -19,9 +19,9 @@ import { shortDate } from './dateText';
 import { MODE_DEFINITIONS, ON_DEMAND_MODE, VIRTUAL_LRT_MODE, modeLabel, modeLabelSortIndex } from './modes';
 import { AREA_INDEX, AREA_PARAM } from './areaIndex';
 import { areaPagePath, type AreaConfig } from './areas';
-import { agencyIndexHeadingHref, agencyPagePath, parentAgencyPagePath } from './pagePaths';
+import { agencyPagePath, parentAgencyPagePath } from './pagePaths';
 import { areaRegionName, areaRegionSentenceStart, areaRegionTitle } from './areaRegions';
-import { SITE_URL, resolvePageSeo, type PageSeo, type SeoMode } from './seo';
+import { resolvePageSeo, type PageSeo, type SeoMode } from './seo';
 import { countOf, plural } from './overflowText';
 import { capitalizeFirst } from './headwayText';
 import { compareAgencyName } from './sortCompare';
@@ -30,6 +30,7 @@ import { agencyInSentence } from './agencyArticle';
 import { titleCase } from './titleCase';
 import { agencyNames } from './agencyName';
 import { SITE_NAME } from './pageNames';
+import { placePageJsonLd } from './placePageJsonLd';
 
 export { areaPagePath, areaAgencySummaries };
 
@@ -346,28 +347,8 @@ export function resolveAreaSeo(
   return resolvePageSeo(ctx, { title: areaPageTitle(d), description: areaPageDescription(d), path: areaPagePath(d.area.slug) });
 }
 
-/** BreadcrumbList and Dataset; the breadcrumb is not shown on the page. */
+/** BreadcrumbList and Dataset; the breadcrumb is not shown on the page (placePageJsonLd, shared with region pages). */
 export function areaPageJsonLd(d: AreaPageData, canonicalUrl: string, origin: string): object {
-  const crumbs = [{ name: SITE_NAME, item: `${origin}/` }, { name: d.area.country, item: `${origin}${agencyIndexHeadingHref(d.area.country)}` }, { name: areaRegionTitle(d.area), item: canonicalUrl }];
-  const modified = formatIso(d.newestRefresh);
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, ...('item' in c ? { item: c.item } : {}) })),
-      },
-      {
-        '@type': 'Dataset',
-        name: `${areaRegionTitle(d.area)} transit frequency`,
-        description: areaPageDescription(d),
-        url: canonicalUrl,
-        isAccessibleForFree: true,
-        spatialCoverage: { '@type': 'Place', name: `${areaRegionTitle(d.area)}, ${d.area.country}` },
-        creator: { '@type': 'Organization', name: 'Civic Minds', url: `${SITE_URL}/` },
-        ...(modified ? { dateModified: modified } : {}),
-      },
-    ],
-  };
+  return placePageJsonLd({ title: areaRegionTitle(d.area), country: d.area.country, description: areaPageDescription(d), modified: formatIso(d.newestRefresh) }, canonicalUrl, origin);
 }
 

@@ -138,7 +138,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       slowest: slowest.slice(0, n).map(s => row(f, s, f.minWeekdays)),
       ...(slowest.length > n ? { more: `${slowest.length - n} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
       ...(notMeasured.length ? { withoutFigure: notMeasured.slice(0, n).map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),
-      ...(notMeasured.length > n ? { withoutFigureMore: MCP_ANSWER_NOTES.shownOf(n, notMeasured.length, MCP_ANSWER_NOTES.speedStretchesHow(SPEED_LIST_MAX)) } : {}),
+      ...(notMeasured.length > n ? { withoutFigureMore: MCP_ANSWER_NOTES.moreLeftOut(notMeasured.length - n, 'stretches without a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
       ...clamped,
       definitions: definitionsFor(f.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
     };
@@ -164,7 +164,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net),
       measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: ranked.slice(0, n).map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
-      ...(ranked.length > n ? { more: MCP_ANSWER_NOTES.shownOf(n, ranked.length, MCP_ANSWER_NOTES.speedStretchesHow(SPEED_LIST_MAX)) } : {}),
+      ...(ranked.length > n ? { more: MCP_ANSWER_NOTES.moreLeftOut(ranked.length - n, 'stretches with a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
       ...clamped,
       ...(Array.isArray(recorded) && recorded.length > net.routes.length ? { routesCoverage: MCP_ANSWER_NOTES.speedCoverage(net.routes.length, recorded.length, definitionsFor(net.minWeekdays).minimums) } : {}),
       ownCountNote: MCP_ANSWER_NOTES.ownCountRows,

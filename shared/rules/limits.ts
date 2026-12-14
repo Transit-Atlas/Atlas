@@ -97,10 +97,6 @@ export const SPEED_LIST_MAX = 50;
 /** CIV-5508 (#1710): the cuts the MCP's lists make, each named so the answer's "N of M shown" line reads the same number the cut uses. */
 /** combined_frequency and trip_time: the from and to stop names listed. */
 export const TRIP_STOPS_SHOWN = 8;
-/** frequent_coverage: the metros a city name lists. */
-export const COVERAGE_METROS_SHOWN = 5;
-/** transfer_waits: the stop names listed on each side. */
-export const TRANSFER_STOP_NAMES_SHOWN = 4;
 /** route_bunching: the worst stops listed for each direction. */
 export const BUNCHING_WORST_STOPS_SHOWN = 3;
 /** The MCP's paged lists (route_standards, schedule_changes; CIV-5339): the rows one page lists when no limit is asked for, and at most. */
