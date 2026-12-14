@@ -92,9 +92,9 @@ let mapCode = null;
 export async function loadMapCode() {
   if (!mapCode) {
     const { tsImport } = await import('tsx/esm/api');
-    const [filter, group, runs] = await Promise.all(['routeHeadwayFilter.ts', 'routeGroupKey.ts', 'stopRuns.ts'].map(file => tsImport(new URL(file, SHARED).href, import.meta.url)));
+    const [filter, normalize, group, runs] = await Promise.all(['routeHeadwayFilter.ts', 'routeFilterNormalize.ts', 'routeGroupKey.ts', 'stopRuns.ts'].map(file => tsImport(new URL(file, SHARED).href, import.meta.url)));
     mapCode = {
-      normalizeRouteFilterFeatures: filter.normalizeRouteFilterFeatures,
+      normalizeRouteFilterFeatures: normalize.normalizeRouteFilterFeatures,
       routePassesHeadwayFilter: filter.routePassesHeadwayFilter,
       featurePassesHeadwayFilter: filter.featurePassesHeadwayFilter,
       routeGroupKey: group.routeGroupKey,

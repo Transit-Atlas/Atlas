@@ -6,7 +6,7 @@ import { applyAgencySections, type AgencySections } from '../../shared/agencySec
 import type { AgencyStopEdges } from '../../shared/stopEdges';
 import { withVersionParam } from './versionedUrl';
 import { CACHE_BUILD } from '../../shared/cacheBuild';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVerifiedDataReleaseError, releaseHasAgencyDayFiles, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
 import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';

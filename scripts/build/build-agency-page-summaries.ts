@@ -34,7 +34,7 @@ import { DEFAULT_R2_PUBLIC_URL } from '../../shared/config';
 import { earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../../shared/feedAvailability';
 import { effectiveMode } from '../../shared/modes';
 import { routeGroupKey } from '../../shared/routeGroupKey';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
 import type { ShapeProperties } from '../../src/hooks/useAgencyData';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../../../../shared/cardTypes';
-import { normalizeRouteFilterFeatures, evaluateMapFilter, routeFilterTileProps } from '../../../../../shared/routeHeadwayFilter';
+import { evaluateMapFilter, routeFilterTileProps } from '../../../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../../../shared/routeFilterNormalize';
 import { buildTileHeadwayFilterClause } from '../../../../../shared/tileFilterExprs';
 import { buildRouteTileFilter } from '../../../../../shared/routeTileFilter';
 import { PART_PERIOD_LINE_OPACITY_BY_ZOOM, partPeriodLineFilter } from '../routeStyle';

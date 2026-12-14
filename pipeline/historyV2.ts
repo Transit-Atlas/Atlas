@@ -14,7 +14,7 @@ import {
   type HistoryV2Sidecar,
   type HistoryV2SidecarRoute,
 } from '../shared/historyV2.js';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import type { ShapeProperties, TimePeriod } from '../src/hooks/useIntervalStats.js';
 import { routeListLowEnd } from '../shared/effectiveHeadway.js';
 import { historyRouteKey } from './historyRouteKey.js';

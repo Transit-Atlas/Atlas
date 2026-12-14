@@ -8,7 +8,7 @@
  * would have worked out. The same value goes on every feature of the direction for the day.
  */
 import { TIME_PERIODS } from '../shared/config.js';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import type { RouteProperties } from '../shared/routeProperties.js';
 import type { ShapeProperties, TimePeriod } from '../shared/cardTypes.js';
 import { buildCurrentRoute } from '../shared/routeCardRoute.js';

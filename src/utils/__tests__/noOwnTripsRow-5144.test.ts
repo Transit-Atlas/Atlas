@@ -5,7 +5,7 @@ import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { rowHasNoOwnTrips } from '../../../shared/ownDepartures';
 import type { PeriodKey } from '../../../shared/config';
 

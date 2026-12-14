@@ -1,5 +1,5 @@
 import { readCachedOrFetch } from './cachedFetch.js';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { joinAgencyDays } from '../../shared/agencyDayFiles';
 
 /**
