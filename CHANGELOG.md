@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio Live picks its agency from an Agencies chip, like the main map's, one agency at a time**: the choice was tucked away in the Settings menu, where it was easy to miss which agency Live had opened on.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
 - **Studio's maps draw a network's route lines as thin as the main map's**: Studio Live drew every route at the picked route's width with a halo, about twice as thick; only the picked route is drawn wide now.
 - **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.

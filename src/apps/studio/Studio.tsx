@@ -25,6 +25,7 @@ import StudioNoData from './StudioNoData';
 import { type StudioMenu } from './StudioChips';
 import { STUDIO_NO_SEARCH, StudioSearchProvider, type StudioSearchState } from './StudioSearch';
 import { AgencyDataSourceLink } from '../../components/Interval/cardUi';
+import { AgenciesChip } from '../../components/Interval/FilterChips';
 import { useDevFile } from './useDevFile';
 import { MODE_EASE, useModeLeaving } from '../../components/ModeTransition';
 import { FEATURES } from '../../../shared/config';
@@ -138,7 +139,20 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   // A new page or agency starts with no route open.
   const selected = useMemo(() => agencyCatalog.find(a => a.slug === slug) ?? null, [agencyCatalog, slug]);
   // The agency choice and its own source (the agency card's Source link, CIV-1890) sit in Studio's Settings menu (CIV-3179).
-  const agencyMenu: StudioMenu | null = page && slug ? { key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: s => pick({ agency: s, route: null }), inSettings: true, after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null } : null;
+  // CIV-5718 (Ryan, 2026-12-14: "in Live maybe we should move the agencies back into a filter thing like in normal map except
+  // you can only select one?"): on Live the choice is the main map's own Agencies chip in the top bar, one agency at a time.
+  const liveAgencies = useMemo(() => agencyCatalog.filter(a => (pageAgencies ?? []).includes(a.slug)), [agencyCatalog, pageAgencies]);
+  const onPickAgency = (s: string) => pick({ agency: s, route: null });
+  const agencyMenu: StudioMenu | null = page && slug ? {
+    key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: onPickAgency,
+    after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null,
+    ...(page === 'live' ? {
+      chip: (open: boolean, toggle: () => void, close: () => void) => (
+        <AgenciesChip single agencies={liveAgencies} selectedAgencies={new Set([slug])} bounds={null} open={open} onToggle={toggle}
+          setSelectedAgencies={next => { const picked = [...(typeof next === 'function' ? next(new Set([slug])) : next)][0]; if (picked && picked !== slug) onPickAgency(picked); close(); }} />
+      ),
+    } : { inSettings: true }),
+  } : null;
   // The active page's tab toggles its panel off, like the main map's mode tabs (#1588): Studio stays open on its own map with the
   // agency still chosen and no panel (?panel=closed); any tab opens its page again.
   // Opening Studio with no page in the address is the same state: its map, the remembered agency, no panel (Ryan: Live and Fleet open only when clicked).
