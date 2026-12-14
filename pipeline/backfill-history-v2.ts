@@ -55,7 +55,7 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { processAgencyFeeds } from './agencyFeeds.js';
-import { peekFeedDates } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
 import { backfillSupplementalIdPrefixes, backfillSupplementalPolicy, buildSidecar, buildV2Routes, localDirSink, periodKeyForZip, periodWinner, writeSidecar, type BuildV2Report } from './historyV2.js';
 import { readFeedEvidence } from './historyWeekend.js';
@@ -74,11 +74,7 @@ import { railOnlyPart } from './historyV2RailOnly.js';
 import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
 import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
+import { flagValue } from './cliFlags.js';
 
 function args(name: string): string[] {
   const out: string[] = [];
@@ -87,10 +83,10 @@ function args(name: string): string[] {
 }
 
 async function main(): Promise<void> {
-  const slug = arg('--slug');
-  const zipDir = arg('--zip-dir');
+  const slug = flagValue('--slug');
+  const zipDir = flagValue('--zip-dir');
   if (!slug || !zipDir) throw new Error('Usage: backfill-history-v2.ts --slug <slug> --zip-dir <dir> [--out-dir <dir>] [--overwrite] [--bus-only]');
-  const outDir = resolve(arg('--out-dir') ?? 'tmp/history-v2');
+  const outDir = resolve(flagValue('--out-dir') ?? 'tmp/history-v2');
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
   const listed = index.agencies.find(a => a.slug === slug);
   if (!listed) throw new Error(`unknown slug ${slug}`);
@@ -106,25 +102,25 @@ async function main(): Promise<void> {
   for (const [url, dir] of supplementalDirs) console.log(`${slug}: supplemental feed ${url} from ${resolve(dir)}`);
   const railOnly = process.argv.includes('--rail-only');
   if (railOnly && supplementalDirs.length !== 1) throw new Error('--rail-only needs exactly one --supplemental-zip-dir');
-  if (railOnly && (arg('--pin-from') || process.argv.includes('--bus-only'))) throw new Error('--rail-only cannot be combined with --pin-from or --bus-only');
+  if (railOnly && (flagValue('--pin-from') || process.argv.includes('--bus-only'))) throw new Error('--rail-only cannot be combined with --pin-from or --bus-only');
 
   const zips = readdirSync(resolve(zipDir)).filter(f => f.endsWith('.zip')).sort();
-  if (zips.length === 0 && !arg('--pin-from')) throw new Error(`no .zip files in ${zipDir}`);
+  if (zips.length === 0 && !flagValue('--pin-from')) throw new Error(`no .zip files in ${zipDir}`);
   const sink = localDirSink(outDir, { overwrite: process.argv.includes('--overwrite') });
   const withShapes = process.argv.includes('--shapes');
   const splitKeys = (JSON.parse(readFileSync(resolve('config/history-route-splits.json'), 'utf8')) as HistoryRouteSplits)[slug] ?? [];
   mkdirSync(outDir, { recursive: true });
 
-  const anchorMonthArg = arg('--anchor-month');
+  const anchorMonthArg = flagValue('--anchor-month');
   const anchorMonth = anchorMonthArg ? Number(anchorMonthArg) : undefined;
   if (anchorMonthArg && !(Number.isInteger(anchorMonth) && anchorMonth! >= 1 && anchorMonth! <= 12)) throw new Error(`--anchor-month must be 1-12, got ${anchorMonthArg}`);
-  const pinFrom = arg('--pin-from');
+  const pinFrom = flagValue('--pin-from');
   const pinned = pinFrom ? readPinnedSidecars(resolve(pinFrom), slug) : null;
   const pinnedBodies = pinFrom ? readPinnedBodies(resolve(pinFrom), slug) : null;
   const fullSink = pinFrom ? localDirSink(resolve(outDir, 'full-rebuild'), { overwrite: process.argv.includes('--overwrite') }) : null;
   const mergeNotes: Array<{ periodKey: string; added: Record<string, number>; skipped: MergeSkip[] }> = [];
   // CIV-1862: --notrip-out <dir> (with --pin-from) also plans the add-only no-trips flag for each pinned period.
-  const noTripOut = arg('--notrip-out');
+  const noTripOut = flagValue('--notrip-out');
   if (noTripOut && !pinFrom) throw new Error('--notrip-out needs --pin-from');
   if (noTripOut && !historyV2FromEnv()) throw new Error('--notrip-out needs ATLAS_HISTORY_V2=1 (the route keys must match the v2 sidecars)');
   const noTripSink = noTripOut ? localDirSink(resolve(noTripOut, 'full-rebuild'), { overwrite: process.argv.includes('--overwrite') }) : null;

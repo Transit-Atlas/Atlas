@@ -7,10 +7,37 @@ import {
   routePeriodVehicles,
   runTimeCycle,
   tripRunsForDay,
-  vehiclesByRoute,
   vehiclesForHeadway,
+  type BlockPiece,
+  type RoutePeriodVehicles,
   type TripRun,
 } from '../vehiclesNeeded.js';
+import { PERIOD_MINUTES, type PeriodKey } from '../../shared/config.js';
+
+// CIV-5610: no pipeline code called vehiclesByRoute, so it lives here as the tests' per-route view (same body).
+/** Every route's per-period vehicles on one day, keyed by route_id. */
+function vehiclesByRoute(
+  runs: readonly TripRun[],
+  periods: Readonly<Record<PeriodKey, { start: number; end: number }>> = PERIOD_MINUTES,
+): Map<string, RoutePeriodVehicles[]> {
+  const piecesByRoute = new Map<string, BlockPiece[]>();
+  for (const piece of blockPieces(runs)) {
+    const list = piecesByRoute.get(piece.routeId) ?? [];
+    list.push(piece);
+    piecesByRoute.set(piece.routeId, list);
+  }
+  const runsByRoute = new Map<string, TripRun[]>();
+  for (const run of runs) {
+    const list = runsByRoute.get(run.routeId) ?? [];
+    list.push(run);
+    runsByRoute.set(run.routeId, list);
+  }
+  const out = new Map<string, RoutePeriodVehicles[]>();
+  for (const [routeId, routeRuns] of runsByRoute) {
+    out.set(routeId, routePeriodVehicles(routeRuns, piecesByRoute.get(routeId) ?? [], periods));
+  }
+  return out;
+}
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
 

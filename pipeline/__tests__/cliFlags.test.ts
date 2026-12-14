@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertKnownFlags, unknownFlags } from '../cliFlags';
+import { assertKnownFlags, flagValue, unknownFlags } from '../cliFlags';
 
 const KNOWN = { '--dry-run': 'flag', '--write': 'flag', '--only': 'value', '--run-prefix': 'value' } as const;
 
@@ -25,5 +25,17 @@ describe('assertKnownFlags (CIV-3017)', () => {
 
   it('refuses short flags it was not given', () => {
     expect(unknownFlags(['-n'], KNOWN)).toEqual(['-n']);
+  });
+});
+
+// CIV-5605: the three scripts' own arg(name) reader: the next word after the flag, even another flag; undefined when absent or last.
+describe('flagValue', () => {
+  it('reads the word after the flag, as the scripts did', () => {
+    const argv = ['node', 'x.ts', '--slug', 'ttc', '--zip', '--audience'];
+    expect(flagValue('--slug', argv)).toBe('ttc');
+    expect(flagValue('--zip', argv)).toBe('--audience');
+    expect(flagValue('--audience', argv)).toBeUndefined();
+    expect(flagValue('--missing', argv)).toBeUndefined();
+    expect(flagValue('--slug', ['--slug=ttc'])).toBeUndefined();
   });
 });

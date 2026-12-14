@@ -68,24 +68,10 @@ import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
-import {
-  feedDateRefusal,
-  matchesExpiredFeedPin,
-  type ExpiredFeedPin,
-  includeHiddenArgError,
-  includeUnrefreshedArgError,
-  reprocessAllowsMissingLive,
-  isReprocessTarget,
-  parseSkipSlugs,
-  partitionSkippedSlugs,
-  skipSlugArgErrors,
-  peekFeedDates,
-  zipFileDate,
-  reprocessCountryLaunchSkip,
-  outputDropRefusal,
-  liveExpiryToCompare,
-  type ArtifactCounts,
-} from './archiveSelection.js';
+import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
+import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
+import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
   applyOverrides,
   blockReason,

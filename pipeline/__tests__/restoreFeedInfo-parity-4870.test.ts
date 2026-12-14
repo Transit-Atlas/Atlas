@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { peekFeedDates } from '../archiveSelection';
+import { peekFeedDates } from '../feedDates';
 import { zipCsvRows } from '../zipRows';
 import { calendarWithTrips, latestAdvertisedServiceDate } from '../feedFreshness';
 

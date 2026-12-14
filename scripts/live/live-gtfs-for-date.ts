@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import JSZip from 'jszip';
-import { peekFeedDates } from '../../pipeline/archiveSelection.js';
+import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { resolveArchiveZip } from '../handcheck/resolve-archive-zip.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { torontoDate } from './live-fetch-archive.js';

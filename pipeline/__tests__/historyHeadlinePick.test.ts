@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { historyHeadlineWins } from '../historyHeadlinePick';
+import { historyHeadlineWins, weekdayHeadlines } from '../historyHeadlinePick';
+import { historyRouteKey } from '../historyRouteKey';
 
 const NONE = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
 
@@ -22,5 +23,25 @@ describe('historyHeadlineWins (CIV-1081)', () => {
 
   it('takes the first pattern for a route', () => {
     expect(historyHeadlineWins(shortTurn, undefined)).toBe(true);
+  });
+});
+
+// CIV-5600: the NFTA backfill's own loop, replaced by weekdayHeadlines keyed by historyRouteKey: Weekday direction 0 only,
+// keyed by short name then route id, period values win, the long name carries over, null periods stay absent.
+describe('weekdayHeadlines with historyRouteKey (the NFTA backfill pick)', () => {
+  it('keeps the old pick', () => {
+    const f = (properties: Record<string, unknown>) => ({ properties: { day: 'Weekday', directionId: 0, ...properties } });
+    const out = weekdayHeadlines([
+      f({ routeShortName: '1', headway: 27, tier: 't1', routeLongName: 'Main', headwayByPeriod: NONE }),
+      f({ routeShortName: '1', headway: 29, tier: 't2', headwayByPeriod: { ...NONE, midday: 29 } }),
+      f({ routeId: 'R9', headway: 15, tier: null, headwayByPeriod: null }),
+      f({ routeShortName: '2', headway: null }),
+      f({ routeShortName: '3', headway: 10, directionId: 1 }),
+      f({ routeShortName: '4', headway: 10, day: 'Saturday' }),
+    ], p => historyRouteKey(p, { longNameFallback: false }));
+    expect(out).toEqual({
+      '1': { headway: 29, tier: 't2', routeLongName: 'Main', headwayByPeriod: { ...NONE, midday: 29 } },
+      R9: { headway: 15, tier: null, routeLongName: undefined, headwayByPeriod: undefined },
+    });
   });
 });

@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import './loadEnv.js';
-import { peekFeedDates } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { reprocessArchivePick, type ArchivePickAgency } from './archivePick.js';
 import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { resolveFeedUrl } from './feedUrl.js';
@@ -66,7 +66,7 @@ interface Candidate {
 const indexPath = resolve('public/data/index.json');
 const today = todayUtcYmd().replace(/-/g, '');
 
-/** CIV-4870: the archive's service end and feed_version, read the one way every archive pick reads them (archiveSelection peekFeedDates). */
+/** CIV-4870: the archive's service end and feed_version, read the one way every archive pick reads them (feedDates peekFeedDates). */
 async function readFeedInfo(body: Buffer): Promise<FeedInfo> {
   const dates = await peekFeedDates(body);
   return { expiry: dates.feedExpiry, version: dates.feedVersion };

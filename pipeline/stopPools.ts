@@ -24,7 +24,7 @@
  * visit, no drop-off-only stop times: the same lists sharedStretch pools).
  */
 import { pooledReading, type PooledReading, type WindowReaders } from '../shared/combinedService.js';
-import { qualifyingSharedRuns } from './sharedStretch.js';
+import { qualifyingSharedRuns } from './sharedRuns.js';
 import type { SharedStretchPattern } from './sharedStretch.js';
 import { departuresInWindow, medianHeadwayInWindow, sustainedMedianHeadwayInWindow } from './headway-utils.js';
 

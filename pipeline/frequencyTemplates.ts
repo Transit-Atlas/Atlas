@@ -1,6 +1,5 @@
 import { totalDepartures } from '../shared/combinedService.js';
 import {
-  expandFrequencyWindow,
   expandTripFrequencyWindows,
   isSingleTripFrequencyWindow,
   parseFrequencyWindow,
@@ -9,33 +8,6 @@ import {
   t2m,
   type FrequencyWindow,
 } from './transit-utils.js';
-
-
-/**
- * Return offsets for the repeated departures described by one frequencies.txt row.
- *
- * Per GTFS, start_time/end_time bound when trips start, so departures are
- * generated while `generated < end`. Some exporters (TransLoc, e.g. Coast RTA)
- * instead write one row per scheduled trip: the window is exactly that trip's
- * run time and headway_secs is a meaningless value below it, so the literal
- * expansion invents a second departure just before the window ends (#702).
- * When `tripSpanMinutes` is given and the row is one scheduled trip
- * (isSingleTripFrequencyWindow in transit-utils), only that trip is returned.
- * Long windows (genuine all-day frequency blocks, even when the exporter
- * stretched stop_times to the window) still expand normally.
- */
-export function expandFrequencyOffsets(
-  firstTripDeparture: number,
-  start: number,
-  end: number,
-  headwayMinutes: number,
-  tripSpanMinutes?: number,
-  tripFrequencyRowCount?: number,
-): number[] {
-  if (!Number.isFinite(firstTripDeparture)) return [];
-  return expandFrequencyWindow({ start, end, headwayMinutes }, tripSpanMinutes, tripFrequencyRowCount)
-    .map(generated => generated - firstTripDeparture);
-}
 
 /**
  * True when a frequencies.txt row is one scheduled trip written as a window

@@ -9,11 +9,11 @@
  */
 import { parseYearArgs, runYearlyDryRun, writeDryRunReport } from './historyBackfillDryRun.js';
 import { HISTORY_EVERY_SCHEDULE_CHANGE } from '../shared/historyScheduleChanges.js';
+import { MBTA_ARCHIVE_INDEX_URL, parseMbtaArchiveIndex, type ArchiveFeed } from './history-v2-fetch-pinned.js';
 
 /** The date (MMDD, September 0) a year's pick sits closest to: MBTA's fall schedule (CIV-3743: a date, not a frequency). */
 const FALL_SCHEDULE_MMDD = HISTORY_EVERY_SCHEDULE_CHANGE.mbta.anchorMmdd;
 
-const ARCHIVE_INDEX = 'https://cdn.mbta.com/archive/archived_feeds.txt';
 const SLUG = 'mbta';
 // These later archive entries are more usable than the first September/October
 // entries for their years: the 2010 September feed has no route features, and
@@ -22,21 +22,6 @@ const ARCHIVE_OVERRIDES: Record<number, string> = {
   2010: '20101231',
   2015: '20151127',
 };
-
-interface ArchiveFeed {
-  startDate: string;
-  endDate: string;
-  version: string;
-  url: string;
-}
-
-function parseArchiveIndex(text: string): ArchiveFeed[] {
-  return text.trim().split(/\r?\n/).slice(1).flatMap(line => {
-    const fields = line.match(/(?:"([^"]*)"|([^,]*))(?:,|$)/g)?.map(field => field.replace(/,$/, '').replace(/^"|"$/g, '')) ?? [];
-    if (fields.length < 4 || !/^\d{8}$/.test(fields[0])) return [];
-    return [{ startDate: fields[0], endDate: fields[1], version: fields[2], url: fields[3] }];
-  });
-}
 
 function pickOnePerYear(feeds: ArchiveFeed[], startYear: number, endYear: number): ArchiveFeed[] {
   const byYear = new Map<number, ArchiveFeed>();
@@ -55,14 +40,14 @@ function pickOnePerYear(feeds: ArchiveFeed[], startYear: number, endYear: number
 async function main() {
   const { startYear, endYear } = parseYearArgs(process.argv.slice(2), 'Usage: npx tsx pipeline/backfill-mbta-history.ts [start-year] [end-year]');
 
-  const indexResponse = await fetch(ARCHIVE_INDEX);
+  const indexResponse = await fetch(MBTA_ARCHIVE_INDEX_URL);
   if (!indexResponse.ok) throw new Error(`MBTA archive index failed: ${indexResponse.status}`);
-  const feeds = pickOnePerYear(parseArchiveIndex(await indexResponse.text()), startYear, endYear);
+  const feeds = pickOnePerYear(parseMbtaArchiveIndex(await indexResponse.text()), startYear, endYear);
   console.log(`Dry run: ${feeds.length} MBTA archive feeds selected for ${startYear}–${endYear}.`);
 
   // CIV-5023: the shared per-year loop; a snapshot with no feed_info end date or version is named from the archive's end date.
   const run = await runYearlyDryRun(SLUG, feeds.map(feed => ({ year: Number(feed.startDate.slice(0, 4)), url: feed.url, fallbackPeriodKey: feed.endDate })));
-  await writeDryRunReport(SLUG, { startYear, endYear, source: ARCHIVE_INDEX }, run);
+  await writeDryRunReport(SLUG, { startYear, endYear, source: MBTA_ARCHIVE_INDEX_URL }, run);
 }
 
 main().catch(error => {
