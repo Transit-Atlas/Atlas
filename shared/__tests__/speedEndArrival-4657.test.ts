@@ -42,3 +42,17 @@ describe('a stretch ends at arrival, not after a wait at its last stop (CIV-4657
     expect(src).toContain('const standing = detectHolds(projected, pattern);');
   });
 });
+
+describe('a timed hold at a stop inside a stretch is left out, ordinary dwell is not (CIV-4657, STA route 36 at Garland @ Regal)', () => {
+  const long = { fromStopId: 's0', toStopId: 's6', directionId: 0, metres: 1575 };
+  // 5 m/s to 900 m (stop s4), standing there from t=180 to t=480, then on at 5 m/s.
+  const along = [0, 300, 600, 900, 902, 902, 902, 902, 902, 1202, 1502, 1802];
+  const projected = along.map((a, i) => ({ t: i * 60, along: a, perpM: 5 }));
+  it('leaves out the standing spell where the timetable holds the run', () => {
+    const [held] = speedTraversals(projected, pattern, [long], '2026-12-10', 25, null, null, new Set(['s4']));
+    const [plain] = speedTraversals(projected, pattern, [long], '2026-12-10', 25, null, null);
+    expect(plain.sec - held.sec).toBe(300);
+    expect(held.waitLeftOutSec).toBe(300);
+    expect(plain.waitLeftOutSec).toBeUndefined();
+  });
+});

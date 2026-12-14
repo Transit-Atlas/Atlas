@@ -72,6 +72,8 @@ export function speedTraversals(
   stuck: StuckOpts | null = STUCK_TIME.enabled ? STUCK_TIME : null,
   /** CIV-4173: the agency's traffic signals, to tag red-light spells (their count is unchanged); null: no tags. */
   signals: readonly TrafficSignal[] | null = null,
+  /** CIV-4657: the stops where this run's timetable holds it (arrival before departure), so a standing spell there inside a stretch is left out. */
+  scheduledHoldStops: ReadonlySet<string> = new Set(),
 ): SpeedTraversal[] {
   const spells = stuck ? stuckSpells(projected, pattern, stuck, signals) : null;
   const atLineEnd = patternLineEnd(pattern);
@@ -91,12 +93,16 @@ export function speedTraversals(
       const a = left.get(s.fromStopId), crossed = reached.get(s.toStopId);
       if (a == null || crossed == null || crossed <= a) continue;
       const b = arrivedAt(standing, s.toStopId, a, crossed);
+      // CIV-4657: a timed hold at a stop inside the stretch (STA route 36, Garland @ Regal: 7 min) is a wait, not running;
+      // where the timetable holds this run at a stop and it stood there, that spell is left out too. Ordinary dwell counts.
+      const heldInside = scheduledHoldStops.size ? standing.filter(h => h.stopId !== s.toStopId && h.stopId !== s.fromStopId && scheduledHoldStops.has(h.stopId) && h.start > a && h.end < b) : [];
+      const insideSec = heldInside.reduce((sum, h) => sum + (h.end - h.start), 0);
       const inside = spells?.flatMap(x => (x.end > a && x.start < b ? [{ ...x, start: Math.max(a, x.start), end: Math.min(b, x.end) }] : []));
       const lineEnd = atLineEnd(s.fromStopId) || atLineEnd(s.toStopId);
       out.push({
-        key: speedStretchKey(s), departT: Math.round(a), sec: Math.round(b - a), date,
+        key: speedStretchKey(s), departT: Math.round(a), sec: Math.round(b - a - insideSec), date,
         ...(inside ? { stuckSpells: inside } : {}), ...(lineEnd ? { lineEnd: true as const } : {}),
-        ...(b < crossed ? { waitLeftOutSec: Math.round(crossed - b) } : {}),
+        ...(b < crossed || insideSec > 0 ? { waitLeftOutSec: Math.round(crossed - b + insideSec) } : {}),
       });
     }
   }
