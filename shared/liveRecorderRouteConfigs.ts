@@ -16,6 +16,16 @@ const recorderFeeds = (slug: string) => {
 const BRAMPTON_FEEDS = recorderFeeds('brampton');
 const DRT_FEEDS = recorderFeeds('drt');
 const MIWAY_FEEDS = recorderFeeds('miway');
+/** CIV-5307: one MiWay Express route: its target stops and each direction's minutes from the start of the trip. */
+const miwayRoute = (route: string, targetStops: Record<string, string>, dir0: Record<string, number>, dir1: Record<string, number>): LiveRouteConfig => ({
+  slug: 'miway',
+  displayRouteShortName: route,
+  routeIds: [route],
+  scheduledHeadwayMin: scheduled('miway', route),
+  targetStops,
+  ...MIWAY_FEEDS,
+  scheduleOffsetMin: { '0': dir0, '1': dir1 },
+});
 
 export const RECORDER_AGENCY_ROUTES: LiveRouteConfig[] = [
   // CIV-5308 (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved"): Brampton Transit's 5 Züm routes the recorder keeps
@@ -173,100 +183,36 @@ export const RECORDER_AGENCY_ROUTES: LiveRouteConfig[] = [
   // (LIVE_RECORDER_ONLY_FEEDS' 1XX filter). Target stops and minutes from MiWay's GTFS (2026-12-15 weekday, each
   // direction's longest pattern: first, middle and last stop) by scripts/live/live-route-setup.ts stops; headways from the
   // schedule; feeds from the recorder's entry, never retyped.
-  {
-    slug: 'miway',
-    displayRouteShortName: '101',
-    routeIds: ['101'],
-    scheduledHeadwayMin: scheduled('miway', '101'),
-    targetStops: { '1661': 'Laird Rd West Of Ridgeway Dr', '0748': 'Dundas St At Confederation Pky', '9057': 'Kipling Terminal Platform 4', '1190': 'Dundas St At Confederation Pky' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '1661': 0, '0748': 36, '9057': 58 },
-      '1': { '9057': 0, '1190': 29, '1661': 58 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '103',
-    routeIds: ['103'],
-    scheduledHeadwayMin: scheduled('miway', '103'),
-    targetStops: { '2622': 'Queensway At Trillium Hospital', '1960': 'Hurontario St At Matheson Blvd', '9021': 'Brampton Gateway Terminal Drop Off', '2616': 'Brampton Gateway Terminal', '1919': 'Hurontario St At Eglinton Ave' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '2622': 0, '1960': 30, '9021': 53 },
-      '1': { '2616': 0, '1919': 27, '2622': 50 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '107',
-    routeIds: ['107'],
-    scheduledHeadwayMin: scheduled('miway', '107'),
-    targetStops: { '1406': 'City Centre Transit Terminal Platform A', '0575': 'Viscount Station Toronto Airport', '7201': 'Humber College North Campus Platform 1', '6000': 'City Centre Transit Terminal Drop Off' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '1406': 0, '0575': 31, '7201': 57 },
-      '1': { '7201': 0, '0575': 30, '6000': 56 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '108',
-    routeIds: ['108'],
-    scheduledHeadwayMin: scheduled('miway', '108'),
-    targetStops: { '9062': 'Kipling Terminal Platform 11', '3083': 'Mississauga Rd At Derry Rd', '2496': 'Argentia Rd At Creditview Rd', '1443': 'Argentia Rd At Campobello Rd', '9001': 'Dundas St At East Mall Cres', '9061': 'Kipling Terminal Platform 6 Drop Off' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '9062': 0, '3083': 23, '2496': 43 },
-      '1': { '1443': 0, '9001': 55, '9061': 58 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '109',
-    routeIds: ['109'],
-    scheduledHeadwayMin: scheduled('miway', '109'),
-    targetStops: { '9117': 'Kipling Terminal Platform 15', '1408': 'City Centre Transit Terminal Platform O', '6002': 'Meadowvale Town Centre Drop Off', '2266': 'Meadowvale Town Centre Bus Terminal Platform J', '1714': 'Central Parkway Station East Platform A' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '9117': 0, '1408': 28, '6002': 55 },
-      '1': { '2266': 0, '1714': 33, '9117': 59 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '110',
-    routeIds: ['110'],
-    scheduledHeadwayMin: scheduled('miway', '110'),
-    targetStops: { '0100': 'Clarkson Go Station Platform 9', '1073': 'South Common Centre Bus Terminal Platform F', '0085': 'City Centre Transit Terminal Platform L', '0991': 'University Of Toronto At Mississauga Campus' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '0100': 0, '1073': 23, '0085': 40 },
-      '1': { '0085': 0, '0991': 24, '0100': 40 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '126',
-    routeIds: ['126'],
-    scheduledHeadwayMin: scheduled('miway', '126'),
-    targetStops: { '0490': 'University Of Toronto At Mississauga Campus', '1277': 'Burnhamthorpe Rd At Cawthra Rd', '9061': 'Kipling Terminal Platform 6 Drop Off', '9105': 'Kipling Terminal Platform 13', '1566': 'Burnhamthorpe Rd At Central Pky' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '0490': 0, '1277': 24, '9061': 42 },
-      '1': { '9105': 0, '1566': 27, '0490': 47 },
-    },
-  },
-  {
-    slug: 'miway',
-    displayRouteShortName: '135',
-    routeIds: ['135'],
-    scheduledHeadwayMin: scheduled('miway', '135'),
-    targetStops: { '4553': 'Winston Churchill Station East Platform 6', '2048': 'Eglinton Ave At Tomken Rd', '9059': 'Kipling Terminal Platform 5', '1068': 'Eglinton Ave At Tomken Rd', '4552': 'Winston Churchill Station West Platform 4' },
-    ...MIWAY_FEEDS,
-    scheduleOffsetMin: {
-      '0': { '4553': 0, '2048': 30, '9059': 54 },
-      '1': { '9059': 0, '1068': 29, '4552': 58 },
-    },
-  },
+  miwayRoute('101',
+    { '1661': 'Laird Rd West Of Ridgeway Dr', '0748': 'Dundas St At Confederation Pky', '9057': 'Kipling Terminal Platform 4', '1190': 'Dundas St At Confederation Pky' },
+    { '1661': 0, '0748': 36, '9057': 58 },
+    { '9057': 0, '1190': 29, '1661': 58 }),
+  miwayRoute('103',
+    { '2622': 'Queensway At Trillium Hospital', '1960': 'Hurontario St At Matheson Blvd', '9021': 'Brampton Gateway Terminal Drop Off', '2616': 'Brampton Gateway Terminal', '1919': 'Hurontario St At Eglinton Ave' },
+    { '2622': 0, '1960': 30, '9021': 53 },
+    { '2616': 0, '1919': 27, '2622': 50 }),
+  miwayRoute('107',
+    { '1406': 'City Centre Transit Terminal Platform A', '0575': 'Viscount Station Toronto Airport', '7201': 'Humber College North Campus Platform 1', '6000': 'City Centre Transit Terminal Drop Off' },
+    { '1406': 0, '0575': 31, '7201': 57 },
+    { '7201': 0, '0575': 30, '6000': 56 }),
+  miwayRoute('108',
+    { '9062': 'Kipling Terminal Platform 11', '3083': 'Mississauga Rd At Derry Rd', '2496': 'Argentia Rd At Creditview Rd', '1443': 'Argentia Rd At Campobello Rd', '9001': 'Dundas St At East Mall Cres', '9061': 'Kipling Terminal Platform 6 Drop Off' },
+    { '9062': 0, '3083': 23, '2496': 43 },
+    { '1443': 0, '9001': 55, '9061': 58 }),
+  miwayRoute('109',
+    { '9117': 'Kipling Terminal Platform 15', '1408': 'City Centre Transit Terminal Platform O', '6002': 'Meadowvale Town Centre Drop Off', '2266': 'Meadowvale Town Centre Bus Terminal Platform J', '1714': 'Central Parkway Station East Platform A' },
+    { '9117': 0, '1408': 28, '6002': 55 },
+    { '2266': 0, '1714': 33, '9117': 59 }),
+  miwayRoute('110',
+    { '0100': 'Clarkson Go Station Platform 9', '1073': 'South Common Centre Bus Terminal Platform F', '0085': 'City Centre Transit Terminal Platform L', '0991': 'University Of Toronto At Mississauga Campus' },
+    { '0100': 0, '1073': 23, '0085': 40 },
+    { '0085': 0, '0991': 24, '0100': 40 }),
+  miwayRoute('126',
+    { '0490': 'University Of Toronto At Mississauga Campus', '1277': 'Burnhamthorpe Rd At Cawthra Rd', '9061': 'Kipling Terminal Platform 6 Drop Off', '9105': 'Kipling Terminal Platform 13', '1566': 'Burnhamthorpe Rd At Central Pky' },
+    { '0490': 0, '1277': 24, '9061': 42 },
+    { '9105': 0, '1566': 27, '0490': 47 }),
+  miwayRoute('135',
+    { '4553': 'Winston Churchill Station East Platform 6', '2048': 'Eglinton Ave At Tomken Rd', '9059': 'Kipling Terminal Platform 5', '1068': 'Eglinton Ave At Tomken Rd', '4552': 'Winston Churchill Station West Platform 4' },
+    { '4553': 0, '2048': 30, '9059': 54 },
+    { '9059': 0, '1068': 29, '4552': 58 }),
 ];
