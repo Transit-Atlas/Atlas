@@ -226,7 +226,7 @@
     "pipeline/preprocess/same-name-routes.ts": 192,
     "pipeline/preprocess/split-routes.ts": 93,
     "pipeline/previousNightTail.ts": 50,
-    "pipeline/process-core.ts": 636,
+    "pipeline/process-core.ts": 366,
     "pipeline/process-gtfs.ts": 324,
     "pipeline/promote-run-artifacts.ts": 34,
     "pipeline/prune-releases.ts": 11,
