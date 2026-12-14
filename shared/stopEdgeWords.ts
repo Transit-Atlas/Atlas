@@ -1,0 +1,118 @@
+import type { ShapeProperties, TimePeriod } from './cardTypes';
+import { periodEdgeText } from './effectiveHeadway';
+import { rowOwnTreatment, rowRuleWords, rowTrips } from './rowTrips';
+import { PERIOD_MINUTES, type PeriodKey } from './config';
+import { MINUTES_PER_DAY } from './rules/periods';
+import { edgeHasTimes } from './periodEdge';
+
+/** CIV-5414: the stop card's from / until words for a row at a stop (split from stopRoutes.ts, output unchanged). */
+
+/**
+ * CIV-3128 (#1914): the route card's words for a row whose own trips start or stop inside the period (its rowPeriodEdge, CIV-1959
+ * B3 follow-up), as the card reads them (rowTrips with branch readings, or the piece treatment rowOwnTreatment). Only the from /
+ * until words: the card's other own-trip words (one gap) say nothing a bare number overstates, so the stop card keeps its number.
+ */
+export function rowOwnEdgeText(p: ShapeProperties, period: TimePeriod): string | undefined {
+  if (period === 'all') return undefined;
+  // CIV-3745 (#2078): a main or tail row reads its own trips' edge at its measuring stop, where the data has it, not at its
+  // last stop, which short-turning trips never reach (KCM 7 toward Downtown at Rainier Ave S & S Andover St, weekday PM peak:
+  // "every 11 min until 5:51 PM, then every 19 min" where every 8 pass).
+  const atMeasuringStop = measuringStopEdges(p);
+  if (atMeasuringStop) {
+    const own = atMeasuringStop[period];
+    return edgeHasTimes(own) ? periodEdgeText(own) : undefined;
+  }
+  return lastStopEdgeText(p, period);
+}
+
+/**
+ * CIV-5390 (Atlas-Internal#1613): the row's own late start or early end at this stop, for a period its measuring stop has no
+ * trips in (stopPeriodEdges' ownEdge), in the card's from / until words: YRT 85 toward Leslie Street at Rutherford GO Platform 4,
+ * weekday Evening, "every 16 min until 7:34 PM" (was a bare "every 16 min" for its 3 trips, 7:02-7:34 PM). The stop card and
+ * the MCP's stop_frequency both read it here.
+ */
+export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, stopId: string, period: TimePeriod): string | undefined {
+  const edge = period === 'all' ? undefined : p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
+  return edge && edgeHasTimes(edge) ? periodEdgeText(edge) : undefined;
+}
+
+/** CIV-4437 (#2272): the row's own departures at a stop in a period, [first, last, count], where they differ from its measuring stop's. */
+export function stopPeriodEdge(p: ShapeProperties, stopId: string, period: TimePeriod): [number, number, number] | undefined {
+  return period === 'all' ? undefined : p.stopPeriodEdges?.[stopId]?.[period];
+}
+
+/**
+ * CIV-4437 (#2272): a row's words that are its measuring stop's own late start or early end (rowOwnEdgeText, or the route
+ * card's part-period words where they say the same), read at another stop with that stop's own first or last departure:
+ * Metro Transit Gold line toward Woodbury at Tamarack Rd, Late, reads "every 30 min until 12:40 AM", its last bus there, not
+ * 12:26 AM, its last at the measuring stop. Only words equal to the measuring stop's plain edge move; a slow start or end
+ * (before / then) reads the stop's own such edge, where the pipeline wrote one (CIV-5413). Undefined: no change at this stop.
+ */
+export function rowOwnEdgeTextAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, shown: string, loneMinutes?: ReadonlySet<number>): string | undefined {
+  // CIV-4659: p is the row with its edges widened to the lone trips (withLoneEdges); the stop's own first / last bus counts them too.
+  const loneRange = loneEdgeRange(period, loneMinutes);
+  const stopEdge = stopPeriodEdge(p, stopId, period);
+  const atStop: [number, number, number] | undefined = stopEdge && loneRange
+    ? [Math.min(stopEdge[0], loneRange.first), Math.max(stopEdge[1], loneRange.last), stopEdge[2]]
+    : stopEdge;
+  const own = period !== 'all' ? measuringStopEdges(p)?.[period] : undefined;
+  // CIV-5413 (#1647): a slowdown or slow start ("every 31 min until 8:54 PM, then every 60 min") reads this stop's own such
+  // edge, from its own trips (stopPeriodEdges' ownEdge), where the pipeline wrote one: OC Transpo 19 at Hurdman, weekday Evening.
+  if (own && (own.then != null || own.before != null)) {
+    const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
+    return here && (here.then != null || here.before != null) && shown === periodEdgeText(own) ? periodEdgeText(here) : undefined;
+  }
+  if (!atStop || atStop[2] === 0 || !own || (own.from == null) === (own.until == null)) return undefined;
+  if (shown !== periodEdgeText(own)) return undefined;
+  return periodEdgeText(own.from != null ? { ...own, from: atStop[0] } : { ...own, until: atStop[1] });
+}
+
+/** CIV-4659: the first and last lone departure inside the period (a time after midnight counts on the previous day's late period). */
+export function loneEdgeRange(period: TimePeriod, loneMinutes: ReadonlySet<number> | undefined): { first: number; last: number } | undefined {
+  if (period === 'all' || !loneMinutes?.size) return undefined;
+  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
+  const inPeriod = [...loneMinutes].map(m => (m >= start && m < end ? m : m + MINUTES_PER_DAY >= start && m + MINUTES_PER_DAY < end ? m + MINUTES_PER_DAY : null)).filter((m): m is number => m != null);
+  return inPeriod.length === 0 ? undefined : { first: Math.min(...inPeriod), last: Math.max(...inPeriod) };
+}
+
+/**
+ * CIV-4659 (Ryan: "A trip that runs alone on its pattern counts in the figures at the stops it serves"): the row with its own
+ * from / until edges for the period (rowPeriodEdge, rowMeasuringStopEdge) widened to the lone trips at the stop: an earlier lone
+ * departure becomes the from time, a later one the until time. Edges the row has no from / until on are left as they are.
+ */
+export function withLoneEdges(p: ShapeProperties, period: TimePeriod, loneMinutes: ReadonlySet<number> | undefined): ShapeProperties {
+  const range = loneEdgeRange(period, loneMinutes);
+  if (!range) return p;
+  const { first, last } = range;
+  type Edges = NonNullable<ShapeProperties['rowPeriodEdge']>;
+  const widen = (edges: Edges | undefined): Edges | undefined => {
+    const edge = edges?.[period as PeriodKey];
+    if (!edges || !edgeHasTimes(edge)) return edges;
+    return { ...edges, [period]: { ...edge, ...(edge.from != null && first < edge.from ? { from: first } : {}), ...(edge.until != null && last > edge.until ? { until: last } : {}) } };
+  };
+  const own = widen(p.rowPeriodEdge);
+  const measuring = widen(measuringStopEdges(p));
+  if (own === p.rowPeriodEdge && measuring === measuringStopEdges(p)) return p;
+  return { ...p, ...(own ? { rowPeriodEdge: own } : {}), ...(measuring ? { rowMeasuringStopEdge: measuring } : {}) } as ShapeProperties;
+}
+
+export const measuringStopEdges = (p: ShapeProperties) => (p as { rowMeasuringStopEdge?: ShapeProperties['rowPeriodEdge'] }).rowMeasuringStopEdge;
+
+/**
+ * CIV-3745 (manager pick 1, 2026-12-01: a route never vanishes from a stop it serves): a row the stop card used to list only
+ * because its last stop had from / until words, and whose measuring stop has none, keeps its line with its plain number.
+ */
+export function keepsLineWithoutWords(p: ShapeProperties, period: TimePeriod): boolean {
+  return period !== 'all' && measuringStopEdges(p) != null && rowOwnEdgeText(p, period) == null && lastStopEdgeText(p, period) != null;
+}
+
+/** The row's own from / until words at its last stop (rowPeriodEdge), as the route card words them. */
+export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string | undefined {
+  if (period === 'all') return undefined;
+  const edge = p.rowPeriodEdge?.[period];
+  if (!edgeHasTimes(edge)) return undefined;
+  const card = rowTrips(p, period, { stretch: false, branchReadings: true });
+  if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
+  const own = rowOwnTreatment(p, period);
+  return own?.t === 'tail' ? periodEdgeText(own) : undefined;
+}

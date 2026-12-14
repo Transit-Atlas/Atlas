@@ -1,6 +1,7 @@
 {
   "slug": "broome",
   "officialName": "Broome County Transit",
+  "displayArea": "Broome County",
   "region": "New York",
   "center": [
     42.097,

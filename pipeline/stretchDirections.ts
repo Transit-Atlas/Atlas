@@ -13,7 +13,7 @@ import { LEGACY_PIECE_MINIMUM, THIN_PART } from './pieceParams.js';
 import { isRegularPieceInPeriod, piecesByTripsFromEnv, pieceMinimum } from './pieces.js';
 import { SAME_TERMINAL_METERS } from './featureDedupe.js';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
-import { DAYTIME_PERIOD_KEYS } from '../shared/rules/periods.js';
+import { DAYTIME_PERIOD_KEYS, PERIOD_KEYS } from '../shared/rules/periods.js';
 import { periodSustainedMid, stretchPeriods, tripsFormSchedule, PERIOD_WINDOWS } from './stretchPeriods.js';
 import { stopPeriodReads, type TripVisit, type DirectionTrip, type Stretch, type DirectionStretches } from './tripSets.js';
 
@@ -71,7 +71,6 @@ function runsSteadily(trips: readonly DirectionTrip[], stop: string, periods: re
 
 /** The daytime periods (06:00-23:00) that shape a route's stretches; late and overnight only shape a night route's. */
 const DAYTIME_PERIODS: readonly PeriodKey[] = DAYTIME_PERIOD_KEYS;
-const ALL_PERIODS: readonly PeriodKey[] = ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'];
 /** CIV-4405: the periods that decide a thin part (evening is left out: a line's ends often wind down early). */
 const THIN_PERIODS: readonly PeriodKey[] = DAYTIME_PERIODS.filter(k => k !== 'evening');
 
@@ -176,7 +175,7 @@ export function directionStretches(
   const steadyIn = (periods: readonly PeriodKey[]) => eligible.filter(p => runsSteadily(p.trips, p.stops[Math.floor(p.stops.length / 2)], periods));
   let regular = steadyIn(DAYTIME_PERIODS);
   const steadyByDay = regular.length > 0;
-  if (regular.length === 0) regular = steadyIn(ALL_PERIODS);
+  if (regular.length === 0) regular = steadyIn(PERIOD_KEYS);
   // #1514: a branch whose trains each skip a different stop or two is split into several small
   // patterns, none steady alone, so the branch is never read and the route shows its busier trunk
   // (MBTA Providence, PM: the shared trunk every 25 while Providence trains run every 66). Here a

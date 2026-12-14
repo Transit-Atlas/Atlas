@@ -8,6 +8,7 @@ import { historyYearCounts } from './shared/historyEligibility.ts';
 import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFiles } from './shared/studioAgencies.ts';
 import { studioFiles } from './local-api/studioFiles.ts';
 import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
+import { MCP_TEST_TALLY_DEV_URL } from './shared/mcpTestTally.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
 import { editorialDrafts } from './scripts/editorialDrafts.ts';
@@ -258,6 +259,27 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
   };
 
+  // Dev-only: CIV-5229's MCP Analytics test table, built from the saved rounds when the page loads (local-api/mcpTestTallyLive.ts).
+  const mcpTestTally: Plugin = {
+    name: 'mcp-test-tally',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== MCP_TEST_TALLY_DEV_URL) return next();
+        try {
+          const { readLiveTally } = await import('./local-api/mcpTestTallyLive.ts');
+          const tally = readLiveTally();
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(JSON.stringify(tally));
+        } catch {
+          res.statusCode = 503; // the page keeps the committed tally
+          res.end();
+        }
+      });
+    },
+  };
+
   const studioFixtures: Plugin = {
     name: 'studio-fixtures',
     apply: 'serve',
@@ -388,6 +410,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       historyV2Fixtures,
       studioFixtures,
       researchIndex,
+      mcpTestTally,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
     ],

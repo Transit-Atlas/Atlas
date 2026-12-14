@@ -7,6 +7,7 @@ import type { GeoJsonFeature } from './geojson-types.js';
 import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
+import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -86,11 +87,19 @@ function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: nu
  * weekend half-loop (322), and the route had no Weekday row. When the chosen shapes run no trip
  * at all on a day, that day's own pick is added; a day they serve at all changes nothing, so a
  * day's short turns and minority patterns stay out as before.
+ * #1607: unless they run under DAY_PICK_MIN_SHARE of that day's trips, include a shape the day never runs (so other
+ * days set the pick), and the day's own pick, counting only patterns with MIN_SCHEDULE_DEPARTURES that day, makes up
+ * the rest (Ulster UPL-EB: Saturday's long trips share the weekday headsign, so the all-days pick ran 2 of the 8 weekday
+ * trips and the row lost its figure). That pick is the day's main service, so it is not listed in dayPickShapes. Dry run
+ * 48928040978 of a wider version split Beaver County 3's rows and lost Ontario Northland's coach line.
  * The day's pick is added only when it carries DAY_PICK_MIN_SHARE of that day's trips, so it is
  * the day's whole service. A day split between patterns stays as before: Barrie 8A on Sundays
  * runs two hourly legs that meet at the downtown terminal, and the pick would keep one of them
  * on a 13-13 tie. In the 530-agency dry run, picks covered all or at least 80% of their day
  * (Space Coast 29 Saturday: 8 of 10, the other 2 on a 2-stop piece), or 74% and under.
+ * CIV-5407: except on a day the chosen shapes run no trip at all: there the pick is added under the share too, since the
+ * alternative is no row for the direction that day (GO Lakeshore West's Saturday trips toward Union). Legs are joined
+ * first (CIV-1719), so Barrie 8A still reads both legs.
  * CIV-1720 (#1547): the shapes a headsign gets only from a day's pick are listed in dayPickShapes,
  * and phase 1 keeps their trips only on a day when no other pattern of the direction makes a
  * row, so the pick fills a missing direction and never adds a second line beside one: LeeTran
@@ -126,22 +135,40 @@ function withEachDaysPattern(
   countsByDay: Iterable<Map<string, number>>,
   shapeLen: (sid: string) => number,
   stopsOfShape?: (sid: string) => readonly string[],
-): Set<string> {
+): { shapes: Set<string>; fillsEmptyDay: Set<string> } {
   let result = selected;
-  for (const counts of countsByDay) {
+  const fillsEmptyDay = new Set<string>();
+  const days = [...countsByDay];
+  // #1607: a chosen shape some day runs on a schedule of its own (MIN_SCHEDULE_DEPARTURES), so it is that day's pattern.
+  const scheduledSomeDay = new Set<string>();
+  for (const counts of days) for (const [sid, n] of counts) if (selected.has(sid) && n >= MIN_SCHEDULE_DEPARTURES) scheduledSomeDay.add(sid);
+  for (const counts of days) {
     let total = 0;
     let covered = 0;
     for (const [sid, n] of counts) {
       total += n;
       if (selected.has(sid)) covered += n;
     }
-    if (total === 0 || covered > 0) continue;
+    // #1607: a day the chosen shapes run in part gets its own pick only when they include a shape this day never runs that
+    // another day runs on a schedule of its own, so other days' patterns set the pick (Ulster UPL-EB: Saturday's long shape
+    // cut the weekday's main one as a short turn). A chosen shape no day runs on a schedule sets nothing (SEPTA 63's
+    // "59th-Columbia": one trip a day on each chosen shape, so Sunday's 3-trip short turn got rows on both weekend days).
+    const otherDaysShape = [...selected].some(sid => !counts.has(sid) && scheduledSomeDay.has(sid));
+    if (total === 0 || (covered > 0 && (!otherDaysShape || covered >= total * DAY_PICK_MIN_SHARE))) continue;
+    // #1607: and only when no chosen shape the day runs has a schedule of its own that day: such a shape is the day's own
+    // pattern already, and a pick beside it adds a second row or widens the first (TransLink 640 weekday to Scott Rd: 18
+    // trips on 23 stops became 40 on 36; NJT 27 Saturday to Irvington: a second "IRVINGTON VIA PRU CTR" row, 78 trips), or
+    // a pick that leaves it out reads it as a short turn of the pick's longer shape and drops its trips (NJT 400 Saturday to
+    // Philadelphia: the 45-stop shape's 8 trips were lost; dry run 48973752612).
+    if (covered > 0 && [...selected].some(sid => (counts.get(sid) ?? 0) >= MIN_SCHEDULE_DEPARTURES)) continue;
     const dayPick = busAnalysisShapeIds([...counts].map(([sid, trips]) => ({ sid, trips, len: shapeLen(sid) })));
     let picked = 0;
     for (const [sid, n] of counts) if (dayPick.has(sid)) picked += n;
     // CIV-1719: a pick that is one leg of a route run in legs takes the legs it joins, so the
     // day's whole route is read, not one leg of it.
-    if (picked < total * DAY_PICK_MIN_SHARE && stopsOfShape) {
+    // #1607: on a day the chosen shapes run in part, the day's own pick is its main pattern, never a leg it joins: TTC 52
+    // Sunday's 2-stop leg into Lawrence Station got its own row and took 36 of 99 trips (dry run 48987893773).
+    if (picked < total * DAY_PICK_MIN_SHARE && stopsOfShape && covered === 0) {
       for (let grew = true; grew;) {
         grew = false;
         for (const [sid, n] of counts) {
@@ -153,11 +180,30 @@ function withEachDaysPattern(
         }
       }
     }
-    if (picked < total * DAY_PICK_MIN_SHARE) continue;
+    // #1607: on a day the chosen shapes run in part, only a pattern with a schedule of its own that day is added (one-trip
+    // coach patterns, Ontario Northland, are not), and with the chosen shapes the day runs it must make up its service.
+    if (covered > 0) {
+      for (const sid of [...dayPick]) {
+        if ((counts.get(sid) ?? 0) < MIN_SCHEDULE_DEPARTURES) { dayPick.delete(sid); picked -= counts.get(sid) ?? 0; }
+      }
+      if (![...dayPick].some(sid => !selected.has(sid))) continue;
+    }
+    let kept = picked;
+    for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
+    // CIV-5407: a day the chosen shapes don't run at all still gets its own pick under the share: without it the day has
+    // no row for this direction at all (GO Lakeshore West's 21 Saturday trips toward Union, split 12/5/4 between three
+    // origins, none on the all-days pick). Phase 1 still keeps the pick only where no other pattern of the direction
+    // makes a row (CIV-1720), so it fills a missing direction and never adds a second line beside one.
+    if (covered > 0 && kept < total * DAY_PICK_MIN_SHARE) continue;
     if (result === selected) result = new Set(selected);
-    for (const sid of dayPick) result.add(sid);
+    for (const sid of dayPick) {
+      // A pick for a day the chosen shapes don't run at all fills a missing direction (CIV-1720: phase 1 keeps it only
+      // where no other pattern makes a row). One for a day they run only in part (#1607) is that day's own main service.
+      if (covered === 0 && !selected.has(sid)) fillsEmptyDay.add(sid);
+      result.add(sid);
+    }
   }
-  return result;
+  return { shapes: result, fillsEmptyDay };
 }
 
 export function buildShapeSelectionContext(
@@ -316,7 +362,7 @@ export function buildShapeSelectionContext(
 
   const shapeFilterForPhase1 = new Map<string, Set<string>>();
   for (const [key, shapeIds] of routeDirToAnalysisShapes) {
-    shapeFilterForPhase1.set(key, withEachDaysPattern(shapeIds, shapeCountsByDay.get(key)?.values() ?? [], shapeLen, stopsOfShape));
+    shapeFilterForPhase1.set(key, withEachDaysPattern(shapeIds, shapeCountsByDay.get(key)?.values() ?? [], shapeLen, stopsOfShape).shapes);
   }
 
   const dayPickShapes = new Map<string, Set<string>>();
@@ -331,8 +377,8 @@ export function buildShapeSelectionContext(
       .map(dayType => headsignShapeCountsByDay.get(`${hKey}::${dayType}`))
       .filter((m): m is Map<string, number> => !!m);
     const withDays = withEachDaysPattern(analysisShapes, countsByDay, shapeLen, stopsOfShape);
-    shapeFilterForPhase1.set(hKey, withDays);
-    if (withDays !== analysisShapes) dayPickShapes.set(hKey, new Set([...withDays].filter(sid => !analysisShapes.has(sid))));
+    shapeFilterForPhase1.set(hKey, withDays.shapes);
+    if (withDays.fillsEmptyDay.size) dayPickShapes.set(hKey, withDays.fillsEmptyDay);
   }
 
   return {

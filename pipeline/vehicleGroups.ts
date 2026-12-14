@@ -12,7 +12,7 @@
  */
 import type { PeriodPatterns, Pattern } from './vehiclePatterns.js';
 import { cycleMin, needVehicles, targetVehicles } from './vehicleTargets.js';
-import { STUDIO_TARGETS, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles.js';
+import { STUDIO_MINUTES, vehiclesAtMinutes, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles.js';
 
 const SCHEDULE = { kind: 'schedule' } as const;
 const up = (v: number) => Math.ceil(v - 1e-9);
@@ -48,26 +48,35 @@ export function vehicleGroupRows(
       implied: group ? group.impliedVehicles : up(regular.reduce((s, p) => s + needVehicles(p, SCHEDULE), 0)),
       runningMin: Math.round(cycle.reduce((s, p) => s + p.runningMin, 0)),
       layoverMin: layovers.length ? Math.round(layovers.reduce((s, v) => s + v, 0)) : null,
-      atTarget: Object.fromEntries(STUDIO_TARGETS.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'current')])),
+      atTarget: atEveryMinute(vehicleMinutes(memberIds, patterns, a, 'current')),
+      vehicleMinutes: vehicleMinutes(memberIds, patterns, a, 'current'),
       // CIV-1712: the even split too, for the planner's choice, where the group has branches sharing a middle.
       ...(a.trunks.some(t => memberIds.includes(t.routeId))
-        ? { atTargetEven: Object.fromEntries(STUDIO_TARGETS.map(hw => [hw, atTarget(memberIds, patterns, a, hw, 'even')])) }
+        ? { atTargetEven: atEveryMinute(vehicleMinutes(memberIds, patterns, a, 'even')), vehicleMinutesEven: vehicleMinutes(memberIds, patterns, a, 'even') }
         : {}),
     });
   }
   return rows;
 }
 
-function atTarget(memberIds: readonly string[], patterns: readonly Pattern[], a: PeriodPatterns, headwayMin: number, branchSplit: StudioBranchSplit): number {
-  let buses = 0;
+/** Vehicles at every whole minute of STUDIO_MINUTES, from the group's vehicle-minutes (the same rule as any other target). */
+const atEveryMinute = (vm: number) => Object.fromEntries(STUDIO_MINUTES.map(hw => [hw, vehiclesAtMinutes(vm, hw)]));
+
+/**
+ * CIV-5334: the group's vehicles at a target of 1 minute, not rounded: each regular pattern's cycle times its share of
+ * the target's trips (1 on its own, its branch share on a shared middle). Vehicles at every N minutes are this over N,
+ * rounded up once (vehiclesAtMinutes), so a fractional target (7.5, 7:30) is worked out exactly as a whole one.
+ */
+function vehicleMinutes(memberIds: readonly string[], patterns: readonly Pattern[], a: PeriodPatterns, branchSplit: StudioBranchSplit): number {
+  let minutes = 0;
   for (const routeId of memberIds) {
     const own = patterns.filter(p => p.routeId === routeId);
-    const targets = targetVehicles(own, a.trunks, { headwayMin, appliesTo: 'trunk', branchSplit, shortTurnHeadwayMin: null, recovery: SCHEDULE });
+    const targets = targetVehicles(own, a.trunks, { headwayMin: 1, appliesTo: 'trunk', branchSplit, shortTurnHeadwayMin: null, recovery: SCHEDULE });
     for (const t of targets) {
       if (t.headwayMin == null || t.vehicles == null) continue;
       if (own.find(p => p.id === t.id)!.role === 'short turn') continue;
-      buses += cycleMin(own.find(p => p.id === t.id)!, SCHEDULE) / t.headwayMin;
+      minutes += cycleMin(own.find(p => p.id === t.id)!, SCHEDULE) / t.headwayMin;
     }
   }
-  return up(buses);
+  return minutes;
 }

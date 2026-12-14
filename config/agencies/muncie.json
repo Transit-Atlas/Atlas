@@ -1,6 +1,7 @@
 {
   "slug": "muncie",
   "officialName": "Muncie Indiana Transit System",
+  "displayArea": "Muncie",
   "commonName": "MITS",
   "websiteUrl": "http://www.mitsbus.org/",
   "dataLicense": {

@@ -1,6 +1,7 @@
 {
   "slug": "billings",
   "officialName": "MET Transit",
+  "displayArea": "Billings",
   "nameQualifier": "Billings",
   "websiteUrl": "http://www.mettransit.com",
   "center": [

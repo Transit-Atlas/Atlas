@@ -16,6 +16,9 @@ import { LIVE_DASHBOARD_HOLD, LIVE_DASHBOARD_UNCERTAIN_START, liveRouteKey, qual
 import { agencySummary, type AgencyHeldRoute, type AgencyRouteInput } from '../../shared/liveAgency';
 import { getRouteLabel, routeLabelParts } from '../../shared/routeDisplay';
 import { nameCase } from '../../shared/format';
+import { LIVE_MIN_ANALYSED_SHARE } from '../../shared/rules/live';
+import { mapStopIdOf } from '../../shared/liveStopIds';
+import { loadLiveAgencyConfig } from './live-agency-config';
 
 /** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
 export function csvRows(text: string): string[][] {
@@ -86,8 +89,11 @@ export function writeAgencySummary(agency: string, gtfs: string, out: string): s
   // Stop positions for the map (only the stops the page shows).
   const wanted = new Set([...summary.worstStops.map(s => s.stopId), ...[...summary.delayStarts, ...summary.bunchingForms].flatMap(s => [s.fromStopId, s.toStopId])]);
   const pos = new Map<string, [number, number]>();
+  // CIV-5258: the route files name stops by the map's stop ID (shared/liveStopIds.ts), so the timetable's stops are read the same way.
+  const codes = loadLiveAgencyConfig(agency).timetableStopCodes;
   for (const s of readCsv(readFileSync(resolve(gtfs, 'stops.txt'), 'utf8'))) {
-    if (wanted.has(s.stop_id)) pos.set(s.stop_id, [Number(s.stop_lat), Number(s.stop_lon)]);
+    const id = mapStopIdOf(s, codes);
+    if (wanted.has(id)) pos.set(id, [Number(s.stop_lat), Number(s.stop_lon)]);
   }
   for (const s of summary.worstStops) { const p = pos.get(s.stopId); if (p) { s.lat = p[0]; s.lon = p[1]; } }
   for (const s of [...summary.delayStarts, ...summary.bunchingForms]) { s.from = pos.get(s.fromStopId); s.to = pos.get(s.toStopId); }
@@ -109,10 +115,25 @@ export function summaryTimetable(data: string): string {
   return newest ? resolve(feeds, newest) : surface;
 }
 
+/**
+ * Why the refresh must not publish, or null (2026-12-13): fewer than LIVE_MIN_ANALYSED_SHARE of the timetable's routes
+ * analysed (ranked or held) means the analysis broke, not that the routes went quiet.
+ */
+export function analysedShareProblem(summary: { totalRoutes: number; routes: unknown[]; held: unknown[] }): string | null {
+  const analysed = summary.routes.length + summary.held.length;
+  if (summary.totalRoutes > 0 && analysed >= LIVE_MIN_ANALYSED_SHARE * summary.totalRoutes) return null;
+  return `live-agency-summary: only ${analysed} of ${summary.totalRoutes} routes were analysed (under ${Math.round(LIVE_MIN_ANALYSED_SHARE * 100)}%); the analysis broke, so nothing is published.`;
+}
+
 function main() {
   const agency = process.argv[2] ?? 'ttc';
   const data = resolve(process.env.LIVE_DATA ?? '../_live-data');
-  console.log(writeAgencySummary(agency, summaryTimetable(data), resolve(data, 'out')));
+  const out = resolve(data, 'out');
+  console.log(writeAgencySummary(agency, summaryTimetable(data), out));
+  if (process.argv.includes('--check-share')) {
+    const problem = analysedShareProblem(JSON.parse(readFileSync(resolve(out, `${agency}-agency.json`), 'utf8')));
+    if (problem) { console.error(problem); process.exit(1); }
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]).endsWith('live-agency-summary.ts')) main();

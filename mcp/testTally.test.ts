@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barOf, buildTally, readLogTallies, readLogUngraded, roundOf } from './testTally';
+import { barOf, buildTally, canonicalModel, modelOf, readLogTallies, readLogUngraded, roundOf } from './testTally';
 import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, MCP_TEST_TALLY, TALLY_HARNESS_APPS } from '../shared/mcpTestTally';
 
 const lines = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
@@ -159,5 +159,88 @@ describe('a hand-run round in Claude on the web (CIV-4922)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tally-4922-'));
     const row = buildTally(dir, log).apps.find(a => a.app === 'Claude');
     expect(row).toMatchObject({ rounds: 1, questions: 7, scored: 0, bankGraded: 0, meetsBar: false, lastRound: '2026-12-09' });
+  });
+});
+
+// CIV-5229: the MCP Analytics page builds its tally from the saved rounds with this one builder; no second copy of the counting.
+describe('one builder (CIV-5229)', () => {
+  const read = (p: string) => readFileSync(join(import.meta.dirname, '..', p), 'utf8');
+  it('serves the live tally from buildTally and the page reads it through the one hook', () => {
+    expect(read('local-api/mcpTestTallyLive.ts')).toMatch(/buildTally\(defaultReportsDir\(\)/);
+    expect(read('src/hooks/useLiveMcpTestTally.ts')).toContain('MCP_TEST_TALLY_DEV_URL');
+    expect(read('src/pages/McpAnalyticsPage.tsx')).toContain('useLiveMcpTestTally()');
+  });
+  it('keeps the public pages on the committed tally', () => {
+    for (const p of ['src/pages/McpSetupPage.tsx', 'src/pages/ProductPage.tsx']) expect(read(p)).not.toContain('useLiveMcpTestTally');
+  });
+});
+
+// CIV-5230 (Ryan: "in tests should there be a tab to see it by ai model too"): by model, as each round recorded it.
+describe('tally by AI model (CIV-5230)', () => {
+  it('reads the model only where it is plainly stated, never guessing', () => {
+    expect(modelOf({ client: 'anthropic-api', model: 'claude-haiku-5-5' })).toBe('claude-haiku-5-5');
+    expect(modelOf({ client: 'claude-code sonnet locked' })).toBe('claude-sonnet-5-5');
+    expect(modelOf({ client: 'claude.ai free sonnet-5.5 medium (web search on, Atlas Studio connector on)' })).toBe('claude-sonnet-5-5');
+    expect(modelOf({ client: 'agy gemini-3.8-flash-high' })).toBe('gemini-3.8-flash-high');
+    for (const client of ['claude-code locked', 'claude-code normal', 'codex', 'agy default', 'backfilled']) expect(modelOf({ client })).toBeNull();
+    expect(modelOf(null)).toBeNull();
+  });
+
+  it('names one model one way, and shows a name in no alias list as written', () => {
+    for (const a of ['sonnet', 'Sonnet-5.5', 'claude-sonnet-5-5', 'claude_sonnet_5_5']) expect(canonicalModel(a)).toBe('claude-sonnet-5-5');
+    for (const a of ['opus', 'opus-5.5']) expect(canonicalModel(a)).toBe('claude-opus-5-5');
+    for (const a of ['haiku', 'haiku-5.5']) expect(canonicalModel(a)).toBe('claude-haiku-5-5');
+    expect(canonicalModel('gemini-4-hydrogen-high')).toBe('Gemini 4 Hydrogen (High)');
+    expect(canonicalModel('gemini-3.8-flash-high')).toBe('gemini-3.8-flash-high');
+    expect(modelOf({ client: 'claude-code opus normal', model: '  ' })).toBe('claude-opus-5-5');
+    expect(modelOf({ model: '' })).toBeNull();
+  });
+
+  it('merges rounds that wrote one model differently into one row', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-alias-'));
+    const round = (name: string, meta: object) => { writeFileSync(join(dir, `${name}.jsonl`), lines([{ type: 'result' }])); writeFileSync(join(dir, `${name}.meta.json`), JSON.stringify(meta)); };
+    round('2026-12-10-a-locked', { client: 'claude-code sonnet locked' });
+    round('2026-12-11-b-api-sonnet', { client: 'anthropic-api', model: 'claude-sonnet-5-5' });
+    round('2026-12-12-c-web', { client: 'claude.ai free sonnet-5.5 medium' });
+    expect(buildTally(dir, '').models).toMatchObject([{ model: 'claude-sonnet-5-5', questions: 3 }]);
+  });
+
+  it('counts questions, graded and right per model, with the unrecorded rounds last as null', () => {
+    const t = buildTally(reports(), '');
+    expect(t.models).toEqual([
+      { model: 'claude-sonnet-5-5', questions: 3, scored: 2, passed: 1, failed: 1, costUsd: null },
+      { model: 'gemini-3.8-flash-high', questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
+      { model: null, questions: 2, scored: 0, passed: 0, failed: 0, costUsd: null },
+    ]);
+  });
+
+  it('adds up the cost only where rounds logged one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-5230-'));
+    for (const m of ['opus', 'sonnet']) {
+      writeFileSync(join(dir, `2026-12-12-r-api-${m}.jsonl`), lines([{ type: 'result' }]));
+      writeFileSync(join(dir, `2026-12-12-r-api-${m}.meta.json`), JSON.stringify({ client: 'anthropic-api', model: `claude-${m}-5-5`, ...(m === 'opus' ? { costUsd: 0.25 } : {}) }));
+    }
+    expect(buildTally(dir, '').models.map(m => [m.model, m.costUsd])).toEqual([['claude-opus-5-5', 0.25], ['claude-sonnet-5-5', null]]);
+  });
+});
+
+// CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"): graded answers per Atlas Studio version.
+describe('tally by Atlas Studio version (CIV-5231)', () => {
+  it('counts graded and right per version as recorded, with rounds that recorded none last', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tally-5231-'));
+    const round = (name: string, meta: object, scores: object) => {
+      writeFileSync(join(dir, `${name}.jsonl`), lines([{ type: 'result' }, { type: 'result' }]));
+      writeFileSync(join(dir, `${name}.meta.json`), JSON.stringify({ client: 'claude-code locked', ...meta }));
+      writeFileSync(join(dir, `${name}.scores.json`), JSON.stringify(scores));
+    };
+    round('2026-12-10-a-locked', { serverVersion: '0.9.0' }, { 1: 'pass', 2: 'fail' });
+    round('2026-12-11-b-locked', { serverVersion: '0.10.0' }, { 1: 'pass', 2: 'pass' });
+    round('2026-12-11-c-locked', { serverVersion: '0.10.0' }, { 1: 'pass', 2: null });
+    round('2026-12-11-d-locked', {}, { 1: 'fail', 2: 'pass' });
+    expect(buildTally(dir, '').versions).toEqual([
+      { version: '0.10.0', questions: 4, scored: 3, passed: 3, failed: 0 },
+      { version: '0.9.0', questions: 2, scored: 2, passed: 1, failed: 1 },
+      { version: null, questions: 2, scored: 2, passed: 1, failed: 1 },
+    ]);
   });
 });

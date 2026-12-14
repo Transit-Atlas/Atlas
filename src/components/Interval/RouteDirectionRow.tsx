@@ -48,7 +48,7 @@ interface Props {
   /** A figure at the right of the label's line ("3 vehicles"), where the regular card puts its frequency; Live's rows
    *  (Ryan, 2026-11-27: the vehicles on the first line, "why would there be a dot here if the number of vehicles is right justified"). */
   labelEnd?: string;
-  /** The value on its own line under the label, at the right: Live's rows read "to Keele · 3 vehicles" over "live 9–13 min" (CIV-3158). */
+  /** The value on its own line under the label, at the right: Live's rows read "to Keele · 3 vehicles" over "9–13 min apart now" (CIV-3158; words CIV-5469). */
   valueBelow?: boolean;
   /** A line under the value, right-aligned in normal weight: Live's timetable line under its bold live line (CIV-3158). */
   valueNote?: string;
@@ -183,7 +183,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
           {value}
         </span>}
         {/* Under the value (a live line, or a row with its vehicles on line 1); else on line 1 at the right, as a shared
-            stretch's "schedule 3 min" sits where a destination row's figure does (CIV-3158 critic). */}
+            stretch's "scheduled 3 min apart" sits where a destination row's figure does (CIV-3158 critic). */}
         {valueNote && <span className={`${CARD_NOTICE} leading-snug ${hasValueCell || valueBelow ? 'basis-full text-right' : 'ml-auto whitespace-nowrap'}`} data-testid="row-value-note">{valueNote}</span>}
         {chevron && !valueBelow && <ChevronRight aria-hidden="true" data-testid="row-chevron" className="w-3 h-3 text-[var(--text-dim)] shrink-0" />}
       </div>

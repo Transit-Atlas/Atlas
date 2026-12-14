@@ -1,4 +1,3 @@
-import { FALLBACK_GREY } from '../../../../shared/rules/colours';
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -11,7 +10,7 @@ import { MAP_CONTROLS_SLOT } from '../../../mapOverlayLayout';
 import { lateStopDotPaint } from '../../../components/Interval/map/stopStyle';
 import { lateShareColor } from './lateShare';
 import LiveMapKey from './LiveMapKey';
-import { contextLinePaint } from '../../../components/Interval/map/routeStyle';
+import { contextLinePaint, cssVarColour } from '../../../components/Interval/map/routeStyle';
 import { LIVE_CONTEXT_OPACITY } from '../../../components/Interval/map/mapLayers';
 import { ROUTE_DETAIL_MIN_ZOOM } from '../../../components/Interval/map/useOverviewHandoff';
 import { FloatingMapCard, MapCard, MapHoverTip, type MapCardAt } from './MapCard';
@@ -20,7 +19,7 @@ import { moveMapView } from '../../../components/Interval/map/mapView';
 
 const isLight = () => document.documentElement.getAttribute('data-theme') !== 'dark';
 /** A colour the map can draw: a CSS variable read for the current theme. */
-const resolve = (c: string) => c.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() || FALLBACK_GREY : c;
+const resolve = (c: string) => c.startsWith('var(') ? cssVarColour(c.slice(4, -1)) : c;
 const stopsData = (ss: readonly LateStopSpot[]) => ({ type: 'FeatureCollection' as const, features: ss.map(s => ({ type: 'Feature' as const, properties: { key: s.key, name: s.name, color: resolve(lateShareColor(s.lateShare)) }, geometry: { type: 'Point' as const, coordinates: s.lonLat } })) });
 
 /**

@@ -1,6 +1,7 @@
 {
   "slug": "asheville",
   "officialName": "Asheville Rides Transit",
+  "displayArea": "Asheville",
   "websiteUrl": "https://www.ashevillenc.gov/department/transit/",
   "center": [
     35.6,

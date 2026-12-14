@@ -16,6 +16,7 @@
     -121.6
   ],
   "feedUrl": "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip",
+  "historyMdbFeedIds": ["mdb-287"],
   "lastFeedExpiry": "20270326",
   "lastFeedVersion": "20261130-20270326",
   "lastRefreshedAt": "2026-12-08",

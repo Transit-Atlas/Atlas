@@ -7,7 +7,6 @@ import { FilterPanel } from '../../components/Interval/FilterPanel';
 import { FilterChips } from '../../components/Interval/FilterChips';
 import { TRANSITION_BASE } from '../../styles';
 import type { Agency } from '../../App';
-import { FEATURES } from '../../../shared/config';
 import { ModeCollapse } from '../../components/ModeTransition';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
@@ -17,10 +16,9 @@ import { useConnectionsBar } from './useRouteHandoffs';
 
 /**
  * CIV-1567 (beta): the top bar's settings button, kept mounted and folded away (`ModeCollapse`) while a mode hides it.
- * The negative margin cancels the row's gap, so a folded button leaves no space behind. Off: a plain pass-through.
+ * The negative margin cancels the row's gap, so a folded button leaves no space behind.
  */
 function SettingsFold({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
-  if (!FEATURES.modeTransitions) return <>{children}</>;
   return (
     <div className="flex -ml-2">
       <ModeCollapse open={!hidden}><div className="flex items-center pl-2">{children}</div></ModeCollapse>
@@ -129,8 +127,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
             />
           )}
           {/* CIV-1567 (beta): the settings button fades and folds away (History, Live...) instead of vanishing. */}
-          {(FEATURES.modeTransitions || !hideFilterPanel) && (
-            <SettingsFold hidden={hideFilterPanel}>
+          <SettingsFold hidden={hideFilterPanel}>
               <FilterPanel
               contextMetric={contextMetric}
               setContextMetric={setContextMetric}
@@ -138,7 +135,6 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
                 limitedServiceRoutes={isLoading ? undefined : stats?.limitedServiceRoutes}
             />
             </SettingsFold>
-          )}
         </div>,
         headerPortalContainer
       )}

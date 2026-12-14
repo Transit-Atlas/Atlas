@@ -21,6 +21,10 @@ import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
 import { supplementalArchiveStem } from './agencyFeeds.js';
 import { feedSetSha256 } from './feedPeek.js';
+import JSZip from 'jszip';
+import Papa from 'papaparse';
+import { historyRouteKey } from './historyRouteKey.js';
+import { exchangeMdbToken, fetchMdbDatasets } from './mdbApi.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -97,7 +101,11 @@ export function pickLatestPeriodZip(
     : { key: null, why: `${candidates.length} archived zips named by the period key; ${sel.reason}` };
 }
 
-export interface ArchiveFeed { startDate: string; endDate: string; version: string; url: string }
+/**
+ * datedBy 'download' (CIV-5292): the dataset states no service window, so its window is its download date up to the
+ * day before the feed's next download; the fetch then checks the zip's own calendar covers the reference date.
+ */
+export interface ArchiveFeed { startDate: string; endDate: string; version: string; url: string; datedBy?: 'download' }
 
 export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
   return text.trim().split(/\r?\n/).slice(1).flatMap(line => {
@@ -110,6 +118,56 @@ export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
 /** One Mobility Database dataset (GET /v1/gtfs_feeds/{id}/datasets). Dates are YYYY-MM-DD. */
 export interface MdbDataset { id: string; downloaded_at: string; hosted_url: string; hash?: string; service_date_range_start?: string; service_date_range_end?: string; feed_start_date?: string; feed_end_date?: string }
 
+/**
+ * CIV-5249: the MDB feed ids History searches, in order. historyMdbFeedIds when the config lists them (TTC: the full
+ * feed mdb-732 before the surface-only mdb-2253), else the one id mdbFeedUrl or feedUrl names.
+ */
+export function mdbFeedIdsOf(agency: { historyMdbFeedIds?: string[]; mdbFeedUrl?: string; feedUrl?: string }): string[] {
+  if (agency.historyMdbFeedIds?.length) return [...agency.historyMdbFeedIds];
+  const one = mdbFeedIdOf(agency);
+  return one ? [one] : [];
+}
+
+/**
+ * CIV-5107: a period's zip named in the agency config (historyZipUrls: period key -> public zip URL), for years no
+ * archive or Mobility Database dataset holds (TTC 2015-2020 from OpenMobilityData). Read after our own archive and
+ * before the Mobility Database; the fetch still checks the zip's calendar covers refDate. Public URLs can vanish:
+ * archiving them into R2 is a separate write for Ryan's go.
+ */
+export function configZipSource(periodKey: string, urls: Readonly<Record<string, string>> | undefined): { source: ZipSource | null; candidates: string[] } {
+  const url = urls?.[periodKey];
+  if (!url || !/^https:\/\//.test(url)) return { source: null, candidates: [] };
+  return { source: { kind: 'url', url, why: 'the agency config names this zip for the period (historyZipUrls)' }, candidates: [url] };
+}
+
+/**
+ * CIV-5249: History's route key for each row of a zip's routes.txt (historyRouteKey's order: short name, route_id,
+ * long name), so a candidate zip can be checked against the period's published routes.
+ */
+export async function zipHistoryRouteKeys(buf: Buffer): Promise<Set<string> | null> {
+  const zip = await JSZip.loadAsync(buf);
+  const file = Object.values(zip.files).find(f => !f.dir && /(^|\/)routes\.txt$/.test(f.name));
+  if (!file) return null;
+  const rows = Papa.parse<Record<string, string>>((await file.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data;
+  const keys = new Set<string>();
+  for (const r of rows) {
+    const key = historyRouteKey({ routeShortName: r.route_short_name, routeId: r.route_id, routeLongName: r.route_long_name }, { longNameFallback: true });
+    if (key) keys.add(key);
+  }
+  return keys;
+}
+
+/** CIV-5249: the period's main-feed routes (its supplemental-feed routes come from their own zip). */
+export function periodMainRoutes(sc: { routes?: Record<string, unknown>; supplementalRoutes?: Record<string, string[]> | null }): string[] {
+  const supplemental = new Set(Object.values(sc.supplementalRoutes ?? {}).flat());
+  return Object.keys(sc.routes ?? {}).filter(k => !supplemental.has(k));
+}
+
+/** CIV-5249: the published routes a candidate zip lacks; empty when it covers the period. */
+export function missingPeriodRoutes(required: readonly string[], zipKeys: ReadonlySet<string>): string[] {
+  return required.filter(k => !zipKeys.has(k));
+}
+
 /** The MDB feed id (mdb-NNN) an agency config names, from mdbFeedUrl or an MDB feedUrl. */
 export function mdbFeedIdOf(agency: { mdbFeedUrl?: string; feedUrl?: string }): string | null {
   for (const url of [agency.mdbFeedUrl, agency.feedUrl]) {
@@ -121,7 +179,10 @@ export function mdbFeedIdOf(agency: { mdbFeedUrl?: string; feedUrl?: string }): 
 
 /**
  * CIV-1862: the Mobility Database's stored datasets as archive feeds, one per distinct file (same hash kept once,
- * the earliest download), with the service window each dataset states. Datasets with no stated window are left out.
+ * the earliest download), with the service window each dataset states.
+ * CIV-5292: a dataset with no stated window (every OpenMobilityData copy from 2016-2023) was left out, so whole years
+ * had no zip. It now runs from its download date to the day before the feed's next distinct download (the last one
+ * to its own download date only), marked datedBy 'download' so the fetch checks the zip's calendar before using it.
  */
 export function mdbDatasetsAsArchive(datasets: readonly MdbDataset[]): ArchiveFeed[] {
   const ymd = (d: string | undefined) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10).replace(/-/g, '') : null);
@@ -130,12 +191,36 @@ export function mdbDatasetsAsArchive(datasets: readonly MdbDataset[]): ArchiveFe
     const key = d.hash ?? d.id;
     if (!byHash.has(key)) byHash.set(key, d);
   }
-  return [...byHash.values()].flatMap(d => {
+  const kept = [...byHash.values()];
+  const dayBefore = (yyyymmdd: string) => {
+    const t = new Date(Date.UTC(+yyyymmdd.slice(0, 4), +yyyymmdd.slice(4, 6) - 1, +yyyymmdd.slice(6, 8)) - 86_400_000);
+    return t.toISOString().slice(0, 10).replace(/-/g, '');
+  };
+  return kept.flatMap((d, i) => {
+    if (!d.hosted_url) return [];
+    const version = `${d.id} (downloaded ${d.downloaded_at.slice(0, 10)})`;
     const start = ymd(d.service_date_range_start ?? d.feed_start_date);
     const end = ymd(d.service_date_range_end ?? d.feed_end_date);
-    if (!start || !end || !d.hosted_url) return [];
-    return [{ startDate: start, endDate: end, version: `${d.id} (downloaded ${d.downloaded_at.slice(0, 10)})`, url: d.hosted_url }];
+    if (start && end) return [{ startDate: start, endDate: end, version, url: d.hosted_url }];
+    const got = ymd(d.downloaded_at);
+    if (!got) return [];
+    const next = kept.slice(i + 1).map(n => ymd(n.downloaded_at)).find((n): n is string => !!n && n > got);
+    return [{ startDate: got, endDate: next ? dayBefore(next) : got, version, url: d.hosted_url, datedBy: 'download' as const }];
   });
+}
+
+/** CIV-5292: the first and last service dates a zip's calendar.txt and calendar_dates.txt name; null when neither reads. */
+export async function zipServiceRange(buf: Buffer): Promise<{ start: string; end: string } | null> {
+  const zip = await JSZip.loadAsync(buf);
+  const read = async (name: string) => {
+    const file = Object.values(zip.files).find(f => !f.dir && new RegExp(`(^|/)${name}$`).test(f.name));
+    return file ? Papa.parse<Record<string, string>>((await file.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data : [];
+  };
+  const dates: string[] = [];
+  for (const r of await read('calendar.txt')) dates.push(r.start_date?.trim(), r.end_date?.trim());
+  for (const r of await read('calendar_dates.txt')) if (r.exception_type?.trim() === '1') dates.push(r.date?.trim());
+  const ok = dates.filter(d => /^\d{8}$/.test(d ?? '')).sort();
+  return ok.length ? { start: ok[0], end: ok[ok.length - 1] } : null;
 }
 
 /**
@@ -145,7 +230,9 @@ export function mdbDatasetsAsArchive(datasets: readonly MdbDataset[]): ArchiveFe
  * flags nothing.
  */
 export function pickMdbSource(refDate: string, feeds: readonly ArchiveFeed[]): { source: ZipSource | null; reason?: string; candidates: string[] } {
-  const inForce = feeds.filter(f => f.startDate <= refDate && refDate <= f.endDate);
+  // CIV-5292: a dataset that states its window beats one dated only by its download.
+  const covering = feeds.filter(f => f.startDate <= refDate && refDate <= f.endDate);
+  const inForce = covering.some(f => !f.datedBy) ? covering.filter(f => !f.datedBy) : covering;
   if (inForce.length === 0) return { source: null, reason: `no Mobility Database dataset in force on ${refDate}`, candidates: [] };
   const downloaded = (f: ArchiveFeed) => (f.version.match(/downloaded (\d{4})-(\d{2})-(\d{2})/)?.slice(1).join('') ?? '');
   const before = inForce.filter(f => downloaded(f) <= refDate).sort((a, b) => downloaded(b).localeCompare(downloaded(a)));
@@ -153,8 +240,34 @@ export function pickMdbSource(refDate: string, feeds: readonly ArchiveFeed[]): {
   const pick = before[0] ?? after[0];
   return {
     source: { kind: 'url', url: pick.url, why: `Mobility Database ${pick.version}, in force ${pick.startDate}-${pick.endDate}${inForce.length > 1 ? ` (${before[0] ? 'last downloaded on or before' : 'first downloaded after'} refDate, of ${inForce.length} in force)` : ''}` },
-    candidates: inForce.map(f => f.url),
+    // CIV-5292: a window read from download dates is a guess, so the datasets downloaded just before and after are
+    // candidates too; the fetch keeps the first whose calendar covers refDate.
+    candidates: [...inForce.map(f => f.url), ...(pick.datedBy === 'download' ? downloadNeighbours(feeds, pick) : [])],
   };
+}
+
+/** CIV-5292: the two download-dated datasets either side of one, nearest first. */
+function downloadNeighbours(feeds: readonly ArchiveFeed[], pick: ArchiveFeed): string[] {
+  const dated = feeds.filter(f => f.datedBy === 'download').sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const i = dated.indexOf(pick);
+  return [dated[i - 1], dated[i + 1], dated[i - 2], dated[i + 2]].filter((f): f is ArchiveFeed => !!f).map(f => f.url);
+}
+
+/**
+ * CIV-5249: pickMdbSource over each feed id in order. The first id with a dataset in force gives the pick; every
+ * id's in-force datasets become candidates, in id order, so the download can fall back when a zip lacks routes.
+ */
+export function pickMdbSourceAcross(refDate: string, feedsById: ReadonlyArray<{ id: string; feeds: readonly ArchiveFeed[] }>): { source: ZipSource | null; reason?: string; candidates: string[] } {
+  let first: ZipSource | null = null;
+  const candidates: string[] = [];
+  const reasons: string[] = [];
+  for (const { id, feeds } of feedsById) {
+    const one = pickMdbSource(refDate, feeds);
+    if (one.source && !first) first = { ...one.source, why: `${id}: ${one.source.why}` };
+    if (one.source?.kind === 'url') candidates.push(one.source.url, ...one.candidates.filter(u => u !== (one.source as { url: string }).url));
+    if (!one.source) reasons.push(`${id}: ${one.reason}`);
+  }
+  return first ? { source: first, candidates } : { source: null, reason: reasons.join('; ') || 'no Mobility Database feed id', candidates: [] };
 }
 
 export type ZipSource ={ kind: 'r2'; key: string; why: string } | { kind: 'url'; url: string; why: string };
@@ -186,23 +299,10 @@ export function pickZipSource(
   return { source: null, reason: `no archived zip for period ${periodKey}${index ? ' and no MBTA archive feed in force on ' + refDate : ''}`, candidates: [] };
 }
 
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
-
 /** Every stored dataset of one MDB feed (read-only API calls). */
-async function fetchMdbDatasets(feedId: string, refreshToken: string): Promise<MdbDataset[]> {
-  const tok = await fetch(`${MDB_API}/tokens`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }) });
-  if (!tok.ok) throw new Error(`token exchange: HTTP ${tok.status}`);
-  const { access_token } = await tok.json() as { access_token: string };
-  const all: MdbDataset[] = [];
-  for (let offset = 0; ; offset += 100) {
-    const res = await fetch(`${MDB_API}/gtfs_feeds/${feedId}/datasets?limit=100&offset=${offset}`, { headers: { Authorization: `Bearer ${access_token}` } });
-    if (!res.ok) throw new Error(`datasets: HTTP ${res.status}`);
-    const page = await res.json() as MdbDataset[];
-    if (!Array.isArray(page) || page.length === 0) break;
-    all.push(...page);
-    if (page.length < 100) break;
-  }
-  return all;
+async function fetchMdbDatasetsOf(feedId: string, refreshToken: string): Promise<MdbDataset[]> {
+  const accessToken = await exchangeMdbToken(refreshToken, res => `token exchange: HTTP ${res.status}`);
+  return fetchMdbDatasets<MdbDataset>(feedId, accessToken, res => `datasets: HTTP ${res.status}`);
 }
 
 async function main(): Promise<void> {
@@ -256,19 +356,32 @@ async function main(): Promise<void> {
     console.log(`MBTA archive index: ${index.length} feeds`);
   }
   // CIV-1862: the Mobility Database's stored datasets, read when the archive (and MBTA's index) has no feed.
-  let mdbFeeds: ArchiveFeed[] | null = null;
+  let mdbFeeds: Array<{ id: string; feeds: ArchiveFeed[] }> | null = null;
   let mdbNote = '';
-  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { mdbFeedUrl?: string; feedUrl?: string };
-  const mdbId = mdbFeedIdOf(agencyConfig);
-  if (!mdbId) mdbNote = 'no Mobility Database feed id in the agency config';
+  // CIV-5292/5107: zips whose own calendar must cover refDate before use (download-dated datasets, config URLs).
+  const downloadDated = new Set<string>();
+  const agencyConfig = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { historyMdbFeedIds?: string[]; historyZipUrls?: Record<string, string>; mdbFeedUrl?: string; feedUrl?: string };
+  const mdbIds = mdbFeedIdsOf(agencyConfig);
+  if (mdbIds.length === 0) mdbNote = 'no Mobility Database feed id in the agency config';
   else if (!process.env.MDB_REFRESH_TOKEN) mdbNote = 'MDB_REFRESH_TOKEN not set';
   else {
-    try {
-      mdbFeeds = mdbDatasetsAsArchive(await fetchMdbDatasets(mdbId, process.env.MDB_REFRESH_TOKEN));
-      console.log(`Mobility Database ${mdbId}: ${mdbFeeds.length} distinct dataset(s) with a service window`);
-    } catch (error) {
-      mdbNote = `Mobility Database ${mdbId}: ${error instanceof Error ? error.message : String(error)}`;
+    const read: Array<{ id: string; feeds: ArchiveFeed[] }> = [];
+    const failed: string[] = [];
+    for (const mdbId of mdbIds) {
+      try {
+        const feeds = mdbDatasetsAsArchive(await fetchMdbDatasetsOf(mdbId, process.env.MDB_REFRESH_TOKEN));
+        read.push({ id: mdbId, feeds });
+        const years = [...new Set(feeds.flatMap(f => [f.startDate.slice(0, 4), f.endDate.slice(0, 4)]))].sort();
+        console.log(`Mobility Database ${mdbId}: ${feeds.length} distinct dataset(s) with a service window (${feeds.filter(f => f.datedBy === 'download').length} dated by download)${feeds.length ? `, service ${years[0]}-${years[years.length - 1]}` : ''}`);
+        // CIV-5107/5244: the plan lists every dataset's service window, so an archive survey can read the years.
+        if (bools.has('--plan-only')) for (const f of feeds) console.log(`  ${mdbId} ${f.startDate}-${f.endDate} ${f.version}`);
+      } catch (error) {
+        failed.push(`Mobility Database ${mdbId}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
+    if (read.length) mdbFeeds = read;
+    for (const { feeds } of read) for (const f of feeds) if (f.datedBy === 'download') downloadDated.add(f.url);
+    if (failed.length) (read.length ? console.log(failed.join('; ')) : (mdbNote = failed.join('; ')));
   }
   if (mdbNote) console.log(`Mobility Database not searched: ${mdbNote}`);
 
@@ -291,6 +404,13 @@ async function main(): Promise<void> {
       console.log(`${periodKey}: NO SUPPLEMENTAL ZIP (${reason})`);
       continue;
     }
+    // CIV-5249: a period with no routes (0 trips on its reference date) is never rebuilt: it would come out empty.
+    const required = periodMainRoutes(sc);
+    if (required.length === 0 && plan !== 'merged') {
+      sources.push({ periodKey, refDate: sc.refDate, zip: null, plan, reason: 'the published period has no routes; not rebuilt (CIV-5249)' });
+      console.log(`${periodKey}: SKIPPED (no routes in the published period)`);
+      continue;
+    }
     let pick = pickZipSource(periodKey, sc.refDate, sc.feedSha256, archiveKeys, index);
     if (bools.has('--latest-only') && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
       const indexJson = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null }> };
@@ -303,8 +423,12 @@ async function main(): Promise<void> {
       const live = selectArchiveForAgency(await r2.r2ListArchiveObjects(`gtfs/archive/${slug}/`), indexJson.agencies.find(a => a.slug === slug) ?? {});
       if (live.ok) pick = { ...pick, source: { kind: 'r2', key: live.key, why: `no zip carries the period key; the live archived zip (${live.reason}), held to the published week by the pin` }, candidates: [live.key] };
     }
+    if (!pick.source) {
+      const fromConfig = configZipSource(periodKey, agencyConfig.historyZipUrls);
+      if (fromConfig.source?.kind === 'url') { pick = fromConfig; downloadDated.add(fromConfig.source.url); }
+    }
     if (!pick.source && mdbFeeds) {
-      const mdb = pickMdbSource(sc.refDate, mdbFeeds);
+      const mdb = pickMdbSourceAcross(sc.refDate, mdbFeeds);
       pick = mdb.source ? mdb : { ...mdb, reason: `${pick.reason}; ${mdb.reason}` };
     } else if (!pick.source && mdbNote) pick = { ...pick, reason: `${pick.reason}; ${mdbNote}` };
     const row: Record<string, unknown> = { periodKey, refDate: sc.refDate, refDateQuality: sc.refDateQuality ?? null, candidates: pick.candidates };
@@ -316,13 +440,46 @@ async function main(): Promise<void> {
       continue;
     }
     try {
-      let buf: Buffer | null;
-      if (pick.source.kind === 'r2') buf = await r2.r2GetArchiveBuffer(pick.source.key);
-      else {
-        const res = await fetch(pick.source.url);
-        buf = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      // CIV-5249: the picked zip must hold every route the published period has. When it doesn't (a surface-only feed
+      // for a period with subway, the wrong one of two archived zips), the next candidate of the same kind is tried.
+      const download = async (src: ZipSource): Promise<Buffer | null> => {
+        if (src.kind === 'r2') return r2.r2GetArchiveBuffer(src.key);
+        const res = await fetch(src.url);
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      };
+      const picked: ZipSource = pick.source;
+      const others: ZipSource[] = pick.candidates
+        .filter(c => c !== (picked.kind === 'r2' ? picked.key : picked.url))
+        .map(c => (picked.kind === 'r2'
+          ? { kind: 'r2' as const, key: c, why: `the next archived candidate (${picked.key} lacks published routes)` }
+          : { kind: 'url' as const, url: c, why: `the next Mobility Database candidate (${picked.url} lacks published routes)` }));
+      let buf: Buffer | null = null;
+      const lacking: string[] = [];
+      for (let src of [picked, ...others]) {
+        const got = await download(src);
+        if (!got) { if (src === picked) throw new Error('download returned nothing'); continue; }
+        // CIV-5292: a dataset dated only by its download is used only when its own calendar covers refDate.
+        if (src.kind === 'url' && downloadDated.has(src.url)) {
+          const range = await zipServiceRange(got);
+          // Only the dataset picked by download date may stand on that date when its calendar can't be read.
+          if (range ? !(range.start <= sc.refDate && sc.refDate <= range.end) : src !== picked) {
+            lacking.push(range ? `${src.url} runs ${range.start}-${range.end}, not on ${sc.refDate}` : `${src.url} has no readable calendar`);
+            continue;
+          }
+          src = { ...src, why: `${src === picked ? src.why : `Mobility Database ${src.url}, a neighbour of the dataset picked by download date`}; its calendar ${range ? `runs ${range.start}-${range.end}` : "can't be read, so its download date stands"}` };
+        }
+        const keys = await zipHistoryRouteKeys(got);
+        const missing = keys ? missingPeriodRoutes(required, keys) : required;
+        if (missing.length === 0) { buf = got; pick = { ...pick, source: src }; break; }
+        lacking.push(`${src.kind === 'r2' ? src.key : src.url} lacks ${missing.length} (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', ...' : ''})`);
       }
-      if (!buf) throw new Error('download returned nothing');
+      if (!buf) {
+        sources.push({ ...row, zip: null, plan, reason: `no candidate zip is in force and holds every published route: ${lacking.join('; ')}` });
+        console.log(`${periodKey}: NO COVERING ZIP (${lacking.join('; ')})`);
+        continue;
+      }
+      if (lacking.length) row.skippedCandidates = lacking;
+      if (!pick.source) throw new Error('unreachable: no source after a covering download');
       if (plan === 'merged') {
         supplementalKeys ??= await r2.r2ListArchive(`gtfs/archive/${supplementalArchiveStem(slug, 0)}/`);
         const hit = await matchSupplementalZip(buf, sc.feedSha256!, supplementalCandidateOrder(supplementalKeys, sc.refDate), readSupplemental);

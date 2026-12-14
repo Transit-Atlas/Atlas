@@ -63,18 +63,18 @@ describe('cloud recorder v2 (CIV-2073)', () => {
 describe('cloud recorder step B (CIV-2073)', () => {
   it('records every TTC route with its trip updates, Kingston, MBTA, YRT Viva, DRT 9XX and Brampton 5XX, not STM', async () => {
     const { LIVE_ARCHIVE_SHARDS } = await import('../../../shared/liveArchiveFeeds');
-    const { LIVE_TTC_ANALYSED_ROUTES } = await import('../../../shared/rules/live');
+    const { LIVE_TTC_FOLLOWED_ROUTES } = await import('../../../shared/rules/live');
     const v2 = LIVE_ARCHIVE_SHARDS.find(s => s.id === 'live-v2')!;
     // CIV-2897 (Ryan, 2026-11-24): Burlington joins, with its trip updates.
     // CIV-3173 (Ryan, 2026-11-28, "1"): Edmonton, Halifax and Muni join.
     // CIV-4071: Spokane Transit joins, recorder only.
-    expect('v2Slugs' in v2 && [...v2.v2Slugs]).toEqual(['hamilton', 'ttc', 'kingston', 'mbta', 'yrt', 'drt', 'brampton', 'burlington', 'edmonton', 'halifax', 'sfmta', 'spokane']);
+    expect('v2Slugs' in v2 && [...v2.v2Slugs]).toEqual(['hamilton', 'ttc', 'kingston', 'mbta', 'yrt', 'drt', 'brampton', 'burlington', 'edmonton', 'halifax', 'sfmta', 'spokane', 'grt', 'miway']);
     expect(liveRecorderFeed('burlington')!.tripsUrl).not.toBeNull();
     const ttc = liveRecorderFeed('ttc')!;
     expect(ttc.tripsUrl).not.toBeNull();
     // CIV-2939 option 2 (Ryan, 2026-11-25, "1"): every TTC route is kept now, the analysed ones among them; a vehicle with no route is not.
     const keeps = new RegExp(ttc.routeFilterSource);
-    expect(LIVE_TTC_ANALYSED_ROUTES.every(r => keeps.test(r))).toBe(true);
+    expect(LIVE_TTC_FOLLOWED_ROUTES.every(r => keeps.test(r))).toBe(true);
     expect(['502', '29', '1', '5011'].every(r => keeps.test(r))).toBe(true);
     expect(keeps.test('')).toBe(false);
     expect(liveRecorderFeed('mbta')!.tripsUrl).toBeNull();
@@ -89,6 +89,29 @@ describe('cloud recorder step B (CIV-2073)', () => {
     const bt = liveRecorderFeed('brampton')!, zum = new RegExp(bt.routeFilterSource);
     expect([zum.test('501'), zum.test('561'), zum.test('5'), zum.test('50'), zum.test('1')]).toEqual([true, true, false, false, false]);
     expect(bt.tripsUrl).not.toBeNull();
+  });
+
+  it('CIV-5313: GRT keeps its iXpress 2XX routes and ION 301, from two feed pairs; MiWay its 1XX Express routes', () => {
+    const grt = liveRecorderFeed('grt')!, keep = new RegExp(grt.routeFilterSource);
+    expect([keep.test('201'), keep.test('206'), keep.test('301'), keep.test('302'), keep.test('20'), keep.test('7')]).toEqual([true, true, true, false, false, false]);
+    expect(grt.extraFeeds).toHaveLength(1);
+    const miway = new RegExp(liveRecorderFeed('miway')!.routeFilterSource);
+    expect([miway.test('101'), miway.test('135'), miway.test('1'), miway.test('17'), miway.test('1010')]).toEqual([true, true, false, false, false]);
+  });
+
+  it('CIV-5313: an agency with a second feed pair reads both as one feed', async () => {
+    const fetched: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u: unknown) => {
+      fetched.push(String(u));
+      return new Response(new Uint8Array(String(u).includes('/vp') ? fixturePositions() : fixtureTrips()).buffer, { status: 200 });
+    });
+    const one = await snapshotFor(feed, { BUCKET: bucket().BUCKET }, FIXTURE_NOW);
+    fetched.length = 0;
+    const two = await snapshotFor({ ...feed, extraFeeds: [{ positionsUrl: 'https://y/vp', tripsUrl: 'https://y/tu' }] }, { BUCKET: bucket().BUCKET }, FIXTURE_NOW);
+    expect(fetched.sort()).toEqual(['https://x/tu', 'https://x/vp', 'https://y/tu', 'https://y/vp']);
+    // The same fixture twice: every vehicle comes twice, joined to the trip updates as one feed.
+    expect(two.records).toHaveLength(one.records.length * 2);
+    expect(two.tripsOk).toBe(true);
   });
 
   it('a feed whose key is missing fails alone; the other agencies in the run still write', async () => {

@@ -55,6 +55,8 @@ export function publicTierOf(tier: number): number | null {
 /** A gap within T + max(GRACE_MINUTES, T × GRACE_PERCENT) of a tier T is a near miss, not a failure. */
 export const GRACE_MINUTES = 5;
 export const GRACE_PERCENT = 0.15;
+/** The band test's separate cap on grace violations (DEFAULT_CRITERIA.maxGraceViolations); the near-miss allowance is VIOLATION_PERCENT_BY_TIER. */
+export const MAX_GRACE_VIOLATIONS = 0;
 /** The near-miss allowance for a tier T: "max(5 min, 15% of T)", rounded to whole minutes. */
 export const nearMissGrace = (tier: number): number => Math.max(GRACE_MINUTES, Math.round(tier * GRACE_PERCENT));
 
@@ -168,8 +170,6 @@ export const EVERY_HOUR_STEADY_RATIO = 1.5;
 export const NEAR_PRIMARY_BRANCH_RATIO = 1.5;
 /** An infrequent row shows no stretch number (rowTrips rowStretchValue) when its longest gap is over this times the cadence. */
 export const INFREQUENT_STRETCH_GAP_RATIO = 1.5;
-/** The hour chart draws an hour under this share of its period's value at the period's value (sparklineHeadwayByHour, #91). */
-export const SPARKLINE_HOUR_FLOOR_SHARE = 0.75;
 /**
  * An hour is thin (routeCardTrunk thinHourHeadway, CIV-1106) when every branch has at most this many departures in it.
  * Three departures are enough for a schedule (MIN_SCHEDULE_DEPARTURES), but an hour of three still reads its own wait here.
@@ -199,7 +199,19 @@ export const RANGE_MAX_RATIO = 4;
 /**
  * The trips in a day a pattern needs to hold its own row. CIV-4853 (Ryan, 2026-12-10, OK'd word for word): "A "from" row
  * shows only on a day where its start runs at least 8 trips in the day's hours; otherwise its trips join the nearest
- * start's row. Rows Ryan set by name are kept." (pipeline/convergingOrigins.ts, MIN_TRIPS). CIV-4511 (2026-12-09) set the
- * same 8 for a start's own "from" row.
+ * start's row. Rows Ryan set by name are kept." (pipeline/convergingOrigins.ts, MIN_TRIPS). CIV-4916 (Ryan, 2026-12-10,
+ * picked "1" and OK'd word for word): "When a route has a short-turn version and a full version to the same place, the
+ * full version gets the row and the drawn line if it runs at least 8 trips that day at a regular frequency."
+ * (pipeline/featureDedupe.ts, step 4b). CIV-4511 (2026-12-09) set the same 8 for a start's own "from" row.
  */
 export const OWN_ROW_MIN_DAY_TRIPS = 8;
+
+// ---- Combined shared stretches (CIV-1092) ----
+
+/**
+ * CIV-1092 (Ryan, 2026-10-28/29, "1"; DECISIONS 2026-12-12): a shared stretch, coloured by the service of all its routes
+ * together where the "Combine shared stretches" switch is on, is where at least this many route numbers run together...
+ */
+export const COMBINED_STRETCH_MIN_ROUTES = 2;
+/** ...for at least this many stops in a row, in the same direction (two routes that only cross share one or two). */
+export const COMBINED_STRETCH_MIN_STOPS = 3;

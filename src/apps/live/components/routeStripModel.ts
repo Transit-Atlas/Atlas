@@ -105,6 +105,11 @@ export function stopN(stop: RouteStripStop, mode: RouteStripMode): number {
   return mode === 'bunching' ? stop.bunchingN ?? stop.n : stop.n;
 }
 
+/** A stop measured fewer than `minN` times (but at least once) is drawn faded: too few trips for a firm figure. */
+export function isFadedStop(stop: RouteStripStop, mode: RouteStripMode, minN: number): boolean {
+  return stopN(stop, mode) > 0 && stopN(stop, mode) < minN;
+}
+
 export function stepFor(mode: RouteStripMode, value: number | null): Step | null {
   if (value == null || !Number.isFinite(value)) return null;
   // One rounding for the colour and the words: the figure as shown (tenth of a minute, whole percent), so a stop that reads
@@ -324,7 +329,7 @@ export function routeStripFromV3(v3: LiveV3, directionId: number, band: Dashboar
 export function stripLegendFlags(stops: readonly RouteStripStop[], modes: readonly RouteStripMode[], minN: number): { anyUncertain: boolean; anyFaded: boolean; anyMissing: boolean; anyEarly: boolean } {
   return {
     anyUncertain: modes.length > 0 && stops.some(s => !!s.uncertain),
-    anyFaded: stops.some(s => modes.some(m => stopN(s, m) > 0 && stopN(s, m) < minN)),
+    anyFaded: stops.some(s => modes.some(m => isFadedStop(s, m, minN))),
     anyMissing: stops.some(s => modes.some(m => stopStep(s, m) == null)),
     anyEarly: modes.includes('delay') && stops.some(s => stopStep(s, 'delay') === 'early'),
   };

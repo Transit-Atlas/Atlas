@@ -1,6 +1,7 @@
 {
   "slug": "avta",
   "officialName": "Antelope Valley Transit Authority",
+  "displayArea": "Antelope Valley",
   "commonName": "AVTA",
   "center": [
     34.6012,

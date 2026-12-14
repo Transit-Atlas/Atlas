@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { ViewportBounds } from '../../../hooks/useIntervalStats';
 import type { ColorVisionMode } from '../../../../shared/colors';
-import { FEATURES } from '../../../../shared/config';
 import { getSavedView } from '../../../utils/regionView';
 import { registerProtocol, getMapStyle } from '../../../lib/mapStyle';
 import { addMapLayers } from './mapLayers';
@@ -121,12 +120,12 @@ export function useMapInit(
       if (container.clientWidth > 0 && container.clientHeight > 0) {
         map.resize();
         // CIV-1567 (beta): draw at the new size in this frame; a resize alone leaves the canvas blank until the next one.
-        if (FEATURES.modeTransitions) map.redraw();
+        map.redraw();
       }
     };
     // CIV-1567 (beta): resize inside the observer, which runs after layout and before paint, so a pane that changes
     // size (Compare's split settling) is drawn at its new size in that same frame instead of one frame late.
-    const observer = new ResizeObserver(() => { if (FEATURES.modeTransitions) resize(); else requestAnimationFrame(resize); });
+    const observer = new ResizeObserver(() => { resize(); });
     observer.observe(container);
     resize();
     return () => observer.disconnect();

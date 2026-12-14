@@ -98,8 +98,35 @@ export function nameWordScore(names: readonly string[], query: string): number {
   const q = [...new Set(nameWords(query))];
   const have = new Set(names.flatMap(nameWords));
   const telling = q.filter(w => !GENERIC_WORDS.has(w));
-  if (!telling.some(w => have.has(w) || [...have].some(h => h.length > 3 && w.length > 3 && (h.startsWith(w) || w.startsWith(h))))) return 0;
-  return q.filter(w => have.has(w)).length / q.length + telling.filter(w => [...have].some(h => h !== w && h.length > 3 && w.length > 3 && (h.startsWith(w) || w.startsWith(h)))).length / (2 * q.length);
+  if (!telling.some(w => have.has(w) || [...have].some(h => nearWord(h, w)))) return 0;
+  // CIV-5371: a word typed one slip off ("statoin") counts half, as a cut-short word does, so it never outranks the exact one.
+  return q.filter(w => have.has(w)).length / q.length + telling.filter(w => [...have].some(h => nearWord(h, w))).length / (2 * q.length);
+}
+
+/** The fewest words a near word may have letters in: a slip in a short word ("bus", "line") makes another word. */
+const NEAR_WORD_MIN_LETTERS = 5;
+
+/**
+ * Whether two different words are near: one starts the other (both over 3 letters), or (CIV-5371, "Dufferin Statoin")
+ * both have NEAR_WORD_MIN_LETTERS or more and differ by one letter added, dropped, changed or two side by side swapped.
+ */
+function nearWord(h: string, w: string): boolean {
+  if (h === w) return false;
+  if (h.length > 3 && w.length > 3 && (h.startsWith(w) || w.startsWith(h))) return true;
+  return h.length >= NEAR_WORD_MIN_LETTERS && w.length >= NEAR_WORD_MIN_LETTERS && oneSlipApart(h, w);
+}
+
+/** True when two words differ by exactly one letter added, dropped or changed, or one pair of neighbours swapped. */
+function oneSlipApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;
+    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+  }
+  const [long, short] = a.length > b.length ? [a, b] : [b, a];
+  return long.slice(i + 1) === short.slice(i);
 }
 
 /** The few items closest to the name typed, best first, ties by shorter name; none that share no telling word. */

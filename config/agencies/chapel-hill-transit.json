@@ -1,6 +1,7 @@
 {
   "slug": "chapel-hill-transit",
   "officialName": "Chapel Hill Transit",
+  "displayArea": "Chapel Hill",
   "websiteUrl": "https://www.chapelhillnc.gov/Town-Government/Departments-and-Offices/Transit",
   "center": [
     35.91,

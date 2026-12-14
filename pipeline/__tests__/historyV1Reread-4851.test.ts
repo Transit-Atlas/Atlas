@@ -48,8 +48,9 @@ describe('planReread (#1515)', () => {
     expect(by['20260101'].changes).toEqual([{ period: 'evening', old: 20, new: 37, kind: 'longer' }]);
     expect(by['20250101']).toMatchObject({ status: 'skipped', reason: 'no archived zip for the period' });
     expect(by['20240101']).toMatchObject({ status: 'skipped', reason: 'route keys differ from the published sidecar' });
-    expect(by['20230101'].status).toBe('unchanged');
-    expect(plan.totals).toMatchObject({ filesRead: 4, reReadable: 2, filesChanged: 1, routePeriods: { longer: 1, shorter: 0, figureToNone: 0, noneToFigure: 0 } });
+    // CIV-5068: a save already at the grade is written once, only to add the re-read mark.
+    expect(by['20230101'].status).toBe('marked');
+    expect(plan.totals).toMatchObject({ filesRead: 4, reReadable: 2, filesChanged: 2, filesMarked: 1, routePeriods: { longer: 1, shorter: 0, figureToNone: 0, noneToFigure: 0 } });
     expect(plan.totals.skipped).toEqual({ 'no archived zip for the period': 1, 'route keys differ from the published sidecar': 1 });
   });
 

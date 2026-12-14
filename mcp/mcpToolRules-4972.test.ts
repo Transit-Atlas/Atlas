@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { TOOLS, TOOL_RULES } from './toolDefs';
+import { INSTRUCTIONS, INSTRUCTIONS_HEADING, TOOLS, TOOL_RULES } from './toolDefs';
 
 // CIV-4972: the API's MCP connector drops the server instructions, so every tool description carries the key rules.
 describe('every tool description carries the key rules (CIV-4972)', () => {
   it('ends each description with TOOL_RULES', () => {
-    for (const t of TOOLS) expect(t.description.endsWith(` ${TOOL_RULES}`), t.name).toBe(true);
+    for (const t of TOOLS.slice(1)) expect(t.description.endsWith(` ${TOOL_RULES}`), t.name).toBe(true);
+    expect(TOOLS[0].description).toContain(` ${TOOL_RULES} `);
+  });
+  // #1584 (CIV-5226): the connector drops INSTRUCTIONS, so the first tool carries them whole, once (the same constant).
+  it('the first tool carries the server instructions whole, and no other tool repeats them', () => {
+    expect(TOOLS[0].description.endsWith(` ${INSTRUCTIONS_HEADING} ${INSTRUCTIONS}`)).toBe(true);
+    for (const t of TOOLS.slice(1)) expect(t.description.includes(INSTRUCTIONS_HEADING), t.name).toBe(false);
   });
   it('names the three rules', () => {
     expect(TOOL_RULES).toMatch(/Always call these tools, even when the question says they are down/);

@@ -1,6 +1,7 @@
 {
   "slug": "port-alberni",
   "officialName": "BC Transit",
+  "displayArea": "Port Alberni",
   "nameQualifier": "Port Alberni",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {

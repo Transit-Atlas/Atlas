@@ -58,6 +58,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   skipBlockTripHeadways: 'Block-trip headways skipped',
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
+  historyKeepsExcludedRoutes: 'History keeps routes the map excludes',
   mergeIdenticalShapeIds: 'Identical shapes merged',
   mergeEquivalentShapeVariants: 'Equivalent shape variants merged',
   mergeEquivalentShapeVariantsAllModes: 'Equivalent shape variants merged (all modes)',
@@ -72,6 +73,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   expiredFeedPin: 'Expired feed pinned',
   manualFeedSource: 'Feed kept by hand',
   liveDeliveredNeedsTimedStop: 'Live: a trip counts as run only after a timed stop',
+  liveTimetableStopCodes: "Live: stops keyed by the timetable's stop_code",
 };
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */
@@ -79,7 +81,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
   'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
-  'feedUrl', 'mdbFeedUrl', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
+  'feedUrl', 'mdbFeedUrl', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
   'heldFeedStart', 'refusedFeedSha256', 'sameWeekDrop',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
@@ -87,7 +89,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'lastSupplementalFeeds', 'lastTimetableKey',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }

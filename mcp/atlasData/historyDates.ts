@@ -109,7 +109,7 @@ export function pickSchedule(asked: AskedDate, all: DatedSchedule[], todayIso: s
 }
 
 /** The plain label for a change, as schedule_changes' "better" reads it: a shorter wait is more often. */
-export function changeOf(a: DatedSchedule['cells'][PeriodKey], b: DatedSchedule['cells'][PeriodKey]) {
+export function changeOf(a: DatedSchedule['cells'][PeriodKey], b: DatedSchedule['cells'][PeriodKey], vehicles = 'vehicles') {
   if (!a || !b) return { changeMinutes: null, direction: 'no comparison' as const, change: 'One schedule has no figure for this part of the day.' };
   if (a.none && b.none) return { changeMinutes: null, direction: 'same' as const, change: 'No service in either schedule.' };
   if (a.none) return { changeMinutes: null, direction: 'service added' as const, change: 'No service in the first schedule; service in the second.' };
@@ -117,7 +117,7 @@ export function changeOf(a: DatedSchedule['cells'][PeriodKey], b: DatedSchedule[
   if (a.minutes == null || b.minutes == null || a.doubtful || b.doubtful) return { changeMinutes: null, direction: 'no comparison' as const, change: 'A figure here is marked doubtful: no change is worked out.' };
   const d = b.minutes - a.minutes;
   const direction = d < 0 ? 'more often' as const : d > 0 ? 'less often' as const : 'same' as const;
-  return { changeMinutes: d, direction, change: d === 0 ? 'Same wait.' : `${direction}: ${Math.abs(d)} min ${d < 0 ? 'shorter' : 'longer'} between buses.` };
+  return { changeMinutes: d, direction, change: d === 0 ? 'Same wait.' : `${direction}: ${Math.abs(d)} min ${d < 0 ? 'shorter' : 'longer'} between ${vehicles}.` };
 }
 
 /**
@@ -140,8 +140,8 @@ export function mainStretchOf(a: DatedSchedule['cells'][PeriodKey], b: DatedSche
  * Where only one side stores a main stretch the slowest waits are not comparable (the older schedule may not have read a branch
  * apart: it may have run every 16 too), so no change in them is claimed: the change is the main stretch's, with both raw figures kept.
  */
-export function comparableChange(a: DatedSchedule['cells'][PeriodKey], b: DatedSchedule['cells'][PeriodKey]) {
-  const base = changeOf(a, b), stretch = mainStretchOf(a, b);
+export function comparableChange(a: DatedSchedule['cells'][PeriodKey], b: DatedSchedule['cells'][PeriodKey], vehicles = 'vehicles') {
+  const base = changeOf(a, b, vehicles), stretch = mainStretchOf(a, b);
   if (!('measuresDiffer' in stretch) || !stretch.mainStretchMinutes) return { ...base, ...stretch };
   const fa = stretch.mainStretchMinutes.from as number, fb = stretch.mainStretchMinutes.to as number;
   const mainChange = fa === fb ? `main stretch ${headwayEvery(fa)} in both` : `main stretch ${headwayEvery(fa)}, then ${headwayEvery(fb)} (${fb < fa ? 'more often' : 'less often'}, ${Math.abs(fb - fa)} min ${fb < fa ? 'shorter' : 'longer'})`;
@@ -152,11 +152,12 @@ export function comparableChange(a: DatedSchedule['cells'][PeriodKey], b: DatedS
   return { changeMinutes: null, direction: 'not comparable' as const, change: `Not comparable: ${mainChange}. ${slowest} The slowest waits above are not comparable (only one schedule reads a main stretch apart from its branches).`, ...stretch };
 }
 
-export function compareHistorySides(from: PickedSide, to: PickedSide) {
+/** CIV-5269 (Atlas-Internal#1628): `vehicles` is the route's own word from the shared mode list (vehiclesWordForLabels): a streetcar's change is "between streetcars". */
+export function compareHistorySides(from: PickedSide, to: PickedSide, vehicles = 'vehicles') {
   const rows = PERIOD_KEYS.filter(k => from.s.cells[k] || to.s.cells[k]).map(k => ({
     partOfDay: PERIOD_LABELS[k],
     from: from.s.cells[k]?.text ?? null, to: to.s.cells[k]?.text ?? null,
-    ...comparableChange(from.s.cells[k], to.s.cells[k]),
+    ...comparableChange(from.s.cells[k], to.s.cells[k], vehicles),
     ...(from.s.cells[k]?.carriedFrom ? { fromCarriedFrom: from.s.cells[k]!.carriedFrom } : {}),
     ...(to.s.cells[k]?.carriedFrom ? { toCarriedFrom: to.s.cells[k]!.carriedFrom } : {}),
   }));

@@ -1,6 +1,7 @@
 {
   "slug": "madera",
   "officialName": "Madera County Connection",
+  "displayArea": "Madera County",
   "websiteUrl": "https://mcctransit.com/",
   "dataLicense": {
     "url": "https://mcctransit.com/about/open-gtfs-data/",

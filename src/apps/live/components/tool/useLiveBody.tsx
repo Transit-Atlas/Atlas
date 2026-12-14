@@ -2,8 +2,8 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { useAgencyGeo } from '../../../../hooks/useAgencyGeo';
 import { useColorMode } from '../../../../hooks/useColorMode';
 import { liveRouteColours } from '../../../../utils/liveRouteColours';
-import { agencyHour } from '../LiveRoutePerformance';
-import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, noPublishedWindowNotice, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
+import { liveAgencyDayHour } from '../../../../../shared/liveScheduledHeadway';
+import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
 import RouteRowName from '../../../../components/RouteRowName';
 import { routeLabels } from '../../../../../shared/format';
 import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
@@ -12,8 +12,8 @@ import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles, agencyWeekScope } from '../../../../utils/liveAgencyKpi';
 import { stretchLabel } from '../../../../../shared/stopLabel';
-import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, weekScopeText, OPEN_SERVICE_CHANGE_EVENT } from '../../../../../shared/liveWording';
-import { PERIOD_LABELS } from '../../../../../shared/config';
+import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
+import { PERIOD_LABELS, periodWithHours } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
 import { delayHeatPoints } from '../delayHeatModel';
 import { stopCardGroups, type CardGroup } from '../stopCardModel';
@@ -40,7 +40,7 @@ import type { SpeedFile } from '../../../../../shared/liveSpeed';
 import { useSpeedData } from './useSpeedData';
 import SlowestStretchesWidget from './SlowestStretchesWidget';
 import { rankRouteStretches } from '../../../../../shared/liveSpeedRank';
-import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
+import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN, LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 import { SPEED_FILE_MEASURES } from '../routeMapModel';
 import FallsBehindWidget from './FallsBehindWidget';
 import { CardHelpNotice } from '../../../../components/Interval/cardUi';
@@ -150,6 +150,12 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   const hours = routeLateHours(v3);
   const hasRunTime = !!v3.runningTime?.bands[band]?.[String(dir)];
   const tiles = weekly(v3, band, inStudio);
+  // CIV-5237: weekdays only, and Late, through the same tiles as the week table.
+  const wdPair = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
+  const weekdayTiles = inStudio && v3.weekly && wdPair ? kpiTiles({ ...v3.weekly, ...wdPair }, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
+  const weekdaysThin = !!wdPair && ((wdPair.thisWeek.late?.n ?? 0) < LIVE_MIN_SAMPLE || (wdPair.thisWeek.bunching?.gaps ?? 0) < LIVE_MIN_SAMPLE);
+  const lateWeek = inStudio && band === 'all' ? weekForBand(v3.weekly, 'late') : null;
+  const lateTiles = lateWeek ? kpiTiles(lateWeek, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
   // CIV-3478: the diversion line carries a Learn more that opens the Service change explainer, filled in from the stored diversion.
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
@@ -160,6 +166,9 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
     ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
+    // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
+    ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
+    ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
     ...(!tiles.length && held ? [{ key: 'held', size: 'medium' as const, node: <CardHelpNotice message={held} actionLabel={onHeldLearnMore ? LEARN_MORE_LABEL : undefined} onLearnMore={onHeldLearnMore} /> }] : []),
     ...(hasRunTime ? [{ key: 'run-time', size: 'medium' as const, node: <RunTimeWidget v3={v3} dir={dir} band={band} /> }] : []),
     ...(hours.length ? [{ key: 'late-hours', size: 'medium' as const, node: <LateByHourSection chart="mini" hours={hours} band={band} overall={routeLateOverall(v3)} days={routeLateDays(v3)} leftOut={hourLeftShown} scope={inStudio ? undefined : BOTH_DIRECTIONS} period={inStudio ? studioScope(band) : undefined} height={40} /> }] : []),
@@ -284,8 +293,9 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-2191: with no measure, each route's line takes its main-map frequency colour for the period it is now there.
   const geo = useAgencyGeo(agency);
   const colorMode = useColorMode();
-  const hourNow = agencyHour(agency);
-  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, hourNow, colorMode)), [chosen, geo, routes, hourNow, colorMode]);
+  // CIV-5470: the band shown, on the agency's day now (liveAgencyDayHour).
+  const { day: dayNow, hour: hourNow } = liveAgencyDayHour(agency);
+  const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, { band, hour: hourNow, day: dayNow }, colorMode)), [chosen, geo, routes, band, hourNow, dayNow, colorMode]);
   const model: RouteMapModel = useMemo(() => chosen ? measured : {
     ...measured,
     segments: measured.segments.map(x => ({ ...x, value: null, step: null, color: colours?.get(x.route ?? route ?? '') })),
@@ -307,7 +317,8 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
       : picked ? <MapCard title={picked.name} groups={stopLines(v3, band, shown, picked, measure, uncertain)} /> : null
     : null, [v3, bandData, pick, picked, stops, band, shown, measure, uncertain, fallsBehind, route, lossReports, speedOn, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
   // CIV-2222 line B: an agency that publishes no on-time window says which limit Late uses (N133), with Learn more (E11).
-  const lateNote = useMemo(() => (onTimeWindowWords(agency).onTimeWindowPublished ? null : noPublishedWindowNotice(agencyName)), [agency, agencyName]);
+  // CIV-5473: every agency's Late line says its limit; why (N133's no-published-window reason) is behind Learn more.
+  const lateNote = useMemo(() => lateCardNote(onTimeWindowWords(agency)), [agency]);
   const summary = useMemo(() => summaryWidgets(s, band, inStudio, lateNote), [s, band, inStudio, lateNote]);
   // CIV-1828: a "Falls behind" row opens its route, direction and stop pair.
   const openLossRow = (x: TimeLossListRow) => { setRoute(x.route); setDir(x.directionId); setPick({ kind: 'segment', fromStopId: x.row.fromStopId, toStopId: x.row.toStopId }); };

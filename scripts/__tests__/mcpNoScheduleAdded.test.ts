@@ -16,8 +16,8 @@ describe('list_agencies gives no "schedule added" date (#1905)', () => {
   it('lists name, region and valid-through only, never the refresh date', async () => {
     data.useStore(store);
     const res = await handlers.list_agencies({ query: 'Yakima' }) as { agencies: string[]; columns: string };
-    expect(res.columns).toBe('name | region | schedule valid through');
-    expect(res.agencies[0].split(' | ')).toHaveLength(3);
+    expect(res.columns).toBe('name | region | schedule valid through | time zone (UTC offset now)');
+    expect(res.agencies[0].split(' | ')).toHaveLength(4);
     expect(res.agencies[0]).not.toContain('2026-11-02');
     expect(JSON.stringify(res)).not.toMatch(/schedule added/);
   });

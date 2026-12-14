@@ -4,7 +4,7 @@
  * The VITE_* reads stay literal import.meta.env reads so Vite can drop off features from each build. Flag docs:
  * docs/FEATURE_FLAGS.md.
  */
-import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
 // off by default until that's resolved. Env-driven rather than a hardcoded constant so production
@@ -69,10 +69,6 @@ export const SHARE_UTM_ENABLED = ATLAS_MODE === 'beta' || ATLAS_MODE === 'dev';
 // While a mode (Live, History, Compare) is active, the other mode tabs shrink to icons. On in every build since Ryan's
 // OK for the public site (CIV-2214, 2026-11-24).
 export const COLLAPSE_MODE_TABS_ENABLED = true;
-// CIV-1567: one gentle transition for entering and leaving a mode (Compare, History): the new view fades in once its
-// map has drawn, and a map's label changes only when the map has redrawn. On in every mode since Ryan's OK on beta
-// (2026-11-17, "Looks pretty good yes ty"); Live stays without it.
-export const MODE_TRANSITIONS_ENABLED = true;
 // #690: route lines drawn in segments coloured by the pooled per-stop tier (every trip at each
 // stop), with the route-level tier still deciding the filter. Beta and dev only until the
 // segment colours have been looked at on real routes.
@@ -125,11 +121,14 @@ export const ROUTE_VARIANTS_ENABLED = BETA_BUILD;
 export const RUNNING_TIMES_ENABLED = BETA_BUILD;
 // The expand control on the route card's frequency chart.
 export const SPARKLINE_EXPAND_ENABLED = BETA_BUILD;
-// The "For Transit Planners" page (CIV-1320): its route, footer link, prerendered page and link preview. Local only
+// The "For Transit Planners" page (CIV-1320): its route, prerendered page and link preview (no footer link, CIV-4352). Local only
 // (Ryan, 2026-11-15, CIV-1704: "then make the for planners page local only"): on the Vite dev server, as the connections
 // bar is, never on beta or public builds.
 export const PLANNERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
-// The "For Researchers" page (CIV-1709): its route, footer link, prerendered page and link preview. Local only, like the
+// CIV-5376 (Ryan, 2026-12-13): the MCP page's "Tested with" mock, each planner AI app with its latest round's score. Local
+// only until Ryan approves it: on the Vite dev server, never on beta or public builds.
+export const MCP_TESTED_WITH_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// The "For Researchers" page (CIV-1709): its route, prerendered page and link preview (no footer link, CIV-4352). Local only, like the
 // planners page, until History goes public: on the Vite dev server, never on beta or public builds.
 export const RESEARCHERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // "Source" link to the agency's own website on the agency card (CIV-467; renamed in CIV-841).
@@ -157,6 +156,10 @@ export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!imp
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
 // frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
 export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-1092 (Ryan, 2026-10-29, "1"): the corridors prototype, a Settings switch "Combine shared stretches" (off by default)
+// that colours shared stretches by their combined service. The dev server only: its lines are built into the local
+// public/data (scripts/corridors/build-local-stretches.ts), and showing it publicly is Ryan's call.
+export const CORRIDORS_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -176,7 +179,6 @@ export const FEATURES = {
   falloffStory: FALLOFF_STORY_ENABLED,
   shareUtm: SHARE_UTM_ENABLED,
   collapseModeTabs: COLLAPSE_MODE_TABS_ENABLED,
-  modeTransitions: MODE_TRANSITIONS_ENABLED,
   onDemand: ON_DEMAND_ENABLED,
   cardClickToFlag: CARD_CLICK_TO_FLAG_ENABLED,
   unevenBanner: UNEVEN_BANNER_ENABLED,
@@ -203,6 +205,8 @@ export const FEATURES = {
   nearbyRoutes: NEARBY_ROUTES_ENABLED,
   /** CIV-4269: faded lines, in no frequency colour, for card rows that read a number with start/stop words: the dev server only. */
   partPeriodLines: PART_PERIOD_LINES_ENABLED,
+  /** CIV-1092: the corridors prototype's "Combine shared stretches" switch: the dev server only. */
+  corridors: CORRIDORS_ENABLED,
   /** CIV-1872: the /internal home page and the header's internal links: the dev server only. */
   internal: STUDIO_ENABLED,
 } as const;
@@ -249,6 +253,8 @@ export const FEATURE_ROUTES = {
   analytics: ANALYTICS_PATH,
   /** CIV-5123: every study and dataset, local only like /internal. */
   internalResearch: INTERNAL_RESEARCH_PATH,
+  /** CIV-5327: the feature inventory, local only like /internal. */
+  internalFeatures: INTERNAL_FEATURES_PATH,
   nightService: researchPagePath('night'),
   freeChildFares: researchPagePath('free-child-fares'),
   /** CIV-101: beta-only, not listed on /research yet. */

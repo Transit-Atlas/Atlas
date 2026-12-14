@@ -46,7 +46,11 @@ describe('trip-times files (CIV-2033)', () => {
     const times: ScheduledStopTime[] = f.trips.t1.t.map(([stopId, dep, tp]) => ({ stopId, dep, tp: tp === 1 }));
     const pattern = { id: 's1', directionId: 0, shape: buildShape(f.patterns.s1.pts), stops: f.patterns.s1.stops.map(([stopId, along]) => ({ stopId, along })) };
     const history = lastStopDelay(samples, pattern, times, day)!;
-    expect(m).toEqual({ stopId: 'C', stopName: 'Stop C', delaySec: Math.round(history.delaySec), leftAt: Math.round(history.t) });
+    expect(m).toMatchObject({ stopId: 'C', stopName: 'Stop C', delaySec: Math.round(history.delaySec), leftAt: Math.round(history.t) });
+    // CIV-5300: every stop it left on the trip, in order; the last is the one above.
+    expect(m!.stops.at(-1)).toEqual({ stopId: 'C', delaySec: m!.delaySec, leftAt: m!.leftAt });
+    expect(m!.stops.map(st => st.stopId)).toEqual([...m!.stops.map(st => st.stopId)].sort());
+    expect(m!.stops.length).toBeGreaterThanOrEqual(2);
     expect(m!.delaySec).toBeGreaterThanOrEqual(20);
     expect(m!.delaySec).toBeLessThanOrEqual(25);
   });

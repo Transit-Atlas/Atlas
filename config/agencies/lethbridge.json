@@ -1,6 +1,7 @@
 {
   "slug": "lethbridge",
   "officialName": "Lethbridge Transit",
+  "displayArea": "Lethbridge",
   "websiteUrl": "https://LethbridgeTransit.ca",
   "dataLicense": {
     "url": "https://opendata.lethbridge.ca/pages/open-data-license",

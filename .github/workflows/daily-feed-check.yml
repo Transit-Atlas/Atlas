@@ -3,6 +3,7 @@ name: "Feeds: daily expiry check"
 # CIV-1223: rolling feeds (LA Metro rail, Sound Transit) cover about two weeks, so the weekly refresh can leave a gap.
 # Each day this peeks every agency whose recorded schedule (main or supplemental) ends within 7 days, plus every
 # rolling feed, and runs refresh-feeds.yml for only the agencies whose new zip ends later. Nothing newer, no run.
+# CIV-5221: it also refreshes each agency whose paused lines resume today (scripts/audit/check-resuming-agencies.ts).
 
 on:
   schedule:
@@ -64,12 +65,55 @@ jobs:
           CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
+      # CIV-5460 (Strategy's CIV-5454 review): an agency the release gate holds on its last good timetable was never raised
+      # before that timetable ended (MBTA ended 12-12 behind a 12-07 refusal), and holds were never raised again as they
+      # aged. One open issue in Atlas-Internal lists every held agency whose kept timetable ends within 14 days, or whose
+      # hold is over 14 days old; it is updated each day, gets a comment each Monday while any is listed, and closes when
+      # none is. Reads only; never blocks the refresh below.
+      - name: List held agencies ending soon or held over 14 days
+        id: held
+        continue-on-error: true
+        run: npx tsx scripts/audit/check-held-agencies.ts --pending-index "$RUNNER_TEMP/pending-index.json" --out "$RUNNER_TEMP/held-agencies.md" --github-output "$GITHUB_OUTPUT"
+
+      - name: File or update the held agencies issue
+        if: steps.held.outcome == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          HELD: ${{ steps.held.outputs.held }}
+        run: |
+          body="$RUNNER_TEMP/held-agencies.md"
+          title="Held agencies: kept timetable ending, or held over 14 days"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ "${HELD:-0}" -gt 0 ]; then
+            if [ -n "$num" ]; then
+              gh issue edit "$num" --body-file "$body"
+              # Raised again each week while any agency stays listed.
+              if [ "$(date -u +%u)" = "1" ]; then gh issue comment "$num" --body "Still listed this week: $HELD held agencies (table above)."; fi
+            else
+              gh issue create --title "$title" --body-file "$body" --label data-quality
+            fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "No held agency ends within 14 days or has been held over 14 days."
+          fi
+
+      # CIV-5221: an agency whose paused lines run again today (nextResumeDate, from the feed's own calendar) is refreshed
+      # too, so its map moves to the week they're back in (NC State Wolfline's term schedule on Jan 11) without waiting for
+      # the weekly run. The refresh's own unchanged check decides: a read week that didn't move costs only a download.
+      - name: List agencies whose paused lines resume today
+        id: resume
+        run: npx tsx scripts/audit/check-resuming-agencies.ts --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
+
       - name: Refresh only the newer agencies
-        if: steps.peek.outputs.slugs != '' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        if: (steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != '') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SLUGS: ${{ steps.peek.outputs.slugs }}
+          PEEK: ${{ steps.peek.outputs.slugs }}
+          RESUME: ${{ steps.resume.outputs.slugs }}
         run: |
+          SLUGS=$(printf '%s\n' $PEEK $RESUME | sort -u | xargs)
           busy=0
           for wf in refresh-feeds.yml rebuild-release.yml; do
             for status in queued in_progress waiting pending; do
@@ -79,4 +123,6 @@ jobs:
           done
           [ "$busy" -eq 1 ] && exit 0
           echo "Refreshing: $SLUGS"
-          gh workflow run refresh-feeds.yml -f agencies="$SLUGS"
+          # A dispatched refresh defaults to no-write (CIV-4139), so the daily check names write mode: without it, from
+          # 2026-12-05 its refreshes published nothing (MARTA's new timetable sat unpublished on its start date).
+          gh workflow run refresh-feeds.yml -f agencies="$SLUGS" -f mode=write

@@ -5,7 +5,9 @@ import {
   type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency,
 } from './agencyPages';
 import { agencyTodayYmd } from './feedAvailability';
-import { agencyPageSummaries, getAgencyPageSummary } from './agencyPagesData';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AGENCY_PAGE_DATA, agencyPageSummaries, getAgencyPageSummary } from './agencyPagesData';
 import { PARENT_AGENCIES, parentAgencyPageData } from './parentAgencies';
 
 const r = (name: string, mode: number, midday: number | null, am = midday, pm = midday): AgencyPageRoute => ({ name, longName: `${name} St`, mode, midday, am, pm, evening: null, overnight: null });
@@ -283,8 +285,9 @@ describe('agency page search titles (#1291)', () => {
   it('adds what tells same-named agencies apart, and leaves a one-of-a-kind name alone', () => {
     expect(titleOf('/agencies/nyct-bus-bronx')).toBe('MTA NYCT Bus (Bronx) Frequency: How Often Routes Run | Atlas');
     // The registry bracket is only the short name again, so the place tells them apart.
-    expect(titleOf('/agencies/dart')).toBe('DART (Dallas) Frequency: How Often Routes Run | Atlas');
-    expect(titleOf('/agencies/des-moines')).toBe('DART (Des Moines) Frequency: How Often Routes Run | Atlas');
+    // CIV-5338: both DARTs name the area that governs them (config displayArea), so the place is "Greater Dallas" / "Greater Des Moines".
+    expect(titleOf('/agencies/dart')).toBe('DART (Greater Dallas) Frequency | Atlas');
+    expect(titleOf('/agencies/des-moines')).toBe('DART (Greater Des Moines) Frequency | Atlas');
     expect(titleOf('/agencies/exo-trains')).toBe('exo (Trains) Frequency: How Often Routes Run | Atlas');
     expect(titleOf('/agencies/ttc')).toBe('TTC Frequency: How Often Routes Run | Atlas');
   });
@@ -292,6 +295,24 @@ describe('agency page search titles (#1291)', () => {
   it('a parent keeps its own name; a member named like it says what it runs', () => {
     expect(titleOf('/agencies/exo')).toBe('exo Frequency: How Often Routes Run | Atlas');
     expect(titleOf('/agencies/bustang-interregional')).toBe('Bustang · Interregional Frequency | Atlas');
+  });
+});
+
+describe('agency-pages.json carries each agency\'s hand-set area (CIV-5338 guard)', () => {
+  // A config displayArea change reaches the page titles only when agency-pages.json is regenerated. Without this check the change
+  // merged green and main broke later, when the bot's regeneration (#2372) brought "Greater Dallas" into the titles test.
+  it('every agency with a config displayArea has it as its page place', () => {
+    const dir = join(__dirname, '../config/agencies');
+    const pages = new Map(AGENCY_PAGE_DATA.agencies.map(a => [a.slug, a]));
+    const stale: string[] = [];
+    for (const f of readdirSync(dir).filter(n => n.endsWith('.json'))) {
+      const c = JSON.parse(readFileSync(join(dir, f), 'utf8')) as { displayArea?: string } | unknown[];
+      const slug = f.slice(0, -5);
+      const page = pages.get(slug);
+      if (Array.isArray(c) || !c.displayArea || !page) continue;
+      if (page.city !== c.displayArea) stale.push(`${slug}: config "${c.displayArea}", agency-pages.json "${page.city}"`);
+    }
+    expect(stale, `agency-pages.json is behind config; regenerate it in the same change (scripts/build/build-agency-page-summaries.ts).`).toEqual([]);
   });
 });
 

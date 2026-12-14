@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { FEATURES } from '../../shared/config';
 
 /** One piece of Atlas research: the /research index lists them all, and the About page's "Explore our research" the newest (CIV-1205). */
 export interface ResearchEntry {
@@ -29,4 +30,13 @@ export const RESEARCH: readonly ResearchEntry[] = [];
 /** The newest research, newest first. */
 export function newestResearch(count: number, entries: readonly ResearchEntry[] = RESEARCH): ResearchEntry[] {
   return [...entries].sort((a, b) => b.published.localeCompare(a.published)).slice(0, count);
+}
+
+/**
+ * CIV-5333 (Atlas-Internal#1666): whether pages link to the research index (the header and footer "Research" links,
+ * About's "Explore Research" button and its research section): only where the research pages show and there is a story
+ * to list, so no link opens an empty index. The one place this is decided.
+ */
+export function showResearchLinks(entries: readonly ResearchEntry[] = RESEARCH): boolean {
+  return FEATURES.researchApps && entries.length > 0;
 }

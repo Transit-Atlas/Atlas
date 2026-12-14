@@ -309,9 +309,21 @@ export interface LastStopDelay {
 export function lastStopDelay(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay | null {
   if (samples.length < 2 || !times.length) return null;
   const sorted = [...samples].sort((a, b) => a.t - b.t);
+  const rows = tripStopDelays(sorted, pattern, times, serviceDayStartSec);
+  return rows.length ? rows[rows.length - 1] : null;
+}
+
+/**
+ * CIV-5300 (Ryan: "for a vehicle should i be able to see on time/status etc for prior stops on the trip too"): the delay at
+ * every timetabled stop the vehicle left within the positions, in the order it left them, measured as lastStopDelay
+ * measures the last one (its last row is lastStopDelay's answer).
+ */
+export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay[] {
+  if (samples.length < 2 || !times.length) return [];
+  const sorted = [...samples].sort((a, b) => a.t - b.t);
   const deps = stopPassages(projectRun(sorted, pattern), pattern, SEGMENT_DEFAULTS, DEPARTURE_OFFSET_M).flat();
-  const rows = stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec).filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC);
-  if (!rows.length) return null;
-  const last = rows.reduce((a, b) => (b.p.t > a.p.t ? b : a));
-  return { stopId: last.p.stopId, t: last.p.t, delaySec: last.delaySec };
+  return stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec)
+    .filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC)
+    .sort((a, b) => a.p.t - b.p.t)
+    .map(r => ({ stopId: r.p.stopId, t: r.p.t, delaySec: r.delaySec }));
 }

@@ -1,6 +1,7 @@
 {
   "slug": "valley-regional-transit",
   "officialName": "Valley Regional Transit",
+  "displayArea": "Treasure Valley",
   "nameQualifier": "Boise",
   "websiteUrl": "https://www.valleyregionaltransit.org/",
   "dataLicense": {

@@ -1,6 +1,7 @@
 {
   "slug": "salt-spring",
   "officialName": "BC Transit",
+  "displayArea": "Salt Spring Island",
   "nameQualifier": "Salt Spring Island",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {

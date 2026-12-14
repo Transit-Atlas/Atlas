@@ -1,6 +1,7 @@
 {
   "slug": "ladot",
   "officialName": "Los Angeles Department of Transportation",
+  "displayArea": "Los Angeles",
   "commonName": "LADOT/DASH",
   "websiteUrl": "https://www.ladottransit.com/",
   "dataLicense": {

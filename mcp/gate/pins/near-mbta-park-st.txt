@@ -6,13 +6,15 @@ ok: true
   "Park Street"
  ],
  "within": 500,
- "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop is from the nearest matched stop; give it when you say a route is nearby.",
+ "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).",
+ "weekdayServiceNote": "Each weekdayService is the whole route's first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.",
  "routes": [
   {
    "route": "4",
    "name": "North Station - Design Center",
    "mode": "Bus",
    "metresAway": 441,
+   "closestStop": "Devonshire St @ Water St",
    "stops": [
     "Devonshire St @ Water St"
    ],
@@ -29,6 +31,7 @@ ok: true
    "name": "City Point - Otis Street & Summer Street",
    "mode": "Bus",
    "metresAway": 392,
+   "closestStop": "Otis St @ Summer St",
    "stops": [
     "Otis St @ Summer St"
    ],
@@ -43,6 +46,7 @@ ok: true
    "name": "City Point - Chauncy Street & Summer Street",
    "mode": "Bus",
    "metresAway": 324,
+   "closestStop": "Chauncy St @ Summer St",
    "stops": [
     "Chauncy St @ Summer St",
     "Washington St @ Essex St"
@@ -58,6 +62,7 @@ ok: true
    "name": "Fields Corner Station - Ruggles Station",
    "mode": "Bus",
    "metresAway": 20,
+   "closestStop": "Tremont St opp Temple Pl",
    "stops": [
     "Tremont St opp Temple Pl",
     "Tremont St @ Beacon St",
@@ -75,6 +80,7 @@ ok: true
    "name": "Forest Hills Station - Back Bay Station",
    "mode": "Bus",
    "metresAway": 20,
+   "closestStop": "Tremont St opp Temple Pl",
    "stops": [
     "Tremont St opp Temple Pl",
     "Tremont St @ Beacon St",
@@ -92,6 +98,7 @@ ok: true
    "name": "Ruggles Station - Park Street Station",
    "mode": "Bus",
    "metresAway": 20,
+   "closestStop": "Tremont St opp Temple Pl",
    "stops": [
     "Tremont St opp Temple Pl",
     "Beacon St @ Park St",
@@ -109,6 +116,7 @@ ok: true
    "name": "Watertown Yard - Kenmore Station",
    "mode": "Bus",
    "metresAway": 20,
+   "closestStop": "Tremont St opp Temple Pl",
    "stops": [
     "Tremont St opp Temple Pl",
     "Tremont St @ Beacon St",
@@ -126,6 +134,7 @@ ok: true
    "name": "Sullivan Square Station - Downtown via Main Street",
    "mode": "Bus",
    "metresAway": 415,
+   "closestStop": "Devonshire St @ Milk St",
    "stops": [
     "Devonshire St @ Milk St",
     "Devonshire St @ Water St"
@@ -141,6 +150,7 @@ ok: true
    "name": "Sullivan Square Station - Downtown via Bunker Hill Street",
    "mode": "Bus",
    "metresAway": 415,
+   "closestStop": "Devonshire St @ Milk St",
    "stops": [
     "Devonshire St @ Milk St",
     "Devonshire St @ Water St"
@@ -156,6 +166,7 @@ ok: true
    "name": "Wonderland Station - Maverick Station",
    "mode": "Bus",
    "metresAway": 455,
+   "closestStop": "Cambridge St @ Government Ctr Sta",
    "stops": [
     "Cambridge St @ Government Ctr Sta",
     "State St @ Washington Mall - State St Sta"
@@ -171,6 +182,7 @@ ok: true
    "name": "North Burlington - State Street, Boston",
    "mode": "Bus",
    "metresAway": 455,
+   "closestStop": "Cambridge St @ Government Ctr Sta",
    "stops": [
     "Cambridge St @ Government Ctr Sta",
     "State St @ Washington Mall - State St Sta"
@@ -188,6 +200,7 @@ ok: true
    "name": "Brighton Center - Federal Street & Franklin Street",
    "mode": "Bus",
    "metresAway": 392,
+   "closestStop": "Otis St @ Summer St",
    "stops": [
     "Otis St @ Summer St"
    ],
@@ -204,6 +217,7 @@ ok: true
    "name": "Watertown Yard - Federal Street & Franklin Street",
    "mode": "Bus",
    "metresAway": 392,
+   "closestStop": "Otis St @ Summer St",
    "stops": [
     "Otis St @ Summer St"
    ],
@@ -218,6 +232,7 @@ ok: true
    "name": "Waltham Center - Federal Street & Franklin Street",
    "mode": "Bus",
    "metresAway": 392,
+   "closestStop": "Otis St @ Summer St",
    "stops": [
     "Otis St @ Summer St"
    ],
@@ -234,6 +249,7 @@ ok: true
    "name": "Green Line B",
    "mode": "Light rail",
    "metresAway": 0,
+   "closestStop": "Park Street",
    "stops": [
     "Park Street",
     "Boylston",
@@ -250,6 +266,7 @@ ok: true
    "name": "Blue Line",
    "mode": "Subway/Metro",
    "metresAway": 454,
+   "closestStop": "Government Center",
    "stops": [
     "Government Center",
     "State"
@@ -265,6 +282,7 @@ ok: true
    "name": "Green Line C",
    "mode": "Light rail",
    "metresAway": 0,
+   "closestStop": "Park Street",
    "stops": [
     "Park Street",
     "Boylston",
@@ -281,6 +299,7 @@ ok: true
    "name": "Green Line D",
    "mode": "Light rail",
    "metresAway": 0,
+   "closestStop": "Park Street",
    "stops": [
     "Park Street",
     "Boylston",
@@ -297,6 +316,7 @@ ok: true
    "name": "Green Line E",
    "mode": "Light rail",
    "metresAway": 0,
+   "closestStop": "Park Street",
    "stops": [
     "Park Street",
     "Boylston",
@@ -313,6 +333,7 @@ ok: true
    "name": "Orange Line",
    "mode": "Subway/Metro",
    "metresAway": 171,
+   "closestStop": "Downtown Crossing",
    "stops": [
     "Downtown Crossing",
     "Chinatown",
@@ -329,6 +350,7 @@ ok: true
    "name": "Red Line",
    "mode": "Subway/Metro",
    "metresAway": 0,
+   "closestStop": "Park Street",
    "stops": [
     "Park Street",
     "Downtown Crossing"
@@ -344,6 +366,7 @@ ok: true
    "name": "Nubian Station - South Station",
    "mode": "Bus",
    "metresAway": 386,
+   "closestStop": "Washington St @ Essex St",
    "stops": [
     "Washington St @ Essex St"
    ],
@@ -358,6 +381,7 @@ ok: true
    "name": "Nubian Station - Temple Place",
    "mode": "Bus",
    "metresAway": 77,
+   "closestStop": "Temple Pl @ Washington St",
    "stops": [
     "Temple Pl @ Washington St",
     "Tremont St @ Boylston Station",

@@ -5,7 +5,7 @@ import { Z_PANEL } from '../../styles';
 import { niceAxis } from './ProfileBars';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { AXIS_W } from './sparkParts';
-import { CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
+import { CHART_LABEL, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
 
 /** One dot: a thing with two measures. */
 export interface ScatterPoint {
@@ -16,9 +16,12 @@ export interface ScatterPoint {
   y: number;
   /** What the dot says, as one sentence (hover line and screen readers). */
   sentence: string;
+  /** CIV-5322: what the thing is, one line under the sentence in the pop-up. */
+  note?: string;
 }
 
-const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W };
+// CIV-5497 critic: room for a unit on the y ticks ("500 ms"), which the sparkline axis width clipped at the left edge.
+const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W + 12 };
 /** Label text's rough width per character and height, at the chart's 12px, for keeping names apart. */
 const LABEL_CHAR_W = 6.6;
 const LABEL_H = 14;
@@ -147,15 +150,15 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             {ya.ticks.map(t => (
               <g key={`y${t}`} aria-hidden="true">
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={py(t)} y2={py(t)} stroke="var(--border-primary)" strokeWidth={1} opacity={0.7} />
-                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" fontSize={12} fill="var(--text-dim)">{formatY(t)}</text>
+                <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" className={CHART_LABEL} fill="var(--text-dim)">{formatY(t)}</text>
               </g>
             ))}
             {xa.ticks.map((t, i) => {
               const end = formatXEnd && i === xa.ticks.length - 1;
-              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
+              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
             })}
-            {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" fontSize={12} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
-            <text x={0} y={10} fontSize={12} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
+            {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
+            <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
             {labels && points.map(p => {
               const at = labels.get(p.key);
               if (!at) return null;
@@ -163,13 +166,13 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
               return (
                 <g key={`l${p.key}`} opacity={op} aria-hidden="true">
                   {at.leader && <line x1={px(p.x)} y1={py(p.y)} x2={at.leader.x} y2={at.leader.y} stroke="var(--text-dim)" strokeWidth={1} />}
-                  <text x={at.x} y={at.y} textAnchor={at.anchor} fontSize={12} fill="var(--text-dim)">{p.label}</text>
+                  <text x={at.x} y={at.y} textAnchor={at.anchor} className={CHART_LABEL} fill="var(--text-dim)">{p.label}</text>
                 </g>
               );
             })}
             {points.map(p => (
               <circle
-                key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}`}
+                key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}${p.note ? ` ${p.note}` : ''}`}
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
                 opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity outline-none focus-visible:stroke-[var(--accent)]"
                 {...part.partEvents(p.key)}
@@ -194,6 +197,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none cursor-default px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...(below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) }}>
               <span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}
+              {shown.note && <span className="mt-1 block text-[var(--text-muted)]">{shown.note}</span>}
             </Panel>
           );
         })()}

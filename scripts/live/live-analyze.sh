@@ -2,7 +2,8 @@
 # Build the Live route analysis (schema v3) for one or more TTC routes from the local archive and timetable.
 #   npm run live:analyze -- 505            one route, last 7 service dates
 #   npm run live:analyze -- 505 510 --days 14
-#   npm run live:analyze -- all            every analysis route (501, 503-507, 509-512)
+#   npm run live:analyze -- all            every TTC route in the timetable with archived positions (CIV-5248)
+#   LIVE_ANALYZE_JOBS=3 npm run live:analyze -- all   three routes at a time (the weekly cloud run; needs bash 4.3+)
 #   npm run live:analyze -- all --agency kingston --days 15   another archived agency (CIV-1686): every route in its archive
 # Reads ../_live-data (archive/ = archived positions, gtfs/candidates/surface = the TTC surface timetable, or every folder under
 # gtfs/candidates/surface-feeds/ when it exists: one timetable per feed, each service date uses the feed that covers it) and writes
@@ -28,7 +29,6 @@ done
 [[ "$AGENCY" =~ ^[a-z0-9-]+$ ]] || { echo "live:analyze: bad --agency \"$AGENCY\"" >&2; exit 1; }
 if [ "$AGENCY" = "ttc" ]; then
   ARCHIVE="$DATA/archive"
-  [ $ALL = 1 ] && ROUTES=(501 503 504 505 506 507 509 510 511 512 7 16 22 25 27 36 41 44 45 47 60 63 72 87 89 95 100 116 165 900 927 929 960)
 else
   ARCHIVE="$DATA/archive-$AGENCY"
   # No configured route list for other agencies: every route the archive holds positions for (<route>-<YYYY-MM-DD>.jsonl).
@@ -36,7 +36,8 @@ else
     while IFS= read -r r; do ROUTES+=("$r"); done < <(ls "$ARCHIVE" | sed -nE 's/^(.+)-[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl$/\1/p' | sort -u)
   fi
 fi
-[ ${#ROUTES[@]} -gt 0 ] || { echo "live:analyze: give a route, e.g. npm run live:analyze -- 505 (or: all; for another agency, all needs positions in its archive folder)" >&2; exit 1; }
+# CIV-5248: the TTC's "all" is listed below, once its timetable folders are found.
+{ [ "$AGENCY" = "ttc" ] && [ $ALL = 1 ]; } || [ ${#ROUTES[@]} -gt 0 ] || { echo "live:analyze: give a route, e.g. npm run live:analyze -- 505 (or: all; for another agency, all needs positions in its archive folder)" >&2; exit 1; }
 [ -d "$ARCHIVE" ] || { echo "live:analyze: no archive at $ARCHIVE. Set LIVE_DATA to the folder that holds archive/ and gtfs/." >&2; exit 1; }
 if [ "$AGENCY" = "ttc" ]; then
   # One timetable folder, or several (a window that spans a feed change): every folder with a trips.txt under surface-feeds/.
@@ -54,11 +55,21 @@ else
   [ ${#FEEDS[@]} -gt 0 ] || { echo "live:analyze: no timetable under $DATA/gtfs/candidates/$AGENCY-feeds/ (run scripts/live/live-gtfs-for-window.ts --agency $AGENCY)." >&2; exit 1; }
   GTFS=$(IFS=,; echo "${FEEDS[*]}")
 fi
+# CIV-5248 (Ryan, "1"): the TTC's "all" is every route in its timetable that the archive holds positions for
+# (LIVE_ANALYSE_ALL_ROUTES), listed by scripts/live/live-analysis-routes.ts, not a typed list.
+if [ "$AGENCY" = "ttc" ] && [ $ALL = 1 ]; then
+  while IFS= read -r r; do ROUTES+=("$r"); done < <(npx tsx scripts/live/live-analysis-routes.ts --archive "$ARCHIVE" --gtfs "$GTFS") || true
+  [ ${#ROUTES[@]} -gt 0 ] || { echo "live:analyze: no TTC route is both in the timetable and the archive" >&2; exit 1; }
+fi
 mkdir -p "$DATA/out" "$DATA/review"
-for route in "${ROUTES[@]}"; do
-  ls "$ARCHIVE/$route-"*.jsonl >/dev/null 2>&1 || { echo "live:analyze: no archived positions for route $route in $ARCHIVE." >&2; exit 1; }
+JOBS="${LIVE_ANALYZE_JOBS:-1}"
+FAILED="$DATA/review/analyze-failed.txt"
+: > "$FAILED"
+analyse_route() {
+  local route="$1"
+  ls "$ARCHIVE/$route-"*.jsonl >/dev/null 2>&1 || { echo "live:analyze: no archived positions for route $route in $ARCHIVE." >&2; echo "$route" >> "$FAILED"; return 1; }
   echo "live:analyze: route $route ..."
-  EXTRA=()
+  local EXTRA=() SPOTS
   if [ "$AGENCY" = "ttc" ]; then
     # Some routes share a number with another service (506 runs streetcars and, in parallel, 506B replacement buses; 504
     # runs its streetcar diversion and 504C King replacement buses, CIV-1918): analyse the named service only.
@@ -76,11 +87,35 @@ for route in "${ROUTES[@]}"; do
   SPOTS="$DATA/review/stuck-spots-$route.json"
   [ "$AGENCY" = "ttc" ] || SPOTS="$DATA/review/stuck-spots-$AGENCY-$route.json"
   EXTRA+=(--stuck-spots-out "$SPOTS")
-  NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
-    --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
-    --out "$DATA/out/$AGENCY-$route-segments.json" | grep -E "^(v3|dates|#1789|stuck-spots)" || exit 1
+  # CIV-5248: TTC routes run side by side, so each skips the agency summary rebuild; the summary is built once below.
+  # pipefail: a crash after the first log lines (a missing import, 2026-12-13) fails the route, not only grep finding nothing.
+  ( set -o pipefail
+    LIVE_SKIP_AGENCY_SUMMARY=$([ "$AGENCY" = "ttc" ] && echo 1 || echo 0) NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
+      --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
+      --out "$DATA/out/$AGENCY-$route-segments.json" | grep -E "^(v3|dates|#1789|stuck-spots)" ) || { echo "$route" >> "$FAILED"; return 1; }
+}
+running=0
+for route in "${ROUTES[@]}"; do
+  if [ "$JOBS" -gt 1 ]; then
+    analyse_route "$route" &
+    running=$((running + 1))
+    if [ $running -ge "$JOBS" ]; then wait -n; running=$((running - 1)); fi
+  else
+    analyse_route "$route"
+  fi
 done
+wait
+# A followed route (the map's, LIVE_TTC_FOLLOWED_ROUTES) that fails fails the run, as before; any other route is left out
+# and named, so one thin bus route can't stop the report (CIV-5248).
+if [ -s "$FAILED" ]; then
+  echo "live:analyze: routes left out (no analysis): $(sort -u "$FAILED" | tr '\n' ' ')" >&2
+  if [ "$AGENCY" != "ttc" ] || [ $ALL = 0 ]; then exit 1; fi
+  FOLLOWED=$(npx tsx scripts/live/live-analysis-routes.ts --followed) || exit 1
+  for r in $(sort -u "$FAILED"); do
+    if printf '%s\n' "$FOLLOWED" | grep -qx "$r"; then echo "live:analyze: followed route $r failed" >&2; exit 1; fi
+  done
+fi
 # The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page
 # (live-segment-delay.ts still rebuilds <slug>-agency.json after each route).
 [ "$AGENCY" = "ttc" ] || exit 0
-npx tsx scripts/live/live-agency-summary.ts ttc || exit 1
+npx tsx scripts/live/live-agency-summary.ts ttc --check-share || exit 1

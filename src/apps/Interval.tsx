@@ -60,6 +60,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [contextMetric, setContextMetric] = useState<ContextMetric | null>(null);
   const [contextYear, setContextYear] = useState<number | null>(null);
   const [mapContextOpen, setMapContextOpen] = useState(false);
+  // CIV-1092 corridor mode (the dev server only): a Settings switch, off until switched on (or opened with ?corridors=1
+  // for review), never remembered.
+  const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && searchParams.get('corridors') === '1');
   const [mapContextView, setMapContextView] = useState<'agencies' | 'routes'>('routes');
   const [mapContextAgencyCount, setMapContextAgencyCount] = useState<number | null>(null);
   const [mapContextRouteCount, setMapContextRouteCount] = useState<number | null>(null);
@@ -423,6 +426,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     setLivePollingOnly, onInfoOpen, maxHeadway, setMaxHeadway, selectedModes, setSelectedModes, day, setDay, period,
     setPeriod, periodNow, agencies, allAgencies, selectedAgencies, bounds, hideLowQuality, setHideLowQuality,
     showMapLegend, setShowMapLegend, dataSaver, setDataSaver,
+    corridorsOn, setCorridorsOn: FEATURES.corridors && !nightServiceView && !frequentServiceView && !compareActive ? setCorridorsOn : undefined,
     limitedServiceRouteCount: isLoading ? null : stats?.limitedService ?? null,
     inFrequency: showUi,
     setSelectedAgencies: setSelectedAgenciesByUser,
@@ -431,6 +435,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // The map's and the comparison map's; each still passes its own layers, day, filters and callbacks.
   const sharedMapProps = {
     periodFollowsNow: periodSetting === NOW_PERIOD,
+    corridorsOn: FEATURES.corridors && corridorsOn && !compareActive,
     contextMetric, agencies, layers: overlayLayers, selectedRoute, highlightRoutes, hoveredSearchRoute, hoveredBranch,
     setSelectedRoute, selectedStop, setSelectedStop, setDisambiguationRoutes, lightMode, resetViewKey, areaFocus,
     onLocate, mapContextOpen, mapContextView, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, focusAgencySlugs: drawnFocusSlugs,

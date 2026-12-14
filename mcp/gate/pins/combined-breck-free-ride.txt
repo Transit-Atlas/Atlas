@@ -2,7 +2,8 @@ ok: true
 {
  "agency": "Breckenridge Free Ride",
  "from": [
-  "Breckenridge Station"
+  "Breckenridge Station",
+  "Breckenridge Station (Southbound)"
  ],
  "to": [
   "Breck Inn"
@@ -15,6 +16,11 @@ ok: true
   "Hwy 9 and Vista Verde — Green Route",
   "Purple B — Purple Route B"
  ],
+ "modes": {
+  "Hwy 9 and Vista Verde — Green Route": "Bus",
+  "Purple B — Purple Route B": "Bus"
+ },
+ "pairsNote": "The combined figure pairs Hwy 9 and Vista Verde — Green Route (Bus) and Purple B — Purple Route B (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",

@@ -10,7 +10,7 @@ import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../../shared/live
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
 
-export function useLiveRouteCard(selectedGroup: RouteGroup | null, selectedRoute: string | null, routeLayer: RouteLayerFn, agencies: Agency[]) {
+export function useLiveRouteCard(selectedGroup: Pick<RouteGroup, 'agencySlug' | 'routeShortName'> | null, selectedRoute: string | null, routeLayer: RouteLayerFn, agencies: Agency[]) {
   // CIV-2901 v3 (Ryan: "why are we not using the same code as in the regular app"): the route view is the map's own route
   // card (RouteCardHeadway), built by the map's own builders from the agency's route layer for today and the agency's
   // current period; Live's "Right now" and the vehicle list sit in the card's own section slot.

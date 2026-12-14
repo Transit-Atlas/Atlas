@@ -7,6 +7,7 @@ import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODA
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
+import { CORRIDOR_MODE_TEXT } from './corridorModeText';
 import { AVAILABLE_FILTER_MODES } from '../../../shared/shareUrlState';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
@@ -70,6 +71,9 @@ interface FilterPanelProps extends Partial<MapFilterControls> {
   setHideLowQuality?: (v: boolean | ((prev: boolean) => boolean)) => void;
   showMapLegend: boolean;
   setShowMapLegend: (v: boolean | ((prev: boolean) => boolean)) => void;
+  /** CIV-1092 corridor mode (the dev server only), in Settings: the switch shows only when the setter is given. */
+  corridorsOn?: boolean;
+  setCorridorsOn?: (on: boolean) => void;
   dataSaver: boolean;
   setDataSaver: (v: boolean | ((prev: boolean) => boolean)) => void;
   /** Population / income shading under the routes (beta only; null is off). */
@@ -148,6 +152,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   setHideLowQuality,
   showMapLegend,
   setShowMapLegend,
+  corridorsOn,
+  setCorridorsOn,
   dataSaver,
   contextMetric = null,
   setContextMetric,
@@ -492,6 +498,18 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       <Toggle on={showMapLegend} onToggle={() => setShowMapLegend(v => !v)} label={TOGGLE_LEGEND_LABEL} className="mt-0.5 shrink-0" />
                     </div>
                   </div>
+                  {/* CIV-1092 corridor mode (the dev server only). Label approved by Ryan, 2026-10-28. */}
+                  {setCorridorsOn && (
+                    <div className="px-5 pb-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[var(--text-primary)] leading-tight">{CORRIDOR_MODE_TEXT.label}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{CORRIDOR_MODE_TEXT.description}</p>
+                        </div>
+                        <Toggle on={!!corridorsOn} onToggle={() => setCorridorsOn(!corridorsOn)} label={CORRIDOR_MODE_TEXT.toggleLabel} className="mt-0.5 shrink-0" />
+                      </div>
+                    </div>
+                  )}
                 </>
 
               {contextLayerAvailable() && setContextMetric && (

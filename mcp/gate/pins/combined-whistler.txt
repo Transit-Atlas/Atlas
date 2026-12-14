@@ -18,13 +18,23 @@ ok: true
   "33 — Alpine/Village",
   "31 — Alpine"
  ],
+ "modes": {
+  "6 — Tapley's/Blueberry": "Bus",
+  "4 — Marketplace Shuttle Free Service": "Bus",
+  "32 — Emerald": "Bus",
+  "33 — Alpine/Village": "Bus",
+  "31 — Alpine": "Bus"
+ },
+ "pairsNote": "The combined figure pairs 6 — Tapley's/Blueberry (Bus), 4 — Marketplace Shuttle Free Service (Bus), 32 — Emerald (Bus), 33 — Alpine/Village (Bus) and 31 — Alpine (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
    "combined": {
     "trips": 23,
     "departures": 22,
-    "every": "every 7–15 min"
+    "every": "every 7 min",
+    "heldToRoute": "4 — Marketplace Shuttle Free Service",
+    "note": "The longest wait here is held to route 4 — Marketplace Shuttle Free Service's own: read together, the routes' trips gave a longer wait than 4 — Marketplace Shuttle Free Service alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
@@ -49,7 +59,9 @@ ok: true
    "combined": {
     "trips": 43,
     "departures": 41,
-    "every": "every 9–15 min"
+    "every": "every 9 min",
+    "heldToRoute": "4 — Marketplace Shuttle Free Service",
+    "note": "The longest wait here is held to route 4 — Marketplace Shuttle Free Service's own: read together, the routes' trips gave a longer wait than 4 — Marketplace Shuttle Free Service alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {
@@ -79,7 +91,9 @@ ok: true
    "combined": {
     "trips": 40,
     "departures": 40,
-    "every": "every 6–16 min"
+    "every": "every 6–11 min",
+    "heldToRoute": "4 — Marketplace Shuttle Free Service",
+    "note": "The longest wait here is held to route 4 — Marketplace Shuttle Free Service's own: read together, the routes' trips gave a longer wait than 4 — Marketplace Shuttle Free Service alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "4 — Marketplace Shuttle Free Service": {
@@ -109,7 +123,9 @@ ok: true
    "combined": {
     "trips": 15,
     "departures": 15,
-    "every": "every 15–30 min"
+    "every": "every 15 min",
+    "heldToRoute": "4 — Marketplace Shuttle Free Service",
+    "note": "The longest wait here is held to route 4 — Marketplace Shuttle Free Service's own: read together, the routes' trips gave a longer wait than 4 — Marketplace Shuttle Free Service alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "6 — Tapley's/Blueberry": {

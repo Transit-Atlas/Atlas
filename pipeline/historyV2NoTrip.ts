@@ -86,3 +86,11 @@ export function matchedRoutes(publishedBody: string, rebuiltBody: string): { mat
 export function flagsFor(flags: Readonly<Record<string, readonly PeriodKey[]>>, routes: ReadonlySet<string>): Record<string, readonly PeriodKey[]> {
   return Object.fromEntries(Object.entries(flags).filter(([k]) => routes.has(k)));
 }
+
+/**
+ * CIV-5184: routes with each one's no-trip periods (CIV-471) set from `flags`, for a full rebuild's sidecar. A route
+ * with none flagged is left without the field, as the CIV-1850 pass left it.
+ */
+export function withNoTripPeriods<R extends object>(routes: Readonly<Record<string, R>>, flags: Readonly<Record<string, readonly PeriodKey[]>>): Record<string, R & { noTripPeriods?: PeriodKey[] }> {
+  return Object.fromEntries(Object.entries(routes).map(([key, route]) => [key, flags[key]?.length ? { ...route, noTripPeriods: [...flags[key]] } : route]));
+}

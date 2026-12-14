@@ -60,13 +60,15 @@ if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
     const minWeekdays = speedMinWeekdays(AGENCY, weekdayDates.length);
     const file: SpeedFile = {
       schema: SPEED_FILE_SCHEMA, agency: AGENCY, route: ROUTE, generatedAt: new Date().toISOString(), timeZone: TZ,
-      dates: weekdayDates, directionLabels,
+      dates: weekdayDates, directionLabels, stopIdsOnMap: true,
       ...(minWeekdays < SPEED_MINIMUMS.weekdays ? { minWeekdays } : {}),
       stretches: summarizeSpeed([...speedStretchesByPattern.values()].flat(), kept, hourOf, undefined, minWeekdays)
         .map(s => ({ ...s, fromName: name(s.fromStopId), toName: name(s.toStopId), coordinates: geom.get(speedStretchKey(s)) ?? [] })),
     };
     writeFileSync(SPEED_SUMMARY_OUT, JSON.stringify(file));
-    console.log(`speed: ${file.stretches.length} stretches, ${file.stretches.filter(s => !s.notMeasured).length} measured, ${file.dates.length} weekdays`);
+    // CIV-4657: how many stretches had a wait at their last stop left out (counts only).
+    const waited = new Set(kept.filter(t => t.waitLeftOutSec).map(t => t.key));
+    console.log(`speed: ${file.stretches.length} stretches, ${file.stretches.filter(s => !s.notMeasured).length} measured, ${file.dates.length} weekdays, ${waited.size} with a wait at the last stop left out`);
   }
 }
 if (RUNTIMES_OUT) writeFileSync(RUNTIMES_OUT, JSON.stringify(windowRunTimes.map(r => { const x = r as typeof r & { tripId: string; patternId: string }; return { ...r, tripId: rawTripId_(x.tripId), patternId: rawShapeIdOf(x.patternId) }; })));
@@ -141,7 +143,7 @@ const result = {
     missed, shortTurns, standingStill: holdStats,
   },
   sharedSection: sharedSectionStats(terminalStops),
-  v3,
+  v3: { ...v3, stopIdsOnMap: true as const },
   headways: headways.map(h => {
     const to = nextStop.get(`${h.stopId}|${h.directionId}`);
     return { ...h, terminal: terminalStops.has(h.stopId), coordinates: to ? segGeom.get(segmentKey(h.stopId, to)) ?? [] : [] };
@@ -162,8 +164,9 @@ writeFileSync(OUT.replace(/-segments\.json$/, '-gaps.json'), JSON.stringify({ sc
 console.log(`dates ${usedDates.length} (${usedDates[0]}..${usedDates[usedDates.length - 1]}), runs matched ${runsMatched}/${runsTotal} (no timetable trip: ${runsUnmatched}${runsExcluded ? `, left out on purpose: ${runsExcluded}` : ""}), passes ${observations.length}, segments ${stats.length}, headway windows ${windowsKept}/${windowsTotal}, outages ${outages.length}`);
 
 // The agency page reads one summary of every route's analysis. Any run of this script rebuilds it, and drops it if the
-// rebuild fails, so a summary can never be older than the route files beside it (CIV-305).
-{
+// rebuild fails, so a summary can never be older than the route files beside it (CIV-305). live-analyze.sh's parallel TTC
+// run sets LIVE_SKIP_AGENCY_SUMMARY=1 and builds it once after every route (CIV-5248).
+if (process.env.LIVE_SKIP_AGENCY_SUMMARY !== '1') {
   const dir = dirname(OUT);
   try {
     const { writeAgencySummary } = await import('../live-agency-summary');

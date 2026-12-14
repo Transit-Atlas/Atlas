@@ -18,9 +18,10 @@ describe('agency card place name: one source for the map and History (CIV-1428, 
     }
   });
 
-  it('names the city, not the state: MARTA is Atlanta', () => {
+  // CIV-5338: the place that runs it, not the state (MARTA's governing counties).
+  it('names the place that runs it, not the state: MARTA is Fulton, DeKalb and Clayton', () => {
     const marta = agencies.find(a => a.slug === 'marta');
     expect(marta).toBeDefined();
-    expect(agencyCardTitle(marta!).secondary).toBe('Atlanta');
+    expect(agencyCardTitle(marta!).secondary).toBe('Fulton, DeKalb and Clayton');
   });
 });

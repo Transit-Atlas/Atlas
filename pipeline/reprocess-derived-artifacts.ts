@@ -355,7 +355,7 @@ function writeStudioVehicles(slug: string, days: ServiceDays | null, feed: strin
     if (studioFailTest.has(slug)) throw new Error('failed on purpose by the dry run\'s studio_fail_test input');
     const file = buildStudioVehiclesFile(days, slug, feed);
     mkdirSync(studioVehiclesDir, { recursive: true });
-    writeFileSync(resolve(studioVehiclesDir, studioVehiclesFileName(slug)), `${JSON.stringify(file, null, 1)}\n`);
+    writeFileSync(resolve(studioVehiclesDir, studioVehiclesFileName(slug)), `${JSON.stringify(file)}\n`);
     return { status: 'built', ms: Math.round(performance.now() - started) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

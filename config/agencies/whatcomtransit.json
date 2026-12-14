@@ -1,6 +1,7 @@
 {
   "slug": "whatcomtransit",
   "officialName": "Whatcom Transportation Authority",
+  "displayArea": "Whatcom County",
   "websiteUrl": "https://www.ridewta.com/",
   "center": [
     48.75,

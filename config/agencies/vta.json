@@ -1,6 +1,7 @@
 {
   "slug": "vta",
   "officialName": "Santa Clara Valley Transportation Authority",
+  "displayArea": "Santa Clara County",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1480",
   "commonName": "VTA",
   "shortName": "VTA",

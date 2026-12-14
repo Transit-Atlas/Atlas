@@ -3,6 +3,9 @@ import { delayAmount } from './headwayText.js';
 /** Round to a tenth (CIV-4826): the one tenth rounding Live figures use. */
 export const roundTenth = (x: number): number => Math.round(x * 10) / 10;
 
+/** Round to three decimals (CIV-5341): the one rounding Live shares and cut-off figures use. */
+export const round3 = (x: number): number => Math.round(x * 1000) / 1000;
+
 /** One rounding for minute figures on every Live surface: to a tenth of a minute, whole numbers without ".0", a real minus sign. */
 export const tenth = (x: number): string => roundTenth(x).toString().replace('-', '−');
 

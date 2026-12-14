@@ -13,6 +13,9 @@ import type { StudioVehiclesFile } from '../shared/studioVehicles.js';
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config.js';
 import { WEEKDAYS, type DayName, type GtfsData } from '../types/gtfs.js';
 
+/** CIV-5234: the weekend days the file carries besides the weekday (shared/studioVehicles.ts `days`). */
+const WEEKEND_DAYS = ['Saturday', 'Sunday'] as const satisfies readonly DayName[];
+
 export type ServiceDays = { gtfs: GtfsData; referenceDate: string; activeServiceIdsByCalendarDay: ReadonlyMap<DayName, ReadonlySet<string>> };
 
 /** The weekday analysis both callers read: runs per weekday, each route's runs per weekday, names, modes and the period patterns. */
@@ -20,7 +23,7 @@ export function vehicleAnalysis({ gtfs, activeServiceIdsByCalendarDay }: Service
   // Runs per weekday (days with identical service share one pass).
   const runsByDay = new Map<DayName, ReturnType<typeof tripRunsForDay>>();
   const runsByServiceKey = new Map<string, ReturnType<typeof tripRunsForDay>>();
-  for (const day of WEEKDAYS) {
+  for (const day of [...WEEKDAYS, ...WEEKEND_DAYS]) {
     const ids = activeServiceIdsByCalendarDay.get(day) ?? new Set<string>();
     const key = [...ids].sort().join('\u0000');
     if (!runsByServiceKey.has(key)) runsByServiceKey.set(key, tripRunsForDay(gtfs, ids, { withStops: true }));
@@ -55,7 +58,9 @@ export function vehicleAnalysis({ gtfs, activeServiceIdsByCalendarDay }: Service
     const index = pickRepresentativeWeekday(countsByRoute.get(routeId)!, true);
     return index == null ? null : WEEKDAYS[index];
   };
-  return { routeIds, nameOf, modeOf, analysis, dayOf };
+  /** CIV-5234: the routes with service on a weekend day, in route order (each weekend day is read as it is: no representative day). */
+  const routesOn = (day: DayName) => routeIds.filter(id => runsByDay.get(day)!.some(r => r.routeId === id));
+  return { routeIds, nameOf, modeOf, analysis, dayOf, routesOn };
 }
 
 /** The Studio page's rows (every period, by interlined route group; see pipeline/vehicleGroups.ts), with the schedule's layover. */
@@ -70,6 +75,15 @@ export function buildStudioVehiclesFile(days: ServiceDays, slug: string, feed: s
       return day == null ? [] : [{ routeId, analysis: a.analysis(day, period) }];
     });
     file.periods[period] = vehicleGroupRows(routes, a.nameOf, a.modeOf);
+  }
+  // CIV-5234: Saturday and Sunday the same way, from that day's own service (a day with none has empty rows: built, no service).
+  file.days = {};
+  for (const day of WEEKEND_DAYS) {
+    const rows: NonNullable<StudioVehiclesFile['days']>[typeof day] = {};
+    for (const period of PERIOD_KEYS) {
+      rows[period] = vehicleGroupRows(a.routesOn(day).map(routeId => ({ routeId, analysis: a.analysis(day, period) })), a.nameOf, a.modeOf);
+    }
+    file.days[day] = rows;
   }
   return file;
 }

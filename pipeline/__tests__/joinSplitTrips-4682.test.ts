@@ -28,6 +28,38 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     expect(r.gtfs.shapes.find(s => s.id === 's1+s2')!.points).toHaveLength(3);
   });
 
+  it('names the joined run by where it ends, its last half\'s headsign (CIV-5205, Niagara 115)', () => {
+    const data = feed([
+      { id: 'm1', route: '115', stops: [['HUB', '07:15:00'], ['VQ', '07:26:00']] },
+      { id: 'm2', route: '115', stops: [['VQ', '07:26:00'], ['TERM', '07:28:00']] },
+    ]);
+    data.trips[0].trip_headsign = 'Morrison/Dorchester - Bus Terminal';
+    data.trips[1].trip_headsign = 'Bus Terminal';
+    const r = joinSplitTrips(data, new Set(['115']));
+    expect(r.joined).toBe(1);
+    expect(r.gtfs.trips.map(t => [t.trip_id, t.trip_headsign])).toEqual([['m1', 'Bus Terminal']]);
+  });
+
+  it('Niagara 115: the joined run is the full row, and a stand-alone trip from the split stop is left as it is (CIV-5205)', () => {
+    const data = feed([
+      { id: 'm1', route: '115', shape: 's1', stops: [['HUB', '07:15:00'], ['DORCH', '07:20:00'], ['VQ', '07:26:00']] },
+      { id: 'm2', route: '115', shape: 's2', stops: [['VQ', '07:26:00', '07:27:00'], ['FERRY', '07:30:00'], ['TERM', '07:33:00']] },
+      { id: 'short', route: '115', block: 'b9', stops: [['VQ', '06:26:00'], ['FERRY', '06:29:00'], ['TERM', '06:32:00']] },
+    ]);
+    data.trips[0].trip_headsign = 'Morrison/Dorchester - Bus Terminal';
+    for (const t of data.trips.slice(1)) t.trip_headsign = 'Bus Terminal';
+    const r = joinSplitTrips(data, new Set(['115']));
+    expect(r.byRoute).toEqual({ 115: 1 });
+    // One name for the direction: the full run and the short trip share "Bus Terminal", so they read as one row on the whole route.
+    expect(r.gtfs.trips.map(t => [t.trip_id, t.trip_headsign]).sort()).toEqual([['m1', 'Bus Terminal'], ['short', 'Bus Terminal']]);
+    const rows = r.gtfs.stopTimes.filter(s => s.trip_id === 'm1').sort((a, b) => +a.stop_sequence - +b.stop_sequence);
+    expect(rows.map(s => s.stop_id)).toEqual(['HUB', 'DORCH', 'VQ', 'FERRY', 'TERM']);
+    expect(rows.map(s => +s.stop_sequence)).toEqual([1, 2, 3, 4, 5]);
+    expect([rows[2].arrival_time, rows[2].departure_time]).toEqual(['07:26:00', '07:27:00']);
+    expect(r.gtfs.trips.find(t => t.trip_id === 'm1')!.shape_id).toBe('s1+s2');
+    expect(r.gtfs.stopTimes.filter(s => s.trip_id === 'short').map(s => s.stop_id)).toEqual(['VQ', 'FERRY', 'TERM']);
+  });
+
   it('leaves apart a turnaround, a wait over 5 minutes, another block, a loop lap and a route not listed', () => {
     const half = (id: string, extra: Partial<T> = {}): T => ({ id, stops: [['A', '08:00:00'], ['B', '08:10:00']], ...extra });
     const cases: T[][] = [

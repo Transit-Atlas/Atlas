@@ -1,5 +1,7 @@
 import { mcpTesterPathPattern, MCP_ENDPOINT_PATH } from '../../../shared/rules/paths';
-const TOKEN = /^[A-Za-z0-9_-]{20,128}$/;
+/** A tester token's shape, as regex source: the path pattern (linkRecords.ts) and the headers' check read the same one. */
+export const TOKEN_SOURCE = '[A-Za-z0-9_-]{20,128}';
+const TOKEN = new RegExp(`^${TOKEN_SOURCE}$`);
 /**
  * A tester's token from their link, for /t/<token>/mcp (the private link) or /mcp with the token in a header
  * (Authorization: Bearer, X-Api-Key) or a ?key= query: the ways Copilot Studio documents (CIV-1854). Undefined when the

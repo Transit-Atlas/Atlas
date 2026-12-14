@@ -1,6 +1,7 @@
 {
   "slug": "metrobus",
   "officialName": "Metrobus",
+  "displayArea": "St. John's",
   "nameQualifier": "St. John's",
   "websiteUrl": "https://www.metrobus.com",
   "dataLicense": {

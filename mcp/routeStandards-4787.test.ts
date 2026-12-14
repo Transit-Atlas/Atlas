@@ -30,7 +30,7 @@ describe('route_standards (CIV-4787)', () => {
   it('pass plus fail is the routes running, and the routes not running are counted apart', async () => {
     const r = await handlers.route_standards({ agency: 'FX', every: 15, periods: ['Midday'], ...ALL });
     expect(r.pass + r.fail).toBe(r.tested);
-    expect(r.tested + r.notRunningInSpan).toBe(r.routesOnDay);
+    expect(r.tested + r.notRunningInSpan + (r.someTripsOnlyRoutes?.length ?? 0)).toBe(r.routesOnDay);
     expect(r.passing).toHaveLength(r.pass);
     expect(r.failingRoutes).toHaveLength(r.fail);
     expect(r.failing).toEqual((r.failingRoutes as Row[]).map(x => x.route));
@@ -106,7 +106,7 @@ describe('route_standards (CIV-4787)', () => {
 
   it('names each period the span only partly covers, with its hours', async () => {
     const r = await handlers.route_standards({ agency: 'FX', every: 30, from_time: '6 AM', to_time: 'midnight' });
-    expect(r.partlyCoveredPeriodsNote).toBe("Late (11 PM–2 AM) is only partly inside the span: its frequency there isn't graded, but the wait to the span's edge is checked.");
+    expect(r.partlyCoveredPeriodsNote).toBe("Late (11 PM–2 AM) is only partly inside the span: the hours inside it are graded against the same standard, and the wait to the span's edge is checked.");
     expect((await handlers.route_standards({ agency: 'FX', every: 30, periods: ['Midday'] })).partlyCoveredPeriodsNote).toBeUndefined();
   });
 });

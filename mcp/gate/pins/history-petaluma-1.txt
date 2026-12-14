@@ -26,8 +26,8 @@ ok: true
   "breaks": []
  },
  "todaysServiceNote": "todaysService is the current schedule's first and last trips on this day, as route_frequency gives them: give them with today's row.",
- "scheduleValidThrough": "2099-12-31",
- "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2099.",
+ "scheduleValidThrough": "no end date",
+ "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
  "note": "Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause.",
  "source": "Atlas's History data.",
  "credit": "[Data provided by 511.org](https://511.org/)",

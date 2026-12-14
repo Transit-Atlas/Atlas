@@ -1,6 +1,7 @@
 {
   "slug": "carts",
   "officialName": "Chautauqua Area Regional Transit System",
+  "displayArea": "Chautauqua County",
   "commonName": "CARTS",
   "websiteUrl": "http://www.co.chautauqua.ny.us/",
   "dataLicense": {

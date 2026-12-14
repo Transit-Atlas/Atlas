@@ -9,7 +9,7 @@ const T = MCP_DOCS.testers;
 const link = (name: string, kind: McpTester['kind'], extra: Partial<McpTester> = {}): McpTester => ({ name, created_at: '2026-11-01T10:00:00Z', revoked_at: null, calls: 12, calls_7d: 5, questions: 6, questions_7d: 2, daily_cap: null, kind, rows: [], full_link: null, ...extra });
 const TESTERS: McpTester[] = [
   link('MCP chat', 'internal', { daily_cap: 2000 }),
-  link('MCP check', 'internal'),
+  link('MCP check', 'internal', { automated: true }),
   link('Toronto planner', 'agency'),
   link('A tester', 'tester'),
 ];
@@ -40,6 +40,20 @@ const openCard = async (name: string) => {
   return within(await screen.findByRole('dialog'));
 };
 
+describe('Automated links (CIV-5323)', () => {
+  it('pills an automated link in the Users table, and its card switches Automated and saves it at once', async () => {
+    await renderPage();
+    const row = (name: string) => screen.getByRole('button', { name }).closest('tr')!;
+    expect(within(row('MCP check')).getByText(T.automated)).toBeTruthy();
+    expect(within(row('MCP chat')).queryByText(T.automated)).toBeNull();
+    const card = await openCard('MCP check');
+    const toggle = card.getByRole('switch', { name: T.automated });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => String((init as RequestInit | undefined)?.body ?? '').includes('"automated":false'))).toBe(true));
+  });
+});
+
 describe('MCP link card Permissions sections (CIV-4617)', () => {
   it('lays the settings out as labelled sections, with exactly one kind selected and every control kept', async () => {
     await renderPage();
@@ -67,10 +81,11 @@ describe('MCP link card Permissions sections (CIV-4617)', () => {
 
 describe('Links table columns (CIV-4618)', () => {
   // CIV-4992 adds Expires (Ryan picked 1: the expiry shown in the Users list).
-  it('shows only Name, Calls in the last 7 days, Status and Expires, and the other figures in the link card', async () => {
+  // CIV-5324 (Ryan: "should this also say the number of questions too besides calls"): Questions in the last 7 days beside Calls.
+  it('shows only Name, Calls and Questions in the last 7 days, Status and Expires, and the other figures in the link card', async () => {
     await renderPage();
     const headers = [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('thead th')].map(th => th.textContent);
-    expect(headers).toEqual([T.name, T.lastWeek, T.status, T.newLink.expires]);
+    expect(headers).toEqual([T.name, T.lastWeek, T.questionsLastWeek, T.status, T.newLink.expires]);
     const card = await openCard('MCP check');
     for (const label of [T.since, T.calls, T.questions, T.questionsLastWeek]) expect(card.getAllByText(label).length).toBeGreaterThan(0);
   });
@@ -81,7 +96,7 @@ describe('One links table with a tab per kind (CIV-4620)', () => {
     await renderPage();
     const labels = [T.kindHeading(T.kinds.internal, 2), T.kindHeading(T.kinds.tester, 1), T.kindHeading(T.kinds.agency, 1)];
     for (const label of labels) expect(screen.getByRole('tab', { name: label })).toBeTruthy();
-    const names = () => [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('tbody th')].map(c => c.textContent);
+    const names = () => [...screen.getByRole('button', { name: 'MCP chat' }).closest('table')!.querySelectorAll('tbody th button')].map(c => c.textContent);
     expect(names()).toEqual(['MCP chat', 'MCP check']);
     fireEvent.click(screen.getByRole('tab', { name: T.kindHeading(T.kinds.agency, 1) }));
     expect(screen.queryByRole('button', { name: 'MCP chat' })).toBeNull();

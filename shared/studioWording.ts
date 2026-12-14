@@ -60,6 +60,8 @@ export const STUDIO_CHANGES_TEXT = {
   firstTrip: 'First trip',
   lastTrip: 'Last trip',
   tripTime: 'Trip time',
+  /** CIV-5240 (Ryan, 2026-12-12, picked 1): the small line under a time of day's figure, "longest 51 min". */
+  longest: (minutes: string) => `longest ${minutes}`,
   noData: noDataText('this agency'),
   /** The page has no data for the agency Studio is on: "No data for TTC yet." */
   noDataFor: noDataText,

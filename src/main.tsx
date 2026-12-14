@@ -51,12 +51,17 @@ const McpAnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/
 const McpToolsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpToolsPage')) : () => null;
 const AnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/AnalyticsPage')) : () => null;
 const InternalResearchPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalResearchPage')) : () => null;
+const InternalFeaturesPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalFeaturesPage')) : () => null;
 const DiagnosticsPerformancePage = import.meta.env.DEV ? React.lazy(() => import('./pages/DiagnosticsPerformancePage')) : () => null;
 
-/** Night Service moved from /apps/night to /research/night; keep old links and their filters working. */
+/**
+ * Night Service moved from /apps/night to /research/night; keep old links and their filters working where the research
+ * pages show (the dev server). Elsewhere /research/night doesn't exist, so the old address goes home, as the other retired
+ * apps do (CIV-5332, Atlas-Internal#1665); vercel.json does the same on the server.
+ */
 function NightServiceRedirect() {
   const { search, hash } = useLocation();
-  return <Navigate to={`${FEATURE_ROUTES.nightService}${search}${hash}`} replace />;
+  return <Navigate to={FEATURES.researchApps ? `${FEATURE_ROUTES.nightService}${search}${hash}` : HOME_PATH} replace />;
 }
 
 /**
@@ -156,6 +161,8 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTools} element={<McpToolsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.analytics} element={<AnalyticsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.internalResearch} element={<InternalResearchPage />} />}
+          {/* CIV-5327: every feature, where it shows today and where the plan puts it. */}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalFeatures} element={<InternalFeaturesPage />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioCoverage} element={<StudioCoveragePage />} />}
           {/* CIV-4301: Live's product page shows where Live shows. */}
           {FEATURES.live && <Route path={FEATURE_ROUTES.liveProduct} element={<ProductPage product="live" />} />}

@@ -1,6 +1,7 @@
 {
   "slug": "carta-chattanooga",
   "officialName": "Chattanooga Area Regional Transportation Authority",
+  "displayArea": "Chattanooga",
   "websiteUrl": "http://www.gocarta.org",
   "center": [
     35.05,

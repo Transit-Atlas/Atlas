@@ -27,7 +27,9 @@ export type MapViewReason =
   /** A story's own small map, moved by the reader's scroll through its steps. */
   | 'story-step'
   /** A small chart-like map that frames only its own data (Live's late-stops map), never the main map. */
-  | 'own-map';
+  | 'own-map'
+  /** The user turned on Follow on a Live vehicle card (CIV-5301): the map keeps that vehicle centred until dragged. */
+  | 'user-follow';
 
 type CameraMap = Pick<maplibregl.Map, 'flyTo' | 'jumpTo' | 'easeTo' | 'fitBounds'>;
 

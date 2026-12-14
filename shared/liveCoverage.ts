@@ -38,12 +38,18 @@ export function routesRecorded(filterSource: string): 'every route' | string[] {
   const re = new RegExp(filterSource);
   const hits: string[] = [];
   for (let n = 1; n < 1000; n++) if (re.test(String(n))) hits.push(String(n));
-  return hits.length ? hits : 'every route';
+  if (hits.length) return hits;
+  // CIV-5493 (Atlas-Internal#1703): a filter naming routes by letter (SF Muni's ^(J|K|L|M|N|T)$) has no number in it; its
+  // names are the alternatives themselves. Only a filter neither reading finds is taken as every route.
+  const named = filterSource.match(/^\^\(([\w|]+)\)\$$/)?.[1].split('|').filter(Boolean) ?? [];
+  return named.length ? named : 'every route';
 }
 
 /** The route filter of an agency's position feed; #1801: an agency only on the cloud recorder (YRT, DRT, Brampton) uses its recorder feed's. */
+// CIV-5248: the cloud recorder's filter first, since it is what Live's analysis reads (it keeps every TTC route, while the v1
+// archive keeps only the routes the map follows); the v1 archive's for an agency not on the recorder.
 function positionFilterSource(slug: string): string | undefined {
-  return LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource ?? (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined);
+  return (RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug)?.routeFilterSource : undefined) ?? LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.routeFilterSource;
 }
 
 /**

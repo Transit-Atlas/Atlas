@@ -272,28 +272,34 @@ ok: true
   },
   "schedulesValidThrough": {
    "earliest": "2026-12-12",
-   "latest": "2099-12-31"
+   "latest": "2028-01-30"
   },
   "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
  },
  "agencies": [
-  "Tompkins Consolidated Area Transit | New York | 2026-12-19",
-  "Massachusetts Bay Transportation Authority | Massachusetts | 2026-12-12",
-  "Emery Go-Round | California | 2027-11-27",
-  "Union City Transit | California | 2027-08-16",
-  "Petaluma Transit | California | 2099-12-31",
-  "Decatur Public Transit System | Illinois | 2026-12-31",
-  "RoadRUNNER Transit (Las Cruces) | New Mexico | 2027-12-31",
-  "CAMBUS (University of Iowa) | Iowa | 2027-03-01",
-  "Staten Island Ferry | New York | 2028-01-30",
-  "Breckenridge Free Ride | Colorado | 2027-04-04",
-  "Summit Stage | Colorado | 2027-04-17",
-  "Vail Transit | Colorado | 2027-04-18",
-  "Steamboat Springs Transit (SST) | Colorado | 2027-04-11",
-  "Nantucket Regional Transit Authority (The WAVE) | Massachusetts | 2027-03-01",
-  "Fresno County Rural Transit Agency (FCRTA) | California | 2026-12-31"
+  "Tompkins Consolidated Area Transit | New York | 2026-12-19 | America/New_York, UTC-5 now",
+  "Massachusetts Bay Transportation Authority | Massachusetts | 2026-12-12 | America/New_York, UTC-5 now",
+  "Emery Go-Round | California | 2027-11-27 | America/Los_Angeles, UTC-8 now",
+  "Union City Transit | California | 2027-08-16 | America/Los_Angeles, UTC-8 now",
+  "Petaluma Transit | California | no end date | America/Los_Angeles, UTC-8 now",
+  "Decatur Public Transit System | Illinois | 2026-12-31 | America/Chicago, UTC-6 now",
+  "RoadRUNNER Transit (Las Cruces) | New Mexico | 2027-12-31 | America/Denver, UTC-7 now",
+  "CAMBUS (University of Iowa) | Iowa | 2027-03-01 | America/Chicago, UTC-6 now",
+  "Staten Island Ferry | New York | 2028-01-30 | America/New_York, UTC-5 now",
+  "Breckenridge Free Ride | Colorado | 2027-04-04 | America/Denver, UTC-7 now",
+  "Summit Stage | Colorado | 2027-04-17 | America/Denver, UTC-7 now",
+  "Vail Transit | Colorado | 2027-04-18 | America/Denver, UTC-7 now",
+  "Steamboat Springs Transit (SST) | Colorado | 2027-04-11 | America/Denver, UTC-7 now",
+  "Nantucket Regional Transit Authority (The WAVE) | Massachusetts | 2027-03-01 | America/New_York, UTC-5 now",
+  "Fresno County Rural Transit Agency (FCRTA) | California | 2026-12-31 | America/Los_Angeles, UTC-8 now"
  ],
- "columns": "name | region | schedule valid through",
+ "columns": "name | region | schedule valid through | time zone (UTC offset now)",
+ "timeZoneNote": "Each row's time zone and its UTC offset right now come from the time zone database. Give the zone and offset as listed; never name a zone or offset from memory (a region's rules change, as British Columbia's did).",
  "credit": "Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).; [Data provided by 511.org](https://511.org/); [This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
- "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."
+ "creditFor": [
+  "Massachusetts Bay Transportation Authority: Schedules provided by Massachusetts Bay Transportation Authority under the [MassDOT Developers License Agreement](https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf).",
+  "Petaluma Transit: [Data provided by 511.org](https://511.org/)",
+  "Staten Island Ferry: [This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)"
+ ],
+ "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it. Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another."
 }

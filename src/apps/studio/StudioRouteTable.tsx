@@ -51,14 +51,20 @@ export function periodCell(d: StudioRouteDay | null, k: PeriodKey): { main: stri
 }
 const clockOrMissing = (m: number | null | undefined) => (m == null ? MISSING_VALUE : clockTime(m));
 
-interface FigureRow { key: string; label: string; before: string; after: string }
+interface FigureRow { key: string; label: string; before: string; after: string; /** CIV-5240: the small "longest N min" line under a figure. */ beforeNote?: string | null; afterNote?: string | null }
+
+/** CIV-5240: a time of day's longest scheduled wait, under its figure; none where the file has none (older files). */
+export const longestNote = (d: StudioRouteDay | null, k: PeriodKey): string | null => {
+  const m = d?.longest?.[k];
+  return m == null ? null : T.longest(headwayAmount(m));
+};
 
 /** One route's figures as rows: frequency by time of day, trips, first and last trip, trip time. */
 export function routeFigureRows(c: Pick<StudioRouteChange, 'before' | 'after'>): FigureRow[] {
   const { before: b, after: a } = c;
   const periods = PERIOD_KEYS.filter(k => MAIN_PERIODS.includes(k) || b?.headway[k] != null || a?.headway[k] != null);
   return [
-    ...periods.map(k => ({ key: k, label: PERIOD_LABELS[k], ...pairFigures(b, a, k) })),
+    ...periods.map(k => ({ key: k, label: PERIOD_LABELS[k], ...pairFigures(b, a, k), beforeNote: longestNote(b, k), afterNote: longestNote(a, k) })),
     { key: 'trips', label: T.trips, before: b ? countText(b.trips) : MISSING_VALUE, after: a ? countText(a.trips) : MISSING_VALUE },
     { key: 'first', label: T.firstTrip, before: clockOrMissing(b?.first), after: clockOrMissing(a?.first) },
     { key: 'last', label: T.lastTrip, before: clockOrMissing(b?.last), after: clockOrMissing(a?.last) },
@@ -71,6 +77,9 @@ export function smallChangeParts(c: StudioRouteChange): string[] {
   return routeFigureRows(c).filter(r => r.before !== r.after).map(r => `${r.label} ${r.before} → ${r.after}`);
 }
 
+
+/** A figure with its small longest-wait line under it (CIV-5240). */
+const figureCell = (main: string, note?: string | null) => (note ? <>{main}<span className="block text-xs text-[var(--text-secondary)]">{note}</span></> : main);
 
 export const routeTitle = (c: Pick<StudioRouteChange, 'route' | 'name'>) => routeLabels({ shortName: c.route, longName: c.name });
 
@@ -116,8 +125,8 @@ export function StudioRouteTable({ change, beforeDate, afterDate, period }: { ch
           // #1947: widths that fit the sidebar card (16 rem in all), so the newer schedule's column isn't cut off at its edge;
           // long end-stop names wrap in their cell.
           { key: 'label', header: '', rowHeader: true, width: 6, className: 'font-normal', cell: r => r.label },
-          { key: 'before', header: dateRange(beforeDate, beforeDate), width: 5, cell: (r: FigureRow) => r.before },
-          { key: 'after', header: dateRange(afterDate, afterDate), width: 5, cell: (r: FigureRow) => r.after },
+          { key: 'before', header: dateRange(beforeDate, beforeDate), width: 5, cell: (r: FigureRow) => figureCell(r.before, r.beforeNote) },
+          { key: 'after', header: dateRange(afterDate, afterDate), width: 5, cell: (r: FigureRow) => figureCell(r.after, r.afterNote) },
         ]}
       />
     </ScrollX>

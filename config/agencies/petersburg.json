@@ -1,6 +1,7 @@
 {
   "slug": "petersburg",
   "officialName": "Petersburg Area Transit",
+  "displayArea": "Petersburg",
   "websiteUrl": "http://www.petersburgva.gov/",
   "dataLicense": {
     "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",

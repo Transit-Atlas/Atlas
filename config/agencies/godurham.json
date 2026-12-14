@@ -1,6 +1,7 @@
 {
   "slug": "godurham",
   "officialName": "GoDurham",
+  "displayArea": "Durham",
   "websiteUrl": "https://godurhamtransit.org/",
   "region": "North Carolina",
   "stopRenames": [

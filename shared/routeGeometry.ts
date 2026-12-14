@@ -76,3 +76,20 @@ export function boundingBox(points: Iterable<LonLat>): LonLatBox | null {
   }
   return any ? { minLng, minLat, maxLng, maxLat } : null;
 }
+
+type FeatureLike = { geometry?: GeometryLike; properties?: Record<string, unknown> | null };
+
+/**
+ * CIV-5319 (Atlas-Internal#1664): a feature that is a route, drawn (LineString) or not (a Point with noRouteShape, such as
+ * Pittsburgh's MI and DQI inclines, whose feed gives no shape). Readers that kept LineStrings only dropped those routes.
+ */
+export function isRouteFeature(f: FeatureLike): boolean {
+  const type = f.geometry?.type;
+  if (type === 'LineString') return true;
+  return type === 'Point' && f.properties?.noRouteShape === true && f.properties?.stopId == null;
+}
+
+/** A stop: a Point with a stop id, never a shapeless route's Point. */
+export function isStopFeature(f: FeatureLike): boolean {
+  return f.geometry?.type === 'Point' && f.properties?.stopId != null;
+}

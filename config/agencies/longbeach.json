@@ -1,6 +1,7 @@
 {
   "slug": "longbeach",
   "officialName": "Long Beach Transit",
+  "displayArea": "Long Beach",
   "websiteUrl": "https://www.ridelbt.com",
   "center": [
     33.77,

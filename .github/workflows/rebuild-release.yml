@@ -1133,6 +1133,15 @@ jobs:
         if: inputs.start_at != 'promote'
         run: echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
 
+      # CIV-5372 (#1681): the metadata pull request may have merged by now with files this checkout still holds, so the
+      # agency pages step's stash would conflict on main. Keep only that step's own files.
+      - name: Keep only the agency pages files
+        if: inputs.start_at != 'promote'
+        run: >-
+          bash .github/scripts/keep-only-paths.sh
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
       - name: Clear a stale automation/agency-pages branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         if: inputs.start_at != 'promote'

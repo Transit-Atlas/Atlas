@@ -1,6 +1,7 @@
 {
   "slug": "washco-md",
   "officialName": "Washington County Transit",
+  "displayArea": "Washington County, MD",
   "nameQualifier": "Maryland",
   "websiteUrl": "https://www.washco-md.net/transit/",
   "dataLicense": {

@@ -1,14 +1,15 @@
 import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
-import { PAGE_NAMES } from '../../shared/pageNames';
-import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, PRODUCT_SUBHEADINGS, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
-import { FEATURES, FEATURE_ROUTES } from '../../shared/rules/flags';
+import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, STUDIO_PRODUCT_COPY, type FeatureCardCopy } from '../../shared/noticeCopy';
+import { PAGE_CARDS, cardWords, type PageCard } from '../../shared/featureInventory';
+import { FEATURES, FEATURE_ROUTES, MCP_TESTED_WITH_ENABLED } from '../../shared/rules/flags';
 import { coverageAgenciesText } from '../../shared/rules/coverage';
 import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
 import { countOf } from '../../shared/overflowText';
-import { appsForStudioPage } from '../../shared/mcpTestTally';
-import FeatureCard, { featureCardAsset, featureCardColours, FeatureCardText } from '../components/FeatureCard';
+import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
+import { PRODUCT_CARDS } from '../content/productCards';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours, FeatureCardText } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -30,36 +31,40 @@ function mcpCopy(): ProductCopy {
   const coverage = AI_ASSISTANT_COPY.coverage(coverageAgenciesText(), countOf(redistributionExcludedSlugs().length, 'agency', 'agencies'));
   const testedApps = appsForStudioPage();
   const tested = testedApps.length ? AI_ASSISTANT_COPY.tested(testedApps.map(a => ({ app: a.app, questions: countOf(a.questions, 'question') }))) : null;
-  return mcpProductCopy(coverage, tested);
+  // CIV-5376: on the dev server, the "Tested with" mock stands in until an app qualifies.
+  const withApps = MCP_TESTED_WITH_ENABLED && !tested ? testedWithApps() : [];
+  return mcpProductCopy(coverage, tested ?? (withApps.length ? AI_ASSISTANT_COPY.testedWith(withApps) : null));
 }
 
 /** CIV-4543: the MCP cards with a real map picture, by title (the card's words are AI_ASSISTANT_COPY's). */
-const MCP_PICTURES: ReadonlyMap<string, string> = new Map([
-  [AI_ASSISTANT_COPY.cards.ask.title, featureCardAsset('card-mcp-ask')],
-  [AI_ASSISTANT_COPY.cards.covers.title, featureCardAsset('card-mcp-covers')],
-]);
+const MCP_PICTURES: ReadonlyMap<string, string> = new Map((PAGE_CARDS.mcp as readonly PageCard[]).filter(c => c.picture).map(c => [cardWords(c).title, featureCardAsset(c.picture!)]));
 
 const PRODUCTS = {
-  live: { title: PAGE_NAMES.liveProduct, copy: (): ProductCopy => ({ ...LIVE_PRODUCT_COPY, cards: Object.values(LIVE_PRODUCT_COPY.cards) }) },
-  studio: { title: PAGE_NAMES.studioProduct, copy: (): ProductCopy => ({ ...STUDIO_PRODUCT_COPY, cards: Object.values(STUDIO_PRODUCT_COPY.cards) }) },
-  mcp: { title: PAGE_NAMES.aiAssistant, copy: mcpCopy },
+  // CIV-5327: each page's cards are the feature inventory's list for it (PAGE_CARDS), never a list of its own.
+  live: { copy: (): ProductCopy => ({ ...LIVE_PRODUCT_COPY, cards: PAGE_CARDS.live.map(cardWords) }) },
+  studio: { copy: (): ProductCopy => ({ ...STUDIO_PRODUCT_COPY, cards: PAGE_CARDS.studio.map(cardWords) }) },
+  mcp: { copy: mcpCopy },
 } as const;
 
 /** CIV-4543 (Editorial): Studio's AI card links to the MCP's page, where that page shows (FEATURES.aiAssistant). */
-const cardLink = (card: FeatureCardCopy) =>
-  FEATURES.aiAssistant && card === STUDIO_PRODUCT_COPY.cards.ai ? FEATURE_ROUTES.mcpProduct : null;
+const cardLink = (card: FeatureCardCopy, product: keyof typeof PRODUCTS) =>
+  FEATURES.aiAssistant && card === STUDIO_PRODUCT_COPY.cards.ai ? FEATURE_ROUTES.mcpProduct
+    // CIV-5327 (manager, 2026-12-12): Studio's Live card is Live's own "How a Route Did This Week", linking to Live's page.
+    : FEATURES.live && card === LIVE_PRODUCT_COPY.cards.week && product === 'studio' ? FEATURE_ROUTES.liveProduct : null;
 
 export default function ProductPage({ product }: { product: keyof typeof PRODUCTS }) {
-  const { title, copy: getCopy } = PRODUCTS[product];
+  const { copy: getCopy } = PRODUCTS[product];
+  // CIV-5224: the title and subheading are the product's card content, the same entry About's card reads.
+  const { title, line } = PRODUCT_CARDS[product];
   const copy = getCopy();
   const tiers = useHeadwayTiers();
   const colours = featureCardColours(tiers, [...copy.cards.map(() => false), false]);
   return (
     <PageShell variant="wide">
-      <PageHero title={title} subtitle={PRODUCT_SUBHEADINGS[product]} intro={copy.intro} />
-      <div className="grid gap-5 py-16 sm:py-20">
+      <PageHero title={title} subtitle={line} intro={copy.intro} />
+      <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
         {copy.cards.map((card, i) => {
-          const href = cardLink(card);
+          const href = cardLink(card, product);
           return (
             <FeatureCard key={card.title} title={card.title} color={colours[i]} picture={product === 'mcp' ? MCP_PICTURES.get(card.title) ?? null : null} flip={i % 2 === 1}>
               <FeatureCardText {...card} />

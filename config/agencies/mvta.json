@@ -1,6 +1,7 @@
 {
   "slug": "mvta",
   "officialName": "Minnesota Valley Transit Authority",
+  "displayArea": "Minnesota Valley",
   "commonName": "MVTA",
   "websiteUrl": "http://www.mvta.com",
   "center": [

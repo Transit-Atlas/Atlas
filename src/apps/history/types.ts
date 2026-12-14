@@ -31,6 +31,8 @@ export interface RouteHistoryEntry {
   currentRouteType?: number | string | null;
   currentBusSubType?: string | null;
   snapshots: RouteSnapshot[];
+  /** CIV-5110, CIV-5227: extra readings at each schedule change (shared/historyScheduleChanges.ts), read only through withScheduleChanges. */
+  scheduleChanges?: RouteSnapshot[];
   /** Only present when the route's stops/alignment were identical across the compared range. */
   tripDuration?: RouteTripDurationSummary;
   /** CIV-1963: under a parent agency, the feed of the route's latest snapshot (its mode and labels are read there). */

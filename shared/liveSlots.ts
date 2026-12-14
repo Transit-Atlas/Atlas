@@ -32,3 +32,6 @@ export function slotsBack(toSec: number, fromSec: number, paceSec: number): numb
   for (let t = slotOf(toSec, paceSec); t >= fromSec; t -= paceSec) out.push(t);
   return out;
 }
+
+/** #1815: the minute past each UTC hour the recorder writes the first agency's pack of the hour before; the next agency's a minute later (CIV-5415: here so the daily deploy script reads it without the worker's types). */
+export const PACK_FIRST_MINUTE = 3;

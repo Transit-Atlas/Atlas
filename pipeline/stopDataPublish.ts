@@ -34,6 +34,8 @@ export interface StopDataPublishContext {
   isMapless: boolean;
   maplessStopProjection: StopPoint[];
   stopListHw: Record<string, unknown>;
+  /** CIV-5285: every stop's values by part of the day, so a list can start at a stop with no all-day value. */
+  allStopPeriodHw?: PeriodHw;
   stopsById: Map<string, { lat: number; lon: number }>;
   shapePts: [number, number][];
   MAX_STOP_DEV2: number;
@@ -87,7 +89,17 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
   const allProjected = isMapless
     ? maplessStopProjection.filter(p => stopListHw[p.stopId] != null)
     : projectStopsOntoShape(Object.keys(stopListHw), stopsById, shapePts);
-  const onShape = isMapless ? allProjected : allProjected.filter(p => p.dev2 <= MAX_STOP_DEV2);
+  const listed = isMapless ? allProjected : allProjected.filter(p => p.dev2 <= MAX_STOP_DEV2);
+  // CIV-5285 (Atlas-Internal#1644): stops before the list's first stop along the drawn line that have a value in some part of
+  // the day but no all-day one start the list, so a row never reads as starting partway along the line it is drawn on (GO
+  // Barrie southbound, weekday: the 5 stops north of Aurora run 2 midday trains and no PM peak, and the row read "from Aurora
+  // GO" though drawn from Allandale Waterfront). Only the start: the row's last stop, its values and its grades are unchanged.
+  const first = listed.length ? Math.min(...listed.map(p => p.t)) : null;
+  const before = !isMapless && !nightOnlyLine && first != null && ctx.allStopPeriodHw
+    ? projectStopsOntoShape(Object.keys(ctx.allStopPeriodHw).filter(id => stopListHw[id] == null && Object.values(ctx.allStopPeriodHw![id] ?? {}).some(v => typeof v === 'number')), stopsById, shapePts)
+      .filter(p => p.dev2 <= MAX_STOP_DEV2 && p.t < first)
+    : [];
+  const onShape = before.length ? [...before, ...listed].sort((x, y) => x.t - y.t) : listed;
 
   if (onShape.length > 1) {
     feature.properties.stopOrder = onShape.map(p => p.stopId);

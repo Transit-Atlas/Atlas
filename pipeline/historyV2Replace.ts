@@ -39,6 +39,9 @@ export const APPROVED_REPLACEMENTS: Readonly<Record<string, { slug: string; mode
   // CIV-1313: Ryan chose "Then redo Boston" (2026-11-19): every published MBTA period re-picked with the vote picker,
   // anchored at the zip's first full week in force, in one run; each old file backed up first.
   'CIV-1313': { slug: 'mbta', mode: 'repick' },
+  // CIV-5184: TTC's Sep 2025 period (20251011) rebuilt with today's code, keeping each route's no-trip periods. Ryan, on
+  // CIV-5208: "1 and next?", then "1". The run passes period=20251011, so only that one sidecar is replaced.
+  'CIV-5184': { slug: 'ttc', mode: 'full' },
 };
 
 /**

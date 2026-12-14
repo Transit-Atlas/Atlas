@@ -23,6 +23,8 @@ export const TRANSITION_BASE = 'duration-200 ease-out';
 export const TRANSITION_SLOW = 'duration-300 ease-out';
 /** CIV-4966: the quickest, for a highlight that follows the pointer (the route chart's bars). */
 export const TRANSITION_INSTANT = 'duration-75 ease-out';
+/** The ease-out curve of the TRANSITION_* classes, for inline animations (CIV-5299's vehicle card): Tailwind's ease-out. */
+export const EASE_OUT_CURVE = 'cubic-bezier(0, 0, 0.2, 1)';
 /** CIV-4966: TRANSITION_SLOW on a ::before layer (Tailwind needs the prefixed classes written out whole). */
 export const TRANSITION_SLOW_BEFORE = 'before:duration-300 before:ease-out';
 /**

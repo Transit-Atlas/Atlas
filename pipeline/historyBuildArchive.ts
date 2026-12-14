@@ -9,12 +9,15 @@ import { runWithConcurrency } from './utils.js';
 import { getPeriodKeySortValue, isRefreshRunPeriodKey } from './historyPeriods.js';
 import { isPeriodExcluded, type HistoryPeriodExcludes } from './historyRouteConfig.js';
 import type { HeadwayByPeriod, PeriodKey } from '../shared/config.js';
+import { isGradeReread, loadGradeRereadList } from './historyGradeReread.js';
 
 export type TripDurationEntry = { periodKey: string; durationMinutes: number; stopSequence: string[]; refDate?: string };
 // Map: slug → routeShortName → sorted array of change events
 export type ArchiveChange = {
   periodKey: string; headway: number; routeLongName?: string; label?: string;
   headwayByPeriod?: HeadwayByPeriod; noTripPeriods?: PeriodKey[]; trunkHeadway?: number; trunkHeadwayByPeriod?: HeadwayByPeriod; geometry?: unknown; processedAt?: string;
+  /** CIV-5068: the save holds the CIV-4851 re-read's map grade (historyGradeReread.ts), so it is not read the older way. */
+  gradeReread?: true;
 };
 type Coverage = { coverageYears: number[]; materializeAllPeriods?: boolean };
 type ArchiveRead =
@@ -93,6 +96,7 @@ export async function readTripDurationRoutes(): Promise<Record<string, Record<st
 /** 1. The per-route change files and coverage metadata under history/ (keys already listed and sorted). */
 export async function readArchiveChanges(keys: string[], failures: ReadFailures) {
   const archiveRoutes: Record<string, Record<string, ArchiveChange[]>> = {};
+  const rereadList = loadGradeRereadList();
   const coverageBySlug: Record<string, Coverage> = {};
   let refreshRunSkipped = 0;
   const tasks: (() => Promise<ArchiveRead>)[] = [];
@@ -157,6 +161,7 @@ export async function readArchiveChanges(keys: string[], failures: ReadFailures)
             ...(data.trunkHeadwayByPeriod && typeof data.trunkHeadwayByPeriod === 'object' ? { trunkHeadwayByPeriod: data.trunkHeadwayByPeriod } : {}),
             // v2 dates a file keyed by a feed end date after this year by when it was read (CIV-394).
             processedAt: typeof data.processedAt === 'string' ? data.processedAt : undefined,
+            ...(isGradeReread(key, data, rereadList) ? { gradeReread: true as const } : {}),
           },
         };
       } catch (err) {

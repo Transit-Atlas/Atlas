@@ -1,6 +1,7 @@
 {
   "slug": "beeline",
   "officialName": "Westchester County Bee-Line System",
+  "displayArea": "Westchester County",
   "commonName": "BeeLine",
   "region": "New York",
   "center": [

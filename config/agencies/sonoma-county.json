@@ -1,6 +1,7 @@
 {
   "slug": "sonoma-county",
   "officialName": "Sonoma County Transit",
+  "displayArea": "Sonoma County",
   "commonName": "SCT",
   "websiteUrl": "http://www.sctransit.com/?referrer=gtfs",
   "center": [

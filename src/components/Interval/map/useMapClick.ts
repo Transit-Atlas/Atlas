@@ -3,8 +3,8 @@ import type * as maplibregl from 'maplibre-gl';
 import type { MapboxOverlay } from '@deck.gl/mapbox';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
-import { dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
-import { topMapHit } from './mapHitTargets';
+import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
+import { mapCursorAt, topMapHit } from './mapHitTargets';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
 import { moveMapView } from './mapView';
@@ -142,6 +142,18 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
         return;
       }
 
+      // CIV-1092: a shared stretch whose routes are all filtered out (corridor mode): the same route card or route list
+      // a click on those route lines would open.
+      if (hit?.kind === 'corridor') {
+        const slug = String(hit.features[0].properties.agencySlug);
+        const keys = [...new Set(hit.features.flatMap(f => String(f.properties.routeIds ?? '').split('|').filter(Boolean)))]
+          .map(id => buildRouteKey(slug, id));
+        setSelectedStopRef.current(null);
+        if (keys.length > 1) setDisambiguationRoutesRef.current(keys);
+        else if (keys.length === 1) { setSelectedRouteRef.current(keys[0]); setQueryRef.current?.(''); }
+        return;
+      }
+
       clearMapSelection();
       onMapDismissRef.current?.();
     };
@@ -170,7 +182,7 @@ export function useMapClickEvents(
     if (!map || !mapLoaded) return;
     const onMouseMove = (e: maplibregl.MapMouseEvent) => {
       if (pageViewRef.current) return;
-      map.getCanvas().style.cursor = topMapHit(map, e.point) ? 'pointer' : '';
+      map.getCanvas().style.cursor = mapCursorAt(map, e.point);
     };
     map.on('mousemove', onMouseMove);
     return () => {

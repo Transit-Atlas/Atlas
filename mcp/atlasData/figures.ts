@@ -1,6 +1,6 @@
 import type { PeriodFigure } from '../../shared/mcpStore';
 import { PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
-import { PUBLIC_TIER_MAXES, headwayGradeOn } from '../../shared/rules/frequency';
+import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
@@ -11,7 +11,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, SPARKLINE_START_HOUR, isHourInPeriod } from '../../shared/rules/periods';
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
-import { cardLinesFor } from './cardLines';
+import { cardLinesFor, cardRows } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 
 /** A part of the day with departures but no regular frequency, in route_frequency's words (its periods and its hours, #1788). */
@@ -156,6 +156,21 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
 }
 
 /**
+ * CIV-5287 (Atlas-Internal#1646): where the grade is slower than every direction's first card line (TTC 504 weekday AM peak:
+ * graded every 13 beside the card's "every 4" westbound and "every 10, then every 4 from 7:17 AM" eastbound) and nothing else
+ * says why, the meaning names the card line the grade comes from, so a model neither drops it nor reads it as the whole route.
+ * Null where the grade appears first on some direction's first line, or no line holds it. No figure changes.
+ */
+export function gradeSlowerThanCardLines(waitMinutes: number | null, directions: ReadonlyArray<{ direction?: string | null; lines: ReadonlyArray<{ label: string; value: string }> }>): string | null {
+  if (waitMinutes == null || directions.length === 0) return null;
+  const firsts = directions.map(d => minutesInShownText(d.lines[0]?.value ?? '')[0]);
+  if (firsts.some(n => n == null || n >= waitMinutes)) return null;
+  const from = directions.flatMap(d => d.lines.filter(l => minutesInShownText(l.value)[0] === waitMinutes).map(l => ({ dir: d.direction, l })))[0];
+  if (!from) return null;
+  return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
+}
+
+/**
  * CIV-3695 (#2069): a period figure as route_frequency gives it: the filter's wait and the frequency tier the map's filter
  * keeps the route at (readingKeptAt), in place of the edge-wait bitmask a model can't read. The summary keeps the reading
  * whole, for figurePasses.
@@ -223,6 +238,9 @@ export function edgeOnlyInCards(shown: string | null, waitMinutes: number | null
   return edges.length ? edges.join('; ') : null;
 }
 
+/** CIV-5339: a wait's public grade, the first public tier at or above it, or Infinity past the slowest (publicTierOf). */
+const grade = (m: number): number => publicTierOf(m) ?? Infinity;
+
 /**
  * #1787: a wait in a slower public grade than every figure the route list shows, counting both ends of a range and a
  * named gap ("every 30 min, with one 60 min gap"). waitMinutes reads the route's least frequent part or direction, which
@@ -233,7 +251,6 @@ export function waitAboveShown(shown: string | null, waitMinutes: number | null)
   if (!shown || waitMinutes == null) return false;
   const shownMins = minutesInShownText(shown, { ranges: true, gaps: true });
   if (!shownMins.length) return false;
-  const grade = (m: number) => headwayGradeOn(m, PUBLIC_TIER_MAXES) ?? Infinity;
   const top = Math.max(...shownMins);
   // #2232: past the slowest public grade every wait is the same grade, so one longer than any shown figure counts too
   // (Metro-North Hudson: waitMinutes 66 beside "every 23–62 min").
@@ -251,7 +268,6 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   if (!shown || waitMinutes == null) return false;
   const shownMins = minutesInShownText(shown);
   if (!shownMins.length) return false;
-  const grade = (m: number) => headwayGradeOn(m, PUBLIC_TIER_MAXES) ?? Infinity;
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
@@ -273,6 +289,12 @@ export function serviceClockMinutes(text: string): number | null {
   return h * 60 + Number(m[2] ?? 0) + (m[4] ? MINUTES_PER_DAY : 0);
 }
 
+/** CIV-5339: the minutes a span's "during the 5 AM hour" text (or "... hour after midnight") starts at, or null for a time it can't read. */
+const duringHourMinutes = (text: string): number | null => {
+  const hour = serviceClockMinutes(text.slice(DURING_HOUR.length).replace(/ hour( after midnight)?$/, ''));
+  return hour == null ? null : hour + (text.endsWith(' after midnight') ? MINUTES_PER_DAY : 0);
+};
+
 /**
  * CIV-3571 (#2044): a route's span with its first trip's real time from the published timetable. Atlas's route figures
  * read a 5 AM to 5 AM day, so a trip before 5 AM is outside them: the first read "during the 5 AM hour" (Pittsburgh
@@ -285,15 +307,30 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
   // CIV-3935 (#2145): where the first start is the night before's tail (CTA Brown's 0:00, read as "12 AM"), the day's own
   // first start after it (dayFirstStartOf) stands in, when it comes no later than the hour the route figures start in.
   if (mayBeNightTail && dayFirst != null && span.first?.startsWith(DURING_HOUR)) {
-    const hour = serviceClockMinutes(span.first.slice(DURING_HOUR.length).replace(/ hour( after midnight)?$/, ''));
-    const hourStart = hour == null ? null : hour + (span.first.endsWith(' after midnight') ? MINUTES_PER_DAY : 0);
+    const hourStart = duringHourMinutes(span.first);
     if (hourStart != null && dayFirst < hourStart + 60) return { ...span, first: serviceClock(dayFirst) };
   }
-  const given = span.first == null || span.first.startsWith(DURING_HOUR) ? null : serviceClockMinutes(span.first);
+  const given = exactFirstMinutes(span);
   // An exact first is replaced only by a trip before Atlas's day start, the part of the day the route figures can't see,
   // and not by the night before's after-midnight trips written as 0:xx (firstStartMayBeNightTail).
   if (span.first != null && !span.first.startsWith(DURING_HOUR) && (given == null || first >= given || first >= SPARKLINE_START_HOUR * 60 || mayBeNightTail)) return span;
   return { ...span, first: serviceClock(first) };
+}
+
+/**
+ * Atlas-Internal#1653 (CIV-5380): a line's first trip from its directions' own firsts (directionSpansFor), where one is earlier:
+ * GO Barrie on a Saturday read "first 3:17 PM", a time at a stop along the line, beside its southbound's 2:05 PM from Allandale
+ * Waterfront. An hour-only first ("during the 3 PM hour") is replaced by a direction's exact first before that hour ends.
+ */
+export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>): S | null {
+  const exact = directions.map(d => exactFirstMinutes(d)).filter((t): t is number => t != null);
+  if (!span || !exact.length) return span;
+  const earliest = Math.min(...exact);
+  const during = span.first?.startsWith(DURING_HOUR) ?? false;
+  const hour = during ? serviceClockMinutes(span.first!.slice(DURING_HOUR.length).replace(/ hour( after midnight)?$/, '')) : null;
+  const given = during ? (hour == null ? null : hour + (span.first!.endsWith(' after midnight') ? MINUTES_PER_DAY : 0) + 60) : span.first == null ? null : serviceClockMinutes(span.first);
+  if (span.first != null && (given == null || earliest >= given)) return span;
+  return { ...span, first: serviceClock(earliest) };
 }
 
 /**
@@ -305,8 +342,7 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
 export function withTimetableLast<S extends { last: string | null }>(span: S | null, last: number | null): S | null {
   if (!span || span.last == null || last == null) return span;
   const during = span.last.startsWith(DURING_HOUR);
-  const hour = during ? serviceClockMinutes(span.last.slice(DURING_HOUR.length).replace(/ hour( after midnight)?$/, '')) : null;
-  const given = during ? (hour == null ? null : hour + (span.last.endsWith(' after midnight') ? MINUTES_PER_DAY : 0)) : serviceClockMinutes(span.last);
+  const given = during ? duringHourMinutes(span.last) : serviceClockMinutes(span.last);
   if (given == null || (during ? last < given : last <= given)) return span;
   return { ...span, last: serviceClock(last) };
 }
@@ -332,7 +368,7 @@ export function serviceSpan(r: RouteRows) {
  */
 function lineBreaks(rows: RouteRows['rows'], gaps: ReadonlyArray<[number, number]>): Array<[number, number]> {
   if (!gaps.length) return [];
-  const feats = rows.filter(p => p && p.routeId != null && !p.isCorridor);
+  const feats = cardRows(rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))];
   if (dirs.length < 2) return [...gaps];
   const own = dirs.map(d => routeRuns(feats.filter(p => Number(p.directionId ?? 0) === d) as never, undefined)?.gaps ?? []);

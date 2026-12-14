@@ -23,6 +23,19 @@ ok: true
   "40",
   "90"
  ],
+ "modes": {
+  "11": "Bus",
+  "30": "Bus",
+  "32": "Bus",
+  "37": "Bus",
+  "40": "Bus",
+  "43": "Bus",
+  "51": "Bus",
+  "52": "Bus",
+  "65": "Bus",
+  "90": "Bus"
+ },
+ "pairsNote": "The combined figure pairs 30 (Bus), 51 (Bus), 43 (Bus), 52 (Bus), 11 (Bus), 32 (Bus), 65 (Bus), 37 (Bus), 40 (Bus) and 90 (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
@@ -84,7 +97,9 @@ ok: true
    "combined": {
     "trips": 44,
     "departures": 44,
-    "every": "every 9–15 min"
+    "every": "every 9 min",
+    "heldToRoute": "30",
+    "note": "The longest wait here is held to route 30's own: read together, the routes' trips gave a longer wait than 30 alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "11": {
@@ -209,7 +224,9 @@ ok: true
    "combined": {
     "trips": 15,
     "departures": 15,
-    "every": "every 12–28 min"
+    "every": "every 12–21 min",
+    "heldToRoute": "90",
+    "note": "The longest wait here is held to route 90's own: read together, the routes' trips gave a longer wait than 90 alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "11": {

@@ -1,6 +1,7 @@
 {
   "slug": "medicine-hat",
   "officialName": "Medicine Hat Transit",
+  "displayArea": "Medicine Hat",
   "websiteUrl": "https://www.medicinehat.ca/en/roads-parking-and-transportation/transit.aspx",
   "center": [
     50.03,

@@ -1,0 +1,34 @@
+# CIV-5321: closes Atlas-Internal issues that a commit pushed to main says it fixes, when GitHub didn't (a bare "Fixes #N"
+# names the public repo's issue). Each close gets a comment naming the commit.
+name: Close Atlas-Internal fixes
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: close-internal-fixes
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Close the issues this push fixes
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE="$AFTER~1"; fi
+          npx --yes tsx@4 scripts/ops/close-internal-fixes.ts "$BEFORE..$AFTER"

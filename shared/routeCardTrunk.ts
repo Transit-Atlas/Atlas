@@ -2,7 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
 import { hasDirectionPeriodService } from './effectiveHeadway';
-import { MIN_SHARED_STOPS_FOR_TRUNK, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
+import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
@@ -13,13 +13,11 @@ import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
-import { mainStretchTripsInHour } from './routeReading';
+import { mainStretchData, mainStretchTripsInHour } from './routeReading';
 import { minutesPerTrip } from './hourWait';
 
-export function dirIdNum(dirId: number | string | undefined | null): number {
-  const n = Number(dirId);
-  return Number.isFinite(n) ? n : 0;
-}
+// dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
+export { dirIdNum };
 
 function hourlyNonNullCount(d: ShapeProperties): number {
   const hh = buildRouteServiceSummary(d).branch.byHour;
@@ -382,4 +380,16 @@ export function routePartMeetsFilter(
   const routeFeatures = agencyFeatures.filter(f => wanted.has((f.properties as any)?.stopOrder));
   const passing = failingRouteSharedRanges(routeFeatures, agencyFeatures, period, maxHeadway).filter(r => r.ranges.length > 0);
   return [...new Set(passing.map(r => (r.feature.properties as { directionId?: number } | null)?.directionId ?? 0))].sort();
+}
+
+/**
+ * CIV-5368 (Ryan, 2026-12-13, picked 1): the shorter end of a direction's Shared stretch range where its trips come unevenly:
+ * combined_frequency's reading of the main stretch's departures in the period (stretchMeta.main.pooled, read by the pipeline
+ * with the same pooledReadingInWindow), where it is below the line's figure (TTC 504 King, Midday: 3 beside every 5). Null
+ * where it isn't, or where the release has no such reading.
+ */
+export function sharedStretchUnevenLow(group: { realTier: readonly ShapeProperties[] }, period: TimePeriod, headway: number): number | null {
+  if (period === 'all' || period === 'overnight') return null;
+  const pooled = mainStretchData(group.realTier)?.pooled?.[period as PeriodKey];
+  return pooled != null && pooled >= 1 && pooled < Math.round(headway) ? pooled : null;
 }

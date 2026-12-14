@@ -26,6 +26,8 @@ export interface ArchiveChange {
   noTripPeriods?: PeriodKey[];
   geometry?: unknown;
   processedAt?: string;
+  /** CIV-5068: the save holds the CIV-4851 re-read's map grade (historyGradeReread.ts). */
+  gradeReread?: true;
 }
 
 export interface BuiltSnapshot {
@@ -283,7 +285,9 @@ export function buildRouteSnapshots(
       ...(() => { const nt = c.change?.noTripPeriods ?? c.v2?.noTripPeriods; return nt ? { noTripPeriods: nt } : {}; })(),
       geometry: c.change?.geometry,
       v2,
-      ...(!v2 || c.v2?.olderReading ? { olderReading: true as const } : {}),
+      // CIV-5068 (Atlas#2355): a v1 save the CIV-4851 re-read left holding the map grade is not read the older way; a sidecar's
+      // own mark still decides where the figures come from the sidecar.
+      ...((!v2 && !c.change?.gradeReread) || c.v2?.olderReading ? { olderReading: true as const } : {}),
       processedAt: c.change?.processedAt,
     });
   }

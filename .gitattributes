@@ -1,2 +1,5 @@
 # Keep both sides of concurrent [Unreleased] entries instead of conflicting.
 CHANGELOG.md merge=union
+# CIV-5121: the guard-test list is one test per line; branches adding lines at once keep both instead of conflicting.
+# Order doesn't matter (guardTests.test.ts checks only that each line is a real test, listed once).
+scripts/ops/guard-tests.txt merge=union

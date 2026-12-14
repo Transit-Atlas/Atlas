@@ -1,6 +1,7 @@
 {
   "slug": "nice",
   "officialName": "Nassau Inter-County Express",
+  "displayArea": "Nassau County",
   "commonName": "NICE Bus",
   "shortName": "NICE",
   "labelPlace": "Nassau County",

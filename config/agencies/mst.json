@@ -1,6 +1,7 @@
 {
   "slug": "mst",
   "officialName": "Monterey-Salinas Transit",
+  "displayArea": "Monterey County",
   "commonName": "MST",
   "websiteUrl": "http://www.mst.org",
   "dataLicense": {

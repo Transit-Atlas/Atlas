@@ -1,8 +1,10 @@
 {
   "slug": "sfmta",
   "officialName": "San Francisco Municipal Transportation Agency",
+  "displayArea": "San Francisco",
   "commonName": "SFMTA - Muni",
   "shortName": "SFMTA",
+  "searchAliases": ["SF Muni", "San Francisco Muni"],
   "websiteUrl": "http://www.sfmta.com",
   "dataLicense": {
     "url": "https://www.sfmta.com/reports/gtfs-transit-data",

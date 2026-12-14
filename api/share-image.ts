@@ -1,4 +1,4 @@
-import type { ApiRequest } from '../shared/request.js';
+import { requestUrl, type ApiRequest } from '../shared/request.js';
 import type { ApiResponse } from '../shared/http.js';
 import { frameLines, renderLinesPng } from '../shared/shareImage.js';
 import { resolveDataRelease, dataReleasePmtilesUrl } from '../src/lib/dataRelease.js';
@@ -22,7 +22,7 @@ function fallback(res: ApiResponse, lat?: number, lon?: number): void {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  const url = new URL(req.url ?? '/', 'https://atlas.invalid');
+  const url = requestUrl(req);
   const point = sharePointFromQuery(url.searchParams);
   if (!point) return fallback(res);
   const lat = Number(point.lat), lon = Number(point.lon);

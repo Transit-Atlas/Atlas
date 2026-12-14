@@ -5,7 +5,7 @@ import type { StopGaps } from '../../hooks/useLiveGaps';
 import LegendItem from '../ui/LegendItem';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { TOO_CLOSE_LABEL, TOO_FAR_LABEL } from '../../../shared/liveWording';
-import { ACTIVE_BG, FADED_OPACITY, useActivePart } from './useActivePart';
+import { CHART_LABEL, ACTIVE_BG, FADED_OPACITY, useActivePart } from './useActivePart';
 import { countOf } from '../../../shared/overflowText';
 import { SCHEDULED_COLUMN } from '../../../shared/noticeCopy';
 import { minuteTicks } from '../../utils/chartAxis';
@@ -61,15 +61,15 @@ export default function GapsChart({ gaps, ariaLabel, height: H = 180 }: { gaps: 
           <svg width={width} height={H} aria-hidden="true" className="block">
             {/* Sparkline-clean: a faint baseline and minute labels only, no gridlines. */}
             <line x1={AXIS_W} x2={AXIS_W + plotW} y1={y(0)} y2={y(0)} stroke="var(--border-primary)" strokeWidth={1} />
-            {ticks.map(t => <text key={t} x={AXIS_W - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill="var(--text-dim)">{t}</text>)}
-            <text x={0} y={10} fontSize={12} fill="var(--text-dim)">min</text>
+            {ticks.map(t => <text key={t} x={AXIS_W - 6} y={y(t) + 4} textAnchor="end" className={CHART_LABEL} fill="var(--text-dim)">{t}</text>)}
+            <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)">min</text>
             {/* Near-timetable gaps first, so the bunched and long ones sit on top. */}
             {[0, 1, 2].map(s => dots.filter(d => d.step === s).map((d, k) => (
               <circle key={`${s}-${k}`} cx={x(d.m)} cy={y(d.min)} r={1.6} fill={STEP_COLOR[s]} opacity={(s ? 0.8 : 0.4) * (pick.faded(s) ? FADED_OPACITY : 1)} />
             )))}
             <path d={schedPath} fill="none" stroke="var(--text-secondary)" strokeWidth={1.5} strokeDasharray="4 3" />
             {axis.map(h => SPARKLINE_HOUR_LABELS[h] && (
-              <text key={h} x={x(h * 60)} y={H - 4} textAnchor="middle" fontSize={12} fill="var(--text-dim)">{SPARKLINE_HOUR_LABELS[h]}</text>
+              <text key={h} x={x(h * 60)} y={H - 4} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)">{SPARKLINE_HOUR_LABELS[h]}</text>
             ))}
           </svg>
         )}

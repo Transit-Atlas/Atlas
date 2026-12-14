@@ -1,6 +1,7 @@
 {
   "slug": "nashvillemta",
   "officialName": "Nashville MTA WeGo Public Transit",
+  "displayArea": "Nashville",
   "websiteUrl": "http://www.wegotransit.com",
   "dataLicense": {
     "url": "https://www.wegotransit.com/contact-us/data-request-submission/",

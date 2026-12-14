@@ -13,7 +13,8 @@ import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../s
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
-import { liveAgencyFor, liveBand } from './liveTools';
+import { liveAgencyFor, liveBand, scheduleStopName } from './liveTools';
+import { withScheduleStopNames } from '../shared/liveStopIds';
 import { validThrough, type Args } from './toolHelpers';
 import * as data from './atlasData';
 import { routeName } from './routeName';
@@ -23,14 +24,15 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PRODUCT_NAMES } from '../shared/pageNames';
 import { inputError } from '../shared/mcpInputError';
 const SPEED_SOURCE = `${PRODUCT_NAMES.live}'s recordings of where vehicles were, on recorded weekdays: past service, not how the route is running right now.`;
-const SPEED_DEFINITIONS = {
+export const SPEED_DEFINITIONS = {
   kmh: 'Average speed in km/h over the stretch in that part of the day: the total distance over the total time of the recorded weekday trips, from leaving the stretch\'s first stop to reaching its last, so time stopped at stops along the way counts.',
   stretch: `A stretch is consecutive stops joined until it is at least ${SPEED_MINIMUMS.stretchM} m long.`,
   minimums: minimumsText(SPEED_MINIMUMS.weekdays),
-  trips: 'trips is how many recorded weekday trips the figure counts.',
+  // CIV-5276 (Atlas-Internal#1635): a PM peak figure on 20 trips read as under the 30-trip minimum, which is the whole day's.
+  trips: `trips is how many recorded weekday trips the figure counts in its own part of the day (at least ${SPEED_MINIMUMS.tripsPerSlot}); it can be under ${SPEED_MINIMUMS.trips}, as that minimum is the stretch's across the whole day.`,
 };
 function minimumsText(weekdays: number): string {
-  return `A figure needs a stretch recorded on at least ${weekdays} weekdays with at least ${SPEED_MINIMUMS.trips} trips in all, and at least ${SPEED_MINIMUMS.tripsPerSlot} trips in that part of the day; below that Atlas gives no figure.`;
+  return `A figure needs a stretch recorded on at least ${weekdays} weekdays, with at least ${SPEED_MINIMUMS.trips} trips across the whole day and at least ${SPEED_MINIMUMS.tripsPerSlot} in the part of the day the figure is for; below that Atlas gives no figure.`;
 }
 /** CIV-4488: under a Mac-only demo weekdays minimum (the file's minWeekdays), the minimums say its number. */
 const definitionsFor = (minWeekdays?: number) => (minWeekdays == null ? SPEED_DEFINITIONS : { ...SPEED_DEFINITIONS, minimums: minimumsText(minWeekdays) });
@@ -121,7 +123,9 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       : data.findRoute(named, want) ?? named.find(r => r.id.toLowerCase() === want) ?? named.find(r => want.startsWith(`${r.id.toLowerCase()} `));
     const id = hit?.id;
     if (!id) return { agency: a.name, speed: null, routesWithFiguresCount: named.length, routesWithFigures: named.map(r => speedLabel(a, r)), note: MCP_ANSWER_NOTES.speedRoutesOnly(a, route, named.length), scheduleValidThrough: validThrough(a) };
-    const f = await readSpeedFile(a.slug, id);
+    // CIV-5258: a file built with the map's stop IDs names its stops as the schedule does.
+    const read = await readSpeedFile(a.slug, id);
+    const f = read?.stopIdsOnMap ? withScheduleStopNames(read, await scheduleStopName(a)) : read;
     if (!f) return { agency: a.name, route: hit.shortName, speed: null, note: MCP_ANSWER_NOTES.noSpeedRoute(id), scheduleValidThrough: validThrough(a) };
     const { slowest, notMeasured, atLineEnds } = rankRouteStretches(f.stretches, band, f.minWeekdays);
     return {
@@ -140,7 +144,9 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const n = listLimit(limit);
     const a = await liveAgencyFor(q);
     // One read for the whole network (Live's network Speed file), within the hosted MCP's reads a call.
-    const net = await readNetworkFile(a.slug);
+    const read = await readNetworkFile(a.slug);
+    const nameOf = read?.routes.some(r => r.stopIdsOnMap) ? await scheduleStopName(a) : null;
+    const net = read && nameOf ? { ...read, routes: read.routes.map(r => (r.stopIdsOnMap ? withScheduleStopNames(r, nameOf) : r)) } : read;
     if (!net || !net.routes.length) {
       const got = await speedAgency(q, a);
       return 'none' in got ? got.none : { agency: a.name, speed: null, note: MCP_ANSWER_NOTES.noNetworkSpeed(a), scheduleValidThrough: validThrough(a) };

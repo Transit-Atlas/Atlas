@@ -1,6 +1,7 @@
 {
   "slug": "fredericton",
   "officialName": "Fredericton Transit",
+  "displayArea": "Fredericton",
   "region": "New Brunswick",
   "center": [
     45.9636,

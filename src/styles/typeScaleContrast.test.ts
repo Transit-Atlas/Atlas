@@ -88,8 +88,9 @@ describe('text colour tokens meet WCAG AA (4.5:1) in every theme', () => {
 });
 
 describe('type scale', () => {
+  // CIV-5394: each size is written as its px at the 14px root, in rem (calc(Nrem / 14)), so it shrinks with the root.
   it('defines the scale tokens with a 12px floor for readable text', () => {
-    const px = (n: string) => Number(css.match(new RegExp(`--text-${n}:\\s*(\\d+)px`))?.[1]);
+    const px = (n: string) => Number(css.match(new RegExp(`--text-${n}:\\s*calc\\((\\d+)rem / 14\\)`))?.[1]);
     expect([px('xs'), px('sm'), px('base'), px('lg'), px('xl')]).toEqual([12, 13, 14, 16, 20]);
   });
 

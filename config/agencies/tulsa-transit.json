@@ -1,6 +1,7 @@
 {
   "slug": "tulsa-transit",
   "officialName": "Tulsa Transit",
+  "displayArea": "Tulsa",
   "nameQualifier": "MTTA",
   "center": [
     36.12,

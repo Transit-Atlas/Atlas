@@ -7,6 +7,15 @@ ok: true
  "figure": "waitMinutes is the typical wait",
  "routesOnDay": 6,
  "routesRunningInPeriod": 5,
+ "routesWithSomeTripsOnly": 1,
+ "someTripsOnly": [
+  {
+   "route": "8",
+   "name": "8 — Alvarado-Niles",
+   "shown": "some trips (5), but no regular frequency"
+  }
+ ],
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
  "meeting": [],
  "mostFrequentRunning": [
   {
@@ -24,7 +33,7 @@ ok: true
    "waitMinutes": 40
   }
  ],
- "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run at all (routesRunningInPeriod of routesOnDay).",
+ "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
  "mapLink": "https://www.transitatlas.fyi/?agencies=unioncity&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-08-16",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",

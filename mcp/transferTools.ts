@@ -10,11 +10,14 @@ import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { stopById } from './atlasData/stopsNear';
+import { routesByName } from './atlasData/routes';
 import { needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
+import { metresBetween } from '../shared/geoDistance';
+import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
 
 /** The part of the day a minute of the service day falls in; a time past midnight is read as the night it ends. */
 function periodOf(m: number): PeriodKey | null {
@@ -38,7 +41,8 @@ export function waitsByPeriod(waits: ReadonlyArray<{ arrive: number; wait: numbe
   for (const k of PERIOD_KEYS) {
     const here = waits.filter(w => periodOf(w.arrive) === k);
     if (!here.length) continue;
-    const mins = here.flatMap(w => (w.wait == null ? [] : [w.wait])).sort((a, b) => a - b);
+    // CIV-5420: whole minutes, as the schedule gives them (TTC's 504 street stops carry times to the second).
+    const mins = here.flatMap(w => (w.wait == null ? [] : [Math.round(w.wait)])).sort((a, b) => a - b);
     const none = here.length - mins.length;
     out.push({
       period: periodWithHours(k), arrivals: here.length,
@@ -51,15 +55,94 @@ export function waitsByPeriod(waits: ReadonlyArray<{ arrive: number; wait: numbe
 
 const text = (v: unknown) => String(v ?? '').trim();
 
+/** How many direction pairs (one arriving, one leaving) transfer_waits lists, most arrivals first. */
+const TRANSFER_DIRECTION_PAIRS_SHOWN = 6;
+
+/** CIV-5420: how far another agency's stop may be from the stop asked (Kipling Station to MiWay's Kipling Terminal). */
+const OTHER_AGENCY_STOP_M = STATION_STOPS_MAX_APART_M;
+
+/** CIV-5420: the stops of these names where they are all one station's (within STATION_STOPS_MAX_APART_M); else null. */
+async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: readonly string[]): Promise<McpStop[] | null> {
+  const stops = (await data.stopsOf(a)).filter(s => names.includes(s.name));
+  if (stops.length < 2) return null;
+  return stops.every((x, i) => stops.slice(i + 1).every(y => metresBetween(x, y) <= STATION_STOPS_MAX_APART_M)) ? stops : null;
+}
+
+/** CIV-5420: another agency's stops at the place: those of the name there (or one station's), else its stops a short walk from `near`. */
+async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ: string, near: readonly McpStop[]): Promise<McpStop[]> {
+  if (stopQ) {
+    const m = await data.matchStopPlace(b, stopQ);
+    if (m.matched !== null) return m.at;
+    const station = m.choices.length && !m.more ? await stationStops(b, m.choices) : null;
+    if (station) return station;
+  }
+  return (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M));
+}
+
+/** One agency's timetable visits at these stops' places (a stop's station counts as one place); null with no timetable here. */
+async function timetableAt(b: Awaited<ReturnType<typeof needAgency>>, stops: readonly McpStop[]) {
+  const store = currentStore();
+  const index = (await store.timetableIndex?.(b.slug)) ?? null;
+  if (!index || !store.timetableShard || !stops.length) return null;
+  const places = [...new Set(stops.map(s => s.parent ?? s.id))];
+  const shards = [...new Set(places.map(p => shardFor(index, p)))];
+  if (shards.length > MAX_SHARD_READS) return null;
+  const loaded = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(b.slug, n)) ?? {}] as const)));
+  return { index, places, visitsAt: (p: string) => loaded.get(shardFor(index, p))?.[p] };
+}
+
+const headsignKey = (h: string | null | undefined) => (h ?? '').trim().toLowerCase();
+
+/** A route's direction for each destination its rows carry on the day (CIV-5267): the route's own directionId, by the row's headsign. */
+async function directionsByHeadsign(a: Awaited<ReturnType<typeof needAgency>>, day: ReturnType<typeof data.parseDay>, routeName: string): Promise<Map<string, { dir: string; name: string }>> {
+  const r = data.findRoute(await data.routeList(a, day), routeName);
+  if (!r) return new Map();
+  const rows = (await data.routeWithRows(a, day, r)).rows as unknown as Array<{ directionId?: number | string; headsign?: string | null }>;
+  return new Map(rows.filter(x => x.headsign && x.directionId != null).map(x => [headsignKey(x.headsign), { dir: String(x.directionId), name: x.headsign!.trim() }]));
+}
+
+/**
+ * Trips grouped by their route's direction, each named for its destinations, most trips first ("to King George,
+ * Production Way-University and 3 more"). A timetable headsign is the row destination it ends with ("Expo Line To
+ * Waterfront" is Waterfront); one matching none is its own group, named as it reads.
+ */
+export function byDirection<T extends { headsign: string | null }>(xs: readonly T[], dirs: ReadonlyMap<string, { dir: string; name: string }>): Map<string, { label: string; items: T[] }> {
+  const known = [...dirs].sort((p, q) => q[0].length - p[0].length);
+  // CIV-5420: a trailing "Station" is read on neither side (TTC rows say "Dundas West", headsigns "towards Dundas West Station").
+  const bare = (x: string) => x.replace(/\s+(station|stn)$/, '');
+  const rowOf = (h: string | null) => { const k = bare(headsignKey(h)); return known.find(([raw]) => { const d = bare(raw); return k === d || k.endsWith(` ${d}`) || k.endsWith(`/${d}`); })?.[1] ?? null; };
+  const groups = new Map<string, { names: Map<string, number>; items: T[] }>();
+  for (const x of xs) {
+    const row = rowOf(x.headsign), key = row ? `d:${row.dir}` : `h:${headsignKey(x.headsign)}`, name = row?.name ?? (x.headsign ?? '').trim();
+    const g = groups.get(key) ?? groups.set(key, { names: new Map(), items: [] }).get(key)!;
+    g.items.push(x);
+    if (name) g.names.set(name, (g.names.get(name) ?? 0) + 1);
+  }
+  const out = new Map<string, { label: string; items: T[] }>();
+  for (const [k, g] of groups) {
+    const names = [...g.names].sort((p, q) => q[1] - p[1]).map(([n]) => n);
+    const shown = names.slice(0, 2), more = names.length - shown.length;
+    out.set(k, { label: names.length ? `to ${shown.join(', ')}${more ? ` and ${more} more` : ''}` : 'unnamed direction', items: g.items });
+  }
+  return out;
+}
+
 export const transferHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   transfer_waits: async (args) => {
     const fromRoute = text(args.from_route), toRoute = text(args.to_route), stopQ = text(args.stop), stopId = text(args.stop_id);
     if (!fromRoute || !toRoute) throw inputError('Give both routes: from_route (the route changed from) and to_route (the route changed to).');
     if (!stopQ && !stopId) throw inputError('Give the stop where the change between routes happens.');
     const a = await needAgency(args.agency, fromRoute);
+    // CIV-5420 (Atlas-Internal#1626): to_agency, for a change to another agency's route (TTC Line 2 to MiWay 26 at Kipling).
+    const toA = text(args.to_agency) ? await needAgency(args.to_agency, toRoute) : a;
+    const cross = toA.slug !== a.slug;
+    if (cross) {
+      const [za, zb] = await Promise.all([data.timeZoneOf(a.slug), data.timeZoneOf(toA.slug)]);
+      if (za && zb && za !== zb) return { agency: a.name, toAgency: toA.name, note: N.transferOtherTimeZone(za, zb) };
+    }
     const day = data.parseDay(args.day);
     // The stop, matched as stop_frequency matches it: every stop of the name (each side of the street, each platform).
-    let name: string, at: McpStop[], nameNote: ReturnType<typeof stopIdNameNote> = {};
+    let name: string, at: McpStop[], nameNote: ReturnType<typeof stopIdNameNote> = {}, oneStation = false;
     if (stopId) {
       const one = await stopById(a, stopId);
       if (!one) return { agency: a.name, stopIdNotFound: stopId, note: N.transferStopIdNotFound };
@@ -68,44 +151,67 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     } else {
       const m = await data.matchStopPlace(a, stopQ);
       // CIV-4982 (#1537): a name that matched several stops, or none, says so; "No stop has this ID" is for a stop_id only.
-      if (m.matched === null) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: m.choices.length ? N.severalStops : N.noStopMatch };
-      name = m.matched; at = m.at;
+      if (m.matched === null) {
+        // CIV-5420: names that are all one station's stops (King Station's street stops and its platforms, within
+        // STATION_STOPS_MAX_APART_M) are read as the station: each route at the stops it serves there.
+        const station = m.choices.length && !m.more ? await stationStops(a, m.choices) : null;
+        if (!station) {
+          if (m.choices.length) return { agency: a.name, stopNotFound: stopQ, choices: m.choices, note: N.severalStops };
+          const closest = await data.closestStopNames(a, stopQ);
+          return { agency: a.name, stopNotFound: stopQ, choices: [], ...(closest.length ? { closest } : {}), note: closest.length ? N.noStopMatchClosest : N.noStopMatch };
+        }
+        name = stopQ; at = station; oneStation = true;
+      } else { name = m.matched; at = m.at; }
     }
-    // The two routes, through the shared route matcher (findRoute), each with every route id of its name.
-    const idNames = await data.routeIdNames(a);
-    const byName = new Map<string, { shortName: string; name: string; longName: string | null; mode: string; routeIds: string[] }>();
-    for (const [id, v] of idNames) {
-      const c = byName.get(v.name);
-      if (c) c.routeIds.push(id); else byName.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
-    }
-    const from = data.findRoute([...byName.values()], fromRoute), to = data.findRoute([...byName.values()], toRoute);
+    // The two routes, through the shared route matcher (findRoute), each with every route id of its name, in its own agency.
+    const idNames = await data.routeIdNames(a), toIdNames = cross ? await data.routeIdNames(toA) : idNames;
+    const from = data.findRoute([...routesByName(idNames).values()], fromRoute), to = data.findRoute([...routesByName(toIdNames).values()], toRoute);
     const notFound = [...(from ? [] : [fromRoute]), ...(to ? [] : [toRoute])];
-    if (notFound.length) return { agency: a.name, stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };
-    if (from!.name === to!.name) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
-    const servedHere = new Set(at.flatMap(s => s.routeIds));
-    const missing = [from!, to!].filter(r => !r.routeIds.some(id => servedHere.has(id))).map(r => r.name);
-    const servingHere = [...new Set([...servedHere].map(id => idNames.get(id)?.name).filter((n): n is string => !!n))].sort();
-    if (missing.length) return { agency: a.name, stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, note: N.transferRouteNotHere };
-    // Both routes' visits at the stop's places (a stop's station counts as one place), from the timetable shards.
-    const store = currentStore();
-    const index = (await store.timetableIndex?.(a.slug)) ?? null;
-    const base = { agency: a.name, from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a) };
-    if (!index || !store.timetableShard) return { ...base, noTimetable: N.transferNoTimetable };
-    const places = [...new Set(at.map(s => s.parent ?? s.id))];
-    const shards = [...new Set(places.map(p => shardFor(index, p)))];
-    if (shards.length > MAX_SHARD_READS) return { ...base, noTimetable: N.transferNoTimetable };
-    const loaded = new Map(await Promise.all(shards.map(async n => [n, (await store.timetableShard!(a.slug, n)) ?? {}] as const)));
-    const visitsAt = (p: string) => loaded.get(shardFor(index, p))?.[p];
-    const arrivals = arrivalsAt(index, visitsAt, places, day, new Set(from!.routeIds));
-    const departures = departuresFrom(index, visitsAt, places, day, new Set(to!.routeIds));
-    if (!arrivals.length || !departures.length) {
-      return { ...base, scheduleRead: index.days[day], noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
+    if (notFound.length) return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };
+    if (!cross && from!.name === to!.name) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
+    // CIV-5420: the other agency's stops are the ones of the name there, else its stops a short walk from these.
+    const toPlace = cross ? await otherAgencyStops(toA, stopQ, at) : at;
+    const serves = (r: { routeIds: string[] }) => (s: McpStop) => r.routeIds.some(id => s.routeIds.includes(id));
+    const fromAt = oneStation || cross ? at.filter(serves(from!)) : at, toAt = oneStation || cross ? toPlace.filter(serves(to!)) : at;
+    const missing = [...(fromAt.length && fromAt.some(serves(from!)) ? [] : [from!.name]), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
+    const servingHere = [...new Set([...at.flatMap(s => s.routeIds.map(id => idNames.get(id)?.name)), ...(cross ? toPlace.flatMap(s => s.routeIds.map(id => toIdNames.get(id)?.name)) : [])].filter((n): n is string => !!n))].sort();
+    if (missing.length) {
+      // #1617 (CIV-5425): a route missing here may stop at the same corner under another name (TTC 505's "Dundas St West at
+      // Dufferin St", 0 m from the 29's "Dufferin St at Dundas St West"): name where each does stop, in its own agency.
+      const ownAgency = (r: string) => (cross && r === to!.name && r !== from!.name ? toA : a);
+      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at)] as const)));
+      return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, nearestStops: nearest, note: N.transferRouteNotHere };
     }
+    const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
+    // Both routes' visits at their stops' places (a stop's station counts as one place), from each agency's timetable shards.
+    const [inRead, outRead] = await Promise.all([timetableAt(a, fromAt), cross || oneStation ? timetableAt(toA, toAt) : null]);
+    const out = outRead ?? inRead;
+    if (!inRead || !out) return { ...base, noTimetable: N.transferNoTimetable };
+    const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
+    const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
+    const scheduleRead = inRead.index.days[day];
+    const stopsRead = oneStation || cross ? { fromStops: [...new Set(fromAt.map(s => s.name))].slice(0, 4), toStops: [...new Set(toAt.map(s => s.name))].slice(0, 4), stopsNote: N.transferOwnStops } : {};
+    if (!arrivals.length || !departures.length) {
+      return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
+    }
+    // CIV-5267 (Atlas-Internal#1626): one transfer is one direction arriving and one direction leaving; all of a stop name's
+    // platforms and both directions read together gave TTC 7 to Line 2 at Bathurst a typical wait of 0 (the next train
+    // either way). Each pair of directions is its own row, most arrivals first; the blend stays only where there is one.
+    // A trip's direction is its route's own (the route rows' directionId by headsign), so short turns and branches one way
+    // (Expo Line to King George, Production Way, Edmonds) read as one direction, named for its headsigns.
+    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, from!.name), directionsByHeadsign(toA, day, to!.name)]);
+    const inbound = byDirection(arrivals, inDirs), outbound = byDirection(departures, outDirs);
+    const pairs = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
+      .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length).slice(0, TRANSFER_DIRECTION_PAIRS_SHOWN);
     const waits = transferWaits(arrivals.map(x => x.arrive), departures.map(x => x.start));
+    const one = inbound.size === 1 && outbound.size === 1;
     return {
-      ...base, scheduleRead: index.days[day],
-      ...(at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
-      byPeriod: waitsByPeriod(waits),
+      ...base, scheduleRead,
+      ...(oneStation || cross ? stopsRead : at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
+      ...(one ? { byPeriod: waitsByPeriod(waits) } : {
+        byDirection: pairs.map(p => ({ arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod: waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))) })),
+        byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
+      }),
       note: N.transferReading(from!.name, to!.name), source: SOURCE,
     };
   },
