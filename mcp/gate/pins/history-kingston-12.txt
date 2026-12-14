@@ -2,7 +2,7 @@ ok: true
 {
  "agency": "Kingston Transit",
  "day": "Weekday",
- "figure": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules olderReading names, which were read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.",
+ "figureNote": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules olderReading names, which were read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.",
  "route": "12",
  "name": "St. Lawrence College - CFB Kingston",
  "schedules": [
@@ -63,7 +63,7 @@ ok: true
    "Evening": "every 60 min"
   },
   {
-   "schedule": "Sep 2025 (read the older way; see olderReading)",
+   "schedule": "Sep 2025 (read the older way)",
    "AM peak": "every 31 min",
    "Midday": "every 30 min",
    "PM peak": "every 30 min"

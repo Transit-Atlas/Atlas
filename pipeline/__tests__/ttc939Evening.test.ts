@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { routeListCellText, routeListDisplay } from '../../shared/effectiveHeadway';
 
 // #1800 (CIV-2905): TTC 939 Finch Express, weekday evening, read every 63 (list: "every 189 min") though every branch

@@ -218,6 +218,8 @@ export interface RouteProperties {
   rowPeriodEdgeStop?: string;
   /** CIV-3745 (#2078): a main or tail row's own late start or early end at its measuring stop (shared/measuringStop.ts), as rowPeriodEdge reads it at the last stop; empty where read and none. */
   rowMeasuringStopEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
+  /** CIV-5405 (Ryan's 1, 2026-12-13): a period with no trips at the measuring stop, the row's own from / until read at the stop where most of its trips pass (stop). Words only: never read as the row running there. */
+  rowSubstituteEdge?: Partial<Record<PeriodKey, PeriodEdge & { stop: string }>>;
   /**
    * CIV-4437 (#2272): per stop and period, the row's own departures there as [first, last, count] (GTFS minutes), where the card's words
    * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.

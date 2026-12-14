@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import AppLink from './ui/AppLink';
 import ArrowLink from './ui/ArrowLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
@@ -10,6 +9,7 @@ import { WhatsNewItemText } from './WhatsNewItemText';
 import { CLOSE_PLACES, closeLabel, WHATS_NEW_TITLE, SEE_ALL_CHANGES_LABEL } from '../../shared/noticeCopy';
 import { panelItems, shortVersion, visibleWhatsNew, type WhatsNewFeature, type WhatsNewRelease } from '../data/whatsNew';
 import { CHANGELOG_PATH } from '../../shared/pagePaths';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 /** "Released Nov 9, 2026" from the release's own date; nothing when the date is unusable. */
 function releasedLabel(release: WhatsNewRelease): string | null {
@@ -29,11 +29,7 @@ export function WhatsNewPanel({ onClose, includeBeta, features, releases }: Prop
   const visible = visibleWhatsNew(includeBeta, features, releases).slice(0, 1);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   return (
     // CIV-5477 (Ryan picked 1): the card column's shared width on a computer, so it lines up with the cards; phones keep the full width.

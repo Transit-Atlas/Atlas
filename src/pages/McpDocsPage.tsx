@@ -601,6 +601,8 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   ];
   const versionColumns: DataTableColumn<McpCallTotal>[] = [
     nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion }),
+    // CIV-5498: the build date beside each version, so two builds of one number read apart.
+    figureColumn({ key: 'built', header: CL.buildDate, cell: (t: McpCallTotal) => (t.key && res?.builtOn?.[t.key] ? shortDate(res.builtOn[t.key]) ?? MISSING_VALUE : MISSING_VALUE) }),
     ...totalColumns,
   ];
   const toolColumns: DataTableColumn<McpCallTotal>[] = [

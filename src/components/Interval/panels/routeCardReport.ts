@@ -1,6 +1,6 @@
 import { isoDate } from '../../../../shared/dateText';
 import { formatPeriodRangeLong, TIME_PERIODS } from '../../../../shared/config';
-import { earliestFeedExpiry } from '../../../../shared/feedAvailability';
+import { scheduleCoversUntilText } from '../../../../shared/agencyPages/dates';
 import { MAP_KEY_NIGHT } from '../../../../shared/noticeCopy';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue';
 import type { Agency } from '../../../App';
@@ -27,7 +27,7 @@ export function routeCardReport(args: {
     ['Route', `${routeTitle || 'Unknown'} (short name: ${currentRoute.routeShortName ?? 'none'}; long name: ${currentRoute.routeLongName ?? 'none'})`],
     ...(reportPeriod ? [['Period', reportPeriod] as const] : []),
     [REPORT_DETAIL_LABELS.scheduleAdded, isoDate(routeAgency?.lastRefreshedAt) ?? 'unknown'],
-    [REPORT_DETAIL_LABELS.scheduleCoversUntil, (routeAgency && isoDate(earliestFeedExpiry(routeAgency))) ?? 'unknown'],
+    [REPORT_DETAIL_LABELS.scheduleCoversUntil, routeAgency ? scheduleCoversUntilText(routeAgency) : 'unknown'],
     '**Displayed service:**',
     ...(reportServiceLines.length > 0 ? reportServiceLines : ['- No displayed service rows']),
   ]);

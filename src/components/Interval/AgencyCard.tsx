@@ -26,7 +26,7 @@ import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import ArrowLink from '../ui/ArrowLink';
 import PanelEmpty from '../ui/PanelEmpty';
-import { earliestFeedExpiry } from '../../../shared/feedAvailability';
+import { scheduleCoversUntilText } from '../../../shared/agencyPages/dates';
 
 import { OnDemandServiceCard } from './agencyCard/OnDemandServiceCard';
 import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets, type AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
@@ -175,7 +175,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
         ['Day', day],
         ['Period', period],
         [REPORT_DETAIL_LABELS.scheduleAdded, isoDate(agency.lastRefreshedAt) ?? 'unknown'],
-        [REPORT_DETAIL_LABELS.scheduleCoversUntil, isoDate(earliestFeedExpiry(agency)) ?? 'unknown'],
+        [REPORT_DETAIL_LABELS.scheduleCoversUntil, scheduleCoversUntilText(agency)],
       ])}
       excludeReasons={[REPORT_REASON.stop, REPORT_REASON.line]}
     />

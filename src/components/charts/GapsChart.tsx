@@ -9,6 +9,8 @@ import { CHART_LABEL, ACTIVE_BG, FADED_OPACITY, useActivePart } from './useActiv
 import { countOf } from '../../../shared/overflowText';
 import { SCHEDULED_COLUMN } from '../../../shared/noticeCopy';
 import { minuteTicks } from '../../utils/chartAxis';
+// CIV-5631 (accuracy first): the one median (shared/segmentStats.ts, CIV-4860), an even count's two middle values averaged.
+import { median } from '../../../shared/segmentStats';
 
 const PAD_TOP = 22;
 const PAD_BOTTOM = 22;
@@ -24,8 +26,6 @@ export function gapBunchingStep(gapSec: number, scheduledSec: number): 0 | 1 | 2
   return 0;
 }
 const STEP_COLOR = ['var(--strip-bunching-0)', 'var(--strip-bunching-1)', 'var(--strip-bunching-2)'] as const;
-
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
 /**
  * Every gap between consecutive cars at one stop over the week: a dot per gap at the time of day the later car passed,
@@ -44,13 +44,13 @@ export default function GapsChart({ gaps, ariaLabel, height: H = 180 }: { gaps: 
   const plotW = Math.max(0, width - AXIS_W - PAD_RIGHT);
   const x = (m: number) => AXIS_W + ((m - x0) / (x1 - x0)) * plotW;
   // Headroom for the long gaps without letting one outlier flatten the rest: 3x the typical timetable gap, at least 10 min.
-  const yMax = Math.max(10, Math.ceil((3 * median(gaps.s)) / 60 / 5) * 5);
+  const yMax = Math.max(10, Math.ceil((3 * (median(gaps.s) ?? 0)) / 60 / 5) * 5);
   const y = (min: number) => PAD_TOP + (1 - Math.min(min, yMax) / yMax) * (H - PAD_TOP - PAD_BOTTOM);
   const ticks = minuteTicks({ min: 0, max: yMax });
   // The timetable's gap for each hour on the axis (median of the scheduled gaps of the gaps measured in that hour).
   const sched = axis.map(h => {
     const s = gaps.s.filter((_, i) => Math.floor(gaps.m[i] / 60) === h);
-    return { h, min: s.length ? median(s) / 60 : null };
+    return { h, min: s.length ? median(s)! / 60 : null };
   });
   const schedPath = sched.filter(p => p.min != null).map((p, k) => `${k ? 'L' : 'M'}${x(p.h * 60)},${y(p.min!)}H${x((p.h + 1) * 60)}`).join('');
   const dots = gaps.m.map((m, i) => ({ m, min: gaps.g[i] / 60, step: gapBunchingStep(gaps.g[i], gaps.s[i]) })).filter(d => d.m >= x0 && d.m < x1);

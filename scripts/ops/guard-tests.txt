@@ -16,9 +16,13 @@ mcp/busesAnyTarget-5234.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
+mcp/cutListsSay-1710.test.ts
+mcp/codeVersion-5498.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
+mcp/endsAfter-5536.test.ts
+mcp/emptyReasons-5509.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/lateStopsVsRoute-5494.test.ts
@@ -30,9 +34,11 @@ mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
+mcp/plainAnswerText-5525.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/round3Tools-4418.test.ts
+mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
@@ -61,6 +67,7 @@ pipeline/__tests__/historyCurrentGrade-1515.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
+pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
@@ -79,6 +86,7 @@ pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
+pipeline/__tests__/releaseDiffAnchorWeekGuard-5563.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
@@ -90,6 +98,7 @@ pipeline/__tests__/storedJson-5206.test.ts
 pipeline/__tests__/stretchFilterValue-4862.test.ts
 pipeline/__tests__/trainOnlyRules.test.ts
 pipeline/__tests__/upcomingNetwork.test.ts
+pipeline/__tests__/wsfAnchorWeek-5563.test.ts
 scripts/__tests__/agencyDerivedFiles-4914.test.ts
 scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
@@ -97,9 +106,11 @@ scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
+scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
+scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
@@ -107,6 +118,7 @@ scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/directionStampParity.test.ts
 scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/dryRunArtifactKinds-5556.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
@@ -141,7 +153,9 @@ scripts/__tests__/moveTeamIssue-5399.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
+scripts/__tests__/publicDataUrl-5661.test.ts
 scripts/__tests__/publicTierGuard.test.ts
 scripts/__tests__/publishFlags.test.ts
 scripts/__tests__/readingParity.test.ts
@@ -172,6 +186,7 @@ shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/deliveredWords-5261.test.ts
 shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
 shared/__tests__/frequencyDisplay.test.ts
@@ -219,6 +234,7 @@ src/__tests__/featureCardSizes-5224.test.tsx
 src/__tests__/featureFlagDocs.test.ts
 src/__tests__/heavyLibsGuard.test.ts
 src/__tests__/hooksBeforeEarlyReturn.test.ts
+src/__tests__/judgmentCalls-5348.test.ts
 src/__tests__/lateLimitGuard.test.ts
 src/__tests__/liveDaysRecordedHeader.test.ts
 src/__tests__/liveIconGuard.test.ts
@@ -262,6 +278,7 @@ src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
+src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/liveHoverCursor-5458.test.ts
@@ -271,6 +288,7 @@ src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
 src/components/__tests__/analyticsConsentCopy.test.ts
+src/components/__tests__/cardColoursGuard-5550.test.ts
 src/components/__tests__/glossaryOrder.test.ts
 src/components/__tests__/infoPanelFooter.test.ts
 src/components/__tests__/measurementsLateRow.test.ts
@@ -308,6 +326,7 @@ src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
+src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
@@ -316,6 +335,7 @@ src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
+src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpQuestions-5500.test.tsx
@@ -362,3 +382,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
+workers/atlas-mcp/src/connections.test.ts

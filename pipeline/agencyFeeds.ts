@@ -85,6 +85,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   onlyRouteShortNames?: string[];
   /** Ignore block trips (only first and last stop timed) when counting departures (Clemson, #1040). */
   skipBlockTripHeadways?: boolean;
+  /** CIV-5563: read the anchor week when the picked week would leave out routes that run in it (WSF lists its central routes only ~2 weeks ahead). */
+  anchorWeekWhenRoutesDrop?: boolean;
   fare?: number;
   supplementalFeedUrls?: string[];
   /** Per supplemental feed URL, a prefix for its route, trip and shape ids where they collide with the main feed's (see supplementalIds.ts). */
@@ -110,7 +112,7 @@ export type AgencyProcessingOptions = Pick<AgencyFeedConfig,
   | 'agencyId' | 'routeTypes' | 'preprocess' | 'excludeRouteShortNames' | 'excludeTripHeadsigns' | 'supplementalFeedUrls' | 'fare'
   | 'skipLetterSuffixMerge' | 'mergeEquivalentShapeVariants' | 'mergeEquivalentShapeVariantsAllModes' | 'mergeEquivalentShapeVariantsRouteTypes'
   | 'keepLongShapeJumps' | 'skipClusteredJumpRepair' | 'poolSingleTripShapes' | 'mergeIdenticalShapeIds'
-  | 'referenceDateFromRunDate' | 'skipBlockTripHeadways' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents'>;
+  | 'referenceDateFromRunDate' | 'skipBlockTripHeadways' | 'anchorWeekWhenRoutesDrop' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents'>;
 
 export interface AgencyProcessOverrides {
   /** Resolved fare (e.g. from fare-overrides.json); falls back to the agency's legacy `fare`. */
@@ -231,6 +233,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     mergeIdenticalShapeIds: agency.mergeIdenticalShapeIds,
     referenceDateFromRunDate: agency.referenceDateFromRunDate,
     skipBlockTripHeadways: agency.skipBlockTripHeadways,
+    anchorWeekWhenRoutesDrop: agency.anchorWeekWhenRoutesDrop,
     manualBaseFare: overrides.manualBaseFare ?? agency.fare,
     force: overrides.force ?? false,
     ...(overrides.referenceDate ? { referenceDate: overrides.referenceDate } : {}),
@@ -282,7 +285,7 @@ export async function loadSupplementalFeeds(
   return feeds;
 }
 
-type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; letterBranches?: Array<{ branch: string; parent: string }>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; routeLastDates?: Record<string, string> };
+type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; letterBranches?: Array<{ branch: string; parent: string }>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string> };
 type StopsMeta = { generatedAt: string; stopCount: number; stops: unknown[] };
 
 /**
@@ -325,6 +328,8 @@ export async function processAgencyFeeds(
   const resumingRoutes: Record<string, string> = { ...(primaryCollection.resumingRoutes ?? {}) };
   // CIV-3974: routes with no service this week or later, and the calendar that served each last; the main feed's win.
   const endedRoutes: Record<string, EndedRoute> = { ...(primaryCollection.endedRoutes ?? {}) };
+  // CIV-5563: routes with trips in the anchor week that the week read lacks; every feed's.
+  const anchorWeekRoutes = new Set<string>(primaryCollection.anchorWeekRoutes ?? []);
   // CIV-4398: each route's last service date; a route in several feeds keeps its latest.
   const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
@@ -365,6 +370,7 @@ export async function processAgencyFeeds(
     Object.assign(runningTimePatterns, suppCollection.runningTimePatterns ?? {});
     for (const [id, date] of Object.entries(suppCollection.resumingRoutes ?? {})) resumingRoutes[id] ??= date;
     for (const [id, ended] of Object.entries(suppCollection.endedRoutes ?? {})) endedRoutes[id] ??= ended;
+    for (const id of suppCollection.anchorWeekRoutes ?? []) anchorWeekRoutes.add(id);
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     directionSplits.push(...(supp.directionSplits ?? []));
     letterBranches.push(...(suppCollection.letterBranches ?? []));
@@ -401,7 +407,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),

@@ -8,6 +8,9 @@ import agencyPageRenames from '../data/agency-page-renames.json' with { type: 'j
 /** CIV-1277: agency slug → its page's slug, for members whose parent's page took their slug ("exo" → "exo-trains"). */
 const PAGE_RENAMES = agencyPageRenames as Readonly<Record<string, string>>;
 
+/** CIV-5210, CIV-5630: the hidden-routes list's key in the data bucket; the pipeline writes it, the filter panel reads it. */
+export const HIDDEN_ROUTES_KEY = 'atlas/hidden-routes.json';
+
 /** CIV-4895 (Ryan picked 1, 2026-12-09): agency pages live under /agencies/, with the index at /agencies. */
 export const AGENCY_PATH_PREFIX = '/agencies/';
 /** CIV-4895: agency pages' old prefix. vercel.json sends /agency/<slug> to /agencies/<slug> permanently; the app does too. */

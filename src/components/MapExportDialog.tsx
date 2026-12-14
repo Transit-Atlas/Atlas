@@ -7,6 +7,7 @@ import { canShareMapExport, createMapExport, DEFAULT_MAP_EXPORT_SIZE, downloadMa
 import type { MapExportBox, MapExportDetails } from '../utils/mapExportDetails';
 import { trackEvent } from '../lib/analytics';
 import { CLOSE_PLACES, closeLabel, MAP_EXPORT_NOT_READY, MAP_EXPORT_PROGRESS, MAP_EXPORT_WAITING, EXPORT_MAP_TITLE } from '../../shared/noticeCopy';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface Props {
   open: boolean;
@@ -43,14 +44,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
     if (open) setShareSupported(canShareMapExport());
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useEscapeKey(onClose, open);
 
   if (!open) return null;
 
