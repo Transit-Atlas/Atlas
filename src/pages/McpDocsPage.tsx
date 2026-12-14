@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { dateTimeText, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { listIn, MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, MCP_CALL_TOOLS_SHOWN, MCP_USAGE_DAY_CHOICES, MCP_USAGE_DAYS_DEFAULT, type McpUsageDayChoice, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall, type McpUsageResponse } from '../../shared/mcpTesters';
-import LineChart from '../components/charts/LineChart';
 import SparkTile from '../components/charts/SparkTile';
 import ScatterPlot from '../components/charts/ScatterPlot';
 import PillGroup from '../components/ui/PillGroup';
@@ -12,7 +11,7 @@ import { STORY_CHART_PANEL } from './pageStyles';
 import { countText, percentText } from '../../shared/numberText';
 import { linkAppShares, MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
 import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse } from '../../shared/mcpCallLog';
-import { dateRange, localDayText } from '../../shared/dateText';
+import { localDayText } from '../../shared/dateText';
 import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
@@ -495,18 +494,13 @@ export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclud
       <div className="mt-4 flex">
         <PillGroup outlined label={U.daysLabel} value={days} onChange={setDays} options={MCP_USAGE_DAY_CHOICES.map(d => [d, U.days(d)] as const)} />
       </div>
-      <div className={`mt-4 ${STORY_CHART_PANEL} p-5 sm:p-8`}>
-        <LineChart
-          label={U.chartLabel(days)}
-          yTitle={U.axis}
-          yMin={0}
-          formatY={countText}
-          height={200}
-          name={T.questions}
-          second={{ name: T.calls, values: shown.map(d => d.calls) }}
-          points={shown.map((d, i) => ({ x: i, y: d.questions, label: dateRange(d.date, d.date), sentence: U.day(countText(d.questions), countText(d.calls)) }))}
-          xTickLabels={(_p, i) => shown.length <= 7 || i % 7 === 0}
-        />
+      {/* CIV-5526 (Ryan: "ngl this is ugly hsould we make it a sparkline instead", picked 1: "two sparklines side by side"):
+          Questions and Calls as the shared SparkTile (CIV-5530's), each with its total over the days shown and the latest day. */}
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {([[T.questions, 'questions'], [T.calls, 'calls']] as const).map(([label, key]) => (
+          <SparkTile key={key} label={label} days={shown.map(d => ({ date: d.date, value: d[key] }))} totalLabel={() => U.total(days)} latestLabel={T.linkUsage.latest}
+            dayText={d => T.linkUsage.day(localDayText(d.date) ?? d.date, d.value)} />
+        ))}
       </div>
       {!usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
       {!usage.byTags && <p className={PARAGRAPH}>{C.include.notSplit}</p>}

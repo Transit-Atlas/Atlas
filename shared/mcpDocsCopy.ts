@@ -163,6 +163,8 @@ export const MCP_DOCS = {
     day: (questions: string, calls: string) => `${questions} questions, ${calls} calls`,
     // Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28". Not asked for: these words.
     daysLabel: 'Days shown',
+    // CIV-5526: a tile's total, over the days shown. Not asked for: these words.
+    total: (days: number) => `in ${days} days`,
     days: (days: number) => `${days} days`,
     partial: 'The earliest days may read low. The server can’t count by day yet, and these come from each tester’s latest calls.',
     none: 'No calls in this period.',
