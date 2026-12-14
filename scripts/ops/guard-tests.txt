@@ -205,6 +205,7 @@ src/__tests__/featureCardSizes-5224.test.tsx
 src/__tests__/featureFlagDocs.test.ts
 src/__tests__/heavyLibsGuard.test.ts
 src/__tests__/hooksBeforeEarlyReturn.test.ts
+src/__tests__/judgmentCalls-5348.test.ts
 src/__tests__/lateLimitGuard.test.ts
 src/__tests__/liveDaysRecordedHeader.test.ts
 src/__tests__/liveIconGuard.test.ts

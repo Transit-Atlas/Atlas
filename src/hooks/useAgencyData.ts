@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback, useMemo, startTransition } fr
 import type { Agency } from '../App';
 import { AgencyFileNotFoundError, agencyGeoDayOnly, fetchAgencyGeo, fetchAgencyGeoForDay, fetchAgencyGeoOtherDays, getCachedAgencyGeo, fetchAgencyCorridors, getCachedAgencyCorridors } from '../lib/agencyGeo';
 import type { DayType } from '../../shared/rules/days';
-import { getAgencyArtifactUrls, DEFAULT_MAP_CENTER, AGENCY_BBOX_PAD, VIEWPORT_BBOX_PAD } from '../../shared/config';
+import { getAgencyArtifactUrls, DEFAULT_MAP_CENTER, VIEWPORT_BBOX_PAD } from '../../shared/config';
+import { getAgencyBbox } from '../utils/agencyBbox';
 import { DETAIL_GEOJSON_MIN_ZOOM } from '../../shared/rules/limits';
 import type { HeadwayByHour, RouteProperties } from '../../shared/routeProperties';
 import type { AgencyLayers } from '../../shared/cardTypes';
@@ -84,16 +85,7 @@ function stampAgencySlug(data: GeoJSON.FeatureCollection, slug: string): GeoJSON
   return data;
 }
 
-export function getAgencyBbox(agency: Agency): [number, number, number, number] {
-  if (agency.bbox) return agency.bbox;
-  const [lat, lon] = agency.center;
-  return [
-    lat - AGENCY_BBOX_PAD.lat,
-    lon - AGENCY_BBOX_PAD.lon,
-    lat + AGENCY_BBOX_PAD.lat,
-    lon + AGENCY_BBOX_PAD.lon,
-  ];
-}
+export { getAgencyBbox };
 
 /**
  * #1618 (CIV-5250): where choosing an agency frames the map, [west, south, east, north]: its routes' extent from the agency
