@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupQuestions, reviewSheet, type LoggedCall } from './weeklyReview';
+import { callSummary, groupQuestions, reviewSheet, type LoggedCall } from './weeklyReview';
 
 const call = (id: number, at: string, over: Partial<LoggedCall> = {}): LoggedCall => ({ id, at, tool: 'route_frequency', args: '{"agency":"TTC"}', question: null, ok: 1, result: 'every 5', ms: 10, ...over });
 
@@ -35,5 +35,27 @@ describe('weekly pilot review (CIV-1853)', () => {
     expect(sheet).toContain('(failed)');
     expect(sheet).toContain('From the pilot log');
     expect(reviewSheet([], '2026-11-15T00:00:00Z')).toContain('No questions this week.');
+  });
+});
+
+describe('weekly review reads release, client and latency (CIV-5465)', () => {
+  const calls = [
+    call(1, '2026-12-14T10:00:00Z', { release_id: 'r2', client_name: 'claude-ai', client_version: '1.0', ms: 100, cold: 1, result_chars: 900 }),
+    call(2, '2026-12-14T10:01:00Z', { release_id: 'r2', client_name: 'claude-ai', client_version: '1.0', ms: 300, ok: 0, bad_input: 1 }),
+    call(3, '2026-12-14T10:02:00Z', { release_id: 'r1', ms: 50, ok: 0 }),
+  ];
+  it('sums calls, failures, bad input, answer times and cold starts by release and by client', () => {
+    const lines = callSummary(calls);
+    expect(lines).toContain('| r2 | 2 | 1 | 1 | 300 | 300 | 1 |');
+    expect(lines).toContain('| r1 | 1 | 1 | 0 | 50 | 50 | 0 |');
+    expect(lines).toContain('| claude-ai 1.0 | 2 | 1 | 1 | 300 | 300 | 1 |');
+    expect(lines).toContain('| (unknown client) | 1 | 1 | 0 | 50 | 50 | 0 |');
+    expect(callSummary([])).toEqual([]);
+  });
+  it('names each call\'s release, client, time and size, and a failure on bad input', () => {
+    const sheet = reviewSheet([{ tester: 'A', question: 'Q', firstAt: calls[0].at, calls }], '2026-12-07T00:00:00Z');
+    expect(sheet).toContain('(r2, claude-ai 1.0, 100 ms, cold start, 900 characters)');
+    expect(sheet).toContain('(failed: bad input)');
+    expect(sheet.indexOf('## Calls this week')).toBeLessThan(sheet.indexOf('## 1. Q'));
   });
 });
