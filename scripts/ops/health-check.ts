@@ -14,6 +14,7 @@ import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { ISSUES_REPO } from '../agents/lib/github.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
@@ -149,7 +150,8 @@ async function checkOne(c: Credential): Promise<CredentialResult> {
         return { ...base, works: ok, ...(ok ? {} : { note: `HTTP ${res.status}` }) };
       }
       case 'mdb-refresh': {
-        const res = await fetch('https://api.mobilitydatabase.org/v1/tokens', timed({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: value }) }));
+        const { url, init } = mdbTokenRequest(String(value));
+        const res = await fetch(url, timed(init));
         await res.body?.cancel();
         return { ...base, works: res.ok, ...(res.ok ? {} : { note: `HTTP ${res.status}` }) };
       }
