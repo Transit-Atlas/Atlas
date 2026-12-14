@@ -14,7 +14,7 @@ import { AGENCIES_PARAM } from '../shared/shareUrlState';
 import { buildRouteKey } from '../shared/routeKey';
 import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
-import { NO_END_DATE_SHORT } from '../shared/agencyPages/dates';
+import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
 import { endedScheduleHidden, givesNoEndDate } from '../shared/feedAvailability';
 import { PERIODS } from './toolDefs';
@@ -46,7 +46,7 @@ export function mapLink(view: { route?: { agency: string; routeId: string }; age
 // The early-morning window rule lives with the hour-by-hour view that also reads it (#1868).
 export { startsInWindow, windowHas } from './atlasData';
 /** The schedule's end date, or for a feed that gives none Ryan's "no end date" words (CIV-3115), never the placeholder cap. */
-export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
+export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
   givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today.replace(/-/g, '')) ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);
 
 /**
@@ -99,7 +99,7 @@ export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
     return { ...(result as object), agencies: rows.map(r => { const e = rowEnd(r); return endedLongIso(e, today) ? withoutFigures(r as object, e as string) : endedRecentlyIso(e, today) ? { ...(r as object), scheduleEnded: scheduleEndedNote(e) } : r; }) };
   }
   const end = (result as { scheduleValidThrough?: unknown } | null)?.scheduleValidThrough;
-  if (typeof end === 'string' && end.startsWith(NO_END_DATE_SHORT)) return withEndDateNote(result as object, end);
+  if (typeof end === 'string' && [NO_END_DATE_SHORT, ROLLING_END_SHORT].some(words => end.startsWith(words))) return withEndDateNote(result as object, end);
   if (typeof end !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return result;
   // CIV-4443: over 90 days ended, no figures at all; a compare answer hides each such agency's own row the same way.
   if (endedLongIso(end, today)) return withoutFigures(result as object, end);

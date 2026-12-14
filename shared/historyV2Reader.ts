@@ -332,11 +332,6 @@ export function shapeForYear(shapes: HistoryShapesFile | null | undefined, route
   return { kind: 'shape', coordinates: line, approximate: shapes?.approx?.includes(idx) === true };
 }
 
-/** Years that have at least one stored shape, ascending. */
-export function shapeYears(shapes: HistoryShapesFile | null | undefined): number[] {
-  return Object.keys(shapes?.years ?? {}).map(Number).filter(Number.isInteger).sort((a, b) => a - b);
-}
-
 /** Dev-only base-URL override for local fixtures (see the contract). Ignored in every built site. */
 const devBase: unknown =
   typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, unknown> })?.env?.DEV
@@ -347,7 +342,6 @@ export const HISTORY_V2_BASE_OVERRIDE: string | undefined =
 
 /** URLs under a base (fixtures: tmp/dev-history-v2 served at /dev-history-v2). */
 export const historyV2AgencyUrl = (base: string, slug: string): string => `${base}/${slug}-v2-agency.json`;
-export const historyV2SidecarUrl = (base: string, slug: string, periodKey: string): string => `${base}/history-v2/${slug}/${periodKey}.json`;
 
 /** Agency shapes file under a base (fixtures: tmp/dev-history-v2). In production it is atlas/history-v2-shapes/{slug}.json. */
 export const historyV2ShapesUrl = (base: string, slug: string): string => `${base}/${slug}-v2-shapes.json`;

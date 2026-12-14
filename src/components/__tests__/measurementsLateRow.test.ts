@@ -13,7 +13,7 @@ describe('Measurements carries the Late row, Studio Live has no late pill (CIV-3
   });
 
   it('the Late row is the Bunching row\'s LinkCard, labelled just "Late"', () => {
-    const panel = read('src/components/InfoPanel.tsx');
+    const panel = read('src/components/InfoPanelMeasures.tsx');
     expect(panel).toMatch(/<LinkCard as="button" onClick=\{\(\) => setView\('measure-bunching'\)\} icon="chevron">\{BUNCHING_LABEL\}<\/LinkCard>/);
     expect(panel).toMatch(/<LinkCard as="button" onClick=\{\(\) => setView\('measure-late'\)\} icon="chevron">\{LATE_LABEL\}<\/LinkCard>/);
     expect(LATE_LABEL).toBe('Late');

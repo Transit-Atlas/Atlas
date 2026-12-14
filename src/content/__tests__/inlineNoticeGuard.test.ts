@@ -18,7 +18,7 @@ const BASELINE: Record<string, number> = {
   // A typeof check inside the back link, not text.
   'CardBack.tsx': 1,
   // The About panel's one-line description.
-  'InfoPanel.tsx': 1,
+  'InfoPanelHome.tsx': 1,
   // The report form's opening prompt.
   'Interval/cardUi/reportButton.tsx': 1,
   // The export dialog's description.

@@ -7,3 +7,5 @@ export const LOCAL_ONLY_LIVE_SLUGS: readonly string[] = localOnlyLiveSlugs(LIVE_
 
 // Eligible slugs: the one list of live agencies (CIV-1691, CIV-1797), plus the local-only ones above.
 export const ELIGIBLE_SLUGS = new Set([...LIVE_AGENCY_SLUGS, ...LOCAL_ONLY_LIVE_SLUGS]);
+
+export const MIN_LIVE_ZOOM = 9;

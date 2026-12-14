@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { routeListDisplay, routeListDisplayLimited, routeListNoRegularService } from '../../../shared/effectiveHeadway';
+import { routeListDisplayLimited, routeListNoRegularService } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { selectedRouteFilterNotice } from '../../../shared/noticeCopy';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { agencyNamedRow, hasStretchRoles, routeContract, rowStretchReading, stretchRow, stretchRowFeatures, stretchRowsFromMeta, stretchSlotKey, variantOnlyRow, variantRowHeadway, hasRegularServiceInPeriod } from '../../../shared/stretchCard';

@@ -911,6 +911,15 @@ jobs:
           path: tmp/rebuild-state
           retention-days: 14
 
+      # CIV-5672 (Atlas-Internal#1735): this checkout is the commit the run started on, maybe hours ago. Move the stamps
+      # onto main as it is now, so a workflow file merged meanwhile can't come back in the bot's commit (GitHub refuses
+      # that push).
+      - name: Move the stamps onto current main
+        id: reprocess-onto
+        if: always() && steps.stamps.outcome == 'success'
+        continue-on-error: true
+        run: node .github/scripts/onto-fresh-main.mjs onto
+
       - name: Clear a stale automation/reprocess-metadata branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         if: always() && steps.stamps.outcome == 'success'
@@ -967,13 +976,19 @@ jobs:
           exit 1
 
       # create-pull-request resets this checkout to origin/main; put the stamped files back so the
-      # tiles and the release are built from what the reprocess wrote.
+      # tiles and the release are built from what the reprocess wrote. CIV-5672: when the stamps were moved onto current
+      # main, go back to the run's own commit with them, so the rest of the run keeps the code it started with.
       - name: Restore the stamped files after the pull request step
         if: inputs.start_at == 'reprocess'
         env:
           REPROCESS_HEAD_SHA: ${{ steps.reprocess-pr.outputs.pull-request-head-sha }}
+          ONTO_BASE: ${{ steps.reprocess-onto.outputs.base }}
+          ONTO_SNAP: ${{ steps.reprocess-onto.outputs.snap }}
+          ONTO_BRANCH: ${{ steps.reprocess-onto.outputs.branch }}
         run: |
-          if [ -n "$REPROCESS_HEAD_SHA" ]; then
+          if [ -n "$ONTO_SNAP" ]; then
+            node .github/scripts/onto-fresh-main.mjs back "$ONTO_BASE" "$ONTO_SNAP" "$ONTO_BRANCH"
+          elif [ -n "$REPROCESS_HEAD_SHA" ]; then
             git checkout "$REPROCESS_HEAD_SHA" -- .
             git reset --quiet
           fi
@@ -1108,6 +1123,16 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
+      # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
+      - name: Record what this release changed
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/change-record
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+
       # Only now, with the release public, do the top-level agency files (local dev and beta-only
       # agencies read them) take this run's copies (CIV-522). A failed promote is rerun alone with
       # start_at=promote; it never touches the public release.
@@ -1146,6 +1171,16 @@ jobs:
         if: inputs.start_at != 'promote'
         run: >-
           bash .github/scripts/keep-only-paths.sh
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
+      # CIV-5672: as for the stamps, onto main as it is now.
+      - name: Move the agency pages files onto current main
+        id: agency-pages-onto
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        run: >-
+          node .github/scripts/onto-fresh-main.mjs onto
           shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
           shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
 

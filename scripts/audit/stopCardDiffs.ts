@@ -18,7 +18,7 @@ import { DAY_TYPES } from '../../shared/rules/days.js';
 import { PERIOD_KEYS } from '../../shared/rules/periods.js';
 import type { AgencyStopEdges, attachStopEdges } from '../../shared/stopEdges.js';
 import type { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes.js';
-import type { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter.js';
+import type { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize.js';
 
 /** One checkout's stop-card code. */
 export interface StopCardCode {
@@ -120,7 +120,8 @@ export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMa
 export async function loadStopCardCode(srcDir?: string): Promise<StopCardCode> {
   const at = (file: string) => pathToFileURL(srcDir ? resolve(srcDir, file) : resolve(import.meta.dirname, '../..', file)).href;
   const cards = await import(at('shared/stopRoutes.ts')) as { buildStopRoutes: StopCardCode['build']; stopRowHeadway: StopCardCode['rowHeadway'] };
-  const filter = await import(at('shared/routeHeadwayFilter.ts')) as { normalizeRouteFilterFeatures: StopCardCode['normalize'] };
+  // CIV-5643: a base checkout from before the move has it in routeHeadwayFilter.
+  const filter = await import(at('shared/routeFilterNormalize.ts')).catch(() => import(at('shared/routeHeadwayFilter.ts'))) as { normalizeRouteFilterFeatures: StopCardCode['normalize'] };
   const edges = await import(at('shared/stopEdges.ts')).catch(() => null) as { attachStopEdges?: StopCardCode['attachEdges'] } | null;
   return { build: cards.buildStopRoutes, rowHeadway: cards.stopRowHeadway, normalize: filter.normalizeRouteFilterFeatures, attachEdges: edges?.attachStopEdges };
 }

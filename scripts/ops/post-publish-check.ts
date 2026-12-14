@@ -23,17 +23,17 @@ import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
 import { GATE_DAYS, summarizeArtifact, type ArtifactSummary } from '../../pipeline/releaseDiff.js';
 import { RELEASE_STAMP_FIELD } from '../../pipeline/releaseGuard.js';
+import { arg } from '../lib/cliArg.js';
 
 const DEFAULT_SLUGS = ['cdta', 'mbta', 'mnr', 'stm', 'pvta', 'blacksburg', 'ttc', 'edmonton', 'calgary', 'septa', 'halifax', 'grt'];
 
 const argv = process.argv.slice(2);
-const flag = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const valued = new Set(['--previous', '--expect', '--preflight', '--base']);
 const slugs = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
-const base = (flag('--base') ?? R2_PUBLIC_URL).replace(/\/$/, '');
-const previous = flag('--previous');
-const expect = flag('--expect');
-const preflightDir = flag('--preflight');
+const base = (arg('--base') ?? R2_PUBLIC_URL).replace(/\/$/, '');
+const previous = arg('--previous');
+const expect = arg('--expect');
+const preflightDir = arg('--preflight');
 if (!previous && !expect) throw new Error('Pass --previous <releaseId that was live before publishing> or --expect <new releaseId>.');
 if (!preflightDir) throw new Error('Pass --preflight <folder with the pre-flight agency artifacts>.');
 

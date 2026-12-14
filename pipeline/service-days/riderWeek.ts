@@ -5,6 +5,7 @@ import { DAY_NAMES, dayNumber, ymdOf } from './days.js';
 import { type ServiceDayTableInput } from './types.js';
 import { buildServiceDayTable } from './table.js';
 import { pickServiceWeek, type ServiceWeek } from './serviceWeek.js';
+import { anchorWeekOf, routesInWeek, routesLeftOutOfPick } from './anchorWeek.js';
 import { findListingEnd, type ListingEnd, type ListingRoutes } from './listingEnd.js';
 
 export interface RiderWeek {
@@ -19,6 +20,10 @@ export interface RiderWeek {
    */
   calendar: GtfsCalendar[];
   referenceDate: string;
+  /** CIV-5563: routes with trips in the anchor week that the voted week had none of; the anchor week was read instead (agency flag only). */
+  anchorWeekRead?: string[];
+  /** CIV-5563: routes with trips in the anchor week that the week read has none of (empty when the anchor week was read). The release gate never passes these lines as plain. */
+  anchorWeekLeftOut: string[];
 }
 
 /** Days either side of the picked week's reference date that its calendar rows cover. */
@@ -29,11 +34,30 @@ const RIDER_WEEK_RANGE_DAYS = 14;
  * being listed (findListingEnd), in the last full listed week before that end. Input: the feed's
  * own calendar.txt (none for a calendar_dates-only feed, never parseGtfs' synthesized rows) and
  * calendar_dates, after the agency's filters.
+ *
+ * `anchorWeekWhenRoutesDrop` (agency opt-in, CIV-5563: WSF lists its central routes only about two
+ * weeks ahead, so the voted week of a later month has none of them): when the picked week has no trips
+ * for a route that has trips in the anchor's own week, that week is read instead. Off: unchanged.
  */
-export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'calendarDates' | 'trips' | 'anchor'> & { routes?: ListingRoutes; fileDate?: string | null }): RiderWeek {
+export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'calendarDates' | 'trips' | 'anchor'> & { routes?: ListingRoutes; fileDate?: string | null; anchorWeekWhenRoutesDrop?: boolean }): RiderWeek {
   const listingEnd = findListingEnd(input);
   const anchor = listingEnd ? ymdOf(dayNumber(listingEnd.date) - 6) : input.anchor;
-  const week = pickServiceWeek(buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor }));
+  const table = buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor });
+  let week = pickServiceWeek(table);
+  // The anchor's own week, read as it is: the routes it has that the voted week lacks (the gate reads them from the artifact).
+  const anchorWeek = anchorWeekOf(anchor === input.anchor ? table : buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor: input.anchor }));
+  let anchorWeekLeftOut: string[] = [];
+  if (anchorWeek) {
+    const routesOfService = new Map<string, Set<string>>();
+    for (const t of input.trips) routesOfService.set(t.service_id, (routesOfService.get(t.service_id) ?? new Set<string>()).add(t.route_id));
+    anchorWeekLeftOut = routesLeftOutOfPick(routesInWeek(week, routesOfService), routesInWeek(anchorWeek, routesOfService));
+  }
+  let anchorWeekRead: string[] | undefined;
+  if (input.anchorWeekWhenRoutesDrop && anchorWeek && anchorWeekLeftOut.length > 0) {
+    week = anchorWeek;
+    anchorWeekRead = anchorWeekLeftOut;
+    anchorWeekLeftOut = [];
+  }
   const dated = DAY_NAMES.map(day => week.dates[day]).filter((d): d is string => d != null);
   const referenceDate = week.dates.Wednesday ?? dated[Math.floor(dated.length / 2)] ?? anchor;
   const ids = [...new Set(DAY_NAMES.flatMap(day => week.services[day]))].sort();
@@ -46,5 +70,5 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
     start_date: ymdOf(ref - RIDER_WEEK_RANGE_DAYS),
     end_date: ymdOf(ref + RIDER_WEEK_RANGE_DAYS),
   }));
-  return { week, anchor, listingEnd, calendar, referenceDate };
+  return { week, anchor: anchorWeekRead ? input.anchor : anchor, listingEnd, calendar, referenceDate, anchorWeekLeftOut, ...(anchorWeekRead ? { anchorWeekRead } : {}) };
 }

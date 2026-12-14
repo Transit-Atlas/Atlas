@@ -176,7 +176,7 @@ ok: true
    "name": "21 — Milton",
    "why": [
     "Midday: every 68 min (every 23–68 min), not every 15 min or better",
-    "Evening: every 62 min (every 55–62 min, then every 30 min from 8:44 PM), not every 15 min or better"
+    "Evening: every 62 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:20 AM (after midnight)"

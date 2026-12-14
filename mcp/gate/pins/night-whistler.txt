@@ -11,6 +11,24 @@ ok: true
  "routesOnDay": 13,
  "routes": [],
  "routesNotMeetingGrade": 3,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "7",
+   "name": "7 — Staff Housing",
+   "overnight": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "20",
+   "name": "20 — Cheakamus",
+   "overnight": "some trips (10), but no regular frequency"
+  },
+  {
+   "route": "30",
+   "name": "30 — Emerald",
+   "overnight": "some trips (6), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 3 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 10 routes have no Overnight service.",
  "note": "No BC Transit (Whistler) route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-04-17",

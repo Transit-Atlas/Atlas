@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The AI assistant's schedule-change and night answers say only what their figures show**: a route whose frequency stayed on the same step of the map's scale is no longer called a change or counted as one, all-night routes are no longer listed as "starting after" a time, and routes with some night trips but no regular frequency are named instead of being described as none.
+
+- **Atlas Studio's Live ranking says each route counts only its own days**: the ranking read a week ending Dec 13 while a weekday express asked on its own read Dec 7–11, with nothing saying why.
+- **Ferry routes that run this week no longer vanish when a feed lists them only two weeks ahead**: Washington State Ferries' central Sound routes dropped off the map because the week read was in January; WSF now reads this week, and the release gate no longer lets a line running this week pass as ended.
+- **Live's gaps chart reads the timetable's gap as a true median**: with an even number of scheduled gaps in an hour, its dashed line took the larger middle value instead of the two middle values averaged.
+- **Atlas Studio's AI tools say when a list is cut short**: the slowest-stretches list, coverage metros, a station's stops and route name matches now count what they left out, and the hours list counts routes with no trips that day.
+- **Live reads stop and trip names with commas correctly**: a name like "DOWNTOWN BURLINGTON, JOHN ST" shifted the rest of the row, so Burlington's stops there and MBTA 354's trips were read with the wrong place, direction or shape.
 - **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
 
 - **Each product keeps its own pastel colour everywhere**: Map, Live, Studio and the MCP each have one card colour on every page, and cards next to each other never share one; Map and Live no longer look alike.
@@ -12,12 +19,18 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 - **Atlas Studio's AI tools can list the routes still running after a time**: "which routes run past 1:30 AM" used to match every route, because the only filter tested each route's first trip.
 
+- **Agencies whose schedule is renewed about a month ahead show no fixed end date**: NCSU Wolfline and similar campus systems read "valid through December 31, 2027", a placeholder their feeds publish beside an end date that moves forward each month.
 - **Problem reports say "no end date" for schedules without one**: a card's report gave Petaluma's schedule as running to 2099-12-31, a placeholder the rest of Atlas already treats as no end date.
 
 - **Atlas Studio's AI tools say when a route has no figure for the part of the day asked**: TTC 510's late-evening bunching came back empty with no reason; it now names the parts of the day that have figures.
 - **New on Research: "Schedules mostly hold"**: across 12 of the agencies Atlas Live records, someone who turns up without checking the time waits less than a minute longer than the schedule promises.
 - **Map and data load failures are now reported**: when the agency list, a route file or map tiles fail to load for a visitor, Atlas hears about it.
 - **Atlas Studio's AI tools ask apps to answer in plain words**: Gemini showed internal field names like "waitMinutes" as table headings; every tool now tells the app to say what each figure is, and the lines apps repeat carry no field names. An Overnight line now reads "None run through the night" instead of "All 3 start the morning".
+
+- **A route's hourly chart and service hours count every trip its day total counts**: a late trip that skips the row's last stop (RTL 98's 11 PM run to Parent) was in the day's total but missing from the hours.
+- **Kingston 2's late trips to the Bus Terminal run in the right direction**: the weekday 11:54 PM trip counted as a Division Street trip, because its destination sign matched an early trip that runs the other way.
+- **Atlas Studio's AI tools give each direction's real last trip**: YRT 85's westbound Sunday last trip read 7:31 PM though one leaves at 8:51 PM, because trips whose destination wording differed from the route's were left out.
+- **Atlas Studio's AI tools no longer show a false break on Kingston 2**: its "to Bus Terminal" direction read a break from 4:42 AM to 7:30 PM, because an early trip that runs the other way was counted by its destination sign.
 - **Atlas Studio's AI tools say when two things asked for conflict**: asking for "now" on a Saturday, or a time window from now to 10 AM, quietly dropped one of them; the answer now says what it used.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.
 - **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.
@@ -45,7 +58,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live's agency card reads like an agency card, and says each thing once**: the agency's name tops it as on the map, its time of day and late limit appear once, and every weekly figure is a table row, with no clipped column.
 
 - **A slow start no longer reads the wait for the first bus as its spacing**: TransLink 99's eastbound AM peak read "every 23 min, then every 6 from 7:12 AM", where 23 was the time to its first bus; buses before 7:12 came about every 11.
+
+- **A Shared stretch line never reads worse than its best route**: RTD 15 westbound late in the evening read "every 89 min" beside its only route's every 15; the line is now held to the best route that runs the whole stretch.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
+
+- **Atlas Studio's AI tools say when a list is cut short**: slow spots, stops, metros, routes and bunching lists now say "N of M shown" and how to get the rest, and network slow spots says how many routes have Speed figures, so a planner never reads a partial list as the whole network
 
 - **"Combine shared stretches" is a Settings switch on the map**: where several routes run the same street, it colours the street by their combined service, so a planner sees the real wait there; it shows only where an agency in view has the data, and starts off.
 - **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.

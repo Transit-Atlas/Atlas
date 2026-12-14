@@ -1,19 +1,15 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { medianHeadway } from './segmentStats';
 import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
-import { isHourInPeriod, PERIOD_KEYS, type PeriodKey } from './config';
+import { isHourInPeriod, PERIOD_KEYS } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
-import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
-import { directionStretch } from './measuringStop';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
-import { routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
-import { headwayEvery, withOneGap } from './headwayText';
-import { tierOfHeadway } from './colors';
+import { headwayEvery } from './headwayText';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
 import { routeFilterAllDayContract, routeFilterContract, routeValueIsOneGap } from './routeContract';
-import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
+import type { PeriodEdge } from './periodEdgeWords';
 
 // CIV-4109: the rules and the edge-words readers moved out; the names still imported from here are re-exported.
 export { rowIrregularInPeriod, routeCardDisplayHeadway, hasDirectionPeriodService } from './rowHeadwayRules';
@@ -102,7 +98,7 @@ interface RouteListCadence {
   shared: number | null;
 }
 
-function routeListCadence(features: readonly ShapeProperties[], period: TimePeriod): RouteListCadence {
+export function routeListCadence(features: readonly ShapeProperties[], period: TimePeriod): RouteListCadence {
   // The filter's own value for the route (frequency focus): lists never show a number the map's filter disagrees with, and show
   // the D1 range ("every 8–25") as the shared-stretch range: its low end is the best stretch, its high end the filter value.
   const contract = routeFilterContract(features, period);
@@ -234,155 +230,6 @@ export function compareSideListText(label: 'A' | 'B', display: RouteListDisplay)
  */
 export function routeWaitMinutes(display: RouteListDisplay): number | null {
   return display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM ? display.headway : null;
-}
-
-/**
- * Headway, shared-stretch range and limited flag for one route list row, from the filter's number (the agency pages' bands
- * and summaries). The lists read routeListDisplay, the card's own numbers.
- */
-export function routeListFilterDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
-  const { headway, shared } = routeListCadence(features, period);
-  const display: RouteListDisplay = { headway, limited: routeListDisplayLimited(features, period) };
-  // CIV-1251: in a time period a row with no number reads Irregular, whichever check found it (one word, row 4).
-  if (routeListNoRegularService(features, period) || (period !== 'all' && display.limited)) display.noRegular = true;
-  // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
-  const low = lowEndBelow(features, period, headway, shared);
-  if (low != null && frequencyShown(low, headway)?.top != null) display.sharedHeadway = low;
-  const edge = headway != null ? routeValueEdge(features, period, headway) : undefined;
-  if (edge) {
-    display.edge = { ...copyPeriodEdge(edge), ...(edge.partOfRoute ? { partOfRoute: true } : {}) };
-    display.edgeText = periodEdgeText(edge);
-  }
-  return display;
-}
-
-/**
- * One route list row (sidebar lists, agency card, nearby routes, search): the route card's own numbers (CIV-1447, Ryan:
- * "lists must match the card"). A route with a number reads the card's lowest and highest numbers (routeCardRange),
- * sorted by the higher and coloured by the card's slowest colour, even where the filter's number differs (TTC 63 weekday
- * AM peak: the card's "every 5–16" and "every 9", filter 9, list "every 5–16"). The map's colours and filter keep the
- * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
- */
-export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
-  const filter = routeListFilterDisplay(features, period);
-  const card = filter.headway != null ? routeCardRange(features, period) : undefined;
-  // CIV-3210 (#1954, Ryan 2026-11-28, "1"): the list follows the map's tier tolerance, as CIV-3194 does for a row that slows
-  // partway. Where the map grades the route (the filter's number, read with the tolerance) in a faster tier than the list's
-  // own reading, or the card shows no number (CIV-1300 read Irregular) while the map colours the route in a tier, the list
-  // reads the filter's number and words. A map grade past the last tier keeps CIV-1300's Irregular, never a worst wait as
-  // "every N" (Centro 64). A range to a slower branch (rule 3, #1775) is not a disagreement: the filter and colour keep the
-  // main number by design.
-  const followsMap = period !== 'all' && filter.headway != null && !filter.noRegular;
-  if (!card && followsMap && tierOfHeadway(filter.headway) !== 'infrequent') return filter;
-  if (!card && filter.headway != null && period !== 'all') return { headway: null, limited: false, noRegular: true };
-  if (!card) return filter;
-  // CIV-2954 (Ryan 2026-11-30, "1"): where the map grades the route past its last tier (grey) because one direction is too thin
-  // for a number, the list says so (the one no-number word) instead of the other direction's faster number alone. His pick
-  // covered the rows with words or a range too ("route 117 goes from 'every 30 min until 5:53 PM' to 'Irregular'"), so a
-  // range, words naming a time or gap, and a period edge read Irregular as well.
-  if (followsMap && tierOfHeadway(filter.headway) === 'infrequent' && tierOfHeadway(card.high) !== 'infrequent') return { headway: null, limited: false, noRegular: true };
-  if (followsMap && !(card.low < card.high && card.range) && card.high > filter.headway! && tierOfHeadway(card.high) !== tierOfHeadway(filter.headway)) return filter;
-  const display: RouteListDisplay = { headway: card.high, limited: filter.limited };
-  if (filter.noRegular) display.noRegular = true;
-  if (card.low < card.high && card.range) {
-    display.sharedHeadway = card.low;
-    if (card.wide) display.wideRange = true;
-    // #1856 (b), Ryan 2026-11-26 ("1"): the range keeps the card's one-gap note (AC Transit 60 weekday AM).
-    if (card.gap != null) display.edgeText = withOneGap(routeListHeadwayText(card.high, card.low, false, !!card.wide), card.gap);
-  }
-  if (card.color > card.high) display.colorHeadway = card.color;
-  // #1292, CIV-1300 (#1311): the card's own words for that number, where its row says more than "every N" (NYC B "every 9 min
-  // from 7:12 AM"; OC Transpo 6 "every 15 min, with one 32 min gap"), never a worst wait as "every N".
-  if (card.words && display.sharedHeadway == null) {
-    display.edgeText = card.words;
-    if (filter.edge && filter.edgeText === card.words) display.edge = filter.edge;
-    // #1510: the card's row for the tail names its time without "on part of the route" (the row is that part); a list
-    // row stands for the whole route, so it reads the filter's words, which say so.
-    else if (filter.edge?.partOfRoute && card.words === periodEdgeText({ ...filter.edge, partOfRoute: false })) {
-      display.edge = filter.edge;
-      display.edgeText = filter.edgeText;
-    }
-  } else if (!card.words && !card.plain && filter.edge && display.sharedHeadway == null && (card.high === filter.headway || card.high === filter.edge.every)) {
-    // A card built without the edge's stretch fields still reads the filter's edge words (#1292).
-    display.edge = filter.edge;
-    display.edgeText = filter.edgeText;
-  }
-  // CIV-2967, CIV-2966 (Ryan 2026-12-01, "1" on both): where a slower part sets the route's colour, the plain number or range
-  // widens to that wait (Brampton 50 weekday midday "every 10–34 min", OC Transpo 40 AM "every 16–30 min"), so the dot takes
-  // the map's colour and the row sorts by it. The wait is the map's own number for the route (the filter's), not a slower
-  // branch row's colour, which the map keeps on that branch alone (rule 3, #1775). A row whose words already explain the
-  // slower part keeps them.
-  // Only where that wait is in another tier (it sets the colour); within one tier the faster number stands (CIV-3194).
-  // The card's words or the filter's edge (a late start, an early end, one gap) already name that slower part.
-  const explained = display.edgeText != null || card.words != null || filter.edge != null;
-  if (followsMap && filter.headway! > card.high && tierOfHeadway(filter.headway) !== tierOfHeadway(card.high) && !explained) {
-    return widenToMapWait(display, card, filter.headway!);
-  }
-  // CIV-2969 (#1758, Ryan 2026-12-02, "1"): where the map colours the route a whole tier slower than the row's number and
-  // the row names nothing, it names the late start, early end or long gap that sets that wait (King County Metro 545
-  // weekday evening "every 15 min until 8 PM, then every 30 min, with one 60 min gap").
-  if (followsMap && display.edgeText == null && display.headway != null && filter.headway! > display.headway
-    && tierOfHeadway(filter.headway) !== tierOfHeadway(display.headway)) {
-    // The edge's own words already name any gap after it; a row with no edge adds the one long gap to its number.
-    if (filter.edge && filter.edgeText) return { ...display, edge: filter.edge, edgeText: filter.edgeText };
-    if (mapWaitIsOneGap(features, period, filter.headway!)) {
-      return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
-    }
-  }
-  // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
-  // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
-  if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
-  return display;
-}
-
-/** CIV-2969: the map's wait for the route is one direction's single longest gap (its filter number is that gap). */
-function mapWaitIsOneGap(features: readonly ShapeProperties[], period: TimePeriod, wait: number): boolean {
-  if (period === 'all') return false;
-  return features.some(f => f.directionFilterHeadwayByPeriod?.[period] === wait
-    && (directionStretch(f)?.maxGap?.[period as PeriodKey] ?? f.maxGapByPeriod?.[period]) === wait);
-}
-
-/** CIV-2967: the list row's range from its lowest card number to the map's wait for the route, shown whatever the range rule says. */
-function widenToMapWait(display: RouteListDisplay, card: RouteCardRange, wait: number): RouteListDisplay {
-  const { colorHeadway, ...rest } = display;
-  return { ...rest, headway: wait, sharedHeadway: display.sharedHeadway ?? card.high, wideRange: true, ...(colorHeadway != null && colorHeadway > wait ? { colorHeadway } : {}) };
-}
-
-/**
- * The low end a list range would start from, before the range rule: the lowest number the route card shows (#1231), so the
- * list never names a shared value the card does not (TTC 504 midday read 8–10 beside the card's Shared stretch every 5). A
- * card showing no number keeps the shared value. Null when there is no lower number. History stores this (CIV-1227) and
- * applies the same rule when it shows a row.
- */
-export function routeListLowEnd(features: readonly ShapeProperties[], period: TimePeriod, reading: RangeReading = 'mainStretch'): number | null {
-  const { headway, shared } = routeListCadence(features, period);
-  return lowEndBelow(features, period, headway, shared, reading);
-}
-
-function lowEndBelow(features: readonly ShapeProperties[], period: TimePeriod, headway: number | null, shared: number | null | undefined, reading: RangeReading = 'mainStretch'): number | null {
-  if (shared == null || headway == null) return null;
-  const lowest = routeCardLowestHeadway(features, period, reading);
-  const low = lowest === undefined ? shared : lowest;
-  return low < headway ? low : null;
-}
-
-/**
- * #1292: the period edge that explains the route's value: the edge (CIV-1248, #934) of a direction whose filter value is
- * the route's, read as a late start or early end at a faster spacing (NYC B AM peak: every 72 at the Bedford Park end, which
- * starts at 7:12 and then runs every 9). Undefined when no such direction has one, or the directions disagree.
- */
-function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod, value: number): PeriodEdge | undefined {
-  if (period === 'all') return undefined;
-  const edges = new Map<string, PeriodEdge>();
-  for (const p of features) {
-    if (p.directionFilterHeadwayByPeriod?.[period] !== value) continue;
-    const edge = p.stretchPeriodEdge?.[period];
-    if (!edgeHasTimes(edge) || edge.every >= value) continue;
-    // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
-    const partOfRoute = typeof edge.stretch === 'number';
-    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
-  }
-  return edges.size === 1 ? [...edges.values()][0] : undefined;
 }
 
 /**
