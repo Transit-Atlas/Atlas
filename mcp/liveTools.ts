@@ -100,9 +100,11 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   const [manifest, coverage] = await Promise.all([liveReader().manifest(a.slug), liveReader().coverage(a.slug)]);
   // Atlas-Internal#1579: the recorded routes by the names Live's ranking uses, read from the agency's own route ids, so limits
   // and the ranking name the same routes (MBTA SL1, not 741; Mattapan, which the stored number-only list leaves out).
-  const recorded = Array.isArray(coverage?.routes)
+  // CIV-5493 (Atlas-Internal#1703): read for every agency, not only where the stored list is a list: the stored reading
+  // tries route numbers only, so a letter-named filter (SF Muni's J, K, L, M, N, T) found none and fell back to "every route".
+  const recorded = coverage
     ? recordedRouteNames(a.slug, await data.routeIdNames(a).catch(() => new Map())) ?? coverage.routes
-    : coverage?.routes;
+    : undefined;
   // Each answer states what Live has recorded for the agency (CIV-1860, Ryan: "mention the limits right now if applicable").
   const limits = coverage ? coverageLimits(coverage, manifest?.routes.length ?? 0, undefined, recorded) : undefined;
   if (!manifest) {
