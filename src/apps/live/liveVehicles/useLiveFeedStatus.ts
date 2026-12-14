@@ -1,0 +1,43 @@
+import { useEffect, useMemo } from 'react';
+import type { Agency } from '../../../App';
+import { useLiveFeedsDown } from '../../../context/LiveVehiclesMapOverlay';
+import type { useViewport } from '../../../context/ViewportContext';
+import { useLiveFeeds } from '../../../hooks/useLiveFeeds';
+import { LIVE_AGENCY_BBOXES } from '../../../../shared/livePollingConfig';
+import { agencyNameBySlug } from '../../../../shared/agencyName';
+import { newestReportSec, type LiveAgencyFeed } from '../../../../shared/liveStatus';
+import { ELIGIBLE_SLUGS, MIN_LIVE_ZOOM } from './constants';
+
+type Viewport = ReturnType<typeof useViewport>;
+
+/** The agencies in view, their polled feeds, and each one's status handed to the map's status pill. */
+export function useLiveFeedStatus(active: boolean, agencies: Agency[], bounds: Viewport['bounds'], zoom: Viewport['zoom']) {
+  const isZoomedIn = zoom !== null && zoom >= MIN_LIVE_ZOOM;
+
+  // Which agency slugs are currently in the viewport
+  const visibleSlugs = useMemo(() => {
+    if (!bounds || !isZoomedIn) return [];
+    return Object.entries(LIVE_AGENCY_BBOXES)
+      .filter(([slug, [w, s, e, n]]) =>
+        ELIGIBLE_SLUGS.has(slug) &&
+        bounds.e > w && bounds.w < e &&
+        bounds.n > s && bounds.s < n
+      )
+      .map(([slug]) => slug);
+  }, [bounds, isZoomedIn]);
+
+  const visibleSlugKey = useMemo(() => [...visibleSlugs].sort().join(','), [visibleSlugs]);
+
+  const { vehiclesBySlug, headwaysBySlug, loadingBySlug, errorBySlug, degradedBySlug, nextPollAt } = useLiveFeeds(active, visibleSlugs, visibleSlugKey);
+  // CIV-2084: each agency in view as last polled (its newest vehicle report, or a failed poll), for the map's status pill.
+  // An agency whose first poll hasn't answered yet is left out until it does.
+  const { setFeeds } = useLiveFeedsDown();
+  const statusFeeds = useMemo<LiveAgencyFeed[] | null>(() => (!active ? null : visibleSlugs
+    .filter(slug => vehiclesBySlug[slug] != null || errorBySlug[slug] != null)
+    .map(slug => ({ slug, name: agencyNameBySlug(agencies, slug), newestSec: newestReportSec(vehiclesBySlug[slug] ?? []), failed: errorBySlug[slug] != null }))),
+  [active, visibleSlugs, vehiclesBySlug, errorBySlug, agencies]);
+  useEffect(() => { setFeeds(statusFeeds); }, [statusFeeds, setFeeds]);
+  useEffect(() => () => setFeeds(null), [setFeeds]);
+
+  return { isZoomedIn, visibleSlugs, vehiclesBySlug, headwaysBySlug, loadingBySlug, errorBySlug, degradedBySlug, nextPollAt, statusFeeds };
+}

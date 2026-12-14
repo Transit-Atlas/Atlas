@@ -9,7 +9,7 @@
  * older stamp logic. Client GeoJSON loads restamp in agencyGeo/geoWorker — this
  * is the same contract for the tile path.
  */
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import { flattenPeriodHeadwayProps, pickTileRouteProperties } from '../shared/pmtilesProps.js';
 import { SHARED_STRETCH_KEYS } from './sharedStretch.js';
 import { STRETCH_SHADOW_KEYS } from './tripSetShadow.js';

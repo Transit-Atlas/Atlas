@@ -41,7 +41,7 @@ describe('Learn more pages never repeat their card line (CIV-2896)', () => {
   });
 
   it('the Learn more panel builds its leads from the page parts, never from a card line', () => {
-    const panel = readFileSync(resolve(__dirname, '../components/InfoPanel.tsx'), 'utf8');
+    const panel = readFileSync(resolve(__dirname, '../components/InfoPanelExplainers.tsx'), 'utf8');
     for (const card of ['expiredFeedNotice', 'officialDataOnlyNotice', 'NO_ROUTE_SHAPE_NOTICE', 'FIRST_LAST_TRIP_ALLOWANCE_HINT', 'WEEKDAY_VARIATION_NOTICE', 'listingEndedNotice', 'NEW_SCHEDULE_DATA_NOTICE', 'CORRECTED_DATA_NOTICE']) {
       expect(panel, card).not.toMatch(new RegExp(`\\b${card}\\b`));
     }

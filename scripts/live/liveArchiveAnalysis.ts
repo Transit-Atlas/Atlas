@@ -32,6 +32,9 @@ export interface ArchivedAgencyAnalysis {
   routes: Map<string, { file: string; generatedAt?: string; v3?: LiveV3 }>;
 }
 
+/** CIV-5463: where an agency's trip-match report (live-gtfs-for-window --report) goes, in the work dir. */
+export const matchReportFile = (work: string, slug: string) => join(work, `match-${slug}.json`);
+
 /** `lastError`: the step's own one-line reason (#1801: "live-gtfs-window: …"), safe for a public log. */
 export function analyseArchivedAgency(slug: string, opts: { work: string; days: number; run: RunScript; lastError?: () => string | null }): ArchivedAgencyAnalysis {
   const { work, days, run } = opts;
@@ -40,7 +43,7 @@ export function analyseArchivedAgency(slug: string, opts: { work: string; days: 
   mkdirSync(outDir, { recursive: true });
   if (!run('scripts/live/live-fetch-archive.ts', ['--agency', slug, '--days', String(days), '--out', archive, '--prune'])) throw new LiveBuildFailed('fetch');
   if (!existsSync(archive) || !readdirSync(archive).some(f => f.endsWith('.jsonl'))) throw new LiveNotRecordedYet('not enough recording yet');
-  if (!run('scripts/live/live-gtfs-for-window.ts', ['--agency', slug, '--days', String(days), '--feeds-dir', feeds, '--archive', archive])) throw new LiveBuildFailed(`timetables${reason() ? ` (${reason()})` : ''}`);
+  if (!run('scripts/live/live-gtfs-for-window.ts', ['--agency', slug, '--days', String(days), '--feeds-dir', feeds, '--archive', archive, '--report', matchReportFile(work, slug)])) throw new LiveBuildFailed(`timetables${reason() ? ` (${reason()})` : ''}`);
   const feedDirs = existsSync(feeds) ? readdirSync(feeds).map(d => join(feeds, d)).filter(d => existsSync(join(d, 'trips.txt'))).sort() : [];
   if (!feedDirs.length) throw new LiveBuildFailed('timetables');
   const gtfs = feedDirs.join(',');

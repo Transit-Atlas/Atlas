@@ -19,6 +19,8 @@ export function tripTimeHeading(loop?: boolean, label: string = TRIP_TIME_LABEL)
   return `${label}${loop ? ' (one full loop)' : ''}`;
 }
 export const FULL_DAY_COLUMN_ROW = 'flex gap-px';
+/** CIV-5526: the route card's compact sparkline bar (HeadwaySparkline), shared with the MCP pages' SparkTile so they match. */
+export const CARD_BAR_SHAPE = 'w-[7px] rounded-full';
 export const FULL_DAY_BAR_SHAPE = 'w-[40%] min-w-[7px] max-w-[24px] rounded-full';
 
 /** CIV-3754: each hour's trip time bar split into coloured pieces, bottom first (the stretches of line a pattern adds). */

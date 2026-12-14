@@ -1,4 +1,4 @@
-import { agencyEntryCount } from '../../../shared/agencyGroups';
+import { agencyCount } from '../../../shared/agencyGroups';
 import { MAP_OVERLAY_VARS, publishMapOverlayVar } from '../../mapOverlayLayout';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { anyFeaturePassesRouteFilter, useIntervalStats, type ShapeProperties } from '../../hooks/useIntervalStats';
@@ -134,7 +134,7 @@ export function useResearchCounts({ nightServiceView, nightServiceFrequency, fre
       routes.add(`${parentOf.get(slug) ?? slug}::${p.routeShortName ?? ''}::${p.routeLongName ?? ''}`);
       agencySlugs.add(slug);
     }
-    return { routes: routes.size, agencies: agencyEntryCount([...agencySlugs].map(slug => ({ slug, parentAgency: parentOf.get(slug) }))) };
+    return { routes: routes.size, agencies: agencyCount([...agencySlugs].map(slug => ({ slug, parentAgency: parentOf.get(slug) }))) };
   }, [nightServiceView, nightServiceFrequency, viewBounds, frequentServiceView, layers, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, agencies]);
 
   // A research mode with nothing drawn once its networks have loaded says why on the map, where the count pills would

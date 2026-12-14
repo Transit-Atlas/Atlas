@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { featurePassesHeadwayFilter, normalizeRouteFilterFeatures, routeFilterHeadway, routePassesHeadwayFilter, routeFilterReading, readingPassesHeadwayFilter } from '../../../shared/routeHeadwayFilter';
+import { featurePassesHeadwayFilter, routeFilterHeadway, routePassesHeadwayFilter, routeFilterReading, readingPassesHeadwayFilter } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { passesRouteFilter, type ShapeProperties } from '../../hooks/useIntervalStats';
 
 const fixture = JSON.parse(readFileSync(path.join(__dirname, '../../../scripts/__fixtures__/headway-filter-routes.json'), 'utf8')) as {

@@ -5,7 +5,7 @@ ok: true
  "name": "Blue River Commuter",
  "mode": "Bus",
  "day": "Sunday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -143,7 +143,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (1), but no regular frequency",
-   "meaning": "All 1 start the morning, in the 5 AM hour; the night's last boarding is at 11:52 PM, so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 11:52 PM, and this 1 is a morning trip, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null
@@ -221,7 +221,7 @@ ok: true
  "otherAgenciesAlong": [
   "Breckenridge Free Ride"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Summit Stage, with a stop within 400 m of one of this route's stops. When the question names a place rather than Summit Stage, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Summit Stage, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names Summit Stage: say you gave Summit Stage's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=summit-stage%3A%3A15693&day=Sunday",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",

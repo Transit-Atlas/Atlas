@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import type { DayType } from '../../shared/dayTypes';
 import { frequentRouteCount, STORY_DAYTIME_PERIODS } from '../../shared/frequentDayCounts';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
 import { FREQUENT_GRADES } from '../../shared/frequentService';

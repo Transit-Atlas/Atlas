@@ -4,7 +4,7 @@ import { buildCurrentRoute } from '../routeCardRoute';
 import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { buildRouteCardModel } from '../routeCardRows';
 import { routeCardNotices } from '../routeCardNotices';
-import { normalizeRouteFilterFeatures } from '../routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../routeFilterNormalize';
 import { stopRunsOnlyText } from '../noticeCopy';
 
 // CIV-4820: Calgary 699 weekday, AM peak. Toward School Service one 7:36 AM trip (a route that runs on fewer than 3 weekdays),

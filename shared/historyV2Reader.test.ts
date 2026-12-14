@@ -8,10 +8,8 @@ import {
   yearsAvailable,
   parseHistoryShapes,
   shapeForYear,
-  shapeYears,
   historyV2ShapesUrl,
   historyV2AgencyUrl,
-  historyV2SidecarUrl,
   HISTORY_V2_BASE_OVERRIDE,
 } from './historyV2Reader';
 
@@ -177,7 +175,6 @@ describe('routesForYear / yearsAvailable', () => {
 describe('fixture urls', () => {
   it('builds paths and has no override in tests', () => {
     expect(historyV2AgencyUrl('/dev-history-v2', 'marta')).toBe('/dev-history-v2/marta-v2-agency.json');
-    expect(historyV2SidecarUrl('/b', 'marta', '2013')).toBe('/b/history-v2/marta/2013.json');
     expect(HISTORY_V2_BASE_OVERRIDE).toBeUndefined();
   });
 });
@@ -218,7 +215,6 @@ describe('History v2 route shapes', () => {
     expect(shapeForYear(undefined, '1', 2014)).toEqual({ kind: 'none' });
     // an unvalidated, damaged file still returns none instead of throwing
     expect(shapeForYear({ ...f, shapes: [] }, '1', 2014)).toEqual({ kind: 'none' });
-    expect(shapeYears(f)).toEqual([2014, 2015]);
   });
 
   it('v1 snapshots with an old geometry field stay readable and are not a shape source', () => {

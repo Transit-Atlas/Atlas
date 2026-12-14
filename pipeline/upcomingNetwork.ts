@@ -8,7 +8,7 @@
  * "1 sure I think" (a separate, beta-only upcoming spot in R2).
  */
 import { processAgencyFeeds, type AgencyFeedConfig } from './agencyFeeds.js';
-import { peekFeedDates } from './archiveSelection.js';
+import { peekFeedDates } from './feedDates.js';
 import { routeLineCount } from './refreshMeta.js';
 
 export const UPCOMING_PREFIX = 'atlas/upcoming';

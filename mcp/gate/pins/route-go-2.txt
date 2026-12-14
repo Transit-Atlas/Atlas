@@ -5,7 +5,7 @@ ok: true
  "name": "12 — Niagara Falls / Burlington",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -78,6 +78,10 @@ ok: true
      "direction": "Westbound",
      "lines": [
       {
+       "label": "Shared stretch",
+       "value": "every 60 min"
+      },
+      {
        "label": "12B · to Burlington GO",
        "value": "every 63 min"
       },
@@ -105,7 +109,7 @@ ok: true
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 32 min"
+       "value": "every 30 min"
       },
       {
        "label": "12B · to Niagara Falls",
@@ -141,7 +145,7 @@ ok: true
    "hours": "7–11 PM",
    "waitMinutes": 64,
    "shown": "Irregular",
-   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min; every 29 min until 8:31 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
+   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 64,
     "keptAt": null
@@ -177,7 +181,7 @@ ok: true
       },
       {
        "label": "12 · to Niagara Falls",
-       "value": "every 29 min until 8:31 PM, then every 60 min"
+       "value": "every 60 min"
       },
       {
        "label": "from Dundas St. @ Hwy. 407 Park & Ride",
@@ -201,6 +205,10 @@ ok: true
     {
      "direction": "Eastbound",
      "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 61 min"
+      },
       {
        "label": "12B · to Niagara Falls",
        "value": "every 62 min"
@@ -231,7 +239,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (2), but no regular frequency",
-   "meaning": "All 2 start the morning, in the 5 AM hour; the night's last boarding is at 11:46 PM, so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 11:46 PM, and these 2 are morning trips, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null
@@ -310,7 +318,7 @@ ok: true
  "otherAgenciesAlong": [
   "Hamilton Street Railway"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from GO Transit, with a stop within 400 m of one of this route's stops. When the question names a place rather than GO Transit, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from GO Transit, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names GO Transit: say you gave GO Transit's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=go%3A%3A11260127-12&day=Weekday",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",

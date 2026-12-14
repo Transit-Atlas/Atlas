@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { flushSync } from 'react-dom';
 import type * as maplibregl from 'maplibre-gl';
 import { TRANSITION_SLOW, TRANSITION_FAST, TRANSITION_BASE } from '../styles';
+import { prefersReducedMotion } from '../utils/reducedMotion';
 
 /**
  * One shared transition for entering a mode or app (CIV-1567). Compare uses it first; Live, History and
@@ -227,9 +228,6 @@ export function modeFadeIn(enabled: boolean, entering: boolean): string {
   return entering ? 'opacity-0 transition-none' : `opacity-100 transition-opacity ${MODE_EASE}`;
 }
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * True from the render where `active` turns on until the entry ease has finished (never with reduced motion).

@@ -16,6 +16,7 @@ import {
   sharedStretchStopIds,
   type SharedStopIndex,
 } from './sharedStops';
+import { dirIdNum } from './routeBranchGeometry';
 
 /** Identifies one route feature (a single direction/headsign/day shape) for MapLibre filter matching. */
 export interface FrequencySegmentRouteKey {
@@ -215,8 +216,7 @@ type StretchProps = ShapeProperties & { sharedStretches?: Array<{ from: number; 
 
 /** A missing or non-numeric direction_id counts as 0 (oppositeSharedStops uses the same rule). */
 function directionOf(q: ShapeProperties): number {
-  const n = Number(q.directionId);
-  return q.directionId == null || !Number.isFinite(n) ? 0 : n;
+  return dirIdNum(q.directionId);
 }
 
 /**

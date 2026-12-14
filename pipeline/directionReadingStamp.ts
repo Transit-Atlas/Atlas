@@ -8,7 +8,7 @@
  * would have worked out. The same value goes on every feature of the direction for the day.
  */
 import { TIME_PERIODS } from '../shared/config.js';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import type { RouteProperties } from '../shared/routeProperties.js';
 import type { ShapeProperties, TimePeriod } from '../shared/cardTypes.js';
 import { buildCurrentRoute } from '../shared/routeCardRoute.js';
@@ -100,7 +100,7 @@ export function stampDirectionReadings(features: StampFeature[], slug: string, c
             const dir = dirIdNum((copies[index].properties as unknown as ShapeProperties).directionId);
             const reading = readings.headlineIn(dir, period as never);
             const entry = perDirection.get(dir) ?? {};
-            perDirection.set(dir, { ...entry, [period]: reading ? { headway: reading.headway, ...(reading.edge ? { edge: reading.edge } : {}) } : null });
+            perDirection.set(dir, { ...entry, [period]: reading ? { headway: reading.headway, ...(reading.edge ? { edge: reading.edge } : {}), ...(reading.words ? { words: reading.words } : {}) } : null });
           }
         }
       } catch (e) {

@@ -26,6 +26,13 @@ function periodOf(m: number): PeriodKey | null {
 }
 
 /** Each arrival's wait until the next departure at or after it, in minutes; null where none leaves later that service day. */
+/** #1710 (D9): a station's stop names, at most TRANSFER_STOPS_SHOWN, and how many more were read. */
+const TRANSFER_STOPS_SHOWN = 4;
+const shownNames = (key: string, stops: readonly { name: string }[]) => {
+  const names = [...new Set(stops.map(s => s.name))];
+  return { [key]: names.slice(0, TRANSFER_STOPS_SHOWN), ...(names.length > TRANSFER_STOPS_SHOWN ? { [`${key}More`]: N.moreLeftOut(names.length - TRANSFER_STOPS_SHOWN, 'stops of this place read', 'every one is counted in the waits') } : {}) };
+};
+
 export function transferWaits(arrivals: readonly number[], departures: readonly number[]): Array<{ arrive: number; wait: number | null }> {
   const deps = [...departures].sort((a, b) => a - b);
   let j = 0;
@@ -51,6 +58,12 @@ export function waitsByPeriod(waits: ReadonlyArray<{ arrive: number; wait: numbe
     });
   }
   return out;
+}
+
+/** CIV-5508 (D11): the parts of the day no trip arrives in, by name with hours, or "none"; a part missing from byPeriod is never left unsaid. */
+export function noArrivalsIn(rows: ReadonlyArray<{ period: string }>): string[] | 'none' {
+  const missing = PERIOD_KEYS.map(k => periodWithHours(k)).filter(label => !rows.some(r => r.period === label));
+  return missing.length ? missing : 'none';
 }
 
 const text = (v: unknown) => String(v ?? '').trim();
@@ -190,7 +203,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
     const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
     const scheduleRead = inRead.index.days[day];
-    const stopsRead = oneStation || cross ? { fromStops: [...new Set(fromAt.map(s => s.name))].slice(0, 4), toStops: [...new Set(toAt.map(s => s.name))].slice(0, 4), stopsNote: N.transferOwnStops } : {};
+    const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
@@ -208,11 +221,11 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     return {
       ...base, scheduleRead,
       ...(oneStation || cross ? stopsRead : at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
-      ...(one ? { byPeriod: waitsByPeriod(waits) } : {
-        byDirection: pairs.map(p => ({ arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod: waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))) })),
+      ...(one ? (() => { const byPeriod = waitsByPeriod(waits); return { byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; })() : {
+        byDirection: pairs.map(p => { const byPeriod = waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))); return { arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; }),
         byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
       }),
-      note: N.transferReading(from!.name, to!.name), source: SOURCE,
+      note: N.transferReading(from!.name, to!.name), leftOutNote: N.transferLeftOut(from!.name, to!.name), source: SOURCE,
     };
   },
 };

@@ -8,7 +8,7 @@ import { joinList } from './overflowText';
 import { tagsKey, type McpTagsKey } from './mcpInclude';
 import { MCP_APP_LABELS } from './mcpAppLabels';
 
-export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Claude API';
+export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Cursor' | 'Claude API';
 /**
  * CIV-5226: rounds asked through the Claude API's MCP connector (mcp/run-api-round.ts), a test harness and not an app a
  * person adds Atlas to. The connector drops the server instructions (#1584), so these never count toward naming an app.
@@ -126,6 +126,8 @@ export const TALLY_APP_LABELS: Readonly<Record<TallyApp, string>> = {
   'Claude Code': MCP_APP_LABELS.claudeCodeCli,
   Gemini: MCP_APP_LABELS.geminiCli,
   Codex: MCP_APP_LABELS.codexCli,
+  // CIV-5679: Cursor rounds run in cursor-agent, Cursor's CLI.
+  Cursor: MCP_APP_LABELS.cursorCli,
   'Claude API': MCP_APP_LABELS.claudeApi,
 };
 /**

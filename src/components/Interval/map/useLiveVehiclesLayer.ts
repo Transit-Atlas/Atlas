@@ -19,10 +19,10 @@ import { metresPerPixel } from '../../../../shared/geoDistance';
 import { MAP_HALO } from '../../../../shared/rules/colours';
 import { LiveMotion } from '../../../../shared/liveMotion';
 import { useLiveFollow } from './useLiveFollow';
+import { prefersReducedMotion } from '../../../utils/reducedMotion';
 
 /** One vehicle's key in the glide (the same id can run on two agencies). */
 const motionKey = (v: Pick<LiveVehicle, 'agencySlug' | 'id'>) => `${v.agencySlug}::${v.id}`;
-const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Kept exported from here for the escape test that imports it.
 export { vehicleTooltipHtml };

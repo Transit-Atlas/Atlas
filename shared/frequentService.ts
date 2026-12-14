@@ -41,8 +41,8 @@ export function frequentServiceBand(
   window: FrequentServiceWindow,
   frequency: FrequentServiceFrequency,
 ): FrequentServiceBand {
-  if (frequency === 15) return '15';
-  return properties.researchFrequentService?.[frequentServiceQueryKey(15, window)] ? '15' : '30';
+  if (frequency === FREQUENT_MINUTES) return '15';
+  return properties.researchFrequentService?.[frequentServiceQueryKey(FREQUENT_MINUTES, window)] ? '15' : '30';
 }
 
 export function frequentServiceFeatureKey(properties: Record<string, unknown>): string {

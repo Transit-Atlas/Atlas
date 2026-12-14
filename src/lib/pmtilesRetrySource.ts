@@ -1,5 +1,6 @@
 import { FetchSource, type Source, type RangeResponse } from 'pmtiles';
 import { takeEarlyHeader } from './earlyData';
+import { reportLoadFailure } from './errorReports';
 
 /** The PMTiles library reads the header and root directory as the first 16 KB of the archive. */
 const HEADER_BYTES = 16384;
@@ -40,7 +41,8 @@ export class RetryingFetchSource implements Source {
         if (signal?.aborted) throw e;
         const message = (e as Error).message || '';
         const isTransient = /Bad response code: (429|5\d\d)/.test(message);
-        if (attempt >= this.maxRetries || !isTransient) throw e;
+        // CIV-5466: tiles that still fail after the retries leave a hole in the map the visitor sees.
+        if (attempt >= this.maxRetries || !isTransient) { reportLoadFailure('tiles'); throw e; }
         const delayMs = 300 * 2 ** attempt + Math.random() * 200;
         await new Promise(resolve => setTimeout(resolve, delayMs));
       }

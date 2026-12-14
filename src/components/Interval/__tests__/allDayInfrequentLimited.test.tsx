@@ -2,12 +2,8 @@ import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../../hooks/useIntervalStats';
 import { useNearbyRoutes } from '../../../hooks/useNearbyRoutes';
-import {
-  routeCardDisplayHeadway,
-  routeCardDisplayLimited,
-  routeListDisplay,
-  routeListDisplayHeadway,
-} from '../../../../shared/effectiveHeadway';
+import { routeCardDisplayHeadway, routeCardDisplayLimited, routeListDisplayHeadway } from '../../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../../shared/routeListDisplay';
 import { AgencyCard, getRoutes } from '../AgencyCard';
 import { NearbyRoutesPanel } from '../NearbyRoutesPanel';
 import { routeRowRight } from '../SearchSuggestionsPanel';

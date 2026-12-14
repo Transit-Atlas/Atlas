@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { Agency } from '../../../App';
 import { getAgencyBbox } from '../../../hooks/useAgencyData';
-import type { PeriodKey } from '../../../../shared/rules/periods';
+import { DAYTIME_PERIOD_KEYS, type PeriodKey } from '../../../../shared/rules/periods';
 import { fetchAgencyStretches } from '../../../lib/agencyGeo';
 import { localCorridorsPath } from '../../../../shared/rules/paths';
 import type { DayType } from '../../../../shared/dayTypes';
@@ -31,13 +31,11 @@ export interface CorridorDetail {
 
 export const CORRIDOR_LAYER_IDS = { line: 'corridors-line', hit: 'corridors-hit-layer' } as const;
 
-const DAYTIME: PeriodKey[] = ['amPeak', 'midday', 'pmPeak', 'evening'];
-
 /** The value a corridor is drawn and filtered by: the period's, or for "All day" the worst daytime period (never better than any of them). */
 export function corridorWait(waits: CorridorWaits, period: TimePeriod): number | null {
   if (period !== 'all') return waits[period];
   if (waits.midday == null) return null;
-  return Math.max(...DAYTIME.map(pk => waits[pk]).filter((v): v is number => v != null));
+  return Math.max(...DAYTIME_PERIOD_KEYS.map(pk => waits[pk]).filter((v): v is number => v != null));
 }
 
 type LonLat = [number, number];

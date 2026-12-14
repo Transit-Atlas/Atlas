@@ -23,7 +23,7 @@ ok: true
     "percent": 15,
     "of": "24 of the 161 routes running on weekdays in the AM peak (6–9 AM)"
    },
-   "routesListed": "routes names 10 of the 24 routes meeting the bar; routesMeeting counts all 24. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 24 routes meeting the bar; routesMeeting counts all 24. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "111 — Woodlawn - Haymarket Station (every 4 min)",
     "Blue Line (every 4 min)",

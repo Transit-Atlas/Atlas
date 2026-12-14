@@ -18,7 +18,7 @@ import { MCP_DOCS } from '../../shared/mcpDocsCopy';
 import { isFadedStop, stripLegendFlags, type RouteStripStop } from '../apps/live/components/routeStripModel';
 import { cssVarColour } from '../components/Interval/map/routeStyle';
 import { MAP_MOVE_MS } from '../components/Interval/map/routeFraming';
-import { ACTION_PILL, KIND_OPTIONS } from '../pages/McpDocsPage';
+import { ACTION_PILL, KIND_OPTIONS } from '../pages/mcp/mcpShared';
 
 const source = (path: string) => readFileSync(resolve(__dirname, '../..', path), 'utf8');
 

@@ -21,7 +21,7 @@
  * stop. A deadhead between trips (next trip starts somewhere other than where the last ended) is
  * inside the gap the schedule gives, so it is counted as layover and flagged.
  */
-import { alignedSharedRuns, qualifyingSharedRuns } from './sharedStretch.js';
+import { alignedSharedRuns, qualifyingSharedRuns } from './sharedRuns.js';
 import { LEGACY_PIECE_MINIMUM } from './pieceParams.js';
 import { concurrentAt, type TripRun } from './vehiclesNeeded.js';
 import { median } from '../shared/segmentDelay.js';

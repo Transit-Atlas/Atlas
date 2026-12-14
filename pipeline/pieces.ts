@@ -6,7 +6,7 @@
  * This module is a wrapper, not new behaviour. It reads what the pipeline already decides:
  *
  * - who pools with whom at each stop: computeStopSharers (stopPools.ts), through patternPools;
- * - the trunk and the branches: directionStretches (tripSets.ts), through directionPieces
+ * - the trunk and the branches: directionStretches (tripSets.ts), read by directionPieceReadings
  *   (its `trunkStopMask` and the pooled `sharedStretches` are stamped from the same answers);
  * - the size minimum (5 stops, 1 km): PIECE_PARAMS (pieceParams.ts).
  *
@@ -16,7 +16,7 @@
  */
 import { branchReadingsEnabled, headlineFromTrunkEnabled, pieceReadingEnabled } from '../shared/rules/flags.js';
 import type { PieceReadingEntry, PieceReadings, PieceTreatment } from '../shared/pieceReadings.js';
-import { PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
+import { DAYTIME_PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
 import { headwayGradeOn, MIN_CARD_ROW_DEPARTURES, PUBLIC_TIER_MAXES } from '../shared/rules/frequency.js';
 import { copyPeriodEdge } from '../shared/periodEdge.js';
 import { publicTierIndex } from '../shared/publicTierIndex.js';
@@ -30,25 +30,8 @@ import type { DirectionStretches, Stretch } from './tripSets.js';
 export { PIECE_PARAMS, pieceMinimum, piecesByTripsFromEnv } from './pieceParams.js';
 import { PIECE_PARAMS } from './pieceParams.js';
 
-export type PieceKind = 'trunk' | 'branch' | 'shortTurn';
-
 /** owner pattern (memberKey) -> station key -> the other patterns pooled into the owner's departures there. May be asymmetric. */
 export type PiecePools = ReadonlyMap<string, StopSharers>;
-
-export interface Piece {
-  kind: PieceKind;
-  /** Travel order. */
-  stops: readonly string[];
-  lengthKm: number;
-  /** The stop the piece is read at (the middle stop of the stretch). */
-  refStop: string;
-  /** Trips serving refStop. */
-  tripCount: number;
-  /** The stretch this piece was built from, so the existing readings stay reachable. */
-  stretch: Stretch;
-  /** Asymmetric pools of the patterns that run the piece, when known. */
-  pools?: PiecePools;
-}
 
 /** Per pattern of one route direction and day, the patterns pooled at each station. Same answer as computeStopSharers. */
 export function patternPools(
@@ -59,20 +42,9 @@ export function patternPools(
   return computeStopSharers(patterns, stopsById, parentOf);
 }
 
-/** Who is pooled into `owner`'s departures at `station`: asymmetric, so poolAt(a, s) can differ from the reverse. */
-export function poolAt(pools: PiecePools, owner: string, station: string): ReadonlySet<string> {
-  return pools.get(owner)?.get(station) ?? new Set<string>();
-}
-
 /** A trunk shorter than a branch may be (PIECE_PARAMS.minStops stops, minKm km) has no trunk value (CIV-1579). */
 export function trunkLongEnough(main: Pick<Stretch, 'stops' | 'lengthKm'>): boolean {
   return main.stops.length >= PIECE_PARAMS.minStops && main.lengthKm >= PIECE_PARAMS.minKm;
-}
-
-/** The direction's trunk and its branches as pieces, trunk first. Short-turn segments are today's branches and pools; no separate state is read. */
-export function directionPieces(d: Pick<DirectionStretches, 'main' | 'tails'>, pools?: PiecePools): Piece[] {
-  const of = (kind: PieceKind, s: Stretch): Piece => ({ kind, stops: s.stops, lengthKm: s.lengthKm, refStop: s.refStop, tripCount: s.tripCount, stretch: s, pools });
-  return [...(d.main ? [of('trunk', d.main)] : []), ...d.tails.map(t => of('branch', t))];
 }
 
 /** True when this process was started with ATLAS_HEADLINE_FROM_TRUNK=1 (CIV-1959 B1). Off by default. */
@@ -115,7 +87,7 @@ export function pieceReadingFromEnv(): boolean {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** The periods a piece is read in: every daytime period and late (overnight stays on the night verdict). */
-export const PIECE_READING_PERIODS = ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as const satisfies readonly PeriodKey[];
+export const PIECE_READING_PERIODS = [...DAYTIME_PERIOD_KEYS, 'late'] as const satisfies readonly PeriodKey[];
 
 
 /** Infrequent: past the last public tier (Ryan: "if it is less than hourly then it is infrequent"). */

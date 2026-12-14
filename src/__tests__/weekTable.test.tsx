@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { WeekTable } from '../apps/live/LiveDashboardView';
+import { WeekTable } from '../apps/live/components/WeekTable';
 import { kpiTiles } from '../utils/liveKpi';
 import type { LiveV3 } from '../../shared/liveDashboard';
 

@@ -38,9 +38,17 @@ export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */
 export const MCP_USAGE_DAY_CHOICES = [7, 14, 28] as const;
 export type McpUsageDayChoice = typeof MCP_USAGE_DAY_CHOICES[number];
-/** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"): the chart opens on the shortest. */
-export const MCP_USAGE_DAYS_DEFAULT: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[0];
+/** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"); superseded by CIV-5526: it opens on 14 days. */
+// CIV-5526 (Ryan: "maybe we make it 14 days by default so they look less empty").
+export const MCP_USAGE_DAYS_DEFAULT: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[1];
 export const MCP_USAGE_DAYS: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[MCP_USAGE_DAY_CHOICES.length - 1];
+/**
+ * CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too", of the site usage page's Overview
+ * tiles): the MCP Analytics page's key figures cover the same periods as the site's, the main one and the shorter one in each
+ * tile's second line, so the two pages read alike. The server reads twice the main period, for the change vs the one before.
+ */
+export const MCP_OVERVIEW_DAYS = 28;
+export const MCP_OVERVIEW_SHORTER_DAYS = 14;
 /** The most calls per tester the page reads when the server has no daily count yet (the log endpoint's limit). */
 export const MCP_USAGE_LOG_LIMIT = 500;
 /** CIV-4621 (Ryan: "no need to say ... utc? lol"): the chart counts its days in Toronto time, not UTC. */

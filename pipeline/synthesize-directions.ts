@@ -156,6 +156,20 @@ export function inferDirectionsFromStopOrder(
   trips: readonly { trip_id: string; trip_headsign?: string | null }[],
   stopsByTrip: ReadonlyMap<string, readonly string[]>,
 ): Map<string, '0' | '1'> | null {
+  // CIV-5595 (#1729): where that read gives up, the route is read again by its stops alone first, names only once the
+  // stops place no more, and no seeded direction 1. Kingston 2: its late Guthrie / Joyce to Bus Terminal trips share no
+  // stops with a placed pattern until the Guthrie / Joyce to St. Lawrence College one is placed, but their "B - Bus
+  // Terminal" matched the 4:42 AM trip's, which runs to the Bus Terminal from the other end; placed by that name first,
+  // the stops then disagreed, and the shape guess put the 11:54 PM one in direction 0. Every route the first read places
+  // keeps its read; the second places only what the stops alone settle.
+  return readDirections(trips, stopsByTrip, false) ?? readDirections(trips, stopsByTrip, true);
+}
+
+function readDirections(
+  trips: readonly { trip_id: string; trip_headsign?: string | null }[],
+  stopsByTrip: ReadonlyMap<string, readonly string[]>,
+  stopsFirst: boolean,
+): Map<string, '0' | '1'> | null {
   type Pattern = { stops: readonly string[]; trips: string[]; headsigns: Map<string, number>; destination: string };
   const patterns = new Map<string, Pattern>();
   for (const t of trips) {
@@ -175,6 +189,7 @@ export function inferDirectionsFromStopOrder(
   const dirOf = new Map<Pattern, '0' | '1'>([[list[0], '0']]);
   const flip = (d: '0' | '1'): '0' | '1' => (d === '0' ? '1' : '0');
   let seededOne = false;
+  let useNames = !stopsFirst;
   for (;;) {
     let progress = false;
     for (const p of list) {
@@ -188,17 +203,18 @@ export function inferDirectionsFromStopOrder(
           const byStops = r === 'same' ? d : flip(d);
           if (sameName && byStops !== d) return null;
           byOrder.add(byStops);
-        } else if (sameName) byName.add(d);
+        } else if (sameName && useNames) byName.add(d);
       }
       if (byOrder.size > 1) return null;
       if (byOrder.size === 0 && byName.size > 1) return null;
       const d = [...byOrder][0] ?? [...byName][0];
       if (d) { dirOf.set(p, d); progress = true; }
     }
-    if (progress) continue;
+    if (progress) { useNames = !stopsFirst; continue; }
+    if (!useNames) { useNames = true; continue; }
     const unplaced = list.filter(p => !dirOf.has(p));
     if (unplaced.length === 0) break;
-    if (seededOne) return null;
+    if (seededOne || stopsFirst) return null;
     const zero = [...dirOf].filter(([, d]) => d === '0').map(([q]) => q);
     const seed = unplaced.find(p => zero.every(q => sharedOrder(q.stops, p.stops).length < MIN_SHARED_STOPS && q.destination !== p.destination));
     if (!seed) return null;

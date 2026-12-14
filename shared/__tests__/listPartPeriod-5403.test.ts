@@ -20,7 +20,7 @@ describe('a list keeps a part-period line\'s words (CIV-5403)', () => {
     expect(partPeriodWords([{ h: 10 }, { h: 30 }])).toBeUndefined();
   });
   it('the list row says them: routeListDisplay reads the card range\'s part-period words', () => {
-    const src = readFileSync('shared/effectiveHeadway.ts', 'utf8');
+    const src = readFileSync('shared/routeListDisplay.ts', 'utf8');
     expect(src).toMatch(/card\.partWords\) return \{ \.\.\.display, edgeText: card\.partWords \}/);
   });
 });

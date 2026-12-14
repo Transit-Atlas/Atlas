@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { normalizeRouteFilterFeatures } from '../../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildStopRoutes, stopRowHeadway } from '../../../shared/stopRoutes';
 
 // #2121: RIPTA 60 toward Providence, weekday, at stop 1340 (Marlborough before Thames). Two features from a same-zip

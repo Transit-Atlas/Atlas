@@ -1,0 +1,93 @@
+name: "Records: weekly change roll-up"
+
+# CIV-5570: every Monday morning (Toronto), sum last week's per-publish change records (lines added, removed, changed, net,
+# agencies changed, schedule changes vs Atlas fixes) and add the week's corrections from git and GitHub. The result is
+# committed to Atlas-Internal at records/changes/weekly/<YYYY-Www>.json. Read only against Atlas; nothing is written to R2.
+# Every step is allowed to fail on its own, and with no ATLAS_INTERNAL_RECORDS_TOKEN it prints a warning and skips.
+
+on:
+  schedule:
+    # Mondays 12:00 UTC: 07:00 or 08:00 in Toronto, before the 13:00 UTC feed accuracy list.
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+    inputs:
+      week:
+        description: 'A week label (2026-W50) or a date in it. Empty: last week.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: change-record-weekly
+  cancel-in-progress: false
+
+jobs:
+  rollup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+      WEEK_INPUT: ${{ inputs.week }}
+    steps:
+      - name: Need the records token
+        id: token
+        run: |
+          if [ -z "$RECORDS_TOKEN" ]; then
+            echo "::warning::ATLAS_INTERNAL_RECORDS_TOKEN is not set, so the weekly change roll-up was not written."
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        with:
+          repository: Transit-Atlas/Atlas-Internal
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          path: _atlas-records
+      - name: Roll up last week
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+        run: |
+          week_args=()
+          if [ -n "$WEEK_INPUT" ]; then week_args=(--week "$WEEK_INPUT"); fi
+          nice -n 10 npx tsx scripts/records/weekly-rollup.ts --records _atlas-records/records/changes --out "$RUNNER_TEMP/weekly.json" "${week_args[@]}"
+      - name: Commit the roll-up to Atlas-Internal
+        if: steps.token.outputs.have == 'true'
+        continue-on-error: true
+        working-directory: _atlas-records
+        run: |
+          label=$(jq -r '.week.label' "$RUNNER_TEMP/weekly.json")
+          mkdir -p records/changes/weekly
+          cp "$RUNNER_TEMP/weekly.json" "records/changes/weekly/$label.json"
+          git config user.name "Ryan Hanna"
+          git config user.email "36575799+ryanphanna@users.noreply.github.com"
+          git add "records/changes/weekly/$label.json"
+          if git diff --cached --quiet; then echo "Roll-up for $label is already committed."; exit 0; fi
+          git commit -m "Weekly change roll-up for $label"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --quiet
+          done
+          echo "::warning::The roll-up for $label was written but could not be pushed to Atlas-Internal."
+          exit 1

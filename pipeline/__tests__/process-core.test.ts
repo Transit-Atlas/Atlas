@@ -11,7 +11,7 @@ import {
   selectTerminalDepartureTimes,
   scopedTerminalHeadline,
 } from '../terminalReadings';
-import { expandFrequencyOffsets } from '../frequencyTemplates';
+import { expandFrequencyWindow } from '../transit-utils';
 
 // The fixture calendars end 2026-12-31 and detectReferenceDate reads the clock, so with a
 // live clock this file fails from January 2027. Pin Date to a holiday-free mid-week day
@@ -75,6 +75,11 @@ describe('normalizeNrtAnalysisResult', () => {
     expect(normalizeNrtAnalysisResult(regular)).toBe(regular);
   });
 });
+
+// CIV-5610: the test-only expandFrequencyOffsets wrapper is gone; the same expansion (expandFrequencyWindow) relative to
+// the representative trip's first departure, as it read.
+const expandFrequencyOffsets = (first: number, start: number, end: number, headwayMinutes: number, tripSpanMinutes?: number, rows?: number): number[] =>
+  Number.isFinite(first) ? expandFrequencyWindow({ start, end, headwayMinutes }, tripSpanMinutes, rows).map(generated => generated - first) : [];
 
 describe('expandFrequencyOffsets', () => {
   it('expands a frequency block relative to the representative trip', () => {

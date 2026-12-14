@@ -16,7 +16,9 @@ import { MCP_LINK_EXPIRY_CHOICES, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_LINK_KIND_DE
 import { MCP_GENERATE_PATH } from '../../shared/rules/paths';
 import { tabTitle } from '../../shared/pageNames';
 import { changeLink } from './mcpLinkChange';
-import { ACTION_PILL, KIND_OPTIONS, RowFields } from './McpDocsPage';
+import { useSaveState } from '../hooks/useSaveState';
+import { ACTION_PILL, KIND_OPTIONS } from './mcp/mcpShared';
+import { RowFields } from './mcp/McpLinkDialog';
 
 const GENERATE_ID = 'mcp-generate';
 const T = C.testers;
@@ -58,21 +60,23 @@ export default function McpGeneratePage() {
   // CIV-4992: the expiry follows the kind's default (30 days for External and Agency, none for Internal) until one is picked.
   const [expiry, setExpiry] = useState<string | null>(null);
   const expiryShown = expiry ?? expiryKey(MCP_LINK_EXPIRY_DAYS_DEFAULT[kind]);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSaveState();
   const [made, setMade] = useState<{ name: string; link: string; kept: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const capValue = cap.trim() === '' ? null : Math.max(0, Math.round(Number(cap)));
   const make = async () => {
     const who = name.trim();
     if (!who || (capValue != null && !Number.isFinite(capValue))) return;
-    setBusy(true); setError(null); setMade(null);
-    const r = await changeLink({ action: 'make', name: who, kind, dailyCap: capValue, expiresDays: expiryShown === 'never' ? null : Number(expiryShown) });
-    // The link is made first; Automated and the extra-access row then save on it, as the dialog saves them.
-    const after = r.ok && r.link ? await Promise.all([
-      automated ? changeLink({ action: 'settings', name: who, automated: true }) : { ok: true },
-      city.trim() && kinds.length ? changeLink({ action: 'addRow', name: who, city: city.trim(), kinds }) : { ok: true },
-    ]) : [];
-    setBusy(false);
+    setError(null); setMade(null);
+    const { r, after } = await run(async () => {
+      const r = await changeLink({ action: 'make', name: who, kind, dailyCap: capValue, expiresDays: expiryShown === 'never' ? null : Number(expiryShown) });
+      // The link is made first; Automated and the extra-access row then save on it, as the dialog saves them.
+      const after = r.ok && r.link ? await Promise.all([
+        automated ? changeLink({ action: 'settings', name: who, automated: true }) : { ok: true },
+        city.trim() && kinds.length ? changeLink({ action: 'addRow', name: who, city: city.trim(), kinds }) : { ok: true },
+      ]) : [];
+      return { ok: r.ok, r, after };
+    });
     if (r.ok && r.link) {
       setMade({ name: who, link: r.link, kept: kind === MCP_LINK_KIND_KEPT });
       setName(''); setKind(MCP_LINK_KIND_DEFAULT); setCap(null); setExpiry(null); setAutomated(false); setCity(''); setKinds([]);

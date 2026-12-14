@@ -37,6 +37,11 @@ describe('feed problem watch (CIV-3267)', () => {
       if (slug) expect(() => readFileSync(resolve(__dirname, `../../config/agencies/${slug}.json`))).not.toThrow();
     }
   });
+  it('fixed problems are retired, and MATA stays so the watch catches its next lapse (CIV-5668)', () => {
+    const ids = (JSON.parse(readFileSync(resolve(__dirname, '../../shared/data/reported-problems.json'), 'utf8')) as { problems: Problem[] }).problems.map(p => p.id);
+    for (const id of ['evansville-blocked', 'lowell-expired', 'cheyenne-expired', 'tor-expired', 'appalcart-expired', 'guadalajara-doubled-stops']) expect(ids).not.toContain(id);
+    expect(ids).toContain('mata-expired');
+  });
   it("finds a route's trips that start before a time (CIV-3279: Siskiyou's 2:42 AM trip)", async () => {
     const zip = new JSZip();
     zip.file('routes.txt', 'route_id,route_short_name\n10986,5\n10985,1\n');

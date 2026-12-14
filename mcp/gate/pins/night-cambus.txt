@@ -11,6 +11,24 @@ ok: true
  "routesOnDay": 7,
  "routes": [],
  "routesNotMeetingGrade": 3,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "41",
+   "name": "41 — Hawk Lot-Hospital",
+   "overnight": "some trips (3), but no regular frequency"
+  },
+  {
+   "route": "51",
+   "name": "51 — Hospital-Finkbine/Arena",
+   "overnight": "some trips (5), but no regular frequency"
+  },
+  {
+   "route": "52",
+   "name": "52 — Finkbine-Pentacrest",
+   "overnight": "some trips (3), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 3 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 4 routes have no Overnight service.",
  "note": "No CAMBUS (University of Iowa) route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-03-01",

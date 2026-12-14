@@ -42,6 +42,10 @@ ok: true
      "longestWait": 7,
      "noLaterDeparture": 2
     }
+   ],
+   "noArrivalsIn": [
+    "Late (11 PM–2 AM)",
+    "Overnight (2–6 AM)"
    ]
   },
   {
@@ -77,6 +81,10 @@ ok: true
      "longestWait": 127,
      "noLaterDeparture": 1
     }
+   ],
+   "noArrivalsIn": [
+    "Late (11 PM–2 AM)",
+    "Overnight (2–6 AM)"
    ]
   },
   {
@@ -112,10 +120,15 @@ ok: true
      "longestWait": 157,
      "noLaterDeparture": 1
     }
+   ],
+   "noArrivalsIn": [
+    "Late (11 PM–2 AM)",
+    "Overnight (2–6 AM)"
    ]
   }
  ],
  "byDirectionNote": "One row per transfer: the first route arriving in one direction, the second leaving in one direction. Give the row for the directions asked about, or each row; never merge the rows into one wait.",
  "note": "Scheduled waits at this stop: for each Route 1 trip arriving here, the minutes until the next Route 2 trip leaves, grouped by the part of the day the Route 1 trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Route 2 trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
+ "leftOutNote": "Left out: a Route 1 trip that starts at this stop doesn't arrive here, and a Route 2 trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no Route 1 arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency."
 }
