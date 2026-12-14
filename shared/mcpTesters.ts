@@ -4,6 +4,7 @@
  * workflow's MCP_URL and the Worker's custom domain in wrangler.jsonc must match it (guard: mcpDailyDeploy.test.ts).
  * Links made earlier on the Worker's workers.dev address keep working: wrangler.jsonc keeps workers_dev on.
  */
+import type { McpTagsKey } from './mcpInclude';
 import { MCP_ORIGIN, apiPath, mcpTesterPath } from './rules/paths.js';
 import type { McpLinkKind, McpLinkRow } from './mcpLinks';
 
@@ -52,7 +53,8 @@ export interface McpUsageDay { date: string; calls: number; questions: number }
  * `complete` is false when the days were added up from the testers' call logs (a server without GET /admin/usage) and a
  * log reached MCP_USAGE_LOG_LIMIT, so its oldest calls are missing.
  */
-export type McpUsageResponse = { available: true; days: McpUsageDay[]; complete: boolean } | { available: false };
+/** CIV-5502: `byTags`, each set of Include tags' days on its own (absent from a server deployed before it). */
+export type McpUsageResponse = { available: true; days: McpUsageDay[]; byTags?: Record<McpTagsKey, McpUsageDay[]>; complete: boolean } | { available: false };
 
 /**
  * Calls and questions per day from call log rows, for a server without the daily count: the same rule as the server's

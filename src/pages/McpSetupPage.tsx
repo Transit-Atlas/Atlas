@@ -8,7 +8,6 @@ import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { MCP_SETUP as S, mcpSetupApps } from '../../shared/mcpDocsCopy';
-import { MCP_TEST_TALLY, supportedAiApps } from '../../shared/mcpTestTally';
 
 type SetupApp = ReturnType<typeof mcpSetupApps>[number];
 import { MCP_SETUP_PATH } from '../../shared/rules/paths';
@@ -17,9 +16,8 @@ import { tabTitle } from '../../shared/pageNames';
 const PARAGRAPH = PAGE_LEAD;
 const STEPS = 'mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-[var(--text-muted)]';
 const sectionId = (app: SetupApp) => `setup-${app.id}`;
-// CIV-4494 (Ryan: "this page is not complete"): every app the test tally lists has been tested, so each gets its steps
-// (CIV-4287: "once we test them"); naming an app elsewhere still waits on the bar (appsForStudioPage).
-const APPS = mcpSetupApps(supportedAiApps(MCP_TEST_TALLY.apps));
+// Ryan, 2026-12-10: "they shouldnt be here unless i have tested them": every app he has set up himself gets its steps.
+const APPS = mcpSetupApps();
 const STEPS_ID = 'setup-steps';
 // Ryan, on the Invite section: "we dont need this rlly do we": it went (links are made on Generate).
 const CONTENTS = [{ id: STEPS_ID, label: S.stepsHeading }, ...APPS.map(app => ({ id: sectionId(app), label: app.name }))];

@@ -5,6 +5,7 @@
  */
 import tally from './data/mcp-test-tally.json';
 import { joinList } from './overflowText';
+import { tagsKey, type McpTagsKey } from './mcpInclude';
 
 export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Claude API';
 /**
@@ -30,8 +31,17 @@ export interface TallyDay extends Omit<TallyRow, 'rounds' | 'lastRound' | 'bankG
 /** CIV-5230: one AI model's rounds together; `model` null = rounds that recorded none. `costUsd` sums the rounds that logged one (null when none did). */
 export interface TallyModelRow { model: string | null; questions: number; scored: number; passed: number; failed: number; costUsd: number | null }
 /** CIV-5231: the graded answers of one Atlas Studio version; `version` null = rounds that recorded none. */
-export interface TallyVersionRow { version: string | null; scored: number; passed: number; failed: number }
-export interface McpTestTally { apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[] }
+export interface TallyVersionRow { version: string | null; questions: number; scored: number; passed: number; failed: number }
+/**
+ * CIV-5500: one bank question's askings across every round and AI. `avgCalls` and `avgCostUsd` average only the askings whose
+ * chat recorded them (null when none did).
+ */
+export interface TallyQuestionRow { id: string; text: string; area: string; asked: number; passed: number; failed: number; avgCalls: number | null; avgCostUsd: number | null; lastAsked: string }
+export interface McpTestTally {
+  apps: TallyRow[]; days: TallyDay[]; notCounted: { file: string; why: string }[]; models: TallyModelRow[]; versions: TallyVersionRow[]; questions: TallyQuestionRow[];
+  /** CIV-5502: the Automation rounds on their own (Claude API rounds; absent from a tally built before it). Every round is Internal. */
+  automation?: Omit<McpTestTally, 'automation'>;
+}
 
 export const MCP_TEST_TALLY = tally as McpTestTally;
 
@@ -104,12 +114,27 @@ export const MCP_GRADER_CLIENT = 'atlas-grader';
 export const MCP_CHECK_CLIENTS: readonly string[] = ['check', 'chk', 'civ4418-grader', 'g', MCP_GRADER_CLIENT];
 /** The one key every check client is counted under on the MCP page's App list. */
 export const MCP_CHECKS_KEY = 'atlas-checks';
-/** A logged client name as the App list counts it: all check clients become MCP_CHECKS_KEY. */
-export const mcpClientKey = (raw: string | null): string | null => (raw != null && MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : raw);
-/** The friendly app name for a client key (null for a check key or an unknown client, which have none here). */
+/**
+ * CIV-5501 (Ryan: "then is there not a better way to name it"; then "call it Claude Web"): plain names for clients that
+ * aren't one of AI_APPS' apps. The raw client name stays as the row's hover text.
+ */
+export const MCP_CLIENT_LABELS: Readonly<Record<string, string>> = {
+  'Anthropic/ClaudeAI': 'Claude Web',
+  'Anthropic/API': 'Claude API',
+};
+/**
+ * CIV-5501 (picked 1: group unnamed clients as "Unknown app"): a client name that names no app ("mcp", "t", any one- or
+ * two-letter name) is counted under this one key. Check clients are matched first, so round 5's "g" stays a check.
+ */
+export const MCP_UNKNOWN_APP_KEY = 'unknown-app';
+export const isUnnamedClient = (raw: string) => raw.trim().length <= 2 || raw.trim().toLowerCase() === 'mcp';
+/** A logged client name as the App list counts it: check clients become MCP_CHECKS_KEY, unnamed ones MCP_UNKNOWN_APP_KEY. */
+export const mcpClientKey = (raw: string | null): string | null =>
+  raw == null ? null : MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : isUnnamedClient(raw) ? MCP_UNKNOWN_APP_KEY : raw;
+/** The friendly app name for a client key (null for a check or unknown key, or a client with no name here). */
 export function mcpClientAppName(key: string): string | null {
   const tally = MCP_CLIENT_APPS[key];
-  return tally ? (AI_APPS.find(a => a.tally === tally)?.app ?? null) : null;
+  return tally ? (AI_APPS.find(a => a.tally === tally)?.app ?? null) : (MCP_CLIENT_LABELS[key] ?? null);
 }
 
 /** Until an app qualifies, the wording says "your AI app" (CIV-4287, Ryan 2026-12-06). */
@@ -118,3 +143,9 @@ export const YOUR_AI_APP = 'your AI app';
 export function namedAiText(apps: readonly string[] = supportedAiApps().map(a => a.ai), conjunction: 'and' | 'or' = 'or'): string {
   return apps.length ? joinList(apps, { conjunction }) : YOUR_AI_APP;
 }
+
+/** CIV-5502: a local server call's tags: every local call is ours (Internal), and Atlas's check clients are Automation too. */
+export const tagsOfLocalClient = (client: string | null | undefined): McpTagsKey => tagsKey(client && MCP_CHECK_CLIENTS.includes(client) ? ['internal', 'automation'] : ['internal']);
+
+/** CIV-5502: whether a test round is Automation too (asked through the Claude API harness). Every round is Internal, none External. */
+export const automatedTallyApp = (app: TallyApp): boolean => TALLY_HARNESS_APPS.includes(app);
