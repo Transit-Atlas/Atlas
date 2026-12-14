@@ -108,10 +108,11 @@ describe('the region-to-country table (coverage-grid reads it)', () => {
     ]);
   });
 
-  it('lists the 50 states and Washington DC the coverage grid had (it also listed "District of Columbia", which no agency uses)', () => {
+  it('lists the 50 states and DC under both names the coverage grid used (Washington DC, District of Columbia)', () => {
     const us = regionsOfCountry('United States');
-    expect(us).toHaveLength(51);
+    expect(us).toHaveLength(52);
     expect(us).toContain('Washington DC');
+    expect(us).toContain('District of Columbia');
     expect(us).toContain('Texas');
     expect(us).not.toContain('Ontario');
     expect(us).not.toContain('Jalisco');
