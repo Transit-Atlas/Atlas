@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { failedStageWord, keptCountsLine } from '../studioLiveRun';
+import { failedStageWord, keptCountsLine, withoutSecrets } from '../studioLiveRun';
 
 describe('Studio Live public counts for kept and failed agencies (CIV-5681)', () => {
   it('gives the good days and failure stages without names', () => {
@@ -21,6 +21,23 @@ describe('Studio Live public counts for kept and failed agencies (CIV-5681)', ()
     const src = readFileSync('scripts/studio/studio-live-cloud.ts', 'utf8');
     expect(src).toContain('console.log(keptCountsLine(keptGoodDays, failedStages));');
     expect(src).toContain('Key: `${studioLiveRunPrefix(runId)}private.log`');
-    expect(src).toMatch(/if \(!dryRun\) \{\n {2}try \{\n {4}await s3\.send\(new PutObjectCommand\(\{ Bucket: PRIVATE, Key: `\$\{studioLiveRunPrefix\(runId\)\}private\.log`/);
+    expect(src).toMatch(/if \(!dryRun\) \{\n {2}try \{\n {4}await s3\.send\(new PutObjectCommand\(\{ Bucket: PRIVATE, Key: `\$\{studioLiveRunPrefix\(runId\)\}private\.log`, Body: withoutSecrets/);
+  });
+});
+
+describe('the kept private log holds no secrets (CIV-5681)', () => {
+  it('takes out secret env values and URL keys, and keeps names and stacks', () => {
+    const env = { R2_SECRET_ACCESS_KEY: 'abcdefgh12345678', MUNI_511_API_KEY: 'zzzz9999yyyy', PATH: '/usr/bin:/bin/longpath', SHORT_KEY: 'abc' };
+    const log = 'ttc: failed: fetch\nGET https://api.511.org/Transit/VehiclePositions?agency=SF&api_key=zzzz9999yyyy failed\nsecret abcdefgh12345678 in a stack\nat /usr/bin:/bin/longpath\n?token=t0k3nvalue&x=1';
+    const out = withoutSecrets(log, env);
+    expect(out).not.toContain('zzzz9999yyyy');
+    expect(out).not.toContain('abcdefgh12345678');
+    expect(out).not.toContain('t0k3nvalue');
+    expect(out).toContain('ttc: failed: fetch');
+    expect(out).toContain('/usr/bin:/bin/longpath');
+    expect(out).toContain('api_key=[redacted]');
+  });
+  it('the build saves the log through it', () => {
+    expect(readFileSync('scripts/studio/studio-live-cloud.ts', 'utf8')).toContain("Body: withoutSecrets(readFileSync(log, 'utf8'), process.env),");
   });
 });

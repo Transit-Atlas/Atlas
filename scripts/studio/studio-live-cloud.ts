@@ -38,7 +38,7 @@ import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedStageWord, goodDaysByWeek, keptCountsLine, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -298,6 +298,6 @@ if (dryRun) {
 // agency can be traced afterwards; the job's work dir is gone when it ends. Publish runs only; never in the public log.
 if (!dryRun) {
   try {
-    await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${studioLiveRunPrefix(runId)}private.log`, Body: readFileSync(log), ContentType: 'text/plain' }));
+    await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${studioLiveRunPrefix(runId)}private.log`, Body: withoutSecrets(readFileSync(log, 'utf8'), process.env), ContentType: 'text/plain' }));
   } catch { console.error('Keeping the private log in the private bucket failed.'); }
 }

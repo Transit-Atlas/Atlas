@@ -90,3 +90,16 @@ export function keptCountsLine(keptGoodDays: readonly string[], failedStages: Re
   const failed = failedStages.size ? [...failedStages].sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `${s} ${n}`).join(', ') : 'none';
   return `Studio Live: thin-week agencies' good days (this week/last week; bar ${LIVE_MIN_HEALTHY_DAYS_PER_WEEK}): ${kept}; failures by stage: ${failed}.`;
 }
+
+/**
+ * CIV-5681: the private log as kept in the private bucket, with every secret taken out: the value of each environment
+ * variable whose name says key, secret, token or password (8 characters or more), and any api_key / token / key query
+ * value in a URL (511's feeds put the key in the URL). Names and stacks stay.
+ */
+export function withoutSecrets(text: string, env: Readonly<Record<string, string | undefined>>): string {
+  let out = text;
+  for (const [name, value] of Object.entries(env)) {
+    if (value && value.length >= 8 && /KEY|SECRET|TOKEN|PASSWORD/i.test(name)) out = out.split(value).join('[redacted]');
+  }
+  return out.replace(/([?&](?:api_?key|key|token|access_token)=)[^&\s"']+/gi, '$1[redacted]');
+}
