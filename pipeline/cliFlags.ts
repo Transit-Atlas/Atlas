@@ -28,3 +28,9 @@ export function assertKnownFlags(argv: readonly string[], known: Readonly<Record
   const accepted = Object.keys(known).sort().join(', ') || '(none)';
   throw new Error(`Unknown flag${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}; refusing to run. This script accepts: ${accepted}.`);
 }
+
+/** CIV-5605: the word after `name` in argv (`--slug <slug>` -> '<slug>'), or undefined when `name` is absent. Reads only the spaced form. */
+export function flagValue(name: string, argv: readonly string[] = process.argv): string | undefined {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : undefined;
+}
