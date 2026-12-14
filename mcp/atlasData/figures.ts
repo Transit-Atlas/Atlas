@@ -149,10 +149,28 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     ...(meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
+    // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside
+    // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
+    ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? 'service starts or stops partway through it' : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
     ...(waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
+}
+
+/** Atlas-Internal#1380: waitMinutes below every figure shown but in the same public grade, so waitBelowShown stays quiet. */
+function sameGradeBelowShown(shown: string | null, waitMinutes: number | null): boolean {
+  if (!shown || waitMinutes == null || waitBelowShown(shown, waitMinutes)) return false;
+  const mins = minutesInShownText(shown);
+  return mins.length > 0 && waitMinutes < Math.min(...mins);
+}
+/**
+ * Atlas-Internal#1380 (CIV-4426): the meaning for a wait in the same grade as, but faster than, every shown figure, where a card
+ * line reads "every <wait>": it says where the faster figure runs, in the card's own words (rangeWhereIn). Nothing otherwise.
+ */
+export function sameGradeMeaning(shown: string, wait: number, dirs: Parameters<typeof rangeWhereIn>[0]): { meaning?: string } {
+  if (!dirs.some(d => d.lines.some(l => [...l.value.matchAll(/every (\d+)/g)].some(m => Number(m[1]) === wait)))) return {};
+  return { meaning: `waitMinutes (${headwayEvery(wait)}) is faster than the "${shown}" shown, in the same grade: ${rangeWhereIn(dirs, wait, Math.min(...minutesInShownText(shown)))}.` };
 }
 
 /**
