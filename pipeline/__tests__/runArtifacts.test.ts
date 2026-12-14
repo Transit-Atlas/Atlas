@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AGENCY_ARTIFACT_SUFFIXES, agencyUploadList, uploadedArtifactSuffixes, parseRunPrefixArg, promoteRunArtifacts, promotedKey, runArtifactPrefix, stagedAgencySlugs } from '../runArtifacts';
+import { agencyStretchesKey, STRETCHES_SUFFIX } from '../../shared/rules/paths';
+import { AGENCY_ARTIFACT_SUFFIXES, agencyUploadList, timetableUploadOn, uploadedArtifactSuffixes, parseRunPrefixArg, promoteRunArtifacts, promotedKey, runArtifactPrefix, stagedAgencySlugs } from '../runArtifacts';
 
 // CIV-522: a rebuild stages its agency files under atlas/runs/<run id>/ and copies them to top-level
 // only after the release is public.
@@ -138,5 +139,42 @@ describe('one upload list for an agency (CIV-5043)', () => {
     const source = readFileSync(resolve(__dirname, '../restore-active-feeds.ts'), 'utf8');
     expect(source).toContain('agencyUploadList(');
     expect(source).not.toMatch(/r2Put\(`atlas\/\$\{agency\.slug\}/);
+  });
+  // CIV-5337: old against new. The hand list restore-active-feeds had before CIV-5599 (copied from 107ebe5c4^), against
+  // the file map restore passes today (read from its source), must give every key the same file, timetable on and off.
+  it('gives every uploaded key the same file as the old hand-written restore list', () => {
+    const result = {
+      geojson: 'G', stopsJson: 'S', corridorsGeojson: 'C', tripsJson: 'T', stopsMetaJson: 'SM', sectionsJson: 'SE',
+      stopEdgesJson: 'SED', stretchesJson: 'STR', timetableJson: 'TT',
+    };
+    const oldUploads = (slug: string, env: Record<string, string | undefined>) => {
+      const puts: Array<[string, string]> = [];
+      const r2Put = (key: string, body: string) => { puts.push([key, body]); };
+      const agency = { slug };
+      // Verbatim body of the old Promise.all list (timetableUploadOn takes env here; it read process.env before).
+      [
+        r2Put(`atlas/${agency.slug}.json`, result.geojson),
+        r2Put(`atlas/${agency.slug}-stops.json`, result.stopsJson),
+        r2Put(`atlas/${agency.slug}-corridors.json`, result.corridorsGeojson),
+        r2Put(`atlas/${agency.slug}-trips.json`, result.tripsJson),
+        r2Put(`atlas/${agency.slug}-stops-meta.json`, result.stopsMetaJson),
+        r2Put(`atlas/${agency.slug}-sections.json`, result.sectionsJson),
+        r2Put(`atlas/${agency.slug}-stop-edges.json`, result.stopEdgesJson),
+        r2Put(agencyStretchesKey(agency.slug), result.stretchesJson),
+        ...(timetableUploadOn(env) ? [r2Put(`atlas/${agency.slug}-timetable.json`, result.timetableJson)] : []),
+      ];
+      return Object.fromEntries(puts);
+    };
+    const source = readFileSync(resolve(__dirname, '../restore-active-feeds.ts'), 'utf8');
+    const literal = source.match(/agencyUploadList\(agency\.slug, (\{[\s\S]*?\}), null\)/)?.[1];
+    expect(literal).toBeTruthy();
+    const restoreFiles = new Function('result', 'STRETCHES_SUFFIX', `return (${literal});`)(result, STRETCHES_SUFFIX);
+    for (const env of [{}, { ATLAS_TIMETABLE_UPLOAD: '1' }, { ATLAS_TIMETABLE_UPLOAD: '0' }]) {
+      for (const slug of ['ttc', 'go-transit']) {
+        const list = agencyUploadList(slug, restoreFiles, null, env);
+        expect(list.length).toBe(new Set(list.map(([key]) => key)).size);
+        expect(Object.fromEntries(list)).toEqual(oldUploads(slug, env));
+      }
+    }
   });
 });
