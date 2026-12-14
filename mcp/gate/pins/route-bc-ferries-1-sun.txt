@@ -5,7 +5,7 @@ ok: true
  "name": "Alliford Bay - Skidegate (Moresby Island-Graham Island)",
  "mode": "Ferry",
  "day": "Sunday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
