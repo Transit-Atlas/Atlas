@@ -122,6 +122,7 @@ scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
+scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
