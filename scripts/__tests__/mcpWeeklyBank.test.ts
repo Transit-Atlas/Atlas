@@ -3,10 +3,11 @@
  * plus the draw, logs each tool call with its raw answer, grades, and the trend check calls a drop only when it is one.
  */
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { atlasInternalDir } from '../lib/atlasInternal';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCRIPT = join(ROOT, 'mcp/weekly-bank.py');
@@ -15,10 +16,13 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // The stand-in: a chat that calls one tool and answers, and a grader that fails Core 12's F7 and passes the rest.
 const fake = `#!/usr/bin/env python3
-import json, sys
+import json, os, sys
 args = sys.argv[1:]
 prompt = args[-1]
 if 'stream-json' in args:
+    print(json.dumps({'type': 'system', 'subtype': 'init', 'mcp_servers': [{'name': 'atlas-studio', 'status': os.environ.get('FAKE_MCP', 'connected')}]}))
+    if os.environ.get('FAKE_NO_CALLS'):
+        print(json.dumps({'type': 'result', 'result': 'From memory: every 10 minutes.'})); sys.exit(0)
     print(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__atlas-studio__route_frequency', 'input': {'agency': 'X', 'route': '1'}}]}}))
     print(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1', 'content': [{'type': 'text', 'text': 'every 15 secret-link'}]}]}}))
     print(json.dumps({'type': 'result', 'result': 'Every 15 minutes.'}))
@@ -29,7 +33,7 @@ else:
 writeFileSync(join(dir, 'claude'), fake);
 chmodSync(join(dir, 'claude'), 0o755);
 const py = (args: string[], env: Record<string, string> = {}) =>
-  execFileSync('python3', [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, ...env } });
+  execFileSync('python3', [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, ATLAS_INTERNAL_DIR: atlasInternalDir(), ...env } });
 
 describe('weekly question bank (CIV-3199)', () => {
   it('asks the Core 12 and the draw, logs each tool call with its raw answer, and grades', () => {
@@ -45,6 +49,20 @@ describe('weekly question bank (CIV-3199)', () => {
     expect(first.calls[0].answer).toContain('every 15');
     expect(first.answer).toBe('Every 15 minutes.');
     expect(log).not.toContain('https://example.invalid/secret-link');
+  });
+
+  // CIV-5714: a run whose Atlas server never connected scored 0 of 47 and filed a drop; now it fails and records nothing.
+  it.each([
+    ['the server does not connect', { FAKE_MCP: 'failed' }, "didn't connect"],
+    ['no question makes a tool call', { FAKE_NO_CALLS: '1' }, 'No question made an Atlas tool call'],
+  ])('fails loudly with no score when %s', (_, env, said) => {
+    const out = join(dir, `void-${Object.keys(env)[0]}`);
+    let err: { status?: number; stdout?: string } = {};
+    try { py(['run', '--out', out, '--n', '1'], { ATLAS_MCP_TESTS_LINK: 'https://example.invalid/secret-link', ...env }); } catch (e) { err = e as typeof err; }
+    expect(err.status).toBe(3);
+    expect(err.stdout).toContain(said);
+    expect(err.stdout).not.toContain('secret-link');
+    expect(existsSync(join(out, 'summary.json'))).toBe(false);
   });
 
   it('calls a drop on 5 points under the last 4 weeks\' median, or a Core 12 fail, and not otherwise', () => {
