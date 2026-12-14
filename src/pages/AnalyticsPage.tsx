@@ -10,6 +10,7 @@ import FigureTile, { changeLine, FigureTiles } from '../components/ui/FigureTile
 import { type DataTableColumn } from '../components/ui/DataTable';
 import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
+import SplitBar from '../components/charts/SplitBar';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import { CHART_PANEL_PADDED as PANEL } from './pageStyles';
@@ -22,6 +23,7 @@ import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
 import { filterBreakdown } from '../../shared/analyticsFilters';
+import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -125,23 +127,27 @@ function Bars({ heading, rows, nameHeader, valueHeader, nameOf = n => n }: { hea
 }
 
 /**
- * CIV-5784: which filters visitors changed and to what, under the actions chart: each filter's count with its most picked
- * values as bars, the filters most used first.
+ * CIV-5784: which filters visitors changed and to what, under the actions chart. CIV-5808 (Ryan: "This isn't really much
+ * better or more compact", picked 1): one stacked bar per filter, split by value, the exact numbers on hover, each filter's
+ * default value left out; parts in the shared stacked palette, the rest grey.
  */
 function Filters({ w }: { w: AnalyticsWindow }) {
   const filters = filterBreakdown(w.filters);
   if (!filters.length) return null;
   return (
     <div className={`mt-4 ${PANEL}`}>
-      <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.filters}</h3>
-      <div className="grid gap-6 md:grid-cols-2">
+      <h3 className="mb-2 text-xs font-bold text-[var(--text-primary)]">{C.filters}</h3>
+      <dl className="divide-y divide-[var(--border-primary)]">
         {filters.map(f => (
-          <div key={f.name}>
-            <h4 className="mb-2 text-xs text-[var(--text-primary)]">{f.name} <span className="text-[var(--text-muted)]">{countText(f.count)}</span></h4>
-            <Bars heading={`${C.filters}: ${f.name}`} rows={f.values} nameHeader={C.filterValue} valueHeader={C.times} />
+          <div key={f.name} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr]">
+            <dt className="text-xs text-[var(--text-primary)]">{f.name} <span className="text-[var(--text-muted)]">{countText(f.count)}</span></dt>
+            <dd>
+              <SplitBar titles className="" label={`${C.filters}: ${f.name}`}
+                segments={f.values.map((v, i) => ({ key: v.name, value: v.value, fill: v.other ? FALLBACK_GREY : BRANCH_STACK_COLORS[i % BRANCH_STACK_COLORS.length], sentence: `${v.name}: ${countText(v.value)}`, legend: v.name }))} />
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
     </div>
   );
 }
