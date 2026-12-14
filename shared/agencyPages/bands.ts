@@ -2,7 +2,7 @@ import { headwayBandEvery, headwayEvery, headwayOrBetter } from '../headwayText'
 import { modeLabel, sortModes } from '../modes';
 import { countOf } from '../overflowText';
 import { PUBLIC_TIER_MAXES } from '../rules/frequency';
-import type { AgencyPageRoute, AgencyPageStats, AgencyPageSummary } from './types';
+import { AGENCY_PAGE_COLUMNS, type AgencyPageColumn, type AgencyPageRoute, type AgencyPageStats, type AgencyPageSummary } from './types';
 
 /** Weekday-midday frequency bands, best first; the last one is routes with no regular midday service. */
 /** CIV-4006: one band per map tier (PUBLIC_TIER_MAXES), so the bands can't drift from the map's tiers. */
@@ -34,11 +34,11 @@ export function hasMiddayService(a: { routes: ReadonlyArray<{ midday: number | n
  * overnight trips). Area and state pages name these in their own line (VRE in Washington, DC and Virginia); their
  * figures and counts stay midday-based (hasMiddayService). The one place this rule is written.
  */
-export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, 'am' | 'midday' | 'pm' | 'evening' | 'overnight' | 'limited' | 'noRegular'>> }): boolean {
+export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'limited' | 'noRegular'>> }): boolean {
   if (hasMiddayService(a)) return false;
   const periods = new Set<string>();
   for (const r of a.routes) {
-    for (const k of ['am', 'midday', 'pm', 'evening', 'overnight'] as const) {
+    for (const k of AGENCY_PAGE_COLUMNS) {
       if (r[k] != null || r.limited?.includes(k) || r.noRegular?.includes(k)) periods.add(k);
     }
   }
