@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeArtifact } from '../../pipeline/releaseDiffSummary.js';
-import { buildChangeRecord, type AgencyInput, type ReleaseRef } from './changeRecord.js';
+import { buildChangeRecord, feedIdentity, type AgencyInput, type ReleaseRef } from './changeRecord.js';
 
 /** A one-direction weekday line: short name, long name, where it runs, its tier and first/last trip (minutes). */
 function line(short: string, long: string, ends: [[number, number], [number, number]], tier = '30', span: [number, number] = [360, 1380]) {
@@ -79,5 +79,28 @@ describe('buildChangeRecord (CIV-5570)', () => {
   it('counts a span shift of an hour or more as a changed line', () => {
     const shifted: AgencyInput = { slug: 'span', before: summary(line('1', 'One', A, '30', [360, 1380])), after: summary(line('1', 'One', A, '30', [450, 1380])), feedBefore: 'a|b', feedAfter: 'c|d' };
     expect(buildChangeRecord(from, to, 'x', [shifted], empty).agencies[0].changed).toEqual({ total: 1, tier: 0, span: 1, shape: 0 });
+  });
+
+  it('reads a missing feed key as an unknown cause, never an Atlas fix', () => {
+    const unknown: AgencyInput = { slug: 'old', before: summary(line('1', 'One', A)), after: summary(line('1', 'One', A, '10')), feedBefore: feedIdentity({}), feedAfter: feedIdentity({ builtFrom: { commit: 'c', feed: 'k2' } }) };
+    expect(buildChangeRecord(from, to, 'x', [unknown], empty).agencies[0].feedChanged).toBeNull();
+  });
+});
+
+describe('feedIdentity (CIV-5570)', () => {
+  it('is the main zip key plus each supplemental key, and null without a main key', () => {
+    expect(feedIdentity({ builtFrom: { commit: 'c', feed: 'aa' } })).toBe('aa');
+    expect(feedIdentity({ builtFrom: { commit: 'c', feed: 'aa', supplementalFeeds: ['bb', 'cc'] } })).toBe('aa+bb+cc');
+    expect(feedIdentity({ builtFrom: { commit: 'c' } })).toBeNull();
+    expect(feedIdentity({})).toBeNull();
+  });
+
+  it('same key is an Atlas fix, a different key is a schedule change', () => {
+    const lines = (tier: string) => summary(line('1', 'One', A, tier));
+    const record = buildChangeRecord(from, to, 'x', [
+      { slug: 'same', before: lines('30'), after: lines('10'), feedBefore: feedIdentity({ builtFrom: { feed: 'k1' } }), feedAfter: feedIdentity({ builtFrom: { feed: 'k1' } }) },
+      { slug: 'new', before: lines('30'), after: lines('10'), feedBefore: feedIdentity({ builtFrom: { feed: 'k1' } }), feedAfter: feedIdentity({ builtFrom: { feed: 'k2' } }) },
+    ], empty);
+    expect(Object.fromEntries(record.agencies.map(a => [a.slug, a.feedChanged]))).toEqual({ same: false, new: true });
   });
 });

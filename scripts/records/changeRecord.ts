@@ -49,6 +49,17 @@ export interface ChangeRecord {
   };
 }
 
+/**
+ * CIV-5570: the identity of the feed an agency file was built from: its builtFrom stamp's main zip key plus each
+ * supplemental's. Null when the file has no feed key (built before the stamp), so the cause is unknown, never "same".
+ */
+export function feedIdentity(file: { builtFrom?: unknown }): string | null {
+  const built = file.builtFrom as { feed?: unknown; supplementalFeeds?: unknown } | undefined;
+  if (typeof built?.feed !== 'string' || !built.feed) return null;
+  const supplemental = Array.isArray(built.supplementalFeeds) ? built.supplementalFeeds.filter((k): k is string => typeof k === 'string') : [];
+  return [built.feed, ...supplemental].join('+');
+}
+
 export interface AgencyInput {
   slug: string;
   before: ArtifactSummary | null;

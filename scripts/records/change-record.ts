@@ -4,11 +4,9 @@
  *
  *   npx tsx scripts/records/change-record.ts --out tmp/change-record.json [--to <releaseId>] [--from <releaseId>]
  *
- * Needs public/data/index.json (the agency list; the publish step has it) and git history for the feed fields: an
- * agency's feed counts as changed when its config/agencies file (lastFeedContentKey, lastFeedVersion) differs from the
- * one at the commit the release was built from, the same "before the refresh rewrote the configs" read publish uses.
+ * Needs public/data/index.json (the agency list; the publish step has it). Whether an agency's feed changed is read from the
+ * two releases' agency files (builtFrom.feed, CIV-5570), never from config: a file built before that stamp reads as unknown.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { publicBucketGetter, readLiveSummary } from '../../pipeline/releaseDiffBaseline.js';
@@ -17,26 +15,13 @@ import { publicCatalogSlugs } from '../../pipeline/releaseGuard.js';
 import { runWithConcurrency } from '../../pipeline/utils.js';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.js';
 import { cliArg } from './cliArg.js';
-import { buildChangeRecord, type ReleaseRef } from './changeRecord.js';
+import { buildChangeRecord, feedIdentity, type ReleaseRef } from './changeRecord.js';
 
 /** The release listed just before `toId` in release-history.json (oldest first); the last one when `toId` isn't listed yet. */
 export function previousReleaseId(history: Array<{ releaseId?: unknown }>, toId: string): string | null {
   const ids = history.map(h => h.releaseId).filter((id): id is string => typeof id === 'string');
   const at = ids.indexOf(toId);
   return (at === -1 ? ids.at(-1) : ids[at - 1]) ?? null;
-}
-
-/** The feed fields that say a new schedule arrived, from an agency config's JSON text; null when it has neither. */
-export function feedFingerprint(configJson: string | null): string | null {
-  if (!configJson) return null;
-  try {
-    const config = JSON.parse(configJson) as { lastFeedContentKey?: unknown; lastFeedVersion?: unknown };
-    const key = typeof config.lastFeedContentKey === 'string' ? config.lastFeedContentKey : '';
-    const version = typeof config.lastFeedVersion === 'string' ? config.lastFeedVersion : '';
-    return key || version ? `${key}|${version}` : null;
-  } catch {
-    return null;
-  }
 }
 
 async function main() {
@@ -60,24 +45,21 @@ async function main() {
 
   const index = JSON.parse(fs.readFileSync('public/data/index.json', 'utf8')) as { agencies?: Array<Record<string, unknown>> };
   const slugs = publicCatalogSlugs(index.agencies ?? []);
-  const configBefore = (slug: string): string | null => {
-    if (!to.codeVersion) return null;
-    try {
-      return execFileSync('git', ['show', `${to.codeVersion}:config/agencies/${slug}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    } catch {
-      return null;
-    }
+  // Each release's route file is read once: the gate's summary and the feed stamp both come from the same text.
+  const read = async (prefix: string, slug: string) => {
+    const seen: { text: string | null } = { text: null };
+    const capture = async (key: string) => {
+      const body = await get(key);
+      if (key === `${prefix}/${slug}.json`) seen.text = body;
+      return body;
+    };
+    const summary = await readLiveSummary(slug, capture, [prefix]);
+    return { summary, feed: seen.text ? feedIdentity(JSON.parse(seen.text) as { builtFrom?: unknown }) : null };
   };
-  const configAfter = (slug: string): string | null => {
-    try { return fs.readFileSync(`config/agencies/${slug}.json`, 'utf8'); } catch { return null; }
-  };
-  const inputs = await runWithConcurrency(slugs.map(slug => async () => ({
-    slug,
-    before: await readLiveSummary(slug, get, [from.agencyPrefix]),
-    after: await readLiveSummary(slug, get, [to.agencyPrefix]),
-    feedBefore: feedFingerprint(configBefore(slug)),
-    feedAfter: feedFingerprint(configAfter(slug)),
-  })), 8);
+  const inputs = await runWithConcurrency(slugs.map(slug => async () => {
+    const [before, after] = [await read(from.agencyPrefix, slug), await read(to.agencyPrefix, slug)];
+    return { slug, before: before.summary, after: after.summary, feedBefore: before.feed, feedAfter: after.feed };
+  }), 8);
   const record = buildChangeRecord(
     { id: from.id, generatedAt: from.generatedAt, codeVersion: from.codeVersion },
     { id: to.id, generatedAt: to.generatedAt, codeVersion: to.codeVersion },
