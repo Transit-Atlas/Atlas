@@ -8,7 +8,8 @@
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
 import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
-import { LIVE_PERIOD_KEYS } from './rules/periods';
+import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods';
+import { busiestDayTrips, livePeriodShown } from './livePeriods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
@@ -17,7 +18,7 @@ import { BUNCHING_WORST_STOPS_SHOWN } from './rules/limits';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 import type { DeliveredHourDirection } from './routeMetrics';
 
-/** The time-of-day keys a reliability answer covers: the whole day, then the map's daytime periods. */
+/** The time-of-day keys a reliability answer covers: the whole day, then Live's six periods (CIV-5478). */
 export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
 
 /** The definitions every figure uses, from shared/rules/live.ts. */
@@ -83,6 +84,8 @@ export interface RouteReliability {
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
   bands: Partial<Record<LiveFigureBand, BandReliability>>;
+  /** CIV-5478: periods left out because the route has fewer than MIN_SCHEDULE_DEPARTURES trips in them. Older files: absent. */
+  fewTrips?: LivePeriodKey[];
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
@@ -109,6 +112,8 @@ export interface DirectionBunching {
 export interface RouteBunching {
   dates: string[];
   bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237: weekdays only; absent in older files. */ weekdays?: { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching'] }; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
+  /** CIV-5478: as RouteReliability.fewTrips. */
+  fewTrips?: LivePeriodKey[];
   definitions: typeof RELIABILITY_DEFINITIONS;
 }
 
@@ -135,7 +140,8 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
   const v3 = withMainPatternTrip(input);
   const n = opts.lateStops ?? 3;
   const bands: RouteReliability['bands'] = {};
-  for (const band of RELIABILITY_BANDS) {
+  const { shown, fewTrips } = bandsShown(v3);
+  for (const band of shown) {
     const week = weekForBand(v3.weekly, band);
     const stops = (v3.bands?.[band]?.stops ?? []).filter(s => s.ranked).sort((a, b) => b.lateShare - a.lateShare).slice(0, n);
     if (!week && !stops.length) continue;
@@ -146,7 +152,17 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
-  return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, definitions: RELIABILITY_DEFINITIONS };
+  return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
+}
+
+/**
+ * CIV-5478: the bands an answer covers: the whole day and each period with at least MIN_SCHEDULE_DEPARTURES of the route's
+ * trips (shared/livePeriods.ts), and the periods left out for too few. A file without counts keeps every band it has.
+ */
+function bandsShown(v3: Pick<LiveV3, 'periodTrips'>): { shown: LiveFigureBand[]; fewTrips: LivePeriodKey[] } {
+  const trips = busiestDayTrips([v3.periodTrips]);
+  const fewTrips = trips ? LIVE_PERIOD_KEYS.filter(k => !livePeriodShown(trips, k)) : [];
+  return { shown: RELIABILITY_BANDS.filter(b => b === 'all' || !fewTrips.includes(b)), fewTrips };
 }
 
 /** CIV-5237: a band's weekday-only weeks, through `f`; nothing for a file without them. */
@@ -165,7 +181,8 @@ export const thinEvidence = (departures: number | null | undefined): boolean => 
 export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): RouteBunching {
   const n = opts.worstStops ?? BUNCHING_WORST_STOPS_SHOWN;
   const bands: RouteBunching['bands'] = {};
-  for (const band of RELIABILITY_BANDS) {
+  const { shown, fewTrips } = bandsShown(v3);
+  for (const band of shown) {
     const week = weekForBand(v3.weekly, band);
     const byDirection: DirectionBunching[] = [];
     for (const d of v3.bunching ?? []) {
@@ -194,7 +211,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }
-  return { dates: goodDates(v3), bands, definitions: RELIABILITY_DEFINITIONS };
+  return { dates: goodDates(v3), bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
 }
 
 /** The small per-route file the hosted MCP reads (a few KB instead of the route's full summary), written by live-publish. */

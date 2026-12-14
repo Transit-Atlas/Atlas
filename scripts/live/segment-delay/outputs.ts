@@ -2,7 +2,7 @@
 import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type SpeedFile } from '../../../shared/liveSpeed.js';
 import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
 import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
-import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods.js';
+import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { writeFileSync, existsSync, mkdirSync, rmSync } from 'fs';
 import { dirname, join } from 'path';
 import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../shared/segmentDelay.js';
@@ -76,14 +76,14 @@ console.log(`v3: window ${windowDates.length} days (${windowDates[0]}..${windowD
 
 /**
  * CIV-4173 trial (review only, never published): every stuck spot the count uses (line ends dropped; weekdays and the
- * daytime periods, as summarizeStuck counts), tagged when it meets the red-light test. Tagged spots stay in the count.
+ * Live periods, as summarizeStuck counts), tagged when it meets the red-light test. Tagged spots stay in the count.
  */
 function writeStuckSpots(path: string, counted: ReturnType<typeof countedSpells>) {
   const name = (id: string) => stopsById.get(id)?.stop_name ?? id;
   const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
   const spots = counted.flatMap(({ traversal: t, spell: s }) => {
     const band = bandForHour(hourOf(t.departT)), dir = t.key.split('|')[0];
-    if ((!STUCK_TIME.weekends && !isWeekday(t.date)) || !(DAYTIME_PERIOD_KEYS as readonly string[]).includes(band)) return [];
+    if ((!STUCK_TIME.weekends && !isWeekday(t.date)) || !(LIVE_PERIOD_KEYS as readonly string[]).includes(band)) return [];
     const weekday = new Date(`${t.date}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', timeZone: 'UTC' });
     return [{
       date: t.date, weekday, band, dir: directionLabels[dir] ?? dir, sec: Math.round(s.end - s.start), lat: round5(s.lat), lon: round5(s.lon),

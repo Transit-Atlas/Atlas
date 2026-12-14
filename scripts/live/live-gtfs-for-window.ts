@@ -9,7 +9,7 @@
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
  *    and unzips each distinct zip into --feeds-dir/<feed start>/, the layout scripts/live/live-analyze.sh reads when a window
  *    spans a timetable change. The newest one also goes into --surface, which the agency summary reads route names from.
- * 3. For each date it takes the trip ids the vehicles reported during that SERVICE date (4 a.m. to 4 a.m. Toronto, so
+ * 3. For each date it takes the trip ids the vehicles reported during that SERVICE date (6 a.m. to 6 a.m. Toronto, so
  *    two UTC archive files) and counts how many are in the timetable the analysis will use for it (feedForDate, the
  *    analysis's own rule), and in every other unpacked timetable. A day with positions and no timetable, a match below
  *    --min-share, or another timetable that matches MORE of the day's ids than the chosen one (two TTC feeds share
@@ -36,7 +36,7 @@ import { describeFeeds, feedForDate, readFeedCoverage, type FeedCoverage } from 
 import { matchShare, surfaceKeyForDate, tripsTxtIds, unzipTxt } from './live-gtfs-for-date.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
 
-/** Where an agency's service date ends (TTC: 4 a.m. Toronto). */
+/** Where an agency's service date ends (6 a.m. local, shared/serviceDay.ts). */
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
 export interface WindowClock { timeZone: string; serviceDayEndHour: number; unscheduledTripId?: RegExp | null }
 
@@ -49,7 +49,7 @@ export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock
 }
 
 /**
- * Distinct trip ids the vehicles reported during one service date: snapshots from 4 a.m. Toronto on `date` up to 4 a.m.
+ * Distinct trip ids the vehicles reported during one service date: snapshots from 6 a.m. Toronto on `date` up to 6 a.m.
  * the next morning. Archive files are named by UTC day, so a service date is the later part of its own file and the
  * early part of the next one. `files` is the archive folder's file names; `read` returns one file's text.
  */

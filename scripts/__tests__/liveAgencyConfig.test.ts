@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LIVE_ARCHIVE_BUCKET, liveAgencyConfig, localDate, localHour, localServiceStart } from '../../shared/liveAgencyConfig';
+import { DEFAULT_LIVE_ARCHIVE_BUCKET, DEFAULT_SERVICE_DAY_END_HOUR, liveAgencyConfig, localDate, localHour, localServiceStart, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
 import { loadLiveAgencyConfig, loadTrafficSignals } from '../live/live-agency-config';
 import { serviceWindowFolders, torontoServiceStart } from '../live/live-fetch-archive';
 
 describe('liveAgencyConfig', () => {
-  it('gives the TTC its own places, labels and 4 a.m. day end, in the shared bucket', () => {
+  it('gives the TTC its own places and labels, the shared 6 a.m. day end (CIV-5478), in the shared bucket', () => {
     const c = liveAgencyConfig('ttc', 'America/Toronto');
     expect(c.bucket).toBe('atlas-live');
     expect(c.positionsPrefix('2026-10-01')).toBe('positions/ttc/2026-10-01/');
-    expect(c.serviceDayEndHour).toBe(4);
+    expect(c.serviceDayEndHour).toBe(6);
     expect(c.carhouses).toHaveLength(3);
     expect(c.notDiversions).toHaveLength(4); // the carhouses plus the Dufferin Gate loop
     expect(c.directionLabels).toBe('headsignFirstWordBound');
@@ -20,7 +20,7 @@ describe('liveAgencyConfig', () => {
     expect(c.carhouses).toEqual([]);
     expect(c.notDiversions).toEqual([]);
     expect(c.directionLabels).toBe('mostCommonHeadsign');
-    expect(c.serviceDayEndHour).toBe(4);
+    expect(c.serviceDayEndHour).toBe(6);
   });
   it('uses the default bucket for an agency without its own', () => {
     expect(liveAgencyConfig('hamilton', 'America/Toronto').bucket).toBe(DEFAULT_LIVE_ARCHIVE_BUCKET);
@@ -51,7 +51,12 @@ describe('local time in the agency zone', () => {
     expect(localServiceStart('2026-12-01', 'America/St_Johns', 4)).toBe(Date.parse('2026-12-01T07:30:00Z') / 1000); // half-hour zone
   });
   it('matches the TTC helper it replaces', () => {
-    for (const d of ['2026-03-08', '2026-07-01', '2026-11-01', '2026-11-02']) expect(localServiceStart(d, 'America/Toronto', 4)).toBe(torontoServiceStart(d));
+    for (const d of ['2026-03-08', '2026-07-01', '2026-11-01', '2026-11-02']) expect(localServiceStart(d, 'America/Toronto', DEFAULT_SERVICE_DAY_END_HOUR)).toBe(torontoServiceStart(d));
+  });
+  it('puts 4:30 AM on the previous service day, and 6 AM on its own (CIV-5478)', () => {
+    expect(serviceDateAtLocal('2026-12-13', 4)).toBe('2026-12-12');
+    expect(serviceDateAtLocal('2026-12-01', 5)).toBe('2026-11-30');
+    expect(serviceDateAtLocal('2026-12-13', 6)).toBe('2026-12-13');
   });
   it('gives the local date and hour', () => {
     expect(localDate(Date.parse('2026-10-16T02:00:00Z'), 'America/Toronto')).toBe('2026-10-15');
