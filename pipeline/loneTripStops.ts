@@ -7,6 +7,7 @@
 // figures only (rowStopValues.ts). Nothing a route figure, grade, colour or trip count reads changes.
 import { DAY_TO_TYPE, type RawRouteDepartures } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
+import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
 type StopTimeRow = { stop_id: string; stop_sequence: string | number; departure_time?: string; arrival_time?: string; pickup_type?: string };
 type Slot = { shortName: string; dirId: string; day: string };
@@ -33,7 +34,17 @@ export function loneStopDepartures<F extends Feature>(
   }
   for (const { route, dir, dayType, headsign, tripIds } of tripsByGroup.values()) {
     const candidates = rows.filter(([feature, slot]) => feature.properties.routeId === route && slot.dirId === dir && slot.day === dayType);
-    const target = (candidates.find(([feature]) => headsign != null && feature.properties.headsign === headsign) ?? candidates[0])?.[0];
+    // CIV-5483 (#1414): rows carry the display headsign (resolveDisplayHeadsign, as featureDedupe names them) and a lone group
+    // the feed's raw one, so the raw one alone missed: Kingston 2's 04:42 "B - Bus Terminal" trip fell to the first row, Division
+    // Street, and the stop card and stop_frequency filed it there while Bus Terminal had no row. The first row stays only for a
+    // headsign no row carries, raw or display.
+    const rawMatch = ([feature]: [F, Slot]) => headsign != null && feature.properties.headsign === headsign;
+    const displayMatch = ([feature, slot]: [F, Slot]) => {
+      if (headsign == null) return false;
+      const longName = (feature.properties.routeLongName ?? feature.properties.longName ?? null) as string | null;
+      return feature.properties.headsign === resolveDisplayHeadsign(headsign, slot.shortName, longName);
+    };
+    const target = (candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? candidates[0])?.[0];
     if (!target) continue;
     const byStop = out.get(target) ?? {};
     for (const tripId of tripIds) {

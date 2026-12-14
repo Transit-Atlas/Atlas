@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- A route's lone trips now show at their stops under their own destination: Kingston 2's 4:42 AM trip to the Bus Terminal read under Division Street, and the Bus Terminal had no row at St. Lawrence College.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
 

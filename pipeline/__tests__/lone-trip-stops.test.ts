@@ -37,6 +37,16 @@ describe('applyLoneTripStops', () => {
     expect(same.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
   });
 
+  it('CIV-5483 (#1414): a raw "B - Bus Terminal" trip finds the row named by its display headsign, not the first row', () => {
+    // Kingston 2 weekday: rows carry display names ("Division Street" first, "Bus Terminal"); the 04:42 lone trip carried the
+    // feed's raw "B - Bus Terminal" and fell to Division Street, so the stop card filed it there and Bus Terminal had no row.
+    const division = row('Division Street');
+    const terminal = row('Bus Terminal');
+    applyLoneTripStops([[division, slot], [terminal, slot]], lone, stopTimes);
+    expect(division.properties.stopLoneDepartures).toBeUndefined();
+    expect(terminal.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
+  });
+
   it('falls back to the first row of the direction and day, and never touches another day', () => {
     const main = row('Bus Terminal');
     const saturday = row('Bus Terminal');
