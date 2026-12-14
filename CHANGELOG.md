@@ -13,6 +13,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live names its agency once**: the back link already says "York Region Transit", so the heading under it is gone, and the Views chip names the view shown ("Late").
 - **The home page's product cards read Map, Live, Studio and MCP**: the cards drop "Atlas" from their names and links, matching the footer, and each card takes its own clearly different pale colour.
 
+- **Atlas Studio's right-now answers come back faster**: a TTC route took 6 to 40 seconds on the hosted server, because each answer re-read the last half hour of the whole network's vehicle readings and measured every piece of the line for each one
+- **Atlas Studio's late-stop list covers every part of the day again when one part is asked about**: it listed only that part's stops, so assistants called stops late "in the evening only" that are late at midday too.
+- **Atlas Studio's right-now answers no longer call a stop a long wait when vehicles have gone past it**: Hamilton's B-Line read a 24-minute wait at Queenston at Nash though a bus had since passed stops beyond it; stops vehicles went around (a diversion or lost readings) are now listed apart ([#1573](https://github.com/Transit-Atlas/Atlas-Internal/issues/1573))
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
