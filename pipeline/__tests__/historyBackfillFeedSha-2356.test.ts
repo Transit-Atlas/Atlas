@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import JSZip from 'jszip';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { zipDir } from './fixtureZip';
-import { feedSetSha256 } from '../feedPeek.js';
+import { feedSetSha256, zipSha256 } from '../feedPeek.js';
 
 // The repo's own tsx, not `npx tsx`, which can reach the npm cache or the network (CIV-2976 T4).
 const TSX = resolve(__dirname, '../../node_modules/.bin/tsx');
@@ -45,6 +45,7 @@ describe('History backfill feedSha256 (#2356)', () => {
   it('a new bus-only period records the main zip\'s hash', () => {
     backfill('--out-dir', join(tmp, 'bus-only'), '--bus-only');
     expect(sidecarIn(join(tmp, 'bus-only')).feedSha256).toBe(feedSetSha256([bus]));
+    expect(sidecarIn(join(tmp, 'bus-only')).mainZipSha256).toBe(zipSha256(bus));
   }, 120_000);
 
   it('a new merged period records main then rail zips in the agency\'s supplementalFeedUrls order, whatever the argument order', () => {
@@ -56,6 +57,8 @@ describe('History backfill feedSha256 (#2356)', () => {
     // config/agencies/mta-maryland.json lists light rail first, then metro.
     expect(sc.feedSha256).toBe(feedSetSha256([bus, lightrail, metro]));
     expect(sc.feedSha256).not.toBe(feedSetSha256([bus, metro, lightrail]));
+    // CIV-5721: the main zip's own hash, matched against its archive key by a later rebuild.
+    expect(sc.mainZipSha256).toBe(zipSha256(bus));
     expect(Object.keys(sc.supplementalRoutes ?? {}).length).toBeGreaterThan(0);
   }, 120_000);
 

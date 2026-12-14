@@ -53,7 +53,7 @@
  *                       Check the result with history-v2-diff.ts.
  */
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { processAgencyFeeds } from './agencyFeeds.js';
 import { peekFeedDates } from './feedDates.js';
 import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
@@ -69,9 +69,10 @@ import { flagsFor, matchedRoutes, planSidecarNoTrip, withNoTripPeriods } from '.
 import { historyNoTripPeriods } from './noTripPeriods.js';
 import { historyRouteKey } from './historyRouteKey.js';
 import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2Pin.js';
-import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
+import { countAdded, mergeWeekendFields, readFeedPath, type MergeSkip, type ReadFeed } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
 import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
+import { zipSha256 } from './feedPeek.js';
 import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 import { flagValue } from './cliFlags.js';
@@ -209,6 +210,13 @@ async function main(): Promise<void> {
         const noTripFlags = historyNoTripPeriods(features, p => historyRouteKey(p), processed.noTripPeriodsByRoute);
         sidecar = { ...published, routes: withNoTripPeriods(built.routes, noTripFlags), ...(process.argv.includes('--reading-main-stretch') ? { reading: HISTORY_V2_READING_MAIN_STRETCH } : {}) };
         await fullSink!.put(`history-v2/${slug}/${periodKey}.json`, JSON.stringify(sidecar));
+        // CIV-4374: what this rebuild read (the sidecar above keeps the published feedSha256), hashed as a new period's
+        // feedSha256 and mainZipSha256 are, so the upload can tell a later rule change from a different feed.
+        const readPath = resolve(outDir, 'full-rebuild', readFeedPath(slug, periodKey));
+        mkdirSync(dirname(readPath), { recursive: true });
+        const supplementalOrder = agency.supplementalFeedUrls ?? [];
+        const readFeed: ReadFeed = { feedSha256: historyFeedSha256({ buf, supplemental: [...supplemental].sort((a, b) => supplementalOrder.indexOf(a.url) - supplementalOrder.indexOf(b.url)) }), mainZipSha256: zipSha256(buf) };
+        writeFileSync(readPath, JSON.stringify(readFeed));
         if (noTripOut) {
           // CIV-1862: the no-trips flag goes only on routes this rebuild reproduces exactly (per-route match).
           const publishedBody = pinnedBodies!.get(periodKey)!;
@@ -231,6 +239,8 @@ async function main(): Promise<void> {
         // published top-level fields as they are.
         const configOrder = agency.supplementalFeedUrls ?? [];
         sidecar.feedSha256 = historyFeedSha256({ buf, supplemental: [...supplemental].sort((a, b) => configOrder.indexOf(a.url) - configOrder.indexOf(b.url)) });
+        // CIV-5721: and the main zip's own hash, which its archive key ends with, so a rebuild finds it from the keys.
+        sidecar.mainZipSha256 = zipSha256(buf);
         // CIV-1929: another zip this run already took this period key; the newest refDate wins, whatever the file names sort to.
         const winner = periodWinner(periodRefDates, periodKey, evidence.refDate);
         if (winner === 'skip') {

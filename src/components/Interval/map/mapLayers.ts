@@ -3,7 +3,7 @@ import { nightServiceTierColorExpression, type ColorVisionMode } from '../../../
 import { getAtlasPmtilesUrl, getAtlasOverviewPmtilesUrl } from '../../../lib/mapStyle';
 import { tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_OPACITY, SELECTED_ROUTE_WIDTH_BY_ZOOM, ROUTE_HIT_WIDTH_PX, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM, ON_DEMAND_OUTLINE_WIDTH_PX, DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM, QUALIFYING_SEGMENT_WIDTH_BY_ZOOM, SHARED_HOVER_WIDTH_BY_ZOOM, NIGHT_SERVICE_WIDTH_BY_ZOOM, FREQUENT_SERVICE_WIDTH_BY_ZOOM, OVERLAY_ROUTE_OPACITY, frequentServiceColorExpression, contextLinePaint, LIVE_CONTEXT_OPACITY, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM } from './routeStyle';
+import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_OPACITY, SELECTED_ROUTE_WIDTH_BY_ZOOM, ROUTE_HIT_WIDTH_PX, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM, ON_DEMAND_OUTLINE_WIDTH_PX, DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM, QUALIFYING_SEGMENT_WIDTH_BY_ZOOM, SHARED_HOVER_WIDTH_BY_ZOOM, NIGHT_SERVICE_WIDTH_BY_ZOOM, FREQUENT_SERVICE_WIDTH_BY_ZOOM, OVERLAY_ROUTE_OPACITY, frequentServiceColorExpression, contextLinePaint, LIVE_CONTEXT_OPACITY, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM, lineWidthPaint } from './routeStyle';
 import { ON_DEMAND_FOCUSED_PROP } from './onDemandFocus';
 import { stopDotPaint } from './stopStyle';
 import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../../../shared/rules/colours';
@@ -11,7 +11,7 @@ import { ROUTE_DETAIL_MIN_ZOOM } from './routeStyle';
 
 /** Every route click target's paint: an invisible line at the shared hit width (the colour is never seen). */
 /** A click target's paint: invisible, the route lines' hit width (CIV-1092's shared stretches use it too). */
-export const HIT_LAYER_PAINT = { 'line-color': '#000000', 'line-width': ROUTE_HIT_WIDTH_PX, 'line-opacity': 0 } as const;
+export const HIT_LAYER_PAINT = { 'line-color': '#000000', ...lineWidthPaint(ROUTE_HIT_WIDTH_PX), 'line-opacity': 0 } as const;
 
 // Selected on-demand features keep their normal paint; the rest fade like routes behind a selection.
 const ON_DEMAND_FOCUS_MATCH = ['!=', ['get', ON_DEMAND_FOCUSED_PROP], false];
@@ -91,7 +91,7 @@ function addOnDemandLayers(map: maplibregl.Map) {
     source: 'on-demand-service-areas',
     paint: {
       'line-color': ON_DEMAND_AREA_COLOR,
-      'line-width': onDemandByZoom(ON_DEMAND_OUTLINE_WIDTH_PX.regional, ON_DEMAND_OUTLINE_WIDTH_PX.street) as any,
+      ...lineWidthPaint(onDemandByZoom(ON_DEMAND_OUTLINE_WIDTH_PX.regional, ON_DEMAND_OUTLINE_WIDTH_PX.street)),
       'line-opacity': onDemandByZoom(
         onDemandOpacity(0.35, 0.15, FOCUS_DIM_OPACITY / 2),
         onDemandOpacity(0.95, 0.4, FOCUS_DIM_OPACITY),
@@ -163,7 +163,7 @@ function addRouteLayers(map: maplibregl.Map) {
     maxzoom: ROUTE_DETAIL_MIN_ZOOM,
     paint: {
       'line-color': ROUTE_LINE_PLACEHOLDER,
-      'line-width': OVERVIEW_ROUTE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(OVERVIEW_ROUTE_WIDTH_BY_ZOOM),
       'line-opacity': OVERVIEW_ROUTE_OPACITY_BY_ZOOM as any,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -188,7 +188,7 @@ function addRouteLayers(map: maplibregl.Map) {
     filter: ['==', ['get', 'agencySlug'], ''] as any,
     paint: {
       'line-color': PART_PERIOD_LINE_COLOUR,
-      'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
       'line-opacity': PART_PERIOD_LINE_OPACITY_BY_ZOOM as any,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
@@ -203,7 +203,7 @@ function addRouteLayers(map: maplibregl.Map) {
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
     paint: {
       'line-color': ROUTE_LINE_PLACEHOLDER,
-      'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
       'line-opacity': ROUTE_LINE_OPACITY_BY_ZOOM as any,
     },
     layout: {
@@ -237,7 +237,7 @@ function addLocalRouteLayers(map: maplibregl.Map) {
     source: 'local-routes',
     paint: {
       'line-color': ['get', 'localHeadwayColor'],
-      'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
       'line-opacity': LOCAL_ROUTE_LINE_OPACITY,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
@@ -267,7 +267,7 @@ function addSectionColourLayers(map: maplibregl.Map) {
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
     paint: {
       'line-color': ['get', 'color'],
-      'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
       'line-opacity': ROUTE_LINE_OPACITY_BY_ZOOM as any,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -300,7 +300,7 @@ function addNightServiceLayers(map: maplibregl.Map, colorMode: ColorVisionMode) 
     paint: {
       // CIV-1329: three shades by night grade (30 darker, 90 lighter).
       'line-color': nightServiceTierColorExpression(colorMode) as any,
-      'line-width': NIGHT_SERVICE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(NIGHT_SERVICE_WIDTH_BY_ZOOM),
       'line-opacity': OVERLAY_ROUTE_OPACITY,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
@@ -327,7 +327,7 @@ function addFrequentServiceLayers(map: maplibregl.Map) {
     paint: {
       // The startup colours; the route styling effect repaints them for the colour-vision setting.
       'line-color': frequentServiceColorExpression('default') as any,
-      'line-width': FREQUENT_SERVICE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(FREQUENT_SERVICE_WIDTH_BY_ZOOM),
       'line-opacity': OVERLAY_ROUTE_OPACITY,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
@@ -354,7 +354,7 @@ function addSelectedRouteLayers(map: maplibregl.Map) {
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
     paint: {
       'line-color': ROUTE_LINE_PLACEHOLDER,
-      'line-width': SELECTED_ROUTE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(SELECTED_ROUTE_WIDTH_BY_ZOOM),
       'line-opacity': 1,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -366,7 +366,7 @@ function addSelectedRouteLayers(map: maplibregl.Map) {
     source: 'local-routes',
     paint: {
       'line-color': ['get', 'localHeadwayColor'],
-      'line-width': SELECTED_ROUTE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(SELECTED_ROUTE_WIDTH_BY_ZOOM),
       'line-opacity': 1,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -379,7 +379,7 @@ function addSelectedRouteLayers(map: maplibregl.Map) {
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
     paint: {
       'line-color': ['get', 'color'],
-      'line-width': SELECTED_ROUTE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(SELECTED_ROUTE_WIDTH_BY_ZOOM),
       'line-opacity': 1,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -397,7 +397,7 @@ function addDebugHighlightLayer(map: maplibregl.Map, highlightRoutes: string[]) 
     'source-layer': 'routes',
     paint: {
       'line-color': buildHighlightPaint(highlightRoutes),
-      'line-width': DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM),
       'line-opacity': 0.95,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -431,7 +431,7 @@ function addFrequencySegmentLayers(map: maplibregl.Map) {
     source: 'frequency-qualifying-segments',
     paint: {
       'line-color': ['get', 'color'],
-      'line-width': QUALIFYING_SEGMENT_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(QUALIFYING_SEGMENT_WIDTH_BY_ZOOM),
       'line-opacity': 1.0
     },
     layout: {
@@ -462,7 +462,7 @@ function addSharedHoverLayer(map: maplibregl.Map) {
     source: 'shared-hover-segments',
     paint: {
       'line-color': ['get', 'color'],
-      'line-width': SHARED_HOVER_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(SHARED_HOVER_WIDTH_BY_ZOOM),
       'line-opacity': 1,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -483,7 +483,7 @@ function addHistoryLayers(map: maplibregl.Map) {
     paint: {
       'line-color': ['get', 'color'],
       // The regular route lines' widths; History's focus paint (useRouteStyling) overrides while a route is open.
-      'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any,
+      ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
       'line-opacity': 1
     },
     layout: {

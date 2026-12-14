@@ -35,7 +35,10 @@ ok: true
       "PM peak (3–7 PM)": "every 32 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM"
+   }
   },
   {
    "route": "42",
@@ -67,7 +70,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   }
  ],
  "allRoutes": {

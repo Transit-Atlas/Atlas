@@ -116,12 +116,57 @@ export interface ReplacementCheck {
   /**
    * CIV-4374 (option 1 picked): set on an ok check for a sidecar already re-read whose rebuild only adds no-service
    * lists (addsNoTripPeriodsOnly); the upload prints the replacement with ALREADY_READ_NOTRIP_REASON.
+   * 'same-feed' (Ryan's CIV-4374 pick 1, "one rule across History"): an already re-read sidecar whose rebuild read the
+   * very feed it was built from (sameFeedAsRead), so every difference comes from a later rule change; printed with
+   * sameFeedReason.
    */
-  alreadyRead?: 'adds-notrip';
+  alreadyRead?: 'adds-notrip' | 'same-feed';
 }
 
 /** CIV-4374: the reason an already re-read sidecar that only gains no-service lists is replaced. */
 export const ALREADY_READ_NOTRIP_REASON = 'already-read: adds no-service lists only';
+
+/**
+ * CIV-4374: the feed a pinned rebuild actually read for one period (backfill-history-v2.ts writes it beside the full
+ * rebuild, at readFeedPath): the feed set hash of the zips read (historyFeedSha256: main, then supplementals) and the
+ * main zip's own sha256. A rebuilt sidecar can't say this itself: a pinned rebuild copies the published top-level
+ * fields, feedSha256 included.
+ */
+export interface ReadFeed { feedSha256: string; mainZipSha256: string }
+
+/** CIV-4374: where the read-feed record of a period sits, relative to the full-rebuild dir. */
+export function readFeedPath(slug: string, periodKey: string): string {
+  return `history-v2-read/${slug}/${periodKey}.json`;
+}
+
+const SHA256_RE = /^[0-9a-f]{64}$/;
+
+/** CIV-4374: a read-feed record parsed, or null when it isn't one (each hash a 64-hex sha256). */
+export function parseReadFeed(body: string): ReadFeed | null {
+  try {
+    const o = JSON.parse(body) as Partial<ReadFeed>;
+    return typeof o.feedSha256 === 'string' && SHA256_RE.test(o.feedSha256) && typeof o.mainZipSha256 === 'string' && SHA256_RE.test(o.mainZipSha256)
+      ? { feedSha256: o.feedSha256, mainZipSha256: o.mainZipSha256 } : null;
+  } catch { return null; }
+}
+
+/**
+ * CIV-4374: whether the stored sidecar was built from the very feed the rebuild read. Its mainZipSha256 when recorded
+ * must equal the main zip read, and its feedSha256 when recorded must equal the feed set read (supplementals
+ * included); at least one must be recorded. No hash on the stored file, or no record of what was read = not proven.
+ */
+export function sameFeedAsRead(stored: Record<string, unknown>, read: ReadFeed | null | undefined): boolean {
+  if (!read) return false;
+  const main = typeof stored.mainZipSha256 === 'string' ? stored.mainZipSha256 : undefined;
+  const set = typeof stored.feedSha256 === 'string' ? stored.feedSha256 : undefined;
+  if (main === undefined && set === undefined) return false;
+  return (main === undefined || main === read.mainZipSha256) && (set === undefined || set === read.feedSha256);
+}
+
+/** CIV-4374: the REPLACE reason of an already re-read period whose rebuild read the same feed (the upload prefixes the ticket). */
+export function sameFeedReason(fieldsDiffer: number): string {
+  return `same feed, later rules; ${fieldsDiffer} field(s) differ`;
+}
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -236,14 +281,18 @@ export function checkRepickReplacement(oldBody: string, newBody: string): Replac
  * A main-stretch re-read (mode 'reread', CIV-4374): the routes may change entirely. The new body must carry
  * `reading` = HISTORY_V2_READING_MAIN_STRETCH and the old body must not (a file already re-read is refused, so a run
  * can be repeated safely). Every other top-level field (refDate, refDateQuality, feedSha256, ...) must be the same, in any order.
+ * A file already re-read is replaced only when the rebuild only adds no-service lists, or (Ryan's pick 1, "one rule
+ * across History") when `readFeed` proves the rebuild read the feed it was built from (sameFeedAsRead) and every
+ * top-level field other than the routes is unchanged: then each difference is a later rule change.
  */
-export function checkRereadReplacement(oldBody: string, newBody: string): ReplacementCheck {
+export function checkRereadReplacement(oldBody: string, newBody: string, readFeed?: ReadFeed | null): ReplacementCheck {
   const read = readSidecars(oldBody, newBody);
   if ('ok' in read) return read;
   const { oldJson, newJson } = read;
   if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) {
     const changes = diffJson(oldJson, newJson);
     if (changes.length > 0 && addsNoTripPeriodsOnly(oldJson, newJson)) return { ok: true, added: [], changes, alreadyRead: 'adds-notrip' };
+    if (changes.length > 0 && changes.every(c => c.path.startsWith('routes.')) && sameFeedAsRead(oldJson, readFeed)) return { ok: true, added: [], changes, alreadyRead: 'same-feed' };
     return { ok: false, added: [], changes, reason: 'the published sidecar is already read under the main-stretch rule', refusal: 'already-read' };
   }
   if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
@@ -313,8 +362,8 @@ export function addsNoTripPeriodsOnly(oldJson: Obj, newJson: Obj): boolean {
 }
 
 /** The check an approval's mode applies. */
-export function checkReplacement(mode: ReplacementMode, oldBody: string, newBody: string): ReplacementCheck {
-  if (mode === 'reread') return checkRereadReplacement(oldBody, newBody);
+export function checkReplacement(mode: ReplacementMode, oldBody: string, newBody: string, readFeed?: ReadFeed | null): ReplacementCheck {
+  if (mode === 'reread') return checkRereadReplacement(oldBody, newBody, readFeed);
   if (mode === 'repick') return checkRepickReplacement(oldBody, newBody);
   if (mode === 'add-noTripPeriods') return checkNoTripAddition(oldBody, newBody);
   return mode === 'full' ? checkFullReplacement(oldBody, newBody) : checkWeekendOnlyAddition(oldBody, newBody);

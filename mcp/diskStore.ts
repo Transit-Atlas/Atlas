@@ -12,6 +12,7 @@ import { studioVehiclesFileName, type StudioVehiclesFile } from '../shared/studi
 import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
 import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop } from '../shared/mcpStore';
+import { stopPeriodBitsOf } from '../shared/mcpStore';
 import { agencyShows } from '../shared/agencyShows.js';
 import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
 
@@ -146,7 +147,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       const all = read(slug);
       if (!all) return null;
       return all.filter(isStopFeature).map((f): McpStop => ({
-        id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}),
+        id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties),
       }));
     },
     async index() {

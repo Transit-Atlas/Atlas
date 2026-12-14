@@ -5,17 +5,10 @@ import {
   TTC_VEHICLE_POSITIONS_URL,
 } from './liveArchiveFeeds.js';
 import { agencyShows } from './agencyShows.js';
-import { scheduledHeadway } from './liveScheduleHeadways.js';
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
 import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
 
-/**
- * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
- * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
- */
-export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton', 'drt', 'miway'] as const;
-const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number => scheduledHeadway(slug, route);
 /**
  * Shared GTFS-RT schedule-adherence config for on-demand API, POC scripts, and the UI.
  *
@@ -34,7 +27,6 @@ export interface LiveRouteConfig {
    * route file gives this short name (liveConfigRouteIds), so a feed that renumbers its routes keeps working (#1696).
    */
   routeIds: string[];
-  scheduledHeadwayMin: number;
   /** 3–5 anchor stop_ids to read from TripUpdates. */
   targetStops: Record<string, string>;
   tripUpdatesUrl: string;
@@ -120,7 +112,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'burlington',
     displayRouteShortName: '1',
     routeIds: ['311', '351'],
-    scheduledHeadwayMin: scheduled('burlington', '1'),
     // Plains–Fairview: Appleby GO, Fairview/Brant (both platforms), Plains/Waterdown mid-corridor
     targetStops: {
       '535': 'Appleby GO Station',
@@ -139,7 +130,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'burlington',
     displayRouteShortName: '10',
     routeIds: ['3510', '3150', '3151', '3152'],
-    scheduledHeadwayMin: scheduled('burlington', '10'),
     // New–Maple: Burlington GO, Fairview/Brant corridor, Appleby GO
     targetStops: {
       '85': 'Burlington GO Station',
@@ -158,7 +148,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'ttc',
     displayRouteShortName: '503',
     routeIds: ['503'],
-    scheduledHeadwayMin: 10,
     // Kingston Rd (York/King – Bingham Loop): both terminals + King/Sackville + Kingston Rd/Woodbine
     targetStops: {
       '18660': 'York St at King St West',
@@ -178,7 +167,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'ttc',
     displayRouteShortName: '504',
     routeIds: ['504'],
-    scheduledHeadwayMin: 5,
     // King (Dundas West – Broadview): both terminals + Niagara mid-west + Church mid-east
     targetStops: {
       '3760': 'Dundas West Station',
@@ -198,15 +186,10 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   // TTC streetcar network — vehicles-map-only (no anchor-stop adherence config).
   // The TTC's TripUpdates carry predicted times but no delay values, so these vehicles report
   // unknown lateness (status no_data), never on time (#866).
-  // scheduledHeadwayMin values are fallbacks; the pipeline sidecar overrides them.
-  ...([
-    ['501', 5], ['505', 8], ['506', 7], ['507', 12],
-    ['509', 8], ['510', 5], ['511', 9], ['512', 6],
-  ] as [string, number][]).map(([route, headway]): LiveRouteConfig => ({
+  ...['501', '505', '506', '507', '509', '510', '511', '512'].map((route): LiveRouteConfig => ({
     slug: 'ttc',
     displayRouteShortName: route,
     routeIds: [route],
-    scheduledHeadwayMin: headway,
     targetStops: {},
     tripUpdatesUrl: TTC_TRIP_UPDATES_URL,
     vehiclePositionsUrl: TTC_VEHICLE_POSITIONS_URL,
@@ -217,7 +200,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'translink',
     displayRouteShortName: '099',
     routeIds: ['6641'],
-    scheduledHeadwayMin: 5,
     // 99 B-Line (UBC – Commercial-Broadway): both terminals + Granville mid-corridor
     targetStops: {
       '12057': 'UBC Exchange',
@@ -238,7 +220,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'stm',
     displayRouteShortName: '55',
     routeIds: ['55'],
-    scheduledHeadwayMin: 6,
     // Saint-Laurent (Henri-Bourassa – Saint-Jacques): both termini + two mid-corridor stops
     targetStops: {
       '50314': 'Henri-Bourassa / Millen',
@@ -261,7 +242,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'sfmta',
     displayRouteShortName: route,
     routeIds: [route],
-    scheduledHeadwayMin: 10,
     targetStops: {},
     tripUpdatesUrl: 'https://api.511.org/Transit/TripUpdates?agency=SF',
     vehiclePositionsUrl: 'https://api.511.org/Transit/VehiclePositions?agency=SF',
@@ -285,7 +265,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: route,
     displayName,
     routeIds: [route],
-    scheduledHeadwayMin: 10,
     targetStops: {},
     tripUpdatesUrl: 'https://api.goswift.ly/real-time/lametro-rail/gtfs-rt-trip-updates',
     vehiclePositionsUrl: 'https://api.goswift.ly/real-time/lametro-rail/gtfs-rt-vehicle-positions',
@@ -298,7 +277,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'hamilton',
     displayRouteShortName: '01',
     routeIds: ['5677', '5687'],
-    scheduledHeadwayMin: scheduled('hamilton', '01'),
     // King St short-turn: Eastgate, Hamilton GO Centre, Jackson St (one stop per direction)
     targetStops: {
       '1403': 'Eastgate Terminal',
@@ -320,7 +298,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'edmonton',
     displayRouteShortName: '004',
     routeIds: ['004'],
-    scheduledHeadwayMin: 10,
     // Lewis Farms – University – Capilano: both terminals + South Campus TC midpoint
     targetStops: {
       '8602': 'Lewis Farms Transit Centre',
@@ -340,7 +317,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: 'blue',
     displayName: 'VIVA Blue',
     routeIds: ['601', '60102'],
-    scheduledHeadwayMin: 10,
     // VIVA Blue (Finch GO – Yonge – Newmarket): both terminals + two mid-corridor Yonge stops
     targetStops: {
       '9769': 'Finch GO Bus Terminal',
@@ -358,19 +334,20 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   },
   // CIV-5308 (Ryan, 2026-12-12: "YRT, Brampton, DRT are approved"): every Viva line, not only Blue. Route ids, target stops
   // and their minutes from the trip's start read from YRT's GTFS (2026-12-15 weekday, each direction's longest pattern:
-  // first, middle and last stop) by scripts/live/live-route-setup.ts stops; headways from the schedule (HEADWAY_FROM_SCHEDULE).
+  // first, middle and last stop) by scripts/live/live-route-setup.ts stops.
   {
     slug: 'yrt',
     displayRouteShortName: 'purple',
     displayName: 'VIVA Purple',
     routeIds: ['603', '60301'],
-    scheduledHeadwayMin: scheduled('yrt', 'purple'),
-    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9865': 'Highway 7 / Warden Av', '9866': 'Highway 7 / Warden Av', '9886': 'Cornell Bus Terminal Platform 8' },
+    // CIV-5739: the middle stops are on the trunk both routings run (Warden got only the Highway 7 routing, 56 of 111 trips);
+    // minutes from YRT's GTFS (2026-12-15 weekday), median over the trips that serve all three.
+    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9738': 'Hwy 7 / Montgomery', '9737': 'Hwy 7 / Woodbine', '9886': 'Cornell Bus Terminal Platform 8' },
     tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
     vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
-      '0': { '9820': 0, '9865': 28, '9886': 56 },
-      '1': { '9886': 0, '9866': 24, '9820': 48 },
+      '0': { '9820': 0, '9738': 21, '9886': 57 },
+      '1': { '9886': 0, '9737': 32, '9820': 50 },
     },
   },
   {
@@ -378,7 +355,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: 'orange',
     displayName: 'VIVA Orange',
     routeIds: ['605'],
-    scheduledHeadwayMin: scheduled('yrt', 'orange'),
     targetStops: { '9700': 'Hwy 7 / Martin Grove', '9854': 'Highway 7 / Keele St', '9821': 'Richmond Hill Centre Platform 2', '9858': 'Highway 7 / Creditstone Rd', '3525': 'Martin Grove Rd / Highway 7' },
     tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
     vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
@@ -392,7 +368,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayRouteShortName: 'yellow',
     displayName: 'VIVA Yellow',
     routeIds: ['607'],
-    scheduledHeadwayMin: scheduled('yrt', 'yellow'),
     targetStops: { '9887': 'Newmarket Terminal Platform 10', '9856': 'Davis Dr / Highway 404 Park & Ride', '9847': 'Southlake Regional Health Centre', '9846': 'Davis Dr / Main St' },
     tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
     vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
@@ -407,7 +382,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'halifax',
     displayRouteShortName: '1',
     routeIds: ['1'],
-    scheduledHeadwayMin: 15,
     // Spring Garden (Mumford Terminal – Bridge Terminal): both terminals + Spring Garden corridor
     targetStops: {
       '8640': 'Mumford Terminal',
@@ -428,18 +402,17 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   // Derived from published atlas/halifax.json (2026-08-08). Route 1 keeps full adherence above.
   // One agency poll; routeIds filter the shared VehiclePositions feed.
   ...([
-    ['2', 15],   // Fairview
-    ['4', 15],   // Universities
-    ['5', 15],   // Portland
-    ['7A', 15],  // Peninsula (loop A — not a 7B branch pair)
-    ['7B', 15],  // Peninsula (loop B)
-    ['FerD', 15, 'Alderney Ferry'],
-  ] as [string, number, string?][]).map(([route, headway, displayName]): LiveRouteConfig => ({
+    ['2'],   // Fairview
+    ['4'],   // Universities
+    ['5'],   // Portland
+    ['7A'],  // Peninsula (loop A — not a 7B branch pair)
+    ['7B'],  // Peninsula (loop B)
+    ['FerD', 'Alderney Ferry'],
+  ] as [string, string?][]).map(([route, displayName]): LiveRouteConfig => ({
     slug: 'halifax',
     displayRouteShortName: route,
     ...(displayName ? { displayName } : {}),
     routeIds: [route],
-    scheduledHeadwayMin: headway,
     targetStops: {},
     tripUpdatesUrl: HALIFAX_TRIP_UPDATES_URL,
     vehiclePositionsUrl: HALIFAX_VEHICLE_POSITIONS_URL,
@@ -450,7 +423,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'hamilton',
     displayRouteShortName: '10',
     routeIds: ['5678', '5696'],
-    scheduledHeadwayMin: scheduled('hamilton', '10'),
     // B-Line: University Plaza, Main/Emerson, Main/Kenilworth, Eastgate
     targetStops: {
       '356299': 'University Plaza',
@@ -472,7 +444,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'hamilton',
     displayRouteShortName: '02',
     routeIds: ['5780'],
-    scheduledHeadwayMin: scheduled('hamilton', '02'),
     targetStops: { '355415': 'Hamilton GO Centre', '1056': 'Barton at Cavell', '356055': 'Bell Manor Loop', '1099': 'Barton at Ottawa' },
     tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
     vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
@@ -485,7 +456,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'hamilton',
     displayRouteShortName: '20',
     routeIds: ['5793'],
-    scheduledHeadwayMin: scheduled('hamilton', '20'),
     targetStops: { '356112': 'Haida at Pier 8', '2821': 'Upper James at Mohawk', '356385': 'Airport Passenger Terminal', '355491': 'Upper James opposite Monarch' },
     tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
     vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
@@ -498,7 +468,6 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     slug: 'hamilton',
     displayRouteShortName: '51',
     routeIds: ['5808'],
-    scheduledHeadwayMin: scheduled('hamilton', '51'),
     targetStops: { '355432': 'Hamilton GO Centre', '1978': 'King at Sterling', '3181': 'West Hamilton Loop', '1973': 'King at Paisley' },
     tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
     vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,

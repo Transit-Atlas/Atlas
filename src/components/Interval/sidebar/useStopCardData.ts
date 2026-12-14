@@ -8,7 +8,7 @@ import { collectStopHubSiblings, nearbyRouteClosestStops, stopHubCandidates } fr
 import { applyNearbyRoutesRule } from '../../../utils/nearbyRoutesRule';
 import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { FEATURES } from '../../../../shared/config';
-import { buildStopRoutes, stopCardAgencies } from '../../../../shared/stopRoutes';
+import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
 import { attachStopEdges, type AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
@@ -83,18 +83,13 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
 
     // CIV-1052: each route's periods at the stop and its station, so the card can tell a route with no trips here in the period (left off, CIV-1310) from one with trips but no number (#1278).
     const routePeriodBitsByAgency: Record<string, Map<string, Array<number | undefined>>> = {};
+    const pointsByAgency = new Map<string, any[]>();
     for (const f of allFeatures) {
       const p = f.properties as any;
       if (f.geometry.type !== 'Point' || !p?.stopId || !p.agencySlug || !cardSiblingIdsByAgency[p.agencySlug]?.has(p.stopId)) continue;
-      const rids: string[] = Array.isArray(p.routeIds) ? p.routeIds : [];
-      const bits: unknown[] | undefined = Array.isArray(p.routePeriodBits) ? p.routePeriodBits : undefined;
-      const byRoute = routePeriodBitsByAgency[p.agencySlug] ??= new Map();
-      rids.forEach((rid, i) => {
-        const list = byRoute.get(rid) ?? [];
-        list.push(typeof bits?.[i] === 'number' ? bits[i] as number : undefined);
-        byRoute.set(rid, list);
-      });
+      pointsByAgency.set(p.agencySlug, [...(pointsByAgency.get(p.agencySlug) ?? []), p]);
     }
+    for (const [agencySlug, points] of pointsByAgency) routePeriodBitsByAgency[agencySlug] = stopRoutePeriodBits(points);
 
     return {
       ...props,

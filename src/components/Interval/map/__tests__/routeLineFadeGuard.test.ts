@@ -48,7 +48,7 @@ describe('every route line layer takes the one selected-route fade (CIV-3837)', 
     const styling = read('src/components/Interval/map/useRouteStyling.ts');
     for (const painter of ['setRouteLayerFade(', 'liveContextPaint(', 'researchOverlayPaint(']) expect(styling).toContain(painter);
     // History's routes drawn on their own shape.
-    expect(styling).toMatch(/= selectedRouteFade\(ownShapeMatch\);\s*map\.setPaintProperty\('history-routes-layer', 'line-opacity', ownShapeFade\.opacity[^;]*;\s*map\.setPaintProperty\('history-routes-layer', 'line-width', ownShapeFade\.width/);
+    expect(styling).toMatch(/= selectedRouteFade\(ownShapeMatch\);\s*map\.setPaintProperty\('history-routes-layer', 'line-opacity', ownShapeFade\.opacity[^;]*;\s*setLineWidth\(map, 'history-routes-layer', ownShapeFade\.width/);
   });
 
   it('builds the fade nowhere else: its parts are used only inside routeStyle.ts', () => {

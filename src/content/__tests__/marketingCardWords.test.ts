@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
-  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText,
+  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro, LIVE_RAN_CLAUSE,
 } from '../../../shared/noticeCopy';
+import { PRODUCT_NAMES } from '../../../shared/pageNames';
 import { FEATURE_NAMES, PAGE_NAMES } from '../../../shared/pageNames';
 import { LIVE_MAP_TITLE } from '../../../shared/liveWording';
 import { RESEARCH_STORIES } from '../../../shared/researchStories';
@@ -44,6 +45,8 @@ function namesIn(literal: string): string[] {
 /** Every marketing card's words, by where they live. */
 const CARD_STRINGS: Record<string, string> = {
   ABOUT_HEADLINE, ABOUT_CLOSER_HEADING, ABOUT_RESEARCH_HEADING, DATA_SOURCE_TITLE,
+  // CIV-5753: both versions of the About hero, with and without Live.
+  'aboutHeadline(true)': aboutHeadline(true), 'aboutHeadline(false)': aboutHeadline(false), 'aboutIntro(true)': aboutIntro(true), 'aboutIntro(false)': aboutIntro(false),
   dataSourceText: dataSourceText('100', 'Canada'),
   ...Object.fromEntries(ABOUT_QUESTIONS.flatMap((q, i) => [[`ABOUT_QUESTIONS.${i}.title`, q.title], [`ABOUT_QUESTIONS.${i}.body`, q.body]])),
   'PLANNERS_COPY.intro': PLANNERS_COPY.intro, 'PLANNERS_COPY.demo': PLANNERS_COPY.demo, 'RESEARCHERS_COPY.demo': RESEARCHERS_COPY.demo,
@@ -54,7 +57,7 @@ const CARD_STRINGS: Record<string, string> = {
     ...Object.fromEntries(Object.entries(RESEARCHERS_COPY.cards).map(([k, c]) => [`RESEARCHERS_COPY.cards.${k}`, c])),
     ...Object.fromEntries(Object.entries(AI_ASSISTANT_COPY.cards).map(([k, c]) => [`AI_ASSISTANT_COPY.cards.${k}`, c])),
     ...Object.fromEntries(Object.entries(LIVE_PRODUCT_COPY.cards).map(([k, c]) => [`LIVE_PRODUCT_COPY.cards.${k}`, c])),
-    'AI_ASSISTANT_COPY.coverage': AI_ASSISTANT_COPY.coverage('100', 'two agencies'),
+    'AI_ASSISTANT_COPY.coverage': AI_ASSISTANT_COPY.coverage('100'),
   }).flatMap(([key, c]) => [[`${key}.title`, c.title], [`${key}.text`, c.text]])),
   'AI_ASSISTANT_COPY.aboutCard.title': AI_ASSISTANT_COPY.aboutCard.title,
   'AI_ASSISTANT_COPY.aboutCard.text': AI_ASSISTANT_COPY.aboutCard.text,
@@ -102,5 +105,46 @@ describe('marketing card words (CIV-4304)', () => {
 describe('marketing cards have no colons or semicolons (CIV-4364)', () => {
   it.each(Object.entries(CARD_STRINGS))('%s', (_key, text) => {
     expect(String(text).replace(/\d:\d\d/g, '')).not.toMatch(/[:;]/);
+  });
+});
+
+// CIV-5713 (Ryan, 2026-12-14, on the AI tool page's What You Can Ask card: "the fact we ever said "except 26 agencies whose
+// data terms don't allow Atlas to pass their data on to other tools" in a actual marketing card is insane"): no marketing
+// card names agencies left out, or data terms. The Docs, the legal pages and the tool's own answers may still say it.
+const LEFT_OUT = /data terms|terms (?:don|do not|of use)|licen[cs]e|left out|exclu(?:de|sion)|except\b[^.]{0,40}\bagenc|pass (?:their|its) data|redistribut|(?:not|n’t|n't) allow/i;
+
+describe('marketing cards never mention left-out agencies or data terms (CIV-5713)', () => {
+  it('every card string, as shown', () => {
+    const hits = Object.entries(CARD_STRINGS).filter(([, text]) => LEFT_OUT.test(String(text))).map(([key]) => key);
+    expect(hits).toEqual([]);
+  });
+
+  it('every string typed in the cards file and the inventory wording', () => {
+    const inventory = readFileSync(join(ROOT, INVENTORY_FILE), 'utf8');
+    const wording = inventory.slice(inventory.indexOf(INVENTORY_WORDING_START), inventory.indexOf(INVENTORY_WORDING_END));
+    const hits = typedLiterals(readFileSync(join(ROOT, CARDS_FILE), 'utf8') + wording).filter(l => LEFT_OUT.test(l));
+    expect(hits).toEqual([]);
+  });
+
+  it('catches what it is meant to catch', () => {
+    expect(LEFT_OUT.test('except 26 agencies whose data terms don’t allow Atlas to pass their data on to other tools')).toBe(true);
+    expect(LEFT_OUT.test('Every Agency on the Map, With a Few Exceptions')).toBe(false);
+    expect(LEFT_OUT.test('Answers cover most of the 1,200 agencies on the Atlas map.')).toBe(false);
+  });
+});
+
+// CIV-5753 (Ryan, 2026-12-14: "scheduled" "ignores that we have live data too"): where Live shows, the About hero covers both
+// sources and scopes Live to the agencies it records; where it doesn't, the hero names no Live at all.
+describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
+  it('with Live: schedules for every route, Live only for the agencies it records', () => {
+    for (const line of [aboutHeadline(true), aboutIntro(true)]) {
+      expect(line).toContain(PRODUCT_NAMES.live);
+      expect(line).toMatch(/for the agencies Atlas Live records/);
+      expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+    }
+    expect(aboutHeadline(true)).toContain(LIVE_RAN_CLAUSE);
+  });
+  it('without Live: no Live in the hero', () => {
+    for (const line of [aboutHeadline(false), aboutIntro(false)]) expect(line).not.toMatch(/\bLive\b|ran late/);
   });
 });

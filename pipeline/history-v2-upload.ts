@@ -31,8 +31,10 @@
  *                                 under 'reread', a sidecar already re-read whose values equal the rebuild's
  *                                 (sameSidecar) is a SKIP, not a conflict (CIV-4374, write run 49195334925), and
  *                                 one whose rebuild only adds noTripPeriods (addsNoTripPeriodsOnly) a REPLACE,
- *                                 and one that differs otherwise keeps its published file (KEPT PUBLISHED, listed
- *                                 with its differences; run 49240798898); any other refusal stays a CONFLICT,
+ *                                 one whose rebuild read the feed it was built from (<dir>/history-v2-read/, matched
+ *                                 by sameFeedAsRead) a REPLACE "same feed, later rules" (Ryan's pick 1, "one rule
+ *                                 across History"), and one that differs otherwise keeps its published file (KEPT
+ *                                 PUBLISHED, listed with its differences; run 49240798898); any other refusal stays a CONFLICT,
  *                                 is reported field by field, and stops the run with nothing written. Shapes
  *                                 files are never replaced. Before each replacement the old body is copied to
  *                                 an immutable backup key (history-v2-replaced/<ticket>/...), read back and
@@ -55,7 +57,7 @@ import { parseHistoryV2Sidecar } from '../shared/historyV2Reader.js';
 import type { HistoryV2Sink } from './historyV2.js';
 import { assertWriteGate, byteLength, hasR2Credentials, isEntryPoint, parseFlags, type Env } from './historyPublishLib.js';
 import { assertRailOnlyApproved, checkRailOnlySidecar, periodKeyPrefixes, periodKeysInUse } from './historyV2RailOnly.js';
-import { ALREADY_READ_NOTRIP_REASON, assertReplacementApproved, checkReplacement, countAdded, replacementBackupKey, sameSidecar, sha256Hex, type ReplacementCheck, type ReplacementMode } from './historyV2Replace.js';
+import { ALREADY_READ_NOTRIP_REASON, assertReplacementApproved, checkReplacement, countAdded, parseReadFeed, readFeedPath, replacementBackupKey, sameFeedReason, sameSidecar, sha256Hex, type ReadFeed, type ReplacementCheck, type ReplacementMode } from './historyV2Replace.js';
 
 /**
  * 'already-read' (CIV-4374): under the main-stretch re-read, a sidecar an earlier run already re-read whose published
@@ -79,6 +81,8 @@ export interface UploadItem {
   /** CIV-1430: the published body and the check, for a differing sidecar under --replace-approved. */
   existing?: string;
   check?: ReplacementCheck;
+  /** CIV-4374: the feed the rebuild read for this period (<dir>/history-v2-read/), when the rebuild recorded it. */
+  readFeed?: ReadFeed;
 }
 
 export interface Remote {
@@ -164,7 +168,11 @@ export function scanLocal(dir: string, slug: string, period?: string): Scan {
       continue;
     }
     sidecarPeriods.add(periodKey);
-    out.items.push({ key, kind: 'sidecar', periodKey, body, bytes: byteLength(body), state: 'unknown' });
+    // CIV-4374: what the rebuild read for this period; a missing or unreadable record proves nothing (kept as published).
+    const readPath = resolve(dir, readFeedPath(slug, periodKey));
+    const readFeed = existsSync(readPath) ? parseReadFeed(readFileSync(readPath, 'utf8')) : null;
+    if (existsSync(readPath) && !readFeed) out.warnings.push(`${readFeedPath(slug, periodKey)}: not a read-feed record, ignored`);
+    out.items.push({ key, kind: 'sidecar', periodKey, body, bytes: byteLength(body), state: 'unknown', ...(readFeed ? { readFeed } : {}) });
   }
 
   for (const f of listJson(shapesDir)) {
@@ -281,7 +289,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
       item.state = existing == null ? 'new' : existing === item.body ? 'identical' : 'conflict';
       if (item.state === 'conflict' && ticket && item.kind === 'sidecar') {
         item.existing = existing!;
-        item.check = checkReplacement(mode!, existing!, item.body);
+        item.check = checkReplacement(mode!, existing!, item.body, item.readFeed);
         if (item.check.ok) item.state = 'replace';
         // CIV-4374: an already re-read file is skipped only when it holds exactly the rebuilt values; any difference stays a CONFLICT.
         else if (item.check.refusal === 'already-read' && sameSidecar(existing!, item.body)) item.state = 'already-read';
@@ -308,7 +316,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (railTicket) log(remote ? `rail-only (${railTicket}): no other ${slug} archive file uses these period keys` : `rail-only (${railTicket}): period-key check skipped (no credentials); --write runs it`);
   for (const i of scan.items) {
     const verb = i.state === 'new' ? 'put (new)' : i.state === 'identical' ? 'no-op (identical)'
-      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : i.check!.alreadyRead === 'adds-notrip' ? ALREADY_READ_NOTRIP_REASON : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
+      : i.state === 'replace' ? `REPLACE (${ticket}: ${mode === 'full' ? `full, ${i.check!.changes.length} route field(s) differ` : i.check!.alreadyRead === 'adds-notrip' ? ALREADY_READ_NOTRIP_REASON : i.check!.alreadyRead === 'same-feed' ? sameFeedReason(i.check!.changes.length) : mode === 'reread' ? `main-stretch re-read, ${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'repick' ? `re-pick, ${i.check!.changes.filter(c => c.path === 'refDate').map(c => `refDate ${c.before} -> ${c.after}, `).join('')}${i.check!.changes.filter(c => c.path.startsWith('routes.')).length} route field(s) differ` : mode === 'add-noTripPeriods' ? 'adds the no-trips flag only' : `adds weekend fields only ${JSON.stringify(countAdded(i.check!.added))}`}; backup ${replacementBackupKey(ticket!, i.key, i.existing!)})`
       : i.state === 'already-read' ? `SKIP (${ticket}: already read under the main-stretch rule, published values equal the rebuild)`
       : i.state === 'kept-published' ? `SKIP (${ticket}: already read under the main-stretch rule; the rebuild differs, the published file is kept)`
       : i.state === 'conflict' ? (i.check ? `CONFLICT (${ticket} refused: ${i.check.reason})` : 'CONFLICT (differs, never overwritten)') : 'put or no-op (state unknown)';
@@ -371,7 +379,7 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
 export async function replaceOne(remote: Remote, ticket: string, item: UploadItem, mode: ReplacementMode = 'weekend'): Promise<string | null> {
   if (!remote.overwrite) return 'this remote cannot overwrite';
   const old = item.existing!;
-  const check = checkReplacement(mode, old, item.body);
+  const check = checkReplacement(mode, old, item.body, item.readFeed);
   if (!check.ok) return `refused: ${check.reason}`;
   const backupKey = replacementBackupKey(ticket, item.key, old);
   const backed = await remote.sink.put(backupKey, old);

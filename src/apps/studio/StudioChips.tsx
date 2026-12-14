@@ -47,6 +47,7 @@ export default function StudioChips({ container, menus, settings }: { container:
     ...menus.flatMap(m => (m?.inSettings ? [{ title: m.label, content: <div className="flex flex-col gap-1"><ChipOptions value={m.value} onPick={m.onPick} options={chipOptions(m)} />{m.after && <div className="pt-2">{m.after}</div>}</div> }] : [])),
     ...(settings ? [settings] : []),
   ];
+  // CIV-5733: `container` is Studio's fold slot (ModeFoldSlot), so these chips fold in and out with the page.
   return createPortal(
     <div ref={rowRef} className="hidden sm:flex min-w-0 flex-wrap justify-end items-center gap-2 pointer-events-auto">
       {menus.map(m => m && !m.inSettings && (

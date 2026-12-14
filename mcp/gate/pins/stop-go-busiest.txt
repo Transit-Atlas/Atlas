@@ -4,11 +4,6 @@ ok: true
  "day": "Weekday",
  "matched": "Bramalea GO Bus",
  "stopsRead": 4,
- "servedWithoutDepartures": [
-  "33",
-  "37"
- ],
- "servedWithoutDeparturesNote": "Routes 33, 37 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
  "reads": "Departures at Bramalea GO Bus, toward each destination, as the map's stop card shows them.",
  "eachStop": [
   {
@@ -83,7 +78,11 @@ ok: true
       "Evening (7–11 PM)": "every 35 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "Irregular",
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "31",
@@ -96,7 +95,12 @@ ok: true
       "PM peak (3–7 PM)": "every 47 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Late (11 PM–2 AM)": "Irregular",
+    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+   }
   },
   {
    "route": "32",
@@ -118,7 +122,19 @@ ok: true
       "PM peak (3–7 PM)": "every 20 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Evening (7–11 PM)": "5 trips from 7⁠–⁠9 PM",
+    "Overnight (2–6 AM)": "Irregular"
+   }
+  },
+  {
+   "route": "33",
+   "name": "33 — Guelph / North York",
+   "destinations": [],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "Irregular"
+   }
   },
   {
    "route": "36",
@@ -144,7 +160,18 @@ ok: true
     }
    ],
    "allDestinations": {
-    "PM peak (3–7 PM)": "every 55 min"
+    "PM peak (3–7 PM)": "every 55 min",
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM and 1⁠–⁠2 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
+  },
+  {
+   "route": "37",
+   "name": "37 — Orangeville / Brampton",
+   "destinations": [],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "2 trips from 5⁠–⁠7 PM",
+    "Late (11 PM–2 AM)": "Irregular"
    }
   },
   {
@@ -217,7 +244,9 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Evening (7–11 PM)": "every 22 min"
+    "Evening (7–11 PM)": "every 22 min",
+    "Late (11 PM–2 AM)": "3 trips from 11 PM⁠–⁠1 AM",
+    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
    }
   },
   {
@@ -244,7 +273,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 59 min"
+    "AM peak (6–9 AM)": "every 59 min",
+    "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
    }
   },
   {
@@ -278,7 +308,11 @@ ok: true
       "PM peak (3–7 PM)": "every 90 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠1 AM",
+    "Overnight (2–6 AM)": "Irregular"
+   }
   }
  ],
  "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",

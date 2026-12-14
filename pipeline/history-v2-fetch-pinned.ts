@@ -8,8 +8,9 @@
  *   <dir>/zips/{periodKey}.zip                           the feed each was built from
  *   <dir>/sources.json                                   which zip each period got, or why none
  *
- * A period's zip is, in order: the archived zip whose content hash the sidecar records (feedSha256), an archived
- * zip gtfs/archive/{slug}/ named by the period key, then (MBTA only) MBTA's own archive
+ * A period's zip is, in order: the archived zip whose key ends with the sidecar's mainZipSha256, an archived
+ * zip gtfs/archive/{slug}/ named by the period key (when several are, the one whose own hash gives the sidecar's
+ * feedSha256, checked after download: CIV-5721), then (MBTA only) MBTA's own archive
  * (cdn.mbta.com/archive/archived_feeds.txt): the file named by the period key, the feed ending on it, then the
  * one feed in force on the sidecar's refDate; then (CIV-1862, any agency whose config names an MDB feed id, with
  * MDB_REFRESH_TOKEN set) the Mobility Database dataset in force on refDate (pickMdbSource). Uses only list and
@@ -90,6 +91,35 @@ export async function matchSupplementalZip(
     if (buf && feedSetSha256([mainZip, buf]) === feedSha256) return { key, buf };
   }
   return null;
+}
+
+/**
+ * CIV-5721: several archived zips carry the period key and the keys can't say which the sidecar was built from, so each
+ * is read and the one whose own feed hash (feedSetSha256 of that zip alone) is the sidecar's feedSha256 is put first.
+ * Only for a period built from its main zip alone (main-only, bus-only): a merged period's hash also covers its
+ * supplemental zip. No match keeps the first by name and says so. `buf` is the matched zip, so it isn't read twice.
+ */
+/** CIV-5721: a period with several zips named by its key whose hash check could not run says why, in its source line. */
+export function skippedHashCheck<P extends { source: ZipSource | null; candidates: string[] }>(pick: P, why: string): P {
+  if (pick.source?.kind !== 'r2' || pick.candidates.length < 2) return pick;
+  return { ...pick, source: { ...pick.source, why: `${pick.source.why}; hash check skipped: ${why}` } };
+}
+
+export async function pickPeriodZipByFeedHash(
+  pick: { source: ZipSource | null; reason?: string; candidates: string[] },
+  feedSha256: string | undefined,
+  read: (key: string) => Promise<Buffer | null>,
+): Promise<{ pick: { source: ZipSource | null; reason?: string; candidates: string[] }; buf?: Buffer }> {
+  if (pick.source?.kind !== 'r2' || pick.candidates.length < 2) return { pick };
+  if (!feedSha256) return { pick: skippedHashCheck(pick, 'the stored sidecar has no feedSha256') };
+  const n = pick.candidates.length;
+  for (const [i, key] of pick.candidates.entries()) {
+    const buf = await read(key);
+    if (buf && feedSetSha256([buf]) === feedSha256) {
+      return { pick: { ...pick, source: { kind: 'r2', key, why: `its hash gives the sidecar feedSha256 (${i + 1} of ${n} archived zips named by the period key)` }, candidates: [key, ...pick.candidates.filter(k => k !== key)] }, buf };
+    }
+  }
+  return { pick: { ...pick, source: { ...pick.source, why: `archived zip named by the period key, first of ${n} by name: no hash match (none of the ${n} gives the sidecar feedSha256)` } } };
 }
 
 export function pickLatestPeriodZip(
@@ -275,18 +305,23 @@ export function pickMdbSourceAcross(refDate: string, feedsById: ReadonlyArray<{ 
 
 export type ZipSource ={ kind: 'r2'; key: string; why: string } | { kind: 'url'; url: string; why: string };
 
-/** Pick a period's zip from the archive keys and (MBTA) the official index. Null with a reason when none fits. */
+/**
+ * Pick a period's zip from the archive keys and (MBTA) the official index. Null with a reason when none fits.
+ * CIV-5721: a key ends with the first 16 hex of its zip's plain sha256, so it is matched against the sidecar's
+ * mainZipSha256. The sidecar's feedSha256 (feedSetSha256: a hash over each zip's hash) can't be read from a key; when
+ * several zips carry the period key, pickPeriodZipByFeedHash checks them after download.
+ */
 export function pickZipSource(
-  periodKey: string, refDate: string, feedSha256: string | undefined, archiveKeys: string[], index: ArchiveFeed[] | null,
+  periodKey: string, refDate: string, mainZipSha256: string | undefined, archiveKeys: string[], index: ArchiveFeed[] | null,
 ): { source: ZipSource | null; reason?: string; candidates: string[] } {
   const zips = archiveKeys.filter(k => k.endsWith('.zip')).sort();
   const stem = (k: string) => k.slice(k.lastIndexOf('/') + 1, -'.zip'.length);
-  if (feedSha256) {
-    const hit = zips.find(k => stem(k).endsWith(`-${feedSha256.slice(0, 16)}`));
-    if (hit) return { source: { kind: 'r2', key: hit, why: 'content hash matches the sidecar feedSha256' }, candidates: [hit] };
+  if (mainZipSha256) {
+    const hit = zips.find(k => stem(k).endsWith(`-${mainZipSha256.slice(0, 16)}`));
+    if (hit) return { source: { kind: 'r2', key: hit, why: 'content hash in the key matches the sidecar mainZipSha256' }, candidates: [hit] };
   }
   const named = zips.filter(k => stem(k) === periodKey || stem(k).startsWith(`${periodKey}-`));
-  if (named.length > 0) return { source: { kind: 'r2', key: named[0], why: `archived zip named by the period key${named.length > 1 ? ` (first of ${named.length})` : ''}` }, candidates: named };
+  if (named.length > 0) return { source: { kind: 'r2', key: named[0], why: `archived zip named by the period key${named.length > 1 ? ` (first of ${named.length} by name; no hash match from the keys)` : ''}` }, candidates: named };
   if (index) {
     const base = (u: string) => u.slice(u.lastIndexOf('/') + 1);
     const byName = index.find(f => base(f.url) === `${periodKey}.zip`);
@@ -394,7 +429,7 @@ async function main(): Promise<void> {
     const body = await r2.r2GetArchive(key);
     if (body == null) { sources.push({ periodKey, error: 'listed but missing' }); continue; }
     writeFileSync(resolve(pubDir, `${periodKey}.json`), body);
-    const sc = JSON.parse(body) as { refDate: string; feedSha256?: string; refDateQuality?: unknown; routes?: Record<string, unknown>; supplementalRoutes?: Record<string, string[]> };
+    const sc = JSON.parse(body) as { refDate: string; feedSha256?: string; mainZipSha256?: string; refDateQuality?: unknown; routes?: Record<string, unknown>; supplementalRoutes?: Record<string, string[]> };
     const plan = supplementalPlanFor(supplementalUrls, { key, ...sc });
     if (plan === 'rail-only') {
       sources.push({ periodKey, refDate: sc.refDate, zip: null, plan, reason: 'rail-only period (CIV-437): rebuilt by its own --rail-only run, not here' });
@@ -414,7 +449,7 @@ async function main(): Promise<void> {
       console.log(`${periodKey}: SKIPPED (no routes in the published period)`);
       continue;
     }
-    let pick = pickZipSource(periodKey, sc.refDate, sc.feedSha256, archiveKeys, index);
+    let pick = pickZipSource(periodKey, sc.refDate, sc.mainZipSha256, archiveKeys, index);
     if (bools.has('--latest-only') && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
       const indexJson = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<{ slug: string; lastFeedExpiry?: string | null; lastRawArchiveKey?: string | null }> };
       const latest = pickLatestPeriodZip(pick.candidates, await r2.r2ListArchiveObjects(`gtfs/archive/${slug}/`), indexJson.agencies.find(a => a.slug === slug) ?? {});
@@ -443,10 +478,18 @@ async function main(): Promise<void> {
       continue;
     }
     try {
+      // CIV-5721: several zips carry the period key: take the one the sidecar's feedSha256 was made from. A --latest-only
+      // rebuild keeps its newest-upload pick (CIV-3209); a merged period's hash also covers its supplemental zip.
+      let hashed: Buffer | undefined;
+      if (bools.has('--latest-only')) pick = skippedHashCheck(pick, '--latest-only keeps the newest upload');
+      else if (plan === 'merged') pick = skippedHashCheck(pick, 'a merged period\'s feedSha256 also covers its supplemental zip');
+      else ({ pick, buf: hashed } = await pickPeriodZipByFeedHash(pick, sc.feedSha256, k => r2.r2GetArchiveBuffer(k)));
+      const hashedKey = hashed ? pick.candidates[0] : null;
+      if (!pick.source) throw new Error('unreachable: the hash check dropped the source');
       // CIV-5249: the picked zip must hold every route the published period has. When it doesn't (a surface-only feed
       // for a period with subway, the wrong one of two archived zips), the next candidate of the same kind is tried.
       const download = async (src: ZipSource): Promise<Buffer | null> => {
-        if (src.kind === 'r2') return r2.r2GetArchiveBuffer(src.key);
+        if (src.kind === 'r2') return hashed && src.key === hashedKey ? hashed : r2.r2GetArchiveBuffer(src.key);
         const res = await fetch(src.url);
         return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
       };
