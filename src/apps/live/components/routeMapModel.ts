@@ -66,7 +66,7 @@ export const mapStep = (measure: MapMeasure, value: number | null): MapStep | nu
 
 export interface MapStop { stopId: string; name: string; lonLat: [number, number]; value: number | null; step: MapStep | null; n: number }
 /** `route` and `offset` are set when several routes share one map (the network): a click then picks the route, and the two directions are drawn side by side. */
-export interface MapSegment { fromStopId: string; toStopId: string; coordinates: [number, number][]; value: number | null; step: MapStep | null; route?: string; offset?: number; /** "A to B", for the map's hover. */ label?: string; /** CIV-2191: with no measure, the route's main-map frequency colour now (liveRouteColours); none draws grey. */ color?: string; /** CIV-5476: on the network, the segment's direction (the analysis's number). */ directionId?: number }
+export interface MapSegment { fromStopId: string; toStopId: string; coordinates: [number, number][]; value: number | null; step: MapStep | null; route?: string; offset?: number; /** "A to B", for the map's hover. */ label?: string; /** CIV-2191: with no measure, the route's main-map frequency colour now (liveRouteColours); none draws grey. */ color?: string; /** CIV-5476: on the network, the segment's direction (the analysis's number). */ directionId?: number; /** CIV-5735: where an unpicked route's two directions share one line, the higher rank draws on top (the step, or Frequency's live gap: the less frequent direction). */ rank?: number }
 export interface RouteMapModel { directionId: number; segments: MapSegment[]; stops: MapStop[] }
 
 const key = (a: string, b: string) => `${a}>${b}`;

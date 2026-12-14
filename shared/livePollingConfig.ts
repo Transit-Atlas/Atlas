@@ -14,7 +14,7 @@ import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
  * CIV-2897 (Ryan, 2026-11-24): agencies whose Live routes take their scheduled headway from the published schedule (the
  * route's midday typical wait, scripts/live/live-route-setup.ts headways), never a typed number.
  */
-export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton', 'drt'] as const;
+export const HEADWAY_FROM_SCHEDULE = ['hamilton', 'burlington', 'yrt', 'brampton', 'drt', 'miway'] as const;
 const scheduled = (slug: (typeof HEADWAY_FROM_SCHEDULE)[number], route: string): number => scheduledHeadway(slug, route);
 /**
  * Shared GTFS-RT schedule-adherence config for on-demand API, POC scripts, and the UI.
@@ -71,6 +71,8 @@ export const LIVE_AGENCY_BBOXES: Record<string, [number, number, number, number]
   brampton:   [-79.90, 43.52, -79.49, 43.92],
   // CIV-5308: from Durham Region Transit's GTFS stops (2026-12-12), rounded outward.
   drt:        [-79.30, 43.74, -78.54, 44.47],
+  // CIV-5307: from MiWay's GTFS stops (2026-12-14), rounded outward.
+  miway:      [-79.80, 43.46, -79.51, 43.84],
   halifax:    [-63.92, 44.48, -63.38, 44.85],
   translink:  [-123.50, 49.00, -122.20, 49.50],
   stm:        [-74.07, 45.10, -73.07, 45.90],
@@ -90,6 +92,7 @@ export const LIVE_AGENCY_PLACES: Record<string, string> = {
   yrt: 'York Region',
   brampton: 'Brampton',
   drt: 'Durham Region',
+  miway: 'Mississauga',
   halifax: 'Halifax',
   translink: 'Vancouver',
   stm: 'Montréal',
@@ -362,12 +365,14 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     displayName: 'VIVA Purple',
     routeIds: ['603', '60301'],
     scheduledHeadwayMin: scheduled('yrt', 'purple'),
-    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9865': 'Highway 7 / Warden Av', '9866': 'Highway 7 / Warden Av', '9886': 'Cornell Bus Terminal Platform 8' },
+    // CIV-5739: the middle stops are on the trunk both routings run (Warden got only the Highway 7 routing, 56 of 111 trips);
+    // minutes from YRT's GTFS (2026-12-15 weekday), median over the trips that serve all three.
+    targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9738': 'Hwy 7 / Montgomery', '9737': 'Hwy 7 / Woodbine', '9886': 'Cornell Bus Terminal Platform 8' },
     tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
     vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
-      '0': { '9820': 0, '9865': 28, '9886': 56 },
-      '1': { '9886': 0, '9866': 24, '9820': 48 },
+      '0': { '9820': 0, '9738': 21, '9886': 57 },
+      '1': { '9886': 0, '9737': 32, '9820': 50 },
     },
   },
   {
@@ -398,7 +403,7 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '1': { '9856': 0, '9846': 9, '9887': 16 },
     },
   },
-  // CIV-5308: Brampton's Züm and Durham's 900 series (shared/liveRecorderRouteConfigs.ts).
+  // CIV-5308, CIV-5307: Brampton's Züm, Durham's 900 series and MiWay's Express (shared/liveRecorderRouteConfigs.ts).
   ...RECORDER_AGENCY_ROUTES,
   {
     slug: 'halifax',

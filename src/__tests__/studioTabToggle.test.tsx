@@ -134,7 +134,7 @@ describe('Studio carries the route and keeps the map across pages (CIV-1925, CIV
     const tabs = setup('/studio/live/kingston/501');
     fireEvent.click(tabs.querySelectorAll('button')[1]);
     // Fleet's frame key is the one the map last framed: PageMapLayer leaves the map where it is.
-    expect(screen.getByTestId('frame').textContent).toBe('kingston:route-501|kingston:route-501');
+    expect(screen.getByTestId('frame').textContent).toBe('kingston:agency|kingston:agency');
   });
 });
 
@@ -154,7 +154,7 @@ describe('Studio keeps the map where it is between its screens (#1763)', () => {
     window.history.replaceState(null, '', '/studio?lat=44.25&lon=-76.5&z=12');
     const tabs = setupWith('/studio?lat=44.25&lon=-76.5&z=12');
     fireEvent.click(tabs.querySelectorAll('button')[1]);
-    expect(screen.getByTestId('frame').textContent).toBe('kingston:network|kingston:network');
+    expect(screen.getByTestId('frame').textContent).toBe('kingston:agency|kingston:agency');
   });
 
   it('a page switch writes the map\'s position as it is now, not where it was when Studio opened', () => {

@@ -78,13 +78,16 @@ describe('MCP product page (CIV-4543)', () => {
     }
   });
 
-  it('folds the real answer into Ask in Your Own Words and the coverage line into What You Can Ask', () => {
+  it('shows the real question and answer on Ask in Your Own Words and folds the coverage line into What You Can Ask', () => {
     const { ask, covers } = AI_ASSISTANT_COPY.cards;
     const copy = mcpProductCopy({ title: 'x', text: 'COVERAGE' }, null);
     expect(copy.cards.map(c => c.title)).toEqual([ask.title, covers.title, AI_ASSISTANT_COPY.cards.hosted.title, AI_ASSISTANT_COPY.cards.privacy.title]);
-    expect(copy.cards[0].text).toBe(`${ask.text} ${AI_ASSISTANT_COPY.exampleAnswer}`);
-    expect(copy.cards[0].text.split('How often does the 504 run on Sunday mornings?')).toHaveLength(2);
-    expect(copy.cards[0].text).toContain('The answer said that the first trip leaves at 7:37 AM');
+    // CIV-5712: the question and answer show as asked, the question once.
+    expect(copy.cards[0]).toEqual({ title: ask.title, text: ask.text, exchange: AI_ASSISTANT_COPY.cards.example.exchange });
+    render(<ProductPage product="mcp" />);
+    expect(screen.getAllByText('How often does the 504 run on Sunday mornings?')).toHaveLength(1);
+    expect(screen.getByText(/^The first trip leaves at 7:37 AM/)).toBeInTheDocument();
+    expect(screen.queryByText(/the answer said/i)).toBeNull();
     expect(copy.cards[1].text).toBe(`${covers.text} COVERAGE`);
     expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).cards[3].title).toBe('T');
   });

@@ -150,9 +150,14 @@ async function main() {
 
   const allRoutes: Feature[] = [];
   const allStops: Feature[] = [];
+  // CIV-5690: each agency's features are kept in its own slot and merged in the agency list's order after the
+  // downloads, so the tiles don't depend on which of the parallel downloads finished first (stop grouping breaks
+  // ties by list position, and tippecanoe's densest-drop reads feature order).
+  const routesByAgency: Feature[][] = agencies.map(() => []);
+  const stopsByAgency: Feature[][] = agencies.map(() => []);
   const failedRouteFetches: string[] = [];
 
-  const downloadTasks = agencies.map(agency => async () => {
+  const downloadTasks = agencies.map((agency, agencyIndex) => async () => {
     const slug = agency.slug;
     // Some valid feeds do not publish feed_end_date, so refresh records an empty
     // lastFeedExpiry even though it has published the agency artifacts. Use the
@@ -188,7 +193,7 @@ async function main() {
         const split = splitAgencyDays(data as unknown as Parameters<typeof splitAgencyDays>[0]);
         fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, 'shared')), JSON.stringify(split.shared));
         for (const day of DAY_TYPES) fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, day)), JSON.stringify(split.days[day]));
-        allRoutes.push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
+        routesByAgency[agencyIndex].push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
       } else if (!data) {
         if (isStaged) {
           missingStaged(url);
@@ -226,7 +231,7 @@ async function main() {
           if (Array.isArray(f.properties.routes)) {
             f.properties.routes = f.properties.routes.join(',');
           }
-          allStops.push(f);
+          stopsByAgency[agencyIndex].push(f);
         });
       } else {
         missingStaged(stopsUrl);
@@ -309,6 +314,10 @@ async function main() {
   // this deliberately below the verification command's concurrency and fail
   // before upload if a route artifact still cannot be fetched.
   await runWithConcurrency(downloadTasks, 6);
+  for (const list of routesByAgency) for (const f of list) allRoutes.push(f);
+  for (const list of stopsByAgency) for (const f of list) allStops.push(f);
+  routesByAgency.length = 0;
+  stopsByAgency.length = 0;
 
   if (failedRouteFetches.length > 0) {
     throw new Error(

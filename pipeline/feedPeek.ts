@@ -78,6 +78,29 @@ export async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | 
   }
 }
 
+/**
+ * CIV-5604: feed_info.txt's first row alone (end date and version, values as written, quotes kept); nulls without the file
+ * or on an unreadable zip. The archive scripts' reading (backfill-mdb-history, migrate-gtfs-archive), not the
+ * calendar-aware peekFeedInfo above; History's dry runs strip quotes (historyBackfillDryRun's readFeedInfoLine).
+ */
+export async function peekFeedInfoRow(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
+  try {
+    const zip = await JSZip.loadAsync(buf);
+    const entry = zip.file('feed_info.txt') ??
+      zip.file(Object.keys(zip.files).find(f => f.endsWith('/feed_info.txt') && !zip.files[f].dir) ?? '');
+    if (!entry) return { feedExpiry: null, feedVersion: null };
+    const text = await entry.async('text');
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length < 2) return { feedExpiry: null, feedVersion: null };
+    const headers = lines[0].split(',').map((h: string) => h.trim());
+    const values = lines[1].split(',').map((v: string) => v.trim());
+    const get = (col: string) => { const i = headers.indexOf(col); return i >= 0 ? (values[i] || null) : null; };
+    return { feedExpiry: get('feed_end_date'), feedVersion: get('feed_version') };
+  } catch {
+    return { feedExpiry: null, feedVersion: null };
+  }
+}
+
 /** agency_name values in a feed's agency.txt (only the configured agency_id's, when set), for the gate's name check (CIV-3282). */
 export async function peekAgencyNames(buf: Buffer, agencyId?: AgencyIdPick | null): Promise<string[]> {
   try {

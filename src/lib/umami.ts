@@ -1,6 +1,7 @@
 import { ATLAS_MODE } from '../../shared/config';
 import { isInternalTestSession } from './internalTest';
-import { withoutMapPosition } from './analytics';
+import type { AnalyticsEvent } from './analyticsEvents';
+import { withoutMapPosition } from './mapPosition';
 
 /** CIV-2023 (Ryan, 2026-11-21): Umami Cloud, the website ID and script from the item. */
 export const UMAMI_SCRIPT_SRC = 'https://cloud.umami.is/script.js';
@@ -8,7 +9,11 @@ export const UMAMI_WEBSITE_ID = '24317637-e033-43e1-9392-1769b1b58825';
 const BEFORE_SEND = 'atlasUmamiBeforeSend';
 
 declare global {
-  interface Window { [BEFORE_SEND]?: (type: string, payload: { url?: string } & Record<string, unknown>) => unknown }
+  interface Window {
+    [BEFORE_SEND]?: (type: string, payload: { url?: string } & Record<string, unknown>) => unknown;
+    /** Umami's tracker, there only once its script has loaded (loadUmami, public site only). */
+    umami?: { track: (name: string, data?: Record<string, string | number | boolean>) => void };
+  }
 }
 
 let lastPageviewPath: string | undefined;
@@ -54,4 +59,27 @@ export function loadUmami() {
   script.dataset.beforeSend = BEFORE_SEND;
   document.head.appendChild(script);
   loaded = true;
+}
+
+/** Never sent to Umami: the page address (it may carry the map position, #1519) and the Google-only site mode. */
+const UMAMI_DROPPED_PARAMS = new Set(['page_location', 'atlas_mode']);
+
+/**
+ * CIV-5693: an Atlas event to Umami, for every visitor whatever their Google Analytics choice, as Umami sets no
+ * cookies. Only the event's own parameters go, never the page address. Page views are left out: Umami counts them
+ * itself. Nothing is sent where Umami doesn't load (beta, localhost, internal sessions) or before its script is ready.
+ */
+export function trackUmamiEvent(name: AnalyticsEvent, parameters: Record<string, string | number | boolean | undefined> = {}) {
+  if (name === 'page_view' || typeof window === 'undefined' || !shouldLoadUmami()) return;
+  const tracker = window.umami;
+  if (!tracker) return;
+  const data: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(parameters)) {
+    if (value !== undefined && !UMAMI_DROPPED_PARAMS.has(key)) data[key] = value;
+  }
+  try {
+    tracker.track(name, data);
+  } catch {
+    // An analytics failure never breaks the page.
+  }
 }

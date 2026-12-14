@@ -38,7 +38,7 @@ import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -133,6 +133,7 @@ function tripTimeFiles(slug: string, feedDirs: string[], outDir: string): string
 const previous = JSON.parse(await getText(STUDIO_LIVE_POINTER).catch(e => { if (dryRun) return null; throw e; }) ?? 'null') as StudioLivePointer | null;
 const built: Record<string, { files: string[]; thisWeek: number; lastWeek: number }> = {};
 let failed = 0, thin = 0;
+const failedSlugs: string[] = [];
 // CIV-3866: why agencies kept their last files, as counts only (#1811: no names or per-agency figures in the public log),
 // so a run shows which side of the good-days rule held them back without the private log, which the job does not keep.
 let keptNoRoutes = 0, keptThisWeek = 0, keptLastWeek = 0, keptNotRecordedYet = 0;
@@ -193,6 +194,7 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       continue;
     }
     failed++;
+    failedSlugs.push(slug);
     const stage = e instanceof LiveBuildFailed ? e.message : 'analysis';
     failedStages.set(failedStageWord(stage), (failedStages.get(failedStageWord(stage)) ?? 0) + 1);
     reasons.push(`${slug}: failed: ${stage}`);
@@ -209,6 +211,11 @@ console.log(`Studio Live: Speed files for ${speedCounts.routes} routes, ${speedC
 console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, ${keptThisWeek} too few good days this week, ${keptLastWeek} too few last week, ${keptNotRecordedYet} not enough recording yet.`);
 console.log(keptCountsLine(keptGoodDays, failedStages));
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
+
+// CIV-5681: a run that could not build every agency says so in a file the workflow reads (count only, #1811), so the day's
+// later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
+// run succeeded and the 08:46 one skipped).
+writeFileSync(join(work, 'not-built'), String(failedBuiltBefore(failedSlugs, previous)));
 
 // #1811: agency names stay in the private log; the public log gets only the totals.
 for (const [slug, c] of [...partway].sort((a, b) => b[1].runs - a[1].runs)) appendFileSync(log, `\n#1789 ${slug}: ${c.runs} runs started partway, of ${c.starts} rated trip starts\n`);

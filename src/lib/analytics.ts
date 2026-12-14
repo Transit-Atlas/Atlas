@@ -1,5 +1,10 @@
 import { ATLAS_MODE, FEATURES } from '../../shared/config';
 import { INTERNAL_TEST_PARAM, isInternalTestSession } from './internalTest';
+import type { AnalyticsEvent } from './analyticsEvents';
+import { withoutMapPosition } from './mapPosition';
+import { trackUmamiEvent } from './umami';
+
+export { withoutMapPosition };
 
 const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
 const CONSENT_KEY = 'atlas.analytics-consent';
@@ -13,7 +18,7 @@ declare global {
 
 let initialized = false;
 let analyticsDisabled = false;
-let pendingEvents: Array<{ name: string; parameters: Record<string, unknown> }> = [];
+let pendingEvents: Array<{ name: AnalyticsEvent; parameters: Record<string, unknown> }> = [];
 
 export type AnalyticsConsent = 'granted' | 'denied';
 
@@ -69,30 +74,23 @@ export function initAnalytics() {
   loadAnalytics();
 }
 
-/**
- * #1519: an address with the map view's lat and lon left out. After "locate me" the view is the
- * visitor's own position, so page analytics (Google's page_location, Vercel's url) and the feedback
- * email get the address without them. The zoom and everything else stay.
- */
-export function withoutMapPosition(href: string): string {
-  try {
-    const u = new URL(href);
-    u.searchParams.delete('lat');
-    u.searchParams.delete('lon');
-    return u.toString();
-  } catch {
-    return href;
-  }
-}
-
 const pageLocation = () => (typeof window === 'undefined' ? undefined : withoutMapPosition(window.location.href));
 
 export function trackPageView(path: string) {
   trackEvent('page_view', { page_path: path });
 }
 
-export function trackEvent(name: string, parameters: Record<string, string | number | boolean | undefined> = {}) {
-  if (analyticsDisabled || typeof window === 'undefined') return;
+type AnalyticsParameters = Record<string, string | number | boolean | undefined>;
+
+/**
+ * Google Analytics gets the event once the visitor allows it (queued until GA loads). CIV-5693: Umami gets it first,
+ * whatever the GA choice, as Umami sets no cookies; trackUmamiEvent keeps to Umami's own rules (public site only, never
+ * internal sessions, no page views, no page address).
+ */
+export function trackEvent(name: AnalyticsEvent, parameters: AnalyticsParameters = {}) {
+  if (typeof window === 'undefined') return;
+  trackUmamiEvent(name, parameters);
+  if (analyticsDisabled) return;
   const contextualParameters = { atlas_mode: ATLAS_MODE, page_location: pageLocation(), ...parameters };
   if (!initialized) {
     pendingEvents.push({ name, parameters: contextualParameters });
