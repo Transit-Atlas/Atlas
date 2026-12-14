@@ -24,7 +24,7 @@ import { feedSetSha256 } from './feedPeek.js';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
 import { historyRouteKey } from './historyRouteKey.js';
-import { exchangeMdbToken, fetchMdbDatasets } from './mdbApi.js';
+import { exchangeMdbToken, fetchMdbDatasets, MDB_FILES_FEED_ID_RE } from './mdbApi.js';
 
 /**
  * CIV-3209: a superseding rebuild (--latest-only) reads the period History shows now, so when several archived zips
@@ -174,7 +174,7 @@ export function missingPeriodRoutes(required: readonly string[], zipKeys: Readon
 /** The MDB feed id (mdb-NNN) an agency config names, from mdbFeedUrl or an MDB feedUrl. */
 export function mdbFeedIdOf(agency: { mdbFeedUrl?: string; feedUrl?: string }): string | null {
   for (const url of [agency.mdbFeedUrl, agency.feedUrl]) {
-    const m = url?.match(/files\.mobilitydatabase\.org\/(mdb-\d+)\//);
+    const m = url?.match(MDB_FILES_FEED_ID_RE);
     if (m) return m[1];
   }
   return null;
