@@ -566,18 +566,21 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const mapTier = busesMapTier(every); // CIV-5234: the map tier a typed target would be drawn in
     // CIV-4790 (B6: an assistant's hand-added 91 was wrong): the agency's own total, worked out by the same function Studio's
     // Fleet page reads (agencyFleet), for the period and, when asked, the one target.
+    // CIV-5620: a route name's mode label, and the period's label inside a sentence ("the AM peak", "the midday").
+    const modeOf = (n: string) => list.find(r => r.shortName === n || r.name === n)?.mode;
+    const periodInSentence = PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase());
     const totalFor = async (): Promise<Record<string, unknown> | null> => {
       const all = await data.agencyBusesNeeded(a.slug, key, dayType);
       if (!all.cached || !all.groups.length) return null;
       const fleet = agencyFleet({ slug: a.slug, feed: all.feed, referenceDate: all.referenceDate, periods: { [key]: all.groups } }, key)!;
       const names = all.groups.flatMap(g => g.routes);
-      const modes = names.flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
+      const modes = names.flatMap(n => modeOf(n) ?? []);
       const word = vehiclesWordForLabels(modes);
       const wanted = every != null ? [every] : [...STUDIO_TARGETS];
       const neededAtAll = (groups: StudioVehicleGroup[]) => Object.fromEntries(wanted.flatMap(t => { const n = groupsVehiclesAt(groups, t); return n == null ? [] : [[headwayEveryToSecond(t), n]]; }));
       // CIV-5386 (#1659): the same total split by mode, each group in one part, so the parts add up to the total.
       const labelIds = (label: string) => MODE_DEFINITIONS.find(m => modeLabel(m.id) === label)?.id;
-      const parts = fleetPartsByMode(all.groups, g => g.routes.flatMap(n => labelIds(list.find(r => r.shortName === n || r.name === n)?.mode ?? '') ?? []));
+      const parts = fleetPartsByMode(all.groups, g => g.routes.flatMap(n => labelIds(modeOf(n) ?? '') ?? []));
       const byMode = parts.length > 1 ? parts.map(p => ({
         modes: p.modes.map(modeLabel), vehicles: vehiclesWord(p.modes), groups: p.groups.length, routes: p.groups.reduce((n, g) => n + g.routes.length, 0),
         scheduledNow: p.groups.reduce((n, g) => n + g.scheduled, 0), neededAtCurrentFrequency: p.groups.reduce((n, g) => n + g.implied, 0), neededAt: neededAtAll(p.groups),
@@ -593,7 +596,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     };
     if (!route) {
       const total = await totalFor();
-      if (!total) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: (await data.agencyBusesNeeded(a.slug, key, dayType) as { noDayFigure?: true }).noDayFigure ? MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) : `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())} yet. Don't estimate a number yourself.` };
+      if (!total) return { agency: a.name, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: (await data.agencyBusesNeeded(a.slug, key, dayType) as { noDayFigure?: true }).noDayFigure ? MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) : `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} in the ${periodInSentence} yet. Don't estimate a number yourself.` };
       return { agency: a.name, ...nowInfo, day: dayType, ...mapTier, scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
@@ -605,11 +608,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (res.noDayFigure) return { agency: a.name, route, period, day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) };
     // CIV-5509 (#1711 E5): a route Atlas doesn't have is named so, with the closest names, as the other route tools do.
     if (!res.groups.length && !named) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: await data.routeNotFoundNote(a, route, dayType, validThrough(a)) };
-    if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase())}: it may not run then, or its number is written differently.` };
+    if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${periodInSentence}: it may not run then, or its number is written differently.` };
     const targets = every != null ? [every] : [...STUDIO_TARGETS], missing = every != null && res.groups.some(g => groupVehiclesAt(g, every) == null);
     // #2302: the routes' own vehicle word (shared/modeVehicles.ts): TTC Line 1 counts trains, not buses. The field names
     // keep "Buses" for every mode (they are the tool's API); 'vehicles' says what they count.
-    const groupModes = res.groups.flatMap(g => g.routes).flatMap(n => list.find(r => r.shortName === n || r.name === n)?.mode ?? []);
+    const groupModes = res.groups.flatMap(g => g.routes).flatMap(n => modeOf(n) ?? []);
     const vehicles = vehiclesWordForLabels(groupModes.length ? groupModes : named ? [named.mode] : []);
     const neededAt = (g: StudioVehicleGroup, split: StudioBranchSplit) => Object.fromEntries(targets.flatMap(t => { const n = groupVehiclesAt(g, t, split); return n == null ? [] : [[headwayEveryToSecond(t), n]]; }));
     return {
