@@ -42,3 +42,20 @@ describe('off-end trips reach the hours and span (CIV-5487)', () => {
     expect(offEndTripsPerRow(rows, trips.map(t => new Set(t.keys())))).toEqual([1, 1]);
   });
 });
+
+// CIV-5684 (Atlas-Internal#1774): the row's stop list runs to the line's last stop. Past 5042 (62% along) the stops have an AM
+// peak value but no all-day one, and the list stopped there, so the row read as ending mid-route.
+describe('RTL 98 Parent stop list runs to the end of the line (CIV-5684)', () => {
+  beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-12T12:00:00') }); });
+  afterAll(() => { vi.useRealTimers(); });
+  it('lists the stops past 5042, ending where the trips end', async () => {
+    const result = await processGtfsBuffer(await fixtureZip('rtl-98-weekday'), undefined, { slug: 'rtl' });
+    const row = JSON.parse(result.geojson).features.map((f: any) => f.properties)
+      .find((p: any) => p.stopId == null && p.day === 'Weekday' && p.directionId === 0);
+    const order = row.stopOrder as string[];
+    expect(order.indexOf('5042')).toBeGreaterThan(-1);
+    expect(order.indexOf('4558')).toBeGreaterThan(order.indexOf('5042'));
+    expect(order.length).toBeGreaterThan(20);
+    expect((row.stopPositions as number[]).at(-1)).toBeGreaterThan(0.9);
+  });
+});
