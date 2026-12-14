@@ -113,10 +113,11 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const dayType = data.parseDay(args.day);
     const endsBefore = args.ends_before != null ? data.serviceNightClock(data.parseClock(args.ends_before)) : null;
     const startsAfter = args.starts_after != null ? data.parseClock(args.starts_after) : null;
+    const endsAfter = args.ends_after != null ? data.serviceNightClock(data.parseClock(args.ends_after)) : null;
     // #1709 (C8): a time given but unreadable is an error, never read as not given.
-    for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
-    if (endsBefore == null && startsAfter == null) throw inputError('Give ends_before or starts_after as a clock time, such as "22:00".');
-    const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType));
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    for (const [k, v] of [['ends_before', endsBefore], ['starts_after', startsAfter], ['ends_after', endsAfter]] as const) if (args[k] != null && v == null) throw inputError(MCP_ANSWER_NOTES.badArgument(k, args[k], 'a clock time, such as "22:00" or "10 PM"'));
+    if (endsBefore == null && startsAfter == null && endsAfter == null) throw inputError('Give ends_before, ends_after or starts_after as a clock time, such as "22:00".');
+    const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType), endsAfter);
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), routesOnDay: (await data.routeList(a, dayType)).length, count: routes.length, routes, ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

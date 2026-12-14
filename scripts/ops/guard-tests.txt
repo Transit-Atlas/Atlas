@@ -19,6 +19,7 @@ mcp/codeVersion-5498.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
+mcp/endsAfter-5536.test.ts
 mcp/emptyReasons-5509.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
