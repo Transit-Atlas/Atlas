@@ -21,14 +21,14 @@
  * issue text, Linear text or the MCP link.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import { hasLeakedMarkup, runAgent, type AgentTool, type RunAgentResult } from './lib/claude';
+import { hasLeakedMarkup, runAgent, SONNET_MODEL, type AgentTool, type RunAgentResult } from './lib/claude';
 import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, type GithubIssue } from './lib/github';
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from './lib/linear';
 import { arg } from '../lib/cliArg';
 import { runSummaryLines, writeSummary } from './lib/summary';
 
 // Spending caps for one run (one issue). With Sonnet 5.5 a run is a few cents.
-export const MODEL = 'claude-sonnet-5-5';
+export const MODEL = SONNET_MODEL;
 /** Claude requests per issue: searches and MCP checks, then the answer. */
 export const MAX_TURNS = 8;
 /** Output tokens (thinking included) per request. */
