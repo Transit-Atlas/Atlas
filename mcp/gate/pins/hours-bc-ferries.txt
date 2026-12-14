@@ -79,7 +79,7 @@ ok: true
    "last": "9:30 PM"
   }
  ],
- "routesWithoutTrips": "1 of the routes counted in routesOnDay have no trips on this day, so no first or last trip to compare with the time asked; they are not in routes and not in count.",
+ "routesWithoutTripsNote": "1 of the routes counted in routesOnDay have no trips on this day, so no first or last trip to compare with the time asked; they are not in routes and not in count.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-05-06",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",

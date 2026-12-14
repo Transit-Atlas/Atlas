@@ -225,7 +225,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
         byDirection: pairs.map(p => { const byPeriod = waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))); return { arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; }),
         byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
       }),
-      note: N.transferReading(from!.name, to!.name), leftOut: N.transferLeftOut(from!.name, to!.name), source: SOURCE,
+      note: N.transferReading(from!.name, to!.name), leftOutNote: N.transferLeftOut(from!.name, to!.name), source: SOURCE,
     };
   },
 };

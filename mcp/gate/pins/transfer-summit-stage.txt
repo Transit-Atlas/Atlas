@@ -47,6 +47,6 @@ ok: true
   "Overnight (2–6 AM)"
  ],
  "note": "Scheduled waits at this stop: for each Blue River Commuter trip arriving here, the minutes until the next Park County Commuter trip leaves, grouped by the part of the day the Blue River Commuter trip arrives in. typicalWait is the middle wait; noLaterDeparture counts arrivals with no Park County Commuter trip later that day. From the published schedule only: no walking time between stops of this name is added, and Atlas doesn't know whether a connection is held. For the other direction, call again with the routes swapped.",
- "leftOut": "Left out: a Blue River Commuter trip that starts at this stop doesn't arrive here, and a Park County Commuter trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no Blue River Commuter arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
+ "leftOutNote": "Left out: a Blue River Commuter trip that starts at this stop doesn't arrive here, and a Park County Commuter trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no Blue River Commuter arrival (\"none\" when every part has one): never say a part of the day with no row has a wait.",
  "source": "Atlas's published schedule data for this agency."
 }
