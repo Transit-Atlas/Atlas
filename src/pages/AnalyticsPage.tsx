@@ -22,6 +22,7 @@ import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
 import { useTrafficGroup } from '../components/ui/TrafficTabs';
+import { filterBreakdown } from '../../shared/analyticsFilters';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -106,6 +107,28 @@ function Bars({ heading, rows, nameHeader, valueHeader, nameOf = n => n }: { hea
   );
 }
 
+/**
+ * CIV-5784: which filters visitors changed and to what, under the actions chart: each filter's count with its most picked
+ * values as bars, the filters most used first.
+ */
+function Filters({ w }: { w: AnalyticsWindow }) {
+  const filters = filterBreakdown(w.filters);
+  if (!filters.length) return null;
+  return (
+    <div className={`mt-4 ${PANEL}`}>
+      <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.filters}</h3>
+      <div className="grid gap-6 md:grid-cols-2">
+        {filters.map(f => (
+          <div key={f.name}>
+            <h4 className="mb-2 text-xs text-[var(--text-primary)]">{f.name} <span className="text-[var(--text-muted)]">{countText(f.count)}</span></h4>
+            <Bars heading={`${C.filters}: ${f.name}`} rows={f.values} nameHeader={C.filterValue} valueHeader={C.times} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Where({ w }: { w: AnalyticsWindow }) {
   const tableId = useId();
   const visitors = new Map<string, number>();
@@ -171,6 +194,7 @@ function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow 
       {w.actions.length > 0 && (
         <PageSection id={ACTIONS.id} title={ACTIONS.nav}>
           <div className={`mt-4 ${PANEL}`}><Bars heading={C.actions} rows={w.actions} nameHeader={C.action} valueHeader={C.times} nameOf={actionName} /></div>
+          <Filters w={w} />
         </PageSection>
       )}
       <PageSection id={SOURCES.id} title={SOURCES.nav}>

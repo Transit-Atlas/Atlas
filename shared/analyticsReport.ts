@@ -1,5 +1,6 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
+import type { AnalyticsFilterRow } from './analyticsFilters.js';
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
  * page reads Google Analytics (the GA4 Data API) through the local API (local-api/analytics.ts), with a read-only
@@ -45,6 +46,8 @@ export interface AnalyticsWindow {
   actions: AnalyticsRow[];
   /** Visitors by city, GA's "(not set)" left out. */
   cities: AnalyticsRow[];
+  /** CIV-5784: filter_changed by filter and value (shared/analyticsFilters.ts). */
+  filters: AnalyticsFilterRow[];
 }
 
 /** Events GA sends by itself (page loads, scrolls, sessions); the Actions chart shows only Atlas's own. */
@@ -76,6 +79,9 @@ export const ANALYTICS_COPY = {
   actions: 'What Visitors Did',
   action: 'Action',
   times: 'Times',
+  /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading and column (marketing round). */
+  filters: 'Which Filters',
+  filterValue: 'Value',
   cities: 'Top Cities',
   city: 'City',
   /** The returning-visitors card's second line: their share of all visitors. */
