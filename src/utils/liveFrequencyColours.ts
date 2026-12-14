@@ -3,6 +3,7 @@ import { projectOntoSegment } from '../../shared/geoDistance';
 import type { LiveRowGap } from '../../shared/liveWording';
 import { LIVE_ROW_DOT_GAP } from '../../shared/rules/live';
 import type { MapSegment } from '../apps/live/components/routeMapModel';
+import type { NetworkGapsNow } from '../../shared/liveGapsNow';
 
 /**
  * CIV-5476 (Ryan picked 1: "coloured based on real time similar to how the normal map is coloured based on frequency"):
@@ -44,6 +45,18 @@ export function stretchLiveGap(seg: Pick<MapSegment, 'coordinates'>, rows: reado
 export function liveFrequencySegments(segments: readonly MapSegment[], rows: readonly LiveRowLine[] | undefined, mode: ColorVisionMode): MapSegment[] {
   return segments.map(s => {
     const gap = rows ? stretchLiveGap(s, rows) : null;
+    return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined };
+  });
+}
+
+/**
+ * CIV-5476 phase 2: the network at Now, each route's line in each direction coloured by that direction's live gaps
+ * (the cloud reader's gaps-now answer: the card's whole-line reading, its shared row), on the same tiers. A route or
+ * direction with no reading is not measured: grey and dashed.
+ */
+export function networkFrequencySegments(segments: readonly MapSegment[], gaps: NetworkGapsNow | null, mode: ColorVisionMode): MapSegment[] {
+  return segments.map(s => {
+    const gap = s.route != null && s.directionId != null ? gaps?.routes[s.route]?.find(d => d.directionId === s.directionId)?.gap ?? null : null;
     return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined };
   });
 }

@@ -5,7 +5,8 @@
  * Pure: the builder script (scripts/live/live-agency-summary.ts) reads the files, this turns them into the page's numbers.
  */
 import { directionLabel as dirLabel, runTimeDiffMin, withMainPatternTrip, dailyValuesOf, healthyLateByHour, rankStops, type DailyValues, type LiveV3, type UncertainStart, type WeekBands, type WeekMetrics } from './liveDashboard.js';
-import { DAYTIME_PERIOD_KEYS } from './rules/periods.js';
+import { LIVE_PERIOD_KEYS } from './rules/periods.js';
+import { busiestDayTrips, type PeriodTrips } from './livePeriods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS } from './rules/live.js';
 import { daysAfter, weekEndingOn } from './routeMetrics.js';
 import { compareRouteNumber } from './sortCompare';
@@ -91,6 +92,8 @@ export interface AgencySummary {
     /** The same two weeks for each time of day (CIV-1459; older files: absent). */
     bands?: WeekBands;
   } | null;
+  /** CIV-5478: the agency's trips per period on its busiest day, over the routes covered, which periods show (shared/livePeriods.ts). Absent when a route's file predates the counts. */
+  periodTrips?: PeriodTrips;
   /** Network late share per day of this week (days with good recordings), for the change's noise. */
   daily: Required<DailyValues>;
   routes: AgencyRouteRow[];
@@ -197,7 +200,7 @@ export function agencySummary(input: {
     };
     // Each time of day across routes, only where every route's file has it (CIV-1459): a period missing on some routes would
     // otherwise read as the network's.
-    const periods = DAYTIME_PERIOD_KEYS.filter(b => withWeekly.every(r => r.v3.weekly!.bands?.[b]));
+    const periods = LIVE_PERIOD_KEYS.filter(b => withWeekly.every(r => r.v3.weekly!.bands?.[b]));
     const bands: WeekBands = Object.fromEntries(periods.map(b => [b, {
       thisWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.thisWeek), thisEnd),
       lastWeek: combineWeeks(withWeekly.map(r => r.v3.weekly!.bands![b]!.lastWeek), lastEnd),
@@ -251,6 +254,7 @@ export function agencySummary(input: {
     return [{ route, routeLabel: label, directionId: d.directionId, direction: dirLabel(v3, d.directionId), fromStopId: s.fromStopId, toStopId: s.toStopId, fromName: s.fromName, toName: s.toName, value: s.rise, n, fromShare: s.fromBadShare, toShare: s.toBadShare }];
   })).sort((a, b) => b.value - a.value).slice(0, topStretches);
 
+  const periodTrips = busiestDayTrips(routes.map(r => r.v3.periodTrips));
   return {
     schema: 1,
     agency,
@@ -259,6 +263,7 @@ export function agencySummary(input: {
     covered: routes.map(r => r.route),
     held: (input.held ?? []).map(h => ({ route: h.route, ...(h.mode != null ? { mode: h.mode, longName: h.longName ?? null } : {}), ...(h.swapRate != null ? { swapRate: h.swapRate } : {}), ...(h.reason ? { reason: h.reason } : {}) })),
     weekly,
+    ...(periodTrips ? { periodTrips } : {}),
     daily: weekly ? networkDaily(routes, weekly.thisWeek.healthyDates) : { late: [], delivered: [], tripTime: [], extraWait: [], bunching: [] },
     routes: rows,
     worstStops,

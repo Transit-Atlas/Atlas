@@ -13,13 +13,11 @@ import { modelColumns, questionColumns, testColumns, versionColumns } from '../m
 const dir = join(__dirname, '..');
 const files = [
   ...readdirSync(dir).filter(f => /^mcp.*\.tsx?$/i.test(f)),
-  // CIV-5532: the MCP pages' parts in src/pages/mcp/, and the two other internal pages with tables (Research, Diagnostics Performance).
+  // CIV-5532: the MCP pages' parts in src/pages/mcp/, and Diagnostics Performance's tables.
   ...readdirSync(join(dir, 'mcp')).map(f => join('mcp', f)),
-  'InternalResearchPage.tsx',
   'DiagnosticsPerformancePage.tsx',
 ];
-/** Word columns (a time, a date, a list of tools) name their own width; they hold text, not figures. */
-const WORD_COLUMN_WIDTHS = ['CALL_WHEN_REM', 'CALL_TOOL_REM', 'DATE_COLUMN_REM'];
+const WORD_COLUMN_WIDTHS = ['CALL_WHEN_REM', 'CALL_TOOL_REM'];
 /** Shared widths imported from DataTable: the fixed tables' first (name) column. */
 const SHARED_WIDTHS = ['FIXED_FIRST_COLUMN_REM'];
 

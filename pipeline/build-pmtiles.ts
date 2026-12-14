@@ -16,6 +16,7 @@ import { emptyAgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
@@ -182,6 +183,7 @@ async function main() {
     const corridorsUrl = isStaged ? stagedUrl('-corridors') : agency.corridorsUrl || arts.corridorsUrl;
     const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
     const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
+    const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
     const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
     console.log(`Processing agency: ${slug}...`);
 
@@ -293,6 +295,24 @@ async function main() {
         missingStaged(stopEdgesUrl);
         if (!isStaged) {
           fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify({ ...emptyAgencyStopEdges(), [RELEASE_STAMP_FIELD]: releaseId }));
+        }
+      }
+    }
+
+    // 6. Stretches (CIV-1092): the "Combine shared stretches" lines of every day type, stamped like the stop edges. An agency
+    // not processed since then gets an empty collection, so the app never requests a file the release lacks.
+    {
+      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}${STRETCHES_SUFFIX}.json`) : null;
+      const data = localPath && fs.existsSync(localPath)
+        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+        : await fetchJson(stretchesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+      if (data && data.features) {
+        data[RELEASE_STAMP_FIELD] = releaseId;
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify(data));
+      } else if (!data) {
+        missingStaged(stretchesUrl);
+        if (!isStaged) {
+          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify({ type: 'FeatureCollection', features: [], [RELEASE_STAMP_FIELD]: releaseId }));
         }
       }
     }
