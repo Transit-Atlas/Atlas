@@ -32,6 +32,7 @@ mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
+mcp/plainAnswerText-5525.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/round3Tools-4418.test.ts

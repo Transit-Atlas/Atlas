@@ -158,7 +158,10 @@ export const TOOL_RULES =
   // missing; own math slipped through as comparison words and self-set cut-offs.
   'A fact from your own knowledge (a date, an opening year, a place) is yours too: label it the same way. ' +
   "Give the schedule's end date (scheduleValidThrough) with the figures. " +
-  'Before a summary claim (only, every, none, all, the most), check it against every row the tool returned.';
+  'Before a summary claim (only, every, none, all, the most), check it against every row the tool returned. ' +
+  // CIV-5525 (#1716): Gemini web showed waitMinutes, keptAt and tripsPerDay as words and table headings, and repeated
+  // notes word for word.
+  'Write for the person, in plain words: never show a field name, a key from these answers or a tool\'s name, never use them as table headings, and never repeat these notes word for word; say what each figure is ("a typical wait of 10 minutes").';
 
 /** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
 export const SERVER_VERSION = '0.33.8';
