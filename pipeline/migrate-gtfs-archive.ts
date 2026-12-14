@@ -16,10 +16,10 @@
 import { readdirSync, statSync, readFileSync } from 'fs';
 import { resolve, join, basename, extname } from 'path';
 import { config } from 'dotenv';
-import JSZip from 'jszip';
 import { r2PutArchive } from './r2.js';
 import { GTFS_ARCHIVE_DIR } from './gtfsArchivePath.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { peekFeedInfoRow } from './feedPeek.js';
 
 config({ path: resolve('.env.local') });
 
@@ -53,28 +53,6 @@ function walkZips(dir: string): string[] {
   return results;
 }
 
-async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
-  try {
-    const zip = await JSZip.loadAsync(buf);
-    const entry = zip.file('feed_info.txt') ?? zip.file(
-      Object.keys(zip.files).find(f => f.endsWith('/feed_info.txt') && !zip.files[f].dir) ?? ''
-    );
-    if (!entry) return { feedExpiry: null, feedVersion: null };
-    const text = await entry.async('text');
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) return { feedExpiry: null, feedVersion: null };
-    const headers = lines[0].split(',').map(h => h.trim());
-    const values = lines[1].split(',').map(v => v.trim());
-    const get = (col: string) => {
-      const i = headers.indexOf(col);
-      return i >= 0 ? (values[i] || null) : null;
-    };
-    return { feedExpiry: get('feed_end_date'), feedVersion: get('feed_version') };
-  } catch {
-    return { feedExpiry: null, feedVersion: null };
-  }
-}
-
 async function main() {
   console.log(`Scanning: ${gtfsDir}${dryRun ? ' (dry run)' : ''}\n`);
 
@@ -97,7 +75,7 @@ async function main() {
       continue;
     }
 
-    const { feedExpiry, feedVersion } = await peekFeedInfo(buf);
+    const { feedExpiry, feedVersion } = await peekFeedInfoRow(buf);
     const archiveKey = feedExpiry ?? feedVersion;
 
     if (!archiveKey) {
