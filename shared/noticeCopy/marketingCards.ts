@@ -126,15 +126,15 @@ export const AI_ASSISTANT_COPY = {
  */
 export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCopy | null) => {
   // CIV-5327: the cards and their order are the feature inventory's list for the page (PAGE_CARDS.mcp); Ask carries the
-  // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
+  // dated answer and What You Can Ask the coverage line. CIV-5692 (Ryan, 2026-12-14: "should this one be at the bottom by the
+  // demo card"): the tested card is the page's last card, just above the demo card (`closing`), not among the others.
   const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
     const words = cardWords(card);
     if (card.way === 'mcpAsk') return [{ title: words.title, text: `${words.text} ${AI_ASSISTANT_COPY.exampleAnswer}` }];
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
-    if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
   });
-  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access };
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], closing: tested, demo: AI_ASSISTANT_COPY.access };
 };
 
 /**

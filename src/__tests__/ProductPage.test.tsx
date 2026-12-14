@@ -86,7 +86,7 @@ describe('MCP product page (CIV-4543)', () => {
     expect(copy.cards[0].text.split('How often does the 504 run on Sunday mornings?')).toHaveLength(2);
     expect(copy.cards[0].text).toContain('The answer said that the first trip leaves at 7:37 AM');
     expect(copy.cards[1].text).toBe(`${covers.text} COVERAGE`);
-    expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).cards[3].title).toBe('T');
+    expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).closing?.title).toBe('T');
   });
 });
 
