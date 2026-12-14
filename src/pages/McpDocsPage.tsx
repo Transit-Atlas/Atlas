@@ -3,6 +3,7 @@ import { MISSING_VALUE } from '../../shared/missingValue';
 import { dateTimeText, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { listIn, MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, MCP_CALL_TOOLS_SHOWN, MCP_USAGE_DAY_CHOICES, MCP_USAGE_DAYS_DEFAULT, type McpUsageDayChoice, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall, type McpUsageResponse } from '../../shared/mcpTesters';
 import LineChart from '../components/charts/LineChart';
+import SparkTile from '../components/charts/SparkTile';
 import ScatterPlot from '../components/charts/ScatterPlot';
 import PillGroup from '../components/ui/PillGroup';
 import Tabs from '../components/ui/Tabs';
@@ -24,7 +25,7 @@ import ArrowLink from '../components/ui/ArrowLink';
 import Toggle from '../components/ui/Toggle';
 import Tag from '../components/ui/Tag';
 import { CardDivider, CardSectionLabel } from '../components/Interval/cardUi';
-import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
+import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_NARROW_WIDTH, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
 import { closeLabel, LIVE_FEED_STATE_LABEL } from '../../shared/noticeCopy';
 import { LiveStatusDot } from '../apps/live/components/LiveStatusPill';
 import { useMcpDataFreshness, type McpDataFreshness } from '../hooks/useMcpDataFreshness';
@@ -176,6 +177,30 @@ function LinkFigures({ tester }: { tester: McpTester }) {
     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
       {figures.map(([label, value]) => <div key={label} className="flex gap-1.5"><dt className="text-[var(--text-muted)]">{label}</dt><dd className="text-[var(--text-primary)]">{value}</dd></div>)}
     </dl>
+  );
+}
+
+/**
+ * CIV-5530 (Ryan: "what if we do a sparkline or two in here too like its so wide and so much blank space", picked 1): the link's
+ * Questions and Calls over the last 7 days, two shared sparkline tiles side by side at the top of its dialog.
+ */
+function LinkUsage({ name }: { name: string }) {
+  const [usage, setUsage] = useState<McpUsageResponse | null>(null);
+  useEffect(() => {
+    setUsage(null);
+    fetch(`${MCP_TESTERS_API_URL}?usage=1&name=${encodeURIComponent(name)}`).then(r => r.json() as Promise<McpUsageResponse>).then(setUsage).catch(() => setUsage({ available: false }));
+  }, [name]);
+  if (!usage?.available) return null;
+  const L = T.linkUsage;
+  const tile = (label: string, key: 'questions' | 'calls') => (
+    <SparkTile label={label} days={usage.days.map(d => ({ date: d.date, value: d[key] }))} totalLabel={L.total} latestLabel={L.latest}
+      dayText={d => L.day(localDayText(d.date) ?? d.date, d.value)} />
+  );
+  return (
+    <div className="mt-4">
+      <div className="grid grid-cols-2 gap-3">{tile(T.questions, 'questions')}{tile(T.calls, 'calls')}</div>
+      {!usage.complete && <p className={`mt-1 ${CARD_NOTE}`}>{L.partial}</p>}
+    </div>
   );
 }
 
@@ -361,24 +386,21 @@ export function Testers() {
       {/* Ryan, 2026-12-05: "maybe instead of this opening in a drop down it opens in a pop up panel or smth bc this is too
           much too long idk": a link's latest questions and settings open in the shared dialog, so the table stays short. */}
       {openLink && (
-        <ExpandDialog fixedHeight title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={EXPAND_DIALOG_WIDTH}>
+        <ExpandDialog fixedHeight title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={cardTab === 'permissions' ? EXPAND_DIALOG_NARROW_WIDTH : EXPAND_DIALOG_WIDTH}>
           <div className="mt-4">
             {/* CIV-4623 (Ryan: "How are these tabs lmfao"): the shared underlined Tabs, not pills. */}
             <Tabs label={openLink.name} value={cardTab} onChange={setCardTab} options={[['permissions', T.tabs.permissions], ['calls', T.tabs.calls]] as const} />
             {cardTab === 'permissions' ? (
               <>
+                <LinkUsage name={openLink.name} />
                 <div className="mt-4"><LinkFigures tester={openLink} /></div>
                 <FullLink tester={openLink} onSaved={refresh} />
-                {/* CIV-4926 (Ryan: "so much white space"): the settings sit in two columns, so a row doesn't end halfway across. */}
-                <div className="grid gap-x-10 md:grid-cols-2">
-                  <div className="min-w-0">
-                    <LinkSettings tester={openLink} onSaved={refresh} />
-                    <RenameLink tester={openLink} onRenamed={to => { setOpen(to); refresh(); }} />
-                    {/* CIV-2944: Stop link sits in the tester's own view, not beside every row. */}
-                    {!openLink.revoked_at && <CardSection><Pill {...ACTION_PILL} disabled={stopping != null} onClick={() => void stop(openLink.name)}>{T.stop}</Pill></CardSection>}
-                  </div>
-                  <div className="min-w-0"><LinkRows tester={openLink} onSaved={refresh} /></div>
-                </div>
+                {/* CIV-5530 (Ryan picked 1: a narrower dialog): the settings in one column under the sparklines. */}
+                <LinkSettings tester={openLink} onSaved={refresh} />
+                <LinkRows tester={openLink} onSaved={refresh} />
+                <RenameLink tester={openLink} onRenamed={to => { setOpen(to); refresh(); }} />
+                {/* CIV-2944: Stop link sits in the tester's own view, not beside every row. */}
+                {!openLink.revoked_at && <CardSection><Pill {...ACTION_PILL} disabled={stopping != null} onClick={() => void stop(openLink.name)}>{T.stop}</Pill></CardSection>}
               </>
             ) : calls === null ? <p className={PARAGRAPH}>{T.loading}</p> : !calls.length ? <p className={PARAGRAPH}>{T.noCalls}</p> : (
               // CIV-4623 (Ryan: "i dont like having to scroll here"): the card fits the window. CIV-4926: the fixed-height panel scrolls
