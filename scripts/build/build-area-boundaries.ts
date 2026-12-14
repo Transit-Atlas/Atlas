@@ -22,16 +22,24 @@ const OUT = 'shared/data/area-boundaries.json';
 /** Douglas-Peucker tolerance in degrees (about 100 m): small next to a metro area, and keeps the file small. */
 const SIMPLIFY_DEG = 0.001;
 
-export async function getJson(url: string): Promise<any> {
-  for (let attempt = 1; attempt <= 6; attempt++) {
+/**
+ * GETs a JSON URL, retrying with a growing pause. Each caller sets its own retry count and the text of the error an
+ * ArcGIS "error" answer raises (the defaults are this script's own: 6 tries, the error alone).
+ */
+export async function getJson(
+  url: string,
+  attempts = 6,
+  errorText: (error: unknown, url: string) => string = error => JSON.stringify(error),
+): Promise<any> {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      if (json.error) throw new Error(JSON.stringify(json.error));
+      if (json.error) throw new Error(errorText(json.error, url));
       return json;
     } catch (err) {
-      if (attempt === 6) throw err;
+      if (attempt === attempts) throw err;
       await new Promise(r => setTimeout(r, 1500 * attempt));
     }
   }
