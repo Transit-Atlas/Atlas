@@ -150,14 +150,19 @@ export const featurePageName = (page: FeaturePage): string => FEATURE_PAGES[page
 // ---- Each feature's wording, as the pages show it today (CIV-5327) ----
 
 /** One feature card's words: a title of about five words (title case) and two sentences that never name Atlas. */
-export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta tag beside the title. */ beta?: boolean; /** A word in `text` shown in italics, as Ryan wrote it. */ emphasis?: string };
+export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta tag beside the title. */ beta?: boolean; /** A word in `text` shown in italics, as Ryan wrote it. */ emphasis?: string;
+  /** CIV-5712 (Ryan, 2026-12-14: "If we want to say that, then we should show it"): a real question and its answer, shown as asked and answered, never narrated. */
+  exchange?: { question: string; answer: string } };
 
 /** The schedule end date Atlas's answer quoted in the AI assistant page's example (TTC, November 28, 2026). */
 const AI_EXAMPLE_SCHEDULE_END = '20261221';
 /** The example question, asked once on the Ask card and quoted on the Real Answer card. */
 export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday mornings?';
 /** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure. */
-export const AI_EXAMPLE_ANSWER = `the first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
+export const AI_EXAMPLE_ANSWER = `The first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
+
+/** CIV-5712: the example as it reads in a chat, the question and Atlas's answer as given (one source: the two lines above). */
+export const AI_EXAMPLE_EXCHANGE = { question: AI_EXAMPLE_QUESTION, answer: AI_EXAMPLE_ANSWER } as const;
 
 /** The For Transit Planners comparison card, also Studio's Schedules card (reused, never retyped). */
 const SCHEDULES_PLANNERS: FeatureCardCopy = { title: `Compare Two ${PAGE_NAMES.studioSchedules}, Route by Route`, text: 'Compare two schedules route by route, for frequency, trips, first and last trips and trip time. The routes that changed most come first.', beta: true };
@@ -213,9 +218,11 @@ export const FEATURE_WAYS = {
     studio: { title: 'Slowest Stretches', text: `See where a route’s vehicles slow down, stretch by stretch and by time of day, from the trips ${PAGE_NAMES.liveProduct} has recorded.` },
   },
   mcp: {
-    mcpAsk: { title: 'Ask in Your Own Words', text: `Ask the AI tool you already use, the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures with the hours they cover and where they come from.` },
+    // CIV-5712: the example question shows under the text as asked (exchange), so the text no longer quotes it inline.
+    mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use, the way you’d ask a colleague. The answer gives the figures with the hours they cover and where they come from.' },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
-    mcpExample: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
+    // CIV-5712 (Ryan: "If we want to say that, then we should show it"): the answer itself, shown with its question.
+    mcpExample: { title: 'A Real Answer', text: AI_EXAMPLE_ANSWER, exchange: AI_EXAMPLE_EXCHANGE },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
     // positions": "this is bad editorial"): the limits name the agencies each product covers, not a place Atlas is.
     mcpCovers: { title: 'What You Can Ask', text: `How often each route runs at each time of day, and the routes near a corner or station. For some agencies, the answers also give the vehicles a route needs. For the agencies ${FEATURE_NAMES.history} covers, they show how a route has changed over the years, and for the agencies ${PAGE_NAMES.liveProduct} covers, where vehicles are running close together or far apart right now.` },

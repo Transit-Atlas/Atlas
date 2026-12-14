@@ -7,6 +7,7 @@ import { useEffect } from 'react';
  * the list the pages render from. Dev server only.
  */
 import DocsPageLayout from '../components/ui/DocsPageLayout';
+import ChatExchange from '../components/ui/ChatExchange';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import {
@@ -29,12 +30,13 @@ const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
 const MUTED = 'text-[var(--text-muted)]';
 const BOX = 'rounded-lg border border-[var(--border)] p-3';
 
-function Wording({ label, title, text, shownOn }: { label: string; title?: string; text: string | null; shownOn?: string }) {
+function Wording({ label, title, text, shownOn, exchange }: { label: string; title?: string; text: string | null; shownOn?: string; exchange?: FeatureCardCopy['exchange'] }) {
   return (
     <div className={BOX}>
       <p className={`text-xs ${MUTED}`}>{label}</p>
       {title && <p className="mt-1 font-semibold">{title}</p>}
-      <p className={`mt-1 text-sm leading-6 ${text ? '' : MUTED}`}>{text ?? C.notWritten}</p>
+      {/* CIV-5712: a card with a real question and answer shows them as asked, as its page card does. */}
+      {exchange ? <ChatExchange {...exchange} /> : <p className={`mt-1 text-sm leading-6 ${text ? '' : MUTED}`}>{text ?? C.notWritten}</p>}
       {shownOn && <p className={`mt-2 text-xs ${MUTED}`}>{C.usedOn}: {shownOn}</p>}
     </div>
   );
@@ -57,7 +59,7 @@ export default function InternalFeaturesPage() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Wording label={C.short} text={f.short} />
               <Wording label={C.long} text={f.long} />
-              {ways.map(([key, w]) => <Wording key={key} label={C.ways} title={w.title} text={w.text} shownOn={pages(pagesShowingWay(f.key, key))} />)}
+              {ways.map(([key, w]) => <Wording key={key} label={C.ways} title={w.title} text={w.text} exchange={w.exchange} shownOn={pages(pagesShowingWay(f.key, key))} />)}
             </div>
             {ways.length === 0 && <p className={`mt-2 text-sm ${MUTED}`}>{C.noWays}</p>}
             {FEATURE_OTHER_VERSIONS[f.key]?.length ? (

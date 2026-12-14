@@ -3,7 +3,7 @@ import { PAGE_NAMES } from '../pageNames';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
-import { AI_EXAMPLE_ANSWER, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -112,8 +112,6 @@ export const AI_ASSISTANT_COPY = {
     title: 'Tested With',
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
-  /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
-  exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,
   access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
@@ -129,7 +127,8 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
   // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
   const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
     const words = cardWords(card);
-    if (card.way === 'mcpAsk') return [{ title: words.title, text: `${words.text} ${AI_ASSISTANT_COPY.exampleAnswer}` }];
+    // CIV-5712: the real question and answer shown as asked, never told in a sentence about them.
+    if (card.way === 'mcpAsk') return [{ title: words.title, text: words.text, exchange: AI_EXAMPLE_EXCHANGE }];
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
     if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
