@@ -606,7 +606,7 @@
     "shared/devPlaceholder.ts": 12,
     "shared/directionLabel.ts": 132,
     "shared/edgeWaits.ts": 42,
-    "shared/effectiveHeadway.ts": 421,
+    "shared/effectiveHeadway.ts": 274,
     "shared/feedAvailability.ts": 113,
     "shared/feedCredits.ts": 20,
     "shared/feedOutages.ts": 43,

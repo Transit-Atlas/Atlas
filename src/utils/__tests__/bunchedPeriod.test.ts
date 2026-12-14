@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rowTrips } from '../../../shared/rowTrips';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
-import { routeCardDisplayHeadway, routeListDisplay, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
+import { routeCardDisplayHeadway, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import fixtures from './fixtures/bunched-period-weekday.json';
 

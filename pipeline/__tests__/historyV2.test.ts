@@ -14,7 +14,7 @@ import { historyFlagFor } from '../../shared/historyV2.js';
 import type { PeriodKey } from '../../shared/config.js';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize.js';
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats.js';
-import { routeListLowEnd } from '../../shared/effectiveHeadway.js';
+import { routeListLowEnd } from '../../shared/routeListDisplay.js';
 
 const REF = '20240612'; // Wednesday; reference week 10-16 Jun, Saturday the 15th, Sunday the 16th
 const cal = (id: string, days: string, start = '20240101', end = '20241231') => {
