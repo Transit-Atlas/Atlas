@@ -1,0 +1,790 @@
+[
+  {
+    "id": "feature-frequencyMap-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[frequencyMap].short",
+    "alternatives": [
+      {
+        "label": "Current: not just where",
+        "text": "See how often each route runs, not just where it goes.",
+        "reason": "Punchy; ’runs’ is acceptable for schedule data on the Map"
+      },
+      {
+        "label": "Where frequency holds, falls away",
+        "text": "Find where frequent service holds through the day and where it falls away.",
+        "reason": "Planner standard framing, 6.0"
+      }
+    ]
+  },
+  {
+    "id": "feature-frequencyMap-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[frequencyMap].long",
+    "alternatives": [
+      {
+        "label": "Current: colour range stated",
+        "text": "Each route is coloured by how often it runs, from every 10 min to less often than every 60 min. One look shows where service is frequent and where it isn’t.",
+        "reason": "Legend range explicit, 7.4"
+      },
+      {
+        "label": "Scheduled gap, at a glance",
+        "text": "Colour shows the scheduled gap between trips, from every 10 min to less often than every 60 min. Busy corridors and thin areas show at a glance.",
+        "reason": "Says scheduled gap, 7.2"
+      }
+    ]
+  },
+  {
+    "id": "feature-dayTimeMaps-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[dayTimeMaps].short",
+    "alternatives": [
+      {
+        "label": "Current: day and time",
+        "text": "See service by day of the week and time of day.",
+        "reason": "Shortest and safest"
+      },
+      {
+        "label": "Every agency, any day",
+        "text": "See every agency’s scheduled service on one map, for any day and time of day.",
+        "reason": "Agency-spanning for planners"
+      }
+    ]
+  },
+  {
+    "id": "feature-frequencyFilter-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[frequencyFilter].short",
+    "alternatives": [
+      {
+        "label": "Keep scheduled routes, any agency",
+        "text": "Keep only the routes scheduled to meet your frequency, whichever agency runs them.",
+        "reason": "Cross-agency framing, planner 9s"
+      },
+      {
+        "label": "Current: set a minimum",
+        "text": "Set a minimum frequency and map only the routes that meet it.",
+        "reason": "Names the control"
+      }
+    ]
+  },
+  {
+    "id": "feature-frequencyFilter-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[frequencyFilter].long",
+    "alternatives": [
+      {
+        "label": "Pick frequency, day, time",
+        "text": "Pick a frequency, a day and a time of day, and the map keeps only the routes scheduled to meet your standard. Change the time of day to see where frequent service holds and where it falls away.",
+        "reason": "Names all three controls, 7.8"
+      },
+      {
+        "label": "Routes below your limit leave",
+        "text": "Routes that run less often than your limit leave the map. What remains is the frequent network, and the breaks in it.",
+        "reason": "Plain, 7.4"
+      }
+    ]
+  },
+  {
+    "id": "feature-compare-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[compare].short",
+    "alternatives": [
+      {
+        "label": "Current: line up two cities",
+        "text": "Line up two cities, or two times in one city.",
+        "reason": "Fine, 7.8"
+      },
+      {
+        "label": "Two places or times",
+        "text": "Set two places or two times of day against each other.",
+        "reason": "Short alternative, 7.2"
+      }
+    ]
+  },
+  {
+    "id": "feature-compare-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[compare].long",
+    "alternatives": [
+      {
+        "label": "Same scale, two moments",
+        "text": "Choose the place, day and time of day for each map on its own. Every route is coloured by how often it’s scheduled to run, so two cities or two moments compare on the same scale.",
+        "reason": "Plain wording, 7.8"
+      },
+      {
+        "label": "Current: left and right",
+        "text": "Pick the city, day and time of day for the left and right maps separately. Differences in how often routes run are easy to spot.",
+        "reason": "Simplest"
+      }
+    ]
+  },
+  {
+    "id": "feature-routeCard-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[routeCard].short",
+    "alternatives": [
+      {
+        "label": "Hour by hour, any route",
+        "text": "Open any route to see its service hour by hour.",
+        "reason": "Short, 7.6"
+      },
+      {
+        "label": "Current: how service changes",
+        "text": "Open a route to see how its service changes through the day.",
+        "reason": "Equal-scoring plain original"
+      }
+    ]
+  },
+  {
+    "id": "feature-stopCard-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[stopCard].long",
+    "alternatives": [
+      {
+        "label": "Current: figures cover stop",
+        "text": "The figures cover that stop at the day and time you picked. They can differ from the route’s overall figure.",
+        "reason": "Short, 7.8"
+      },
+      {
+        "label": "Stop’s own figure",
+        "text": "A route can run more or less often at one stop than across its whole length, so the card shows the stop’s own figure for your chosen day and time.",
+        "reason": "Plain explanation, 7.2"
+      }
+    ]
+  },
+  {
+    "id": "feature-agencyPages-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[agencyPages].short",
+    "alternatives": [
+      {
+        "label": "Current: one agency or area",
+        "text": "Open a page for one agency or for a whole metro area.",
+        "reason": "Names both page types"
+      },
+      {
+        "label": "Whole network, or area",
+        "text": "See an agency’s whole network, or every agency in an area.",
+        "reason": "Plain, 7.0"
+      }
+    ]
+  },
+  {
+    "id": "feature-agencyPages-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[agencyPages].long",
+    "alternatives": [
+      {
+        "label": "Current: lists routes, frequency",
+        "text": "An agency page lists that agency’s routes and their frequency. An area page gathers the agencies in one metro area.",
+        "reason": "Safe, 7.6"
+      },
+      {
+        "label": "How often they run",
+        "text": "Each agency page lists its routes and how often they run. Area pages bring together the agencies in a metro area.",
+        "reason": "Plain, 7.4"
+      }
+    ]
+  },
+  {
+    "id": "feature-mapExport-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[mapExport].short",
+    "alternatives": [
+      {
+        "label": "For slide decks and reports",
+        "text": "Put the view you’re looking at in a slide deck or a report, as a link or an image.",
+        "reason": "Audience-specific, 7.4"
+      },
+      {
+        "label": "Current: link or image",
+        "text": "Copy a link to this view, or download the map as an image.",
+        "reason": "Literal controls"
+      }
+    ]
+  },
+  {
+    "id": "feature-betaMapItems-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[betaMapItems].long",
+    "alternatives": [
+      {
+        "label": "Zone plus coloured sections",
+        "text": "On-demand service shows as the zone it covers, and a route’s sections can be coloured by how often each is served.",
+        "reason": "Compact, 7.0"
+      },
+      {
+        "label": "Zone drawn, route split",
+        "text": "Each on-demand zone is drawn as the area it covers. A route can also be split into sections, coloured by how often each one is served.",
+        "reason": "Plainer, 7.0"
+      }
+    ]
+  },
+  {
+    "id": "feature-devMapItems-short",
+    "where": "Map / feature short line; featureInventory.ts FEATURES_INVENTORY[devMapItems].short",
+    "alternatives": [
+      {
+        "label": "Current: nearby, part-day, population",
+        "text": "See nearby routes, service that runs for only part of a time of day and who lives near transit.",
+        "reason": "Covers all three items"
+      },
+      {
+        "label": "What’s near a stop",
+        "text": "See what else is near a stop, and who lives there.",
+        "reason": "Shortest, 6.4"
+      }
+    ]
+  },
+  {
+    "id": "feature-devMapItems-long",
+    "where": "Map / feature long line; featureInventory.ts FEATURES_INVENTORY[devMapItems].long",
+    "alternatives": [
+      {
+        "label": "Current: faded routes, shading",
+        "text": "A stop’s card lists the routes at other stops close by, with how far each is. Routes that run for only part of a time of day are drawn faded, and the map can be shaded by population density or median household income.",
+        "reason": "Covers every dev item, 7.0"
+      },
+      {
+        "label": "Faded part-day, shaded map",
+        "text": "Choose a day and a time of day, and routes that run for only part of it are drawn faded. Shade the map by population density or median household income to see where frequent service meets the people near it.",
+        "reason": "Time-of-day framing, 6.8"
+      }
+    ]
+  },
+  {
+    "id": "feature-bunching-short",
+    "where": "Live / feature short line; featureInventory.ts FEATURES_INVENTORY[bunching].short",
+    "alternatives": [
+      {
+        "label": "Current: close together, long gaps",
+        "text": "See where vehicles run close together and where long gaps open.",
+        "reason": "7.8, equal clarity"
+      },
+      {
+        "label": "Pile up and leave gaps",
+        "text": "Find the stops and hours where vehicles pile up and leave long gaps.",
+        "reason": "Casual, 6.2"
+      }
+    ]
+  },
+  {
+    "id": "feature-slowest-long",
+    "where": "Studio / feature long line; featureInventory.ts FEATURES_INVENTORY[slowest].long",
+    "alternatives": [
+      {
+        "label": "Current: speed by time",
+        "text": "Each stretch gets a speed by time of day. The figures come from vehicle trips recorded live.",
+        "reason": "7.6"
+      },
+      {
+        "label": "Open a route, see speeds",
+        "text": "Each route is split into stretches, with a speed for every time of day. Open one to see where its vehicles move slowest, from the trips recorded live.",
+        "reason": "7.2"
+      }
+    ]
+  },
+  {
+    "id": "feature-mcp-short",
+    "where": "MCP / feature short line; featureInventory.ts FEATURES_INVENTORY[mcp].short",
+    "alternatives": [
+      {
+        "label": "Same figures as the map",
+        "text": "Get the same schedule figures as the map, inside your existing AI tools.",
+        "reason": "7.2"
+      },
+      {
+        "label": "Current: AI tool you use",
+        "text": "Ask the AI tool you already use how often a route runs.",
+        "reason": "6.6"
+      }
+    ]
+  },
+  {
+    "id": "feature-mcp-long",
+    "where": "MCP / feature long line; featureInventory.ts FEATURES_INVENTORY[mcp].long",
+    "alternatives": [
+      {
+        "label": "Current: same schedules, source",
+        "text": "Your AI tool answers from the same published schedules as the map, giving each figure with its hours and source.",
+        "reason": "7.4"
+      },
+      {
+        "label": "Plain question, scheduled figures",
+        "text": "Put a plain question about a route to the AI tool you already use. You get the scheduled figures, each with its hours and its source.",
+        "reason": "7.4"
+      }
+    ]
+  },
+  {
+    "id": "feature-stories-long",
+    "where": "About / feature long line; featureInventory.ts FEATURES_INVENTORY[stories].long",
+    "alternatives": [
+      {
+        "label": "A question for council",
+        "text": "Each study asks a question a planner might bring to a council, such as how much service is scheduled at night. The answer gives dated figures and names where each came from.",
+        "reason": "7.75"
+      },
+      {
+        "label": "When service runs, overnight",
+        "text": "Each study looks at when service is scheduled to run, such as how much of it is left overnight. The figures are dated and sourced, so a planner can check them.",
+        "reason": "6.75"
+      }
+    ]
+  },
+  {
+    "id": "product-intro-mcp",
+    "where": "MCP / product intro; noticeCopy/marketingCards.ts AI_ASSISTANT_COPY.intro",
+    "alternatives": [
+      {
+        "label": "Ask like asking a colleague",
+        "text": "Ask the way you’d ask a colleague, with no map to open and no special commands. Your AI tool gives back how often a route is scheduled to run, with the hours each figure covers and where it comes from.",
+        "reason": "7.0"
+      },
+      {
+        "label": "Map figures in AI tool",
+        "text": "The figures on the map, now inside the AI tool you already use. Ask how often a route is scheduled to run, and each answer comes from the same published schedules, with its hours and the date its schedule runs to.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "researchers-intro",
+    "where": "Researchers / page intro; noticeCopy/mapKeys.ts ATLAS_INTRO_TEXT (the Researchers hero line; marketingCards.ts says \"Its hero line is ATLAS_INTRO_TEXT\")",
+    "alternatives": [
+      {
+        "label": "Thin branch, evening drop-off",
+        "text": "A network summary can hide a thin branch or an evening drop-off. Open any route or stop to see how often it’s scheduled to run through the day, and compare across places and time periods.",
+        "reason": "Specific example, 6.6"
+      },
+      {
+        "label": "One network beside another",
+        "text": "Set one network’s scheduled service beside another’s, each with its own place, day and time of day. Atlas puts every agency on one scale, so the comparison is ready before you start.",
+        "reason": "6.4"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-frequency-title",
+    "where": "Planners / card title; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.frequency.title",
+    "alternatives": [
+      {
+        "label": "Current: frequency, not routes",
+        "text": "See Frequency, Not Just Routes",
+        "reason": "6.8"
+      },
+      {
+        "label": "Find routes below standard",
+        "text": "Find Routes Below Your Standard",
+        "reason": "6.8"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-frequency-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.frequency.text",
+    "alternatives": [
+      {
+        "label": "Share a dated image",
+        "text": "Set your own frequency standard and the routes that fall short drop off the map, for any day and time of day. Then share the view as a link or a dated image for your next service review.",
+        "reason": "6.6"
+      },
+      {
+        "label": "One scale, every agency",
+        "text": "Every route is coloured by how often it’s scheduled to run, with every agency together on one map. Service is judged on one scale, not one agency’s schedule at a time.",
+        "reason": "6.2"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-dayTime-title",
+    "where": "Planners / card title; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.dayTime.title",
+    "alternatives": [
+      {
+        "label": "Current: by day and time",
+        "text": "Service by Day and Time",
+        "reason": "6.4"
+      },
+      {
+        "label": "Every agency, every hour",
+        "text": "Every Agency, Every Day and Hour",
+        "reason": "5.8"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-dayTime-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.dayTime.text",
+    "alternatives": [
+      {
+        "label": "Pick day, time, every agency",
+        "text": "Pick weekdays, Saturdays or Sundays, then a time of day from the morning rush to overnight, and see how often every route is scheduled to run across every agency on one map. Compare sets two maps side by side on desktop, and any route opens an hour-by-hour chart.",
+        "reason": "6.6"
+      },
+      {
+        "label": "Rush, midday, overnight, own standard",
+        "text": "Check the morning rush, midday and overnight against your own standard, each on its own map. Put two side by side on desktop, then save the view as an image with its source and date for your next service review.",
+        "reason": "6.4"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-beforeAfter-title",
+    "where": "Planners / card title; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.beforeAfter.title",
+    "alternatives": [
+      {
+        "label": "What a schedule change does",
+        "text": "What a Schedule Change Does",
+        "reason": "7.0"
+      },
+      {
+        "label": "Two Schedules, Route by Route",
+        "text": "Two Schedules, Route by Route",
+        "reason": "6.8"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-beforeAfter-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.beforeAfter.text",
+    "alternatives": [
+      {
+        "label": "Schedule change, each route",
+        "text": "See what a schedule change does to each route. Frequency, trips, first and last trips and trip time sit side by side, with the biggest changes first.",
+        "reason": "8.0, equally clear"
+      },
+      {
+        "label": "Ready for a service review",
+        "text": "Find the routes a new schedule changes most. Each route shows frequency, trips, first and last trips and trip time, ready to bring to a service review.",
+        "reason": "7.2"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-vehiclesNeeded-title",
+    "where": "Planners / card title; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.vehiclesNeeded.title",
+    "alternatives": [
+      {
+        "label": "Fleet Needed, Every Frequency",
+        "text": "Fleet Needed for Every Frequency",
+        "reason": "6.2, uses the one name Fleet"
+      },
+      {
+        "label": "Fleet Size, Each Step",
+        "text": "Fleet Size at Each Frequency Step",
+        "reason": "6.2"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-vehiclesNeeded-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.vehiclesNeeded.text",
+    "alternatives": [
+      {
+        "label": "Current: runs now, would need",
+        "text": "Pick a route and a time of day to see how many vehicles it runs now, and how many it would need for more frequent service. Routes that share vehicles are counted together.",
+        "reason": "7.4"
+      },
+      {
+        "label": "Same scheduled figures as map",
+        "text": "See how many vehicles a route runs now and how many a higher frequency would take, on the same scheduled figures as the map. Routes that share vehicles are counted together.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-delays-title",
+    "where": "Planners / card title; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.delays.title",
+    "alternatives": [
+      {
+        "label": "Where Service Runs Late",
+        "text": "Where Service Runs Late",
+        "reason": "7.2"
+      },
+      {
+        "label": "Current: Delays Build Up",
+        "text": "Where Delays Build Up",
+        "reason": "6.8"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-delays-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.delays.text",
+    "alternatives": [
+      {
+        "label": "First-pass pick (not applied)",
+        "text": "Where vehicles are recorded live, each route’s page shows where trips start running late, which stops run late most often and how this week compares with last.",
+        "reason": "Not applied: it is one sentence, and the Planners cards guard needs two. Editorial to settle"
+      },
+      {
+        "label": "One route’s week",
+        "text": "Look closer at one route’s week. For agencies with live recordings, see which stops run late most often and how this week compares with last.",
+        "reason": "6.8"
+      },
+      {
+        "label": "Check how it holds up",
+        "text": "Once a route meets your standard on paper, check how it holds up. For routes with live recordings, see which hours and stops run late most often.",
+        "reason": "6.4"
+      }
+    ]
+  },
+  {
+    "id": "planners-card-share-text",
+    "where": "Planners / card line; noticeCopy/marketingCards.ts PLANNERS_COPY.cards.share.text",
+    "alternatives": [
+      {
+        "label": "Current: same place and settings",
+        "text": "Send a link that opens the same place and settings, with the latest schedules. Or export a map image with a dated source line, ready for a slide deck or a report.",
+        "reason": "7.4"
+      },
+      {
+        "label": "Back up your next review",
+        "text": "Share the view you’re working in with a link that opens on the latest schedules. Export a dated map image to back up your next service review.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "planners-job-lateness",
+    "where": "Planners / audience job line; featureInventory.ts PAGE_JOBS.planners[4]",
+    "alternatives": [
+      {
+        "label": "Late this week and last",
+        "text": "See where a route ran late this week and last, hour by hour",
+        "reason": "Hour-by-hour, 7.0"
+      },
+      {
+        "label": "Route ran this week",
+        "text": "Check how a route ran this week against last",
+        "reason": "6.2, implies recorded service"
+      }
+    ]
+  },
+  {
+    "id": "planners-job-mcp",
+    "where": "Planners / audience job line; featureInventory.ts PAGE_JOBS.planners[5]",
+    "alternatives": [
+      {
+        "label": "Current: frequency from AI",
+        "text": "Get a route’s frequency from your AI tool",
+        "reason": "7.6"
+      },
+      {
+        "label": "Pull into your review",
+        "text": "Pull a route’s scheduled frequency into your service review from your AI tool",
+        "reason": "6.6"
+      }
+    ]
+  },
+  {
+    "id": "researchers-card-compareCities-title",
+    "where": "Researchers / card title; noticeCopy/marketingCards.ts RESEARCHERS_COPY.cards.compareCities.title",
+    "alternatives": [
+      {
+        "label": "Current: cities on one map",
+        "text": "Compare Cities on One Map",
+        "reason": "7.0"
+      },
+      {
+        "label": "One network against another",
+        "text": "Set One Network Against Another",
+        "reason": "6.8"
+      }
+    ]
+  },
+  {
+    "id": "researchers-card-compareCities-text",
+    "where": "Researchers / card line; noticeCopy/marketingCards.ts RESEARCHERS_COPY.cards.compareCities.text",
+    "alternatives": [
+      {
+        "label": "Weekday against Sunday",
+        "text": "Set one network’s weekday against its Sunday, or one city’s rush hour against another’s. Each side takes its own place, day and time of day, and both read scheduled frequency the same way.",
+        "reason": "7.8"
+      },
+      {
+        "label": "Current: own city, day, frequency",
+        "text": "Put two maps side by side, each with its own city, day, time of day and frequency. Set one network’s weekday against its Sunday, or one city’s rush hour against another’s.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "researchers-card-cite-text",
+    "where": "Researchers / card line; noticeCopy/marketingCards.ts RESEARCHERS_COPY.cards.cite.text",
+    "alternatives": [
+      {
+        "label": "Current: exported map",
+        "text": "Every exported map has a source and a date on it, so it’s ready to cite. A link opens the same view with the latest schedules.",
+        "reason": "7.6"
+      },
+      {
+        "label": "Dated source line on image",
+        "text": "Save a map with its dated source line on the image. A link opens the same view, using the latest schedules.",
+        "reason": "6.6"
+      }
+    ]
+  },
+  {
+    "id": "researchers-job-compare",
+    "where": "Researchers / audience job line; featureInventory.ts PAGE_JOBS.researchers[1]",
+    "alternatives": [
+      {
+        "label": "Weekday against Sunday",
+        "text": "Set a weekday against a Sunday, or one city against another",
+        "reason": "7.4"
+      },
+      {
+        "label": "Compare weekday and Sunday",
+        "text": "Compare weekday and Sunday service, or one city with another",
+        "reason": "7.2"
+      }
+    ]
+  },
+  {
+    "id": "researchers-job-mapExport",
+    "where": "Researchers / audience job line; featureInventory.ts PAGE_JOBS.researchers[2]",
+    "alternatives": [
+      {
+        "label": "Current: for citing",
+        "text": "Save a map that carries its source and date for citing",
+        "reason": "7.0"
+      },
+      {
+        "label": "Dated source line",
+        "text": "Export a map with a dated source line for your next study",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "researchers-job-mcp",
+    "where": "Researchers / audience job line; featureInventory.ts PAGE_JOBS.researchers[3]",
+    "alternatives": [
+      {
+        "label": "Current: figures for analysis",
+        "text": "Ask an AI tool for route figures to use in your analysis",
+        "reason": "6.6"
+      },
+      {
+        "label": "Source, ready to cite",
+        "text": "Get route figures from your AI tool, each with its source, ready to cite",
+        "reason": "6.4"
+      }
+    ]
+  },
+  {
+    "id": "product-line-mcpAccess",
+    "where": "MCP / product page line; noticeCopy/marketingCards.ts PRODUCT_LINE_VERSIONS[mcpAccess]",
+    "alternatives": [
+      {
+        "label": "Add to team’s AI tools",
+        "text": "It’s open by invitation during testing. Ask for a link and we’ll help add it to the AI tools your team already uses.",
+        "reason": "7.0"
+      },
+      {
+        "label": "For now, by invitation",
+        "text": "For now, it’s open by invitation. Ask us for a link and we’ll connect it to your workplace AI tools with you.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "product-line-mcpAsk",
+    "where": "MCP / product page line; noticeCopy/marketingCards.ts PRODUCT_LINE_VERSIONS[mcpAsk]",
+    "alternatives": [
+      {
+        "label": "Current: ask like a colleague",
+        "text": "Ask the way you’d ask a colleague, such as “How often does the 504 run on Sunday mornings?” The answer gives the figures and says where they come from.",
+        "reason": "7.2"
+      },
+      {
+        "label": "Type the question plainly",
+        "text": "Type the question as you’d say it, such as “How often does the 504 run on Sunday mornings?” You get the figures and where they come from.",
+        "reason": "7.2"
+      }
+    ]
+  },
+  {
+    "id": "home-link-live",
+    "where": "Live / home card link; by hand (CIV-5551 brief)",
+    "alternatives": [
+      {
+        "label": "How Live works",
+        "text": "How Live works",
+        "reason": "Also says page, 7.2"
+      },
+      {
+        "label": "See what Live shows",
+        "text": "See what Live shows",
+        "reason": "Lower; reads as the product opening, 4.8"
+      }
+    ]
+  },
+  {
+    "id": "home-link-studio",
+    "where": "Studio / home card link; by hand (CIV-5551 brief)",
+    "alternatives": [
+      {
+        "label": "How Studio works",
+        "text": "How Studio works",
+        "reason": "6.6"
+      },
+      {
+        "label": "About the tools in Studio",
+        "text": "About the tools in Studio",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "home-link-mcp",
+    "where": "MCP / home card link; by hand (CIV-5551 brief)",
+    "alternatives": [
+      {
+        "label": "First-pass pick",
+        "text": "About asking your AI tool",
+        "reason": "Not used: Editorial chose “About MCP”, which sits under the card title “Atlas MCP” and matches About Live and About Studio"
+      },
+      {
+        "label": "About the AI tool link",
+        "text": "About the AI tool link",
+        "reason": "5.0"
+      },
+      {
+        "label": "Read about route figures",
+        "text": "Read about route figures",
+        "reason": "3.8, weak"
+      }
+    ]
+  },
+  {
+    "id": "about-headline",
+    "where": "About / hero headline; by hand (CIV-5551 brief); noticeCopy/marketingCards.ts ABOUT_HEADLINE",
+    "alternatives": [
+      {
+        "label": "First-pass pick: in the region",
+        "text": "See how often every route in the region is scheduled to run.",
+        "reason": "Top-scored 7.75 but “in the region” is anchor-style wording for one place, and Ryan’s complaint was that the old line undersold Atlas"
+      },
+      {
+        "label": "Across every agency",
+        "text": "See how often every route is scheduled to run, across every agency.",
+        "reason": "7.5, avoids ‘region’"
+      },
+      {
+        "label": "Compare on one scale",
+        "text": "Compare scheduled service across agencies, all on one scale.",
+        "reason": "7.0"
+      }
+    ]
+  },
+  {
+    "id": "product-intro-studio",
+    "where": "Studio / product intro; noticeCopy/marketingCards.ts STUDIO_PRODUCT_COPY.intro",
+    "alternatives": [
+      {
+        "label": "First-pass pick: “Studio” alone",
+        "text": "Studio is a set of tools for one agency at a time, built on the same data as the map.",
+        "reason": "Not used: the short-name rule covers card titles and links, not a product’s own page, so the page keeps its current opening"
+      },
+      {
+        "label": "Studio, plus two examples",
+        "text": "Studio is a set of tools for one agency at a time. See what a new schedule changes on each route, and how many vehicles a route needs to run more often.",
+        "reason": "Names what it does, 6.4"
+      },
+      {
+        "label": "Planners at one agency",
+        "text": "Studio is a set of tools for one agency’s planners. Compare two schedules route by route, then see the vehicles a route needs for more frequent service.",
+        "reason": "6.2"
+      }
+    ]
+  }
+]
