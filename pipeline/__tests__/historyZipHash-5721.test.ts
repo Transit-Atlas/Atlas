@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { feedSetSha256, zipSha256 } from '../feedPeek.js';
 import { rawFeedDigest } from '../r2.js';
-import { pickPeriodZipByFeedHash, pickZipSource } from '../history-v2-fetch-pinned.js';
+import { pickPeriodZipByFeedHash, pickZipSource, skippedHashCheck } from '../history-v2-fetch-pinned.js';
 
 const zipA = Buffer.from('first zip bytes');
 const zipB = Buffer.from('second zip bytes');
@@ -66,5 +66,14 @@ describe('History rebuild zip pick by recorded hash (CIV-5721)', () => {
     await pickPeriodZipByFeedHash(base, undefined, counting);
     await pickPeriodZipByFeedHash(pickZipSource('20260301', '20260215', undefined, [keys[0]], null), feedSetSha256([zipA]), counting);
     expect(reads).toBe(0);
+  });
+
+  it('a skipped hash check says why in the source line; a single zip says nothing extra', async () => {
+    const base = pickZipSource('20260301', '20260215', undefined, keys, null);
+    const { pick } = await pickPeriodZipByFeedHash(base, undefined, read);
+    expect(pick.source?.why).toContain('hash check skipped: the stored sidecar has no feedSha256');
+    expect(skippedHashCheck(base, 'a merged period').source?.why).toMatch(/first of 2 by name; no hash match from the keys\); hash check skipped: a merged period$/);
+    const one = pickZipSource('20260301', '20260215', undefined, [keys[0]], null);
+    expect(skippedHashCheck(one, 'x')).toBe(one);
   });
 });

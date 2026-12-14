@@ -99,12 +99,19 @@ export async function matchSupplementalZip(
  * Only for a period built from its main zip alone (main-only, bus-only): a merged period's hash also covers its
  * supplemental zip. No match keeps the first by name and says so. `buf` is the matched zip, so it isn't read twice.
  */
+/** CIV-5721: a period with several zips named by its key whose hash check could not run says why, in its source line. */
+export function skippedHashCheck<P extends { source: ZipSource | null; candidates: string[] }>(pick: P, why: string): P {
+  if (pick.source?.kind !== 'r2' || pick.candidates.length < 2) return pick;
+  return { ...pick, source: { ...pick.source, why: `${pick.source.why}; hash check skipped: ${why}` } };
+}
+
 export async function pickPeriodZipByFeedHash(
   pick: { source: ZipSource | null; reason?: string; candidates: string[] },
   feedSha256: string | undefined,
   read: (key: string) => Promise<Buffer | null>,
 ): Promise<{ pick: { source: ZipSource | null; reason?: string; candidates: string[] }; buf?: Buffer }> {
-  if (!feedSha256 || pick.source?.kind !== 'r2' || pick.candidates.length < 2) return { pick };
+  if (pick.source?.kind !== 'r2' || pick.candidates.length < 2) return { pick };
+  if (!feedSha256) return { pick: skippedHashCheck(pick, 'the stored sidecar has no feedSha256') };
   const n = pick.candidates.length;
   for (const [i, key] of pick.candidates.entries()) {
     const buf = await read(key);
@@ -474,7 +481,9 @@ async function main(): Promise<void> {
       // CIV-5721: several zips carry the period key: take the one the sidecar's feedSha256 was made from. A --latest-only
       // rebuild keeps its newest-upload pick (CIV-3209); a merged period's hash also covers its supplemental zip.
       let hashed: Buffer | undefined;
-      if (!bools.has('--latest-only') && plan !== 'merged') ({ pick, buf: hashed } = await pickPeriodZipByFeedHash(pick, sc.feedSha256, k => r2.r2GetArchiveBuffer(k)));
+      if (bools.has('--latest-only')) pick = skippedHashCheck(pick, '--latest-only keeps the newest upload');
+      else if (plan === 'merged') pick = skippedHashCheck(pick, 'a merged period\'s feedSha256 also covers its supplemental zip');
+      else ({ pick, buf: hashed } = await pickPeriodZipByFeedHash(pick, sc.feedSha256, k => r2.r2GetArchiveBuffer(k)));
       const hashedKey = hashed ? pick.candidates[0] : null;
       if (!pick.source) throw new Error('unreachable: the hash check dropped the source');
       // CIV-5249: the picked zip must hold every route the published period has. When it doesn't (a surface-only feed
