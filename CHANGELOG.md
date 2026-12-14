@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Kingston 2's late trips to the Bus Terminal run in the right direction**: the weekday 11:54 PM trip counted as a Division Street trip, because its destination sign matched an early trip that runs the other way.
 - **Atlas Studio's AI tools give each direction's real last trip**: YRT 85's westbound Sunday last trip read 7:31 PM though one leaves at 8:51 PM, because trips whose destination wording differed from the route's were left out.
 - **Atlas Studio's AI tools no longer show a false break on Kingston 2**: its "to Bus Terminal" direction read a break from 4:42 AM to 7:30 PM, because an early trip that runs the other way was counted by its destination sign.
 - **Atlas Studio's AI tools say when two things asked for conflict**: asking for "now" on a Saturday, or a time window from now to 10 AM, quietly dropped one of them; the answer now says what it used.
