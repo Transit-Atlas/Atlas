@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass, bottomSheetFrameClass, useBottomSheet } from '../BottomSheet';
 
 function Sheet({ subject }: { subject: string }) {
@@ -8,6 +8,11 @@ function Sheet({ subject }: { subject: string }) {
 }
 
 describe('BottomSheet (#1028 item 23)', () => {
+  // jsdom 31.2 throws on setPointerCapture for a pointer it never saw go down, as browsers do; fireEvent's
+  // pointers are synthetic, so the test stands in for a real pointer that is down.
+  beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {}); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
   it('a tap on the handle toggles it; a drag up opens, a drag down closes', () => {
     render(<Sheet subject="6" />);
     const handle = screen.getByRole('button', { name: 'Show more' });
