@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import AboutPage from '../../pages/AboutPage';
 import PlannersPage from '../../pages/PlannersPage';
 import ResearchersPage from '../../pages/ResearchersPage';
-import { ABOUT_HEADLINE, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, LIVE_PRODUCT_COPY, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, STUDIO_PRODUCT_COPY, dataSourceText, type FeatureCardCopy } from '../../../shared/noticeCopy';
+import { ABOUT_HEADLINE, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, LIVE_PRODUCT_COPY, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, STUDIO_PRODUCT_COPY, dataSourceText, mcpProductCopy, type FeatureCardCopy } from '../../../shared/noticeCopy';
 
 // Ryan's three rules for the feature cards and the pages that show them (CIV-1793; docs/style/TEXT.md, Words):
 // - "The titles should be relatively the same amount of words": at most TITLE_MAX_WORDS (the first card's title has 5).
@@ -70,9 +70,11 @@ const atlasActs = (text: string) => [...text.matchAll(/\bAtlas\b(?!['’]s)\s+(t
   .filter(([, to, next]) => (to ? !/^(?:your|the|a|an|its|their|our|my|his|her)$/i.test(next) : !PRODUCT_WORDS.test(next)))
   .map(m => m[0]);
 
+// CIV-5545: the MCP cards as its page shows them (mcpProductCopy): the coverage line closes What You Can Ask, so its own
+// title is never shown and isn't held to the title rule.
 const productCards: FeatureCardCopy[] = [
-  ...Object.values(AI_ASSISTANT_COPY.cards), ...Object.values(LIVE_PRODUCT_COPY.cards), ...Object.values(STUDIO_PRODUCT_COPY.cards),
-  AI_ASSISTANT_COPY.coverage('600', 'two agencies'), AI_ASSISTANT_COPY.tested([{ app: 'Claude', questions: '30 questions' }]),
+  ...mcpProductCopy(AI_ASSISTANT_COPY.coverage('600', 'two agencies'), AI_ASSISTANT_COPY.tested([{ app: 'Claude', questions: '30 questions' }])).cards,
+  ...Object.values(LIVE_PRODUCT_COPY.cards), ...Object.values(STUDIO_PRODUCT_COPY.cards),
   { title: AI_ASSISTANT_COPY.aboutCard.title, text: AI_ASSISTANT_COPY.aboutCard.text },
 ];
 
