@@ -27,6 +27,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
 
 - **Studio Live's agency card reads like an agency card, and says each thing once**: the agency's name tops it as on the map, its time of day and late limit appear once, and every weekly figure is a table row, with no clipped column.
+
+- **A slow start no longer reads the wait for the first bus as its spacing**: TransLink 99's eastbound AM peak read "every 23 min, then every 6 from 7:12 AM", where 23 was the time to its first bus; buses before 7:12 came about every 11.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
 - **"Combine shared stretches" is a Settings switch on the map**: where several routes run the same street, it colours the street by their combined service, so a planner sees the real wait there; it shows only where an agency in view has the data, and starts off.
