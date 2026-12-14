@@ -121,6 +121,15 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
+      - name: Record what this release changed
+        if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/change-record
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+
       - name: Clear the pending release
         if: steps.find.outputs.artifact_id != ''
         run: gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${{ steps.find.outputs.artifact_id }}"

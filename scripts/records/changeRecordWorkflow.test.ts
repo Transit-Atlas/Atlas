@@ -15,8 +15,13 @@ const workflow = (file: string) => load(read(`.github/workflows/${file}`)) as Wo
 const ACTION = './.github/actions/change-record';
 const TOKEN = 'secrets.ATLAS_INTERNAL_RECORDS_TOKEN';
 
-describe('the change record step after a publish (CIV-5570)', () => {
-  for (const [file, job, condition] of [['refresh-feeds.yml', 'refresh', "env.MODE == 'write'"], ['rebuild-release.yml', 'publish', "inputs.start_at != 'promote'"]] as const) {
+describe('the change record step after every publish path (CIV-5570)', () => {
+  for (const [file, job, condition] of [
+    ['refresh-feeds.yml', 'refresh', "env.MODE == 'write'"],
+    ['rebuild-release.yml', 'publish', "inputs.start_at != 'promote'"],
+    ['publish-built-release.yml', 'publish', ''],
+    ['publish-pending-release.yml', 'publish', "steps.restore.outputs.stale != 'true'"],
+  ] as const) {
     it(`${file}: after publish-data-release, publish path only, never fails or slows the publish`, () => {
       const steps = Object.values(workflow(file).jobs).flatMap(j => j.steps);
       const publish = steps.findIndex(s => /npm run publish-data-release/.test(s.run ?? ''));
@@ -27,7 +32,7 @@ describe('the change record step after a publish (CIV-5570)', () => {
       expect(step['continue-on-error']).toBe(true);
       expect(step['timeout-minutes']).toBeGreaterThan(0);
       expect(step['timeout-minutes']).toBeLessThanOrEqual(10);
-      expect(String(step.if)).toContain(condition);
+      expect(String(step.if === undefined ? '' : step.if)).toContain(condition);
       expect(String(step.if)).not.toMatch(/always\(\)|failure\(\)/); // runs only after the publish succeeded
       expect(JSON.stringify(step)).toContain(TOKEN);
       expect(job).toBeTruthy();
