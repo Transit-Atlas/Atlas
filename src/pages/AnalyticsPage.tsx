@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
 import {
-  ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
+  ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
   type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
 } from '../../shared/analyticsReport';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
@@ -62,10 +62,10 @@ function rowColumns(nameHeader: string, valueHeader: string): DataTableColumn<An
   ];
 }
 
-/** True while the period starts before GA stopped counting map moves as page views. */
+/** CIV-5807: true while the window or the one it's compared with starts before GA stopped counting map moves as page views. */
 function overCounted(w: AnalyticsWindow): boolean {
-  const firstDay = isoDate(w.daily[0]?.date);
-  return firstDay != null && firstDay < PAGE_VIEWS_FIXED_ON;
+  const lastDay = isoDate(w.daily[w.daily.length - 1]?.date) ?? new Date().toISOString().slice(0, 10);
+  return pageViewsOverCounted(w.days, lastDay);
 }
 
 const secondsText = (seconds: number) => minutesText(seconds / 60);

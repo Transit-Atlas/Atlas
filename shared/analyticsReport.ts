@@ -73,6 +73,16 @@ export const actionName = (event: string): string => {
  * views from a window that starts before it read high, so the page says so until the window has moved past it.
  */
 export const PAGE_VIEWS_FIXED_ON = '2026-11-22';
+/**
+ * CIV-5807 (Ryan asked whether the note is still relevant): true while the window or the one before it, which every "vs
+ * prior N days" change compares with, reaches back before PAGE_VIEWS_FIXED_ON. `lastDay` is the window's last day
+ * (yyyy-mm-dd, yesterday); the note goes by itself once the comparison window has moved past the fix.
+ */
+export function pageViewsOverCounted(days: number, lastDay: string): boolean {
+  const comparisonStart = new Date(`${lastDay}T00:00:00Z`);
+  comparisonStart.setUTCDate(comparisonStart.getUTCDate() - (days * 2 - 1));
+  return comparisonStart.toISOString().slice(0, 10) < PAGE_VIEWS_FIXED_ON;
+}
 /** `reason` (CIV-4931): why Google's answer failed, in a few words, for the page's unavailable line. Absent without the key. */
 export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[] } | { available: false; reason?: string };
 

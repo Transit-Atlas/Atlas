@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The internal Analytics page warns about high page views until the comparison period is past the Nov 22 fix**: the warning went once the shown 28 days were clean, while the "vs prior 28 days" change still compared with over-counted weeks.
 - **The internal Analytics page's Overview shows engaged visits and where visits came from, and each figure names its period**: the big numbers didn't say they covered 28 days, and nothing showed whether visitors did more than glance at the map.
 - **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
