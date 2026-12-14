@@ -396,3 +396,4 @@ workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
+pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
