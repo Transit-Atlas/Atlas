@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's AI tools say plainly which routes have no vehicles-needed figure yet**: the buses_needed warning talked about how Atlas's files are built, which planners can't use and assistants repeated word for word.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
 

@@ -621,7 +621,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
       targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
-      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!) } : {}),
+      ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!, res.groups.filter(g => groupVehiclesAt(g, every!) == null).flatMap(g => g.routes)) } : {}),
       // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
       howToRead: MCP_ANSWER_NOTES.busesHowToRead(vehicles),
       source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.`,
