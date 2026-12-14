@@ -387,7 +387,8 @@ export function useRouteStyling(
             ['==', ['get', 'directionId'], hoveredBranch.directionId],
             branchHeadSignMatch,
             // Two rows can share a headsign and differ only by pattern (#1064): match the hovered one's.
-            ...(hoveredBranch.routeVariant ? [['==', ['coalesce', ['get', 'routeVariant'], ''], hoveredBranch.routeVariant]] : []),
+            // CIV-5558: '' is the row with no pattern, so it lights only its own line (matchesHoveredBranch).
+            ...(hoveredBranch.routeVariant != null ? [['==', ['coalesce', ['get', 'routeVariant'], ''], hoveredBranch.routeVariant]] : []),
           ];
           setRouteLayerPaint(map, 'line-opacity', [
             'case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY,

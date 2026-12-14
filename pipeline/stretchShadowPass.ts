@@ -27,7 +27,8 @@ import { rowStretch } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
 import { gatedRiderWait, ownEdgesAtStop } from './stretchPeriods.js';
-import { stopPeriodEdges } from './stopDeparturesToward.js';
+import { stopPeriodEdges, substituteMeasuringEdges } from './stopDeparturesToward.js';
+import { ownDeparturesInPeriod } from '../shared/ownDepartures.js';
 import { directionStretches } from './stretchDirections.js';
 import { originRowWithoutNight } from './convergingOrigins.js';
 import type { ProcessOptions } from './process-core.js';
@@ -178,6 +179,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       for (const feature of features) {
         const p = feature.properties as Record<string, unknown>;
         delete p.rowMeasuringStopEdge;
+        delete p.rowSubstituteEdge;
         delete p.stopPeriodEdges;
         if (p.stretchRole !== 'main' && p.stretchRole !== 'tail') continue;
         const refStop = rowStretch<{ refStop: string }, { refStop: string }>(p as Parameters<typeof rowStretch<{ refStop: string }, { refStop: string }>>[0])?.refStop;
@@ -192,6 +194,9 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
         const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}));
         if (edges) p.stopPeriodEdges = edges;
+        // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
+        const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], pk => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk));
+        if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
       }
     }
     // #1514: the named route-periods take the branch-read value, only ever longer (applyBranchReadCorrections' guard).
