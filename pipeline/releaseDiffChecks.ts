@@ -454,8 +454,13 @@ const spanClock = (minutes: number): string => `${Math.floor(minutes / 60)}:${St
  * to the drop and headway-lost checks.
  */
 export function spanShifts(live: ArtifactSummary, next: ArtifactSummary): string[] {
+  return spanShiftEntries(live, next).map(({ routeId, dir, parts }) => `${routeId}${dir === '' ? '' : ` dir ${dir}`} ${parts.join(', ')}`);
+}
+
+/** CIV-5570: the same shifts as spanShifts, structured, so a caller can name the lines (route/directions are keyed by line). */
+export function spanShiftEntries(live: ArtifactSummary, next: ArtifactSummary): Array<{ routeId: string; dir: string; parts: string[] }> {
   if (!live.weekdaySpans || !next.weekdaySpans) return [];
-  const out: string[] = [];
+  const out: Array<{ routeId: string; dir: string; parts: string[] }> = [];
   for (const [key, [liveFirst, liveLast]] of Object.entries(live.weekdaySpans).sort(([a], [b]) => a.localeCompare(b))) {
     const now = next.weekdaySpans[key];
     if (!now) continue;
@@ -463,12 +468,10 @@ export function spanShifts(live: ArtifactSummary, next: ArtifactSummary): string
     if (Math.abs(now[0] - liveFirst) >= SPAN_SHIFT_MINUTES) parts.push(`first ${spanClock(liveFirst)} -> ${spanClock(now[0])}`);
     if (Math.abs(now[1] - liveLast) >= SPAN_SHIFT_MINUTES) parts.push(`last ${spanClock(liveLast)} -> ${spanClock(now[1])}`);
     if (!parts.length) continue;
-    const [routeId, dir] = [key.slice(0, key.lastIndexOf('|')), key.slice(key.lastIndexOf('|') + 1)];
-    out.push(`${routeId}${dir === '' ? '' : ` dir ${dir}`} ${parts.join(', ')}`);
+    out.push({ routeId: key.slice(0, key.lastIndexOf('|')), dir: key.slice(key.lastIndexOf('|') + 1), parts });
   }
   return out;
 }
-
 
 /**
  * CIV-4814: the live feed read again on the new output's own service week. The drop guard compares the published output,
