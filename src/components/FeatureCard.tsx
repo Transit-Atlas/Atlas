@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react';
-import Card, { CARD_TITLE, cardTint } from './ui/Card';
+import Card, { CARD_TITLE } from './ui/Card';
 import Tag from './ui/Tag';
 import { BETA_TAG } from '../../shared/siteMode';
 import type { FeatureCardCopy } from '../../shared/noticeCopy';
 import { RESEARCH_ROW_COLUMNS } from './ResearchTile';
-
-/** @public The card tint, under its older name (CIV-1789: it lives in the base Card). Kept while open branches
- * (civ-1709, civ-1721, civ-1768) still import it from here; remove once they merge. */
-export const featureTint = cardTint;
 
 /**
  * CIV-5224 (Ryan picked 1 on CIV-5108: one card, "multiple sizes … but pull from the same info/code/editorial"; then "We could
