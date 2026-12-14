@@ -32,12 +32,12 @@ import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectC
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
-import { lastServiceDay, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport } from '../studioLiveWatch';
+import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
-import { analyseArchivedAgency, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
+import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
@@ -105,7 +105,7 @@ function analyseTtc(): { outDir: string; feedDirs: string[]; routes: Map<string,
   mkdirSync(outDir, { recursive: true });
   const routes = LIVE_TTC_FOLLOWED_ROUTES.join(',');
   if (!run('scripts/live/live-fetch-archive.ts', ['--days', String(days), '--out', join(work, 'archive'), '--prune', '--routes', routes])) throw new LiveBuildFailed('fetch');
-  if (!run('scripts/live/live-gtfs-for-window.ts', ['--days', String(days), '--feeds-dir', join(work, 'gtfs', 'candidates', 'surface-feeds'), '--surface', join(work, 'gtfs', 'candidates', 'surface'), '--archive', join(work, 'archive')])) throw new LiveBuildFailed(`timetables${lastError() ? ` (${lastError()})` : ''}`);
+  if (!run('scripts/live/live-gtfs-for-window.ts', ['--days', String(days), '--feeds-dir', join(work, 'gtfs', 'candidates', 'surface-feeds'), '--surface', join(work, 'gtfs', 'candidates', 'surface'), '--archive', join(work, 'archive'), '--report', matchReportFile(work, 'ttc')])) throw new LiveBuildFailed(`timetables${lastError() ? ` (${lastError()})` : ''}`);
   if (!runShell('scripts/live/live-analyze.sh', ['all', '--days', String(days)])) throw new LiveBuildFailed('analysis');
   const out = new Map<string, { file: string; v3?: LiveV3 }>();
   for (const route of LIVE_TTC_FOLLOWED_ROUTES) {
@@ -218,12 +218,15 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
 // CIV-3866: the daily watch (scripts/studioLiveWatch.ts), publish runs only: the workflow opens or updates one GitHub issue
 // from watch.md when watch-problem is 1. Counts only in public (#1811); the names go to the private log and (CIV-5064) to
 // watchNamesKey in the private bucket, which the issue names. Each recorder is judged on its last full service day.
-if (!dryRun) {
+// CIV-5463: plus a daily health row per recorder feed (healthKey, private bucket) and the feeds whose trip-match rate fell
+// under half its 7-day level. A dry run computes all of it and writes nothing to R2 or the watch files.
+{
   const now = new Date();
   const recording = LIVE_ARCHIVE_SLUGS.filter(s => isRecordingNow(s) && (!only || only.includes(s)));
   const recorders = RECORDER_SLUGS.filter(s => recording.includes(s));
   const minutesBySlug = new Map<string, Map<string, number>>();
   const lastDays = new Map<string, string>();
+  const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
   for (const slug of recorders) {
     try {
@@ -232,22 +235,27 @@ if (!dryRun) {
       const keys = (await Promise.all(watchFolders(lastDay).map(d => listKeys(`${LIVE_V2_PREFIX}/${slug}/${d}/`, LIVE_V2_BUCKET)))).flat();
       minutesBySlug.set(slug, serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay));
       lastDays.set(slug, lastDay);
+      const matchFile = matchReportFile(work, slug);
+      const shares = existsSync(matchFile) ? matchSharesOf(JSON.parse(readFileSync(matchFile, 'utf8'))) : new Map<string, number>();
+      healthBySlug.set(slug, healthRows(minutesBySlug.get(slug)!, shares, lastDay));
     } catch (e) { listFailed.push(slug); appendFileSync(log, `\nwatch ${slug}: ${(e as Error).stack ?? e}\n`); }
   }
   const staleBuilds = staleAgencies(pointer, recording, now);
   const thinRecorders = thinRecorderDays(minutesBySlug, s => lastDays.get(s)!);
-  appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; listing failed ${listFailed.join(',') || 'none'}\n`);
-  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length;
+  const collapsedFeeds = matchRateCollapsed(healthBySlug, s => lastDays.get(s)!);
+  appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; match rate collapsed ${collapsedFeeds.join(',') || 'none'}; listing failed ${listFailed.join(',') || 'none'}\n`);
+  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length, collapsedCount = collapsedFeeds.length;
   const runUrl = process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const days = [...new Set(lastDays.values())].sort();
   const day = days.length > 1 ? `${days[0]} to ${days.at(-1)}` : days[0] ?? 'none';
   let namesKey: string | undefined;
-  if (staleCount || thinCount) {
+  if (!dryRun && (staleCount || thinCount || collapsedCount)) {
     const names = {
       runUrl,
       stale: staleBuilds.map(slug => ({ slug, builtAt: pointer.agencies[slug]?.builtAt })),
       thin: thinRecorders.map(slug => ({ slug, serviceDay: lastDays.get(slug), minutes: minutesBySlug.get(slug)?.get(lastDays.get(slug)!) ?? 0 })),
+      collapsed: collapsedFeeds.map(slug => ({ slug, serviceDay: lastDays.get(slug), rows: healthBySlug.get(slug)?.slice(-8) })),
       listFailed,
     };
     try {
@@ -256,10 +264,20 @@ if (!dryRun) {
       namesKey = key;
     } catch (e) { appendFileSync(log, `\nwatch names: ${(e as Error).stack ?? e}\n`); }
   }
-  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, recorders: recorders.length, day, runUrl, namesKey });
-  writeFileSync(join(work, 'watch.md'), report.body);
-  writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
-  console.log(`Watch: ${staleCount} stale builds, ${thinCount} thin recorder days.`);
+  // CIV-5463: each feed's rows, one private file per feed (names in the key, never in the public log).
+  let healthWritten = 0;
+  if (!dryRun) for (const [slug, rows] of healthBySlug) {
+    try {
+      await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: healthKey(slug), Body: JSON.stringify({ slug, rows }), ContentType: 'application/json' }));
+      healthWritten++;
+    } catch (e) { appendFileSync(log, `\nwatch health ${slug}: ${(e as Error).stack ?? e}\n`); }
+  }
+  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
+  if (!dryRun) {
+    writeFileSync(join(work, 'watch.md'), report.body);
+    writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
+  }
+  console.log(`Watch: ${staleCount} stale builds, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
 }
 
 if (dryRun) {

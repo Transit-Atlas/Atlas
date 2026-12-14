@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 - **The AI assistant's schedule-change and night answers say only what their figures show**: a route whose frequency stayed on the same step of the map's scale is no longer called a change or counted as one, all-night routes are no longer listed as "starting after" a time, and routes with some night trips but no regular frequency are named instead of being described as none.
 
 - **Atlas Studio's Live ranking says each route counts only its own days**: the ranking read a week ending Dec 13 while a weekday express asked on its own read Dec 7–11, with nothing saying why.

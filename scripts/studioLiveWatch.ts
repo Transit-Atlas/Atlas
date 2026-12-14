@@ -8,6 +8,10 @@
  *   nothing that day. CIV-5064: the day is the service day Live's analysis rates (local time, to the agency's service-day
  *   end, serviceDateOf), not a UTC day, so one evening gap is one alert on the day the analysis marks.
  *
+ * - **Trip-match collapse (CIV-5463).** A recorder feed whose last day's trip-match share (the share of its live trip ids found in
+ *   the timetable, from live-gtfs-for-window's --report) is under half the median of the 7 days before it. Each feed also gets a
+ *   daily health row ({ date, minutes, matchShare }) kept in the private bucket (healthKey).
+ *
  * The run's log is public, so the report is counts only (#1811): no agency, route or figure. The names go to the job's
  * private log and (CIV-5064) to watchNamesKey in the private Live bucket, which the report names.
  */
@@ -26,6 +30,17 @@ const DAY_MS = 86_400_000;
 
 /** CIV-5064: the private Live bucket key listing a watch day's agencies by name; the public report gives only this key. */
 export const watchNamesKey = (utcDay: string) => `studio-live/watch/${utcDay}.json`;
+
+/** CIV-5463: the private Live bucket key of one feed's daily health rows; names never reach the public log. */
+export const healthKey = (slug: string) => `studio-live/health/${slug}.json`;
+/** A feed's trip-match share must fall under this fraction of its 7-day median to count as collapsed. */
+export const MATCH_COLLAPSE_FRACTION = 0.5;
+/** Days before the last one whose median the last day is held against, and the fewest of them that must have a share. */
+export const MATCH_BASELINE_DAYS = 7;
+export const MATCH_BASELINE_MIN_DAYS = 4;
+
+/** One feed's health on one service day: minutes recorded and the share of its live trip ids found in the timetable (null: unknown). */
+export interface HealthRow { date: string; minutes: number; matchShare: number | null }
 
 /** Agencies (of those given) whose pointer entry was built STUDIO_LIVE_STALE_DAYS or more days before `now`. */
 export function staleAgencies(pointer: StudioLivePointer | null, slugs: readonly string[], now: Date): string[] {
@@ -84,17 +99,64 @@ export function serviceDayMinutes(keys: readonly string[], timeZone: string, end
   return out;
 }
 
+/** The per-day match shares of a live-gtfs-for-window --report file (its `days`: date and share, share null without a timetable or positions). */
+export function matchSharesOf(report: unknown): Map<string, number> {
+  const out = new Map<string, number>();
+  const days = (report as { days?: unknown } | null)?.days;
+  if (!Array.isArray(days)) return out;
+  for (const d of days as { date?: unknown; share?: unknown }[]) {
+    if (typeof d?.date === 'string' && typeof d.share === 'number' && Number.isFinite(d.share)) out.set(d.date, d.share);
+  }
+  return out;
+}
+
+/**
+ * CIV-5463: one feed's health row for each of the last STUDIO_LIVE_WATCH_HISTORY_DAYS service days up to lastDay, oldest first:
+ * the minutes recorded (0 for none) and the match share (null where the report has none). Median feed lag and vehicles
+ * aren't here: the build holds only the snapshot keys and the match report, not the snapshots.
+ */
+export function healthRows(minutes: ReadonlyMap<string, number>, shares: ReadonlyMap<string, number>, lastDay: string): HealthRow[] {
+  return Array.from({ length: STUDIO_LIVE_WATCH_HISTORY_DAYS }, (_, i) => {
+    const date = daysAfter(lastDay, i - STUDIO_LIVE_WATCH_HISTORY_DAYS + 1);
+    return { date, minutes: minutes.get(date) ?? 0, matchShare: shares.get(date) ?? null };
+  });
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/**
+ * CIV-5463: the feeds whose last day's match share is under MATCH_COLLAPSE_FRACTION of the median of the MATCH_BASELINE_DAYS
+ * days before it; judged only when the last day has a share and at least MATCH_BASELINE_MIN_DAYS of those days do.
+ */
+export function matchRateCollapsed(rowsBySlug: ReadonlyMap<string, readonly HealthRow[]>, lastDay: (slug: string) => string): string[] {
+  const out: string[] = [];
+  for (const [slug, rows] of rowsBySlug) {
+    const last = lastDay(slug);
+    const share = rows.find(r => r.date === last)?.matchShare;
+    if (share == null) continue;
+    const first = daysAfter(last, -MATCH_BASELINE_DAYS);
+    const base = rows.filter(r => r.date >= first && r.date < last && r.matchShare != null).map(r => r.matchShare as number);
+    if (base.length >= MATCH_BASELINE_MIN_DAYS && share < MATCH_COLLAPSE_FRACTION * median(base)) out.push(slug);
+  }
+  return out;
+}
+
 /** The public issue body (counts only, #1811) and whether anything is wrong. */
-export function watchReport(r: { stale: number; recording: number; thin: number; recorders: number; day: string; runUrl?: string; namesKey?: string }): { problem: boolean; body: string } {
-  const problem = r.stale > 0 || r.thin > 0;
+export function watchReport(r: { stale: number; recording: number; thin: number; collapsed?: number; recorders: number; day: string; runUrl?: string; namesKey?: string }): { problem: boolean; body: string } {
+  const collapsed = r.collapsed ?? 0;
+  const problem = r.stale > 0 || r.thin > 0 || collapsed > 0;
   const body = [
     `Studio Live daily watch (CIV-3866), recording on the service day ${r.day} (each agency's local day, to its service-day end).`,
     '',
     `- Builds ${STUDIO_LIVE_STALE_DAYS}+ days old: ${r.stale} of ${r.recording} agencies being recorded.`,
     `- Recorders thin that day (under the good-day share of a usual day, nothing recorded, or not readable): ${r.thin} of ${r.recorders}.`,
+    `- Feeds whose trip-match rate fell under half their ${MATCH_BASELINE_DAYS}-day level: ${collapsed} of ${r.recorders}.`,
     '',
     problem
-      ? `Counts only (#1811). ${r.namesKey ? `The agencies are named in ${r.namesKey} in the private Live bucket (the read-only key reads it).` : 'The agencies are named in the run\'s private log; the builtAt dates in the private pointer (studio-live/current.json) name the stale ones.'} A stale build means the agency failed the good-days check or its analysis failed; a thin day means the recorder or the agency's feed was down.`
+      ? `Counts only (#1811). ${r.namesKey ? `The agencies are named in ${r.namesKey} in the private Live bucket (the read-only key reads it).` : 'The agencies are named in the run\'s private log; the builtAt dates in the private pointer (studio-live/current.json) name the stale ones.'} A stale build means the agency failed the good-days check or its analysis failed; a thin day means the recorder or the agency's feed was down; a collapsed trip-match rate means the live feed's trip ids stopped matching the timetable.`
       : 'All clear.',
     ...(r.runUrl ? ['', `Run: ${r.runUrl}`] : []),
   ].join('\n');

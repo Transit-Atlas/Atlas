@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastServiceDay, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, STUDIO_LIVE_STALE_DAYS, STUDIO_LIVE_WATCH_HISTORY_DAYS } from '../studioLiveWatch';
+import { healthKey, healthRows, matchRateCollapsed, matchSharesOf, type HealthRow, lastServiceDay, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, STUDIO_LIVE_STALE_DAYS, STUDIO_LIVE_WATCH_HISTORY_DAYS } from '../studioLiveWatch';
 import type { StudioLivePointer } from '../studioLiveRun';
 
 const NOW = new Date('2026-12-04T10:00:00Z');
@@ -79,5 +79,50 @@ describe('CIV-3866 Studio Live watch', () => {
     expect(r.body).toContain(key);
     expect(r.body).toContain('1 of 11');
     expect(r.body).not.toMatch(/halifax|yrt|spokane/i);
+  });
+
+  // CIV-5463
+  it('builds one health row per service day: minutes (0 when none) and the match share (null when unknown), oldest first', () => {
+    const rows = healthRows(new Map([['2026-12-10', 1400], ['2026-12-08', 900]]), new Map([['2026-12-10', 0.97], ['2026-12-09', 0.95]]), '2026-12-10');
+    expect(rows).toHaveLength(STUDIO_LIVE_WATCH_HISTORY_DAYS);
+    expect(rows.at(-1)).toEqual({ date: '2026-12-10', minutes: 1400, matchShare: 0.97 });
+    expect(rows.at(-2)).toEqual({ date: '2026-12-09', minutes: 0, matchShare: 0.95 });
+    expect(rows.at(-3)).toEqual({ date: '2026-12-08', minutes: 900, matchShare: null });
+    expect(rows[0].date).toBe('2026-11-27');
+    expect(healthKey('x')).toBe('studio-live/health/x.json');
+  });
+
+  it('reads the match shares out of a live-gtfs-for-window report', () => {
+    const shares = matchSharesOf({ days: [{ date: '2026-12-09', share: 0.9 }, { date: '2026-12-10', share: null }, { date: '2026-12-11' }] });
+    expect([...shares]).toEqual([['2026-12-09', 0.9]]);
+    expect(matchSharesOf(null).size).toBe(0);
+  });
+
+  const series = (last: string, shares: (number | null)[]): HealthRow[] =>
+    shares.map((matchShare, i) => ({ date: new Date(Date.parse(`${last}T12:00:00Z`) - (shares.length - 1 - i) * 86_400_000).toISOString().slice(0, 10), minutes: 1440, matchShare }));
+
+  it('flags a feed whose last day is under half its 7-day median, and only that one', () => {
+    const rows = new Map<string, HealthRow[]>([
+      ['halved', series('2026-12-10', [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.44])],
+      ['exactlyHalf', series('2026-12-10', [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.45])],
+      ['steady', series('2026-12-10', [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9])],
+    ]);
+    expect(matchRateCollapsed(rows, () => '2026-12-10')).toEqual(['halved']);
+  });
+
+  it('does not judge a feed with fewer than 4 baseline days with a share, or none on its last day', () => {
+    const rows = new Map<string, HealthRow[]>([
+      ['few', series('2026-12-10', [null, null, null, null, 0.9, 0.9, 0.9, 0.1])],
+      ['four', series('2026-12-10', [null, null, null, 0.9, 0.9, 0.9, 0.9, 0.1])],
+      ['noLast', series('2026-12-10', [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, null])],
+    ]);
+    expect(matchRateCollapsed(rows, () => '2026-12-10')).toEqual(['four']);
+  });
+
+  it('puts the collapsed count in the report, makes it a problem, and names no feed', () => {
+    const r = watchReport({ stale: 0, recording: 11, thin: 0, collapsed: 2, recorders: 9, day: '2026-12-10', namesKey: 'studio-live/watch/2026-12-11.json' });
+    expect(r.problem).toBe(true);
+    expect(r.body).toContain('fell under half their 7-day level: 2 of 9');
+    expect(watchReport({ stale: 0, recording: 11, thin: 0, recorders: 9, day: '2026-12-10' }).problem).toBe(false);
   });
 });
