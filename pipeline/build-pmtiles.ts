@@ -344,6 +344,10 @@ async function main() {
     writeGeoJsonFeatureCollection(stopsPath, allStops),
     writeGeoJsonFeatureCollection(overviewRoutesPath, buildOverviewRoutes(allRoutes)),
   ]);
+  // CIV-5544: nothing below reads the merged lists again; empty them so their features can be
+  // garbage-collected before tippecanoe runs (a full rebuild peaked near the Node heap limit).
+  allRoutes.length = 0;
+  allStops.length = 0;
 
   // Build each layer separately (avoids tippecanoe memory pressure on large inputs),
   // then merge into a single atlas.pmtiles with tile-join.

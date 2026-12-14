@@ -152,6 +152,19 @@ describe('the refresh step has room for TTC (heap)', () => {
   });
 });
 
+// CIV-5544: a full rebuild's PMTiles build peaked at 7,653 MB of the 8 GB heap; every build-pmtiles step gets 12 GB.
+describe('every PMTiles build step has a 12 GB heap (CIV-5544)', () => {
+  const steps = (file: string) => {
+    const wf = readFileSync(file, 'utf8');
+    return wf.split('\n      - name: ').filter(step => /npm run build-pmtiles/.test(step));
+  };
+  it.each(['.github/workflows/refresh-feeds.yml', '.github/workflows/rebuild-release.yml'])('%s', file => {
+    const found = steps(file);
+    expect(found.length).toBeGreaterThan(0);
+    for (const step of found) expect(step).toContain('NODE_OPTIONS: --max-old-space-size=12288');
+  });
+});
+
 // CIV-5544: the wrapper warns on the run page past 75% of the heap limit, so growth shows before a failure.
 describe('peak-memory.sh warns before the heap runs out (CIV-5544)', () => {
   const run = (kb: number, limit: string) => {
