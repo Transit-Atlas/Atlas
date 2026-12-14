@@ -82,7 +82,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
-        figure: gradeFigure('before and after are each', 'route_frequency'),
+        figureNote: gradeFigure('before and after are each', 'route_frequency'),
         routes: await Promise.all(matches.map(async m => {
           const own = changes.filter(c => c.route === m.route).map(changeRow);
           const otherDays = m.kind === 'removed' ? (await removedRunsOtherDays(a, file.day, [m.route])).runsOtherDays?.[0]?.days : undefined;
@@ -99,7 +99,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     return {
       compares,
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
-      figure: gradeFigure('before and after are each', 'route_frequency'),
+      figureNote: gradeFigure('before and after are each', 'route_frequency'),
       routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
       ...(await removedRunsOtherDays(a, file.day, paired.filter(c => !c.after).map(c => c.route))),
       // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.

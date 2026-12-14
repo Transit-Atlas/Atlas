@@ -3,9 +3,10 @@ import { countOf } from '../../../../../shared/overflowText';
 import { SHORT_TURN_LABEL } from '../../../../../shared/liveWording';
 import { countText } from '../../../../../shared/numberText';
 import { runTimeAxis } from '../../../../utils/chartAxis';
+import { LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 
 /** A pattern with fewer trips than this is too thin to draw (the main stretch) or drawn dim with a care note (a longer pattern). */
-export const MIN_PATTERN_TRIPS = 30;
+export const MIN_PATTERN_TRIPS = LIVE_MIN_SAMPLE;
 
 export interface RunTimeRow {
   key: string;

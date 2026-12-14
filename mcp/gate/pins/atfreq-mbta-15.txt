@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "routesOnDay": 182,
  "routesRunningInPeriod": 154,
  "routesWithSomeTripsOnly": 19,

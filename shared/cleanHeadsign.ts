@@ -133,7 +133,8 @@ export function cleanHeadsign(
   // → "Finch via Pioneer Village"
   // Only strip "Express" when it immediately precedes "Towards/To" — preserves "All Day Express" etc.
   h = h.replace(/\bExpress\b\s+(?=(?:towards|to)\s)/gi, '');
-  const ttcMatch = h.match(/(?:Towards|To)\s+(.+?)(?:\s+Via\s+(.+))?$/i);
+  // CIV-5456: a whole word only, so "University Of Toronto At Mississauga Campus" (MiWay 126) never reads "At Mississauga Campus".
+  const ttcMatch = h.match(/\b(?:Towards|To)\s+(.+?)(?:\s+Via\s+(.+))?$/i);
   if (ttcMatch) {
     const rawDest = ttcMatch[1].trim();
     let dest = rawDest.replace(/\s+Station\b/gi, '');

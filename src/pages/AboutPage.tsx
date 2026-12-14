@@ -11,7 +11,8 @@ import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
 import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
-import FeatureCard, { FEATURE_CARD_SIZES, spreadCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES } from '../components/FeatureCard';
+import { productCardColours, productColour, questionCardColours } from '../components/cardColours';
 import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
 import { PAGE_CARD_SIZE } from '../../shared/featureInventory';
 
@@ -20,8 +21,6 @@ const KEEP_LOOKING_COUNT = 3;
 
 /** The stories sit slightly tilted, like stickers (CIV-1206 D); each straightens on hover or keyboard focus. */
 const STORY_TILT = [-1.5, 1, -0.75];
-/** Which frequency colour each of Where / When / How often takes (CIV-1789): the first, third and fourth tiers. */
-const QUESTION_TIERS = [0, 2, 3];
 
 /** Where / When / How often, each on a pale tint of one frequency colour with its icon in that colour (CIV-1206 D). Words: ABOUT_QUESTIONS. */
 const QUESTION_ICONS = [MapPin, Clock, Repeat];
@@ -61,8 +60,9 @@ function useOverflows<T extends HTMLElement>() {
 export default function AboutPage() {
   const tiers = useHeadwayTiers();
   const stories = useOverflows<HTMLDivElement>();
-  const products = Object.values(PRODUCT_CARDS).filter(c => c.show);
-  const productColours = spreadCardColours(tiers, products.length);
+  const productKeys = (Object.keys(PRODUCT_CARDS) as (keyof typeof PRODUCT_CARDS)[]).filter(k => PRODUCT_CARDS[k].show);
+  const products = productKeys.map(k => PRODUCT_CARDS[k]);
+  const productColours = productCardColours(tiers, productKeys);
   const productCards = products.length >= MIN_PRODUCT_CARDS;
   return (
     <PageShell variant="wide">
@@ -91,7 +91,7 @@ export default function AboutPage() {
           <div className="mt-10 grid gap-5 sm:grid-cols-3">
             {QUESTIONS.map(({ title, body, Icon }, i) => {
               // CIV-1789 (Ryan's pick): three frequency colours in order, as on the planners cards.
-              const color = tiers[QUESTION_TIERS[i]].color;
+              const color = questionCardColours(tiers)[i];
               return (
                 <Card key={title} tone={{ tint: color }} padding="regular">
                   <Icon className="h-9 w-9" strokeWidth={2.25} style={{ color }} aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function AboutPage() {
         {/* CIV-3254 (Ryan, 2026-11-28: "keep the card the same visibility as the feature"): the AI assistant card shows only
             where its page does, on the one switch FEATURES.aiAssistant. */}
         {!productCards && FEATURES.aiAssistant && <section className="pb-16 sm:pb-20">
-          <FeatureCard title={AI_ASSISTANT_COPY.aboutCard.title} color={tiers[1].color} picture={null}>
+          <FeatureCard title={AI_ASSISTANT_COPY.aboutCard.title} color={productColour(tiers, 'mcp')} picture={null}>
             <p>{AI_ASSISTANT_COPY.aboutCard.text}</p>
             <ArrowLink href={FEATURE_ROUTES.mcpProduct}>{AI_ASSISTANT_COPY.aboutCard.link}</ArrowLink>
           </FeatureCard>

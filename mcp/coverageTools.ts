@@ -26,7 +26,7 @@ const SOURCE = {
   run: coverageMetros.run,
   weekdayHours: COVERAGE_WEEKDAY_HOURS,
   rule: coverageFile.source.rule,
-  whichMetros: coverageFile.source.metros,
+  whichMetrosNote: coverageFile.source.metros,
 };
 
 export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {

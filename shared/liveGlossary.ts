@@ -43,7 +43,8 @@ export const PHONE_METHOD_TEXT = {
   tripTime: 'the usual time from end to end.',
   extraWait: 'how much longer the wait at a stop is than scheduled.',
   bunching: (underMin = 2) => `a gap under ${underMin} min, or more than twice the scheduled gap.`,
-  delivered: 'the share of scheduled trips that ran.',
+  // CIV-5261 (#1620): the settled share words, never "trips that ran".
+  delivered: `the share ${DELIVERED_SHARE_WORDS}.`,
 } as const;
 /** The link under the method block to the Docs glossary. */
 export const METHOD_TERMS_LINK = 'What these terms mean';
