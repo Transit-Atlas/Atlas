@@ -23,10 +23,12 @@ describe('the Questions page (CIV-5772)', () => {
     const recent = recentQuestionRows(rows, MCP_RECENT_QUESTIONS_SHOWN);
     expect(recent).toHaveLength(MCP_RECENT_QUESTIONS_SHOWN);
     expect(recent[0].id).toBe('F24');
-    const analytics = src('../McpAnalyticsPage.tsx');
-    expect(analytics).toMatch(/recentQuestionRows\(shownTally\.questions, MCP_RECENT_QUESTIONS_SHOWN\)/);
-    expect(analytics).not.toMatch(/questionTableRows\(/);
-    expect(analytics).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
+    // CIV-5775: the combined page and Testing both keep the short list.
+    for (const page of ['../McpAnalyticsCombinedPage.tsx', '../McpTestingPage.tsx']) {
+      expect(src(page)).toMatch(/recentQuestionRows\(\w+\.questions, MCP_RECENT_QUESTIONS_SHOWN\)/);
+      expect(src(page)).not.toMatch(/questionTableRows\(/);
+      expect(src(page)).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
+    }
   });
 
   it('the page uses the shared layout, table and Include menu, and its search matches ID, words or area', () => {

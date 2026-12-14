@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
 
-import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
+import { MCP_AGENCY_CALLS_SHOWN, MCP_EXTERNAL_QUESTIONS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
 import { versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
@@ -208,7 +208,8 @@ export default {
     }
     const name = params.get('name');
     // CIV-4237: the Agency links' latest calls (GET /admin/agency-calls).
-    const path = params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers?links=1'; // the MCP page shows Internal links' full links
+    // CIV-5775: the questions External links asked (GET /admin/questions).
+    const path = params.has('externalQuestions') ? `/admin/questions?limit=${MCP_EXTERNAL_QUESTIONS_SHOWN}` : params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers?links=1'; // the MCP page shows Internal links' full links
     try {
       const res = await fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) return json({ available: false, status: res.status });

@@ -1,55 +1,34 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router';
-import ArrowLink from '../components/ui/ArrowLink';
-import { tallyFor } from '../../shared/mcpInclude';
-import { MCP_RECENT_QUESTIONS_SHOWN } from '../../shared/rules/limits';
 import { PageTitle } from '../components/ui/PageTitle';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
-import { useLiveMcpTestTally } from '../hooks/useLiveMcpTestTally';
+import { MCP_INCLUDE_DEFAULT } from '../../shared/mcpInclude';
 import { tabTitle } from '../../shared/pageNames';
+import { MCP_ANALYTICS_PATH } from '../../shared/rules/paths';
 import McpPageLayout from './McpPageLayout';
-import DataTable from '../components/ui/DataTable';
-import ScrollX from '../components/ui/ScrollX';
-import { questionColumns, recentQuestionRows } from './mcpTestColumns';
-import McpTestTallyTabs from './McpTestTallyTabs';
-import { PARAGRAPH, SECTIONS, Section, TT, useInclude } from './mcp/mcpShared';
+import { PARAGRAPH, SECTIONS, Section } from './mcp/mcpShared';
+import { Overview, OVERVIEW_ORDER_ANALYTICS } from './mcp/McpOverview';
 import { Usage } from './mcp/McpUsage';
-import { Overview } from './mcp/McpOverview';
+import { ExternalQuestions } from './mcp/McpExternalQuestions';
 import { Calls } from './mcp/McpCalls';
-import { MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH } from '../../shared/rules/paths';
 
-/** Ryan: "Why not make a page for Users and Analytrics": questions per day, the test rounds and every call, on their own page. */
+/** CIV-5775: the one group Analytics shows: External links (MCP_INCLUDE_DEFAULT, CIV-5502). */
+export const ANALYTICS_INCLUDE = MCP_INCLUDE_DEFAULT;
+
+/**
+ * CIV-5775 (Ryan, picked 1: "I think we can try 1 but keep the old version for now too"; spec ANALYTICS_PAGES.md): people
+ * on External links only. How many asked questions, whether they came back, and what they asked, from the hosted server
+ * alone. Our chats, test rounds and this Mac's local server are on Testing; the earlier combined page is kept.
+ */
 export default function McpAnalyticsPage() {
-  const tally = useLiveMcpTestTally();
-  // CIV-5502: one Include menu filters every table and chart on the page (shared with Questions, CIV-5772).
-  const { include, menu } = useInclude();
-  const shownTally = tallyFor(tally, include);
   useEffect(() => { document.title = tabTitle(C.contents.analytics); }, []);
+  const who = C.pages.externalWho;
   return (
-    <McpPageLayout page={MCP_ANALYTICS_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls')}>
+    <McpPageLayout page={MCP_ANALYTICS_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-external-questions' || x.id === 'mcp-calls')}>
       <PageTitle>{C.contents.analytics}</PageTitle>
-      {menu}
-      {/* CIV-5591: the site Overview's key figures, for the MCP, at the top of Usage. */}
-      <Section id="mcp-usage"><Overview include={include} /><Usage include={include} /></Section>
-      <Section id="mcp-rounds">
-        <p className={PARAGRAPH}>{TT.intro}</p>
-        {shownTally ? (
-          <>
-            <div className="mt-4"><McpTestTallyTabs tally={shownTally} /></div>
-            <p className={PARAGRAPH}>{TT.scoring}</p>
-          </>
-        ) : <p className={PARAGRAPH}>{C.include.noExternalTests}</p>}
-      </Section>
-      {/* CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): the
-          most recently asked few here, every question on the Questions page. */}
-      <Section id="mcp-questions">
-        <p className={PARAGRAPH}>{C.questions.recentIntro(MCP_RECENT_QUESTIONS_SHOWN)}</p>
-        {shownTally
-          ? <div className="mt-4"><ScrollX><DataTable layout="page" columns={questionColumns} rows={recentQuestionRows(shownTally.questions, MCP_RECENT_QUESTIONS_SHOWN)} rowKey={r => r.id} caption={C.contents.questions} /></ScrollX></div>
-          : <p className={PARAGRAPH}>{C.include.noExternalTests}</p>}
-        <p className="mt-3"><ArrowLink as={Link} to={MCP_QUESTIONS_PATH} tone="page">{C.questions.seeAll}</ArrowLink></p>
-      </Section>
-      <Section id="mcp-calls"><Calls include={include} /></Section>
+      <p className={PARAGRAPH}>{C.pages.analyticsIntro}</p>
+      <Section id="mcp-usage"><Overview include={ANALYTICS_INCLUDE} who={who} order={OVERVIEW_ORDER_ANALYTICS} /><Usage include={ANALYTICS_INCLUDE} who={who} /></Section>
+      <Section id="mcp-external-questions"><ExternalQuestions /></Section>
+      <Section id="mcp-calls"><Calls include={ANALYTICS_INCLUDE} hostedOnly /></Section>
     </McpPageLayout>
   );
 }

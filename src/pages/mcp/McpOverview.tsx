@@ -19,27 +19,26 @@ const perQuestionText = (t: McpOverviewTotals) => (t.questions > 0 ? decimalText
  * picks. Until the hosted server has the route (its daily deploy), or while it can't be read, no tiles show: Usage below
  * says why when the server can't be read at all.
  */
-export function Overview({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
+type TileKey = keyof McpOverviewTotals;
+/** The combined page's order; CIV-5775's Analytics puts Questions first and Calls on the second row (ANALYTICS_PAGES.md). */
+export const OVERVIEW_ORDER_COMBINED: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['links', 'questions', 'calls'], bottom: ['perQuestion', 'returning'] };
+export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['questions', 'links', 'returning'], bottom: ['perQuestion', 'calls'] };
+
+export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
   const data = load.state === 'loading' ? null : load.data;
   if (!data?.available || !Array.isArray(data.rows)) return null;
   const f = overviewFigures(data, include);
   const short = (text: string) => A.shorter(f.shorterDays, text);
-  const counts = (['links', 'questions', 'calls'] as const);
+  const tile = (k: TileKey) => (k === 'perQuestion'
+    ? <FigureTile key={k} name={O.totals.perQuestion} value={perQuestionText(f.main)} shorter={short(perQuestionText(f.shorter))} note={changeLine(f.main.perQuestion, f.previous.perQuestion, f.days)} />
+    : k === 'returning'
+      ? <FigureTile key={k} name={O.totals.returning} value={countText(f.main.returning)} shorter={short(countText(f.shorter.returning))} note={O.returningShare(percentText(f.main.links > 0 ? f.main.returning / f.main.links : 0))} />
+      : <FigureTile key={k} name={O.totals[k]} value={countText(f.main[k])} shorter={short(countText(f.shorter[k]))} note={changeLine(f.main[k], f.previous[k], f.days)} />);
   return (
     <>
-    <p className={PARAGRAPH}>{O.intro(f.days)}</p>
-    <FigureTiles
-      top={counts.map(k => (
-        <FigureTile key={k} name={O.totals[k]} value={countText(f.main[k])} shorter={short(countText(f.shorter[k]))} note={changeLine(f.main[k], f.previous[k], f.days)} />
-      ))}
-      bottom={<>
-        <FigureTile name={O.totals.perQuestion} value={perQuestionText(f.main)} shorter={short(perQuestionText(f.shorter))}
-          note={changeLine(f.main.perQuestion, f.previous.perQuestion, f.days)} />
-        <FigureTile name={O.totals.returning} value={countText(f.main.returning)} shorter={short(countText(f.shorter.returning))}
-          note={O.returningShare(percentText(f.main.links > 0 ? f.main.returning / f.main.links : 0))} />
-      </>}
-    />
+    <p className={PARAGRAPH}>{who ? O.introFor(f.days, who) : O.intro(f.days)}</p>
+    <FigureTiles top={order.top.map(tile)} bottom={<>{order.bottom.map(tile)}</>} />
     </>
   );
 }

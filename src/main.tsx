@@ -50,6 +50,8 @@ const McpGeneratePage = import.meta.env.DEV ? React.lazy(() => import('./pages/M
 const McpUsersPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpUsersPage')) : () => null;
 const McpAnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpAnalyticsPage')) : () => null;
 const McpQuestionsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpQuestionsPage')) : () => null;
+const McpTestingPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpTestingPage')) : () => null;
+const McpAnalyticsCombinedPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpAnalyticsCombinedPage')) : () => null;
 const McpToolsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpToolsPage')) : () => null;
 const AnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/AnalyticsPage')) : () => null;
 const InternalResearchPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalResearchPage')) : () => null;
@@ -160,6 +162,8 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpUsers} element={<McpUsersPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpAnalytics} element={<McpAnalyticsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpQuestions} element={<McpQuestionsPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTesting} element={<McpTestingPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpAnalyticsCombined} element={<McpAnalyticsCombinedPage />} />}
           {/* CIV-4535: the MCP's tool list, linked from the MCP page. */}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTools} element={<McpToolsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.analytics} element={<AnalyticsPage />} />}

@@ -71,7 +71,8 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
 }
 
 /** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
-export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
+/** CIV-5775: `hostedOnly` leaves this Mac's local log out of every table (Analytics: people on External links only). */
+export function Calls({ include = MCP_INCLUDES, hostedOnly = false }: { include?: readonly McpInclude[]; hostedOnly?: boolean }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?calls=1`, d => d as McpCallsResponse);
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
@@ -79,7 +80,7 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
   const res = load.data;
   if (!res || (!res.hosted && !res.local)) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
-  const groups = [...(res.hosted ?? []), ...(res.local ?? [])].filter(g => included(include, g.tags));
+  const groups = [...(res.hosted ?? []), ...(hostedOnly ? [] : res.local ?? [])].filter(g => included(include, g.tags));
   const hostedNotSplit = (res.hosted ?? []).some(g => g.tags == null);
   if (!groups.length) return <p className={PARAGRAPH}>{CL.none}</p>;
   const rate = (t: McpCallTotal) => percentText(t.calls ? t.errors / t.calls : 0);
@@ -98,7 +99,7 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   // newest first, its builds folded inside (open a row to list them); the latest MCP_VERSIONS_SHOWN, then "Show all versions".
   const hostedGroups = (res.hosted ?? []).filter(g => included(include, g.tags));
   const versions = hostedVersionRows(hostedGroups, res.builtOn ?? {});
-  const localCalls = (res.local ?? []).filter(g => included(include, g.tags)).reduce((n, g) => n + Number(g.calls), 0);
+  const localCalls = (hostedOnly ? [] : res.local ?? []).filter(g => included(include, g.tags)).reduce((n, g) => n + Number(g.calls), 0);
   const dateCell = (built: string | null) => (built ? shortDate(built) ?? MISSING_VALUE : MISSING_VALUE);
   const versionColumns: DataTableColumn<McpVersionRow>[] = [
     nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => (
@@ -128,9 +129,9 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   const byTool = callTotals(groups, 'tool').sort((a, b) => b.averageMs - a.averageMs);
   return (
     <>
-      <p className={PARAGRAPH}>{CL.intro}</p>
+      <p className={PARAGRAPH}>{hostedOnly ? CL.introHosted : CL.intro}</p>
       {!res.hosted && <p className={PARAGRAPH}>{CL.partial('hosted')}</p>}
-      {!res.local && <p className={PARAGRAPH}>{CL.partial('local')}</p>}
+      {!res.local && !hostedOnly && <p className={PARAGRAPH}>{CL.partial('local')}</p>}
       {hostedNotSplit && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
       <Tabs label={CL.tabsLabel} value={view} onChange={setView} options={[['app', CL.tabs.app], ['version', CL.tabs.version]] as const} />
       <div className="mt-4"><ScrollX>

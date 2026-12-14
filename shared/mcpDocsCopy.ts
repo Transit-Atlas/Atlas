@@ -25,7 +25,7 @@ export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
-  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
+  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', testing: 'Testing', combined: 'External and internal combined', externalQuestions: 'Questions asked', versions: 'Versions', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
   card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
   intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
@@ -156,9 +156,25 @@ export const MCP_DOCS = {
   overview: {
     /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
     intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,
+    /** CIV-5775: the same, on a page that shows one group of links. */
+    introFor: (days: number, who: string) => `Use of the hosted server by ${who} over the last ${days} days.`,
     totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
     /** The returning-links tile's second line, as the site's "of visitors". */
     returningShare: (percent: string) => `${percent} of links`,
+  },
+  // CIV-5775 (Ryan, picked 1: "I think we can try 1 but keep the old version for now too"): Analytics (External links) and
+  // Testing (Internal links, automated runs, this Mac), and the earlier combined page kept as it was. Spec:
+  // Atlas-Internal/docs/product/ANALYTICS_PAGES.md. Not asked for: these words.
+  pages: {
+    analyticsIntro: 'People on External links: how many asked Atlas Studio questions, whether they came back, and what they asked. Our own chats and test rounds are on Testing.',
+    testingIntro: 'Our own use: test rounds and their scores, the test questions, our chats’ calls and this Mac’s local server, and the hosted server’s versions.',
+    combinedNote: 'The earlier page, with External and Internal links together. Analytics and Testing show them apart.',
+    externalWho: 'External links',
+    internalWho: 'Internal links',
+    externalQuestionsIntro: 'The latest questions people on External links asked, newest first.',
+    externalQuestionsNone: 'No External link has asked a question yet.',
+    asked: 'Asked', link: 'Link', calls: 'Calls',
+    testQuestionsLink: 'See all test questions',
   },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
@@ -167,6 +183,7 @@ export const MCP_DOCS = {
     // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
     // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
     intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
+    introFor: (who: string) => `Questions and calls to the hosted server each day, by ${who}.`,
     chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
     axis: 'Per day',
     /** The hover sentence for one day. */
@@ -210,6 +227,8 @@ export const MCP_DOCS = {
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
     intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the most-used tools by calls and average time, with every tool in the full list.',
+    /** CIV-5775: Analytics' calls, hosted only. */
+    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the most-used tools by calls and average time, with every tool in the full list.',
     unavailable: 'Call logs couldn’t load. The admin token isn’t on this Mac or the hosted server didn’t answer, and this Mac has no local log yet.',
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
