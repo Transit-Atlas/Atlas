@@ -50,7 +50,8 @@ export default function InternalFeaturesPage() {
         const ways = Object.entries((FEATURE_WAYS as Record<string, Record<string, FeatureCardCopy> | undefined>)[f.key] ?? {});
         return (
           <section key={f.key} className="mt-10">
-            <SectionTitle>{f.name}{!isPublicFeature(f.state) && <span className={`ml-2 text-sm font-normal ${MUTED}`}>{C.notPublic}</span>}</SectionTitle>
+            <SectionTitle>{f.name}</SectionTitle>
+            {!isPublicFeature(f.state) && <p className={`text-sm ${MUTED}`}>{C.notPublic}</p>}
             <p className={`mt-1 text-sm ${MUTED}`}>
               {C.columns.state}: {C.states[f.state]} · {C.columns.today}: {pages(f.today)} · {C.columns.home}: {f.home ? featurePageName(f.home) : C.noPage}{f.homeNote ? ` (${f.homeNote})` : ''} · {C.columns.also}: {pages(f.also)}
             </p>
