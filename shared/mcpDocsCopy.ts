@@ -83,6 +83,9 @@ export const MCP_DOCS = {
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
     // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
     automated: 'Automated',
+    // CIV-5529 (Ryan: "for each mcp url can we track where ppl use it", picked 1; the example "Claude · Web 80%, Codex · CLI 20%"). Not asked for: the "Used in" lead.
+    apps: 'Used in',
+    appShare: (app: string, share: string) => `${app} ${share}`,
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',

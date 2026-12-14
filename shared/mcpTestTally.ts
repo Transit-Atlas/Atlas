@@ -137,6 +137,16 @@ export const isUnnamedClient = (raw: string) => raw.trim().length <= 2 || raw.tr
 /** A logged client name as the App list counts it: check clients become MCP_CHECKS_KEY, unnamed ones MCP_UNKNOWN_APP_KEY. */
 export const mcpClientKey = (raw: string | null): string | null =>
   raw == null ? null : MCP_CHECK_CLIENTS.includes(raw) ? MCP_CHECKS_KEY : isUnnamedClient(raw) ? MCP_UNKNOWN_APP_KEY : raw;
+/** CIV-5529: one app's share of a link's calls; `key` as mcpClientKey gives it (null: before app tracking). */
+export interface LinkAppShare { key: string | null; calls: number; share: number }
+/** A link's calls per app, as the App list counts them (check clients together, unnamed ones as Unknown app), busiest first. */
+export function linkAppShares(apps: readonly { client: string | null; calls: number }[]): LinkAppShare[] {
+  const by = new Map<string | null, number>();
+  for (const a of apps) { const k = mcpClientKey(a.client); by.set(k, (by.get(k) ?? 0) + Number(a.calls)); }
+  const total = [...by.values()].reduce((x, y) => x + y, 0);
+  if (!total) return [];
+  return [...by].map(([key, calls]) => ({ key, calls, share: calls / total })).sort((a, b) => b.calls - a.calls);
+}
 /** The "App · Platform" label for a client key (null for a check or unknown key, or a client with no label here). */
 export const mcpClientAppName = (key: string): string | null => MCP_CLIENT_LABELS[key] ?? null;
 
