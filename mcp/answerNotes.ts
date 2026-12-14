@@ -274,6 +274,8 @@ export const MCP_ANSWER_NOTES = {
   lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cut-offs. Name each of them before saying a route was the only one; figures for one route at another cut-off can differ.',
   // #2320 (CIV-4540): an assistant said every late Kingston 2 stop was on Division Street and about a minute late, from one part of the day's list and the direction's name.
   /** CIV-4902 (round 5 L5): a one-period answer's late stops are that period's only, not the route's. */
+  // CIV-5534 (Atlas-Internal#1719): a part of the day asked for that has no figure on the route says so and lists the parts that do.
+  partOfDayMissing: (asked: string, have: readonly string[]) => `Atlas has no ${asked} figure for this route: Live has no recorded week for that part of the day here.${have.length ? ` It has figures for: ${have.join(', ')}. Call again with one of them, or with no period for all.` : ''}`,
   // CIV-5478: a part of the day the route has too few trips in (fewer than MIN_SCHEDULE_DEPARTURES on its busiest day).
   fewTripsParts: (parts: string) => `Atlas shows no figures for ${parts} on this route: it has fewer than ${MIN_SCHEDULE_DEPARTURES} trips there on any recorded day. Say so; don't give figures for it.`,
   reliabilityOnePart: (part: string) => `This answer reads ${part} only, as asked: its late stops are ${part}'s. Atlas records late stops for every part of the day; called without a period, route_reliability lists them all. Don't say a stop is late only in ${part}.`,
