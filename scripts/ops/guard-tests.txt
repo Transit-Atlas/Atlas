@@ -199,6 +199,7 @@ shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
 shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
+shared/__tests__/goLwDirection-1623.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/listPartPeriod-5403.test.ts
