@@ -16,6 +16,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's right-now answers come back faster**: a TTC route took 6 to 40 seconds on the hosted server, because each answer re-read the last half hour of the whole network's vehicle readings and measured every piece of the line for each one
 - **Atlas Studio's late-stop list covers every part of the day again when one part is asked about**: it listed only that part's stops, so assistants called stops late "in the evening only" that are late at midday too.
 - **Atlas Studio's right-now answers no longer call a stop a long wait when vehicles have gone past it**: Hamilton's B-Line read a 24-minute wait at Queenston at Nash though a bus had since passed stops beyond it; stops vehicles went around (a diversion or lost readings) are now listed apart ([#1573](https://github.com/Transit-Atlas/Atlas-Internal/issues/1573))
+- **Atlas Studio's AI tools no longer call a part-day schedule change better or worse**: HSR 03's AM peak, every 20 min to every 15 min from 6:29 AM, was called worse because the earlier start was counted as a long wait.
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
