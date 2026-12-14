@@ -28,7 +28,7 @@ import { outputDropRefusal, peekFeedDates, zipFileDate } from '../archiveSelecti
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptCalendarSwitch, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -336,6 +336,15 @@ export async function refreshAgency(
   }
   // CIV-5219 (Ryan, 2026-12-12: "But 1"): a red headway-shift whose new schedule has a different date range from the
   // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
+  // CIV-5547: the same file as the live figures, read for another week, is the feed's own calendar switching (a
+  // university break or term): its headway-shift goes through as yellow too. Drops still hold.
+  if (hasRedHeadwayShift(agencyFlags, agency.slug) && isSameFeedCalendarSwitch({
+    liveDigest: rawArchiveKeyDigest(agencyBeforeRebuild.lastRawArchiveKey), nextDigest: feedDigest,
+    liveWeek: agencyBeforeRebuild.lastServiceWeek, nextWeek: serviceWeek,
+  })) {
+    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) });
+    writeLog(`\n  [info] same feed file, calendar moved (week ${agencyBeforeRebuild.lastServiceWeek} -> ${serviceWeek}): headway-shift let through\n  `);
+  }
   let newPeriod: NewPeriodSource | null = null;
   if (hasRedHeadwayShift(agencyFlags, agency.slug)) {
     newPeriod = await newPeriodCheck(agencyBeforeRebuild, buf, expiryToday, writeLog);

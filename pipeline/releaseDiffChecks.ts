@@ -147,6 +147,23 @@ export function acceptNewPeriod(flags: GateFlag[], slug: string, source: NewPeri
   return headwayShiftToYellow(flags, slug, `the agency's new schedule (${source.next}, live ${source.live}) has started, let through as a new schedule`);
 }
 
+/**
+ * CIV-5547 (Strategy on CIV-5065, NC State Wolfline 2026-12-14: break service from Dec 10, weekday trips 678 -> 270, the
+ * term back Jan 11): the new zip is the very file the live figures were built from, so a headway-shift can only come from
+ * the feed's own calendar moving to other dated services (a university break or term, a season the agency wrote into the
+ * same file). Nothing in the data changed, so the agency's own schedule for the new week is the accurate one to show. The
+ * CIV-5219 period check can't see it: the calendar rows' date range is the same file's. Only a headway-shift turns
+ * yellow; a drop (lost routes, stops or trips) still holds.
+ */
+export function isSameFeedCalendarSwitch(opts: { liveDigest: string | null; nextDigest: string | null; liveWeek: string | null | undefined; nextWeek: string | null | undefined }): boolean {
+  return Boolean(opts.liveDigest && opts.nextDigest && opts.liveDigest === opts.nextDigest && opts.liveWeek && opts.nextWeek && opts.liveWeek !== opts.nextWeek);
+}
+
+/** CIV-5547: let a same-file calendar switch through as the agency's new schedule (yellow, listed). */
+export function acceptCalendarSwitch(flags: GateFlag[], slug: string, weeks: { live: string; next: string }): GateFlag[] {
+  return headwayShiftToYellow(flags, slug, `the same feed file switches to other dated service (week ${weeks.next}, live week ${weeks.live}), let through as the agency's own calendar`);
+}
+
 /** publish-data-release has no archive access: it lets through the new-schedule pass refresh recorded while that refresh's artifact is current. */
 export function acceptRecordedNewPeriod(
   flags: GateFlag[],
