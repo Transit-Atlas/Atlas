@@ -8,6 +8,7 @@
  * for the manager's hourly check-in.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters';
@@ -24,6 +25,19 @@ const NOT_CODE = [':(exclude,glob)**/__tests__/**', ':(exclude,glob)**/*.test.ts
 
 export type Git = (args: string[]) => string;
 export const gitIn = (root: string): Git => args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
+/**
+ * CIV-5498: a hash of the MCP's code as committed (every file under MCP_CODE_PATHS but tests and notes, by git's blob ids), so
+ * any change to the code that answers moves it, and a commit that changes nothing there keeps it. The daily deploy passes it
+ * to the hosted Worker (CODE_HASH); the Mac MCP reads it from its checkout. Null outside a git checkout.
+ */
+export function mcpCodeHash(git: Git = gitIn(MCP_REPO_ROOT), rev = 'HEAD'): string | null {
+  try {
+    const listing = git(['ls-tree', '-r', rev, '--', ...MCP_CODE_PATHS]).split('\n')
+      .filter(l => l && !/\/__tests__\/|\.test\.ts$|\.md$/.test(l.split('\t')[1] ?? ''));
+    return listing.length ? createHash('sha1').update(listing.join('\n')).digest('hex') : null;
+  } catch { return null; }
+}
 
 /** The commit the Mac MCP runs (its checkout's HEAD), or null outside a git checkout. */
 export function localBuild(git: Git = gitIn(MCP_REPO_ROOT)): string | null {

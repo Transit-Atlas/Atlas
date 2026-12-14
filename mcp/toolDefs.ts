@@ -165,9 +165,13 @@ export const SERVER_VERSION = '0.33.8';
  * CIV-5152: the version a server reports, stamped with the commit it runs ("0.33.8+1a2b3c4"), so a test round's record
  * proves which code answered. The hosted MCP's commit is the one the daily deploy shipped (BUILD_SHA); the Mac MCP's is its
  * checkout's HEAD (CIV-3259). With no commit, the bare version.
+ * CIV-5498: with the build's MCP code hash (mcpCodeHash: a hash of the MCP's code files, tests and notes left out), the
+ * version leads with it ("0.33.8+c.4d5e6f7.1a2b3c4"), so two builds whose MCP code differs never report the same version.
  */
-export function stampedVersion(sha: string | null | undefined): string {
-  return sha ? `${SERVER_VERSION}+${sha.slice(0, 7)}` : SERVER_VERSION;
+export function stampedVersion(sha: string | null | undefined, codeHash?: string | null): string {
+  const code = codeHash ? `c.${codeHash.slice(0, 7)}` : null;
+  const parts = [code, sha ? sha.slice(0, 7) : null].filter(Boolean);
+  return parts.length ? `${SERVER_VERSION}+${parts.join('.')}` : SERVER_VERSION;
 }
 
 /** A stamped version's release part ("0.33.8+1a2b3c4" -> "0.33.8"), the part the TEST-LOG version rule counts by. */
