@@ -199,6 +199,8 @@ export const MCP_ANSWER_NOTES = {
   // #1634: an argument the tool doesn't take.
   ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,
   // #1634: the agency-wide ranking is whole-day only.
+  // CIV-5688 (Atlas-Internal#1771): the ranking's week is the agency's; each route's figures count the days it ran and was recorded in it.
+  rankingWeek: 'This week is the agency\'s recorded week. Each route\'s figures count only the days that route ran and was recorded in it, so a route asked about on its own gives its own days (a weekday express reads Monday to Friday). Say which days when you compare a route\'s answer with this ranking.',
   rankingWholeDay: (period: string) => `The agency-wide ranking is for the whole day only; Live has no ranking by part of the day, so ${period} isn't applied here. Say so, and for ${period} ask about one route with period.`,
   routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
 
