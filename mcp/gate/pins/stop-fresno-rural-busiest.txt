@@ -5,14 +5,47 @@ ok: true
  "matched": "Fresno Downtown (Amtrak/Greyhound Station Bus Shelter)",
  "stopsRead": 1,
  "reads": "Departures at Fresno Downtown (Amtrak/Greyhound Station Bus Shelter), toward each destination, as the map's stop card shows them.",
- "routes": [],
- "noCardRow": [
-  "Coalinga Transit",
-  "Orange Cove Transit",
-  "Southeast Transit",
-  "Westside Transit"
+ "routes": [
+  {
+   "route": "1011",
+   "name": "1011 — Coalinga Transit",
+   "destinations": [],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular"
+   }
+  },
+  {
+   "route": "1012",
+   "name": "1012 — Southeast Transit",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "Midday (9 AM–3 PM)": "2 trips from 9⁠–⁠11 AM and 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 3⁠–⁠4 PM and 5⁠–⁠6 PM"
+   }
+  },
+  {
+   "route": "1014",
+   "name": "1014 — Westside Transit",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM, 11 AM⁠–⁠12 PM and 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 5⁠–⁠6 PM"
+   }
+  },
+  {
+   "route": "1015",
+   "name": "1015 — Orange Cove Transit",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "1 trip from 10 AM⁠–⁠1 PM",
+    "PM peak (3–7 PM)": "1 trip from 5⁠–⁠6 PM"
+   }
+  }
  ],
- "noCardRowNote": "The map's stop card has no row for routes Coalinga Transit, Orange Cove Transit, Southeast Transit, Westside Transit at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

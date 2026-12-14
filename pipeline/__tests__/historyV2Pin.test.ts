@@ -25,7 +25,7 @@ describe('pinned History v2 rebuild (CIV-1430)', () => {
     expect(() => readPinnedSidecars(dir, 'mbta')).toThrow(/do not match the path/);
   });
 
-  it('picks the zip by content hash, then by period key, then the MBTA archive feed for the period', () => {
+  it('picks the zip by its main zip hash (mainZipSha256), then by period key, then the MBTA archive feed for the period', () => {
     const index = parseMbtaArchiveIndex('feed_start_date,feed_end_date,feed_version,archive_url,archive_note\n20181128,20181202,"Fall 2018, v1",https://cdn.mbtace.com/archive/20181128.zip,\n20181203,20181231,"Winter",https://cdn.mbtace.com/archive/20181203.zip,\n');
     expect(pickZipSource('20181202', '20181129', 'abcdef0123456789ffff', ['gtfs/archive/mbta/20181202-abcdef0123456789.zip'], index).source)
       .toMatchObject({ kind: 'r2', key: 'gtfs/archive/mbta/20181202-abcdef0123456789.zip' });

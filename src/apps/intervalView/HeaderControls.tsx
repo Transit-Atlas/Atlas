@@ -5,7 +5,6 @@ import type { ViewportBounds, TimePeriod, DayType } from '../../hooks/useInterva
 import type { ContextMetric } from '../../utils/contextLayer';
 import { FilterPanel } from '../../components/Interval/FilterPanel';
 import { FilterChips } from '../../components/Interval/FilterChips';
-import { TRANSITION_BASE } from '../../styles';
 import type { Agency } from '../../App';
 import { ModeCollapse } from '../../components/ModeTransition';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
@@ -26,7 +25,9 @@ function SettingsFold({ hidden, children }: { hidden: boolean; children: React.R
   );
 }
 
-export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, studioPage = false, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+  /** CIV-5733: a Studio page is open: its own chips show and this row folds every chip away (still mounted). */
+  studioPage?: boolean;
   headerPortalContainer: IntervalProps['headerPortalContainer'];
   showUi: boolean;
   hideFilterPanel: boolean;
@@ -65,42 +66,28 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
   isLoading: boolean;
   stats: ReturnType<typeof useIntervalStats>['stats'];
 }) {
+  const rowShown = !studioPage && !!(showUi || nightServiceView || historyView || connectionsBar || studioFilters);
   return (
     <>
       {headerPortalContainer && createPortal(
         <div className={`flex items-center gap-2 ${!showUi && hideFilterPanel && !nightServiceView && !historyView && !connectionsBar && !studioFilters ? 'pointer-events-none' : 'pointer-events-auto'}`}>
           {/* CIV-1567 (beta): entering Compare cross-fades the chips inside FilterChips; the row itself stays shown. */}
-          <div className={`hidden sm:flex items-center gap-2 transition-opacity ${TRANSITION_BASE} ${showUi || nightServiceView || historyView || connectionsBar || studioFilters ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-            {historyView ? (
-              <FilterChips
-                maxHeadway={historyView.view.maxHeadway}
-                setMaxHeadway={maxHeadway => historyView.setView({ ...historyView.view, maxHeadway })}
-                selectedModes={selectedModes}
-                setSelectedModes={setSelectedModes}
-                // History's own day (CIV-1425): the chip shows only behind its beta flag, and never changes the map's day.
-                day={historyView.view.day}
-                setDay={nextDay => historyView.setView({ ...historyView.view, day: nextDay })}
-                period={historyView.view.period}
-                setPeriod={historyView.setPeriod ?? (period => historyView.setView({ ...historyView.view, period }))}
-                periodNow={historyView.periodNow}
-                agencies={allAgencies ?? agencies}
-                selectedAgencies={selectedAgencies}
-                setSelectedAgencies={setSelectedAgenciesByUser}
-                bounds={bounds}
-                variant="history"
-                historyDayPicker={historyView.dayShown}
-              />
-            ) : (
+          {/* CIV-5733: a mode with no chips of its own (Live, Bustang) folds them all away (FilterChips' 'page' row), as a Studio
+              page does, instead of fading the row out and leaving its space. */}
+          <div className={`hidden sm:flex items-center gap-2 ${rowShown ? '' : 'pointer-events-none'}`}>
+            {/* CIV-5733: one FilterChips for every mode (History, Compare, Studio's map, a Studio page), so CIV-1567's fold runs
+                between them; a second instance or a separate chip tree remounts the row and the chips pop. */}
             <FilterChips
-              maxHeadway={maxHeadway}
-              setMaxHeadway={setMaxHeadway}
+              maxHeadway={historyView ? historyView.view.maxHeadway : maxHeadway}
+              setMaxHeadway={historyView ? (next => historyView.setView({ ...historyView.view, maxHeadway: next })) : setMaxHeadway}
               selectedModes={selectedModes}
               setSelectedModes={setSelectedModes}
-              day={day}
-              setDay={setDay}
-              period={period}
-              setPeriod={setPeriod}
-              periodNow={periodNow}
+              // History's own day (CIV-1425): the chip shows only behind its beta flag, and never changes the map's day.
+              day={historyView ? historyView.view.day : day}
+              setDay={historyView ? (nextDay => historyView.setView({ ...historyView.view, day: nextDay })) : setDay}
+              period={historyView ? historyView.view.period : period}
+              setPeriod={historyView ? (historyView.setPeriod ?? (next => historyView.setView({ ...historyView.view, period: next }))) : setPeriod}
+              periodNow={historyView ? historyView.periodNow : periodNow}
               agencies={allAgencies ?? agencies}
               selectedAgencies={selectedAgencies}
               setSelectedAgencies={setSelectedAgenciesByUser}
@@ -115,10 +102,10 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
               nightServiceMode={nightServiceView}
               nightServiceFrequency={nightServiceFrequency}
               setNightServiceFrequency={setNightServiceFrequency}
-              variant={studioFilters ? 'studio' : compareActive ? 'shared' : 'full'}
-              connectionsBar={connectionsBarControls}
+              variant={studioPage || !rowShown ? 'page' : historyView ? 'history' : studioFilters ? 'studio' : compareActive ? 'shared' : 'full'}
+              historyDayPicker={historyView?.dayShown}
+              connectionsBar={historyView ? null : connectionsBarControls}
             />
-            )}
           </div>
           {!hideFilterPanel && (
               <FilterPanel

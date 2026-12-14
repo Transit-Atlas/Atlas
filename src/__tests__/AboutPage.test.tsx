@@ -16,7 +16,7 @@ describe('About page (CIV-1206 D)', () => {
 
   it('shows the headline beside the map picture, in a light and a dark version', () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Find out how often transit is scheduled to run.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'See how often every route is scheduled to run, across every agency.' })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
     expect(map.map(img => [img.getAttribute('src'), img.className.split(' ')[0]])).toEqual([
       ['/assets/about/atlas-routes-toronto-light.webp', 'theme-light-only'],

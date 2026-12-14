@@ -6,6 +6,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Site and AI-assistant wording follows the text rules**: plain words, "vehicles" not "cars", no claims beyond schedules (CIV-4684).
+- **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
+- **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
+- **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
+- **The Atlas Studio MCP lists the same routes at a stop as the map's stop card**: a route with trips at the stop but no frequency there (MiWay 307 at Kipling Platform 11) was said to have no card row, though the card shows it as Irregular.
+- **Opening and closing a Studio page, History or Live folds the top bar's filters in and out again**: they popped in and out because each page drew its own row of filters, so the old fold had nothing to animate.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
 - **Studio's maps draw a network's route lines as thin as the main map's**: Studio Live drew every route at the picked route's width with a halo, about twice as thick; only the picked route is drawn wide now.
 - **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.
@@ -13,6 +18,12 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live's view chip reads "View", with the shown view's name beside it in light text**: the chip showed only the view's name ("Frequency"), so it didn't read as the place to change views.
 - **Live shows MiWay's Express routes**: Mississauga's 101, 103, 107, 108, 109, 110, 126 and 135 were recorded but left off the map.
 - **The pointer turns to a hand-pointer over everything you can click, on every map**: on Studio's Live page it stayed the open hand over the lines, because the vehicle hover reset it a moment later.
+
+- **Picking or unpicking a route in Studio leaves the map where it is**: unpicking a route zoomed the map out to the whole agency.
+- **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
+- **The MCP page shows its example question and Atlas's answer as a chat**: a sentence retelling what the answer said read badly; now the real exchange is shown.
+- **Site wording on the home, About, product and audience pages is tightened**: plainer lines, and links that say they lead to a page about each product.
+- **History rebuilds read the feed a period was published from**: where a period had several archived feeds, the rebuild took the first by name, because its recorded fingerprint never matched.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.

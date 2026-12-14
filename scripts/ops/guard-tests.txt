@@ -1,6 +1,7 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/liveReadKeyFile-5732.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
 mcp/answerAccuracy-5510.test.ts
@@ -295,6 +296,7 @@ src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
+src/components/Interval/map/__tests__/routeLineWidth-4919.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
@@ -307,6 +309,7 @@ src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
@@ -316,6 +319,7 @@ src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
 src/components/ui/__tests__/tagFaint-5528.test.tsx
+src/content/__tests__/aiAssistantCopy.test.ts
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
@@ -334,6 +338,7 @@ src/content/__tests__/titleCase.test.ts
 src/content/__tests__/xHandle.test.ts
 src/content/noticeParts.test.ts
 src/content/researchRules.test.ts
+src/context/__tests__/studioFrameKey-5737.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts

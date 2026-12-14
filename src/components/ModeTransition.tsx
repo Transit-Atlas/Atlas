@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import type * as maplibregl from 'maplibre-gl';
 import { TRANSITION_SLOW, TRANSITION_FAST, TRANSITION_BASE } from '../styles';
 import { prefersReducedMotion } from '../utils/reducedMotion';
@@ -177,15 +177,80 @@ export const FOLD_OUTLINE_SHUT = '[transition:border-color_120ms_ease-out,margin
  * Controls that a mode takes away (or brings back) in a row of controls: they fade and fold instead of vanishing, and
  * the controls beside them slide over. Kept mounted either way, so nothing that stays is redrawn from scratch.
  */
-export function ModeCollapse({ open, children }: { open: boolean; children: ReactNode }) {
+const modeCollapseClass = (open: boolean) => `grid ${open ? `grid-cols-[1fr] opacity-100 ${FOLD_OPEN}` : `grid-cols-[0fr] opacity-0 pointer-events-none ${FOLD_SHUT}`}`;
+const modeCollapseInnerClass = (open: boolean) => `flex items-center min-w-0 ${open ? '' : 'overflow-hidden'}`;
+
+export function ModeCollapse({ open, children, rootRef }: { open: boolean; children: ReactNode; rootRef?: RefObject<HTMLDivElement | null> }) {
   return (
     <div
-      className={`grid ${open ? `grid-cols-[1fr] opacity-100 ${FOLD_OPEN}` : `grid-cols-[0fr] opacity-0 pointer-events-none ${FOLD_SHUT}`}`}
+      ref={rootRef}
+      className={modeCollapseClass(open)}
       aria-hidden={open ? undefined : true}
       data-mode-collapse={open ? 'open' : 'shut'}
     >
-      <div className={`flex items-center min-w-0 ${open ? '' : 'overflow-hidden'}`}>{children}</div>
+      <div className={modeCollapseInnerClass(open)}>{children}</div>
     </div>
+  );
+}
+
+/** A little longer than FOLD_SHUT's 300 ms, so a folding copy is gone only once it has folded. */
+const FOLD_OUT_MS = 340;
+
+/**
+ * CIV-5733 (Ryan, 2026-12-14: "The transition when opening/closing apps/modes etc needs to be fixed ... it doesnt exist right
+ * now in studio opening/closing live"): controls that come and go with a page or app (Studio's chips) fold in when they mount
+ * and fold out when they unmount, as `ModeCollapse` folds the top bar's own chips. On unmount a copy of the last frame stays
+ * in place, not clickable, while it folds, then goes: the page that owned the controls has already closed.
+ */
+export function ModeFoldIn({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(prefersReducedMotion());
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (open) return;
+    // Two frames: the first paints it folded, the second lets the unfold run from there.
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setOpen(true)); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [open]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const parent = el?.parentElement ?? null;
+    if (!el) return;
+    // The last frame as drawn: kept by an observer (it runs after each commit), so it still holds the controls when other
+    // components' portals inside this one empty in the same commit that removes it.
+    let snapshot = el.cloneNode(true) as HTMLDivElement;
+    const watch = new MutationObserver(() => { if (el.isConnected && el.childElementCount) snapshot = el.cloneNode(true) as HTMLDivElement; });
+    watch.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      if (!parent || !parent.isConnected || prefersReducedMotion()) return;
+      const ghost = snapshot;
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.setAttribute('data-mode-fold-ghost', '');
+      ghost.style.pointerEvents = 'none';
+      parent.appendChild(ghost);
+      requestAnimationFrame(() => {
+        ghost.className = modeCollapseClass(false);
+        (ghost.firstElementChild as HTMLElement | null)?.setAttribute('class', modeCollapseInnerClass(false));
+      });
+      setTimeout(() => ghost.remove(), FOLD_OUT_MS);
+    };
+  }, []);
+  return <ModeCollapse open={open} rootRef={ref}>{children}</ModeCollapse>;
+}
+
+/**
+ * CIV-5733: a slot in `container` (the top bar) that folds in when it mounts and out when it goes (`ModeFoldIn`), for
+ * controls that other components portal into: `children` gets the slot once it exists. One slot for as long as its owner
+ * keeps it, so switching what fills it (a Studio page's agency or page) doesn't fold it again.
+ */
+export function ModeFoldSlot({ container, children }: { container: Element | null; children: (slot: Element | null) => ReactNode }) {
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      {container && createPortal(<ModeFoldIn><div ref={setSlot} className="flex min-w-0 items-center gap-2" /></ModeFoldIn>, container)}
+      {children(container ? slot : null)}
+    </>
   );
 }
 
@@ -266,6 +331,25 @@ export function useModeLeaving(active: boolean, enabled: boolean): boolean {
     return () => window.clearTimeout(timer);
   }, [leaving]);
   return enabled && leaving;
+}
+
+/**
+ * CIV-5733: true for `MODE_EASE_MS` after `active` turns on (the mirror of `useModeLeaving`), so a view that is heavy to
+ * mount (a Studio page) mounts once the top bar's chips have folded away, instead of freezing the page mid-fold.
+ */
+export function useModeArriving(active: boolean, enabled: boolean): boolean {
+  const [seenActive, setSeenActive] = useState(active);
+  const [arriving, setArriving] = useState(false);
+  if (seenActive !== active) {
+    setSeenActive(active);
+    setArriving(enabled && active && !prefersReducedMotion());
+  }
+  useEffect(() => {
+    if (!arriving) return;
+    const timer = window.setTimeout(() => setArriving(false), MODE_EASE_MS);
+    return () => window.clearTimeout(timer);
+  }, [arriving]);
+  return enabled && arriving;
 }
 
 /** The app's loading label, as a view's cover shows it. `ModeSplitPane`'s sliding panel shows the same one in the same place. */

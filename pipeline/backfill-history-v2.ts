@@ -72,6 +72,7 @@ import { pinnedReadFor, readPinnedBodies, readPinnedSidecars } from './historyV2
 import { countAdded, mergeWeekendFields, type MergeSkip } from './historyV2Replace.js';
 import { railOnlyPart } from './historyV2RailOnly.js';
 import { buildMergedV2Routes, historyFeedSha256, historyV2InputFor } from './historyRefreshSidecar.js';
+import { zipSha256 } from './feedPeek.js';
 import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 import { flagValue } from './cliFlags.js';
@@ -231,6 +232,8 @@ async function main(): Promise<void> {
         // published top-level fields as they are.
         const configOrder = agency.supplementalFeedUrls ?? [];
         sidecar.feedSha256 = historyFeedSha256({ buf, supplemental: [...supplemental].sort((a, b) => configOrder.indexOf(a.url) - configOrder.indexOf(b.url)) });
+        // CIV-5721: and the main zip's own hash, which its archive key ends with, so a rebuild finds it from the keys.
+        sidecar.mainZipSha256 = zipSha256(buf);
         // CIV-1929: another zip this run already took this period key; the newest refDate wins, whatever the file names sort to.
         const winner = periodWinner(periodRefDates, periodKey, evidence.refDate);
         if (winner === 'skip') {

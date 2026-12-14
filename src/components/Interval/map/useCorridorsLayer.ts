@@ -8,7 +8,7 @@ import { localCorridorsPath } from '../../../../shared/rules/paths';
 import type { DayType } from '../../../../shared/dayTypes';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
 import { headwayToTierColor, type ColorVisionMode } from '../../../../shared/colors';
-import { ROUTE_LINE_WIDTH_BY_ZOOM } from './routeStyle';
+import { ROUTE_LINE_WIDTH_BY_ZOOM, lineWidthPaint } from './routeStyle';
 import { HIT_LAYER_PAINT } from './mapLayers';
 import { lonLatPoint, projectOntoSegment } from '../../../../shared/geoDistance';
 
@@ -141,7 +141,7 @@ function ensureLayers(map: maplibregl.Map) {
   const before = map.getLayer('stops-layer') ? 'stops-layer' : undefined;
   map.addLayer({
     id: CORRIDOR_LAYER_IDS.line, type: 'line', source: 'corridors',
-    paint: { 'line-color': ['get', 'color'], 'line-width': ROUTE_LINE_WIDTH_BY_ZOOM as any },
+    paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM)},
     // The more frequent stretch draws on top where stretches overlap.
     layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['-', 0, ['get', 'wait']] },
   }, before);

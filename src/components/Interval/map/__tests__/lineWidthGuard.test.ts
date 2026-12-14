@@ -1,13 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROUTE_LINE_WIDTH_STOPS, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, pageLineHaloWidth, pageLineWidth } from '../routeStyle';
+import { ROUTE_LINE_WIDTH_STOPS, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth } from '../routeStyle';
 
 /**
  * CIV-2057 (Ryan: "Why do the lines still look so thick here"; #1661 fixed Live's): every map draws its lines at widths from
  * routeStyle.ts, so Studio's, the main map's and Live's lines can never drift apart again. Outside routeStyle.ts a MapLibre
  * `line-width` takes routeStyle's named widths and width helpers only: no number of its own, and no width constant or helper
  * from anywhere else. A local holding a width (a `const w = …` passed to line-width) is held to the same rule where it is set.
+ * CIV-5735 (Ryan: "do we need to refactor the thing to decide the line thickness bc this seems like a recurring issue"):
+ * routeStyle.ts is the only file that names `line-width` or `line-offset`; every other file sets a width through its
+ * lineWidthPaint, setLineWidth and setRouteLayerWidth, and those calls' widths follow the rule above.
  */
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const STYLE_FILE = 'src/components/Interval/map/routeStyle.ts';
@@ -98,28 +101,64 @@ function problem(expr: string, text: string, imports: Set<string>, seen = new Se
   return null;
 }
 
-describe('every map line width comes from routeStyle.ts (CIV-2057)', () => {
-  it('sets no MapLibre line-width outside routeStyle.ts with its own numbers or widths', () => {
+/** Top-level arguments of a call's argument text. */
+function splitArgs(args: string): string[] {
+  const out: string[] = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i];
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ',' && depth === 0) { out.push(args.slice(start, i)); start = i + 1; }
+  }
+  if (args.slice(start).trim()) out.push(args.slice(start));
+  return out;
+}
+
+/** CIV-5735: the widths a file sets: lineWidthPaint's arguments, setLineWidth's third and setRouteLayerWidth's second. */
+const WIDTH_SETTERS: Record<string, (args: string[]) => string[]> = {
+  lineWidthPaint: a => a,
+  setLineWidth: a => a.slice(2, 3),
+  setRouteLayerWidth: a => a.slice(1, 2),
+};
+function widthsSet(text: string): Array<{ expr: string; at: number }> {
+  return [...text.matchAll(/(?<![\w$])(?<![^.]\.)(lineWidthPaint|setLineWidth|setRouteLayerWidth)\s*\(/g)].flatMap(m => {
+    if (/function\s+$/.test(text.slice(0, m.index))) return [];
+    const open = m.index! + m[0].length - 1;
+    return WIDTH_SETTERS[m[1]](splitArgs(inside(text, open))).map(expr => ({ expr, at: m.index! }));
+  });
+}
+const lineOf = (text: string, at: number) => text.slice(0, at).split('\n').length;
+
+describe('every map line width comes from routeStyle.ts (CIV-2057, CIV-5735)', () => {
+  it('names line-width and line-offset only in routeStyle.ts', () => {
+    const found = FILES.filter(f => /['"]line-(width|offset)['"]/.test(readFileSync(join(ROOT, f), 'utf8')));
+    expect(found).toEqual([]);
+  });
+
+  it('sets every line width outside routeStyle.ts from routeStyle, with no number or width of its own', () => {
+    // The setters are really found (a spread lineWidthPaint included), so this check is never empty.
+    expect(FILES.flatMap(f => widthsSet(readFileSync(join(ROOT, f), 'utf8'))).length).toBeGreaterThan(30);
     const found = FILES.flatMap(f => {
       const text = readFileSync(join(ROOT, f), 'utf8');
-      if (!text.includes('line-width')) return [];
       const imports = styleImports(text);
-      return [...text.matchAll(/['"]line-width['"]\s*[:,]\s*/g)].flatMap(m => {
-        const why = problem(expressionAt(text, m.index! + m[0].length), text, imports);
-        return why ? [`${f}:${text.slice(0, m.index).split('\n').length}: line-width uses ${why}`] : [];
+      return widthsSet(text).flatMap(({ expr, at }) => {
+        const why = problem(expr, text, imports);
+        return why ? [`${f}:${lineOf(text, at)}: a line width uses ${why}`] : [];
       });
     });
     expect(found).toEqual([]);
   });
 
   it('catches a number, an outside constant and a local set from a number', () => {
-    const check = (src: string) => [...src.matchAll(/['"]line-width['"]\s*[:,]\s*/g)].map(m => problem(expressionAt(src, m.index! + m[0].length), src, styleImports(src)));
-    expect(check(`paint: { 'line-width': 3.5 }`)[0]).toMatch(/number/);
-    expect(check(`paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2] }`)[0]).toMatch(/number/);
-    expect(check(`const OWN_WIDTH = 3; paint: { 'line-width': OWN_WIDTH }`)[0]).toMatch(/OWN_WIDTH/);
-    expect(check(`let w = 2; map.setPaintProperty(id, 'line-width', w);`)[0]).toMatch(/w is set from a number/);
-    expect(check(`const zoomed = (a, b) => [a, b]; paint: { 'line-width': zoomed(2, 3) }`)[0]).toMatch(/number of its own in zoomed/);
-    expect(check(`import { ROUTE_HIT_WIDTH_PX } from './routeStyle';\npaint: { 'line-width': ROUTE_HIT_WIDTH_PX, 'line-opacity': 0 }`)[0]).toBeNull();
+    const check = (src: string) => widthsSet(src).map(({ expr }) => problem(expr, src, styleImports(src)));
+    expect(check(`paint: { ...lineWidthPaint(3.5) }`)[0]).toMatch(/number/);
+    expect(check(`paint: { ...lineWidthPaint(['interpolate', ['linear'], ['zoom'], 8, 2]) }`)[0]).toMatch(/number/);
+    expect(check(`const OWN_WIDTH = 3; paint: { ...lineWidthPaint(OWN_WIDTH) }`)[0]).toMatch(/OWN_WIDTH/);
+    expect(check(`let w = 2; setLineWidth(map, id, w);`)[0]).toMatch(/w is set from a number/);
+    expect(check(`setRouteLayerWidth(map, 4);`)[0]).toMatch(/number/);
+    expect(check(`const zoomed = (a, b) => [a, b]; paint: { ...lineWidthPaint(zoomed(2, 3)) }`)[0]).toMatch(/number of its own in zoomed/);
+    expect(check(`import { ROUTE_HIT_WIDTH_PX } from './routeStyle';\npaint: { ...lineWidthPaint(ROUTE_HIT_WIDTH_PX), 'line-opacity': 0 }`)[0]).toBeNull();
   });
 });
 
@@ -136,12 +175,11 @@ describe('a page map draws network lines at the network width (CIV-5717)', () =>
     expect(PAGE_FILES.some(f => f.endsWith('/PageMapLayer.tsx'))).toBe(true);
     const found = PAGE_FILES.flatMap(f => {
       const text = readFileSync(join(ROOT, f), 'utf8');
-      return [...text.matchAll(/['"]line-width['"]\s*[:,]\s*/g)].flatMap(m => {
-        const expr = expressionAt(text, m.index! + m[0].length);
+      return widthsSet(text).flatMap(({ expr, at }) => {
         // A local's value is checked where it is set.
         const local = /^\s*([a-z][\w$]*)\s*$/.exec(expr)?.[1];
         const set = local ? [...text.matchAll(new RegExp(`(?<![\\w$.])${local}\\s*=(?![=>])`, 'g'))].map(s => expressionAt(text, s.index! + s[0].length)) : [];
-        return [expr, ...set].some(e => PICKED_ONLY.test(e)) ? [`${f}:${text.slice(0, m.index).split('\n').length}`] : [];
+        return [expr, ...set].some(e => PICKED_ONLY.test(e)) ? [`${f}:${lineOf(text, at)}`] : [];
       });
     });
     expect(found).toEqual([]);
@@ -158,5 +196,26 @@ describe('a page map draws network lines at the network width (CIV-5717)', () =>
     expect(at(w, false)).toEqual(ROUTE_LINE_WIDTH_STOPS.filter((_, i) => i % 2 === 1));
     expect(at(w, false, true).every(px => (px as number) < SELECTED_ROUTE_WIDTH_PX)).toBe(true);
     expect(pageLineHaloWidth('P')).toEqual(['case', 'P', SELECTED_ROUTE_HALO_WIDTH_PX, 0]);
+  });
+});
+
+/**
+ * CIV-5735 (Ryan, Halifax on Studio Live with nothing picked: "why are some lines here thicker and others not when i havent
+ * clicekd any"; then "It should not be twice as wide if i havent clicked into any route to slect it"): an unpicked route's
+ * two directions drew side by side, so a street both run on read twice as wide. Every unpicked page line is one line at
+ * the route width: no halo and no side-by-side offset; the picked route alone keeps its directions apart.
+ */
+describe('every unpicked line on a page map draws at one width (CIV-5735)', () => {
+  it('gives an unpicked line no offset and no halo, the picked one its own offset and halo', () => {
+    expect(pageLineOffset(['get', 'off'], 'P')).toEqual(['case', 'P', ['get', 'off'], 0]);
+    expect(pageLineHaloWidth('P')).toEqual(['case', 'P', SELECTED_ROUTE_HALO_WIDTH_PX, 0]);
+    const unpicked = (pageLineWidth('P', 'D').slice(3) as unknown[]).filter((_, i) => i % 2 === 1).map(c => (c as unknown[])[5]);
+    expect(unpicked).toEqual(ROUTE_LINE_WIDTH_STOPS.filter((_, i) => i % 2 === 1));
+  });
+
+  it('PageMapLayer offsets its segments only through pageLineOffset', () => {
+    const text = readFileSync(join(ROOT, 'src/components/Interval/map/PageMapLayer.tsx'), 'utf8');
+    expect(text).toMatch(/const lineOffset = pageLineOffset\(/);
+    expect(widthsSet(text).filter(w => w.expr.includes('off')).every(w => w.expr.trim() === 'lineOffset')).toBe(true);
   });
 });
