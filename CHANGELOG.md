@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.

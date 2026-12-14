@@ -80,7 +80,7 @@ export default function AboutPage() {
           <h2 id="products-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">{aboutProductsHeading(products.length)}</h2>
           <div data-product-row className={`mt-10 ${FEATURE_CARD_SIZES[PRODUCT_SIZE].list}`}>
             {products.map(({ title, cardTitle, line, link, href, ...card }, i) => (
-              <FeatureCard key={title} title={cardTitle} color={productColours[i]} picture={productCardPicture(card, ABOUT_CARDS)} size={PRODUCT_SIZE}>
+              <FeatureCard key={title} title={cardTitle} color={productColours[i]} picture={productCardPicture(card, ABOUT_CARDS)} picturePhone={false} size={PRODUCT_SIZE} flip={i % 2 === 1}>
                 <p>{line}</p>
                 <ArrowLink href={href}>{link}</ArrowLink>
               </FeatureCard>

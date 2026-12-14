@@ -285,9 +285,10 @@ export const PAGE_CARDS = {
 /** A page's card size: full cards, or Mini cards showing a crop of the picture or none (CIV-5116, Ryan's pick). */
 export type PageCardSize = { size: 'full' } | { size: 'mini'; picture: 'crop' | 'none' };
 
-/** Each page's card size (CIV-5116): About is Mini with no picture for now; UX is building the crop option. */
+/** Each page's card size (CIV-5116). CIV-5752 (Ryan picked 1: full-size cards on About, after "i did ask repeatedly what these
+ *  would look like as full cards on the homepage"): About's product cards are Full, with their product picture. */
 export const PAGE_CARD_SIZE = {
-  about: { size: 'mini', picture: 'none' },
+  about: { size: 'full' },
   planners: { size: 'full' },
   researchers: { size: 'full' },
   live: { size: 'full' },

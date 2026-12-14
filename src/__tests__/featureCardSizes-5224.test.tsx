@@ -73,14 +73,15 @@ describe('Mini crop or none (CIV-5116)', () => {
   it('gives a crop only where the page picks crop, and every crop is a real file', () => {
     for (const card of Object.values(PRODUCT_CARDS)) {
       expect(productCardPicture(card, { size: 'mini', picture: 'none' })).toBeNull();
-      expect(productCardPicture(card, { size: 'full' })).toBeNull();
+      expect(productCardPicture(card, { size: 'full' })).toBe(card.crop);
       expect(productCardPicture(card, { size: 'mini', picture: 'crop' })).toBe(card.crop);
       expect(statSync(resolve(process.cwd(), `public${card.crop}-desktop-light.webp`)).size).toBeGreaterThan(0);
     }
   });
 
   it('About reads its size and picture from PAGE_CARD_SIZE, never its own', () => {
-    expect(PAGE_CARD_SIZE.about).toEqual({ size: 'mini', picture: 'none' });
+    // CIV-5752 (Ryan picked 1): Full cards on About.
+    expect(PAGE_CARD_SIZE.about).toEqual({ size: 'full' });
     const src = readFileSync(join(SRC, 'pages/AboutPage.tsx'), 'utf8');
     expect(src).toMatch(/PAGE_CARD_SIZE\.about/);
     expect(src).not.toMatch(/PRODUCT_SIZE = '(mini|full|compact)'/);
