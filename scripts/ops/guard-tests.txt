@@ -277,6 +277,7 @@ src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
