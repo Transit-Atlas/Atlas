@@ -1,5 +1,12 @@
 import type { PeriodEdge } from '../periodEdge';
+import type { PeriodKey } from '../rules/periods';
 import type { ShowsSetting } from '../agencyShows';
+
+/** CIV-5652: the agency page's period columns, in order, by the map's period key (COLUMN_OF_PERIOD); one list, not eight. */
+export const AGENCY_PAGE_COLUMNS = ['am', 'midday', 'pm', 'evening', 'overnight'] as const;
+export type AgencyPageColumn = (typeof AGENCY_PAGE_COLUMNS)[number];
+/** The map's period key → the agency page's column (Late has no column). */
+export const COLUMN_OF_PERIOD: Partial<Record<PeriodKey, AgencyPageColumn>> = { amPeak: 'am', midday: 'midday', pmPeak: 'pm', evening: 'evening', overnight: 'overnight' };
 
 export interface AgencyPageRoute {
   /** The route's key and sort value on agency pages: the feed's short name, else its long name, else its route ID. */
@@ -19,19 +26,19 @@ export interface AgencyPageRoute {
   evening: number | null;
   overnight: number | null;
   /** Periods where the route runs but has no trustworthy cadence (the route card says "limited"). */
-  limited?: Array<'am' | 'midday' | 'pm' | 'evening' | 'overnight'>;
+  limited?: Array<AgencyPageColumn>;
   /** #1249: periods where the route runs but the filter finds no regular cadence (the map list says "Irregular"). */
-  noRegular?: Array<'am' | 'midday' | 'pm' | 'evening' | 'overnight'>;
+  noRegular?: Array<AgencyPageColumn>;
   /** Lower end of a shared-stretch range per period, where alternating branches combine (display only). */
-  shared?: Partial<Record<'am' | 'midday' | 'pm' | 'evening' | 'overnight', number>>;
+  shared?: Partial<Record<AgencyPageColumn, number>>;
   /** #1292: a period whose value is a late start or early end: the card's reading of it ("every 9 min from 7:12 AM"). */
   /** #1510: `partOfRoute` when the time was read on a short tail (the cell says "on part of the route"). */
-  edge?: Partial<Record<'am' | 'midday' | 'pm' | 'evening' | 'overnight', PeriodEdge & { partOfRoute?: boolean }>>;
+  edge?: Partial<Record<AgencyPageColumn, PeriodEdge & { partOfRoute?: boolean }>>;
   /**
    * CIV-1300 (#1311): a period whose route card reads differently from the filter's number: the card's own words, range or
    * "Irregular", as the map's lists show them ("every 15 min, with one 32 min gap"). The number above stays the filter's.
    */
-  text?: Partial<Record<'am' | 'midday' | 'pm' | 'evening' | 'overnight', string>>;
+  text?: Partial<Record<AgencyPageColumn, string>>;
   /** CIV-274: paged areas (config/areas slugs) where this route stops at two places inside (shared/areaBoundaries.ts). */
   areas?: string[];
   /** #1283: states and provinces (their config region names) where this route stops at two places inside, by the same rule. */
