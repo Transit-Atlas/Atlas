@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIECE_PARAMS, directionPieces, patternPools, poolAt, trunkLongEnough } from '../pieces';
+import { PIECE_PARAMS, PIECE_READING_PERIODS, directionPieces, patternPools, poolAt, trunkLongEnough } from '../pieces';
 import { computeStopSharers } from '../stopPools';
 import type { SharedStretchPattern } from '../sharedStretch';
 import type { DirectionStretches, Stretch } from '../tripSets';
@@ -39,5 +39,12 @@ describe('pieces', () => {
     const d = { main: stretch('main', seq(0, 6), 2), tails: [stretch('tail', seq(7, 12), 2), stretch('tail', seq(13, 18), 2)] } as Pick<DirectionStretches, 'main' | 'tails'>;
     expect(directionPieces(d).map(p => [p.kind, p.stops[0]])).toEqual([['trunk', 's0'], ['branch', 's7'], ['branch', 's13']]);
     expect(directionPieces({ main: null, tails: [] })).toEqual([]);
+  });
+});
+
+// CIV-5608: built from DAYTIME_PERIOD_KEYS now; the same five periods in the same order (overnight stays on the night verdict).
+describe('PIECE_READING_PERIODS', () => {
+  it('is the four daytime periods then late', () => {
+    expect(PIECE_READING_PERIODS).toEqual(['amPeak', 'midday', 'pmPeak', 'evening', 'late']);
   });
 });

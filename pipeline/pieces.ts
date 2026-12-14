@@ -16,7 +16,7 @@
  */
 import { branchReadingsEnabled, headlineFromTrunkEnabled, pieceReadingEnabled } from '../shared/rules/flags.js';
 import type { PieceReadingEntry, PieceReadings, PieceTreatment } from '../shared/pieceReadings.js';
-import { PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
+import { DAYTIME_PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/rules/periods.js';
 import { headwayGradeOn, MIN_CARD_ROW_DEPARTURES, PUBLIC_TIER_MAXES } from '../shared/rules/frequency.js';
 import { copyPeriodEdge } from '../shared/periodEdge.js';
 import { publicTierIndex } from '../shared/publicTierIndex.js';
@@ -115,7 +115,7 @@ export function pieceReadingFromEnv(): boolean {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** The periods a piece is read in: every daytime period and late (overnight stays on the night verdict). */
-export const PIECE_READING_PERIODS = ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as const satisfies readonly PeriodKey[];
+export const PIECE_READING_PERIODS = [...DAYTIME_PERIOD_KEYS, 'late'] as const satisfies readonly PeriodKey[];
 
 
 /** Infrequent: past the last public tier (Ryan: "if it is less than hourly then it is infrequent"). */
