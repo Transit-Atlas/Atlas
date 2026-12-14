@@ -202,6 +202,8 @@ export const MCP_DOCS = {
     tabsLabel: 'Calls by',
     tabs: { app: 'By app', version: 'By version' },
     beforeVersion: 'Before version tracking',
+    // CIV-5498, in Ryan's words ("show the build date beside the version"): the day the version's code was committed.
+    buildDate: 'Build date',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),

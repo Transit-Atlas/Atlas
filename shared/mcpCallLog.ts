@@ -43,7 +43,10 @@ export function clientInfoOfSession(id: string | null): McpClientInfo {
 /** errors: failures only; badInput: answers to input the tool couldn't take (no such agency, route or stop), CIV-5198 (#1523). */
 export interface McpCallGroup { client: string | null; tool: string; /** CIV-5501: the Atlas Studio version that answered (null before it was logged). */ version?: string | null; /** CIV-5502: the Include tags, as a key (absent from a server deployed before it). */ tags?: McpTagsKey | null; calls: number; errors: number; badInput: number; totalMs: number; maxMs: number }
 /** Where the page's call totals came from: hosted and local, each null when it couldn't be read. */
-export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null }
+export interface McpCallsResponse { hosted: McpCallGroup[] | null; local: McpCallGroup[] | null; /** CIV-5498: each version's build date (YYYY-MM-DD, its commit's date), where the dev server could read it. */ builtOn?: Record<string, string> }
+
+/** CIV-5498: the commit a stamped version names ("0.33.8+eca491f" -> "eca491f"), or null for a bare version. */
+export const versionCommit = (version: string | null | undefined): string | null => /\+([0-9a-f]{7,40})$/.exec(version ?? '')?.[1] ?? null;
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
 /** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
