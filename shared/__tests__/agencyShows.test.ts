@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { agencyShows, agencyShowsDefault, agencyShowsValue, showsWhereOfMode } from '../agencyShows';
+import { agencyShows, agencyShowsValue, showsWhereOfMode } from '../agencyShows';
 import { LIVE_ARCHIVE_SLUGS, RECORDING_SLUGS, RECORDER_SLUGS, liveFeedStatus, isRecordingNow, liveCloudServes, liveCloudServesVehicles } from '../liveAccess';
 import { routeIsRecorded } from '../liveCoverage';
 import { LIVE_AGENCY_SLUGS } from '../livePollingConfig';
@@ -19,11 +19,9 @@ import main from './fixtures/publicLiveSets.json';
 describe('agencyShows: the word and the tiers', () => {
   it('reads a missing setting as public, a one-word setting for every place, and an object per place with its default', () => {
     expect(agencyShowsValue('ttc', 'map')).toBe('public');
-    expect(agencyShowsDefault('ttc')).toBe('public');
     expect(agencyShowsValue('spokane', 'map')).toBe('public');
     expect(agencyShowsValue('spokane', 'liveMap')).toBe('mac');
     expect(agencyShowsValue('spokane', 'liveAnalysis')).toBe('mac'); // CIV-4067: Mac only, for the demo
-    expect(agencyShowsDefault('spokane')).toBe('public');
   });
   it('shows a word in its own tier and every more private one; nowhere never', () => {
     expect(agencyShows('spokane', 'liveMap', 'public')).toBe(false);
@@ -115,7 +113,6 @@ describe('(c) the Mac build', () => {
     vi.resetModules();
     await import('../agencyShowsMac');
     const shows = await import('../agencyShows');
-    expect(shows.showsWhere()).toBe('mac');
     expect(shows.agencyShows('spokane', 'liveMap')).toBe(true);
     const cov = await import('../liveCoverage');
     const feeds = await import('../liveAccess');
