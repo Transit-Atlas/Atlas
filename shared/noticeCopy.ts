@@ -313,6 +313,10 @@ export {
 } from './noticeCopy/explainers';
 export {
   ABOUT_HEADLINE,
+  ABOUT_INTRO,
+  LIVE_RAN_CLAUSE,
+  aboutHeadline,
+  aboutIntro,
   ATLAS_MAP_SUMMARY,
   ABOUT_CLOSER_HEADING,
   DATA_SOURCE_TITLE,

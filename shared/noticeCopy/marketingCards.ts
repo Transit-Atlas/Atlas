@@ -1,5 +1,6 @@
 import { joinList } from '../overflowText';
-import { PAGE_NAMES } from '../pageNames';
+import { PAGE_NAMES, PRODUCT_NAMES, ATLAS_MAP_SUMMARY } from '../pageNames';
+import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
@@ -29,7 +30,19 @@ import type { FeatureCardCopy } from '../featureInventory';
 
 /** The About page's headline (CIV-1206 D), a sentence, so it stays sentence case. CIV-4684 question A (accuracy first, AGENTS.md,
  *  Ryan 2026-12-09): Atlas maps schedules, so it no longer says "actually runs". */
-export const ABOUT_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
+/** CIV-5753 (Ryan, 2026-12-14: "scheduled" "ignores that we have live data too"; settled from the marketing panel's top
+ *  picks under questions-routing "Marketing wording never goes to Ryan"): where Live shows (FEATURES.live, the switch the
+ *  Live card shows on), a line covers both sources, the schedules for every agency and Live's recordings only for the
+ *  agencies it records. Off, the line stays schedules only, as Live isn't offered there. The one clause every such line uses. */
+const LIVE_AGENCIES = `for the agencies ${PRODUCT_NAMES.live} records`;
+const LIVE_RAN = 'where vehicles ran late or close together';
+export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
+const SCHEDULES_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
+export const aboutHeadline = (live: boolean): string => live ? `See how often every route is scheduled to run and, ${LIVE_RAN_CLAUSE}.` : SCHEDULES_HEADLINE;
+export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
+/** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
+export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;
+export const ABOUT_INTRO = aboutIntro(FEATURES.live);
 
 /** What Atlas is, in one line: the About page's hero. Its home is shared/pageNames, so the search descriptions use it too. */
 export { ATLAS_MAP_SUMMARY } from '../pageNames';
@@ -53,7 +66,8 @@ export const aboutProductsHeading = (cards: number): string => {
 export const ATLAS_MAP_ONE_LINE = 'See how often every route is scheduled to run, at every hour, across every agency in the region.';
 
 export const PLANNERS_COPY = {
-  intro: `${ATLAS_MAP_ONE_LINE} It’s built for agency planners, consultants and city and regional staff.`,
+  // CIV-5753: where Live shows, the opening line adds Live's recordings for the agencies it records.
+  intro: `${FEATURES.live ? `${ATLAS_MAP_ONE_LINE.replace(/\.$/, '')}, and ${LIVE_RAN_CLAUSE}.` : ATLAS_MAP_ONE_LINE} It’s built for agency planners, consultants and city and regional staff.`,
   cards: {
     frequency: W.frequencyMap.planners,
     dayTime: W.dayTimeMaps.planners,
