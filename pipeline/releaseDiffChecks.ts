@@ -343,6 +343,8 @@ export interface LostLine {
    * Listed, not held.
    */
   pass?: string;
+  /** CIV-5675: the date the line runs again later in this feed, where it does (so the gate never says "no later service"). */
+  later?: string;
 }
 
 /** A long name without its own short-name prefix ("40x - Sonoma, Petaluma" is "sonoma, petaluma"), for the rename match. */
@@ -444,6 +446,10 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
+    // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
+    // (Intercity NL, Madison 81 and 82 after a campus break): it is in the feed, with no trips in the week read.
+    const resumes = ids.map(id => resumingIds[id]).filter((d): d is string => !!d).sort()[0];
+    if (resumes) { add(line, { line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
       // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts
