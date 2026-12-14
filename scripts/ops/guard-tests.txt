@@ -311,6 +311,7 @@ src/content/researchRules.test.ts
 src/data/__tests__/noBookingInfo.test.ts
 src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
+src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts

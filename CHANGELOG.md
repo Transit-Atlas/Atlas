@@ -15,6 +15,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools give a route's last trip the same way in every answer**: Hamilton's route 05 read 1:40 AM in the routes-near answer and 1:57 AM in the others.
 
 - **Atlas Studio's reported version moves with every change to its code**: two builds answering from different code could report the same version, so a test round couldn't tell which code answered.
+- **Closing the About panel keeps it closed**: a click on its × that landed on the About button just above closed the panel and opened it again.
 - **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
 - **Atlas Studio's Live map colours routes by how far apart their vehicles are now**: a new Frequency view, the default at Now, uses the main map's frequency colours for an open route and the whole network, so measured spacing reads against the timetable's; a route with too few vehicles shows as not measured.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
