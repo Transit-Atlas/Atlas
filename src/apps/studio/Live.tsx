@@ -43,6 +43,7 @@ import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs'
 import StudioWeekTrend from './StudioWeekTrend';
 import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
+import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
 
 /**
  * Live, the first page of Atlas Studio on the main map (CIV-1828 step 2): where vehicles lose time, stop to stop, from the
@@ -127,10 +128,17 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
   const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
+  // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
+  // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
+  // card's network figures stay whole-network.
+  const mapRoutes = useMapRoutesFor(slug);
   const mapModel = useMemo(() => {
-    if (!frequencyOn) return m.model;
-    return { ...m.model, segments: route ? liveFrequencySegments(m.model.segments, shownRows, colorMode) : networkFrequencySegments(m.model.segments, networkGaps, colorMode) };
-  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode]);
+    // A segment's route is Live's key (Viva Blue's "blue"); the map's filter names routes by their short name.
+    const shortNameOf = (key: string | undefined) => { const row = key ? findLiveRouteRow([...s.routes, ...s.held], key) : null; return row ? liveRouteNumber(row) : key; };
+    const kept = route ? m.model : { ...m.model, segments: onMapRoutes(m.model.segments, mapRoutes, seg => shortNameOf(seg.route)) };
+    if (!frequencyOn) return kept;
+    return { ...kept, segments: route ? liveFrequencySegments(kept.segments, shownRows, colorMode) : networkFrequencySegments(kept.segments, networkGaps, colorMode) };
+  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode, mapRoutes, s.routes, s.held]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
   // in a ref: a new one each render would redraw the map every time.

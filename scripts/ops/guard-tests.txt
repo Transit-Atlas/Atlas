@@ -408,3 +408,4 @@ workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
+src/context/__tests__/mapRoutes-5794.test.ts
