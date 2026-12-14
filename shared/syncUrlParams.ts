@@ -26,12 +26,6 @@ export function readUrlSearchParam(currentSearch: string, key: string): string |
   return value == null || value === '' ? null : value;
 }
 
-/** Pure read for tests: a param as a number, or null when it is missing, empty or not a number. */
-export function readUrlSearchNumber(currentSearch: string, key: string): number | null {
-  const value = readUrlSearchParam(currentSearch, key);
-  return value == null || Number.isNaN(Number(value)) ? null : Number(value);
-}
-
 
 /** Apply updates to the live URL (pathname preserved). */
 export function syncUrlParams(updates: Record<string, string | null | undefined>): void {
