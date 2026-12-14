@@ -17,32 +17,23 @@ const DIRS = ['components', 'pages', 'apps'].map(d => join(SRC, d));
 
 const BASELINE: Record<string, number> = {
   // A typeof check inside the back link, not text.
-  'CardBack.tsx': 1,
+  'components/CardBack.tsx': 1,
   // The About panel's one-line description.
-  'InfoPanelHome.tsx': 1,
+  'components/InfoPanelHome.tsx': 1,
   // The report form's opening prompt.
   'components/Interval/cardUi/reportButton.tsx': 1,
   // The export dialog's description.
   'components/MapExportDialog.tsx': 1,
   // The footer's tagline.
   'components/SiteFooter.tsx': 1,
-  // The system-map pile's caption (a figure caption, not a notice).
-  'components/FrequentServiceMapPile.tsx': 1,
   // CIV-4779: pages and apps. Long-form prose (the Docs page, the research stories' text) is an article, not a notice;
-  // it stays with its page. Page intros and captions are a page's own lines.
-  'pages/AboutDocsPage.tsx': 154,
-  'apps/AirportStory.tsx': 6,
-  'apps/FalloffStory.tsx': 15,
-  'apps/FreeChildFaresPage.tsx': 7,
-  'apps/FrequentServiceStory.tsx': 26,
-  'apps/BustangConnections.tsx': 1,
+  // it stays with its page. Page intros and captions are a page's own lines. (CIV-5545: the research stories moved to
+  // Atlas-Editorial, and the Diagnostics pages' lines moved to shared copy, so they have no entry.)
+  'pages/AboutDocsPage.tsx': 158,
   'pages/AboutPage.tsx': 1,
   'pages/AgencyPage.tsx': 1,
   'pages/ChangelogPage.tsx': 1,
   'apps/ResearchPage.tsx': 1,
-  // Internal diagnostics pages (never public): their metric definitions and empty line.
-  'pages/DiagnosticsPerformancePage.tsx': 4,
-  'pages/DiagnosticsUnevenPage.tsx': 1,
   // Live's route-page sections: method lines and chart captions, in Live's lane (shared/noticeCopy.ts header).
   'apps/live/components/sections/LateByHourSection.tsx': 2,
   'apps/live/components/sections/MethodSection.tsx': 1,
@@ -53,7 +44,9 @@ const BASELINE: Record<string, number> = {
 const PATTERNS = [
   />\s*((?:[A-Z{][^<>\n]*?)\b[a-z’]+ [a-z’]+\b[^<>\n]*?[.?!…:])\s*</g,
   /(?:placeholder|title|aria-label|alt)="([A-Z][^"\n]*\s[^"\n]*\s[^"\n]*[.?!…])"/g,
-  /['`]([A-Z][a-z’']+(?: [^'`\n${}]+){2,}[.?!…])['`]/g,
+  // CIV-5545: the same strings as (?: [^'`\n${}]+){2,}, without the nested repeat that backtracked for hours on the Docs
+  // page's long template text (a first word, a space, text, another space, text, then the closing mark).
+  /['`]([A-Z][a-z’']+ [^'`\n${}]+? [^'`\n${}]+?[.?!…])['`]/g,
 ];
 
 const stripComments = (src: string) =>
