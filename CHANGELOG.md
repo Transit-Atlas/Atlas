@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+
+- **Atlas Studio's Live ranking says each route counts only its own days**: the ranking read a week ending Dec 13 while a weekday express asked on its own read Dec 7–11, with nothing saying why.
 - **Ferry routes that run this week no longer vanish when a feed lists them only two weeks ahead**: Washington State Ferries' central Sound routes dropped off the map because the week read was in January; WSF now reads this week, and the release gate no longer lets a line running this week pass as ended.
 - **Live's gaps chart reads the timetable's gap as a true median**: with an even number of scheduled gaps in an hour, its dashed line took the larger middle value instead of the two middle values averaged.
 - **Atlas Studio's AI tools say when a list is cut short**: the slowest-stretches list, coverage metros, a station's stops and route name matches now count what they left out, and the hours list counts routes with no trips that day.
