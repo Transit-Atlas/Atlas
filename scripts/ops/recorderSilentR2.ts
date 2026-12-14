@@ -1,6 +1,6 @@
 /**
  * CIV-5463 part B: the read-only R2 listings behind recorderSilent.ts. Reads only, with the read-only key the workflow
- * passes as R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY. Cheap in the normal case: one 1-key listing per feed. Only a feed
+ * passes as R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY. Cheap in the normal case: one listing page per feed (the last 2 hours of keys, sizes from the listing; no object is read). Only a feed
  * with nothing in the last 2 hours gets its newest snapshot and its recent days listed.
  */
 import { ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
@@ -12,41 +12,41 @@ import { LIVE_V2_PREFIX, liveSlotKey } from '../../shared/liveSlots.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
 import { loadLiveAgencyConfig } from '../live/live-agency-config.ts';
-import { RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
+import { RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, hasVehicles, type ListedSnapshot, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
 
 const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
-async function listKeys(s3: S3Client, prefix: string, opts: { startAfter?: string; max?: number } = {}): Promise<string[]> {
-  const keys: string[] = [];
+async function listKeys(s3: S3Client, prefix: string, opts: { startAfter?: string; max?: number } = {}): Promise<ListedSnapshot[]> {
+  const keys: ListedSnapshot[] = [];
   let token: string | undefined;
   do {
     const r = await s3.send(new ListObjectsV2Command({ Bucket: LIVE_V2_BUCKET, Prefix: prefix, StartAfter: opts.startAfter, MaxKeys: opts.max, ContinuationToken: token }));
-    for (const o of r.Contents ?? []) keys.push(o.Key!);
+    for (const o of r.Contents ?? []) keys.push({ key: o.Key!, size: o.Size ?? 0 });
     token = !opts.max && r.IsTruncated ? r.NextContinuationToken : undefined;
   } while (token);
   return keys;
 }
 
-/** Whether the feed has a snapshot at or after `sinceSec` (a 1-key listing per UTC day in the span). */
+/** Whether the feed has a snapshot with vehicles at or after `sinceSec` (one listing page per UTC day in the span: 2 h is at most a few hundred keys). */
 async function recordedSince(s3: S3Client, slug: string, sinceSec: number, nowSec: number): Promise<boolean> {
   for (let day = utcDay(sinceSec); day <= utcDay(nowSec); day = daysAfter(day, 1)) {
     const after = day === utcDay(sinceSec) ? liveSlotKey(slug, sinceSec - 1) : undefined;
-    if ((await listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${day}/`, { startAfter: after, max: 1 })).length) return true;
+    if ((await listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${day}/`, { startAfter: after })).some(hasVehicles)) return true;
   }
   return false;
 }
 
-/** The newest snapshot time in today's or yesterday's UTC folder, or null. */
+/** The newest snapshot-with-vehicles time in today's or yesterday's UTC folder, or null. */
 async function newestSnapshot(s3: S3Client, slug: string, nowSec: number): Promise<number | null> {
   for (const day of [utcDay(nowSec), utcDay(nowSec - 86400)]) {
-    const secs = (await listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${day}/`)).map(keySec).filter(Number.isFinite);
+    const secs = (await listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${day}/`)).filter(hasVehicles).map(o => keySec(o.key)).filter(Number.isFinite);
     if (secs.length) return Math.max(...secs);
   }
   return null;
 }
 
 /** The feed's recent snapshot keys, UTC folders covering its last SERVICE_HOURS_DAYS local days. */
-async function recentKeys(s3: S3Client, slug: string, nowSec: number): Promise<string[]> {
+async function recentKeys(s3: S3Client, slug: string, nowSec: number): Promise<ListedSnapshot[]> {
   const today = utcDay(nowSec);
   const days = Array.from({ length: SERVICE_HOURS_DAYS + 2 }, (_, i) => daysAfter(today, -(i + 1) + 1)); // today back SERVICE_HOURS_DAYS + 1 days
   return (await Promise.all(days.map(d => listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${d}/`)))).flat();

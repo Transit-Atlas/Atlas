@@ -1,12 +1,15 @@
 /**
  * CIV-5463 part B: a Live recorder feed that has recorded nothing for 2 hours in service hours.
  *
- * The recorder writes one snapshot per pace slot for as long as the feed answers (empty ones included), so a feed that
- * stops writing is a feed or recorder that stopped answering. Some feeds go dark every night by themselves; that is
- * not an outage. A feed's service hours therefore come from its own recent data: a local hour of the day is in service
- * when the feed recorded in that hour on most (2 of 3) of its last 3 local days. That is more accurate than a fixed
- * agency-wide bound (config serviceDayEndHour only says when a service date ends, not when the feed is on), and it
- * follows each feed's real pattern. A feed with no snapshots in those days has no pattern: every hour counts.
+ * "Recorded" means a snapshot WITH VEHICLES. The recorder writes a snapshot every slot while the feed answers, empty
+ * ones included, so a key alone proves nothing (a feed returning zero vehicles, or going quiet at night, still leaves
+ * keys). A snapshot has vehicles when its stored size is above an empty snapshot's (EMPTY_SNAPSHOT_MAX_BYTES, read
+ * from the listing's Size field, no GET needed).
+ *
+ * A feed's service hours come from its own recent data: a local hour is in service when the feed recorded vehicles in
+ * it on most (2 of 3) of its last 3 local days. That follows each feed's real pattern, which the config's
+ * serviceDayEndHour (only when a service date ends) cannot. A feed with no vehicles in those days has no pattern:
+ * every hour counts. A frozen feed that keeps returning the same vehicles still looks alive here.
  *
  * Overnight gaps never count: only the in-service part of a gap is measured, so a gap that straddles the start of
  * service is judged on the minutes after the start.
@@ -14,6 +17,14 @@
 import { localDate, localHour } from '../../shared/liveAgencyConfig.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
+
+/**
+ * A gzip snapshot at or under this many bytes has no vehicles: an empty one is about 190 B, and one vehicle's
+ * record alone pushes it past 260 B (measured from the v2 snapshot shape, shared/liveContract.ts).
+ */
+export const EMPTY_SNAPSHOT_MAX_BYTES = 230;
+export interface ListedSnapshot { key: string; size: number }
+export const hasVehicles = (o: ListedSnapshot): boolean => o.size > EMPTY_SNAPSHOT_MAX_BYTES;
 
 /** Silent this long inside service hours, in seconds. */
 export const RECORDER_SILENT_SEC = 2 * 3600;
@@ -24,13 +35,14 @@ export const SERVICE_HOURS_MIN_DAYS = 2;
 /** How far back a gap is measured (a feed silent longer is simply silent: 24 h of minutes is plenty to pass the bar). */
 const MEASURE_BACK_SEC = 24 * 3600;
 
-/** The local hours (0-23) the feed was recording in, from snapshot keys covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day. */
-export function serviceHoursFromKeys(keys: readonly string[], timeZone: string, nowSec: number): boolean[] {
+/** The local hours (0-23) the feed was recording in, from listed snapshots (with vehicles only) covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day. */
+export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number): boolean[] {
   const today = localDate(nowSec * 1000, timeZone);
   const days = new Set(Array.from({ length: SERVICE_HOURS_DAYS }, (_, i) => daysAfter(today, -(i + 1))));
   const seen = new Map<number, Set<string>>();
-  for (const key of keys) {
-    const sec = keySec(key);
+  for (const o of listed) {
+    if (!hasVehicles(o)) continue;
+    const sec = keySec(o.key);
     if (!Number.isFinite(sec)) continue;
     const day = localDate(sec * 1000, timeZone);
     if (!days.has(day)) continue;

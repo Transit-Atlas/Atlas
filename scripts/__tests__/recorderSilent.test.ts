@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { liveAgencyConfig } from '../../shared/liveAgencyConfig';
-import { inServiceGapSec, silentFeeds, silentReason, serviceHoursFromKeys, type RecorderFeedState } from '../ops/recorderSilent';
+import { EMPTY_SNAPSHOT_MAX_BYTES, inServiceGapSec, silentFeeds, silentReason, serviceHoursFromKeys, type RecorderFeedState } from '../ops/recorderSilent';
 import { issueBody, markerNames, RECORDER_CHECK_NAME, RECORDER_LISTING_FAILED } from '../ops/uptime-check';
 
 // CIV-5463 part B: a Live recorder feed silent for 2 hours in service hours. UTC zone keeps the clock plain.
@@ -34,9 +34,10 @@ describe('the silent recorder feed rule', () => {
     expect(silentFeeds([feed(null)], at(12, 0))).toEqual(['x']);
   });
   it('reads service hours from the hours the feed recorded in on most of its last 3 days', () => {
-    const key = (day: number, h: number) => `live/x/2026-12-0${day}/${Date.UTC(2026, 11, day, h) / 1000}.json`;
+    const key = (day: number, h: number, size = 400) => ({ key: `live/x/2026-12-0${day}/${Date.UTC(2026, 11, day, h) / 1000}.json`, size });
     const keys = [7, 8, 9].flatMap(d => [8, 9, 10].map(h => key(d, h)));
-    keys.push(key(9, 3)); // one night snapshot on one day only
+    keys.push(key(9, 3)); // one night snapshot with vehicles on one day only
+    for (const d of [7, 8, 9]) keys.push(key(d, 2, EMPTY_SNAPSHOT_MAX_BYTES), key(d, 23, 190)); // empty snapshots every night: not service
     const hours = serviceHoursFromKeys(keys, TZ, at(12));
     expect(hours.flatMap((on, h) => (on ? [h] : []))).toEqual([8, 9, 10]);
   });
