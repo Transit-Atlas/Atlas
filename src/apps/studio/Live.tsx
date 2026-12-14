@@ -107,9 +107,10 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const frequencyOn = view === FREQUENCY_VIEW && frequencyHere;
   const measure: MapMeasure | null = view === FREQUENCY_VIEW ? null : view;
   // Each direction's card rows with their live gaps and shapes, handed up by the route card's own reading.
-  const [rowLines, setRowLines] = useState<ReadonlyMap<number, readonly LiveRowLine[]>>(new Map());
-  const onRowLines = useCallback((d: number, rows: readonly LiveRowLine[]) => setRowLines(prev => new Map(prev).set(d, rows)), []);
-  useEffect(() => setRowLines(new Map()), [route]);
+  // Kept with the route they are for, so another route's rows never colour this one (no reset effect: a child's rows
+  // arrive before a parent's effect would run, and were wiped).
+  const [rowLines, setRowLines] = useState<{ route: string | null; byDir: ReadonlyMap<number, readonly LiveRowLine[]> }>({ route: null, byDir: new Map() });
+  const onRowLines = useCallback((d: number, rows: readonly LiveRowLine[]) => setRowLines(prev => ({ route, byDir: new Map(prev.route === route ? prev.byDir : []).set(d, rows) })), [route]);
   const colorMode = useColorMode();
   const [dir, setDir] = useState<number | null>(null);
   const [pick, setPick] = useState<MapPick | null>(null);
@@ -118,7 +119,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const cardRef = useRef<HTMLDivElement | null>(null);
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
-  const shownRows = rowLines.get(m.shown);
+  const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
   const mapModel = useMemo(() => (frequencyOn ? { ...m.model, segments: liveFrequencySegments(m.model.segments, shownRows, colorMode) } : m.model), [frequencyOn, m.model, shownRows, colorMode]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
