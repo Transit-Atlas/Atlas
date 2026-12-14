@@ -10,7 +10,7 @@ import Tabs from '../components/ui/Tabs';
 import InlineList from '../components/ui/InlineList';
 import { STORY_CHART_PANEL } from './pageStyles';
 import { countText, percentText } from '../../shared/numberText';
-import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
+import { linkAppShares, MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
 import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse } from '../../shared/mcpCallLog';
 import { dateRange, localDayText } from '../../shared/dateText';
 import McpPageLayout from './McpPageLayout';
@@ -166,6 +166,22 @@ function LinkSettings({ tester, onSaved }: { tester: McpTester; onSaved: () => v
 }
 
 /** CIV-4618: the figures the links table no longer shows, as one compact line at the top of the card, under the table's own labels. */
+/**
+ * CIV-5529 (Ryan: "for each mcp url can we track where ppl use it", picked 1): the link's calls per app, from the calls
+ * already logged ("Claude · Web 80%, Codex · CLI 20%"). No location and nothing new collected. Hidden before the server sends it.
+ */
+function LinkApps({ tester }: { tester: McpTester }) {
+  const shares = tester.apps ? linkAppShares(tester.apps) : [];
+  if (!shares.length) return null;
+  return (
+    // The same figure line as LinkFigures above it.
+    <dl className="flex gap-1.5 text-xs">
+      <dt className="text-[var(--text-muted)]">{T.apps}</dt>
+      <dd className="text-[var(--text-primary)]">{shares.map(s => T.appShare(clientName(s.key), percentText(s.share))).join(', ')}</dd>
+    </dl>
+  );
+}
+
 function LinkFigures({ tester }: { tester: McpTester }) {
   const figures: [string, string][] = [
     [T.since, localDayText(tester.created_at) ?? MISSING_VALUE],
@@ -393,6 +409,8 @@ export function Testers() {
             {cardTab === 'permissions' ? (
               <>
                 <LinkUsage name={openLink.name} />
+                {/* CIV-5529: the app breakdown under the two tiles (CIV-5530's layout). */}
+                <div className="mt-2"><LinkApps tester={openLink} /></div>
                 <div className="mt-4"><LinkFigures tester={openLink} /></div>
                 <FullLink tester={openLink} onSaved={refresh} />
                 {/* CIV-5530 (Ryan picked 1: a narrower dialog): the settings in one column under the sparklines. */}
@@ -491,12 +509,16 @@ const CL = C.calls;
  * CIV-5501 (Ryan: "then is there not a better way to name it"): an app's plain name, with the raw client name it logged as
  * the hover text; a client with no plain name shows the raw one.
  */
+/** An app key's name as the App list shows it (CIV-5529 shares it with each link's app breakdown). */
+function clientName(key: string | null): string {
+  if (key == null) return CL.unknownApp;
+  if (key === MCP_OTHER_APPS_KEY) return CL.otherApps;
+  if (key === MCP_UNKNOWN_APP_KEY) return CL.unnamedApp;
+  return (key === MCP_CHECKS_KEY ? CL.checksApp : mcpClientAppName(key)) ?? key;
+}
 function clientCell(t: McpCallTotal) {
-  if (t.key == null) return CL.unknownApp;
-  if (t.key === MCP_OTHER_APPS_KEY) return CL.otherApps;
-  if (t.key === MCP_UNKNOWN_APP_KEY) return CL.unnamedApp;
-  const name = t.key === MCP_CHECKS_KEY ? CL.checksApp : mcpClientAppName(t.key);
-  return name && name !== t.key ? <span title={t.key === MCP_CHECKS_KEY ? undefined : t.key}>{name}</span> : t.key;
+  const name = clientName(t.key);
+  return t.key != null && name !== t.key && t.key !== MCP_CHECKS_KEY && t.key !== MCP_OTHER_APPS_KEY && t.key !== MCP_UNKNOWN_APP_KEY ? <span title={t.key}>{name}</span> : name;
 }
 /** CIV-4222: every call, hosted and local together, per app and per tool (slowest on average first). */
 /** CIV-4928: how many tools the scatter plot shows ("the top 10 or smth"); the rest are in the full list. */
