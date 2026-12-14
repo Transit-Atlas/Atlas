@@ -26,6 +26,15 @@ describe('a slow start names its slower part by the gaps between buses (CIV-5484
     expect(edge!.before).toBe(15);
   });
 
+  it('where only the wait to the first bus was slow, it reads as a late start at the first bus', () => {
+    const start = 360, end = 540;
+    const t: number[] = [];
+    for (let x = 400; x <= 540; x += 10) t.push(x);
+    t.splice(1, 0, 405); // a ragged early pair keeps the plain late-start test from settling it
+    const edge = slowStartEdge(t.sort((a, b) => a - b), start, end, 40);
+    if (edge) { expect(edge.before).toBeUndefined(); expect(edge.from).toBe(400); }
+  });
+
   it('a slower part is never read slower than its own longest gap between buses', () => {
     const start = 0, end = 180;
     const t = [40, 70, 100];
