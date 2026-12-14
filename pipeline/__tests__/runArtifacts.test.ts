@@ -129,4 +129,14 @@ describe('one upload list for an agency (CIV-5043)', () => {
     const list = agencyUploadList('ttc', files, { poll: 1 }, {});
     expect(list.slice(-3)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/ttc-stretches.json', 'body-stretches'], ['atlas/live-polling/ttc.json', JSON.stringify({ poll: 1 }, null, 2)]]);
   });
+  // CIV-5599: restore-active-feeds hand-listed these nine keys (no Live sidecar) before it used the shared list.
+  it('with no sidecar is the set of keys restore-active-feeds wrote by hand', () => {
+    expect(agencyUploadList('ttc', files, null, {}).map(([key]) => key).sort()).toEqual([
+      'atlas/ttc.json', 'atlas/ttc-stops.json', 'atlas/ttc-corridors.json', 'atlas/ttc-trips.json', 'atlas/ttc-stops-meta.json',
+      'atlas/ttc-sections.json', 'atlas/ttc-stop-edges.json', 'atlas/ttc-stretches.json', 'atlas/ttc-timetable.json',
+    ].sort());
+    const source = readFileSync(resolve(__dirname, '../restore-active-feeds.ts'), 'utf8');
+    expect(source).toContain('agencyUploadList(');
+    expect(source).not.toMatch(/r2Put\(`atlas\/\$\{agency\.slug\}/);
+  });
 });
