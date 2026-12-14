@@ -18,6 +18,7 @@ import {
 } from '../cardUi';
 import { reportDetails } from '../../../utils/reportIssue';
 import StopRouteGroup from './StopRouteGroup';
+import { stopRouteListed } from './stopRouteListed';
 import RouteRowName from '../../RouteRowName';
 import { stopRouteBestHeadway, type StopRoute } from '../../../../shared/stopRoutes';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
@@ -139,8 +140,10 @@ export const StopCard: React.FC<StopCardProps> = ({
     [agencyOrder, sortedRoutes],
   );
   const agencyPills = useMemo(
-    () => agencyOrder.filter(name => stopAgencies.includes(name)).map(name => ({ key: name, label: name, count: stopRoutes.filter(r => r.agencyName === name).length })),
-    [agencyOrder, stopAgencies, stopRoutes],
+    () => agencyOrder.filter(name => stopAgencies.includes(name)).map(name => ({ key: name, label: name, count: stopRoutes.filter(r => r.agencyName === name && stopRouteListed(r, currentStop.stopName)).length })),
+    // CIV-5456: the pill counts the routes the card lists (MiWay Kipling Platform 11 counted 13 and listed 12: an express whose only
+    // row ends at this station has no row here).
+    [agencyOrder, stopAgencies, stopRoutes, currentStop.stopName],
   );
   const stopPeriod = period !== 'all' ? TIME_PERIODS.find(p => p.key === period) : undefined;
 

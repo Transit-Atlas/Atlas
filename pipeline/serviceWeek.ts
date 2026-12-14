@@ -59,7 +59,7 @@ export function readServiceWeek(
   // Stage 4 (CIV-1011): the week riders face, written back as that week's calendar so every reader
   // below (phase 1, corridors, converging origins, part-week counts) reads it.
   const riderWeek = useRiderWeek
-    ? readWeekOf(gtfs, { anchor: options!.serviceAnchor, fileDate: options!.fileDate }).riderWeek
+    ? readWeekOf(gtfs, { anchor: options!.serviceAnchor, fileDate: options!.fileDate, anchorWeekWhenRoutesDrop: options!.anchorWeekWhenRoutesDrop }).riderWeek
     : null;
   // CIV-1076: routes with trips in the file but none in the read week, and the date each runs again.
   const resumingRoutes = riderWeek
@@ -83,6 +83,7 @@ export function readServiceWeek(
     : {};
   // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
   // ended (a seasonal line) from one lost for no visible reason.
+  const anchorWeekRoutes = riderWeek?.anchorWeekLeftOut ?? [];
   const routeLastDates = riderWeek && !gtfs.calendarSynthesized
     ? lastServiceByRoute({ calendar: gtfs.calendar ?? [], calendarDates: gtfs.calendarDates ?? [], trips: gtfs.trips ?? [] })
     : {};
@@ -154,5 +155,5 @@ export function readServiceWeek(
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 
-  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
+  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
 }

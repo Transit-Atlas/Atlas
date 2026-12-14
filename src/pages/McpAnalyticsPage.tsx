@@ -11,7 +11,10 @@ import DataTable from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { questionColumns, questionTableRows } from './mcpTestColumns';
 import McpTestTallyTabs from './McpTestTallyTabs';
-import { Calls, PARAGRAPH, SECTIONS, Section, TT, Usage } from './McpDocsPage';
+import { PARAGRAPH, SECTIONS, Section, TT } from './mcp/mcpShared';
+import { Usage } from './mcp/McpUsage';
+import { Overview } from './mcp/McpOverview';
+import { Calls } from './mcp/McpCalls';
 import { MCP_ANALYTICS_PATH } from '../../shared/rules/paths';
 
 /** Ryan: "Why not make a page for Users and Analytrics": questions per day, the test rounds and every call, on their own page. */
@@ -32,7 +35,8 @@ export default function McpAnalyticsPage() {
         onToggle={toggle}
         options={MCP_INCLUDES.map(g => ({ key: g, label: C.include.options[g] }))}
       />
-      <Section id="mcp-usage"><Usage include={include} /></Section>
+      {/* CIV-5591: the site Overview's key figures, for the MCP, at the top of Usage. */}
+      <Section id="mcp-usage"><Overview include={include} /><Usage include={include} /></Section>
       <Section id="mcp-rounds">
         <p className={PARAGRAPH}>{TT.intro}</p>
         {shownTally ? (

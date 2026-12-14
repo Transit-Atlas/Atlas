@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  SKIP_SLUG_REASON,
-  isReprocessTarget,
-  parseSkipSlugs,
-  partitionSkippedSlugs,
-  skipSlugArgErrors,
-} from '../archiveSelection.js';
+import { SKIP_SLUG_REASON, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors } from '../reprocessArgs.js';
 import { applyOverrides, blockReason, evaluateRun, parseGateOverrides, summarizeArtifact } from '../releaseDiff.js';
 
 const fixture = (name: string) => readFileSync(resolve('pipeline/__tests__/fixtures/release-diff', name), 'utf8');

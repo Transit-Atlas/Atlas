@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { peekFeedDates } from '../../pipeline/archiveSelection.js';
+import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { recordedFeedExpiry } from '../../pipeline/refreshMeta.js';
 import { isEntryPoint } from '../../pipeline/historyPublishLib.js';
 import { compareDirections, rtTrips, staticTripsFromZip } from '../live/rt-direction-check.js';

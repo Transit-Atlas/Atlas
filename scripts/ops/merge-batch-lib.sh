@@ -19,22 +19,28 @@
 # returns 0, or 2 / 4 when the run must stop (could not detach, merge conflict or refused merge commit; back on main).
 # SHA[i] is each passing merge's short SHA; WHY[i] names the check a left-out branch failed.
 
+# CIV-5567: gh_poll and gh_poll_delay, the paced and rate-limit-aware GitHub polls (beside this file in every caller).
+# shellcheck source=gh-wait.sh
+. "$(dirname "${BASH_SOURCE[0]}")/gh-wait.sh"
+
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
 # and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
-# MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC sets the poll (30). The tag deletes itself on GitHub.
+# MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC fixes the poll (else gh_poll_delay: 30 s, then 120 s). The tag deletes itself on GitHub.
 cloud_run_tag() {
-  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause
   CLOUD_URL="" CLOUD_RESULT=""
   git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
   if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
   echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
+  # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$waited" -lt "$limit" ]; do
-    sleep "${MERGE_CLOUD_POLL_SEC:-30}"; waited=$((waited + ${MERGE_CLOUD_POLL_SEC:-30} + 1))
-    line="$(gh run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
-      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' 2>/dev/null | head -1)"
+    pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
+    sleep "$pause"; waited=$((waited + pause + 1))
+    line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
+      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break

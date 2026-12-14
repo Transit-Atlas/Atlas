@@ -5,7 +5,7 @@ ok: true
  "name": "2 — Barton",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -102,7 +102,8 @@ ok: true
    "period": "Evening",
    "hours": "7–11 PM",
    "waitMinutes": 15,
-   "shown": "every 10 min until 7:55 PM, then every 15 min",
+   "shown": "every 15–20 min",
+   "meaning": "every 15 min one way (Westbound), every 20 min the other way (Eastbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 15,
     "keptAt": 20
@@ -123,10 +124,9 @@ ok: true
      "lines": [
       {
        "label": "to Hamilton GO Centre",
-       "value": "every 10 min until 7:55 PM, then every 15 min"
+       "value": "every 15 min"
       }
-     ],
-     "readAt": "BARTON opposite FRASER"
+     ]
     }
    ]
   },
@@ -165,7 +165,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (9), but no regular frequency",
-   "meaning": "All 9 start the morning, in the 5 AM hour; the night's last boarding is at 1:33 AM (after midnight), so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 1:33 AM (after midnight), and these 9 are morning trips, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null
@@ -228,7 +228,7 @@ ok: true
  "otherAgenciesAlong": [
   "GO Transit"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Hamilton Street Railway, with a stop within 400 m of one of this route's stops. When the question names a place rather than Hamilton Street Railway, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Hamilton Street Railway, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names Hamilton Street Railway: say you gave Hamilton Street Railway's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=hamilton%3A%3A5780&day=Weekday",
  "scheduleValidThrough": "2026-12-26",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 26, 2026.",

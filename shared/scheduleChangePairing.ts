@@ -4,6 +4,8 @@
  * file is built with it (studioBeforeAfterFile), so Studio's Schedules page no longer lists such a route as removed and
  * added.
  */
+import { looseKey } from './looseKey';
+
 export interface PairableChange<D> { route: string; name?: string | null; before: D | null; after: D | null }
 
 /** The key two names of one route share: trimmed, case ignored. */
@@ -13,7 +15,7 @@ export const routePairKey = (route: string) => route.trim().toLowerCase();
  * The looser key for a name whose spacing or punctuation changed (#1631: HSR's "X-IND" became "X IND"): letters and
  * digits only. It pairs two routes only when their long names also match, and only one route on each side has it.
  */
-export const routeLooseKey = (route: string) => route.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const routeLooseKey = looseKey;
 
 const sameName = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 

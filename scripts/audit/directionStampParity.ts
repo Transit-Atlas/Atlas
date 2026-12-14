@@ -12,8 +12,8 @@
  * `tsx scripts/audit/direction-stamp-parity.mts <slug> <agency.json>...` over a dry run's files.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { TIME_PERIODS } from '../../shared/config';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { PERIOD_KEYS } from '../../shared/config';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
@@ -35,8 +35,6 @@ export interface StampParity {
   cardReadFromStamp: number;
   cardMismatches: string[];
 }
-
-const PERIODS = TIME_PERIODS.map(p => p.key as TimePeriod);
 
 const withoutStamp = (f: GeoJSON.Feature): GeoJSON.Feature => {
   const { directionReading: _stamp, ...properties } = (f.properties ?? {}) as Record<string, unknown>;
@@ -66,7 +64,7 @@ export function stampParity(slug: string, stampedFeatures: readonly GeoJSON.Feat
       (byKey.get(key) ?? byKey.set(key, []).get(key)!).push(i);
     });
     for (const [key, indices] of byKey) {
-      for (const period of PERIODS) {
+      for (const period of PERIOD_KEYS) {
         const cur = buildCurrentRoute(key, plainLayers, day as never, period);
         if (!cur) continue;
         const { directionLabels, directionHeadsigns } = routeDirectionOverrides(agencies, slug, cur.routeShortName);

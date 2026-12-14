@@ -7,6 +7,7 @@
 // figures only (rowStopValues.ts). Nothing a route figure, grade, colour or trip count reads changes.
 import { DAY_TO_TYPE, type RawRouteDepartures } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
+import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
 type StopTimeRow = { stop_id: string; stop_sequence: string | number; departure_time?: string; arrival_time?: string; pickup_type?: string };
 type Slot = { shortName: string; dirId: string; day: string };
@@ -18,6 +19,7 @@ export function loneStopDepartures<F extends Feature>(
   slots: Iterable<[F, Slot]>,
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
+  noDirectionIdRouteIds: ReadonlySet<string> = new Set(),
 ): Map<F, Record<string, number[]>> {
   const out = new Map<F, Record<string, number[]>>();
   if (loneGroups.length === 0) return out;
@@ -33,7 +35,25 @@ export function loneStopDepartures<F extends Feature>(
   }
   for (const { route, dir, dayType, headsign, tripIds } of tripsByGroup.values()) {
     const candidates = rows.filter(([feature, slot]) => feature.properties.routeId === route && slot.dirId === dir && slot.day === dayType);
-    const target = (candidates.find(([feature]) => headsign != null && feature.properties.headsign === headsign) ?? candidates[0])?.[0];
+    // CIV-5483: where the feed has no direction_id, directions are inferred and a lone trip can land in the other one from its
+    // destination's row (Kingston 2's 04:42 to the Bus Terminal is direction 0, the Bus Terminal row direction 1). Its headsign
+    // names the destination, so the route's other directions that day are searched before the first row. Only there: where the
+    // feed gives direction_id, the trip's direction is the agency's, and a headsign naming the origin or a via point would pull
+    // it into the opposite row (NJT 400's Saturday 07:02 to Sicklerville, "400 PHILADELPHIA GP OUTLETS"; BARTA 14's 04:51).
+    const otherDirections = noDirectionIdRouteIds.has(route)
+      ? rows.filter(([feature, slot]) => feature.properties.routeId === route && slot.dirId !== dir && slot.day === dayType)
+      : [];
+    // CIV-5483 (#1414): rows carry the display headsign (resolveDisplayHeadsign, as featureDedupe names them) and a lone group
+    // the feed's raw one, so the raw one alone missed: Kingston 2's 04:42 "B - Bus Terminal" trip fell to the first row, Division
+    // Street, and the stop card and stop_frequency filed it there while Bus Terminal had no row. The first row stays only for a
+    // headsign no row carries, raw or display.
+    const rawMatch = ([feature]: [F, Slot]) => headsign != null && feature.properties.headsign === headsign;
+    const displayMatch = ([feature, slot]: [F, Slot]) => {
+      if (headsign == null) return false;
+      const longName = (feature.properties.routeLongName ?? feature.properties.longName ?? null) as string | null;
+      return feature.properties.headsign === resolveDisplayHeadsign(headsign, slot.shortName, longName);
+    };
+    const target = (candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? otherDirections.find(rawMatch) ?? otherDirections.find(displayMatch) ?? candidates[0])?.[0];
     if (!target) continue;
     const byStop = out.get(target) ?? {};
     for (const tripId of tripIds) {
@@ -58,6 +78,7 @@ export function applyLoneTripStops<F extends Feature>(
   slots: Iterable<[F, Slot]>,
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
+  noDirectionIdRouteIds?: ReadonlySet<string>,
 ): void {
-  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId)) feature.properties.stopLoneDepartures = byStop;
+  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds)) feature.properties.stopLoneDepartures = byStop;
 }

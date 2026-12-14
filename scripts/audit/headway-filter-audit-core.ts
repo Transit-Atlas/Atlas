@@ -16,7 +16,7 @@ import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { DAYTIME_PERIOD_KEYS } from '../../shared/rules/periods';
 import { HEADWAY_TIERS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { buildTileHeadwayFilterClause } from '../../shared/tileFilterExprs';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { prepareAgencyRouteFeaturesForTiles } from '../../pipeline/prepareAgencyRoutesForTiles';
 import { passesRouteFilter, type ShapeProperties } from '../../src/hooks/useIntervalStats';
 

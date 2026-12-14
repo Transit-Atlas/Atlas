@@ -18,7 +18,7 @@ import { MCP_DOCS } from '../../shared/mcpDocsCopy';
 import { isFadedStop, stripLegendFlags, type RouteStripStop } from '../apps/live/components/routeStripModel';
 import { cssVarColour } from '../components/Interval/map/routeStyle';
 import { MAP_MOVE_MS } from '../components/Interval/map/routeFraming';
-import { ACTION_PILL, KIND_OPTIONS } from '../pages/McpDocsPage';
+import { ACTION_PILL, KIND_OPTIONS } from '../pages/mcp/mcpShared';
 
 const source = (path: string) => readFileSync(resolve(__dirname, '../..', path), 'utf8');
 
@@ -26,19 +26,19 @@ const agency = (slug: string, center: [number, number], bbox?: [number, number, 
 const layer = { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;
 
 describe('box against the viewport (agencyLayerPrune, useAgencyData, agencySearch)', () => {
-  // agencyLayerPrune pads a centre-only agency by 0.35 / 0.45; getAgencyBbox pads by AGENCY_BBOX_PAD 0.4 / 0.5.
+  // CIV-5348: agencyLayerPrune and getAgencyBbox share one helper, so both pad a centre-only agency by AGENCY_BBOX_PAD 0.4 / 0.5.
   const a = agency('A', [40, -100]);
   const b = agency('B', [45, -100], [39, -101, 46, -99]);
   const layers = { A: layer, B: layer };
   const prune = (bounds: { s: number; w: number; n: number; e: number }) => pruneAgencyLayers(layers, [a, b], bounds, new Set(), 1)?.dropped;
 
-  it('prune keeps its own 0.35 latitude pad', () => {
-    expect(prune({ s: 40.34, n: 41, w: -100.2, e: -99.8 })).toEqual(['B']);
-    expect(prune({ s: 40.36, n: 41, w: -100.2, e: -99.8 })).toEqual(['A']);
+  it('prune uses the shared 0.4 latitude pad', () => {
+    expect(prune({ s: 40.39, n: 41, w: -100.2, e: -99.8 })).toEqual(['B']);
+    expect(prune({ s: 40.41, n: 41, w: -100.2, e: -99.8 })).toEqual(['A']);
   });
-  it('prune keeps its own 0.45 longitude pad', () => {
-    expect(prune({ s: 39.9, n: 40.1, w: -99.56, e: -99 })).toEqual(['B']);
-    expect(prune({ s: 39.9, n: 40.1, w: -99.54, e: -99 })).toEqual(['A']);
+  it('prune uses the shared 0.5 longitude pad', () => {
+    expect(prune({ s: 39.9, n: 40.1, w: -99.51, e: -99 })).toEqual(['B']);
+    expect(prune({ s: 39.9, n: 40.1, w: -99.49, e: -99 })).toEqual(['A']);
   });
   it('the agency index keeps the shared 0.4 / 0.5 pad', () => {
     const slugs = (s: number, w: number) => viewportAgencySlugs([a], { s, n: s + 1, w, e: w + 1 }, undefined);

@@ -7,6 +7,7 @@
  * Returns plain strings; the caller applies title case (`routeLabels` in shared/format.ts does).
  */
 import { escapeRegExp } from './escapeRegExp.js';
+import { looseKey } from './looseKey.js';
 
 // The card title's naming rules (moved here from cleanHeadsign.ts, CIV-984 #3), so every route-name rule lives in this file.
 
@@ -240,7 +241,7 @@ export function lineNamedByShortName(
   return names.some(n => normName(m[1]).startsWith(n)) ? m[2] : null;
 }
 
-const normName = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const normName = looseKey;
 
 /** "Valley Metro (Phoenix)" and "dart": the name, the part in brackets, and the slug, as lower-case letters and digits. */
 function agencyNameKeys(agency: (string | null | undefined)[]): string[] {

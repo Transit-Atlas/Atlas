@@ -68,24 +68,10 @@ import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
-import {
-  feedDateRefusal,
-  matchesExpiredFeedPin,
-  type ExpiredFeedPin,
-  includeHiddenArgError,
-  includeUnrefreshedArgError,
-  reprocessAllowsMissingLive,
-  isReprocessTarget,
-  parseSkipSlugs,
-  partitionSkippedSlugs,
-  skipSlugArgErrors,
-  peekFeedDates,
-  zipFileDate,
-  reprocessCountryLaunchSkip,
-  outputDropRefusal,
-  liveExpiryToCompare,
-  type ArtifactCounts,
-} from './archiveSelection.js';
+import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
+import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
+import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
   applyOverrides,
   blockReason,
@@ -118,6 +104,7 @@ import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
 import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } from './studioVehiclesFile.js';
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 interface Agency extends AgencyProcessingOptions {
   slug: string;
@@ -180,7 +167,7 @@ const readBaseline = releaseBaselineReader(r2Get);
  * The processed feed's raw expiry dates (#837) and its quality rating (CIV-533) per agency, recorded in
  * index.json and the agency config once its artifacts are published.
  */
-const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; runDate: string }>();
+const processedExpiries = new Map<string, { feedExpiry: string | null; calendarExpiry: string | null; calendarOnlyEnd: string | null; blanketYearEnd?: boolean; listingEnd: string | null; feedStart: string | null; feedQuality: FeedQuality; timetableKey: string | null; runDate: string }>();
 let qualityUpdates = 0;
 const expiryUpdates: string[] = [];
 
@@ -310,7 +297,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       : null;
     gateInputs.set(agency.slug, { sameWeek, candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
-    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
+    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
     const countRules = assessByCounts({ ...result.feedQuality.metrics, checkedAt: result.feedQuality.checkedAt });
     row.feedQualityCountRules = { status: countRules.status, score: countRules.score };
@@ -326,6 +313,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     writeFileSync(resolve(agencyDir, `${agency.slug}-sections.json`), result.sectionsJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-stop-edges.json`), result.stopEdgesJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-timetable.json`), result.timetableJson);
+    writeFileSync(resolve(agencyDir, `${agency.slug}${STRETCHES_SUFFIX}.json`), result.stretchesJson);
     row.studioVehicles = writeStudioVehicles(agency.slug, serviceDays.value, basename(row.sourceKey!));
 
     return {

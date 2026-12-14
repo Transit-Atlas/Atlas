@@ -1,5 +1,7 @@
 import { countText } from '../../../shared/numberText';
-import { SPARK_BAR } from './sparkParts';
+import { CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW } from '../Interval/TripTimeStrip';
+import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
+import { sparklineFloorHeight } from '../../../shared/hourChartModel';
 import { CHART_LABEL } from './useActivePart';
 import { CARD_NOTE } from '../../styles';
 
@@ -9,7 +11,8 @@ export interface SparkDay {
   value: number;
 }
 
-const H = 28;
+// CIV-5526 (Ryan: "Why do the sparklines look slightly different than in the route card"): the card's height, bar, gap and floor.
+const H = SPARKLINE_CARD_HEIGHT;
 
 /**
  * CIV-5530 / CIV-5526 (Ryan: "what if we do a sparkline or two in here"): a small figure tile, its label, the total over the days
@@ -36,11 +39,11 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
       <figcaption className={`${CHART_LABEL} text-[var(--text-muted)]`}>{label}</figcaption>
       <p className="m-0 mt-0.5 text-lg font-black leading-tight text-[var(--text-primary)]">{countText(total)}</p>
       <p className={`m-0 ${CARD_NOTE}`}>{totalLabel(total)} · {latestLabel(latest)}</p>
-      <ul className="m-0 mt-1.5 flex list-none p-0" style={{ height: H }} aria-label={label}>
+      <ul className={`m-0 mt-1.5 list-none p-0 items-end ${FULL_DAY_COLUMN_ROW}`} style={{ height: H }} aria-label={label}>
         {days.map(d => (
-          <li key={d.date} className="relative flex-1" title={dayText(d)}>
+          <li key={d.date} className="flex min-w-0 flex-1 items-end justify-center" style={{ height: H }} title={dayText(d)}>
             <span className="sr-only">{dayText(d)}</span>
-            <span aria-hidden="true" className={SPARK_BAR} style={{ bottom: 0, height: d.value ? Math.max(2, (d.value / top) * H) : 1, background: d.value ? color : 'var(--border-primary)' }} />
+            <span aria-hidden="true" className={`block ${CARD_BAR_SHAPE}`} style={{ height: d.value ? Math.max(sparklineFloorHeight(H), (d.value / top) * H) : sparklineFloorHeight(H), background: d.value ? color : 'var(--border-primary)' }} />
           </li>
         ))}
       </ul>

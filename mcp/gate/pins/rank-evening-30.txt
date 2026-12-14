@@ -23,7 +23,7 @@ ok: true
     "percent": 45,
     "of": "53 of the 119 routes running on weekdays in the Evening (7–11 PM)"
    },
-   "routesListed": "routes names 10 of the 53 routes meeting the bar; routesMeeting counts all 53. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 53 routes meeting the bar; routesMeeting counts all 53. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "Blue Line (every 6 min)",
     "Orange Line (every 6 min)",
@@ -54,7 +54,7 @@ ok: true
     "percent": 69,
     "of": "20 of the 29 routes running on weekdays in the Evening (7–11 PM)"
    },
-   "routesListed": "routes names 10 of the 20 routes meeting the bar; routesMeeting counts all 20. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 20 routes meeting the bar; routesMeeting counts all 20. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "1 — King (every 15 min)",
     "2 — Barton (every 15 min)",

@@ -5,7 +5,7 @@ ok: true
  "name": "Red Line",
  "mode": "Subway/Metro",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -79,7 +79,7 @@ ok: true
    "hours": "9 AM–3 PM",
    "waitMinutes": 10,
    "shown": "every 5–10 min",
-   "meaning": "every 5 min to every 10 min across the card's lines (cardLines gives each line's own figure)",
+   "meaning": "every 5 min to every 10 min across the card's lines",
    "filter": {
     "wait": 10,
     "keptAt": 10
@@ -211,7 +211,7 @@ ok: true
    "hours": "7–11 PM",
    "waitMinutes": 10,
    "shown": "every 5–10 min",
-   "meaning": "every 5 min to every 10 min across the card's lines (cardLines gives each line's own figure)",
+   "meaning": "every 5 min to every 10 min across the card's lines",
    "filter": {
     "wait": 10,
     "keptAt": 10
@@ -345,7 +345,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (4), but no regular frequency",
-   "meaning": "All 4 start the morning, in the 5 AM hour; the night's last boarding is at 12:30 AM (after midnight), so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 12:30 AM (after midnight), and these 4 are morning trips, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null

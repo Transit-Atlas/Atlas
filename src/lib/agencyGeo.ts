@@ -1,14 +1,16 @@
 /** Shared in-memory cache for agency route GeoJSON (Frequency + Corridors). */
 import { idbGet, idbSet, idbPruneStale } from './idbCache';
+import { STRETCHES_SUFFIX } from '../../shared/rules/paths';
 import { BETA_R2_PUBLIC_URL, FEATURES, getAgencyArtifactUrls, R2_PUBLIC_URL } from '../../shared/config';
 import { applyAgencySections, type AgencySections } from '../../shared/agencySections';
 import type { AgencyStopEdges } from '../../shared/stopEdges';
 import { withVersionParam } from './versionedUrl';
 import { CACHE_BUILD } from '../../shared/cacheBuild';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVerifiedDataReleaseError, releaseHasAgencyDayFiles, resolveDataRelease, verifiedReleaseRequired } from './dataRelease';
 import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
+import { reportLoadFailure } from './errorReports';
 
 /** A hung agency download must fail (and be retried) rather than hold the load queue forever. */
 export const AGENCY_FETCH_TIMEOUT_MS = 60_000;
@@ -236,6 +238,31 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
   return pending;
 }
 
+/**
+ * CIV-1092: an agency's shared-stretch lines (`<slug>-stretches.json`, every day type), read from the release like the stop
+ * edges. An empty list when the file can't be read: the switch then draws nothing for that agency.
+ */
+const stretchesCache = new Map<string, Promise<GeoJSON.Feature[]>>();
+export function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+  let pending = stretchesCache.get(agency.slug);
+  if (!pending) {
+    // Kept for the session, so the switch's check and the layer share one request; a failed fetch is not kept.
+    pending = readAgencyStretches(agency).catch(() => { stretchesCache.delete(agency.slug); return []; });
+    stretchesCache.set(agency.slug, pending);
+  }
+  return pending;
+}
+async function readAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+  const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
+  const url = release
+    ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
+    : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stretchesUrl;
+  const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
+  if (!r.ok) return [];
+  const file = await r.json() as GeoJSON.FeatureCollection | null;
+  return file && Array.isArray(file.features) ? file.features : [];
+}
+
 export function getCachedAgencyGeo(slug: string): GeoJSON.FeatureCollection | undefined {
   return lruGet(cache, slug);
 }
@@ -309,6 +336,8 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
         return data;
       }).catch(err => {
         inflight.delete(agency.slug);
+        // CIV-5466: an agency's route file the visitor asked for didn't load; an aborted request (a new view) isn't a failure.
+        if ((err as Error)?.name !== 'AbortError') reportLoadFailure('data');
         throw err;
       }).finally(() => {
         inflight.delete(agency.slug);

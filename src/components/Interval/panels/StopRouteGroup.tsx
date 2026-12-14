@@ -1,5 +1,5 @@
 import { isLivePollingRoute } from '../../../utils/livePolling';
-import { resolveBranchLabel } from '../../../../shared/format';
+import { stopBranchLabel } from './stopRouteListed';
 import RouteRowName from '../../RouteRowName';
 import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats';
 import CardFigureRow from '../CardFigureRow';
@@ -48,14 +48,7 @@ export default function StopRouteGroup({
     .map(branch => ({
       ...branch,
       // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
-      label: resolveBranchLabel({
-        headsign: branch.headsign ?? branch.endStopName ?? null,
-        shortName,
-        longName,
-        directionId: branch.directionId,
-        multipleDirections: hasMultipleDirections,
-        stopName,
-      }),
+      label: stopBranchLabel(branch, { shortName, longName, stopName }, hasMultipleDirections),
       // #934: part-period wording replaces the number. The row value never overstates (stopRowHeadway).
       hw: stopRowHeadway(branch, period),
       // #1667: the low end of a range where patterns share the stop unevenly (every 11–21).

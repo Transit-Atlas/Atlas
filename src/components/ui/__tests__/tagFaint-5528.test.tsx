@@ -13,7 +13,7 @@ describe('the faint tag (CIV-5528)', () => {
     expect(html).toMatch(/text-xs/);
   });
   it('the MCP links table uses it, not a page-made pill', () => {
-    const src = readFileSync(join(__dirname, '../../../pages/McpDocsPage.tsx'), 'utf8');
+    const src = readFileSync(join(__dirname, '../../../pages/mcp/McpLinksTable.tsx'), 'utf8');
     expect(src).toMatch(/<Tag size="faint"[^>]*>\{T\.automated\}<\/Tag>/);
   });
 });

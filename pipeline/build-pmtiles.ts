@@ -16,11 +16,13 @@ import { emptyAgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
+import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
@@ -87,28 +89,14 @@ export function buildOverviewRoutes(routes: Feature[]): Feature[] {
   }));
 }
 
-async function fetchJson(url: string, retries = 5, missingOk = false): Promise<FeatureCollection | null> {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(url);
-      // An optional artifact (CIV-321 sections) that is not published yet: no retries.
-      if (missingOk && res.status === 404) return null;
-      if (!res.ok) {
-        console.warn(`fetch ${url} not ok ${res.status}, retry ${i+1}`);
-        const retryAfter = Number(res.headers.get('retry-after'));
-        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
-          ? retryAfter * 1000
-          : 1000 * 2 ** i;
-        await new Promise(r => setTimeout(r, delayMs));
-        continue;
-      }
-      return await res.json() as FeatureCollection;
-    } catch (e) {
-      console.error(`Error fetching ${url} (try ${i+1}):`, e);
-      await new Promise(r => setTimeout(r, 1000 * 2 ** i));
-    }
-  }
-  return null;
+/** Retry-After when the response gives one, else 1 s doubling (CIV-5603: the old local loop's backoff). */
+const retryAfterOrDoubling = (attempt: number, res?: Response): number => {
+  const retryAfter = Number(res?.headers.get('retry-after'));
+  return Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;
+};
+
+function fetchJson(url: string, retries = 5, missingOk = false): Promise<FeatureCollection | null> {
+  return fetchJsonWithRetry<FeatureCollection>(url, { retries, missingOk, delayMs: retryAfterOrDoubling });
 }
 
 async function main() {
@@ -182,6 +170,7 @@ async function main() {
     const corridorsUrl = isStaged ? stagedUrl('-corridors') : agency.corridorsUrl || arts.corridorsUrl;
     const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
     const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
+    const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
     const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
     console.log(`Processing agency: ${slug}...`);
 
@@ -296,6 +285,24 @@ async function main() {
         }
       }
     }
+
+    // 6. Stretches (CIV-1092): the "Combine shared stretches" lines of every day type, stamped like the stop edges. An agency
+    // not processed since then gets an empty collection, so the app never requests a file the release lacks.
+    {
+      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}${STRETCHES_SUFFIX}.json`) : null;
+      const data = localPath && fs.existsSync(localPath)
+        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+        : await fetchJson(stretchesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+      if (data && data.features) {
+        data[RELEASE_STAMP_FIELD] = releaseId;
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify(data));
+      } else if (!data) {
+        missingStaged(stretchesUrl);
+        if (!isStaged) {
+          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify({ type: 'FeatureCollection', features: [], [RELEASE_STAMP_FIELD]: releaseId }));
+        }
+      }
+    }
   });
 
   // R2 can return 429s when all agency artifacts are fetched at once. Keep
@@ -337,6 +344,10 @@ async function main() {
     writeGeoJsonFeatureCollection(stopsPath, allStops),
     writeGeoJsonFeatureCollection(overviewRoutesPath, buildOverviewRoutes(allRoutes)),
   ]);
+  // CIV-5544: nothing below reads the merged lists again; empty them so their features can be
+  // garbage-collected before tippecanoe runs (a full rebuild peaked near the Node heap limit).
+  allRoutes.length = 0;
+  allStops.length = 0;
 
   // Build each layer separately (avoids tippecanoe memory pressure on large inputs),
   // then merge into a single atlas.pmtiles with tile-join.

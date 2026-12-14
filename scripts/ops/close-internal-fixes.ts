@@ -11,9 +11,10 @@
  * GitHub. Needs gh signed in with write access to Atlas-Internal (GH_TOKEN in CI).
  */
 import { execFileSync } from 'node:child_process';
+import { CODE_REPO } from '../../shared/codeRepo';
 import { fixRefs, INTERNAL_REPO } from './internalFixRefs';
 
-const PUBLIC_REPO = 'Transit-Atlas/Atlas';
+const PUBLIC_REPO = CODE_REPO;
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : null;

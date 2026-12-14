@@ -1,0 +1,71 @@
+/**
+ * CIV-5567: the cloud-check polls spent the GitHub API limit (0 of 5000 on 2026-12-14): every 5-30 seconds, with a
+ * rate-limit error read as "no run yet". scripts/ops/gh-wait.sh paces the polls and waits out a spent limit; these run
+ * it with a fake gh, sleep and clock.
+ */
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+const HELPER = join(ROOT, 'scripts/ops/gh-wait.sh');
+const dirs: string[] = [];
+afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+/** Runs `script` in bash with gh-wait.sh sourced, a fake gh (its rate_limit answer and whether other calls fail), a sleep that logs. */
+function run(script: string, gh: { fail: boolean; remaining: number; reset: number }, now = 1_000_000) {
+  const dir = mkdtempSync(join(tmpdir(), 'ghwait-'));
+  dirs.push(dir);
+  const fakeGh = join(dir, 'gh');
+  writeFileSync(fakeGh, `#!/bin/bash
+if [ "$1" = api ] && [ "$2" = rate_limit ]; then echo "${gh.remaining} ${gh.reset}"; exit 0; fi
+echo "called $*" >> "${dir}/calls"
+${gh.fail ? 'echo "API rate limit exceeded" >&2; exit 1' : 'echo 12345; exit 0'}
+`);
+  chmodSync(fakeGh, 0o755);
+  const fakeSleep = join(dir, 'sleep');
+  writeFileSync(fakeSleep, `#!/bin/bash\necho "$1" >> "${dir}/slept"\n`);
+  chmodSync(fakeSleep, 0o755);
+  const r = spawnSync('bash', ['-c', `. "${HELPER}"; ${script}`], {
+    encoding: 'utf8',
+    env: { ...process.env, GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: `echo ${now}` },
+  });
+  const file = (f: string) => { try { return readFileSync(join(dir, f), 'utf8').trim(); } catch { return ''; } };
+  return { out: r.stdout.trim(), err: r.stderr, slept: file('slept'), calls: file('calls') };
+}
+
+describe('gh-wait.sh: paced, rate-limit-aware GitHub polls (CIV-5567)', () => {
+  it('polls every 30 seconds for the first 2 minutes, then every 120', () => {
+    const r = run('for w in 0 60 119 120 600; do gh_poll_delay $w; done', { fail: false, remaining: 5000, reset: 0 });
+    expect(r.out.split('\n')).toEqual(['30', '30', '30', '120', '120']);
+  });
+
+  it('a call that works prints its output and sleeps nothing', () => {
+    const r = run('gh_poll run list; echo "rc=$?"', { fail: false, remaining: 4000, reset: 0 });
+    expect(r.out).toBe('12345\nrc=0');
+    expect(r.slept).toBe('');
+  });
+
+  it('a spent limit waits until its reset (plus 5 seconds), then returns 1 so the caller polls again', () => {
+    const r = run('gh_poll run list; echo "rc=$? slept=$GH_WAIT_SLEPT"', { fail: true, remaining: 0, reset: 1_000_600 });
+    expect(r.slept).toBe('605');
+    expect(r.out).toBe('rc=1 slept=605');
+    expect(r.err).toContain('GitHub API limit reached');
+  });
+
+  it('another failure (limit not spent) returns 1 without waiting, and never exits the caller', () => {
+    const r = run('gh_poll run list; echo "rc=$? still here"', { fail: true, remaining: 4999, reset: 1_000_600 });
+    expect(r.out).toBe('rc=1 still here');
+    expect(r.slept).toBe('');
+  });
+
+  it('every cloud poll goes through it: merge-batch-lib.sh polls with gh_poll and gh_poll_delay, with no bare gh run list', () => {
+    const lib = readFileSync(join(ROOT, 'scripts/ops/merge-batch-lib.sh'), 'utf8');
+    expect(lib).toMatch(/\. "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)\/gh-wait\.sh"/);
+    expect(lib).toMatch(/gh_poll run list/);
+    expect(lib).toMatch(/gh_poll_delay/);
+    expect(lib).not.toMatch(/\$\(gh run list/);
+  });
+});

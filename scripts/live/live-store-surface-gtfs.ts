@@ -6,7 +6,7 @@
  */
 import '../../pipeline/loadEnv.js';
 import { readFileSync } from 'node:fs';
-import { peekFeedDates } from '../../pipeline/archiveSelection.js';
+import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 
 export const LIVE_SURFACE_PREFIX = 'gtfs/live/ttc-surface/';

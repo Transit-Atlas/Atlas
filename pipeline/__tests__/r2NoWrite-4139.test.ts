@@ -9,7 +9,7 @@ vi.mock('@aws-sdk/client-s3', async importOriginal => {
   return { ...real, S3Client: vi.fn(() => ({ send })) };
 });
 
-const { r2DeleteKeys, r2NoWrite, r2Put, r2PutArchive, r2PutArchiveJson, r2PutBuffer, r2PutFile } = await import('../r2.js');
+const { r2DeleteKeys, r2NoWrite, r2Put, r2PutArchive, r2PutArchiveJson, r2PutFile } = await import('../r2.js');
 
 // CIV-4139: the weekly refresh's no-write mode skips every upload and delete and lists them, so refresh code can run in
 // the cloud on read-only keys before merge.
@@ -34,7 +34,6 @@ describe('R2 no-write mode (CIV-4139)', () => {
     writeFileSync(file, 'abcd');
     expect(r2NoWrite()).toBe(true);
     expect(await r2Put('atlas/agencies.json', '{}')).toBe('https://data.example/atlas/agencies.json');
-    await r2PutBuffer('atlas/a.bin', Buffer.from('xy'), 'application/octet-stream');
     await r2PutFile('atlas/tiles.pmtiles', file, 'application/octet-stream');
     await r2PutArchive('gtfs/ttc/feed.zip', Buffer.from('zip'), 'application/zip');
     await r2PutArchiveJson('history/ttc/latest.json', '[]');
@@ -42,7 +41,6 @@ describe('R2 no-write mode (CIV-4139)', () => {
     expect(send).not.toHaveBeenCalled();
     expect(readFileSync(join(dir, 'skipped.tsv'), 'utf8').trim().split('\n')).toEqual([
       'put\tpublic-bucket\tatlas/agencies.json\t2',
-      'put\tpublic-bucket\tatlas/a.bin\t2',
       'put\tpublic-bucket\tatlas/tiles.pmtiles\t4',
       'put\tarchive-bucket\tgtfs/ttc/feed.zip\t3',
       'put\tarchive-bucket\thistory/ttc/latest.json\t2',

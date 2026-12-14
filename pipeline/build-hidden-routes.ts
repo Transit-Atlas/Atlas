@@ -4,6 +4,7 @@ import { resolve } from 'path';
 import { LOADED_ENV_FILE } from './loadEnv.js';
 import { R2_PUBLIC_URL } from '../shared/config.js';
 import { r2Put } from './r2.js';
+import { HIDDEN_ROUTES_KEY } from './hiddenRoutesWrite.js';
 import { runWithConcurrency } from './utils.js';
 import { buildHiddenRoutesForAgency, mergeHiddenRoutes } from './hiddenRoutes.js';
 import { agencyShowsPublicly, type ShowsSetting } from '../shared/agencyShows.js';
@@ -25,6 +26,6 @@ await runWithConcurrency(tasks.map(task => async () => {
   try { await task(); } catch (error) { failures++; console.warn(`  [warn] agency artifact failed: ${error instanceof Error ? error.message : error}`); }
 }), 12);
 const inventory = mergeHiddenRoutes(null, results.map(({ agency, routes }) => ({ agencySlug: agency.slug, routes })));
-await r2Put('atlas/hidden-routes.json', JSON.stringify(inventory));
-console.log(`Published ${inventory.routeCount} hidden routes to ${R2_PUBLIC_URL}/atlas/hidden-routes.json`);
+await r2Put(HIDDEN_ROUTES_KEY, JSON.stringify(inventory));
+console.log(`Published ${inventory.routeCount} hidden routes to ${R2_PUBLIC_URL}/${HIDDEN_ROUTES_KEY}`);
 if (failures > 0) console.warn(`${failures} agency artifacts were unavailable; rerun after fixing those feeds.`);

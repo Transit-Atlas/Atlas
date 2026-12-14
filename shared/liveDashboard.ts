@@ -5,7 +5,8 @@
  */
 import { liveDirectionLabel } from './cleanHeadsign.js';
 import { hasLiveAnalysis } from './livePollingConfig.js';
-import type { DaytimePeriodKey, LivePeriodKey } from './rules/periods.js';
+import type { LivePeriodKey } from './rules/periods.js';
+import type { PeriodRecord, PeriodTripsByDay } from './livePeriods.js';
 import { dateRange, longDate } from './dateText.js';
 import { directionBranchFallback } from './headsignDisplay.js';
 import { minutesText as min, roundTenth } from './liveFormat.js';
@@ -126,10 +127,12 @@ export function weekForBand<W extends { thisWeek: WeekMetrics; lastWeek: WeekMet
   return b ? { ...w, thisWeek: b.thisWeek, lastWeek: b.lastWeek } : null;
 }
 export interface DeliveredFigures { seen: number; notSeen: number; unknown: number; share: number | null }
-/** Time-of-day keys: the whole day, then the map's periods. */
-export type DashboardBand = 'all' | DaytimePeriodKey;
-/** CIV-5237: the time-of-day keys Live's weekly figures and the MCP cover: the map's, plus Late. */
-export type LiveFigureBand = 'all' | LivePeriodKey;
+/** Time-of-day keys: the whole day, then Live's six periods (CIV-5478: Late and Overnight too). */
+export type DashboardBand = 'all' | LivePeriodKey;
+/** CIV-5237: the time-of-day keys Live's weekly figures and the MCP cover: the same as DashboardBand since CIV-5478. */
+export type LiveFigureBand = DashboardBand;
+/** A per-band record: the whole day and the daytime four in every file, Late and Overnight only in newer ones. */
+export type LiveBandRecord<T> = Record<'all', T> & PeriodRecord<T>;
 export interface DashboardBandData {
   stops: DashboardStop[];
   buildup: DashboardBuildup[];
@@ -187,11 +190,11 @@ export interface LiveV3 {
     branches?: Record<string, RunTimeBranch[]>;
     /** Per direction, every regular pattern timed on its own trips only, the main (busiest) first (CIV-945). Older files: absent. */
     patterns?: Record<string, RunTimePattern[]>;
-    bands: Record<DashboardBand, Record<string, RunTimeFigures | null>>;
+    bands: LiveBandRecord<Record<string, RunTimeFigures | null>>;
     byHour: Record<string, Array<{ hour: number } & RunTimeFigures>>;
   };
   /** Extra wait at stops where service is every 15 minutes or better, by time of day. */
-  extraWait?: Record<DashboardBand, Array<{ directionId: number; stopId: string; name: string; order: number; scheduledGapMin: number; extraWaitMin: number; gaps: number }>>;
+  extraWait?: LiveBandRecord<Array<{ directionId: number; stopId: string; name: string; order: number; scheduledGapMin: number; extraWaitMin: number; gaps: number }>>;
   serviceDelivered?: {
     byDay: Array<{ date: string; healthy: boolean; share: number | null; seen: number; notSeen: number; unknown: number; byDirection: Record<string, number | null> }>;
     overall: DeliveredFigures & { byDirection: Record<string, DeliveredFigures> };
@@ -208,7 +211,10 @@ export interface LiveV3 {
   /** CIV-5237: every week the window reaches, newest first (older files: absent). */
   trend?: LiveTrendWeek[];
   /** Stops, build-up and adherence for each time of day. The top-level `adherence`, `stops` and `buildup` are the 'all' entry. */
-  bands: Record<DashboardBand, DashboardBandData> & /** CIV-5237: Late (older files: absent). */ Partial<Record<'late', DashboardBandData>>;
+  /** CIV-5237 / CIV-5478: Late and Overnight are absent in older files. */
+  bands: LiveBandRecord<DashboardBandData>;
+  /** CIV-5478: the timetable's trips per period and service date, which periods show (shared/livePeriods.ts). Older files: absent. */
+  periodTrips?: PeriodTripsByDay;
   bunching: Array<{ directionId: number; bands: Record<string, DashboardBunchingBand> }>;
 }
 
@@ -324,6 +330,13 @@ const emptyAdherence = (): LiveV3['adherence'] => {
   const set = () => ({ all: emptyBlock(), weekday: emptyBlock(), weekend: emptyBlock() });
   return { timepoints: set(), allStops: set() };
 };
+/**
+ * CIV-5478: one band's stops, build-up and adherence; empty where the file has none for it (Late or Overnight in a file from
+ * before them), so a page shows no figures for that period, never the whole day's.
+ */
+export function liveBandData(v3: Pick<LiveV3, 'bands'>, band: DashboardBand): DashboardBandData {
+  return v3.bands[band] ?? { stops: [], buildup: [], adherence: emptyAdherence() };
+}
 const gapsOnlyWeek = (m: WeekMetrics): WeekMetrics => ({
   ...m, late: null, tripTime: null, mainPatternTrip: null, delivered: null,
   ...(m.cutoffCounts ? { cutoffCounts: { ...m.cutoffCounts, lateness: { start: 0, counts: [] } } } : {}),

@@ -16,19 +16,14 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { assertKnownFlags } from './cliFlags.js';
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
+import { assertKnownFlags, flagValue } from './cliFlags.js';
 
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
 }
 
-const audience = (arg('--audience') ?? 'beta') as 'beta' | 'public';
+const audience = (flagValue('--audience') ?? 'beta') as 'beta' | 'public';
 if (audience !== 'beta' && audience !== 'public') fail('--audience must be beta or public');
 assertKnownFlags(process.argv.slice(2), { '--promote': 'flag', '--write': 'flag', '--audience': 'value', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 if (audience === 'public' && !process.argv.includes('--promote')) {

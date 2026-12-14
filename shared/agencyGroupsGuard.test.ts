@@ -22,7 +22,7 @@ const SITES = [
   'src/apps/intervalView/useMapViewState.ts', // Frequent pill counts
   'src/utils/chooserRoutes.ts', // route chooser's agency name
   'src/utils/mapExportDetails.ts', // export credit "Schedules from N agencies"
-  'src/components/InfoPanel.tsx', // agency browser
+  'src/components/useInfoPanelAgencies.ts', // agency browser
   'mcp/tools.ts', // list_agencies, rank_agencies, compare_agencies
   'mcp/atlasData/stopsNear.ts', // list_agencies near
   'mcp/atlasData/catalog.ts', // compare's parent lookup

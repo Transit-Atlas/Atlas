@@ -9,6 +9,9 @@ import { buildRouteKey } from '../../../../shared/routeKey';
 import { ELIGIBLE_SLUGS } from './constants';
 import type { RouteGroup } from './types';
 
+/** CIV-5588: a vehicle inside the map's bounds (south, north, west, east), as the list and the count read it. */
+const inBounds = (v: { lat: number; lon: number }, b: { s: number; n: number; w: number; e: number }) => v.lat >= b.s && v.lat <= b.n && v.lon >= b.w && v.lon <= b.e;
+
 type Bounds = ReturnType<typeof useViewport>['bounds'];
 
 export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVehicle[], bounds: Bounds, visibleSlugs: string[], agencies: Agency[]) {
@@ -16,16 +19,12 @@ export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVeh
   // list always matches the map"): every agency's routes, as the map draws them; picking a place no longer narrows it.
   const displayedRouteGroups = useMemo(() => {
     if (!bounds) return routeGroups;
-    return routeGroups.filter(g =>
-      g.vehicles.some(v => v.lat >= bounds.s && v.lat <= bounds.n && v.lon >= bounds.w && v.lon <= bounds.e)
-    );
+    return routeGroups.filter(g => g.vehicles.some(v => inBounds(v, bounds)));
   }, [routeGroups, bounds]);
 
   const vehiclesInViewport = useMemo(() => {
     if (!bounds) return allVehicles.length;
-    return allVehicles.filter(v =>
-      v.lat >= bounds.s && v.lat <= bounds.n && v.lon >= bounds.w && v.lon <= bounds.e,
-    ).length;
+    return allVehicles.filter(v => inBounds(v, bounds)).length;
   }, [allVehicles, bounds]);
 
   const monitoredRoutes = useMemo(() => {

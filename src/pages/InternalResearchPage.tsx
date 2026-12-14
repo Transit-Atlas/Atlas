@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 /**
  * CIV-5123 (Ryan picked a new Research page under /internal, taking over CIV-5122's removed "Every study" list; "ideally
  * minimal work to make them"): every study and dataset, newest first, with its status, date and a link to its write-up.
@@ -10,23 +10,21 @@ import { useEffect, useState } from 'react';
  */
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
+import { useFetchJson } from '../hooks/useFetchJson';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, publicResearch, type ResearchIndexResponse } from '../../shared/internalResearch';
 import { tabTitle } from '../../shared/pageNames';
 
 export default function InternalResearchPage() {
-  const [data, setData] = useState<ResearchIndexResponse | null | 'failed'>(null);
+  const { state, data } = useFetchJson(RESEARCH_INDEX_DEV_URL, d => d as ResearchIndexResponse);
   useEffect(() => { document.title = tabTitle(C.title); }, []);
-  useEffect(() => {
-    fetch(RESEARCH_INDEX_DEV_URL).then(r => r.json() as Promise<ResearchIndexResponse>).then(setData).catch(() => setData('failed'));
-  }, []);
   return (
     <DocsPageLayout width="wide">
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
-        : data === 'failed' ? <p className={PAGE_LEAD}>{C.unavailable}</p>
+      {state === 'loading' ? <p className={PAGE_LEAD}>{C.loading}</p>
+        : data == null ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
             <>
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}

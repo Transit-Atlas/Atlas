@@ -13,7 +13,7 @@ import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
 import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
-import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
+import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
 import { type TripTimeSeries } from '../../utils/tripTime';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -219,7 +219,7 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
   const interactive = !!onPeriodChange;
   // One bar look at both sizes (CIV-496): round-ended bars filling the same share of each
   // hour's column. The card's 7px bar fills about half its column; the full-day view keeps that share.
-  const barShape = expanded ? FULL_DAY_BAR_SHAPE : 'w-[7px] rounded-full';
+  const barShape = expanded ? FULL_DAY_BAR_SHAPE : CARD_BAR_SHAPE;
 
   const posFromEvent = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

@@ -18,8 +18,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import '../../pipeline/loadEnv.js';
 import { isDatedMobilityDatabaseSnapshot, isRetiredMobilityDatabaseMirror } from '../../pipeline/feedSourceCandidates.js';
-
-const MDB_API = 'https://api.mobilitydatabase.org/v1';
+import { MDB_API, mdbTokenRequest } from '../../pipeline/mdbApi.js';
 
 interface Agency {
   slug: string;
@@ -70,11 +69,8 @@ export function normalizeProviderName(name: string): string {
 }
 
 async function getMdbToken(refreshToken: string): Promise<string> {
-  const res = await fetch(`${MDB_API}/tokens`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
+  const { url, init } = mdbTokenRequest(refreshToken);
+  const res = await fetch(url, init);
   if (!res.ok) throw new Error(`MDB token exchange failed: ${res.status}`);
   return ((await res.json()) as { access_token: string }).access_token;
 }

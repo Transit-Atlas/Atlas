@@ -38,7 +38,7 @@ async function main(): Promise<number> {
   const r2 = await import('./r2.js');
   const { processAgencyFeeds } = await import('./agencyFeeds.js');
   const { splitLumpedRoutes } = await import('./historyRouteSplits.js');
-  const { peekFeedDates } = await import('./archiveSelection.js');
+  const { peekFeedDates } = await import('./feedDates.js');
   const { feedSetSha256 } = await import('./feedPeek.js');
 
   const deps: PlanDeps = {

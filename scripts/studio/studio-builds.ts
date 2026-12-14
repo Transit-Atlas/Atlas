@@ -18,6 +18,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join, resolve } from 'node:path';
 import { studioVehiclesFileName } from '../../shared/studioVehicles';
 import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
+import { arg } from '../lib/cliArg';
 
 type FeedSource = { archive: string } | { mdb: string };
 type Side = { feed: FeedSource; date: string };
@@ -39,10 +40,9 @@ export function vehiclesSource(slug: string, b: Pick<AgencyBuild, 'vehicles'>, a
 const agencyConfigOf = (slug: string) => (existsSync(`config/agencies/${slug}.json`) ? JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')) as { lastRawArchiveKey?: string | null } : null);
 
 const args = process.argv.slice(2);
-const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const out = resolve(opt('--out') ?? 'tmp/studio');
-const feedsDir = resolve(opt('--feeds') ?? join(process.env.RUNNER_TEMP ?? 'tmp', 'studio-feeds'));
-const only = opt('--only')?.split(',').filter(Boolean);
+const out = resolve(arg('--out') ?? 'tmp/studio');
+const feedsDir = resolve(arg('--feeds') ?? join(process.env.RUNNER_TEMP ?? 'tmp', 'studio-feeds'));
+const only = arg('--only')?.split(',').filter(Boolean);
 const dryRun = args.includes('--dry-run');
 
 /**

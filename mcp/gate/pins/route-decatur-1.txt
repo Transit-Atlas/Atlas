@@ -5,7 +5,7 @@ ok: true
  "name": "11 — Martin Luther King Drive - Meadowlark",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -13,7 +13,7 @@ ok: true
    "hours": "6–9 AM",
    "waitMinutes": 57,
    "shown": "every 30–57 min",
-   "meaning": "every 30 min to every 57 min across the card's lines (cardLines gives each line's own figure)",
+   "meaning": "every 30 min to every 57 min across the card's lines",
    "filter": {
     "wait": 57,
     "keptAt": 60
@@ -125,7 +125,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (1), but no regular frequency",
-   "meaning": "All 1 start the morning, in the 5 AM hour; the night's last boarding is at 6:42 PM, so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 6:42 PM, and this 1 is a morning trip, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null

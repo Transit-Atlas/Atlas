@@ -14,7 +14,9 @@ import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEA
 import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
-import type { McpCallGroup, McpCallsResponse } from '../shared/mcpCallLog.js';
+import { versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
+import { MCP_OVERVIEW_READ_DAYS, type McpOverviewResponse, type McpOverviewRow } from '../shared/mcpOverview.js';
+import { execFileSync } from 'node:child_process';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
 
@@ -58,6 +60,41 @@ export async function usage(get: (path: string) => Promise<Response>, today: Dat
   const keys = [...new Set(testers.map(t => tagsOfLink(t.kind, t.automated)))];
   const byTags = Object.fromEntries(keys.map(key => [key, fillDays(usageFromCalls(testers.flatMap((t, i) => (tagsOfLink(t.kind, t.automated) === key ? logs[i]! : []))), since, until)]));
   return { available: true, days, byTags, complete: logs.every(l => l!.length < MCP_USAGE_LOG_LIMIT) };
+}
+
+/**
+ * CIV-5591: the MCP Analytics page's key figures (GET /admin/overview). A server deployed before it answers 404, and then the
+ * rows are built from every tester's call log, but only when no log reached MCP_USAGE_LOG_LIMIT: a cut-off log would make
+ * a figure wrong, so the answer is then unavailable and the page shows no tiles.
+ */
+export async function overview(get: (path: string) => Promise<Response>, today: Date = new Date()): Promise<McpOverviewResponse> {
+  const res = await get('/admin/overview');
+  if (res.ok) return await res.json() as McpOverviewResponse;
+  if (res.status !== 404) return { available: false };
+  const list = await get('/admin/testers');
+  if (!list.ok) return { available: false };
+  const { testers } = await list.json() as { testers: McpTester[] };
+  const logs = await Promise.all(testers.map(async t => {
+    const r = await get(`/admin/testers/${encodeURIComponent(t.name)}/log?limit=${MCP_USAGE_LOG_LIMIT}`);
+    return r.ok ? ((await r.json()) as { calls: McpTesterCall[] }).calls : null;
+  }));
+  if (logs.some(l => l == null || l.length >= MCP_USAGE_LOG_LIMIT)) return { available: false };
+  // The worker's read start (usageSince): midnight UTC a day before the first Toronto day needed.
+  const since = `${shiftDay(usageDay(today), -MCP_OVERVIEW_READ_DAYS)}T00:00:00.000Z`;
+  const rows = new Map<string, McpOverviewRow>();
+  const before = new Set<string>();
+  testers.forEach((t, i) => {
+    const tags = tagsOfLink(t.kind, t.automated);
+    for (const c of logs[i]!) {
+      if (new Date(c.at).getTime() < Date.parse(since)) { before.add(t.name); continue; }
+      const hour = new Date(c.at).toISOString().slice(0, 13);
+      const key = JSON.stringify([hour, t.name, c.question_id ?? null]);
+      const row = rows.get(key) ?? { hour, tester: t.name, q: c.question_id ?? null, tags, calls: 0 };
+      row.calls++;
+      rows.set(key, row);
+    }
+  });
+  return { available: true, today: usageDay(today), rows: [...rows.values()], before: [...before] };
 }
 
 /**
@@ -143,7 +180,14 @@ export default {
       }
       let local: McpCallGroup[] | null = null;
       try { local = localCallGroups(); } catch { local = null; }
-      return json({ hosted, local } satisfies McpCallsResponse);
+      // CIV-5498 (Ryan: "what is the difference idgi" on two 0.33.8 builds): each version's build date, its commit's date.
+      const builtOn: Record<string, string> = {};
+      for (const v of new Set([...(hosted ?? []), ...(local ?? [])].map(g => g.version).filter((v): v is string => !!v))) {
+        const sha = versionCommit(v);
+        if (!sha) continue;
+        try { const d = execFileSync('git', ['show', '-s', '--format=%cs', sha], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) builtOn[v] = d; } catch { /* a commit this checkout doesn't have */ }
+      }
+      return json({ hosted, local, builtOn } satisfies McpCallsResponse);
     }
     if (!token) return json({ available: false });
     if (request.method === 'POST') {
@@ -157,6 +201,10 @@ export default {
       const get = (path: string) => fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
       const one = params.get('name');
       try { return json(one ? await linkUsage(get, one) : await usage(get)); } catch { return json({ available: false }); }
+    }
+    if (params.has('overview')) {
+      const get = (path: string) => fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+      try { return json(await overview(get)); } catch { return json({ available: false }); }
     }
     const name = params.get('name');
     // CIV-4237: the Agency links' latest calls (GET /admin/agency-calls).

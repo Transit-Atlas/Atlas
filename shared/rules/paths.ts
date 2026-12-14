@@ -8,6 +8,9 @@ import agencyPageRenames from '../data/agency-page-renames.json' with { type: 'j
 /** CIV-1277: agency slug → its page's slug, for members whose parent's page took their slug ("exo" → "exo-trains"). */
 const PAGE_RENAMES = agencyPageRenames as Readonly<Record<string, string>>;
 
+/** CIV-5210, CIV-5630: the hidden-routes list's key in the data bucket; the pipeline writes it, the filter panel reads it. */
+export const HIDDEN_ROUTES_KEY = 'atlas/hidden-routes.json';
+
 /** CIV-4895 (Ryan picked 1, 2026-12-09): agency pages live under /agencies/, with the index at /agencies. */
 export const AGENCY_PATH_PREFIX = '/agencies/';
 /** CIV-4895: agency pages' old prefix. vercel.json sends /agency/<slug> to /agencies/<slug> permanently; the app does too. */
@@ -144,7 +147,10 @@ export const BETA_R2_BUCKET = 'atlas-staging';
 
 /** The data release pointer the app reads, and the data version the browsers' caches follow (keys in the bucket). */
 export const RELEASE_POINTER_KEY = 'atlas/release.json';
-/** CIV-1092: the corridors prototype's stretch lines, built into the local public/data only (scripts/corridors/build-local-stretches.ts) and served by the dev server at this path. */
+/** CIV-1092: an agency's shared-stretch lines are published as `atlas/<slug>-stretches.json` (pipeline/combinedStretches.ts). Never the retired '-corridors' key: that file has another format. */
+export const STRETCHES_SUFFIX = '-stretches';
+export const agencyStretchesKey = (slug: string) => `atlas/${slug}${STRETCHES_SUFFIX}.json`;
+/** CIV-1092: the dev server's local copy of the stretch lines (scripts/corridors/build-local-stretches.ts), read only when the published file is missing. */
 export const localCorridorsFile = (slug: string) => `${slug}-corridors.json`;
 export const localCorridorsPath = (slug: string) => `/data/${localCorridorsFile(slug)}`;
 export const DATA_VERSION_KEY = 'atlas/data-version.json';

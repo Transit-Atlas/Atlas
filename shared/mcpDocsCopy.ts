@@ -90,6 +90,9 @@ export const MCP_DOCS = {
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
     // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
     automated: 'Automated',
+    // CIV-5529 (Ryan: "for each mcp url can we track where ppl use it", picked 1; the example "Claude · Web 80%, Codex · CLI 20%"). Not asked for: the "Used in" lead.
+    apps: 'Used in',
+    appShare: (app: string, share: string) => `${app} ${share}`,
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
@@ -126,6 +129,8 @@ export const MCP_DOCS = {
       shownOnce: (name: string) => `${name}’s link. Copy it now, as it is shown only once.`,
       kept: (name: string) => `${name}’s link. It is kept on the link’s record, so it shows here again.`,
       failed: 'The link wasn’t made.',
+      // CIV-5531: the link was made but Automated or the extra-access row didn't save. Not asked for: these words.
+      extrasFailed: (name: string) => `${name}’s link was made, but Automated or Extra access wasn’t saved. Set them in its card on Users.`,
     },
   },
   // CIV-4237 (Ryan: "seeing what a transit agency employee actually used the MCP for would be useful (in a non-deceptive
@@ -143,7 +148,17 @@ export const MCP_DOCS = {
     options: { external: EXTERNAL, internal: HEADER_TAG_INTERNAL, automation: 'Automation' },
     button: (picks: string) => `Include: ${picks}`,
     noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
-    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
+    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily update, so its figures here count every link.',
+  },
+  // CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too"): the site Overview's tiles with
+  // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
+  // for: these names.
+  overview: {
+    /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
+    intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,
+    totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
+    /** The returning-links tile's second line, as the site's "of visitors". */
+    returningShare: (percent: string) => `${percent} of links`,
   },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
@@ -158,6 +173,8 @@ export const MCP_DOCS = {
     day: (questions: string, calls: string) => `${questions} questions, ${calls} calls`,
     // Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28". Not asked for: these words.
     daysLabel: 'Days shown',
+    // CIV-5526: a tile's total, over the days shown. Not asked for: these words.
+    total: (days: number) => `in ${days} days`,
     days: (days: number) => `${days} days`,
     partial: 'The earliest days may read low. The server can’t count by day yet, and these come from each tester’s latest calls.',
     none: 'No calls in this period.',
@@ -202,6 +219,8 @@ export const MCP_DOCS = {
     tabsLabel: 'Calls by',
     tabs: { app: 'By app', version: 'By version' },
     beforeVersion: 'Before version tracking',
+    // CIV-5498, in Ryan's words ("show the build date beside the version"): the day the version's code was committed.
+    buildDate: 'Build date',
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),

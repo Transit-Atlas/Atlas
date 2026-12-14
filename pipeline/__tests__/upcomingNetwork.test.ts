@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { processAgencyFeeds } from '../agencyFeeds.js';
-import { peekFeedDates } from '../archiveSelection.js';
+import { peekFeedDates } from '../feedDates.js';
 import { buildUpcoming, mergeUpcomingIndex, upcomingRefusal, UPCOMING_PREFIX, type UpcomingEntry } from '../upcomingNetwork.js';
 
 const DIR = resolve(__dirname, 'fixtures', 'ncsu-wolfline-41-semester');

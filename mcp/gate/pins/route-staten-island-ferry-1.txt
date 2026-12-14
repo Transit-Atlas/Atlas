@@ -5,7 +5,7 @@ ok: true
  "name": "Staten Island Ferry",
  "mode": "Ferry",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -74,7 +74,7 @@ ok: true
    "hours": "3–7 PM",
    "waitMinutes": 30,
    "shown": "every 20–30 min",
-   "meaning": "every 20 min one way (the card's \"to Whitehall Ferry Terminal\" line), every 30 min the other way (the card's \"to St. George Ferry Terminal\" line): the range is between the two directions, not parts of the route",
+   "meaning": "every 20 min one way (Eastbound), every 30 min the other way (Westbound): the range is between the two directions, not parts of the route",
    "filter": {
     "wait": 30,
     "keptAt": 30

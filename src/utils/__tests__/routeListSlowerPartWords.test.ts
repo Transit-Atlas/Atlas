@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 // The public map: no trunk rule, so the map's number for the route is the one its slowest part sets.
 vi.mock('../../../shared/config', async importOriginal => ({ ...(await importOriginal<object>()), TRUNK_FILTER_ENABLED: false }));
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
-import { routeListCellText, routeListDisplay } from '../../../shared/effectiveHeadway';
+import { routeListCellText } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 
 // CIV-2969 (#1758, Ryan 2026-12-02, "1"): where the map colours a route a whole tier slower than its list row's number, the
 // row names the late start, early end or long gap that sets that wait. Release release-mx4b6sk2, per-stop fields left out.

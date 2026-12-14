@@ -58,8 +58,3 @@ export function agencyGroupName<T>(g: AgencyGroup<T>, nameOf: (a: T) => string):
 export function agencyEntryName(a: { parentAgency?: string | null }, own: string): string {
   return parentAgency(a.parentAgency ?? undefined)?.name ?? own;
 }
-
-/** How many entries these agencies show as: a parent once. */
-export function agencyEntryCount(agencies: readonly { slug: string; parentAgency?: string | null }[]): number {
-  return groupAgencies(agencies).length;
-}

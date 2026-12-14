@@ -21,7 +21,7 @@ describe('not-found answers list the closest names (#1671)', () => {
   it('every not-found path uses the shared wording (guard)', () => {
     const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
     expect(read('./atlasData/catalog.ts')).toContain('MCP_ANSWER_NOTES.closestNames(near.map(x => x.name))');
-    expect(read('./atlasData/routes.ts')).toContain('N.closestNames(near)} Otherwise, a');
+    expect(read('./atlasData/closestNames.ts')).toContain('MCP_ANSWER_NOTES.closestNames(near)} Otherwise, a');
     expect(read('./tripData.ts')).toContain('MCP_ANSWER_NOTES.closestNames(closestNamesIn(');
     expect(read('./liveNowTools.ts').match(/closestNames\(await data\.closestRouteNames/g)?.length).toBe(2);
     expect(read('./liveNowTools.ts')).toContain('await data.noStopAnswer(a,');

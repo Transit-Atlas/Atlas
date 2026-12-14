@@ -1,8 +1,9 @@
 import type { DashboardBand, LiveV3 } from '../../../../../shared/liveDashboard';
 import { minutesText } from '../../../../../shared/liveFormat';
 import { PERIOD_LABELS } from '../../../../../shared/config';
-import { DAYTIME_PERIOD_KEYS } from '../../../../../shared/rules/periods';
+import { LIVE_PERIOD_KEYS } from '../../../../../shared/rules/periods';
 import { PERIOD_IN_SENTENCE } from '../../../../../shared/periodWords';
+import { busiestDayTrips, livePeriodShown } from '../../../../../shared/livePeriods';
 
 /** A minutes value ("3.2 min", "−0.4 min"), also used as the axis value: the shared minutes format. */
 export const mins = minutesText;
@@ -10,8 +11,17 @@ export const mins = minutesText;
 /** The route's direction ids in numeric order, narrowed to one direction when `dir` is set. The one direction list every Live surface uses. */
 export const dirsOf = (v3: LiveV3, dir: number | null) => Object.keys(v3.directionLabels).map(Number).sort((a, b) => a - b).filter(d => dir == null || d === dir);
 
-/** The time periods with the map's names: the Live map's time menu. There is no All day (CIV-1097, CIV-1451). */
-export const PERIOD_BANDS_ONLY: [Exclude<DashboardBand, 'all'>, string][] = DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_LABELS[k]]);
+/**
+ * Live's six periods with the map's names (CIV-5478: Late and Overnight too). There is no All day (CIV-1097, CIV-1451). Lists
+ * that show them keep only the periods with enough trips (shared/livePeriods.ts).
+ */
+export const PERIOD_BANDS_ONLY: [Exclude<DashboardBand, 'all'>, string][] = LIVE_PERIOD_KEYS.map(k => [k, PERIOD_LABELS[k]]);
+
+/** CIV-5478: the periods a route's by-time-of-day lists show: those with enough of the route's trips (the daytime four for an older file). */
+export const periodBandsShown = (v3: Pick<LiveV3, 'periodTrips'>) => {
+  const trips = busiestDayTrips([v3.periodTrips]);
+  return PERIOD_BANDS_ONLY.filter(([k]) => livePeriodShown(trips, k));
+};
 
 /** A time of day in a sentence ("across the day", "in the AM peak"). */
 export const BAND_WORDS: Record<DashboardBand, string> = PERIOD_IN_SENTENCE;

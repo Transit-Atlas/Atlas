@@ -8,7 +8,8 @@ import { useEffect } from 'react';
  */
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
-import { PageTitle } from '../components/ui/PageTitle';
+import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
+import Card from '../components/ui/Card';
 import {
   FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
   type FeatureCardCopy, type FeaturePage, type PageCard,
@@ -27,16 +28,15 @@ const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
   return s.size === 'mini' ? `${C.sizes.mini}, ${C.sizes[s.picture]}` : C.sizes.full;
 };
 const MUTED = 'text-[var(--text-muted)]';
-const BOX = 'rounded-lg border border-[var(--border)] p-3';
 
 function Wording({ label, title, text, shownOn }: { label: string; title?: string; text: string | null; shownOn?: string }) {
   return (
-    <div className={BOX}>
+    <Card tone="surface" padding="tight">
       <p className={`text-xs ${MUTED}`}>{label}</p>
       {title && <p className="mt-1 font-semibold">{title}</p>}
       <p className={`mt-1 text-sm leading-6 ${text ? '' : MUTED}`}>{text ?? C.notWritten}</p>
       {shownOn && <p className={`mt-2 text-xs ${MUTED}`}>{C.usedOn}: {shownOn}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -50,7 +50,7 @@ export default function InternalFeaturesPage() {
         const ways = Object.entries((FEATURE_WAYS as Record<string, Record<string, FeatureCardCopy> | undefined>)[f.key] ?? {});
         return (
           <section key={f.key} className="mt-10">
-            <h2 className="text-xl font-semibold">{f.name}{!isPublicFeature(f.state) && <span className={`ml-2 text-sm font-normal ${MUTED}`}>{C.notPublic}</span>}</h2>
+            <SectionTitle>{f.name}{!isPublicFeature(f.state) && <span className={`ml-2 text-sm font-normal ${MUTED}`}>{C.notPublic}</span>}</SectionTitle>
             <p className={`mt-1 text-sm ${MUTED}`}>
               {C.columns.state}: {C.states[f.state]} · {C.columns.today}: {pages(f.today)} · {C.columns.home}: {f.home ? featurePageName(f.home) : C.noPage}{f.homeNote ? ` (${f.homeNote})` : ''} · {C.columns.also}: {pages(f.also)}
             </p>
@@ -71,10 +71,10 @@ export default function InternalFeaturesPage() {
           </section>
         );
       })}
-      <h2 className="mt-14 text-2xl font-semibold">{C.jobs}</h2>
+      <SectionTitle className="mt-14">{C.jobs}</SectionTitle>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {(Object.entries(PAGE_JOBS) as [FeaturePage, readonly PageJob[]][]).map(([page, jobs]) => (
-          <div key={page} className={BOX}>
+          <Card key={page} tone="surface" padding="tight">
             <p className="font-semibold">{featurePageName(page)}</p>
             <ul className="mt-1 list-disc pl-5 text-sm leading-6">
               {jobs.map(j => { const f = FEATURES_INVENTORY.find(x => x.key === j.feature); return <li key={j.text}>{j.text} <span className={MUTED}>({C.jobLinksTo} {f?.home ? featurePageName(f.home) : C.noPage})</span></li>; })}
@@ -85,40 +85,40 @@ export default function InternalFeaturesPage() {
                 {JOB_OTHER_VERSIONS[page]!.map(set => <ul key={set.join('|')} className="mt-1 list-disc pl-5 leading-6">{set.map(line => <li key={line}>{line}</li>)}</ul>)}
               </details>
             ) : null}
-          </div>
+          </Card>
         ))}
       </div>
-      <h2 className="mt-14 text-2xl font-semibold">{C.pageCards}</h2>
+      <SectionTitle className="mt-14">{C.pageCards}</SectionTitle>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.entries(PAGE_CARDS) as [FeaturePage, readonly PageCard[]][]).map(([page, cards]) => (
-          <div key={page} className={BOX}>
+          <Card key={page} tone="surface" padding="tight">
             <p className="font-semibold">{featurePageName(page)}</p>
             <p className={`text-xs ${MUTED}`}>{sizeText(page as keyof typeof PAGE_CARD_SIZE)}</p>
             <ol className="mt-1 list-decimal pl-5 text-sm leading-6">
               {cards.map(c => <li key={`${c.feature}.${c.way}`}>{cardWords(c).title}</li>)}
             </ol>
-          </div>
+          </Card>
         ))}
       </div>
-      <h2 className="mt-14 text-2xl font-semibold">{C.productLines}</h2>
+      <SectionTitle className="mt-14">{C.productLines}</SectionTitle>
       {PRODUCT_LINE_VERSIONS.map(line => (
-        <section key={line.key} className={`mt-4 ${BOX}`}>
+        <Card as="section" key={line.key} tone="surface" padding="tight" className="mt-4">
           <p className={`text-sm ${MUTED}`}>{line.where}</p>
           <p className="mt-2 text-sm"><strong className="font-medium">{C.today}:</strong> {line.today}</p>
           <p className={`mt-2 text-sm ${MUTED}`}>{C.versions}</p>
           <ol className="mt-1 list-decimal pl-5 text-sm leading-6">{line.versions.map(v => <li key={v}>{v}</li>)}</ol>
-        </section>
+        </Card>
       ))}
-      <h2 className="mt-14 text-2xl font-semibold">{C.cardLines}</h2>
+      <SectionTitle className="mt-14">{C.cardLines}</SectionTitle>
       <p className={`mt-1 text-sm ${MUTED}`}>{C.cardLinesLead}</p>
       {CARD_LINE_ALTERNATIVES.map(line => (
-        <section key={line.id} className={`mt-4 ${BOX}`}>
+        <Card as="section" key={line.id} tone="surface" padding="tight" className="mt-4">
           <p className="text-sm font-medium">{line.id}</p>
           <p className={`text-xs ${MUTED}`}>{line.where}</p>
           <ul className="mt-2 list-disc pl-5 text-sm leading-6">
             {line.alternatives.map(a => <li key={a.label}>{a.text} <span className={MUTED}>({a.label}: {a.reason})</span></li>)}
           </ul>
-        </section>
+        </Card>
       ))}
     </DocsPageLayout>
   );

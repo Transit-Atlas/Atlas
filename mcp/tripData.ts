@@ -6,11 +6,11 @@
  */
 import type { DayType } from '../shared/rules/days';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
-import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
+import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { tripsBetween, departuresFrom, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -148,6 +148,12 @@ export async function routeFirstDeparture(slug: string, routeIds: readonly strin
 export async function routeStartsByHeadsign(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<string, number[]> | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
   return index ? dayStartsByHeadsignOf(index, routeIds, day) : null;
+}
+
+/** #1595 (CIV-5164): every trip start of a route on a day type by the trip's direction; null without a timetable, or one built before trips carried it. */
+export async function routeStartsByDirection(slug: string, routeIds: readonly string[], day: DayType): Promise<Map<number, number[]> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index ? dayStartsByDirectionOf(index, routeIds, day) : null;
 }
 
 /**
@@ -316,6 +322,15 @@ export async function tripTimes(agencies: readonly TripAgency[], fromQuery: stri
   return withAgencyRoutes(first, retry, new Set(missingAgencies(first, agencies)));
 }
 
+/** CIV-5508 (D5): the stops a trip read matched past the ones listed, said with how to read fewer; nothing when none were cut. */
+export function stopsCut(read: { fromAll: readonly string[]; toAll: readonly string[] }): { fromMore?: string; toMore?: string } {
+  const how = 'name the station or stop as the agency writes it to read one place';
+  return {
+    ...(read.fromAll.length > TRIP_STOPS_SHOWN ? { fromMore: MCP_ANSWER_NOTES.shownOf(TRIP_STOPS_SHOWN, read.fromAll.length, how) } : {}),
+    ...(read.toAll.length > TRIP_STOPS_SHOWN ? { toMore: MCP_ANSWER_NOTES.shownOf(TRIP_STOPS_SHOWN, read.toAll.length, how) } : {}),
+  };
+}
+
 /** The agencies asked that a trip read lists no route for. */
 export function missingAgencies(read: Awaited<ReturnType<typeof tripTimesBy>>, agencies: readonly TripAgency[]): string[] {
   const found = new Set([...read.routeIdsOf.values()].map(r => r.slug));
@@ -331,7 +346,8 @@ export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, 
   const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
   return {
     ...base, byRoute, routeIdsOf,
-    from: [...new Set([...base.from, ...more.from])].slice(0, 8), to: [...new Set([...base.to, ...more.to])].slice(0, 8),
+    fromAll: [...new Set([...base.fromAll, ...more.fromAll])], toAll: [...new Set([...base.toAll, ...more.toAll])],
+    from: [...new Set([...base.fromAll, ...more.fromAll])].slice(0, TRIP_STOPS_SHOWN), to: [...new Set([...base.toAll, ...more.toAll])].slice(0, TRIP_STOPS_SHOWN),
     fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
     scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
   };
@@ -395,8 +411,9 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
     for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
-  const listed = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)].slice(0, 8);
-  return { from: listed(from, matchedFrom), to: listed(to, matchedTo), readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
+  const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
+  return { from: fromAll.slice(0, TRIP_STOPS_SHOWN), to: toAll.slice(0, TRIP_STOPS_SHOWN), fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
 }
 
 /**

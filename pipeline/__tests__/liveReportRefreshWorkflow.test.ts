@@ -13,7 +13,7 @@ describe('live report refresh workflow contract', () => {
     expect(workflow).toContain('  workflow_dispatch:');
     const crons = [...workflow.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1]);
     // CIV-2177: the two later ones are backups, run only when the day's refresh hasn't succeeded (the gate job).
-    expect(crons).toEqual(['17 9 * * *', '17 14 * * *', '17 19 * * *']);
+    expect(crons).toEqual(['17 11 * * *', '17 14 * * *', '17 19 * * *']);
     expect(workflow).toMatch(/mode:\n(.*\n)*?\s+default: no-publish/);
     expect(publishJob).toContain("if: github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
     expect(buildJob).toContain('"$GITHUB_REF" != "refs/heads/main"');
