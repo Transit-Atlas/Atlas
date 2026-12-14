@@ -5,7 +5,7 @@
  * its own file so historyV2 and historyWeekend can both use it without an import cycle.
  */
 import type { HeadwayByPeriod } from '../shared/config.js';
-import { normalizeRouteFilterFeatures } from '../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js';
 import { routeGradeByPeriod } from '../shared/routeGradeByPeriod.js';
 
 export function periodsOf(features: Record<string, unknown>[]): HeadwayByPeriod | undefined {

@@ -44,10 +44,11 @@ describe('sameNameService', () => {
   it('says a night-only route runs overnight only, with no breaks (TTC 329 beside the 29)', async () => {
     const ttc329 = { key: 'ttc::329', name: '329', night: 30, span: { first: null, last: null, breaks: ['6:24 AM–1:48 AM (after midnight)'] },
       figures: { amPeak: { shown: 'some trips (3), but no regular frequency' }, midday: { shown: 'no service' }, pmPeak: { shown: 'no service' }, evening: { shown: 'no service' }, overnight: { shown: 'every 30 min' } } } as never;
-    expect(await sameNameService(agency, ttc329)).toEqual({ first: null, last: null, runsOvernightOnly: 'Runs overnight only', breaks: [] });
+    expect(await sameNameService(agency, ttc329, async () => { throw new Error('an all-night route reads no span'); })).toEqual({ first: null, last: null, runsOvernightOnly: 'Runs overnight only', breaks: [] });
   });
   it('keeps a daytime route\'s own first, last and breaks', async () => {
     const span = { first: '5:44 AM', last: '1:31 AM (after midnight)', breaks: ['10 AM–3 PM'] };
-    expect(await sameNameService(agency, { key: 'ttc::29', name: '29', night: null, span, figures: {} } as never)).toBe(span);
+    // #1720 (CIV-5535): a daytime route's service is the shared routeServiceSpan's, passed in as spanOf.
+    expect(await sameNameService(agency, { key: 'ttc::29', name: '29', night: null, span, figures: {} } as never, async () => span)).toBe(span);
   });
 });

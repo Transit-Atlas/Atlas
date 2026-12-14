@@ -45,8 +45,8 @@ export function rowPassesNightGrade(row: NightFlags | null | undefined, frequenc
  */
 export function routeNightGrade(rows: ReadonlyArray<NightFlags>): NightServiceFrequency {
   const grades = rows.map(rowNightGrade);
-  if (grades.length > 0 && grades.every(g => g === 30)) return 30;
-  return grades.some(g => g === 90) ? 90 : 60;
+  if (grades.length > 0 && grades.every(g => g === NIGHT_GRADE_STRICTEST)) return NIGHT_GRADE_STRICTEST;
+  return grades.some(g => g === NIGHT_GRADE_WIDEST) ? NIGHT_GRADE_WIDEST : DEFAULT_NIGHT_GRADE;
 }
 
 /**

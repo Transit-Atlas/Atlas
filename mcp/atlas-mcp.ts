@@ -93,9 +93,10 @@ const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = ser
 
 // CIV-3259: the server version carries this checkout's commit ("0.32.0+1a2b3c4"), and at start the Mac MCP says on stderr
 // whether it runs the same MCP code as the hosted one. Never blocks start-up.
-const { localBuild, hostedBuild, compareBuilds, versionLine } = await import('./versionCheck');
+const { localBuild, hostedBuild, compareBuilds, versionLine, mcpCodeHash } = await import('./versionCheck');
 const macBuild = localBuild();
-const macVersion = tools.stampedVersion(macBuild);
+// CIV-5498: the version carries the MCP code's own hash too, so a code change always moves it.
+const macVersion = tools.stampedVersion(macBuild, mcpCodeHash());
 void hostedBuild().then(h => console.error(`${MCP_PRODUCT_NAME} (Mac): ${versionLine(compareBuilds(macBuild, h))}`)).catch(() => {});
 
 function reply(id: unknown, result: unknown) { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n'); }

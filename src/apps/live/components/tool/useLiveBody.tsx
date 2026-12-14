@@ -29,10 +29,10 @@ import ProblemsWidget from './ProblemsWidget';
 import { worstStopRows } from '../sections/WorstStopsSection';
 import RunTimeWidget from './RunTimeWidget';
 import useNetworkData, { type ReadyRoute } from './useNetworkData';
-import { WeekTable } from '../../LiveDashboardView';
+import { WeekTable } from '../WeekTable';
 import { mins } from '../sections/figures';
 import { CardBackLink } from '../../../../components/CardBack';
-import { withNiceNames } from '../../LiveRoutePage';
+import { withNiceNames } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
 import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../utils/timeLossReport';
 import { useTimeLossData } from './useTimeLossReports';
@@ -104,7 +104,7 @@ function speedLines(file: SpeedFile | undefined, band: DashboardBand, dir: numbe
   // CIV-4074: its stuck time there, where the file has it (STUCK_TIME, a trial): minutes per trip, then the share of trips.
   const stuck = s.stuck?.[band];
   const stuckLines = STUCK_VIEW_SHOWN && stuck && stuck.minPerTrip > 0 ? [STUDIO_LIVE_PENDING.stuckLine(stuck.minPerTrip), STUDIO_LIVE_PENDING.stuckShare(stuck.share), ...(stuck.redLightShare ? [STUDIO_LIVE_PENDING.stuckRedLight(stuck.redLightShare)] : [])] : [];
-  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band], s.weekdays)];
+  return [STUDIO_LIVE_PENDING.speedLine(kmh), ...stuckLines, STUDIO_LIVE_PENDING.speedSample(s.trips[band] ?? 0, s.weekdays)];
 }
 
 /** What the route's week figures cover (the Run time tile's own scope wording). */

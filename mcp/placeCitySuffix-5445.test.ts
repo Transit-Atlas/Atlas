@@ -3,6 +3,7 @@
  * the city was read as a third street. A trailing city, region or agency word is dropped where the place as typed finds
  * nothing; stop_frequency, stop_now and transfer_waits read places through matchStopPlace, which does the same.
  */
+import { NEARBY_SEARCH_METERS } from '../shared/rules/limits';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,8 +35,8 @@ describe('a place typed with its city or agency after a comma (CIV-5445)', () =>
 
   it('routes_near finds the corner with the city typed', async () => {
     const { data, a } = await setup();
-    const bare = await data.routesNear(a, 'King and James');
-    const withCity = await data.routesNear(a, 'King and James, Hamilton');
+    const bare = await data.routesNear(a, 'King and James', NEARBY_SEARCH_METERS, async r => r.span);
+    const withCity = await data.routesNear(a, 'King and James, Hamilton', NEARBY_SEARCH_METERS, async r => r.span);
     expect(withCity.matchedStops).toEqual(['King St East at James St North']);
     expect(withCity.routes.map(r => r.route)).toEqual(bare.routes.map(r => r.route));
   });

@@ -13,7 +13,7 @@ ok: true
  "periodsPartlyInSpan": [
   "Late (11 PM–2 AM)"
  ],
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "tested": 25,
  "pass": 4,
  "fail": 21,

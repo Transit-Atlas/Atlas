@@ -13,7 +13,6 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { PERIOD_KEYS, type PeriodKey } from './config';
 import { cardRowLines, cardRowReadings, saysStartOrStop } from './routeListRange';
 import { readCardAtMapStop } from './routeCardMapStop';
-// The card model already reaches routeHeadwayFilter (routeCardModel); its functions are only called at run time.
 import { routeFilterColourHeadway } from './routeHeadwayFilter';
 import { publicTierOf } from './rules/frequency';
 import { routeGroupKey } from './routeGroupKey';

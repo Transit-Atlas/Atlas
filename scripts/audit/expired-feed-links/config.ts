@@ -1,4 +1,5 @@
 // Spending caps, model and prices, and the issue and marker names (CIV-4158: split out of find-expired-feed-links.ts).
+import { CACHE_WRITE_MULTIPLIER, PRICES, SONNET_MODEL } from '../../agents/lib/claude';
 // Spending caps for one run. Web search is billed per search and every search result is read as
 // input tokens, so these three numbers bound what a run can cost.
 /** Agencies looked up per run. The starting point moves each week; the rest are counted in the comment. */
@@ -29,12 +30,18 @@ export const MAX_CHECKED_URLS = 3;
 /** Longest comment posted. GitHub rejects a comment over 65,536 characters. */
 export const MAX_COMMENT_CHARS = 60_000;
 /** Sonnet 5.5: reliable at judging official sources, at a fraction of the Opus price. */
-export const MODEL = 'claude-sonnet-5-5';
+export const MODEL = SONNET_MODEL;
 /**
- * List prices used for the cost estimate in the log, in US dollars: Sonnet 5.5 tokens per million,
- * and web search per search ($10 per 1,000). Change these together with MODEL.
+ * List prices used for the cost estimate in the log, in US dollars: MODEL's tokens per million (from the agents'
+ * PRICES), and web search per search ($10 per 1,000), which PRICES doesn't hold.
  */
-export const PRICE_USD = { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.1, cacheWritePerMTok: 2.5, perSearch: 0.01 };
+export const PRICE_USD = {
+  inputPerMTok: PRICES[MODEL].input,
+  outputPerMTok: PRICES[MODEL].output,
+  cacheReadPerMTok: PRICES[MODEL].cacheRead,
+  cacheWritePerMTok: PRICES[MODEL].input * CACHE_WRITE_MULTIPLIER,
+  perSearch: 0.01,
+};
 
 export const ISSUE_TITLE = 'Agencies on expired timetables';
 export const MARKER = 'expired-feed-link-finder';

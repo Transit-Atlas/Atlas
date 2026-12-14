@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 
-/** The zoom where the simplified overview routes hand over to the detailed ones (mapLayers.ts addRouteLayers). */
-export const ROUTE_DETAIL_MIN_ZOOM = 8;
+import { ROUTE_DETAIL_MIN_ZOOM } from './routeStyle';
+
 const MAX_ZOOM = 24;
 /** The longest the overview stays over the detailed lines while they are re-read. */
 const DETAILING_LIMIT_MS = 1000;

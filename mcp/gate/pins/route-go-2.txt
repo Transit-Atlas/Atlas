@@ -5,7 +5,7 @@ ok: true
  "name": "12 — Niagara Falls / Burlington",
  "mode": "Bus",
  "day": "Weekday",
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
  "periods": [
   {
@@ -231,7 +231,7 @@ ok: true
    "hours": "2–6 AM",
    "waitMinutes": null,
    "shown": "some trips (2), but no regular frequency",
-   "meaning": "All 2 start the morning, in the 5 AM hour; the night's last boarding is at 11:46 PM, so none run in the night",
+   "meaning": "None run through the night: the last boarding is at 11:46 PM, and these 2 are morning trips, in the 5 AM hour",
    "filter": {
     "wait": null,
     "keptAt": null

@@ -17,8 +17,10 @@ const route = { key: '7', name: '7', shortName: '7', longName: null, mode: 'bus'
 
 describe("Overnight's words name the timetable's first trip (#1581)", () => {
   it('a first trip before the hour the morning trips are counted from is named', () => {
-    expect(periodFigure(route, 'overnight').meaning).toMatch(/^All 3 start the morning, in the 5 AM hour; the night's last boarding/);
-    expect(periodFigure(route, 'overnight', 270).meaning).toContain("in the 5 AM hour; the route's first trip of the morning, from the timetable, leaves at 4:30 AM;");
+    expect(periodFigure(route, 'overnight').meaning).toMatch(/^None run through the night: the last boarding is at .*, and these 3 are morning trips, in the 5 AM hour$/);
+    expect(periodFigure(route, 'overnight', 270).meaning).toMatch(/these 3 are morning trips; the first of the morning, from the timetable, leaves at 4:30 AM$/);
+    // #1581 (CIV-5140): no "5 AM hour" beside an earlier first trip (TTC 504 weekday Overnight, 4:03 AM).
+    expect(periodFigure(route, 'overnight', 243).meaning).not.toMatch(/AM hour/);
   });
 
   it('a first trip inside those hours, or none, leaves the words as they were', () => {
@@ -35,7 +37,7 @@ describe("Overnight's words name the timetable's first trip (#1581)", () => {
 
   it('route_frequency passes service.first to the Overnight figure', () => {
     const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
-    expect(src).toMatch(/p === 'overnight' && serviceFirst != null \? data\.periodFigure\(r, p, serviceFirst\)/);
+    expect(src).toMatch(/p === 'overnight' && serviceFirst != null \? data\.periodFigure\(r, p, serviceFirst(, cardContext)?\)/);
     expect(src).toMatch(/const serviceFirst = allNight \? null : data\.exactFirstMinutes\(/);
   });
 });

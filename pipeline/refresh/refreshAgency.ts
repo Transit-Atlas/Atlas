@@ -38,6 +38,7 @@ import { heldFeedArchiveKey } from '../heldFeedArchive.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
 import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
+import { STRETCHES_SUFFIX } from '../../shared/rules/paths.js';
 
 export async function refreshAgency(
   agency: AgencyEntry,
@@ -181,7 +182,7 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const baseWeek = await serviceWeekKey(buf);
+  const baseWeek = await serviceWeekKey(buf, undefined, { anchorWeekWhenRoutesDrop: agency.anchorWeekWhenRoutesDrop });
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
@@ -287,7 +288,7 @@ export async function refreshAgency(
   }
   if (primary.supplementalFeatureCounts.length) writeLog('\n    ');
 
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, featureCount } = primary;
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, stretchesJson, featureCount } = primary;
   const { feedExpiry, feedVersion, timezone } = primary;
   agency.feedQuality = primary.feedQuality;
   agency.timezone = resolveAgencyTimezone(timezone, agency);
@@ -390,6 +391,7 @@ export async function refreshAgency(
   const uploads = agencyUploadList(agency.slug, {
     '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
+    [STRETCHES_SUFFIX]: stretchesJson,
   }, primary.livePollingSidecar).map(([key, body]) => r2Put(key, body));
   // We no longer store the full artifact URLs in index.json (they are derived from slug + R2_PUBLIC_URL).
   // The uploads still happen so the files exist on R2.

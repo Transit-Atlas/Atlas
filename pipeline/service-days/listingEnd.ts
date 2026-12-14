@@ -1,7 +1,6 @@
 // The listing-end safeguard (findListingEnd) and the feed-version date reader. Split out of serviceDays.ts (CIV-4132).
 import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
-import { CALENDAR_DAY_FIELDS } from '../../shared/rules/days.js';
-import { dayNumber, ymdOf, dayIndex, runningServices } from './days.js';
+import { dayNumber, ymdOf, dayIndex, runningServices, calendarRowsAndChanges } from './days.js';
 import { isYmd } from '../../shared/feedAvailability.js';
 import { type ServiceDayTableInput } from './types.js';
 
@@ -60,19 +59,14 @@ interface ServiceCalendar {
 }
 
 function serviceCalendar(calendar: readonly GtfsCalendar[], calendarDates: readonly GtfsCalendarDate[]): ServiceCalendar {
-  const rows = calendar
-    .filter(c => isYmd(c.start_date) && isYmd(c.end_date))
-    .map(c => ({ id: c.service_id, start: dayNumber(c.start_date), end: dayNumber(c.end_date), flags: CALENDAR_DAY_FIELDS.map(f => c[f] === '1') }));
-  const changesByDay = new Map<number, Array<{ id: string; add: boolean }>>();
+  const { rows, changesByDay } = calendarRowsAndChanges(calendar, calendarDates);
   const removed = new Set<string>();
   const lastAdded = new Map<string, number>();
-  for (const cd of calendarDates) {
-    if (!isYmd(cd.date) || (cd.exception_type !== '1' && cd.exception_type !== '2')) continue;
-    const n = dayNumber(cd.date);
-    const add = cd.exception_type === '1';
-    changesByDay.set(n, [...(changesByDay.get(n) ?? []), { id: cd.service_id, add }]);
-    if (add) lastAdded.set(cd.service_id, Math.max(lastAdded.get(cd.service_id) ?? -Infinity, n));
-    else removed.add(`${cd.service_id}|${n}`);
+  for (const [n, changes] of changesByDay) {
+    for (const { id, add } of changes) {
+      if (add) lastAdded.set(id, Math.max(lastAdded.get(id) ?? -Infinity, n));
+      else removed.add(`${id}|${n}`);
+    }
   }
   const servicesOn = (n: number): string[] => runningServices(rows, changesByDay, n);
   const lastActiveDay = (id: string): number | null => {

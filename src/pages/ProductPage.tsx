@@ -9,7 +9,8 @@ import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
 import { countOf } from '../../shared/overflowText';
 import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
 import { PRODUCT_CARDS } from '../content/productCards';
-import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours, FeatureCardText } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, FeatureCardText } from '../components/FeatureCard';
+import { featureCardColours, PAGE_PRODUCT } from '../components/cardColours';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -58,7 +59,7 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
   const { title, line } = PRODUCT_CARDS[product];
   const copy = getCopy();
   const tiers = useHeadwayTiers();
-  const colours = featureCardColours(tiers, [...copy.cards.map(() => false), false]);
+  const colours = featureCardColours(tiers, [...copy.cards.map(() => false), false], PAGE_PRODUCT[product]);
   return (
     <PageShell variant="wide">
       <PageHero title={title} subtitle={line} intro={copy.intro} />

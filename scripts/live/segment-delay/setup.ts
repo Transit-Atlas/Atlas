@@ -1,4 +1,5 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): setup. Runs when the entry imports it; code moved verbatim.
+import { readCsvByLine } from '../live-agency-summary.js';
 import { readFileSync, readdirSync } from 'fs';
 import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
@@ -42,11 +43,8 @@ export const EXCLUDE_HEADSIGN = args['exclude-headsign'] ? String(args['exclude-
 export const SEPARATE_SERVICE = args['separate-service'] ? String(args['separate-service']).toLowerCase() : null;
 // CIV-2033: the departure offset and the delay cap are History's and Live's alike (shared/stopDelay.ts).
 export const MAX_DELAY_SEC = MAX_STOP_DELAY_SEC;
-/** A run whose median delay is this far off its own trip may be on a swapped trip number... */
-export const SWAP_OFF_SEC = 900;
-/** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
-export const SWAP_FIT_SEC = 180;
-export const SWAP_FIT_SHARE = 0.8;
+// The trip-number swap check's limits (CIV-5585: shared/rules/live.ts, which the method text reads too).
+export { SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC } from '../../../shared/rules/live.js';
 /**
  * CIV-5312 (CIV-5409): a far-off run that fits another service day's trip is left out as a timetable mismatch only on a
  * service date where at least this share of the route's runs do so. A late bus fits a weekend trip by chance (5-29% of
@@ -56,18 +54,8 @@ export const SWAP_FIT_SHARE = 0.8;
 export const OTHER_DAY_DATE_SHARE = 0.5;
 
 export function readCsvFile(path: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
-  const lines = readFileSync(path, 'utf8').split(/\r?\n/);
-  const header = lines[0].replace(/^﻿/, '').split(',');
-  const rows: Record<string, string>[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i]) continue;
-    // TTC and Kingston files quote some fields but never embed commas in them.
-    const cells = lines[i].split(',').map(c => c.replace(/^"|"$/g, ''));
-    const row: Record<string, string> = {};
-    header.forEach((h, j) => { row[h] = cells[j] ?? ''; });
-    if (!keep || keep(row)) rows.push(row);
-  }
-  return rows;
+  // CIV-5673 (#2381): the Live scripts' quote-aware reader, line by line (Burlington's "DOWNTOWN BURLINGTON, JOHN ST").
+  return readCsvByLine(readFileSync(path, 'utf8'), keep);
 }
 export const gtfsSec = (s: string) => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + x; };
 

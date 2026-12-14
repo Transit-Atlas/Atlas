@@ -9,6 +9,10 @@
  * so the SEO table and the prerender can load it.
  */
 
+import { FEATURE_ROUTES } from './config';
+import { PRODUCT_NAMES, tabTitle } from './pageNames';
+import { titleCase } from './titleCase';
+
 export interface ResearchStoryText {
   /** The page's address. */
   path: string;
@@ -38,6 +42,20 @@ export interface LinkedSentence {
   after: string;
 }
 
-/** Every published story: the guard test reads these. CIV-5082: none is published yet; each story's words live with it in
- * Atlas-Editorial (site/stories/<slug>/copy.ts) until it is. */
-export const RESEARCH_STORIES: readonly ResearchStoryText[] = [];
+const SCHEDULES_HOLD_HEADING = 'Schedules mostly hold';
+const SCHEDULES_HOLD_CARD_BODY = `Someone who turns up without checking the time waits less than a minute longer than the schedule promises, across 12 of the agencies ${PRODUCT_NAMES.live} records.`;
+
+/** CIV-5482: Ryan's word-for-word OK on the text. The card line is also the search and link preview description. */
+export const SCHEDULES_HOLD_STORY: ResearchStoryText = {
+  path: FEATURE_ROUTES.schedulesHold,
+  cardTitle: SCHEDULES_HOLD_HEADING,
+  cardBody: SCHEDULES_HOLD_CARD_BODY,
+  cardLink: 'Read the findings',
+  heading: SCHEDULES_HOLD_HEADING,
+  tabTitle: tabTitle(titleCase(SCHEDULES_HOLD_HEADING)),
+  description: SCHEDULES_HOLD_CARD_BODY,
+};
+
+/** Every published story: the guard test reads these. A draft's words live with it in Atlas-Editorial
+ * (site/stories/<slug>/copy.ts) until it is published. */
+export const RESEARCH_STORIES: readonly ResearchStoryText[] = [SCHEDULES_HOLD_STORY];

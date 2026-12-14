@@ -41,6 +41,15 @@ jobs:
       - name: Rewrite the files that follow from agency-pages.json
         run: npx tsx scripts/build/build-agency-page-summaries.ts --derived-only
 
+      # CIV-5672 (Atlas-Internal#1735): main as it is now, not as checked out (the run may have queued), so a workflow file
+      # merged meanwhile can't come back in the bot's commit (GitHub refuses that push).
+      - name: Move the rederived files onto current main
+        continue-on-error: true
+        run: >-
+          node .github/scripts/onto-fresh-main.mjs onto
+          shared/data/agency-page-slugs.json shared/data/agency-page-renames.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
       - name: Clear a stale automation/agency-derived-files branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         continue-on-error: true

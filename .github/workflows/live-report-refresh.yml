@@ -32,11 +32,11 @@ on:
         required: false
         default: '15'
   # Daily (Ryan, 2026-11-15, CIV-1690: "Can rebuild daily"), recorded agencies only (TTC streetcars today).
-  # 09:17 UTC = 04:17 or 05:17 Toronto, after the 4 a.m. end of the service date, off the :00/:30 rush.
+  # 11:17 UTC = 06:17 or 07:17 Toronto, after the 6 a.m. end of the service date (CIV-5478), off the :00/:30 rush.
   # A scheduled run publishes; the publish job writes only the report JSON under atlas/live/ttc/.
   # 14:17 and 19:17 UTC are backups (CIV-2177): they run only when the day's refresh hasn't succeeded yet (the gate job).
   schedule:
-    - cron: '17 9 * * *'
+    - cron: '17 11 * * *'
     - cron: '17 14 * * *'
     - cron: '17 19 * * *'
 
@@ -59,7 +59,7 @@ jobs:
   # ---------------------------------------------------------------------------------------
   # Backup check (CIV-2177, #1743): GitHub sometimes drops or delays a scheduled run, so the schedule fires 3 times a day
   # and a scheduled run goes ahead only when the publish job hasn't succeeded since the day's refresh window opened
-  # (08:00 UTC, after the 4 a.m. end of the Toronto service date). A run started by hand always goes ahead.
+  # (11:00 UTC, after the 6 a.m. end of the Toronto service date, CIV-5478). A run started by hand always goes ahead.
   # ---------------------------------------------------------------------------------------
   gate:
     runs-on: ubuntu-latest
@@ -81,8 +81,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          start="$(date -u +%F)T08:00:00Z"
-          [ "$(date -u +%H)" -lt 8 ] && start="$(date -u -d yesterday +%F)T08:00:00Z"
+          start="$(date -u +%F)T11:00:00Z"
+          [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           last="$(bash scripts/ci/refresh-last-success.sh live-report-refresh.yml publish || true)"  # on an API error, run anyway
           if [ -n "$last" ] && [[ "$last" > "$start" ]]; then
             echo "Already refreshed today ($last, window opened $start): skipping this scheduled run."
@@ -164,7 +164,7 @@ jobs:
           restore-keys: live-report-archive-all-
 
       # A day already in the cache is skipped only when it was fetched whole; yesterday's run left today's folder cut
-      # at 4 a.m., and that one is fetched again. Fails when a day loses more than 2% of its snapshots.
+      # at 6 a.m. (CIV-5478), and that one is fetched again. Fails when a day loses more than 2% of its snapshots.
       - name: Fetch archived positions (last 15 service dates, or the backfill's days)
         run: >-
           npx tsx scripts/live/live-fetch-archive.ts --days "$LIVE_DAYS" --out "$LIVE_DATA/archive" --prune

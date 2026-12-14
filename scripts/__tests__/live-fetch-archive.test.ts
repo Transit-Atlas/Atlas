@@ -21,19 +21,19 @@ describe('live-fetch-archive', () => {
 });
 
 describe('serviceWindowFolders', () => {
-  it('covers the last N Toronto service dates: N UTC folders back plus today, cut at 4 a.m. Toronto', () => {
+  it('covers the last N Toronto service dates: N UTC folders back plus today, cut at 6 a.m. Toronto', () => {
     const now = Date.parse('2026-10-16T09:15:00Z'); // 05:15 Toronto
     const f = serviceWindowFolders(2, now);
     expect(f.map(x => x.day)).toEqual(['2026-10-14', '2026-10-15', '2026-10-16']);
     expect(f.slice(0, 2).every(x => x.cutBefore == null)).toBe(true);
-    expect(f[2].cutBefore).toBe(Date.parse('2026-10-16T08:00:00Z') / 1000); // EDT
+    expect(f[2].cutBefore).toBe(Date.parse('2026-10-16T10:00:00Z') / 1000); // 6 a.m. EDT (CIV-5478)
   });
   it('uses the Toronto date, not UTC, late in the evening', () => {
     expect(torontoDate(Date.parse('2026-10-16T02:00:00Z'))).toBe('2026-10-15');
     expect(serviceWindowFolders(1, Date.parse('2026-10-16T02:00:00Z')).map(x => x.day)).toEqual(['2026-10-14', '2026-10-15']);
   });
-  it('finds 4 a.m. in standard time too', () => {
-    expect(torontoServiceStart('2026-12-01')).toBe(Date.parse('2026-12-01T09:00:00Z') / 1000);
+  it('finds 6 a.m. in standard time too (CIV-5478)', () => {
+    expect(torontoServiceStart('2026-12-01')).toBe(Date.parse('2026-12-01T11:00:00Z') / 1000);
   });
   it('drops snapshots at or after the cut', () => {
     const snap = { capturedAt: 200, vehicles: [{ id: 'a', r: '504', lat: 0, lon: 0 }] };

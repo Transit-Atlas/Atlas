@@ -23,7 +23,7 @@ ok: true
     "percent": 21,
     "of": "33 of the 154 routes running on weekdays in the Midday (9 AM–3 PM)"
    },
-   "routesListed": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
+   "routesListedNote": "routes names 10 of the 33 routes meeting the bar; routesMeeting counts all 33. For this agency's full list, call routes_at_frequency for it with the same day, period and every.",
    "routes": [
     "Blue Line (every 6 min)",
     "Orange Line (every 6 min)",

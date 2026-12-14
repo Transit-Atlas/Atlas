@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter.js';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize.js';
 
 /** Top-level key on a normalized agency file (a FeatureCollection may carry extra members). */
 export const LOAD_NORMALIZED_KEY = 'atlasLoadNormalized';

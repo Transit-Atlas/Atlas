@@ -83,7 +83,7 @@ describe('the rebuild writes stay off top-level until the release is public', ()
   it('reprocess stages every agency file under the run prefix when one is given', () => {
     const src = read('pipeline/reprocess-derived-artifacts.ts');
     expect(src).toContain("r2Put(`${runPrefix ?? 'atlas'}/${name}`");
-    expect(AGENCY_ARTIFACT_SUFFIXES).toEqual(['', '-stops', '-corridors', '-trips', '-stops-meta', '-sections', '-stop-edges', '-timetable']);
+    expect(AGENCY_ARTIFACT_SUFFIXES).toEqual(['', '-stops', '-corridors', '-trips', '-stops-meta', '-sections', '-stop-edges', '-timetable', '-stretches']);
   });
 
   it('the publish job stages, builds from the stage, and promotes only after publishing', () => {
@@ -122,11 +122,11 @@ describe('one upload list for an agency (CIV-5043)', () => {
     expect(agencyUploadList('ttc', files, null, { ATLAS_TIMETABLE_UPLOAD: '0' })).toEqual([
       ['atlas/ttc.json', 'body'], ['atlas/ttc-stops.json', 'body-stops'], ['atlas/ttc-corridors.json', 'body-corridors'],
       ['atlas/ttc-trips.json', 'body-trips'], ['atlas/ttc-stops-meta.json', 'body-stops-meta'], ['atlas/ttc-sections.json', 'body-sections'],
-      ['atlas/ttc-stop-edges.json', 'body-stop-edges'],
+      ['atlas/ttc-stop-edges.json', 'body-stop-edges'], ['atlas/ttc-stretches.json', 'body-stretches'],
     ]);
   });
   it('adds the timetable unless ATLAS_TIMETABLE_UPLOAD=0, then the Live polling sidecar when there is one', () => {
     const list = agencyUploadList('ttc', files, { poll: 1 }, {});
-    expect(list.slice(-2)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/live-polling/ttc.json', JSON.stringify({ poll: 1 }, null, 2)]]);
+    expect(list.slice(-3)).toEqual([['atlas/ttc-timetable.json', 'body-timetable'], ['atlas/ttc-stretches.json', 'body-stretches'], ['atlas/live-polling/ttc.json', JSON.stringify({ poll: 1 }, null, 2)]]);
   });
 });

@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
-import { ROUTE_DETAIL_MIN_ZOOM, useOverviewHandoff } from '../useOverviewHandoff';
+import { useOverviewHandoff } from '../useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from '../routeStyle';
 
 // CIV-4676 (#1499): routes vanished for 0.5-1 s past zoom 8, the overview stopping before the detailed tiles had loaded.
 function fakeMap(zoom: number, loaded: boolean) {
