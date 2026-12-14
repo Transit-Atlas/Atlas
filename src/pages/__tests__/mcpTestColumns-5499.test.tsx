@@ -3,7 +3,7 @@
  * tabs show the same core columns in the same order, right after the row's name; each tab's own columns come after them.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CORE_TEST_COLUMN_KEYS, modelColumns, testColumns, versionColumns } from '../mcpTestColumns';
 
@@ -21,7 +21,7 @@ describe('test-results tabs share the core columns (CIV-5499)', () => {
     expect(keys(modelColumns).slice(-1)).toEqual(['cost']);
   });
   it('no page defines its own test-results column list', () => {
-    for (const f of ['McpDocsPage.tsx', 'McpTestTallyTabs.tsx']) {
+    for (const f of ['McpDocsPage.tsx', 'McpTestTallyTabs.tsx', ...readdirSync(join(process.cwd(), 'src/pages/mcp')).map(f => `mcp/${f}`)]) {
       expect(readFileSync(join(process.cwd(), 'src/pages', f), 'utf8')).not.toMatch(/key: 'scored', header/);
     }
   });

@@ -131,7 +131,8 @@ describe('card piece rules catch hand-built copies', () => {
 // CIV-4346 (Ryan, 2026-12-06: "I wonder if this can be more condensed bc this doesnt look like the standard chart style we
 // use on those agency pages", then "Look at the other tables on this page too"; Q2 "restyle both" Diagnostics pages, picked
 // 1): every table on these pages is the agency pages' table, the default variant in the page layout, never the ruled one.
-const INTERNAL_PAGES = ['DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx'];
+// CIV-5532: the MCP page's tables moved to src/pages/mcp/ with its Users and Analytics parts.
+const INTERNAL_PAGES = ['DiagnosticsPerformancePage.tsx', 'McpDocsPage.tsx', 'mcp/McpLinksTable.tsx', 'mcp/McpCalls.tsx'];
 describe('internal pages share one text and table style (#1671, CIV-4346)', () => {
   for (const name of INTERNAL_PAGES) {
     const text = readFileSync(join(SRC, 'pages', name), 'utf8');
@@ -147,7 +148,7 @@ describe('internal pages share one text and table style (#1671, CIV-4346)', () =
 });
 
 describe('the MCP page uses the agency pages\' table style (CIV-4346)', () => {
-  const text = readFileSync(join(SRC, 'pages', 'McpDocsPage.tsx'), 'utf8');
+  const text = ['McpDocsPage.tsx', ...readdirSync(join(SRC, 'pages', 'mcp')).map(f => `mcp/${f}`)].map(f => readFileSync(join(SRC, 'pages', f), 'utf8')).join('\n');
   it('tool names are plain text, not code', () => {
     expect(text).not.toMatch(/<code className="text-xs/);
   });

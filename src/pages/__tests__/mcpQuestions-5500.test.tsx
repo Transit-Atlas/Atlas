@@ -12,7 +12,7 @@ import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { buildTally } from '../../../mcp/testTally';
 import type { BankQuestion } from '../../../mcp/questionBank';
-import { SECTIONS } from '../McpDocsPage';
+import { SECTIONS } from '../mcp/mcpShared';
 import { questionColumns, questionTableRows } from '../mcpTestColumns';
 
 const bank = (id: string, group: string, question: string): BankQuestion => ({ id, group, question, audience: 'planner', mustInclude: '', retired: null });

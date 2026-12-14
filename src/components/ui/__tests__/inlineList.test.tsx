@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import InlineList from '../InlineList';
-import { failedFirst } from '../../../pages/McpDocsPage';
+import { failedFirst } from '../../../pages/mcp/McpLinksTable';
 import { MCP_CALL_TOOLS_SHOWN } from '../../../../shared/mcpTesters';
 import { MCP_DOCS } from '../../../../shared/mcpDocsCopy';
 
@@ -22,7 +22,7 @@ describe('InlineList (CIV-4616)', () => {
     expect(list.textContent).toBe('list_agencies (failed), route_history ×2');
   });
   it('is what the MCP call log\'s Tools column uses, with its minimum width', () => {
-    const src = readFileSync(join(import.meta.dirname, '../../../pages/McpDocsPage.tsx'), 'utf8');
+    const src = readFileSync(join(import.meta.dirname, '../../../pages/mcp/McpLinksTable.tsx'), 'utf8');
     const tools = src.slice(src.indexOf("key: 'tools'"), src.indexOf('\n', src.indexOf("key: 'tools'")));
     expect(tools).toMatch(/<InlineList minRem=\{CALL_TOOL_REM\}/);
     expect(Number(/const CALL_TOOL_REM = (\d+)/.exec(src)?.[1])).toBeGreaterThanOrEqual(16);
@@ -42,7 +42,7 @@ describe('InlineList cut-off (CIV-4819)', () => {
     expect(container.textContent).toBe('a, b, c');
   });
   it('is how the MCP call log\'s Tools column cuts off, with the named constant and the shared words', () => {
-    const src = readFileSync(join(import.meta.dirname, '../../../pages/McpDocsPage.tsx'), 'utf8');
+    const src = readFileSync(join(import.meta.dirname, '../../../pages/mcp/McpLinksTable.tsx'), 'utf8');
     const tools = src.slice(src.indexOf("key: 'tools'"), src.indexOf('\n', src.indexOf("key: 'tools'")));
     expect(tools).toContain('limit={MCP_CALL_TOOLS_SHOWN} more={T.moreTools}');
     expect(tools).toContain('items={failedFirst(c.tools)');
