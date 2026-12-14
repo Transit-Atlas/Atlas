@@ -50,7 +50,8 @@ test('the read day: refDate when covered, else the first weekday of the first fu
 test('study-only settings: supplemental feeds and named settings dropped, entries added, on a copy only', () => {
   const agency = { slug: 'x', supplementalFeedUrls: ['u'], routeSplits: [{ routeShortName: '2600' }], sameNameRoutes: [{ shortName: '1' }] };
   const changed = applyPipelineOverrides(agency, { drop: ['routeSplits'], add: { sameNameRoutes: [{ shortName: '21' }] } });
-  assert.deepEqual(changed.dropped, ['supplementalFeedUrls', 'routeSplits']);
+  assert.deepEqual(changed.dropped, ['routeSplits']);
+  assert.deepEqual(changed.supplemental, [{ url: 'u', how: 'leftOut' }]);
   assert.deepEqual(agency, { slug: 'x', sameNameRoutes: [{ shortName: '1' }, { shortName: '21' }] });
   assert.deepEqual(applyPipelineOverrides({ slug: 'y' }).dropped, []);
   // The two settings full run 1 failed on; config/agencies keeps today's settings.
@@ -58,6 +59,19 @@ test('study-only settings: supplemental feeds and named settings dropped, entrie
   assert.deepEqual(catalog.feeds.metrostlouis.pipelineOverrides.drop, ['sameNameRoutes']);
   assert.equal(catalog.feeds.metrostlouis.pipelineOverrides.add.sameNameRoutes.filter(e => e.shortName === '21').length, 2);
   for (const [s, f] of Object.entries(catalog.feeds)) if (f.mdbFeedIds) assert.ok(f.mdbFeedIds.every(id => /^(mdb|tfs|tld|ntd)-\d+$/.test(id)), s);
+});
+
+test('supplemental feeds: a fall-2019 copy swapped in everywhere today\'s URL is named, or dropped when the 2019 main zip has it', () => {
+  const agency = { slug: 'x', supplementalFeedUrls: ['rail', 'lrt'], nextServiceDatesFeedUrls: ['rail'], supplementalIdPrefixes: { rail: 'R-' } };
+  const changed = applyPipelineOverrides(agency, {}, { rail: { url: 'rail2019', dataset: 'mdb-1-20191016' }, lrt: { inMainFeed: true } });
+  assert.deepEqual(agency, { slug: 'x', supplementalFeedUrls: ['rail2019'], nextServiceDatesFeedUrls: ['rail2019'], supplementalIdPrefixes: { 'rail2019': 'R-' } });
+  assert.deepEqual(changed.supplemental.map(s => s.how), ['merged', 'inMainFeed']);
+  // Like for like: every catalog agency with supplemental feeds today has each one resolved for 2019 (a copy or the
+  // main zip), so none is merged into one year only.
+  for (const [slug, f] of Object.entries(catalog.feeds)) {
+    const urls = index.agencies.find(a => a.slug === slug)?.supplementalFeedUrls ?? [];
+    for (const u of urls) assert.ok(f.supplemental2019?.[u]?.url || f.supplemental2019?.[u]?.inMainFeed, `${slug}: ${u} has no 2019 copy or inMainFeed`);
+  }
 });
 
 test('OSM sources: Geofabrik first, then openstreetmap.fr (Canada: province; US: state, then Census region)', () => {

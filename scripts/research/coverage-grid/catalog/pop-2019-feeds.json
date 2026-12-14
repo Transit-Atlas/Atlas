@@ -1,5 +1,5 @@
 {
- "_about": "CIV-5482: the fall-2019 GTFS each agency is read from. A feed with a url is pinned to that public file (source \"url\"). Every other feed is source \"auto\": src/pop-2019-zip.ts finds its zip at run time, in order: the zip behind its published 2019 History period (archive, then the agency config's historyZipUrls), then the Mobility Database datasets (MDB_REFRESH_TOKEN), then Atlas's archive; an agency with none is left out and named (source.json leftOut), not a failed job. Lists settled by the manager 2026-12-13: two-snapshot feeds (fall2019-devterms PASS, cincinnatimetro, metrostlouis, the 8 MTA feeds) plus every public History agency. fallSpan (CIV-5482 full-run fix): a zip that doesn't cover refDate is still taken when its calendar holds a full Mon-Fri week in 1 Sep-30 Nov 2019, read at that week's first weekday (readAt). mdbFeedIds: the agency's other known Mobility Database feeds (older or deprecated ids holding the OpenMobilityData copies of 2019), searched besides the config's. pipelineOverrides: study-only settings for the 2019 read, applied to the runner's index copy only (src/pop-2019-lib.mjs applyPipelineOverrides); config/agencies is never changed. splitAreas: areas run as latitude bands of their people, one job each, summed in the summary (California ran out of memory whole at 12 GB, as in the CIV-3110 grid, CIV-3293).",
+ "_about": "CIV-5482: the fall-2019 GTFS each agency is read from. A feed with a url is pinned to that public file (source \"url\"). Every other feed is source \"auto\": src/pop-2019-zip.ts finds its zip at run time, in order: the zip behind its published 2019 History period (archive, then the agency config's historyZipUrls), then the Mobility Database datasets (MDB_REFRESH_TOKEN), then Atlas's archive; an agency with none is left out and named (source.json leftOut), not a failed job. Lists settled by the manager 2026-12-13: two-snapshot feeds (fall2019-devterms PASS, cincinnatimetro, metrostlouis, the 8 MTA feeds) plus every public History agency. fallSpan (CIV-5482 full-run fix): a zip that doesn't cover refDate is still taken when its calendar holds a full Mon-Fri week in 1 Sep-30 Nov 2019, read at that week's first weekday (readAt). mdbFeedIds: the agency's other known Mobility Database feeds (older or deprecated ids holding the OpenMobilityData copies of 2019), searched besides the config's. pipelineOverrides: study-only settings for the 2019 read, applied to the runner's index copy only (src/pop-2019-lib.mjs applyPipelineOverrides); config/agencies is never changed. splitAreas: areas run as latitude bands of their people, one job each, summed in the summary (California ran out of memory whole at 12 GB, as in the CIV-3110 grid, CIV-3293). supplemental2019 (CIV-5482 like-for-like fix), keyed by today's supplemental feed URL: { url, dataset } a fall-2019 copy merged into the 2019 read as today's pipeline merges supplementals; { inMainFeed } the 2019 main zip already carries that service; no entry: dropped from 2019 and flagged not like for like.",
  "refDate": "20191015",
  "fallSpan": {
   "start": "20190901",
@@ -158,7 +158,13 @@
    "source": "auto",
    "mdbFeedIds": [
     "mdb-721"
-   ]
+   ],
+   "supplemental2019": {
+    "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/2": {
+     "inMainFeed": true,
+     "note": "Today's supplemental is ION light rail (route 301) alone; the fall-2019 GRT zip (mdb-721) carries 301 ION in its one feed, so 2019 already reads it"
+    }
+   }
   },
   "halifax": {
    "source": "auto"
@@ -183,7 +189,14 @@
    "source": "auto"
   },
   "lacmta": {
-   "source": "auto"
+   "source": "auto",
+   "supplemental2019": {
+    "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip": {
+     "url": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/la-metro/677/20191016/gtfs.zip",
+     "dataset": "mdb-30-20191016",
+     "note": "LA Metro Rail (Mobility Database mdb-30, OpenMobilityData la-metro/677), downloaded 16 Oct 2019: its rolling window 16-30 Oct is the two weeks after the 15 Oct read day, which nextServiceDatesFeedUrls reads"
+    }
+   }
   },
   "ladot": {
    "source": "auto",
@@ -363,7 +376,13 @@
    "source": "auto",
    "mdbFeedIds": [
     "mdb-465"
-   ]
+   ],
+   "supplemental2019": {
+    "https://metro.nfta.com/__googletransit/rail/google_transit.zip": {
+     "inMainFeed": true,
+     "note": "Today's supplemental is Metro Rail alone; the fall-2019 NFTA zip (mdb-465) carries METRO RAIL in its one feed, so 2019 already reads it"
+    }
+   }
   },
   "nyct-bus-bronx": {
    "source": "auto"
@@ -423,7 +442,14 @@
   "septa": {
    "source": "url",
    "url": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/septa/263/20191015/gtfs.zip",
-   "note": "OpenMobilityData septa/263, the bus feed (the Mobility Database lists only septa/262, rail, as tfs-262; mdb-502 starts 2024)"
+   "note": "OpenMobilityData septa/263, the bus feed (the Mobility Database lists only septa/262, rail, as tfs-262; mdb-502 starts 2024)",
+   "supplemental2019": {
+    "https://www3.septa.org/developer/google_rail.zip": {
+     "url": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/septa/262/20191015/gtfs.zip",
+     "dataset": "tfs-262-20191015",
+     "note": "SEPTA Regional Rail (Mobility Database tfs-262, OpenMobilityData septa/262), downloaded 15 Oct 2019, calendar 29 Sep-22 Dec 2019"
+    }
+   }
   },
   "sonoma-county": {
    "source": "auto",

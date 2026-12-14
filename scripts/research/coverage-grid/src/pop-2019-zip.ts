@@ -17,6 +17,8 @@
  *   3. Atlas's own archive (gtfs/archive/<slug>/): a zip whose calendar covers the day.
  * An agency with none is left out, not a failed job: source.json says { leftOut: true, tried } and no zip is written
  * (the workflow skips its pipeline run; the summary names it). source.json records the step as "source".
+ * The catalog's supplemental2019 copies (fall-2019 copies of today's supplemental feeds) are downloaded too, for their
+ * sha256 and calendar in source.json (supplemental2019); the pipeline run fetches them again by URL, as it does today's.
  * Uses only list and get; nothing is ever written to R2.
  */
 import { createHash } from 'node:crypto';
@@ -25,7 +27,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { fallReadDay } from './pop-2019-lib.mjs';
 
-type Feed = { source: string; url?: string | null; note?: string; mdbFeedIds?: string[] };
+type Feed = { source: string; url?: string | null; note?: string; mdbFeedIds?: string[]; supplemental2019?: Record<string, { url?: string; dataset?: string; inMainFeed?: boolean; note?: string }> };
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? undefined : process.argv[i + 1]; };
 const slug = arg('slug'), out = arg('out');
 if (!slug || !out || !/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error('Usage: pop-2019-zip.ts --slug <slug> --out <dir>');
@@ -182,6 +184,15 @@ if (!got) {
 const { buf, info, readAt } = got;
 const sha256 = createHash('sha256').update(buf).digest('hex');
 const outsideFall = !isFall(readAt);
+// Provenance of the 2019 supplemental copies the pipeline run will merge (a failed download fails the job, as the
+// pipeline's own supplemental download would).
+const supplemental2019: Array<Record<string, unknown>> = [];
+for (const s of Object.values(feed.supplemental2019 ?? {})) {
+  if (!s.url) continue;
+  const sbuf = await download(s.url);
+  if (!sbuf) throw new Error(`${slug}: 2019 supplemental ${s.url} failed: ${tried.at(-1)}`);
+  supplemental2019.push({ url: s.url, dataset: s.dataset ?? null, sha256: createHash('sha256').update(sbuf).digest('hex'), bytes: sbuf.length, serviceRange: await hist.zipServiceRange(sbuf) });
+}
 writeFileSync(resolve(out, `${slug}.zip`), buf);
-writeFileSync(resolve(out, `${slug}.source.json`), `${JSON.stringify({ slug, source: info.how, ...info, readAt, outsideFall, sha256, bytes: buf.length }, null, 2)}\n`);
+writeFileSync(resolve(out, `${slug}.source.json`), `${JSON.stringify({ slug, source: info.how, ...info, readAt, outsideFall, sha256, bytes: buf.length, ...(supplemental2019.length ? { supplemental2019 } : {}) }, null, 2)}\n`);
 console.log(`${slug}: ${info.how} read at ${readAt}${outsideFall ? ' (outside fall 2019)' : ''}, ${buf.length} bytes`);

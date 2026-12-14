@@ -95,9 +95,10 @@ jobs:
         run: |
           set -euo pipefail
           at=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).readAt)' "$RUNNER_TEMP/zip/$SLUG.source.json")
-          # Study-only settings, on this runner's index copy only (config/agencies is never changed): today's
-          # supplemental feeds (GRT, LA Metro, NFTA, SEPTA) are left out, since they would merge 2026 service into the
-          # 2019 read, and the catalog's pipelineOverrides drop or add settings that only fit one year's feed.
+          # Study-only settings, on this runner's index copy only (config/agencies is never changed): each of today's
+          # supplemental feeds is swapped for its fall-2019 copy (LA Metro, SEPTA rail) or dropped where the 2019 main
+          # zip already carries it (GRT ION, NFTA Metro Rail), never merging 2026 service into 2019 (catalog
+          # supplemental2019); the catalog's pipelineOverrides drop or add settings that only fit one year's feed.
           # source.json records what changed.
           node $STUDY/src/pop-2019-lib.mjs --apply-overrides "$SLUG" public/data/index.json "$RUNNER_TEMP/zip/$SLUG.source.json"
           ATLAS_RUN_AT="${at:0:4}-${at:4:2}-${at:6:2}T12:00:00Z" npx tsx pipeline/process-gtfs.ts "$RUNNER_TEMP/zip/$SLUG.zip" "$SLUG" --dry-run 2>&1 | tr '\r' '\n' | grep -E 'Service week|DRY RUN|Error|error' || true

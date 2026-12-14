@@ -43,7 +43,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const agencyRows = [['area', 'agency', 'source', 'read_2019', 'outside_fall', 'study_settings', 'routes_at_15_2019', 'routes_at_15_now', 'people_2019', 'people_now', 'change_pct']];
   const areaRows = [['area', 'area_people', 'people_2019', 'people_now', 'change_pct']];
   const leftOut = [], skipped = [];
-  const settings = s => [...(s?.studySettings?.dropped ?? []).filter(k => k !== 'supplementalFeedUrls').map(k => `dropped ${k}`), ...Object.entries(s?.studySettings?.added ?? {}).map(([k, v]) => `added ${v.length} ${k}`), ...(s?.supplementalLeftOut ? ['no supplemental feed'] : [])].join('; ');
+  // Supplemental feeds (pop-2019-lib.mjs applyPipelineOverrides): merged from a fall-2019 copy, already in the 2019 main
+  // zip, or left out of 2019 only (the one case that isn't like for like).
+  const SUPP = { merged: d => `2019 supplemental merged (${d ?? 'catalog copy'})`, inMainFeed: () => 'supplemental in 2019 main zip', leftOut: () => 'no 2019 supplemental: not like for like' };
+  const settings = s => [...(s?.studySettings?.dropped ?? []).filter(k => k !== 'supplementalFeedUrls').map(k => `dropped ${k}`), ...Object.entries(s?.studySettings?.added ?? {}).map(([k, v]) => `added ${v.length} ${k}`), ...(s?.supplemental ?? []).map(sp => SUPP[sp.how]?.(sp.dataset) ?? sp.how), ...(!s?.supplemental && s?.supplementalLeftOut ? ['no supplemental feed'] : [])].join('; ');
   for (const r of reports.sort((a, b) => a.area.localeCompare(b.area))) {
     for (const l of r.leftOut ?? []) leftOut.push([r.area, l.slug, l.why]);
     if (r.skipped) { skipped.push([r.area, r.skipped]); continue; }

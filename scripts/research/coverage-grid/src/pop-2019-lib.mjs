@@ -23,14 +23,35 @@ export function fallReadDay(range, refDate, span) {
 
 /**
  * Study-only pipeline settings for the 2019 read, applied to the runner's copy of public/data/index.json (never to
- * config/agencies/*.json, so the map's configs are untouched). Today's supplemental feeds are always left out (they
- * would merge 2026 service into 2019). The catalog's pipelineOverrides may drop settings that only fit today's feed
- * ({ drop: [key] }) or add entries the 2019 feed needs ({ add: { key: [entry] } }, appended to today's list).
- * Returns what changed, for source.json.
+ * config/agencies/*.json, so the map's configs are untouched). Returns what changed, for source.json.
+ *
+ * Supplemental feeds, so both years read the same feeds (like for like): each of today's supplementalFeedUrls is looked
+ * up in the catalog's supplemental2019, keyed by today's URL:
+ *   { url }        its fall-2019 copy: today's URL is swapped for it everywhere the agency's settings name it
+ *                  (supplementalFeedUrls, nextServiceDatesFeedUrls, supplementalIdPrefixes...), so the pipeline merges
+ *                  it exactly as it merges today's feed, read at the same day as the main 2019 zip ("merged");
+ *   { inMainFeed } the 2019 main zip already carries that service (the feed was split later), so it is dropped from the
+ *                  2019 read only ("inMainFeed");
+ *   absent         no fall-2019 copy found: dropped from the 2019 read ("leftOut") and flagged in the summary as not
+ *                  like for like (today's read still has it). The test requires an entry for every supplemental feed of
+ *                  a catalog agency, so this only happens for a feed added to an agency after the catalog was checked.
+ * The catalog's pipelineOverrides may also drop settings that only fit today's feed ({ drop: [key] }) or add entries
+ * the 2019 feed needs ({ add: { key: [entry] } }, appended to today's list).
  */
-export function applyPipelineOverrides(agency, overrides = {}) {
-  const changed = { dropped: [], added: {} };
-  for (const key of ['supplementalFeedUrls', ...(overrides.drop ?? [])]) {
+export function applyPipelineOverrides(agency, overrides = {}, supplemental2019 = {}) {
+  const changed = { dropped: [], added: {}, supplemental: [] };
+  for (const url of agency.supplementalFeedUrls ?? []) {
+    const then = supplemental2019[url];
+    if (then?.url) {
+      renameUrl(agency, url, then.url);
+      changed.supplemental.push({ url, how: 'merged', url2019: then.url, ...(then.dataset ? { dataset: then.dataset } : {}) });
+    } else {
+      agency.supplementalFeedUrls = agency.supplementalFeedUrls.filter(u => u !== url);
+      changed.supplemental.push({ url, how: then?.inMainFeed ? 'inMainFeed' : 'leftOut' });
+    }
+  }
+  if (Array.isArray(agency.supplementalFeedUrls) && !agency.supplementalFeedUrls.length) delete agency.supplementalFeedUrls;
+  for (const key of overrides.drop ?? []) {
     if (agency[key] == null) continue;
     delete agency[key];
     changed.dropped.push(key);
@@ -40,6 +61,14 @@ export function applyPipelineOverrides(agency, overrides = {}) {
     changed.added[key] = entries;
   }
   return changed;
+}
+
+/** Swap one feed URL for another in every top-level setting that names it (a list entry or an object key). */
+function renameUrl(agency, from, to) {
+  for (const [key, v] of Object.entries(agency)) {
+    if (Array.isArray(v)) agency[key] = v.map(x => (x === from ? to : x));
+    else if (v && typeof v === 'object' && Object.hasOwn(v, from)) agency[key] = Object.fromEntries(Object.entries(v).map(([k, x]) => [k === from ? to : k, x]));
+  }
 }
 
 // openstreetmap.fr files US states under the Census Bureau's four regions (Census Regions and Divisions of the United
@@ -77,9 +106,9 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === '--ap
   const agency = index.agencies.find(a => a.slug === slug);
   if (!agency) throw new Error(`${slug} is not in ${indexPath}`);
   const overrides = catalog.feeds[slug]?.pipelineOverrides ?? {};
-  const changed = applyPipelineOverrides(agency, overrides);
+  const changed = applyPipelineOverrides(agency, overrides, catalog.feeds[slug]?.supplemental2019 ?? {});
   await writeFile(indexPath, JSON.stringify(index));
   const src = JSON.parse(await readFile(sourcePath, 'utf8'));
-  await writeFile(sourcePath, `${JSON.stringify({ ...src, studySettings: { ...changed, ...(overrides.why ? { why: overrides.why } : {}) }, supplementalLeftOut: changed.dropped.includes('supplementalFeedUrls') }, null, 2)}\n`);
-  console.log(`${slug}: study-only settings for the 2019 read: dropped [${changed.dropped.join(', ')}], added [${Object.entries(changed.added).map(([k, v]) => `${k} x${v.length}`).join(', ')}]`);
+  await writeFile(sourcePath, `${JSON.stringify({ ...src, studySettings: { dropped: changed.dropped, added: changed.added, ...(overrides.why ? { why: overrides.why } : {}) }, supplemental: changed.supplemental.map(sp => ({ ...sp, ...(src.supplemental2019?.find(d => d.url === sp.url2019) ?? {}), url: sp.url })), supplementalLeftOut: changed.supplemental.some(sp => sp.how === 'leftOut') }, null, 2)}\n`);
+  console.log(`${slug}: study-only settings for the 2019 read: dropped [${changed.dropped.join(', ')}], added [${Object.entries(changed.added).map(([k, v]) => `${k} x${v.length}`).join(', ')}], supplemental [${changed.supplemental.map(sp => `${sp.how}${sp.dataset ? ` ${sp.dataset}` : ''}`).join(', ')}]`);
 }
