@@ -5,6 +5,7 @@ import { aboutProductsHeading } from '../../shared/noticeCopy';
 import AboutPage from '../pages/AboutPage';
 import { newestResearch, RESEARCH } from '../data/research';
 import { atlasBrandText } from '../components/AtlasBrand';
+import { RESEARCH_DRAFTS } from '../apps/researchDrafts';
 
 describe('About page (CIV-1206 D)', () => {
   it('keeps the header and footer logos on the About page (CIV-1312)', () => {
@@ -16,7 +17,7 @@ describe('About page (CIV-1206 D)', () => {
 
   it('shows the headline beside the map picture, in a light and a dark version', () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Find out how often transit is scheduled to run.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'See how often every route is scheduled to run, across every agency.' })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
     expect(map.map(img => [img.getAttribute('src'), img.className.split(' ')[0]])).toEqual([
       ['/assets/about/atlas-routes-toronto-light.webp', 'theme-light-only'],
@@ -49,6 +50,18 @@ describe('About page (CIV-1206 D)', () => {
       expect(within(tile).getByText(entry.linkText)).toBeInTheDocument();
       expect([...tile.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual(entry.picture ? [`${entry.picture}-light.${entry.pictureExt ?? 'svg'}`, `${entry.picture}-dark.${entry.pictureExt ?? 'svg'}`] : []);
     }
+  });
+
+  // CIV-5750 (Ryan, 2026-12-14: "like the homepage should have any actual stories that basically need no more edits so that
+  // might mean we dont show any on the homepage right now idk"): the research row shows only stories published into Atlas
+  // (src/data/research.ts), never a draft, even on the dev server where the drafts load. Ryan, the same day, on Schedules
+  // Mostly Hold's home card: "this is defintiely a fuckn draft look at it": it went back to drafts, so the row hides.
+  it('never shows a draft story in the research row (CIV-5750)', () => {
+    render(<AboutPage />);
+    const shown = (screen.queryByRole('region', { name: 'Explore Our Research' }) ? within(screen.getByRole('region', { name: 'Explore Our Research' })).queryAllByRole('link') : []).map(a => a.getAttribute('href'));
+    const drafts = new Set(RESEARCH_DRAFTS.map(d => d.href));
+    expect(shown.filter(h => h && drafts.has(h))).toEqual([]);
+    expect(shown.every(h => RESEARCH.some(e => e.href === h))).toBe(true);
   });
 
   it("says what Atlas is in Ryan's words, with no trip planner or live alerts line (CIV-1733)", () => {

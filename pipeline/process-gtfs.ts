@@ -200,7 +200,7 @@ async function main() {
   // Supplemental feeds (e.g. a separate rail zip) always come from the agency's
   // configured URLs; any failure aborts rather than publishing a main-only artifact.
   const supplementalFeeds = await loadSupplementalFeeds(agencyConfig, downloadToBuffer);
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, stretchesJson, featureCount, center: computedCenter, timezone, livePollingSidecar, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, stretchesJson, featureCount, center: computedCenter, timezone, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
     process.stdout.write(`  ${msg.padEnd(60, ' ')}\r`);
   });
   for (const supp of supplementalFeatureCounts) {
@@ -242,9 +242,6 @@ async function main() {
       [`${slug}-timetable.json`]: timetableJson,
       [`${slug}${STRETCHES_SUFFIX}.json`]: stretchesJson,
     };
-    if (livePollingSidecar) {
-      files[`live-polling-${slug}.json`] = JSON.stringify(livePollingSidecar, null, 2);
-    }
     // Always written (even empty) so its mere presence distinguishes "generated with
     // anomaly-tracking support, zero found" from "preview predates this check".
     files[`${slug}-shape-anomalies.json`] = JSON.stringify(shapeAnomalies ?? [], null, 2);
@@ -268,7 +265,7 @@ async function main() {
     '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
-  }, livePollingSidecar).map(([key, body]) => r2Put(key, body));
+  }).map(([key, body]) => r2Put(key, body));
   const [url] = await Promise.all(uploads);
   console.log(`  Uploaded → ${url}`);
   await bumpPublicDataVersion(`process ${slug}`);

@@ -42,7 +42,10 @@ ok: true
       "Midday (9 AM–3 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠6 PM"
+   }
   },
   {
    "route": "11",
@@ -80,19 +83,48 @@ ok: true
       "PM peak (3–7 PM)": "every 83 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 8⁠–⁠9 AM"
+   }
+  },
+  {
+   "route": "301",
+   "name": "301 — KJHS/CGHS AM",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
+  },
+  {
+   "route": "302",
+   "name": "302 — KJHS/CGHS McDwoell",
+   "destinations": [],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "Irregular"
+   }
+  },
+  {
+   "route": "303",
+   "name": "303 — KJHS/CGHS",
+   "destinations": [],
+   "allDestinations": {
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 3⁠–⁠4 PM"
+   }
+  },
+  {
+   "route": "311",
+   "name": "311 — Casa Grande High and Kenilworth Junior High",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular",
+    "Midday (9 AM–3 PM)": "Irregular",
+    "PM peak (3–7 PM)": "Irregular"
+   }
   }
  ],
- "servedWithoutDepartures": [
-  "302",
-  "303"
- ],
- "servedWithoutDeparturesNote": "Routes 302, 303 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
- "noCardRow": [
-  "301",
-  "311"
- ],
- "noCardRowNote": "The map's stop card has no row for routes 301, 311 at this stop, so Atlas gives no figure for them here, but the timetable lists their departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

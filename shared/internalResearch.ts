@@ -127,12 +127,26 @@ export const newestFirst = (rows: readonly ResearchRow[]): ResearchRow[] =>
 export const PUBLIC_RESEARCH_SECTION = 'Public stories and datasets';
 export const publicResearch = <R extends { kind: string }>(rows: readonly R[]): R[] => rows.filter(r => r.kind === PUBLIC_RESEARCH_SECTION);
 
+/**
+ * CIV-5749: a row whose story has a page on the site (a draft on the dev server, or published) opens that page; the rest
+ * keep their write-up on GitHub. Stories name their index entry (EditorialDraft.research), so the index holds no site paths.
+ */
+export function storyLinks<R extends { title: string; href: string }>(rows: readonly R[], stories: readonly { href: string; research?: string }[]): (R & { story: boolean })[] {
+  const byTitle = new Map(stories.filter(s => s.research).map(s => [s.research!.toLowerCase(), s.href]));
+  return rows.map(r => {
+    const story = byTitle.get(r.title.toLowerCase());
+    return story ? { ...r, href: story, story: true } : { ...r, story: false };
+  });
+}
+
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
   card: 'Atlas’s public stories and datasets, each with its research.',
   lead: 'Atlas’s public stories and datasets, newest first, from the Atlas-Editorial index.',
   /** Each tile's link (CIV-5233). */
   open: 'Read the write-up',
+  /** CIV-5749: a tile whose story has a page here opens it. */
+  openStory: 'Read the story',
   sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,
   loading: LOADING_LABEL,

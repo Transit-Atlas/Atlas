@@ -629,8 +629,9 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onLiveRouteSelected={inLive ? handleLiveRouteSelected : undefined}
               onCompareActiveChange={setCompareActive}
               compareTabElsewhere={compareOn && (inLive || inHistory) ? openCompare : undefined}
-              // Studio puts its own chips and tabs in these slots (CIV-1828).
-              headerPortalContainer={inStudio && !studioNoPage ? null : headerPortalEl}
+              // Studio puts its own chips and tabs in these slots (CIV-1828). CIV-5733: the map's chip row stays mounted under a
+              // Studio page (folded away, `pageView`), so opening and closing a page folds the chips instead of popping them.
+              headerPortalContainer={headerPortalEl}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
               moreMenuPortalContainer={inStudio ? null : moreMenuPortalEl}
               onMoreMenuDone={closeAppLinks}

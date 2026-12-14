@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ResearchersPage from '../pages/ResearchersPage';
-import { ATLAS_INTRO_TEXT } from '../../shared/noticeCopy';
+import { RESEARCHERS_INTRO_TEXT } from '../../shared/noticeCopy';
 import coverage from '../../shared/data/atlas-coverage.json';
 
 describe('For Researchers page (CIV-1709)', () => {
@@ -10,7 +10,7 @@ describe('For Researchers page (CIV-1709)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'For Researchers' })).toBeInTheDocument();
     for (const name of [
       'How Service Changed, Year by Year',
-      'Compare Cities on One Map',
+      'Compare Places on One Scale',
       'Maps You Can Cite',
       'Where the Data Comes From',
       'Request a Demo',
@@ -58,7 +58,7 @@ describe('For Researchers page (CIV-1709)', () => {
   it('leads with the About intro as its bold line, and marks History Beta (CIV-1793)', () => {
     const { container } = render(<ResearchersPage />);
     const hero = container.querySelector('h1')!.parentElement!;
-    expect([...hero.querySelectorAll('p')].map(p => p.textContent)).toEqual([ATLAS_INTRO_TEXT]);
+    expect([...hero.querySelectorAll('p')].map(p => p.textContent)).toEqual([RESEARCHERS_INTRO_TEXT]);
     expect(hero.querySelector('p')!.className).toContain('font-bold');
     const beta = [...container.querySelectorAll('section')].filter(s => [...s.querySelectorAll('span')].some(t => t.textContent === 'Beta'));
     expect(beta.map(s => s.querySelector('h2')!.textContent)).toEqual(['How Service Changed, Year by Year']);

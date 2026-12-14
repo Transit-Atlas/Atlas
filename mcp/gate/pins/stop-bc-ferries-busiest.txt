@@ -30,7 +30,12 @@ ok: true
       "PM peak (3–7 PM)": "3 trips from 3⁠–⁠4 PM and 5⁠–⁠7 PM"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠9 AM",
+    "Evening (7–11 PM)": "2 trips from 8⁠–⁠11 PM",
+    "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
+   }
   },
   {
    "route": "12400",
@@ -56,7 +61,11 @@ ok: true
       "Evening (7–11 PM)": "every 65 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "12444",
@@ -70,7 +79,13 @@ ok: true
       "Midday (9 AM–3 PM)": "every 140 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠6 PM",
+    "Evening (7–11 PM)": "1 trip from 8⁠–⁠9 PM",
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠1 AM"
+   }
   }
  ],
  "allRoutes": {

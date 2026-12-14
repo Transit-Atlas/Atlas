@@ -3,10 +3,8 @@
   "pairs": {
     "pipeline/historyBuildCurrent.ts <> pipeline/historyBuildCurrent.ts": 29,
     "pipeline/history-config-backup.ts <> pipeline/history-config-restore.ts": 8,
-    "shared/liveRecorderRouteConfigs.ts <> shared/liveRecorderRouteConfigs.ts": 8,
     "shared/liveScheduledHeadway.ts <> shared/liveScheduledHeadway.ts": 7,
     "pipeline/sharedRuns.ts <> pipeline/sharedRuns.ts": 6,
-    "shared/livePollingConfig.ts <> shared/livePollingConfig.ts": 6,
     "src/apps/Interval.tsx <> src/apps/intervalView/useMapFilters.ts": 6,
     "src/apps/intervalView/SelectionCards.tsx <> src/components/Interval/AgencyCard.tsx": 6
   },

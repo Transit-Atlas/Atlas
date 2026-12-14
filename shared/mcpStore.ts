@@ -22,7 +22,15 @@ export interface McpAgency { slug: string; name: string; /** Its parent agency's
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
 
 /** A stop from the route file: name, place and the routes that stop there. */
-export interface McpStop { id: string; name: string; lat: number; lon: number; routeIds: string[]; /** #1778: the stop's GTFS parent station, where it has one. */ parent?: string }
+export interface McpStop {
+  id: string; name: string; lat: number; lon: number; routeIds: string[]; /** #1778: the stop's GTFS parent station, where it has one. */ parent?: string;
+  /** CIV-5730 (Atlas-Internal#1801): each route's periods with trips here (the stop point's routePeriodBits, parallel to routeIds), so the MCP's stop card lists a no-number route as the app's does. */
+  routePeriodBits?: number[];
+}
+
+/** CIV-5730: a stop point's routePeriodBits, when it has them (older builds don't). */
+export const stopPeriodBitsOf = (props: Record<string, unknown>): { routePeriodBits?: number[] } =>
+  Array.isArray(props.routePeriodBits) ? { routePeriodBits: (props.routePeriodBits as unknown[]).map(b => (typeof b === 'number' ? b : 0)) } : {};
 
 /** What config/agencies/<slug>.json says that the tools use. */
 export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }

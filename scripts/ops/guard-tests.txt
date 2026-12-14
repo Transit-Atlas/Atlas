@@ -68,11 +68,13 @@ pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
+pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
 pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
+pipeline/__tests__/historySameFeed-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
@@ -215,6 +217,7 @@ shared/__tests__/longEndedListed-4830.test.ts
 shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
 shared/__tests__/measuringStopGuard.test.ts
+shared/__tests__/noLiveHeadwayFallback-5747.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
@@ -296,6 +299,7 @@ src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
+src/components/Interval/map/__tests__/routeLineWidth-4919.test.ts
 src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
@@ -308,6 +312,7 @@ src/components/__tests__/menuTop-5503.test.tsx
 src/components/__tests__/researchZoomIn.test.ts
 src/components/__tests__/sharedControlsGuard.test.ts
 src/components/__tests__/spokenNameMatchesText.test.tsx
+src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
@@ -317,6 +322,7 @@ src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
 src/components/ui/__tests__/tagFaint-5528.test.tsx
+src/content/__tests__/aiAssistantCopy.test.ts
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts

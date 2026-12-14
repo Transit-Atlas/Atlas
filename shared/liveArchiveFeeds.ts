@@ -225,10 +225,12 @@ export const LIVE_RECORDER_ONLY_FEEDS: readonly LiveRecorderOnlyFeed[] = [
   // CIV-5313: Grand River Transit's iXpress 2XX routes (201-206) and ION light rail (301), from the Region of Waterloo's open
   // feeds (no key). ION has its own pair (/2), as its schedule comes from GRT's supplemental feed (staticfeeds/2); the bus
   // feed also carries 302, the ION bus, which the filter leaves out. Route ids match GRT's routes.txt, 2026-12-12.
+  // CIV-5746 (Atlas-Internal#1804): the buses are on /1. The bare vehiclepositions and tripupdates froze on 2026-02-17 (header
+  // 03:59:47 UTC, trips of Feb 16, ids GRT's static feed no longer has), so GRT matched 0% and never built in Studio Live.
   {
     slug: 'grt',
-    positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions',
-    tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates',
+    positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/1',
+    tripsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/tripupdates/1',
     routeFilterSource: '^(2\\d\\d|301)$',
     extraFeeds: [{
       positionsUrl: 'https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/2',

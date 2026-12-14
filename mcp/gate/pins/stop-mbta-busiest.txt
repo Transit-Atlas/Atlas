@@ -4,10 +4,6 @@ ok: true
  "day": "Weekday",
  "matched": "Forest Hills",
  "stopsRead": 6,
- "servedWithoutDepartures": [
-  "Providence/Stoughton Line"
- ],
- "servedWithoutDeparturesNote": "Route Providence/Stoughton Line stops here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for it at this stop.",
  "otherStopsNamedAlike": [
   "Washington St @ Forest Hills St"
  ],
@@ -134,7 +130,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 11 min"
+    "AM peak (6–9 AM)": "every 11 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -152,7 +149,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 20 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "30",
@@ -172,7 +172,8 @@ ok: true
    ],
    "allDestinations": {
     "AM peak (6–9 AM)": "every 22 min",
-    "Midday (9 AM–3 PM)": "every 30 min"
+    "Midday (9 AM–3 PM)": "every 30 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -192,7 +193,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 10 min"
+    "AM peak (6–9 AM)": "every 10 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -210,7 +212,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 15 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "34",
@@ -235,7 +240,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 23 min"
+    "AM peak (6–9 AM)": "every 23 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -252,7 +258,11 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "Irregular",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "35",
@@ -277,7 +287,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Midday (9 AM–3 PM)": "every 33 min"
+    "Midday (9 AM–3 PM)": "every 33 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -308,7 +319,8 @@ ok: true
    "allDestinations": {
     "AM peak (6–9 AM)": "every 20 min",
     "Midday (9 AM–3 PM)": "every 42 min",
-    "PM peak (3–7 PM)": "every 17 min"
+    "PM peak (3–7 PM)": "every 17 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -327,7 +339,9 @@ ok: true
    ],
    "allDestinations": {
     "AM peak (6–9 AM)": "every 30 min",
-    "Midday (9 AM–3 PM)": "every 42 min"
+    "Midday (9 AM–3 PM)": "every 42 min",
+    "Evening (7–11 PM)": "Irregular",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -343,7 +357,12 @@ ok: true
       "PM peak (3–7 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Evening (7–11 PM)": "Irregular",
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "39",
@@ -360,7 +379,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 15 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "40",
@@ -376,7 +398,10 @@ ok: true
       "Evening (7–11 PM)": "every 58 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "42",
@@ -396,7 +421,8 @@ ok: true
    ],
    "allDestinations": {
     "AM peak (6–9 AM)": "every 18 min",
-    "Evening (7–11 PM)": "every 23 min"
+    "Evening (7–11 PM)": "every 23 min",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
   {
@@ -432,7 +458,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "CR-Franklin",
@@ -454,7 +483,10 @@ ok: true
       "Midday (9 AM–3 PM)": "7 trips from 9 AM⁠–⁠3 PM"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "CR-Needham",
@@ -478,7 +510,20 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠1 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
+  },
+  {
+   "route": "CR-Providence",
+   "name": "CR-Providence — Providence/Stoughton Line",
+   "destinations": [],
+   "allDestinations": {
+    "Evening (7–11 PM)": "Irregular",
+    "Late (11 PM–2 AM)": "Irregular"
+   }
   },
   {
    "route": "Orange",
@@ -495,7 +540,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 6 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   }
  ],
  "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",

@@ -23,6 +23,15 @@ export interface StudioLiveAgency {
   lastWeekGoodDays: number;
 }
 
+/**
+ * CIV-5681: how many of a run's failed agencies had built before (are in the previous pointer). The "Every agency built" step
+ * goes red on these only: an agency that never built (GRT, Atlas-Internal#1804: its live trips match no stored timetable)
+ * doesn't make the day's later scheduled runs rebuild everything, while TTC, built before, failing still does.
+ */
+export function failedBuiltBefore(failed: readonly string[], previous: Pick<StudioLivePointer, 'agencies'> | null | undefined): number {
+  return failed.filter(slug => !!previous?.agencies[slug]).length;
+}
+
 export interface StudioLivePointer {
   generatedAt: string;
   agencies: Record<string, StudioLiveAgency>;

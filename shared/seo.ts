@@ -9,7 +9,6 @@
 import { LIVE_MAP_TITLE } from './liveWording';
 import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
-import { SCHEDULES_HOLD_STORY } from './researchStories';
 import { titleCase } from './titleCase';
 import { FREQUENT_SERVICE_TITLE } from './frequentService';
 import { siteModeLabel } from './siteMode';
@@ -161,13 +160,6 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     indexable: false,
     gate: 'researchApps',
     prerender: true,
-  },
-  {
-    path: SCHEDULES_HOLD_STORY.path,
-    title: SCHEDULES_HOLD_STORY.tabTitle,
-    description: SCHEDULES_HOLD_STORY.description,
-    indexable: false,
-    gate: 'researchApps',
   },
   {
     path: FEATURE_ROUTES.frequentService.map,

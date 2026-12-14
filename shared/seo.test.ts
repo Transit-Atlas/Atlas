@@ -158,7 +158,7 @@ describe('head tag rewriting', () => {
     for (const path of research) expect(covered, path).toContain(path);
     expect(researchPreviewRoutes(BETA.flags).every(r => !prerenderRoutes(BETA.flags).includes(r))).toBe(true);
     // CIV-5082: the other research pages are drafts in Atlas-Editorial, which no build holds.
-    expect(researchPreviewRoutes(BETA.flags).map(r => r.path)).toEqual(['/research/schedules-mostly-hold', '/research/frequent-service']);
+    expect(researchPreviewRoutes(BETA.flags).map(r => r.path)).toEqual(['/research/frequent-service']);
   });
 
   it('#1521: a page that is off in a build gets no file, so its address is a real 404, never the map with a 200', () => {
