@@ -1,4 +1,5 @@
 import { TEXT_ON_DARK, TEXT_ON_LIGHT, mapHalo } from '../../../../shared/rules/colours';
+import { NO_READING_COLOUR_VAR, NO_READING_OPACITY } from '../../../styles';
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
@@ -11,7 +12,7 @@ import { FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { usePageMapOverlay, type PageMapOverlay } from '../../../context/PageMapOverlay';
 import { moveMapView } from './mapView';
 
-/** This map's one dash pattern, in line widths: dashed route lines and not-measured stretches (CIV-2912). */
+/** This map's one dash pattern, in line widths: a page's dashed route lines (Fleet's earlier schedule). */
 const DASHED_LINE: [number, number] = [1.5, 1.5];
 
 /**
@@ -29,7 +30,7 @@ const EMPTY_MODEL: RouteMapModel = { directionId: 0, segments: [], stops: [] };
 const lineColor = (c: string) => { const m = c.match(/^var\((--[^)]+)\)$/); return m ? cssVarColour(m[1]) : c; };
 /** The colour of a step: delay colours for the time-based measures, the bunching purples for bunching, grey when not measured. */
 function stepColor(measure: MapMeasure, step: 0 | 1 | 2 | null): string {
-  if (step == null) return cssVarColour('--strip-delay-0');
+  if (step == null) return cssVarColour(NO_READING_COLOUR_VAR);
   return cssVarColour(`--strip-${measure === 'bunching' ? 'bunching' : 'delay'}-${step}`);
 }
 
@@ -111,7 +112,9 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
     });
     // Other routes fade by the map's one fade amount; under Delay starts every line is already at half, so they fade by half of it.
     const segOpacity: maplibregl.ExpressionSpecification = me === 'delayStarts' ? ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY / 2, 0.5] : ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1];
-    for (const layer of ['seg', 'seg-nm']) map.setPaintProperty(id(layer), 'line-opacity', segOpacity);
+    map.setPaintProperty(id('seg'), 'line-opacity', segOpacity);
+    // CIV-5736: a stretch with no reading is faint (NO_READING_OPACITY of the measured lines').
+    map.setPaintProperty(id('seg-nm'), 'line-opacity', ['*', NO_READING_OPACITY, segOpacity]);
     seg.setData({
       type: 'FeatureCollection',
       features: m.segments.map(s => ({
@@ -161,8 +164,8 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
     // network's segments (no route open) are the main map's route width with no halo, both directions on one line (CIV-5735).
     map.addLayer({ id: id('seg-halo'), type: 'line', source: id('segments'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': halo, ...lineWidthPaint(haloWidth, lineOffset)} });
     // CIV-5735: drawn under the measured stretches, so a measured direction shows where the other has no figure on one shared line.
-    // CIV-2912: a stretch with no figure is dashed, so it never reads as step 0's grey ("Under 0.5 min").
-    map.addLayer({ id: id('seg-nm'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 1], layout: { 'line-join': 'round', 'line-sort-key': ['get', 'sk'] }, paint: { 'line-color': ['get', 'color'], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], ...lineWidthPaint(lineWidth, lineOffset), 'line-dasharray': DASHED_LINE } });
+    // CIV-5736: a stretch with no figure is plain faint grey (not dashed, CIV-2912's dashes superseded), so it never reads as step 0's grey ("Under 0.5 min").
+    map.addLayer({ id: id('seg-nm'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 1], layout: { 'line-join': 'round', 'line-sort-key': ['get', 'sk'] }, paint: { 'line-color': ['get', 'color'], 'line-opacity': ['*', NO_READING_OPACITY, ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1]], ...lineWidthPaint(lineWidth, lineOffset) } });
     map.addLayer({ id: id('seg'), type: 'line', source: id('segments'), filter: ['==', ['get', 'nm'], 0], layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'sk'] }, paint: { 'line-color': ['get', 'color'], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], FOCUS_DIM_OPACITY, 1], ...lineWidthPaint(lineWidth, lineOffset)} });
     map.addLayer({ id: id('seg-sel'), type: 'line', source: id('segments'), filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], ...lineWidthPaint(SELECTED_ROUTE_GLOW_WIDTH_PX), 'line-opacity': 0.35 } });
     // The heat: one soft dot per stop in its own step colour, bigger the more it adds (never summed with its neighbours,

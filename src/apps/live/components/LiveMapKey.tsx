@@ -1,5 +1,5 @@
 import MapKey from '../../../components/ui/MapKey';
-import { dashedLineSwatch, MAP_BADGE, MAP_BADGE_LABEL } from '../../../styles';
+import { MAP_BADGE, MAP_BADGE_LABEL, NO_READING_CSS } from '../../../styles';
 import { MAP_STEP_LIMITS, measureLabel, type MapMeasure } from './routeMapModel';
 import { STEP_LABELS, stepColor, type Step } from './routeStripModel';
 import { NOT_MEASURED_LABEL, lateKeyLimit, type OnTimeWords } from '../../../../shared/liveWording';
@@ -18,8 +18,8 @@ function stepLabels(measure: MapMeasure): [string, string, string] {
   return [`Under ${minutesText(a)}`, headwayBandLabel(a, b), `${minutesText(b)} or more`];
 }
 
-/** CIV-2912: a not-measured stretch is dashed on the map, so its key is dashed too, never a second grey beside step 0's. */
-const NOT_MEASURED_SWATCH = dashedLineSwatch('var(--strip-delay-0)');
+/** CIV-5736: a not-measured stretch is plain faint grey on the map (NO_READING_CSS), and its key line is the same. */
+const NOT_MEASURED_SWATCH = { color: NO_READING_CSS };
 
 /** Delay starts' definition, after its name in the key (Ryan, 2026-10-26, word for word), from the rule's numbers (CIV-5584). */
 export { DELAY_STARTS_NOTE };
