@@ -36,6 +36,14 @@ describe('separate lines sharing a short name (#1289)', () => {
     expect(names(separateSameNameRoutes(gtfs, cfg('nyct-subway'))).map((r: string[]) => r[1])).toEqual(['42 St Shuttle', 'Franklin Shuttle', 'Rockaway Shuttle']);
   });
 
+  it('MBTA Green Line Shuttle (CIV-5110, Winter 2024 feed 20231203): Kenmore–Copley and Lechmere–North Station split', () => {
+    const gtfs = feed(
+      [['Shuttle-CopleyKenmore', 'Green Line Shuttle', 'Kenmore - Copley'], ['Shuttle-LechmereNorthStation', 'Green Line Shuttle', 'Lechmere - North Station']],
+      [...both('Shuttle-CopleyKenmore', ['ken', 'hyn', 'cpl']), ...both('Shuttle-LechmereNorthStation', ['lech', 'scp', 'nst'])],
+    );
+    expect(names(separateSameNameRoutes(gtfs, cfg('mbta'))).map((r: string[]) => r[1])).toEqual(['Kenmore–Copley Shuttle', 'Lechmere–North Station Shuttle']);
+  });
+
   it('Metro St Louis 4: a one-way loop counts as running both ways', () => {
     const gtfs = feed([['19750', '4', 'Natural Bridge'], ['19795', '4', '19th & Central']],
       [...both('19750', ['a', 'b', 'c']), { route: '19795', dir: '0', stops: ['x', 'y', 'z', 'x'] }]);
