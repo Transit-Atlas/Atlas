@@ -107,6 +107,9 @@ export function pickLatestPeriodZip(
  */
 export interface ArchiveFeed { startDate: string; endDate: string; version: string; url: string; datedBy?: 'download' }
 
+/** MBTA's official archived-feed index, read by History's pinned fetch and the MBTA dry-run backfill (CIV-5601). */
+export const MBTA_ARCHIVE_INDEX_URL = 'https://cdn.mbta.com/archive/archived_feeds.txt';
+
 export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
   return text.trim().split(/\r?\n/).slice(1).flatMap(line => {
     const fields = line.match(/(?:"([^"]*)"|([^,]*))(?:,|$)/g)?.map(f => f.replace(/,$/, '').replace(/^"|"$/g, '')) ?? [];
@@ -350,7 +353,7 @@ async function main(): Promise<void> {
   console.log(`${slug}: ${sidecarKeys.length} published sidecar(s), ${archiveKeys.length} archived object(s)`);
   let index: ArchiveFeed[] | null = null;
   if (slug === 'mbta') {
-    const res = await fetch('https://cdn.mbta.com/archive/archived_feeds.txt');
+    const res = await fetch(MBTA_ARCHIVE_INDEX_URL);
     if (!res.ok) throw new Error(`MBTA archive index: HTTP ${res.status}`);
     index = parseMbtaArchiveIndex(await res.text());
     console.log(`MBTA archive index: ${index.length} feeds`);
