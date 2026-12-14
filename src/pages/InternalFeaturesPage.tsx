@@ -12,8 +12,10 @@ import { PageTitle } from '../components/ui/PageTitle';
 import {
   FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
   type FeatureCardCopy, type FeaturePage, type PageCard,
+  PAGE_JOBS, type PageJob, isPublicFeature, FEATURE_OTHER_VERSIONS, JOB_OTHER_VERSIONS,
 } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
+import { PRODUCT_LINE_VERSIONS } from '../../shared/noticeCopy/marketingCards';
 
 const pages = (list: readonly FeaturePage[]) => (list.length ? list.map(featurePageName).join(', ') : C.noPage);
 const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
@@ -44,7 +46,7 @@ export default function InternalFeaturesPage() {
         const ways = Object.entries((FEATURE_WAYS as Record<string, Record<string, FeatureCardCopy> | undefined>)[f.key] ?? {});
         return (
           <section key={f.key} className="mt-10">
-            <h2 className="text-xl font-semibold">{f.name}</h2>
+            <h2 className="text-xl font-semibold">{f.name}{!isPublicFeature(f.state) && <span className={`ml-2 text-sm font-normal ${MUTED}`}>{C.notPublic}</span>}</h2>
             <p className={`mt-1 text-sm ${MUTED}`}>
               {C.columns.state}: {C.states[f.state]} · {C.columns.today}: {pages(f.today)} · {C.columns.home}: {f.home ? featurePageName(f.home) : C.noPage}{f.homeNote ? ` (${f.homeNote})` : ''} · {C.columns.also}: {pages(f.also)}
             </p>
@@ -54,9 +56,34 @@ export default function InternalFeaturesPage() {
               {ways.map(([key, w]) => <Wording key={key} label={C.ways} title={w.title} text={w.text} shownOn={pages(pagesShowingWay(f.key, key))} />)}
             </div>
             {ways.length === 0 && <p className={`mt-2 text-sm ${MUTED}`}>{C.noWays}</p>}
+            {FEATURE_OTHER_VERSIONS[f.key]?.length ? (
+              <details className="mt-2 text-sm">
+                <summary className={MUTED}>{C.otherVersions}</summary>
+                <ul className="mt-1 list-disc pl-5 leading-6">
+                  {FEATURE_OTHER_VERSIONS[f.key]!.map(v => <li key={v.short}><strong className="font-medium">{v.short}</strong> {v.long}</li>)}
+                </ul>
+              </details>
+            ) : null}
           </section>
         );
       })}
+      <h2 className="mt-14 text-2xl font-semibold">{C.jobs}</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {(Object.entries(PAGE_JOBS) as [FeaturePage, readonly PageJob[]][]).map(([page, jobs]) => (
+          <div key={page} className={BOX}>
+            <p className="font-semibold">{featurePageName(page)}</p>
+            <ul className="mt-1 list-disc pl-5 text-sm leading-6">
+              {jobs.map(j => { const f = FEATURES_INVENTORY.find(x => x.key === j.feature); return <li key={j.text}>{j.text} <span className={MUTED}>({C.jobLinksTo} {f?.home ? featurePageName(f.home) : C.noPage})</span></li>; })}
+            </ul>
+            {JOB_OTHER_VERSIONS[page]?.length ? (
+              <details className="mt-2 text-sm">
+                <summary className={MUTED}>{C.otherVersions}</summary>
+                {JOB_OTHER_VERSIONS[page]!.map(set => <ul key={set.join('|')} className="mt-1 list-disc pl-5 leading-6">{set.map(line => <li key={line}>{line}</li>)}</ul>)}
+              </details>
+            ) : null}
+          </div>
+        ))}
+      </div>
       <h2 className="mt-14 text-2xl font-semibold">{C.pageCards}</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.entries(PAGE_CARDS) as [FeaturePage, readonly PageCard[]][]).map(([page, cards]) => (
@@ -69,6 +96,15 @@ export default function InternalFeaturesPage() {
           </div>
         ))}
       </div>
+      <h2 className="mt-14 text-2xl font-semibold">{C.productLines}</h2>
+      {PRODUCT_LINE_VERSIONS.map(line => (
+        <section key={line.key} className={`mt-4 ${BOX}`}>
+          <p className={`text-sm ${MUTED}`}>{line.where}</p>
+          <p className="mt-2 text-sm"><strong className="font-medium">{C.today}:</strong> {line.today}</p>
+          <p className={`mt-2 text-sm ${MUTED}`}>{C.versions}</p>
+          <ol className="mt-1 list-decimal pl-5 text-sm leading-6">{line.versions.map(v => <li key={v}>{v}</li>)}</ol>
+        </section>
+      ))}
     </DocsPageLayout>
   );
 }

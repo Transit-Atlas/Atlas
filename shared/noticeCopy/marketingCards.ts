@@ -3,7 +3,7 @@ import { PAGE_NAMES } from '../pageNames';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
-import { AI_EXAMPLE_ANSWER, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+import { AI_EXAMPLE_ANSWER, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -180,3 +180,32 @@ export const STUDIO_PRODUCT_COPY = {
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll walk through your agency’s schedules with you and show how many vehicles each route needs and where they lose time.',
 };
+
+/**
+ * CIV-5325 (Ryan, 2026-12-14): two lines on the AI assistant's product page he flagged, "could be better worded too", shown on
+ * /internal/features with today's wording and Editorial's versions, the first recommended. Today's text is read from where the
+ * page reads it, so the comparison can't drift.
+ */
+export const PRODUCT_LINE_VERSIONS: readonly { key: string; where: string; today: string; versions: readonly string[] }[] = [
+  {
+    key: 'mcpAccess',
+    where: `${PAGE_NAMES.aiAssistant} product page, the line on how to get access`,
+    today: AI_ASSISTANT_COPY.access,
+    versions: [
+      'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
+      'We’re testing it with a small group for now. Ask for an invitation and we’ll help you connect.',
+      'Open by invitation during testing. Ask for a link and we’ll set it up with you.',
+    ],
+  },
+  {
+    key: 'mcpAsk',
+    where: `${PAGE_NAMES.aiAssistant} product page, the “${W.mcp.mcpAsk.title}” card`,
+    today: W.mcp.mcpAsk.text,
+    versions: [
+      `Ask in plain words, such as “${AI_EXAMPLE_QUESTION}” The answer gives Atlas’s figures and says where each one comes from.`,
+      `Type the question as you’d say it, such as “${AI_EXAMPLE_QUESTION}” You get the figures and where they come from.`,
+      `No special commands. Ask something like “${AI_EXAMPLE_QUESTION}” and the answer names its figures and sources.`,
+    ],
+  },
+];
+
