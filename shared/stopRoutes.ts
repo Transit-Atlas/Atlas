@@ -507,7 +507,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
       // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
       // CIV-5405: else the row's own from / until read where most of its trips pass. After the skip checks, so words only.
-      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, newHeadway != null) : undefined;
+      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, substituteBesideFigure(p, period)) : undefined;
       const existing = entry.branches.get(branchKey);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
@@ -714,3 +714,13 @@ export function stopCardAgencies(
 
 // CIV-5414: the edge words moved to stopEdgeWords.ts; these stay importable from here.
 export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
+
+/**
+ * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
+ * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
+ * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
+ */
+export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod): boolean {
+  if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
+  return rowTrips(p, period).value != null;
+}

@@ -14,3 +14,15 @@ describe('substituteEdgeText (CIV-5405)', () => {
     expect(substituteEdgeText(row, 'evening', false)).toBeUndefined();
   });
 });
+
+import { substituteBesideFigure } from '../stopRoutes';
+
+describe('substituteBesideFigure (CIV-5405)', () => {
+  it('is false for a row with no stand-in, or for the whole day', () => {
+    expect(substituteBesideFigure({} as never, 'evening')).toBe(false);
+    expect(substituteBesideFigure(row, 'all')).toBe(false);
+  });
+  it('is false for a row whose card reads no figure in the period (no departures: a trip count or Irregular)', () => {
+    expect(substituteBesideFigure({ ...(row as object), departuresByHour: { 19: 1, 20: 1 } } as never, 'evening')).toBe(false);
+  });
+});
