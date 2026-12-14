@@ -137,6 +137,10 @@ export const FEATURE_INVENTORY_COPY = {
   noPage: 'None',
   jobs: 'Jobs on the audience pages',
   jobLinksTo: 'links to',
+  /** CIV-5325 (Ryan, 2026-12-14): product-page lines he flagged, with today's wording and drafted versions, the first recommended. */
+  productLines: 'Lines on the product pages',
+  today: 'Today',
+  versions: 'Versions, the first recommended',
 } as const;
 
 /** A page's name, for the inventory's lists. */

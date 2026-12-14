@@ -15,6 +15,7 @@ import {
   PAGE_JOBS, type PageJob, isPublicFeature, FEATURE_OTHER_VERSIONS, JOB_OTHER_VERSIONS,
 } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
+import { PRODUCT_LINE_VERSIONS } from '../../shared/noticeCopy/marketingCards';
 
 const pages = (list: readonly FeaturePage[]) => (list.length ? list.map(featurePageName).join(', ') : C.noPage);
 const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
@@ -95,6 +96,15 @@ export default function InternalFeaturesPage() {
           </div>
         ))}
       </div>
+      <h2 className="mt-14 text-2xl font-semibold">{C.productLines}</h2>
+      {PRODUCT_LINE_VERSIONS.map(line => (
+        <section key={line.key} className={`mt-4 ${BOX}`}>
+          <p className={`text-sm ${MUTED}`}>{line.where}</p>
+          <p className="mt-2 text-sm"><strong className="font-medium">{C.today}:</strong> {line.today}</p>
+          <p className={`mt-2 text-sm ${MUTED}`}>{C.versions}</p>
+          <ol className="mt-1 list-decimal pl-5 text-sm leading-6">{line.versions.map(v => <li key={v}>{v}</li>)}</ol>
+        </section>
+      ))}
     </DocsPageLayout>
   );
 }
