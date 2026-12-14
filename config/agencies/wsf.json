@@ -3,6 +3,14 @@
   "officialName": "Washington State Ferries",
   "displayArea": "Washington State",
   "websiteUrl": "https://www.wsdot.wa.gov/ferries/",
+  "anchorWeekWhenRoutesDrop": true,
+  "exceptionNotes": {
+    "anchorWeekWhenRoutesDrop": {
+      "reason": "WSF lists its central Sound routes only about 2 weeks ahead (one-day calendars) and the islands about 7 weeks, so the voted week of a later month has none of the central routes; the map reads the week after the run date whenever the voted week would leave out routes that run then.",
+      "issue": "CIV-5563",
+      "date": "2026-12-13"
+    }
+  },
   "center": [
     47.9248,
     -122.5928
