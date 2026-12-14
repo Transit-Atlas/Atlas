@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PageTitle } from '../ui/PageTitle';
 import { DOCS_PAGE_COLUMN, DOCS_PROSE_WIDTH } from '../ui/DocsPageLayout';
 import { titleCase } from '../../../shared/titleCase';
+import { STORY_PARAGRAPH_GAP } from '../../pages/pageStyles';
 
 /**
  * The top of a research page: the page's title and its intro, centred over the content, with
@@ -22,7 +23,7 @@ export default function ResearchHeader({ title, intro, storyIntro = false, child
   return (
     <header className={`${DOCS_PAGE_COLUMN} text-center`}>
       <PageTitle level="research">{typeof title === 'string' && !/[.?!”]$|^\[/.test(title.trim()) ? titleCase(title) : title}</PageTitle>
-      <div className={`mt-6 ${storyIntro ? `mx-auto ${DOCS_PROSE_WIDTH}` : ''} space-y-4 text-left text-base leading-8 text-[var(--text-muted)] sm:text-lg`}>
+      <div className={`mt-6 ${storyIntro ? `mx-auto ${DOCS_PROSE_WIDTH}` : ''} ${STORY_PARAGRAPH_GAP} text-left text-base leading-8 text-[var(--text-muted)] sm:text-lg`}>
         {intro}
       </div>
       {children}

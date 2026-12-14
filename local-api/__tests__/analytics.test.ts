@@ -45,6 +45,7 @@ describe('Analytics through the local API', () => {
       returning: 0,
       actions: [],
       cities: [],
+      filters: [],
     });
     const row = (name: string, v: string) => ({ dimensionValues: [{ value: name }], metricValues: [{ value: v }] });
     const more = readWindow(14, [], [
@@ -52,7 +53,13 @@ describe('Analytics through the local API', () => {
       { rows: [row('new', '30'), row('returning', '12')] },
       { rows: [row('filter_changed', '696')] },
       { rows: [row('Toronto', '35')] },
+      { rows: [
+        { dimensionValues: [{ value: 'period' }, { value: 'midday' }], metricValues: [{ value: '62' }] },
+        { dimensionValues: [{ value: '(not set)' }, { value: '(not set)' }], metricValues: [{ value: '3' }] },
+      ] },
     ]);
+    // CIV-5784: filter_changed by filter and value; GA's "(not set)" (events from before the dimensions existed) left out.
+    expect(more.filters).toEqual([{ filter: 'period', value: 'midday', count: 62 }]);
     expect(more.regions).toEqual([{ name: 'Ontario', value: 40 }]);
     expect(more.returning).toBe(12);
     expect(more.actions).toEqual([{ name: 'filter_changed', value: 696 }]);
@@ -62,15 +69,18 @@ describe('Analytics through the local API', () => {
   });
 
   it('asks the second batch for US and Canada regions, new against returning, Atlas’s own events and cities', () => {
-    const [regions, returning, actions, cities] = moreRequests(14);
-    expect(moreRequests(14)).toHaveLength(4);
+    const [regions, returning, actions, cities, filters] = moreRequests(14);
+    expect(moreRequests(14)).toHaveLength(5);
     expect(regions.dimensions[0].name).toBe('region');
-    expect(regions.dimensionFilter?.filter?.inListFilter.values).toEqual(['United States', 'Canada']);
+    expect(regions.dimensionFilter?.filter?.inListFilter?.values).toEqual(['United States', 'Canada']);
     expect(regions.dateRanges).toEqual([{ startDate: '14daysAgo', endDate: 'yesterday' }]);
     expect(returning.dimensions[0].name).toBe('newVsReturning');
     expect(actions.dimensions[0].name).toBe('eventName');
     expect(actions.dimensionFilter?.notExpression?.filter.inListFilter?.values).toContain('page_view');
     expect(cities.dimensions[0].name).toBe('city');
+    // CIV-5784: the filter breakdown reads the event's two registered custom dimensions, filter_changed only.
+    expect(filters.dimensions.map(d => d.name)).toEqual(['customEvent:filter_name', 'customEvent:filter_value']);
+    expect(filters.dimensionFilter?.filter?.stringFilter?.value).toBe('filter_changed');
   });
 
   it('fills a day GA leaves out (no visits) with 0, across a month end', () => {

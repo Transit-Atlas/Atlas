@@ -31,7 +31,7 @@ import * as data from './atlasData';
 import { nowSec, nowSource } from './liveNowData';
 import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
-import { liveScheduledRows } from '../shared/liveScheduledHeadway';
+import { liveScheduledRows, noTripsInPeriodLine } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
 import { needPublicAgency, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
@@ -452,18 +452,22 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const directionOf = (v: { id: string; d: number | null; lat: number; lon: number }) => v.d ?? placedDir.get(v.id) ?? inferLiveDirection({ lat: v.lat, lon: v.lon, directionId: null, headsign: null }, lines).directionId;
     const core = analysis ? routeDirectionsNow(analysis, recentFromSnapshots(snapshots, id => ids.has(id)), now, period, (newest?.vehicles ?? []).filter(v => ids.has(v.r)).map(v => ({ tripId: v.tripId ?? '', directionId: directionOf(v) }))) : [];
     const scheduledFor = scheduledLines(a, s, rows, day, period);
+    // CIV-5765: a route with no trips in this part of the day says so in the route card's own words (Live's line).
+    const noTrips = period ? noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period) : null;
+    const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.
     const { listed, directionCounts, vehiclesWhere } = vehicleLists(r, core, mapVehicles, now);
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
-      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
+      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }
     return {
       ...base,
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
+      ...notRunning,
       directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
