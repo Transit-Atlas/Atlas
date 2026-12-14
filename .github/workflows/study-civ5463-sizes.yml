@@ -1,0 +1,34 @@
+name: "Study: CIV-5463 recorder snapshot sizes"
+
+# CIV-5463 part B: push a study/civ-5463-sizes* tag and this prints, per recorder feed, counts-only size histograms of
+# its v2 snapshots stamped 2:00-4:00 and 11:00-13:00 local over the last 3 local days, to set the empty-snapshot size.
+# Read-only R2 keys, listing only. Log output only, no artifact; feeds are labelled by position, never by name (public repo).
+#
+#   git tag study/civ-5463-sizes-1 feat/civ-5463-recorder-silent && git push origin study/civ-5463-sizes-1
+on:
+  push:
+    tags:
+      - 'study/civ-5463-sizes*'
+
+permissions:
+  contents: read
+
+jobs:
+  sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Size histograms per recorder feed
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          slugs=$(npx tsx -e "import { RECORDER_SLUGS } from './shared/liveAccess.ts'; console.log(RECORDER_SLUGS.join(' '))")
+          npx tsx scripts/ops/recorderSizeHistogram.ts $slugs
