@@ -48,7 +48,16 @@ export interface AnalyticsWindow {
   cities: AnalyticsRow[];
   /** CIV-5784: filter_changed by filter and value (shared/analyticsFilters.ts). */
   filters: AnalyticsFilterRow[];
+  /** CIV-5781: engaged visits (ENGAGED_EVENTS) in the window and the one before it. */
+  engaged: { now: number; previous: number };
 }
+
+/**
+ * CIV-5781 (Ryan, 2026-12-14, "Sure" to "engaged visits: share of visits that picked a route or stop or exported a map"):
+ * the one definition of an engaged visit, a visit with at least one of these events (src/lib/analyticsEvents.ts names;
+ * engagedVisits-5781.test.ts checks each is one). ANALYTICS_COPY.engagedDefinition says it on the tile's hover.
+ */
+export const ENGAGED_EVENTS: readonly string[] = ['route_selected', 'stop_selected', 'map_exported'];
 
 /** Events GA sends by itself (page loads, scrolls, sessions); the Actions chart shows only Atlas's own. */
 export const GA_AUTOMATIC_EVENTS: readonly string[] = ['page_view', 'session_start', 'first_visit', 'user_engagement', 'scroll', 'click', 'file_download', 'form_start', 'form_submit', 'video_start', 'video_progress', 'video_complete', 'view_search_results'];
@@ -74,6 +83,20 @@ export const ANALYTICS_COPY = {
   /** A key figure's count for the shorter period. */
   shorter: (days: number, count: string) => `Last ${days} days: ${count}`,
   figuresHeading: 'Overview',
+  /**
+   * CIV-5781: each tile's window (Ryan said yes to labelling the big number's), and the two new tiles. Not asked for: the
+   * wording of these and of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
+   */
+  window: (days: number) => `Last ${days} days`,
+  engaged: 'Engaged visits',
+  engagedDefinition: 'Visits that picked a route or a stop, or exported a map',
+  topSource: 'Where visits came from',
+  /** The engaged tile's line: how many visits that is. */
+  engagedCount: (count: string, visits: string) => `${count} of ${visits} visits`,
+  /** The top source's line and its 14-day line. */
+  sourceShare: (percent: string) => `${percent} of visits`,
+  sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
+  ownVisits: 'These figures may include Atlas’s own visits to the public site (ones not opened with ?atlas_internal=1).',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
   nav: { overview: 'Overview', daily: 'Visitors', actions: 'Actions', sources: 'Sources', pages: 'Pages', where: 'Locations' },
   actions: 'What Visitors Did',
