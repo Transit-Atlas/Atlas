@@ -205,7 +205,7 @@ ok: true
  "otherAgenciesAlong": [
   "Summit Stage"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Breckenridge Free Ride, with a stop within 400 m of one of this route's stops. When the question names a place rather than Breckenridge Free Ride, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Breckenridge Free Ride, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names Breckenridge Free Ride: say you gave Breckenridge Free Ride's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=breck-free-ride%3A%3A5900&day=Sunday",
  "scheduleValidThrough": "2027-04-04",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 4, 2027.",

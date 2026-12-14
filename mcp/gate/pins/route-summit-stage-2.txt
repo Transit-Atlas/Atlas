@@ -211,7 +211,7 @@ ok: true
  "otherAgenciesAlong": [
   "Breckenridge Free Ride"
  ],
- "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Summit Stage, with a stop within 400 m of one of this route's stops. When the question names a place rather than Summit Stage, name them: they serve the same area.",
+ "otherAgenciesAlongNote": "Other agencies Atlas lists apart from Summit Stage, with a stop within 400 m of one of this route's stops. Always name them in the answer, even when the question names Summit Stage: say you gave Summit Stage's route and they also serve the area.",
  "mapLink": "https://www.transitatlas.fyi/?route=summit-stage%3A%3A15695&day=Weekday",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
