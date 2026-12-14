@@ -12,7 +12,7 @@ import { lateShareColor } from './lateShare';
 import LiveMapKey from './LiveMapKey';
 import { contextLinePaint, cssVarColour } from '../../../components/Interval/map/routeStyle';
 import { LIVE_CONTEXT_OPACITY } from '../../../components/Interval/map/mapLayers';
-import { ROUTE_DETAIL_MIN_ZOOM } from '../../../components/Interval/map/useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from '../../../components/Interval/map/routeStyle';
 import { FloatingMapCard, MapCard, MapHoverTip, type MapCardAt } from './MapCard';
 import { type LateStopSpot } from './lateStopsMapModel';
 import { moveMapView } from '../../../components/Interval/map/mapView';

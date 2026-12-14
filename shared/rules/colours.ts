@@ -85,6 +85,8 @@ export const ACCENT_COLOUR = { light: '#3f3f46', dark: '#e4e4e7' } as const;
 export const BORDER_PRIMARY = { light: 'rgba(0, 0, 0, 0.1)', dark: 'rgba(255, 255, 255, 0.1)' } as const;
 /** The ring round a map dot, light and dark map. */
 export const MAP_HALO = { light: '#ffffff', dark: '#111827' } as const;
+/** CIV-5627: the halo for the map's light or dark style. */
+export const mapHalo = (light: boolean): string => (light ? MAP_HALO.light : MAP_HALO.dark);
 
 /** The Live map's grey context lines (CIV-326) and the Live report maps' (CIV-1405). */
 export const CONTEXT_LINE_COLOUR = '#6b7280';

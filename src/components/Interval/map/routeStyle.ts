@@ -7,8 +7,10 @@ import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay 
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
-import { ROUTE_DETAIL_MIN_ZOOM } from './useOverviewHandoff';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
+
+/** The zoom where the simplified overview routes hand over to the detailed ones (mapLayers.ts addRouteLayers, useOverviewHandoff). */
+export const ROUTE_DETAIL_MIN_ZOOM = 8;
 
 /** A CSS variable's colour for the current theme, read from the page (`--token`); the fallback grey when it is not set. */
 export const cssVarColour = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || FALLBACK_GREY;
