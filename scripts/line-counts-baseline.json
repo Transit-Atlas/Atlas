@@ -671,7 +671,7 @@
     "shared/liveStatus.ts": 34,
     "shared/liveStopName.ts": 70,
     "shared/liveStudioAgencies.ts": 60,
-    "shared/liveVehicleDelay.ts": 141,
+    "shared/liveVehicleDelay.ts": 63,
     "shared/liveWording.ts": 434,
     "shared/mainStretch.ts": 100,
     "shared/mapZoom.ts": 4,
