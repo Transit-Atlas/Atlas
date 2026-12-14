@@ -107,6 +107,12 @@ export interface ReplacementCheck {
   changes: FieldChange[];
   /** Why it was refused, one line (absent when ok). */
   reason?: string;
+  /**
+   * CIV-4374 (write run 49195334925): a typed refusal the upload may act on. 'already-read' = mode 'reread' and the
+   * published sidecar already carries the main-stretch reading (an earlier run re-read it). The upload skips it only
+   * when the published sidecar equals the rebuilt one (sameSidecar); otherwise it stays a CONFLICT.
+   */
+  refusal?: 'already-read';
 }
 
 type Obj = Record<string, unknown>;
@@ -227,7 +233,7 @@ export function checkRereadReplacement(oldBody: string, newBody: string): Replac
   const read = readSidecars(oldBody, newBody);
   if ('ok' in read) return read;
   const { oldJson, newJson } = read;
-  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the published sidecar is already read under the main-stretch rule' };
+  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: diffJson(oldJson, newJson), reason: 'the published sidecar is already read under the main-stretch rule', refusal: 'already-read' };
   if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
   if (newJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the new file is not stamped as read under the main-stretch rule (reading)' };
   const changes = diffJson(oldJson, newJson);
@@ -238,6 +244,19 @@ export function checkRereadReplacement(oldBody: string, newBody: string): Replac
     return { ok: false, added: [], changes: top, reason: `a top-level field other than routes and reading differs (first: ${top[0]?.path ?? 'unknown'})` };
   }
   return { ok: true, added: [], changes: changes.filter(c => c.path !== 'reading') };
+}
+
+/**
+ * CIV-4374: whether a published sidecar and a rebuilt one hold the same values: every field at every depth, with no
+ * field ignored. A sidecar carries no generation timestamp or other per-run field (HistoryV2Sidecar), and a pinned
+ * rebuild copies every top-level field from the published file (backfill-history-v2.ts), so any differing value is a
+ * real difference. Only object key order and JSON formatting are not compared; array order is. Unparsable = not equal.
+ */
+export function sameSidecar(publishedBody: string, rebuiltBody: string): boolean {
+  let a: unknown;
+  let b: unknown;
+  try { a = JSON.parse(publishedBody); b = JSON.parse(rebuiltBody); } catch { return false; }
+  return diffJson(a, b).length === 0;
 }
 
 /** The check an approval's mode applies. */
