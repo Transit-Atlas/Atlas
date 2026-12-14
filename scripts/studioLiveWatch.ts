@@ -11,7 +11,7 @@
  * The run's log is public, so the report is counts only (#1811): no agency, route or figure. The names go to the job's
  * private log and (CIV-5064) to watchNamesKey in the private Live bucket, which the report names.
  */
-import { dayHealth } from '../shared/routeMetrics';
+import { dayHealth, daysAfter } from '../shared/routeMetrics';
 import { dayTypeOfDate } from '../shared/liveCoverage';
 import { localDate, localHour } from '../shared/liveAgencyConfig';
 import { keySec } from '../shared/liveArchiveDay';
@@ -23,7 +23,6 @@ export const STUDIO_LIVE_STALE_DAYS = 2;
 export const STUDIO_LIVE_WATCH_HISTORY_DAYS = 14;
 
 const DAY_MS = 86_400_000;
-const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
 /** CIV-5064: the private Live bucket key listing a watch day's agencies by name; the public report gives only this key. */
 export const watchNamesKey = (utcDay: string) => `studio-live/watch/${utcDay}.json`;
@@ -54,11 +53,11 @@ export function thinRecorderDays(minutesBySlug: ReadonlyMap<string, ReadonlyMap<
 
 /** The service date of an instant: the local date, a time before the service-day end counting for the day before (serviceDateOf). */
 const serviceDate = (ms: number, timeZone: string, endHour: number) =>
-  localHour(ms, timeZone) < endHour ? addDays(localDate(ms, timeZone), -1) : localDate(ms, timeZone);
+  localHour(ms, timeZone) < endHour ? daysAfter(localDate(ms, timeZone), -1) : localDate(ms, timeZone);
 
 /** CIV-5064: an agency's last full service day at `now` (the one before the service day under way). */
 export function lastServiceDay(now: Date, timeZone: string, endHour: number): string {
-  return addDays(serviceDate(now.getTime(), timeZone, endHour), -1);
+  return daysAfter(serviceDate(now.getTime(), timeZone, endHour), -1);
 }
 
 /**
@@ -66,7 +65,7 @@ export function lastServiceDay(now: Date, timeZone: string, endHour: number): st
  * date (west of UTC, until midday), and east of UTC starts on the UTC date before.
  */
 export function watchFolders(lastDay: string): string[] {
-  return Array.from({ length: STUDIO_LIVE_WATCH_HISTORY_DAYS + 3 }, (_, i) => addDays(lastDay, i - STUDIO_LIVE_WATCH_HISTORY_DAYS - 1));
+  return Array.from({ length: STUDIO_LIVE_WATCH_HISTORY_DAYS + 3 }, (_, i) => daysAfter(lastDay, i - STUDIO_LIVE_WATCH_HISTORY_DAYS - 1));
 }
 
 /**
@@ -74,7 +73,7 @@ export function watchFolders(lastDay: string): string[] {
  * history days and lastDay only: the folders' first and last service days are partial.
  */
 export function serviceDayMinutes(keys: readonly string[], timeZone: string, endHour: number, lastDay: string): Map<string, number> {
-  const first = addDays(lastDay, -STUDIO_LIVE_WATCH_HISTORY_DAYS);
+  const first = daysAfter(lastDay, -STUDIO_LIVE_WATCH_HISTORY_DAYS);
   const minutes = new Set<number>();
   for (const k of keys) { const sec = keySec(k); if (Number.isFinite(sec)) minutes.add(Math.floor(sec / 60)); }
   const out = new Map<string, number>();

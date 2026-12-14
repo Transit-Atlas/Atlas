@@ -1,6 +1,7 @@
 {
   "slug": "sacrt",
   "officialName": "Sacramento Regional Transit",
+  "displayArea": "Sacramento County",
   "commonName": "SacRT",
   "center": [
     38.5939,

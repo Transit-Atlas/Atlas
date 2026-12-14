@@ -4,25 +4,24 @@ import { AGENCY_CHIP_PAD } from '../../shared/config';
 import { compareAgencyName, compareSearchRelevance } from './sortCompare';
 import { metresBetween } from '../../shared/geoDistance';
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
+import { bboxIntersects } from '../../shared/onDemandData';
 
 export function bboxInViewport(
   agency: { bbox?: [number, number, number, number]; center?: [number, number] },
   bounds: ViewportBounds | null,
 ): boolean {
   if (!bounds) return false;
-  if (agency.bbox) {
-    const [s, w, n, e] = agency.bbox;
-    return s <= bounds.n && n >= bounds.s && w <= bounds.e && e >= bounds.w;
-  }
+  if (agency.bbox) return bboxIntersects(agency.bbox, bounds);
   if (agency.center) {
     const [lat, lon] = agency.center;
     const pad = AGENCY_CHIP_PAD;
-    return lat - pad <= bounds.n && lat + pad >= bounds.s && lon - pad <= bounds.e && lon + pad >= bounds.w;
+    return bboxIntersects([lat - pad, lon - pad, lat + pad, lon + pad], bounds);
   }
   return false;
 }
 
-function viewportCenter(bounds: ViewportBounds): [number, number] {
+/** The middle of the viewport as [lat, lon]. */
+export function viewportCenter(bounds: ViewportBounds): [number, number] {
   return [(bounds.s + bounds.n) / 2, (bounds.w + bounds.e) / 2];
 }
 

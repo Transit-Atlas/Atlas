@@ -10,6 +10,7 @@ import { useViewport } from '../../context/ViewportContext';
 import { useSideHistoryOverlay } from '../../context/HistoryMapOverlay';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { useHistoryLayer } from './map/useHistoryLayer';
+import { useCorridorsLayer } from './map/useCorridorsLayer';
 import { useContextLayer } from './map/useContextLayer';
 import { ContextPopup } from './ContextPopup';
 import { resetRoutesLayerDefaultPaint as resetRouteLayersPaint } from './map/routeStyle';
@@ -131,6 +132,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   exportTitle = DEFAULT_EXPORT_TITLE,
   agencyDataLoading = false,
   agencyDataFailedCount = 0,
+  corridorsOn = false,
   contextMetric = null,
   onContextYearChange,
 }) => {
@@ -342,10 +344,11 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
-  const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, FEATURES.modeTransitions);
+  const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);
 
   // Overlay layers (history, live vehicles) — extracted to hooks
   useHistoryLayer(mapRef, mapLoaded, secondary);
+  useCorridorsLayer(mapRef, mapLoaded, { enabled: corridorsOn, agencies, day: day ?? 'Weekday', period, colorMode, maxHeadway });
   const contextLayer = useContextLayer(mapRef, mapLoaded, contextMetric);
   useEffect(() => { onContextYearChange?.(contextLayer.year); }, [contextLayer.year, onContextYearChange]);
   // Clean up deck overlay on unmount
@@ -361,9 +364,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     <div style={{ height: '100%', width: '100%', position: 'relative', background: 'var(--bg-app)' }}>
       {/* Map Element */}
       <div ref={mapContainerRef} style={{ height: '100%', width: '100%' }} />
-      {FEATURES.modeTransitions && (
-        <canvas ref={mapHoldRef} aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" style={{ visibility: 'hidden' }} />
-      )}
+      <canvas ref={mapHoldRef} aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" style={{ visibility: 'hidden' }} />
 
       {PageMapOverlayLayer && pageView && (
         <React.Suspense fallback={null}>

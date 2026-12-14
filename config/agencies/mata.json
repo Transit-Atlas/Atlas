@@ -1,6 +1,7 @@
 {
   "slug": "mata",
   "officialName": "Memphis Area Transit Authority",
+  "displayArea": "Memphis",
   "websiteUrl": "http://www.matatransit.com",
   "center": [
     35.1217,

@@ -1,6 +1,7 @@
 {
   "slug": "pulaski",
   "officialName": "Pulaski Area Transit",
+  "displayArea": "Pulaski",
   "websiteUrl": "http://www.pulaskitransit.org/",
   "dataLicense": {
     "url": "http://www.pulaskitransit.org/",

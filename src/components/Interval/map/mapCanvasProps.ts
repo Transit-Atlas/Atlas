@@ -121,6 +121,8 @@ export interface MapCanvasProps {
   agencyDataLoading?: boolean;
   /** Number of agencies whose route data failed to load. */
   agencyDataFailedCount?: number;
+  /** CIV-1092 corridor mode (the dev server only): shared stretches coloured by their combined service, off until switched on. */
+  corridorsOn?: boolean;
   /** Population / income shading under the routes; null is off (beta trial, CIV-482). */
   contextMetric?: ContextMetric | null;
   /** Tells the app which survey years the shading tiles carry (last year of the 5-year window), for the credit's hover text. */

@@ -17,6 +17,8 @@ export interface LiveVehicle {
   shapeBearing?: number | null;
   /** CIV-5304: heading from its previous position, when it moved far enough (vehicleHeading). */
   movedBearing?: number | null;
+  /** CIV-5331: the route line it was matched to (resolveLiveVehicles), for its glide between reports (liveMotion). */
+  shapePath?: readonly [number, number][] | null;
   speedKmh: number | null;
   tsEpoch: number | null;
   delayMin: number | null;

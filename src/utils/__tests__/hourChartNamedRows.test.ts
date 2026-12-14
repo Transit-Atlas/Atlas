@@ -25,6 +25,23 @@ describe('hour chart with named end-section rows (CIV-3802, #2175)', () => {
     expect(Object.values(after).some(v => v != null)).toBe(true);
   });
 
+  // CIV-5247 (#1683): RIPTA 20 southbound: two named end sections (Job Lot, TF Green), the card's Shared stretch line every
+  // 15 / 20 / 15, while the chart drew the farthest section's own every 30.
+  it('a named direction whose card shows a Shared stretch line reads that line, hour by hour', () => {
+    const tails = [row('TF Green', 30, { stretchRole: 'tail', stretchIndex: 0 }), row('Job Lot', 30, { stretchRole: 'tail', stretchIndex: 1 })];
+    const shared = { amPeak: 15, midday: 20, pmPeak: 15 } as const;
+    const sharedIn = (_dir: number, p: string) => (p in shared ? { headway: shared[p as keyof typeof shared] } : null);
+    const bars = directionHourSeries({ dirId: 0, realTier: tails, span: [] }, 'amPeak', hours, sharedIn);
+    const plain = directionHourSeries({ dirId: 0, realTier: tails, span: [] }, 'amPeak', hours);
+    for (const h of hours) expect(bars[h]).toBe(plain[h] == null ? null : h < 9 ? 15 : h < 15 ? 20 : 15);
+    expect(Object.values(bars).some(v => v === 15)).toBe(true);
+  });
+
+  it('a named direction with no Shared stretch line keeps its own bars', () => {
+    expect(directionHourSeries({ dirId: 0, realTier: named, span: [] }, 'amPeak', hours, () => null))
+      .toEqual(directionHourSeries({ dirId: 0, realTier: named, span: [] }, 'amPeak', hours));
+  });
+
   it('the farthest section stands for the direction whatever order the rows come in', () => {
     const reversed = directionHourSeries({ dirId: 0, realTier: [...named].reverse(), span: [] }, 'pmPeak', hours);
     expect(reversed).toEqual(directionHourSeries({ dirId: 0, realTier: before, span: [] }, 'pmPeak', hours));

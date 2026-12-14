@@ -23,9 +23,7 @@ export const runTimeLine = (shortTurns = false) => (
 );
 export const extraWaitLine = <Term t={EXTRA_WAIT_LABEL}>{EXTRA_WAIT_TEXT}</Term>;
 export const bunchingLine = (underMin = 2) => <Term t={BUNCHING_LABEL}>{bunchingText(underMin)}</Term>;
-export const deliveredLine = (rule = false) => (
-  <Term t={DELIVERED_LABEL}>{deliveredText(rule ? '; a trip counts as run when a vehicle was seen under its trip number' : '')}</Term>
-);
+export const deliveredLine = () => <Term t={DELIVERED_LABEL}>{deliveredText()}</Term>;
 
 export const positionsLine = <Term t={POSITIONS_TERM}>{POSITIONS_TEXT}</Term>;
 export const tripMatchLine = (rule = false) => (

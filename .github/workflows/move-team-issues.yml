@@ -1,0 +1,41 @@
+name: "Issues: move team-filed issues to Atlas-Internal"
+
+# CIV-5399: chats filed 13 issues on this public repo in December, though every team issue belongs in
+# Transit-Atlas/Atlas-Internal. An issue opened here by a team account is filed again there (title, body and where it came
+# from), and the public one gets the new link and is closed. Visitor reports stay public. The workflows' own reports
+# already file straight into Atlas-Internal (and an issue opened with GITHUB_TOKEN starts no workflow), so the list holds
+# people, not bots. A real transfer isn't possible: fine-grained tokens are refused the transfer call (run 49146356215,
+# Ryan picked copy-then-close). Secrets: ATLAS_INTERNAL_ISSUES_TOKEN files the copy; this repo's GITHUB_TOKEN comments
+# and closes. Without the issues token the run says so and stops.
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number on this repo to move (a team account's issue only)
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: move-team-issue-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Move the issue when a team account opened it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INTERNAL_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: bash .github/scripts/move-team-issue.sh "$ISSUE"

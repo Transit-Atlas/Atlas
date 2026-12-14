@@ -6,7 +6,7 @@
 import { runTimeDiffMin, dailyNoise, healthyCounts, weekChangeTone, type CompareKey, type DailyValues, type DayKind, type LiveV3, type WeekMetrics } from '../../shared/liveDashboard';
 import { dateRange } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import { BUNCHING_LABEL, EXTRA_WAIT_LABEL, LATE_LABEL, lateTileCaption, SERVICE_DELIVERED_TITLE, TRIP_TIME_LABEL, bunchPartsText, excludingWeeksText, leftOutReason, runTimeDiffText } from '../../shared/liveWording';
+import { BUNCHING_LABEL, DELIVERED_SHARE_WORDS, EXTRA_WAIT_LABEL, LATE_LABEL, lateTileCaption, SERVICE_DELIVERED_TITLE, TRIP_TIME_LABEL, bunchPartsText, excludingWeeksText, leftOutReason, runTimeDiffText } from '../../shared/liveWording';
 import type { OnTimeWords } from '../../shared/liveWording';
 import { minutesText, tenth as clean } from '../../shared/liveFormat';
 import { runTimeAmount } from '../../shared/headwayText';
@@ -98,7 +98,7 @@ export function kpiTiles(w: NonNullable<LiveV3['weekly']>, daily: DailyValues = 
       compare ? kpiDelta('extraWait', t.extraWait?.minutes ?? null, l.extraWait?.minutes ?? null, true, false, noise('extraWait'), l.extraWait ? minutesText(l.extraWait.minutes) : null, waitT) : null, l.extraWait ? minutesText(l.extraWait.minutes) : null),
     mk('bunching', BUNCHING_LABEL, bunchText(t.bunching) ?? MISSING_VALUE, t.bunching && bunchSplit(t.bunching) ? BUNCHING_SPLIT_CAPTION : 'of gaps between cars bunched or too long', t.bunching?.gaps ?? 0, 'gaps', l.bunching?.gaps ?? null,
       compare ? kpiDelta('bunching', t.bunching?.share ?? null, l.bunching?.share ?? null, true, true, noise('bunching'), lastBunch, bunchText(t.bunching), [t.bunching ? percentText(t.bunching.share) : null, l.bunching ? percentText(l.bunching.share) : null]) : null, lastBunch),
-    mk('delivered', SERVICE_DELIVERED_TITLE, t.delivered?.share != null ? percentTenthText(t.delivered.share) : MISSING_VALUE, 'of scheduled trips ran', t.delivered ? t.delivered.seen + t.delivered.notSeen : 0, 'trips', l.delivered ? l.delivered.seen + l.delivered.notSeen : null,
+    mk('delivered', SERVICE_DELIVERED_TITLE, t.delivered?.share != null ? percentTenthText(t.delivered.share) : MISSING_VALUE, DELIVERED_SHARE_WORDS, t.delivered ? t.delivered.seen + t.delivered.notSeen : 0, 'trips', l.delivered ? l.delivered.seen + l.delivered.notSeen : null,
       compare ? kpiDelta('delivered', t.delivered?.share ?? null, l.delivered?.share ?? null, false, true, noise('delivered'), l.delivered?.share != null ? percentTenthText(l.delivered.share) : null, delT) : null, l.delivered?.share != null ? percentTenthText(l.delivered.share) : null),
   ];
   return tiles.filter(k => k.value !== MISSING_VALUE).map(k => (k.key === 'tripTime' && runTimeScope ? { ...k, scope: runTimeScope } : k));

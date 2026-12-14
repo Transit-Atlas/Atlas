@@ -10,6 +10,8 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 24,
  "routes": [],
+ "routesNotMeetingGrade": 5,
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 19 routes have no Overnight service.",
  "note": "No Tompkins Consolidated Area Transit route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2026-12-19",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",

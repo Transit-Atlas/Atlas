@@ -1,6 +1,7 @@
 {
   "slug": "clovis",
   "officialName": "Clovis Transit",
+  "displayArea": "Clovis",
   "websiteUrl": "https://clovistransit.com",
   "dataLicense": {
     "url": "https://www.clovisca.gov/services/transit/index.php",

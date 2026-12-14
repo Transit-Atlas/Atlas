@@ -1,6 +1,7 @@
 {
   "slug": "norwalktransit",
   "officialName": "Norwalk Transit System",
+  "displayArea": "Norwalk",
   "websiteUrl": "https://norwalktransit.com/",
   "center": [
     33.9,

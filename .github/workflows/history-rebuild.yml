@@ -144,6 +144,12 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 
+      - name: Skip agencies with no config (CIV-5291)
+        if: env.MULTI == 'true'
+        run: |
+          kept=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
+          echo "LIST=$kept" >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -332,6 +338,12 @@ jobs:
         with:
           ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
+
+      - name: Skip agencies with no config (CIV-5291)
+        if: env.MULTI == 'true'
+        run: |
+          kept=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
+          echo "LIST=$kept" >> "$GITHUB_ENV"
 
       - name: Build main only
         run: |

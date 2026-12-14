@@ -1,6 +1,7 @@
 {
   "slug": "fresno-rural",
   "officialName": "Fresno County Rural Transit Agency",
+  "displayArea": "Fresno County",
   "commonName": "FCRTA",
   "websiteUrl": "https://www.ruraltransit.org/",
   "dataLicense": {

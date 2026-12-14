@@ -48,14 +48,14 @@ describe('every tool gives the schedule end date (#2246)', () => {
     for (const name of Object.keys(NO_SCHEDULE)) expect(takesAgency(TOOLS.find(t => t.name === name)!), name).toBe(false);
   });
   it('withScheduleWarning dates an agency answer that gives no date, and leaves others alone (CIV-4391)', async () => {
-    const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20991231', center: [43.7, -79.4] as [number, number] };
+    const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] };
     data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: [] } }));
     const h = withScheduleWarning({
       live: async () => ({ agency: 'Fixture Transit', live: null }),
       own: async () => ({ scheduleValidThrough: '2099-01-01' }),
       none: async () => ({ text: 'no agency' }),
     });
-    expect(await h.live({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2099-12-31' });
+    expect(await h.live({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2027-12-31' });
     expect(await h.own({ agency: 'Fixture Transit' })).toMatchObject({ scheduleValidThrough: '2099-01-01' });
     expect(await h.none({})).not.toHaveProperty('scheduleValidThrough');
     expect(await h.live({ agency: 'Nowhere At All' })).not.toHaveProperty('scheduleValidThrough');

@@ -1,6 +1,7 @@
 {
   "slug": "kingston",
   "officialName": "Kingston Transit",
+  "displayArea": "Kingston",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1479",
   "websiteUrl": "https://www.kingstontransit.ca",
   "dataLicense": {

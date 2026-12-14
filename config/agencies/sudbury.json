@@ -1,6 +1,10 @@
 {
   "slug": "sudbury",
   "officialName": "Greater Sudbury Transit",
+  "displayArea": "Greater Sudbury",
+  "searchAliases": [
+    "GOVA"
+  ],
   "websiteUrl": "https://www.greatersudbury.ca/living/transit/",
   "dataLicense": {
     "url": "https://www.greatersudbury.ca/city-hall/open-government/open-data/licence/",

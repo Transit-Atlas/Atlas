@@ -1,6 +1,7 @@
 {
   "slug": "cache-valley",
   "officialName": "Cache Valley Transit District",
+  "displayArea": "Cache Valley",
   "commonName": "CVTD",
   "websiteUrl": "https://cvtdbus.org/",
   "dataLicense": {

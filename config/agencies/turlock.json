@@ -1,6 +1,7 @@
 {
   "slug": "turlock",
   "officialName": "Turlock Transit",
+  "displayArea": "Turlock",
   "websiteUrl": "http://www.turlocktransit.com/",
   "dataLicense": {
     "url": "https://www.turlocktransit.com/developers.html",

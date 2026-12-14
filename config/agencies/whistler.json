@@ -1,6 +1,7 @@
 {
   "slug": "whistler",
   "officialName": "BC Transit",
+  "displayArea": "Whistler",
   "nameQualifier": "Whistler",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {

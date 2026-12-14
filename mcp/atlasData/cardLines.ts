@@ -8,12 +8,15 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
-import { directionStretch } from '../../shared/measuringStop';
+import { directionStretch, rowReadStop } from '../../shared/measuringStop';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { PERIOD_KEYS } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
+
+/** CIV-5339: the rows the route card draws: a row with a route id that is not a corridor (the card's own rows filter). */
+export const cardRows = (rows: readonly ShapeProperties[]): ShapeProperties[] => rows.filter(p => p && p.routeId != null && !p.isCorridor);
 
 /**
  * CIV-4792: what the card names a direction by: the agency's own words (config directionLabels, the card's routeDirectionOverrides),
@@ -51,7 +54,7 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
   // #1558 (West Coast Express: "every 35 min from 4:19 PM", though the first train leaves Waterfront at 3:50 PM): a line with a
   // clock time names the stop it is read at (the direction's measuring stop), as directionSpans' lastAtLineStop does.
   const readAtOf = (dirId: string | number) => {
-    const stop = r.rows.filter(p => p && p.routeId != null && !p.isCorridor && dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => directionStretch(p)?.refStop).find((s): s is string => !!s);
+    const stop = cardRows(r.rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => rowReadStop(p as never)).find((s): s is string => !!s);
     return stop && nameOf ? nameOf(stop) : null;
   };
   return model.groups
@@ -89,7 +92,7 @@ function labelled(groups: RouteCardDirectionGroup[], context?: CardDirectionCont
 /** The card's one model for a part of the day, or null where the card shows no service in it (CIV-4789 reads the same model for branch figures). */
 export function cardModelFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): RouteCardModel | null {
   // CIV-4917: the card reads each row at the map's stop (CIV-3676, shared/routeCardRoute.ts); route_frequency's lines read the same.
-  const raw = r.rows.filter(p => p && p.routeId != null && !p.isCorridor) as ShapeProperties[];
+  const raw = cardRows(r.rows);
   const feats = raw.map(p => readCardAtMapStop(p));
   if (!feats.length) return null;
   const first = feats[0];
@@ -150,7 +153,7 @@ const towardsOf = (rows: ReadonlyArray<{ headsign?: string | null }>): string | 
 };
 
 export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null): DirectionSpan[] {
-  const feats = r.rows.filter(p => p && p.routeId != null && !p.isCorridor);
+  const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
   const labels = new Map<number, string>();

@@ -1,6 +1,7 @@
 {
   "slug": "sarnia",
   "officialName": "Sarnia Transit",
+  "displayArea": "Sarnia",
   "websiteUrl": "https://www.sarnia.ca/transit",
   "center": [
     42.97,

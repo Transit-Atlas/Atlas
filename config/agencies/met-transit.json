@@ -1,6 +1,7 @@
 {
   "slug": "met-transit",
   "officialName": "Metropolitan Transit Authority of Black Hawk County",
+  "displayArea": "Black Hawk County",
   "commonName": "MET Transit",
   "websiteUrl": "https://www.mettransit.org",
   "dataLicense": {

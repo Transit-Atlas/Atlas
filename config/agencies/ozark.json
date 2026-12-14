@@ -1,6 +1,7 @@
 {
   "slug": "ozark",
   "officialName": "Ozark Regional Transit",
+  "displayArea": "Northwest Arkansas",
   "websiteUrl": "https://www.ozark.org/",
   "dataLicense": {
     "url": "https://www.ozark.org/",

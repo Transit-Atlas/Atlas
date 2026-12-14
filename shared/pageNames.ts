@@ -12,6 +12,8 @@ export const SITE_NAME = 'Atlas';
  * names). CIV-4977 (Ryan, 2026-12-11, picked 1: "Atlas MCP", to match Atlas Live and Atlas Studio).
  */
 export const MCP_PRODUCT_NAME = 'Atlas MCP';
+/** The MCP's short name: the footer's Product link (short names, like Studio and Live; CIV-4977 decision, CIV-5373) and the internal MCP page. */
+const MCP_SHORT_NAME = 'MCP';
 /**
  * The products' one name each (CIV-5147, Ryan, 2026-12-11: "1 then refactor the names maybe"): every shown string that
  * names a product reads these, never a hand-typed copy (productNames.test.ts fails on one).
@@ -76,7 +78,9 @@ export const PAGE_NAMES = {
   /** CIV-4301: Studio's product page, named as its approved opening names it (CIV-4304, Editorial: "Atlas Studio is a set of tools…"). */
   studioProduct: PRODUCT_NAMES.studio,
   /** The internal MCP page (/internal/mcp): its title, and where its subpages' back entries return to (CIV-4925). */
-  mcpDocs: 'MCP',
+  mcpDocs: MCP_SHORT_NAME,
+  /** CIV-5373: the footer's Product link to the MCP product page; the footer keeps short names (Studio, Live, MCP). */
+  mcp: MCP_SHORT_NAME,
 } as const;
 
 /** Map features' names, for card and help text that names them (CIV-4304): the same words as their buttons and tags. */

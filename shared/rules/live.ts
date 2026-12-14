@@ -46,6 +46,12 @@ export function onTimeWindow(slug: string | null | undefined): OnTimeWindow & { 
 
 /** A stop, stretch, hour or route needs at least this many departures, gaps or trips before Live states a figure for it. */
 export const LIVE_MIN_SAMPLE = 30;
+/**
+ * The TTC report refresh fails, and publishes nothing, when fewer than this share of the timetable's routes were analysed
+ * (ranked or held): on 2026-12-13 every route crashed and the run still built an empty report that a scheduled refresh
+ * would have published over the good one. A normal run analyses about 98% (220 of 225).
+ */
+export const LIVE_MIN_ANALYSED_SHARE = 0.5;
 
 /** A stop drawn on Live's Bunching and Buildup charts needs at least this many trips through it (CIV-4004: was typed by hand). */
 export const LIVE_CHART_MIN_TRIPS = 10;
@@ -85,6 +91,9 @@ export const LIVE_MIN_EVIDENCE_DAYS = 5;
 export const LIVE_STUDIO_MIN_RECORDED_DAYS = 7;
 /** Live's figures cover the last this many service days, bad-recording days left out and named ("Rolling 7 days only", docs/product/decisions/rules-live.md; Studio's stop pairs too, CIV-1828). */
 export const LIVE_WINDOW_DAYS = 7;
+
+/** CIV-5237: the most weeks a route's published trend keeps, newest first (a year). */
+export const LIVE_TREND_MAX_WEEKS = 52;
 
 /**
  * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
@@ -392,6 +401,20 @@ export const LIVE_TRIP_START_SLACK_SEC = 300;
 export const LIVE_SHORT_TRIP_MAX_STOPS = 10;
 export const LIVE_SHORT_TRIP_MIN_SEC = 720;
 
+// ---- Motion (CIV-5331) ----
+
+/**
+ * CIV-5331 (Ryan: smooth movement between reported positions): a Live vehicle glides from where it is drawn to its newest
+ * report over this long, the time until the next poll, and then stops there: it never runs past the newest point.
+ */
+export const LIVE_GLIDE_MS = LIVE_POLL_SEC * 1000;
+/** A jump longer than this between two reports (a vehicle that vanished and came back, a feed error) snaps, never glides. */
+export const LIVE_GLIDE_MAX_JUMP_M = 3000;
+/** Both points must lie this close to the vehicle's route line for the glide to follow the line; else it runs straight. */
+export const LIVE_GLIDE_ON_LINE_M = 60;
+/** The way along the line may run at most this many times the straight distance (a loop or a wrong match runs straight). */
+export const LIVE_GLIDE_DETOUR_MAX = 3;
+
 /**
  * CIV-5299 (Ryan: "But 1", smooth changes on each update): how long a change on the Live vehicle card takes, a stop that
  * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
@@ -399,3 +422,9 @@ export const LIVE_SHORT_TRIP_MIN_SEC = 720;
 export const LIVE_CARD_CHANGE_MS = 300;
 /** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
 export const LIVE_CARD_STRIP_ROWS = 6;
+
+/**
+ * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend
+ * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
+ */
+export const LIVE_ARCHIVE_KEPT_DAYS = 56;

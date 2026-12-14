@@ -1,6 +1,7 @@
 {
   "slug": "athens-acc",
   "officialName": "Athens Clarke County Transit",
+  "displayArea": "Athens-Clarke County",
   "websiteUrl": "https://accgov.com/199/Transit",
   "center": [
     33.95,

@@ -61,12 +61,26 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
     expect(ctx.shapeFilterForPhase1.get('r30::0')).toEqual(new Set(['half', 'loop']));
   });
 
-  it('leaves a day split between two legs as before (Barrie 8A Sunday)', () => {
+  it("gives a day the chosen shapes never run its own pick even when the day is split (CIV-5407)", () => {
+    // Before CIV-5407 a day split 13-13 between two patterns that don't join as legs kept no row at all.
     const ctx = build(
       [...trips(20, 'wd', 'main'), ...trips(13, 'sun', 'leg-a'), ...trips(13, 'sun', 'leg-b')],
       [line('main', 30), line('leg-a', 10), line('leg-b', 20)],
     );
-    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-b']));
+    expect(ctx.dayPickShapes.get('r30::0::Loop')).toEqual(new Set(['leg-b']));
+  });
+
+  it("keeps a direction on a day its trips split between origins the all-days pick never runs (CIV-5407, GO Lakeshore West)", () => {
+    // Toward Union: weekdays and Sundays run Aldershot trips (the all-days pick); Saturday runs none, only 12 from West
+    // Harbour, 5 from Confederation and 4 from Niagara Falls, so no single origin carries 80% of the day.
+    const ctx = build(
+      [...trips(19, 'wd', 'al'), ...trips(16, 'sun', 'al'), ...trips(12, 'sat', 'wr'), ...trips(5, 'sat', 'cf'), ...trips(4, 'sat', 'ni'),
+        ...trips(13, 'wd', 'wr'), ...trips(4, 'wd', 'cf')],
+      [line('al', 50), line('wr', 63), line('cf', 70), line('ni', 125)],
+    );
+    expect(ctx.shapeFilterForPhase1.get('r30::0::Loop')?.has('wr')).toBe(true);
+    expect(ctx.dayPickShapes.get('r30::0::Loop')?.has('wr')).toBe(true);
   });
 
   it('lists the shapes a headsign gets only from a day pick (CIV-1720)', () => {
@@ -94,8 +108,8 @@ describe('phase 1 shape filter by day type (CIV-1718, #1543)', () => {
       new Map([['r30', route]]), new Set(['wd', 'sat', 'sun']), byDay,
     );
     expect(ctxOf(['leg-a', 'leg-b']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-a', 'leg-b']));
-    // A short turn is not a leg: it shares the main pattern's stops.
-    expect(ctxOf(['leg-a', 'short']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main']));
+    // A short turn is not a leg: it shares the main pattern's stops, so the day reads its own pick alone (CIV-5407).
+    expect(ctxOf(['leg-a', 'short']).shapeFilterForPhase1.get('r30::0::Loop')).toEqual(new Set(['main', 'leg-a']));
   });
 
   it("adds a day's own main pattern when the all-days pick covers only a little of that day (#1607, Ulster UPL-EB)", () => {

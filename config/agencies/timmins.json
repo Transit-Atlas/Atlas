@@ -1,6 +1,7 @@
 {
   "slug": "timmins",
   "officialName": "Timmins Transit",
+  "displayArea": "Timmins",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1392",
   "websiteUrl": "https://www.timmins.ca/our_services/timmins_transit",
   "region": "Ontario",

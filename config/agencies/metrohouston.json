@@ -1,6 +1,7 @@
 {
   "slug": "metrohouston",
   "officialName": "METRO Houston",
+  "displayArea": "Greater Houston",
   "websiteUrl": "http://www.ridemetro.org",
   "dataLicense": {
     "url": "https://www.ridemetro.org/about/news-media",

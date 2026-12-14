@@ -1,4 +1,5 @@
 /** Loads shared/liveAgencyConfig for a slug, with the timezone from config/agencies/<slug>.json (Node only). */
+import type { StopRename } from '../../shared/stopRenames.js';
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -11,11 +12,18 @@ export function loadLiveAgencyConfig(slug: string, configDir = CONFIG_DIR): Live
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`live agency: bad slug ${JSON.stringify(slug)}`);
   const path = join(configDir, `${slug}.json`);
   if (!existsSync(path)) throw new Error(`live agency ${slug}: no ${path}`);
-  const agency = JSON.parse(readFileSync(path, 'utf8')) as { timezone?: string; liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: string[] };
-  return liveAgencyConfig(slug, agency.timezone, { liveDeliveredNeedsTimedStop: agency.liveDeliveredNeedsTimedStop, excludeTripHeadsigns: agency.excludeTripHeadsigns });
+  const agency = JSON.parse(readFileSync(path, 'utf8')) as { timezone?: string; liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: string[]; liveTimetableStopCodes?: boolean };
+  return liveAgencyConfig(slug, agency.timezone, { liveDeliveredNeedsTimedStop: agency.liveDeliveredNeedsTimedStop, excludeTripHeadsigns: agency.excludeTripHeadsigns, liveTimetableStopCodes: agency.liveTimetableStopCodes });
 }
 
 const SIGNALS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'config', 'live');
+
+/** CIV-5276 (Atlas-Internal#1635): the agency's hand-checked stop renames (config stopRenames), for Live's stop names as the map's. */
+export function loadStopRenames(slug: string, configDir = CONFIG_DIR): StopRename[] {
+  const path = join(configDir, `${slug}.json`);
+  if (!existsSync(path)) return [];
+  return (JSON.parse(readFileSync(path, 'utf8')) as { stopRenames?: StopRename[] }).stopRenames ?? [];
+}
 
 /** CIV-4173: an agency's traffic signal file (scripts/live/live-traffic-signals.ts builds the TTC's): [lat, lon, name] each. */
 export interface TrafficSignalFile {

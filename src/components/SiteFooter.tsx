@@ -50,8 +50,8 @@ export function footerGroups(): { title: string; links: FooterLink[] }[] {
       links: [
         ...(FEATURES.studio ? [{ href: STUDIO_PRODUCT_PATH, label: PAGE_NAMES.studio }] : []),
         ...(FEATURES.live ? [{ href: LIVE_PRODUCT_PATH, label: LIVE_MAP_TITLE }] : []),
-        // CIV-4898: the MCP's product page, where its page shows (FEATURES.aiAssistant: local now, public when the MCP opens).
-        ...(FEATURES.aiAssistant ? [{ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.aiAssistant }] : []),
+        // CIV-4898: the MCP's product page, by its short name (CIV-5373; the page itself is titled PAGE_NAMES.aiAssistant), where its page shows (FEATURES.aiAssistant: local now, public when the MCP opens).
+        ...(FEATURES.aiAssistant ? [{ href: MCP_PRODUCT_PATH, label: PAGE_NAMES.mcp }] : []),
       ],
     },
     {

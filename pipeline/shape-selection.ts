@@ -97,6 +97,9 @@ function busAnalysisShapeIds(shapeEntries: { sid: string; trips: number; len: nu
  * runs two hourly legs that meet at the downtown terminal, and the pick would keep one of them
  * on a 13-13 tie. In the 530-agency dry run, picks covered all or at least 80% of their day
  * (Space Coast 29 Saturday: 8 of 10, the other 2 on a 2-stop piece), or 74% and under.
+ * CIV-5407: except on a day the chosen shapes run no trip at all: there the pick is added under the share too, since the
+ * alternative is no row for the direction that day (GO Lakeshore West's Saturday trips toward Union). Legs are joined
+ * first (CIV-1719), so Barrie 8A still reads both legs.
  * CIV-1720 (#1547): the shapes a headsign gets only from a day's pick are listed in dayPickShapes,
  * and phase 1 keeps their trips only on a day when no other pattern of the direction makes a
  * row, so the pick fills a missing direction and never adds a second line beside one: LeeTran
@@ -187,7 +190,11 @@ function withEachDaysPattern(
     }
     let kept = picked;
     for (const [sid, n] of counts) if (!dayPick.has(sid) && selected.has(sid)) kept += n;
-    if (kept < total * DAY_PICK_MIN_SHARE) continue;
+    // CIV-5407: a day the chosen shapes don't run at all still gets its own pick under the share: without it the day has
+    // no row for this direction at all (GO Lakeshore West's 21 Saturday trips toward Union, split 12/5/4 between three
+    // origins, none on the all-days pick). Phase 1 still keeps the pick only where no other pattern of the direction
+    // makes a row (CIV-1720), so it fills a missing direction and never adds a second line beside one.
+    if (covered > 0 && kept < total * DAY_PICK_MIN_SHARE) continue;
     if (result === selected) result = new Set(selected);
     for (const sid of dayPick) {
       // A pick for a day the chosen shapes don't run at all fills a missing direction (CIV-1720: phase 1 keeps it only

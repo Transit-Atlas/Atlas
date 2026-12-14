@@ -1,6 +1,7 @@
 {
   "slug": "rochester-mn",
   "officialName": "Rochester Public Transit",
+  "displayArea": "Rochester",
   "websiteUrl": "https://www.rochestermn.gov/departments/rochester-public-transit",
   "dataLicense": {
     "url": "https://www.rochestermn.gov/departments/rochester-public-transit/real-time-tools",

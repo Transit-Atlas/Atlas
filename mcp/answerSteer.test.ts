@@ -27,5 +27,7 @@ describe('tool text steers answers to what the tools return (CIV-4321 round)', (
   });
   it("routes_near says to give each route's weekday hours (CIV-4332, #2221)", () => {
     expect(desc('routes_near')).toMatch(/Give each route's weekday hours \(weekdayService\) in the answer/);
+    // #1677: they are the whole route's, timed where each trip starts, never the stop's.
+    expect(desc('routes_near')).toMatch(/as the whole route's: they are timed at the route's own ends, not at these stops/);
   });
 });

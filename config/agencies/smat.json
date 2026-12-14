@@ -1,6 +1,7 @@
 {
   "slug": "smat",
   "officialName": "Santa Maria Regional Transit",
+  "displayArea": "Santa Maria",
   "commonName": "SMRT",
   "websiteUrl": "https://smrt.tripshot.com/",
   "center": [

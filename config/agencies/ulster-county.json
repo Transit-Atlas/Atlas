@@ -1,6 +1,7 @@
 {
   "slug": "ulster-county",
   "officialName": "Ulster County Area Transit",
+  "displayArea": "Ulster County",
   "commonName": "UCAT",
   "websiteUrl": "https://ulstercountyny.gov/ucat/bus-schedules",
   "dataLicense": {

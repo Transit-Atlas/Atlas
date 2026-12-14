@@ -1,11 +1,12 @@
 /**
  * The Live core (CIV-3173; Ryan: "should we have a 'core service' or something that feeds into everyting"): how a route
- * runs right now, one calculation for the Live map, Studio Live and the MCP's route_now. Stops in line order, the gap
- * strip, the shared-section summary, stretches, and the "Right now" gaps between the vehicles currently on the line.
+ * runs right now, one calculation for the Live map, Studio Live and the MCP's route_now. Stops in line order and the
+ * "Right now" gaps between the vehicles currently on the line.
  * Its numbers live in shared/rules/live.ts; src/utils/livePerformance.ts re-exports it for the app.
  */
-import { MIN_DAYS, MIN_SEGMENT_TRIPS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
-import { lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
+import { MIN_DAYS, stopNameParts, type HeadwayBandStat, type HeadwayStop, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData.js';
+import { RAD, lonLatPoint, metresBetween, projectOntoSegment } from './geoDistance.js';
+import { EARTH_RADIUS_M } from './rules/limits.js';
 import { liveCloudServesVehicles } from './liveAccess.js';
 import { median } from './segmentStats.js';
 import { SEGMENT_DEFAULTS } from './segmentProjection.js';
@@ -135,83 +136,46 @@ export function withStats(line: LineModel, band: SegmentBand): LineStop[] {
   return line.stops.map(s => ({ ...s, stat: stopGapStat(s, band) }));
 }
 
-/** Up to `rows` measured stops for the strip: both ends, the widest spread, then evenly spaced. */
-export function stripStops(stops: LineStop[], rows = STRIP_ROWS): LineStop[] {
-  const measured = stops.filter(s => s.stat);
-  if (measured.length <= rows) return measured;
-  const pick = new Set<number>([0, measured.length - 1]);
-  let widest = 0;
-  measured.forEach((s, i) => { if (s.stat!.gapP90Sec - s.stat!.gapP10Sec > measured[widest].stat!.gapP90Sec - measured[widest].stat!.gapP10Sec) widest = i; });
-  pick.add(widest);
-  for (let k = 1; pick.size < rows && k < rows; k++) pick.add(Math.round((k * (measured.length - 1)) / (rows - 1)));
-  for (let i = 0; pick.size < rows && i < measured.length; i++) pick.add(i);
-  return [...pick].sort((a, b) => a - b).map(i => measured[i]);
-}
-
-/** Header figures for the shared section: the analysis pools every gap at its stops (not a median of stop ranges). */
-export function sharedSummary(data: SegmentDelayData & { sharedSection?: Record<string, { bands: Record<string, GapStat | null> }> }, line: LineModel, band: SegmentBand): GapStat | null {
-  const section = data.sharedSection?.[String(line.directionId)];
-  const st = section?.bands?.[band] ?? null;
-  if (!st || !line.sharedStreet || st.days < MIN_DAYS) return null;
-  // Pooled counts include each car once per stop, so the sample minimum is tested stop by stop:
-  // at least half the section's stops must have enough gaps of their own.
-  const ids = new Set((section as { stops?: string[] }).stops ?? []);
-  const own = line.stops.filter(s => ids.has(s.stopId));
-  if (own.length === 0 || own.filter(s => stopGapStat(s, band)).length < own.length / 2) return null;
-  return st;
-}
-
-/** Running time on the line: how many measured stop pairs are within ½ min of the timetable or faster. */
-export function runningTimeTally(segments: SegmentDelaySegment[], band: SegmentBand): { within: number; total: number } {
-  let within = 0, total = 0;
-  for (const s of segments) {
-    const b = s.bands[band];
-    if (s.terminal || !b || b.trips < MIN_SEGMENT_TRIPS || b.days < MIN_DAYS) continue;
-    total++;
-    if (b.gainedMedianSec < 30) within++;
-  }
-  return { within, total };
-}
-
-export interface Stretch {
-  from: LineStop;
-  to: LineStop;
-  stops: LineStop[];
-  segments: SegmentDelaySegment[];
-  bounds: [number, number, number, number];
-  coordinates: [number, number][];
-}
-
-/** The stretch between two stops of the line (inclusive). */
-export function stretchBetween(line: LineModel, stops: LineStop[], fromIndex: number, toIndex: number): Stretch | null {
-  const lo = Math.min(fromIndex, toIndex), hi = Math.max(fromIndex, toIndex);
-  if (lo === hi) return null;
-  const segments = line.segments.slice(lo, hi);
-  const coordinates = segments.flatMap(s => s.coordinates);
-  if (coordinates.length === 0) return null;
-  let w = 180, s = 90, e = -180, n = -90;
-  for (const [x, y] of coordinates) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
-  return { from: stops[lo], to: stops[hi], stops: stops.slice(lo, hi + 1), segments, bounds: [w, s, e, n], coordinates };
-}
-
 /** Place a point on the line: the stop pair it's on and how far along (0..1). */
-export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
-  let best: { segIndex: number; frac: number; distM: number } | null = null;
-  line.segments.forEach((seg, segIndex) => {
-    const c = seg.coordinates;
-    if (c.length < 2) return;
+/** Each segment's piece lengths and total, worked out once per line (CIV-5193: placeOnLine ran them for every reading). */
+const pieceLengths = new WeakMap<readonly (readonly number[])[], { lens: number[]; total: number }>();
+function lengthsOf(c: readonly (readonly number[])[]): { lens: number[]; total: number } {
+  let v = pieceLengths.get(c);
+  if (!v) {
     const lens: number[] = [];
     let total = 0;
     for (let i = 1; i < c.length; i++) { const d = lonLatDist(c[i - 1], c[i]); lens.push(d); total += d; }
+    pieceLengths.set(c, v = { lens, total });
+  }
+  return v;
+}
+const METRES_PER_DEGREE = RAD * EARTH_RADIUS_M;
+
+export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
+  let best: { segIndex: number; frac: number; distM: number } | null = null;
+  const p = lonLatPoint(lonLat);
+  line.segments.forEach((seg, segIndex) => {
+    const c = seg.coordinates;
+    if (c.length < 2) return;
+    const { lens, total } = lengthsOf(c);
     let run = 0;
     for (let i = 1; i < c.length; i++) {
-      const { t, offM: d } = projectOntoSegment(lonLatPoint(lonLat), c[i - 1], c[i]);
-      if (!best || d < best.distM) best = { segIndex, frac: total > 0 ? (run + lens[i - 1] * t) / total : 0, distM: d };
+      const a = c[i - 1], b = c[i];
+      // CIV-5193: a piece whose box is already farther than the best match can't beat it, in projectOntoSegment's own frame
+      // (its distance is at least the north and the east gap to the box), so it is skipped; the answer is unchanged.
+      const bound = Math.max(boxGap(p.lat, a[1], b[1]) * METRES_PER_DEGREE, boxGap(p.lon, a[0], b[0]) * METRES_PER_DEGREE * Math.cos(((a[1] + b[1]) / 2) * RAD));
+      if (bound <= (best ? (best as { distM: number }).distM : Infinity) + 1e-6) {
+        const { t, offM: d } = projectOntoSegment(p, a, b);
+        if (!best || d < best.distM) best = { segIndex, frac: total > 0 ? (run + lens[i - 1] * t) / total : 0, distM: d };
+      }
       run += lens[i - 1];
     }
   });
   return best && (best as { distM: number }).distM <= maxM ? best : null;
 }
+
+/** How far x lies outside the range of u and v (0 inside it), in the same units. */
+const boxGap = (x: number, u: number, v: number) => Math.max(0, Math.min(u, v) - x, x - Math.max(u, v));
 
 /** The passing time is interpolated only between reports at most this far apart (as in the analysis). */
 export const MAX_BRACKET_SEC = SEGMENT_DEFAULTS.maxBracketGapSec;

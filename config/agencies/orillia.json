@@ -1,6 +1,7 @@
 {
   "slug": "orillia",
   "officialName": "Orillia Transit",
+  "displayArea": "Orillia",
   "region": "Ontario",
   "center": [
     44.6087,

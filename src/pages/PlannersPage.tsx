@@ -7,7 +7,7 @@ import { OPEN_LIVE_LABEL } from '../../shared/liveWording';
 import { LIVE_PATH } from '../../shared/pagePaths';
 import { PLANNERS_COPY } from '../../shared/noticeCopy';
 import { PAGE_CARDS, cardWords } from '../../shared/featureInventory';
-import FeatureCard, { featureCardAsset, featureCardColours } from '../components/FeatureCard';
+import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, featureCardColours } from '../components/FeatureCard';
 import RequestDemoCard from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
@@ -31,7 +31,7 @@ export default function PlannersPage() {
 
       <PageHero title={PAGE_NAMES.planners} intro={PLANNERS_COPY.intro} picture={featureCardAsset('hero')} />
 
-      <div className="grid gap-5 py-16 sm:py-20">
+      <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
         {PAGE_CARDS.planners.map((card, i) => {
           const words = cardWords(card);
           return (

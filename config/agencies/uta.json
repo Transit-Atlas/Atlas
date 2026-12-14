@@ -1,6 +1,7 @@
 {
   "slug": "uta",
   "officialName": "Utah Transit Authority",
+  "displayArea": "Wasatch Front",
   "commonName": "UTA",
   "websiteUrl": "http://www.rideuta.com",
   "dataLicense": {

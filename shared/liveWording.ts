@@ -5,7 +5,7 @@ import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
 import { gapText, minutesText, tenth } from './liveFormat.ts';
-import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
 
 /**
  * Approved Live wording used in more than one place (tiles, page subtitles, link previews), kept here so the copies
@@ -36,6 +36,8 @@ export const LATE_STOPS_TITLE = 'Stops most often late';
 /** The week table's section and caption. */
 /** Ryan, 2026-11-27: "This Week vs. Last or smth" (sentence case). */
 export const WEEK_COMPARE_TITLE = 'This week vs. last';
+/** CIV-5471 (Ryan: "This could be condensed too"; Editorial's words): the measures that didn't change, as one line under the rows that did. */
+export const sameAsLastWeekText = (items: readonly string[]): string => `Same as last week: ${items.join(', ')}`;
 /**
  * #1831 (CIV-3001): the week table's scope line names the time of day its figures are for, where one is picked ("both
  * directions · Evening"), so they aren't read against the all-day late-by-hour chart below them (TTC 504: "Late 18%" for the
@@ -84,27 +86,33 @@ export const AT_STOP_LABEL = 'At';
  */
 export const LEFT_STOP_LABEL = 'Last stop passed';
 export const UPDATED_LABEL = 'Updated';
+/** CIV-5301: the vehicle card's Follow button, an icon beside the flag (Ryan picked the icon only); these are its hover word and aria-label, "Following" while on. */
+export const LIVE_FOLLOW_LABEL = 'Follow';
+export const LIVE_FOLLOWING_LABEL = 'Following';
 /** How long ago the feed placed the vehicle: "25 sec ago" under a minute, then whole minutes, "2 min ago" (CIV-2024). */
 export const updatedAgoText = (ageSec: number): string => {
   const sec = Math.max(0, Math.round(ageSec));
   return sec < 60 ? `${sec} sec ago` : `${minutesText(Math.floor(sec / 60))} ago`;
 };
-/** The Live route card's gap rows, under Scheduled (CIV-2045, Ryan's words; replaced "Gaps, front to back (min)"). */
-export const LONGEST_GAP_LABEL = 'Longest gap';
-export const SHORTEST_GAP_LABEL = 'Shortest gap';
 /** A destination row's live gaps: the shortest to the longest gap between the vehicles on the road now, or one figure when
- * there is no range (all gaps the same to the tenth, or all under a minute). Ryan, 2026-11-28 (CIV-3158): "schedule 10 min · live 10–13 min" with units on both
+ * there is no range (all gaps the same to the tenth, or all under a minute). Ryan, 2026-11-28 (CIV-3158): units on both lines
  * "because sometimes it might not be in minutes", on their own lines. */
 export type LiveRowGap = { from: number | null; longest: number; /** The typical (median) gap, which colours the row's dot. */ median: number };
 /** The key a direction's shared stretch carries in the live gaps map, beside its destinations (CIV-3158 follow-up). */
 export const LIVE_SHARED_GAP_KEY = '\u0000shared';
-export const LIVE_LINE_WORD = 'live';
-export const SCHEDULE_LINE_WORD = 'schedule';
-/** "live 10–13 min", "live 40 sec": the row's live line (CIV-3158). */
+/**
+ * CIV-5469 (Ryan picked 1, after "what does 'live 27 min' mean"): the live line says it is the space between the vehicles now,
+ * "27 min apart now", "12–27 min apart now", "40 sec apart now"; replaces CIV-3158's "live 27 min".
+ */
+export const LIVE_LINE_TAIL = 'apart now';
 export const liveLineText = ({ from, longest }: LiveRowGap): string =>
-  `${LIVE_LINE_WORD} ${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)}`;
-/** "schedule 10 min", "schedule 6–12 min": the row's timetable line under the live one (CIV-3158). */
-export const scheduleLineText = (amount: string): string => `${SCHEDULE_LINE_WORD} ${amount}`;
+  `${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)} ${LIVE_LINE_TAIL}`;
+/** CIV-5469: the timetable's line under it, "scheduled 21 min apart", "scheduled 6–12 min apart", "scheduled 10 min apart until 5:05 PM" (replaces "schedule 21 min"). */
+export const scheduleLineText = (amount: string): string => {
+  // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
+  const m = amount.match(/^(\S+ (?:min|sec))(.*)$/);
+  return m ? `scheduled ${m[1]} apart${m[2]}` : `scheduled ${amount}`;
+};
 /** The period picker's label. */
 export const TIME_OF_DAY_LABEL = 'Time of day';
 /** The heading over what else was measured in a stretch, and its glossary term (Ryan, CIV-1795 question 8, option a; was "Linked to"). */
@@ -143,8 +151,18 @@ const halfMinText = (n: number): string => (Number.isInteger(n) ? String(n) : `$
 /** "more than 5½ min" for Atlas's window; the agency's own late limit where it publishes one ("more than 5 min", TTC). */
 export const lateLimitText = (t?: OnTimeWords | null): string =>
   t?.lateAtOrAboveMin != null && t.lateAtOrAboveMin !== LATE_ABOVE_MIN ? `more than ${halfMinText(t.lateAtOrAboveMin)} min` : LATE_LIMIT_TEXT;
-/** The late limit as the map's key says it: "5½+ min" for Atlas's window, the agency's own where it publishes one (CIV-3151). */
-export const lateKeyLimit = (t?: OnTimeWords | null): string => `${halfMinText(t?.lateAtOrAboveMin ?? LATE_ABOVE_MIN)}+ min`;
+/**
+ * CIV-5473 (Strategy's pick, handed over by Ryan: "This is silly ask Strategy"): the week table's one Late line, from the shared
+ * limit words: "Late: more than 5½ min behind schedule." (TTC: "more than 5 min"). Why Atlas sets the limit (an agency that
+ * publishes no window, N133) is behind its Learn more.
+ */
+export const lateCardNote = (t?: OnTimeWords | null): string => `Late: ${lateLimitText(t)} behind schedule.`;
+/**
+ * The late limit as the map's key and the stop card say it: the same words as lateLimitText, "more than 5½ min" for Atlas's window,
+ * the agency's own where it publishes one ("more than 5 min", TTC). CIV-5473 (Strategy's pick, delegated by Ryan) supersedes
+ * CIV-3151's "5½+ min": late is strictly more than 5½ min, so 5:30 is on time.
+ */
+export const lateKeyLimit = (t?: OnTimeWords | null): string => lateLimitText(t);
 /**
  * CIV-3171 (Ryan, 2026-11-28, word for word): where an agency publishes its own late limit, Measurements' Late row says so instead
  * of the 30-second buffer sentence (LATE_LIMIT_LEAD), which stays for Atlas's own 5½ min. He picked "The TTC counts a vehicle as
@@ -319,9 +337,6 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 export const bunchingSplitNote = (): string =>
   `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
-/** The same note short, beside the Learn more link that opens Studio's About panel at the Live part (Ryan, 2026-11-19). The map key says the same in its own words. */
-export const bunchingShortNote = (): string =>
-  `Bunching: gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} or over ${GAPPED_FACTOR}× scheduled.`;
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
 export const OPEN_ABOUT_LIVE_EVENT = 'atlas:open-about-live';
@@ -353,10 +368,17 @@ export function excludingText(dates: readonly string[]): string | null {
 /** The days of an "Excluding" label without the word: "Oct 13, 14". */
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
-/** The hover reason, naming the days: "Oct 11 left out: gaps in our recordings that day" ("…those days" for several). Null when none. */
+/**
+ * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out: gaps in the recordings
+ * that day", "Dec 10 and 11 left out: gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
+ * first person in notices). Null when none.
+ */
 export function leftOutReason(dates: readonly string[]): string | null {
   const days = [...new Set(dates)];
-  return days.length ? `${leftOutList(days)} left out: gaps in our recordings ${plural(days.length, 'that day', 'those days')}` : null;
+  if (!days.length) return null;
+  const parts = leftOutList(days).split(', ');
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `${list} left out: gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
 }
 
 /**
@@ -576,7 +598,10 @@ export const LATE_PERCENT_LEGEND = 'Late %';
 /** The Service delivered table and tile: trips that ran, by day. */
 export const RAN_COLUMN = 'Ran';
 
-export const LIVE_DELIVERED_CAPTION = 'How many of the scheduled trips ran, each day.';
+/** #1620 (CIV-5242): the Delivered share's own words (glossary definition, Live tile caption): a trip with no vehicle seen
+ *  under its number isn't known not to have run, so never "ran". */
+export const DELIVERED_SHARE_WORDS = 'of scheduled trips with a vehicle seen under their trip number';
+export const LIVE_DELIVERED_CAPTION = `The share ${DELIVERED_SHARE_WORDS}, each day.`;
 
 /** Live's network view: the route menu's first choice and the week table's scope. */
 export const ALL_ROUTES_LABEL = 'All routes';
@@ -602,3 +627,34 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
+
+/**
+ * CIV-5237 (Ryan, "1": "Build all four in the MCP and Studio's Live page ... Add a small-sample note where weekday figures
+ * are thin"): the extra week tables on Studio's Live route card.
+ */
+export const STUDIO_WEEK_EXTRA_TEXT = {
+  weekdaysLabel: 'Weekdays only, Monday to Friday',
+  thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
+  trendTitle: 'Week by week',
+  weekColumn: 'Week',
+  gapColumn: 'Typical gap',
+  /** A typical gap cell: the recorded gap, then the timetable's. */
+  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+} as const;
+
+/**
+ * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
+ * week's trips with no vehicle seen, by the hour they are scheduled to start, for the direction shown. Same words as the
+ * MCP's delivered.byHourDirection note; never "cancelled", "missed" or "didn't run" (glossary).
+ */
+export const NOT_SEEN_BY_HOUR_TEXT = {
+  title: 'Trips not seen, by hour',
+  /** A cell: not seen of the hour's scheduled trips that could be judged. */
+  cell: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)}`,
+  hourNote: 'By the hour each trip is scheduled to start. A trip after midnight counts in the day before.',
+  /** CIV-5473: the card's one line under the bars; what "not seen" means is behind the card's Learn more. */
+  hourShort: 'By the hour each trip is scheduled to start.',
+  /** CIV-5472: what the bar strip's hours count, for its hover and table. */
+  unit: 'trips',
+  ariaLabel: (notSeen: number, trips: number) => `${countText(notSeen)} of ${countText(trips)} trips not seen this week, by the hour they are scheduled to start.`,
+} as const;

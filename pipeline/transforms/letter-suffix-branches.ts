@@ -94,6 +94,8 @@ export function mergeLetterSuffixBranches(gtfs: GtfsData): { gtfs: GtfsData; res
       ...gtfs,
       routes: routes.filter(r => !removedRouteIds.has(r.route_id)),
       trips,
+      // CIV-5490: each fold by route id, so the agency file records it and Live (which keeps the branch's own id) finds its line.
+      letterBranchMerges: [...(gtfs.letterBranchMerges ?? []), ...[...branchToParent].map(([branch, parent]) => ({ branch, parent }))],
     },
     result: { mergedPairs, tripsReassigned, skippedBranches },
   };

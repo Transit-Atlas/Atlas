@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { TOOLS } from './toolDefs';
 
-describe('a change to another agency points to stop_frequency (CIV-4902 P7)', () => {
-  it('in the route-not-found note', () => expect(MCP_ANSWER_NOTES.transferRouteNotFound).toMatch(/call stop_frequency for that agency at the stop/));
-  it("in transfer_waits' description", () => expect(TOOLS.find(t => t.name === 'transfer_waits')!.description).toMatch(/another agency's routes, call stop_frequency/));
+// CIV-5420: transfer_waits now reads a change to another agency itself (to_agency), so both point there instead.
+describe('a change to another agency points to to_agency (CIV-4902 P7, CIV-5420)', () => {
+  it('in the route-not-found note', () => expect(MCP_ANSWER_NOTES.transferRouteNotFound).toMatch(/call transfer_waits again with that agency as to_agency/));
+  it("in transfer_waits' description", () => expect(TOOLS.find(t => t.name === 'transfer_waits')!.description).toMatch(/another agency's route, give that agency as to_agency/));
 });

@@ -47,7 +47,8 @@ export function AgencyListRow({ primary, secondary, title, detail, tags, onClick
           <span className="block text-xs text-[var(--text-muted)]">{detail}</span>
         </span>
       ) : name}
-      {tags && <div className="flex items-center gap-1.5 shrink-0 ml-2">{tags}</div>}
+      {/* CIV-5338: the tags sit in one text line's height, so a row with a Live or History tag is no taller than one without. */}
+      {tags && <div className="flex h-4 items-center gap-1.5 shrink-0 ml-2">{tags}</div>}
     </ListRow>
   );
 }

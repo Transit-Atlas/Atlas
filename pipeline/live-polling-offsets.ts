@@ -1,5 +1,6 @@
 import type { GtfsData } from '../types/gtfs.js';
 import { gtfsTimeToSec } from '../shared/liveVehicleDelay.js';
+import { stopTimesByTripId } from './stopTimesByTripId.js';
 
 function weekdayTripsForRoutes(gtfs: GtfsData, routeIds: Set<string>) {
   const weekdayServices = new Set<string>();
@@ -13,15 +14,6 @@ function weekdayTripsForRoutes(gtfs: GtfsData, routeIds: Set<string>) {
   );
 }
 
-function stopTimesByTripId(gtfs: GtfsData) {
-  const stopTimesByTrip = new Map<string, NonNullable<GtfsData['stopTimes']>>();
-  for (const st of gtfs.stopTimes ?? []) {
-    if (!stopTimesByTrip.has(st.trip_id)) stopTimesByTrip.set(st.trip_id, []);
-    stopTimesByTrip.get(st.trip_id)!.push(st);
-  }
-  return stopTimesByTrip;
-}
-
 /** Per-trip scheduled stop times (seconds from service-day midnight) for live delay inference. */
 export function computeLiveTripStopTimes(
   gtfs: GtfsData,
@@ -29,7 +21,7 @@ export function computeLiveTripStopTimes(
 ): Record<string, Record<string, number>> {
   const routeIds = new Set(cfg.routeIds);
   const trips = weekdayTripsForRoutes(gtfs, routeIds);
-  const stopTimesByTrip = stopTimesByTripId(gtfs);
+  const stopTimesByTrip = stopTimesByTripId(gtfs.stopTimes ?? []);
   const result: Record<string, Record<string, number>> = {};
 
   for (const trip of trips) {
@@ -62,7 +54,7 @@ export function computeLivePollingOffsets(
   }
 
   const weekdayTrips = weekdayTripsForRoutes(gtfs, routeIds);
-  const stopTimesByTrip = stopTimesByTripId(gtfs);
+  const stopTimesByTrip = stopTimesByTripId(gtfs.stopTimes ?? []);
 
   const offsetsAccum: Record<string, Record<string, number[]>> = {};
 

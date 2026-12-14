@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
+import { HOVER_TRANSITION } from '../../../styles';
+import { LocateFixed } from 'lucide-react';
+import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL } from '../../../../shared/liveWording';
 import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
 import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
@@ -34,24 +37,45 @@ interface Props {
   onBack: () => void;
   /** CIV-5302: the screen the back link returns to (vehicleCardBack); Live when left out. */
   backTo?: string;
+  /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
+  following?: boolean;
+  onFollow?: () => void;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow,
 }: Props) {
   return (
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
         {/* Same header as the Live route card, with the report flag beside it as on the static route card (CIV-932). */}
+        {/* CIV-2041: back to the list, titled "Live" whatever agencies are on screen. CIV-5301: on its own line above the
+            title and its buttons, wrapping rather than cut short, so Follow beside the flag never crowds it. */}
+        <CardBackLink onClick={onBack} wrap>
+          {backTo}
+        </CardBackLink>
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
-            {/* CIV-2041: back to the list, titled "Live" whatever agencies are on screen. */}
-            <CardBackLink onClick={onBack}>
-              {backTo}
-            </CardBackLink>
             {routeCardTitle}
           </div>
+          {onFollow && (
+            // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.
+            // Ryan: "the icons should look consistent": a plain icon button like the flag beside it (same lucide set, size,
+            // stroke and padding), no pill; on, it takes the shared selected tint behind it and full-strength ink.
+            <button
+              type="button"
+              onClick={onFollow}
+              aria-pressed={following}
+              // Ryan picked the icon only, with the word on hover; screen readers read the same word.
+              title={following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
+              aria-label={following ? LIVE_FOLLOWING_LABEL : LIVE_FOLLOW_LABEL}
+              data-testid="live-follow"
+              className={`shrink-0 rounded p-1 ${following ? 'bg-[var(--control-active-bg)] text-[var(--control-active-fg)]' : 'text-[var(--text-dim)] hover:text-[var(--accent)]'} ${HOVER_TRANSITION}`}
+            >
+              <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
           <CardReportButton
             title={liveReportFlagTitle(reportAgencyName, hasAgencies, selectedGroup.routeShortName, vehicleRowName(cardVehicle, Math.max(0, allListed.findIndex(v => v.id === cardVehicle.id)), selectedRouteModeWord))}
             details={liveVehicleReportDetails({ agencySlug: selectedGroup.agencySlug, agencyName: selectedAgencyName ?? selectedGroup.agencySlug, routeShortName: selectedGroup.routeShortName, vehicle: cardVehicle })}

@@ -1,4 +1,9 @@
-import { LIVE_ARCHIVE_TRIP_FEEDS, LIVE_MAP_ARCHIVE_FEEDS, LIVE_RECORDER_ONLY_FEEDS, RECORDER_SLUGS } from './liveArchiveFeeds.js';
+import {
+  BURLINGTON_TRIP_UPDATES_URL, BURLINGTON_VEHICLE_POSITIONS_URL, HALIFAX_TRIP_UPDATES_URL, HALIFAX_VEHICLE_POSITIONS_URL,
+  HAMILTON_TRIP_UPDATES_URL, HAMILTON_VEHICLE_POSITIONS_URL, LIVE_ARCHIVE_TRIP_FEEDS, LIVE_MAP_ARCHIVE_FEEDS,
+  LIVE_RECORDER_ONLY_FEEDS, RECORDER_SLUGS, STM_TRIP_UPDATES_URL, STM_VEHICLE_POSITIONS_URL, TTC_TRIP_UPDATES_URL,
+  TTC_VEHICLE_POSITIONS_URL,
+} from './liveArchiveFeeds.js';
 import { agencyShows } from './agencyShows.js';
 import scheduledHeadways from './data/live-scheduled-headways.json' with { type: 'json' };
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
@@ -104,6 +109,10 @@ export const LIVE_ZONE_SLUGS: readonly string[] = [...new Set([...Object.keys(LI
  */
 export const LIVE_AGENCY_TIMEZONES: Record<string, string> = agencyTimezones.bySlug;
 
+/** CIV-5342: York Region Transit's feed URLs, named once (four Live routes read them; no archive feed uses them). */
+export const YORK_TRIP_UPDATES_URL = 'https://rtu.york.ca/gtfsrealtime/TripUpdates';
+export const YORK_VEHICLE_POSITIONS_URL = 'https://rtu.york.ca/gtfsrealtime/VehiclePositions';
+
 export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
   {
     slug: 'burlington',
@@ -117,8 +126,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '52': 'Fairview at Brant (westbound)',
       '722': 'Plains at Waterdown',
     },
-    tripUpdatesUrl: 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: BURLINGTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: BURLINGTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '722': 12, '54': 20, '535': 36 },
       '1': { '535': 0, '52': 12, '54': 20 },
@@ -136,8 +145,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '54': 'Fairview at Brant (eastbound)',
       '535': 'Appleby GO Station',
     },
-    tripUpdatesUrl: 'https://opendata.burlington.ca/gtfs-rt/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.burlington.ca/gtfs-rt/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: BURLINGTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: BURLINGTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '85': 0, '52': 2, '535': 40 },
       '1': { '535': 0, '54': 33, '85': 34 },
@@ -156,8 +165,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '17664': 'Kingston Rd at Woodbine Ave (WB)',
       '5382': 'Bingham Loop',
     },
-    tripUpdatesUrl: 'https://gtfsrt.ttc.ca/trips/update?format=binary',
-    vehiclePositionsUrl: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
+    tripUpdatesUrl: TTC_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: TTC_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '18660': 0, '5587': 17, '1098': 34, '5382': 40 },
       '1': { '5382': 0, '17664': 9, '18660': 55 },
@@ -177,8 +186,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '11178': 'King St West at Bay St',
       '5008': 'Queen St East at Carroll St',
     },
-    tripUpdatesUrl: 'https://gtfsrt.ttc.ca/trips/update?format=binary',
-    vehiclePositionsUrl: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
+    tripUpdatesUrl: TTC_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: TTC_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '3760': 0, '6783': 27, '11190': 44, '7148': 54 },
       '1': { '5008': 0, '11178': 16, '6783': 34, '3760': 61 },
@@ -197,8 +206,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: [route],
     scheduledHeadwayMin: headway,
     targetStops: {},
-    tripUpdatesUrl: 'https://gtfsrt.ttc.ca/trips/update?format=binary',
-    vehiclePositionsUrl: 'https://gtfsrt.ttc.ca/vehicles/position?format=binary',
+    tripUpdatesUrl: TTC_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: TTC_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {},
     vehiclesOnly: true,
   })),
@@ -236,8 +245,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '51848': 'Saint-Urbain / Villeneuve',
       '52947': 'Saint-Laurent / Saint-Jacques',
     },
-    tripUpdatesUrl: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/tripUpdates',
-    vehiclePositionsUrl: 'https://api.stm.info/pub/od/gtfs-rt/ic/v2/vehiclePositions',
+    tripUpdatesUrl: STM_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: STM_VEHICLE_POSITIONS_URL,
     apiKeyHeaderEnvVar: 'STM_API_KEY',
     scheduleOffsetMin: {
       '0': { '50314': 0, '50869': 22, '51848': 44, '52947': 65 },
@@ -295,8 +304,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '1790': 'John at Jackson (outbound)',
       '1771': 'James at Jackson (inbound)',
     },
-    tripUpdatesUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '355415': 0, '1790': 2, '1403': 31 },
       '1': { '1403': 0, '1771': 37, '355415': 39 },
@@ -338,8 +347,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '9782': 'Yonge / Weldrick',
       '9809': 'Newmarket Terminal',
     },
-    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
-    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '9769': 0, '9783': 30, '9809': 80 },
       '1': { '9809': 0, '9797': 20, '9782': 42, '9769': 63 },
@@ -355,8 +364,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['603', '60301'],
     scheduledHeadwayMin: scheduled('yrt', 'purple'),
     targetStops: { '9820': 'Richmond Hill Centre Platform 1', '9865': 'Highway 7 / Warden Av', '9866': 'Highway 7 / Warden Av', '9886': 'Cornell Bus Terminal Platform 8' },
-    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
-    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '9820': 0, '9865': 28, '9886': 56 },
       '1': { '9886': 0, '9866': 24, '9820': 48 },
@@ -369,8 +378,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['605'],
     scheduledHeadwayMin: scheduled('yrt', 'orange'),
     targetStops: { '9700': 'Hwy 7 / Martin Grove', '9854': 'Highway 7 / Keele St', '9821': 'Richmond Hill Centre Platform 2', '9858': 'Highway 7 / Creditstone Rd', '3525': 'Martin Grove Rd / Highway 7' },
-    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
-    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '9700': 0, '9854': 22, '9821': 44 },
       '1': { '9821': 0, '9858': 25, '3525': 44 },
@@ -383,8 +392,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['607'],
     scheduledHeadwayMin: scheduled('yrt', 'yellow'),
     targetStops: { '9887': 'Newmarket Terminal Platform 10', '9856': 'Davis Dr / Highway 404 Park & Ride', '9847': 'Southlake Regional Health Centre', '9846': 'Davis Dr / Main St' },
-    tripUpdatesUrl: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
-    vehiclePositionsUrl: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
+    tripUpdatesUrl: YORK_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: YORK_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '9887': 0, '9847': 9, '9856': 17 },
       '1': { '9856': 0, '9846': 9, '9887': 16 },
@@ -406,8 +415,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '7410': 'Oxford St at Jubilee',
       '7605': 'Bridge Terminal',
     },
-    tripUpdatesUrl: 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb',
-    vehiclePositionsUrl: 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb',
+    tripUpdatesUrl: HALIFAX_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HALIFAX_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '8640': 0, '7402': 8, '6121': 16, '7605': 30 },
       '1': { '7605': 0, '8330': 14, '7410': 20, '8640': 30 },
@@ -430,8 +439,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: [route],
     scheduledHeadwayMin: headway,
     targetStops: {},
-    tripUpdatesUrl: 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb',
-    vehiclePositionsUrl: 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb',
+    tripUpdatesUrl: HALIFAX_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HALIFAX_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {},
     vehiclesOnly: true,
   })),
@@ -447,8 +456,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
       '2094': 'Main at Kenilworth',
       '1400': 'Eastgate Terminal',
     },
-    tripUpdatesUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '356299': 0, '2137': 6, '1400': 40 },
       '1': { '1400': 0, '2094': 10, '356299': 44 },
@@ -463,8 +472,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['5780'],
     scheduledHeadwayMin: scheduled('hamilton', '02'),
     targetStops: { '355415': 'Hamilton GO Centre', '1056': 'Barton at Cavell', '356055': 'Bell Manor Loop', '1099': 'Barton at Ottawa' },
-    tripUpdatesUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '355415': 0, '1056': 21, '356055': 42 },
       '1': { '356055': 0, '1099': 23, '355415': 49 },
@@ -476,8 +485,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['5793'],
     scheduledHeadwayMin: scheduled('hamilton', '20'),
     targetStops: { '356112': 'Haida at Pier 8', '2821': 'Upper James at Mohawk', '356385': 'Airport Passenger Terminal', '355491': 'Upper James opposite Monarch' },
-    tripUpdatesUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '356112': 0, '2821': 26, '356385': 49 },
       '1': { '356385': 0, '355491': 27, '356112': 52 },
@@ -489,8 +498,8 @@ export const LIVE_POLLING_ROUTES: LiveRouteConfig[] = [
     routeIds: ['5808'],
     scheduledHeadwayMin: scheduled('hamilton', '51'),
     targetStops: { '355432': 'Hamilton GO Centre', '1978': 'King at Sterling', '3181': 'West Hamilton Loop', '1973': 'King at Paisley' },
-    tripUpdatesUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_TripUpdates.pb',
-    vehiclePositionsUrl: 'https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb',
+    tripUpdatesUrl: HAMILTON_TRIP_UPDATES_URL,
+    vehiclePositionsUrl: HAMILTON_VEHICLE_POSITIONS_URL,
     scheduleOffsetMin: {
       '0': { '355432': 0, '1978': 17, '3181': 34 },
       '1': { '3181': 0, '1973': 18, '355432': 35 },

@@ -12,7 +12,8 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { runAgent } from '../lib/claude';
-import { LinearClient } from '../lib/linear';
+import { arg } from '../../lib/cliArg';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear';
 import { writeSummary } from '../lib/summary';
 import { readPage } from './pageText';
 import { loadState, saveState } from './state';
@@ -22,8 +23,6 @@ import { parseVerdict, runWatch, summaryLines, type ClassifyResult, type HitTask
 /** Haiku: the job is a yes/no reading of a short diff. */
 export const MODEL = 'claude-haiku-5-5';
 export const MAX_TOKENS_PER_CALL = 400;
-export const LINEAR_TEAM = 'CIV';
-export const LINEAR_PROJECT = 'Atlas';
 /** Lead Instinct; no Chat label (CIV-4028 brief). */
 export const LINEAR_LABELS = ['Instinct'];
 export const LINEAR_STATE = 'Todo';
@@ -39,11 +38,6 @@ const VERDICT_SCHEMA = {
   required: ['kind', 'summary'],
   additionalProperties: false,
 };
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
 
 async function main() {
   const statePath = resolve(arg('--state') ?? 'data-watch-state.json.gz');

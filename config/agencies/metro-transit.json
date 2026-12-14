@@ -1,6 +1,7 @@
 {
   "slug": "metro-transit",
   "officialName": "Metro Transit",
+  "displayArea": "Twin Cities",
   "nameQualifier": "Minneapolis",
   "websiteUrl": "https://www.metrotransit.org",
   "center": [

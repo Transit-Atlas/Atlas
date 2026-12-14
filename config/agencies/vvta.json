@@ -1,6 +1,7 @@
 {
   "slug": "vvta",
   "officialName": "Victor Valley Transit Authority",
+  "displayArea": "Victor Valley",
   "commonName": "VVTA",
   "center": [
     34.5885,

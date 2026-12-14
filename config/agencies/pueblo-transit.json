@@ -1,6 +1,7 @@
 {
   "slug": "pueblo-transit",
   "officialName": "Pueblo Transit",
+  "displayArea": "Pueblo",
   "websiteUrl": "https://www.pueblo.us/492/Bus-Schedules",
   "center": [
     38.25,

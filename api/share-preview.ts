@@ -1,5 +1,5 @@
 import { sharePreviewHtml } from '../shared/sharePreview.js';
-import type { ApiRequest } from '../shared/request.js';
+import { requestUrl, type ApiRequest } from '../shared/request.js';
 import type { ApiResponse } from '../shared/http.js';
 import type { SeoMode } from '../shared/seo.js';
 
@@ -18,7 +18,7 @@ function deploymentMode(): SeoMode {
 }
 
 export default function handler(req: ApiRequest, res: ApiResponse): void {
-  const url = new URL(req.url ?? '/', 'https://atlas.invalid');
+  const url = requestUrl(req);
   // The rewrite passes the shared link's own query through; drop the rewrite's bookkeeping, if any.
   url.searchParams.delete('path');
   const mode = deploymentMode();

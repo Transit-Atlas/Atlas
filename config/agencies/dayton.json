@@ -1,6 +1,7 @@
 {
   "slug": "dayton",
   "officialName": "Greater Dayton RTA",
+  "displayArea": "Greater Dayton",
   "websiteUrl": "http://www.i-riderta.org",
   "center": [
     39.76,

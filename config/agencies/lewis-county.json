@@ -1,6 +1,7 @@
 {
   "slug": "lewis-county",
   "officialName": "Lewis County Transit",
+  "displayArea": "Lewis County",
   "websiteUrl": "https://lewiscountytransit.org/",
   "dataLicense": {
     "url": "https://lewiscountytransit.org/",

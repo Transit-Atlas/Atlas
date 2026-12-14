@@ -10,6 +10,8 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 10,
  "routes": [],
+ "routesNotMeetingGrade": 0,
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 10 routes have no Overnight service.",
  "note": "No RoadRUNNER Transit (Las Cruces) route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",

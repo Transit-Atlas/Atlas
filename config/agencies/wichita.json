@@ -1,6 +1,7 @@
 {
   "slug": "wichita",
   "officialName": "Wichita Transit",
+  "displayArea": "Wichita",
   "websiteUrl": "http://www.wichitatransit.org",
   "region": "Kansas",
   "center": [

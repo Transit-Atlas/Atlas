@@ -1,6 +1,7 @@
 {
   "slug": "roam",
   "officialName": "Roam Transit",
+  "displayArea": "Bow Valley",
   "websiteUrl": "https://roamtransit.com/",
   "dataLicense": {
     "url": "https://roamtransit.com/",

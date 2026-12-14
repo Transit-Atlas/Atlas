@@ -33,6 +33,8 @@ import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
+import StudioWeekTrend from './StudioWeekTrend';
+import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 
 /**
@@ -141,7 +143,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   // Ryan, 2026-11-27 ("Should the sparkline be at the top instead … similar to how live on main map is"): late departures
   // by hour first, where the map's card has its chart, then the destination rows, then the rest.
   const topWidgets = byKey(['late-hours']);
-  const routeWidgets = byKey(['loading', 'held', 'week', 'falls-behind', 'slowest', 'problems']);
+  const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
   const searchOpen = useStudioSearchOpen();
@@ -170,6 +172,8 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
                     {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
+                    {m.v3 && <StudioWeekTrend v3={m.v3} band={band} />}
+                    {m.v3 && <StudioNotSeenByHour v3={m.v3} band={band} dir={m.shown} />}
                   </>,
                 }} />
               </PanelSectionsProvider>
@@ -203,7 +207,8 @@ function ViewsPill({ value, options, onPick }: { value: string; options: typeof 
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<'views'>();
   return (
     <div ref={rowRef}>
-      <ChipMenu label={MEASURE_LABEL} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
+      {/* CIV-5474 (Ryan picked 1): the chip names the view shown ("Late ▾"), from the views' own labels; "Views" while none is. */}
+      <ChipMenu label={options.find(([key]) => key === value)?.[1] ?? MEASURE_LABEL} active={value !== ''} open={openChip === 'views'} onToggle={() => toggle('views')} up panelClassName="" width="w-36">
         <ChipOptions value={value} onPick={k => { onPick(k); setOpenChip(null); }} options={options.map(([key, label]) => ({ key, label }))} />
       </ChipMenu>
     </div>

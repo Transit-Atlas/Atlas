@@ -7,6 +7,12 @@ export const ACTIVE_BG = 'var(--bg-btn-hover)';
 /** The words of a chart's legend, labels and axis, and the weight of its counts: the split bar's legend, in every chart that uses this (#1290). */
 export const CHART_TEXT = 'text-xs text-[var(--text-primary)]';
 export const CHART_COUNT = 'font-black';
+/**
+ * The size of a chart's own drawn words (SVG tick labels, axis titles, point labels): the app's text-xs token, never a fixed
+ * pixel size (Ryan: "Why is the label text in this so fucking huge compared to the rest of the app?" on the MCP usage chart,
+ * whose 12px labels outgrew the app's text on a computer, CIV-5394). VISUAL.md: chart labels, legends and axis words are text-xs.
+ */
+export const CHART_LABEL = 'text-xs';
 
 /**
  * The split bar's way of picking a part (SplitBar, CategorySpark): hovering, focusing or tapping a part makes it the

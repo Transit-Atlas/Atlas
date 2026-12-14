@@ -1,6 +1,7 @@
 {
   "slug": "danville-va",
   "officialName": "Danville Transit",
+  "displayArea": "Danville, VA",
   "websiteUrl": "https://www.danville-va.gov/508/Mass-Transit",
   "dataLicense": {
     "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",

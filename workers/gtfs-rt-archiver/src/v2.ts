@@ -8,11 +8,13 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import { SITE_URL } from '../../../shared/rules/paths';
 import { joinLiveFeed } from '../../../shared/liveJoin';
-import { liveSlotKey, slotsInRun } from '../../../shared/liveSlots';
+import { liveSlotKey, PACK_FIRST_MINUTE, slotsInRun } from '../../../shared/liveSlots';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION, type LiveSnapshotV2 } from '../../../shared/liveContract';
 import { liveRouteIdNames } from '../../../shared/livePollingConfig';
 import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
+import { FEED_DECODE_OPTIONS, withFeedKey, type FeedKeyOptions } from '../../../shared/rtFeed';
+import { bucketBytes } from '../../bucketReaders';
 import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
 import { routeModeOf } from './routeModes';
@@ -31,18 +33,17 @@ const USER_AGENT = `atlas-live-recorder/1.0 (${SITE_URL})`;
 type Decoded = Record<string, any>;
 
 async function fetchFeed(url: string, feed: LiveRecorderFeed, env: V2Env): Promise<Decoded> {
-  const headers: Record<string, string> = { 'User-Agent': USER_AGENT };
-  let finalUrl = url;
   const key = feed.apiKey ? env[feed.apiKey.env] as string | undefined : undefined;
   if (feed.apiKey && !key) throw new Error(`${feed.slug}: ${feed.apiKey.env} is not set`);
-  if (feed.apiKey?.header) headers.apikey = key!;
-  else if (feed.apiKey?.param) finalUrl += `${finalUrl.includes('?') ? '&' : '?'}${feed.apiKey.param}=${encodeURIComponent(key!)}`;
+  // shared/rtFeed.ts's key rule: the apikey header when the feed takes one, else the URL parameter it names.
+  const keyOptions: FeedKeyOptions = feed.apiKey?.header ? { apiKeyHeader: key } : feed.apiKey?.param ? { apiKeyParam: key, apiKeyParamName: feed.apiKey.param } : {};
+  const { url: finalUrl, headers } = withFeedKey(url, keyOptions, { 'User-Agent': USER_AGENT });
   // #1741: a 5xx (Hamilton's HTTP 530) is retried once a few seconds later, as every v1 shard does.
   const res = await fetchWithRetry(finalUrl, { headers, limit: env.fetchLimit });
   if (!res.ok) throw new Error(`${feed.slug}: HTTP ${res.status}`);
   const { FeedMessage } = GtfsRealtimeBindings.transit_realtime;
   // The same decoding Live's own polling does (local-api/live-vehicles.ts), so the join reads the same objects.
-  return FeedMessage.toObject(FeedMessage.decode(new Uint8Array(await res.arrayBuffer())), { longs: Number, enums: String, bytes: String });
+  return FeedMessage.toObject(FeedMessage.decode(new Uint8Array(await res.arrayBuffer())), FEED_DECODE_OPTIONS);
 }
 
 /** Feed messages read as one: the first one's header, all their entities. */
@@ -127,8 +128,7 @@ export async function recordRun(feeds: readonly LiveRecorderFeed[], env: V2Env, 
   }));
 }
 
-/** #1815: the minute past each UTC hour the first agency's pack of the hour before is written; the next agency's a minute later. */
-export const PACK_FIRST_MINUTE = 3;
+export { PACK_FIRST_MINUTE };
 
 /**
  * #1815: packs the hour before for one agency a run, from minute PACK_FIRST_MINUTE (so at most one hour of GETs, up to
@@ -140,7 +140,7 @@ export async function packRun(feeds: readonly LiveRecorderFeed[], env: V2Env, ru
   const feed = feeds[minute - PACK_FIRST_MINUTE];
   if (!feed) return [];
   const hour = Math.floor(runStartMs / 1000 / HOUR_SEC) * HOUR_SEC - HOUR_SEC;
-  const get = async (key: string) => { const obj = await env.BUCKET.get(key); return obj ? new Uint8Array(await obj.arrayBuffer()) : null; };
+  const get = bucketBytes(env.BUCKET);
   return Promise.allSettled([(async () => {
     try {
       const { pack, snapshots } = await buildHourPack(feed.slug, hour, feed.paceSec, get);

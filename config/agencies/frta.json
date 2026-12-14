@@ -1,6 +1,7 @@
 {
   "slug": "frta",
   "officialName": "Franklin Regional Transit Authority",
+  "displayArea": "Franklin County",
   "commonName": "FRTA",
   "websiteUrl": "http://frta.org",
   "dataLicense": {

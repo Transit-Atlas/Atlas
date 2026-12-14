@@ -1,6 +1,7 @@
 {
   "slug": "orangeville",
   "officialName": "Orangeville Transit",
+  "displayArea": "Orangeville",
   "region": "Ontario",
   "center": [
     43.9195,

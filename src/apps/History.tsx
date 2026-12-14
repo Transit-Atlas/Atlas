@@ -7,7 +7,6 @@ import { SearchSuggestionsPanel, type RecentRoute, type SuggestedRoute } from '.
 import type { RouteListDisplay } from '../../shared/effectiveHeadway';
 import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useFadePresence } from '../hooks/useFadePresence';
-import { FEATURES } from '../../shared/config';
 import { HISTORY_VIEW_ALL, type HistoryView } from '../../shared/historyYearMap';
 import Panel from '../components/ui/Panel';
 import PanelEmpty from '../components/ui/PanelEmpty';
@@ -69,7 +68,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
   const { mounted: shouldRender, visible } = useFadePresence(active);
   // CIV-1567 (beta): History opens in place of App's loading panel (its lazy-load fallback). That panel is redrawn here
   // and fades out as History's own panel fades in, so there is no frame with neither.
-  const [loadingCover, setLoadingCover] = useState(() => FEATURES.modeTransitions && active);
+  const [loadingCover, setLoadingCover] = useState(() => active);
   useEffect(() => {
     if (!loadingCover || !visible) return;
     const timer = window.setTimeout(() => setLoadingCover(false), 400);

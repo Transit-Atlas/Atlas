@@ -1,6 +1,8 @@
 import { joinList } from '../overflowText';
 import { PAGE_NAMES } from '../pageNames';
-import { MCP_APP_NAMING_BAR } from '../mcpTestTally';
+import { countWord } from '../numberText';
+import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
+import { longDate } from '../dateText';
 import { AI_EXAMPLE_ANSWER, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
@@ -35,19 +37,23 @@ export { ATLAS_MAP_SUMMARY } from '../pageNames';
 /** The About page's closing section heading, above ATLAS_INTRO_TEXT (CIV-1733). */
 export const ABOUT_CLOSER_HEADING = 'Built for looking closer.';
 
-/** The "Where the Data Comes From" section on the For Transit Planners and For Researchers pages (CIV-1724). */
-export const DATA_SOURCE_TITLE = 'Where the Data Comes From';
-
-export const dataSourceText = (agencies: string, countries: string) =>
-  // CIV-5008 (reader panel, 2026-12-10: every page's readers doubted "checks most agencies ... soon after"): the feed
-  // check runs every Monday (refresh-feeds.yml) and covers 667 of the 670 public agencies (3 are updated by hand), so the
-  // line says when and how long. Settled by Editorial under CIV-4304 (CIV-4287: none of Ryan's words), 2026-12-12.
-  `Atlas covers ${agencies} transit agencies in ${countries}. Every Monday it checks almost every agency’s published schedule for a new one, so a service change usually shows on the map within a week of the agency publishing it. If an agency’s schedule has run out, Atlas says so on the map.`;
+// CIV-5375: the "Where the Data Comes From" section's words live in the central feature file with the cards.
+export { DATA_SOURCE_TITLE, dataSourceText } from '../featureInventory';
 
 /** For Transit Planners: the hero's line (CIV-1788), the seven cards in a planner's workflow order (CIV-1710) and the demo card. */
 
+/** CIV-5108: About's product cards' heading (Editorial under CIV-4304), above the research row; it counts the cards shown. */
+export const aboutProductsHeading = (cards: number): string => {
+  const n = countWord(cards);
+  return `${n.charAt(0).toUpperCase()}${n.slice(1)} ways to look at transit service.`;
+};
+
+/** The map in one line: For Planners' opening sentence, and About's map product card (CIV-5108, Editorial under CIV-4304). */
+// CIV-5190 (Ryan picked 1): "is scheduled to run".
+export const ATLAS_MAP_ONE_LINE = 'See how often every route is scheduled to run, at every hour, across every agency in the region.';
+
 export const PLANNERS_COPY = {
-  intro: 'See how often every route is scheduled to run, at every hour, across every agency in the region. It’s built for agency planners, consultants and city and regional staff.',
+  intro: `${ATLAS_MAP_ONE_LINE} It’s built for agency planners, consultants and city and regional staff.`,
   cards: {
     frequency: W.frequencyMap.planners,
     dayTime: W.dayTimeMaps.planners,
@@ -97,6 +103,14 @@ export const AI_ASSISTANT_COPY = {
   tested: (apps: readonly { app: string; questions: string }[]): FeatureCardCopy => ({
     title: 'Tested in These AI Apps',
     text: `So far we’ve asked the tool real questions in ${joinList(apps.map(a => `${a.app} (${a.questions})`))}. We list an AI app here once it gets at least ${Math.round(MCP_APP_NAMING_BAR.rightShare * 10)} in 10 right across ${MCP_APP_NAMING_BAR.questions} different questions.`,
+  }),
+  /**
+   * CIV-5376 (Ryan, 2026-12-13): the dev-only "Tested with" mock, each planner app with its latest round's score from the
+   * tally (testedWithApps), never typed here. Proposed wording, waiting on Ryan's OK.
+   */
+  testedWith: (apps: readonly TestedWithApp[]): FeatureCardCopy => ({
+    title: 'Tested With',
+    text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
   exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,

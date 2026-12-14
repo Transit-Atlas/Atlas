@@ -1,6 +1,7 @@
 {
   "slug": "jefftran",
   "officialName": "Jefferson City Transit",
+  "displayArea": "Jefferson City",
   "commonName": "JeffTran",
   "center": [
     38.5792,

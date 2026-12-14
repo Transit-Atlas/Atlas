@@ -1,6 +1,7 @@
 {
   "slug": "tuscaloosa",
   "officialName": "Tuscaloosa Transit Authority",
+  "displayArea": "Tuscaloosa",
   "websiteUrl": "https://www.tuscaloosatransit.com",
   "dataLicense": {
     "url": "https://www.tuscaloosatransit.com",

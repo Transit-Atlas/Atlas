@@ -78,7 +78,9 @@ ok: true
    "combined": {
     "trips": 34,
     "departures": 33,
-    "every": "every 13–25 min"
+    "every": "every 13–19 min",
+    "heldToRoute": "52 — Finkbine-Pentacrest",
+    "note": "The longest wait here is held to route 52 — Finkbine-Pentacrest's own: read together, the routes' trips gave a longer wait than 52 — Finkbine-Pentacrest alone, and adding trips can't make anyone wait longer."
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {

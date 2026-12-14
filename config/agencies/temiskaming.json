@@ -1,6 +1,7 @@
 {
   "slug": "temiskaming",
   "officialName": "Temiskaming Transit",
+  "displayArea": "Temiskaming Shores",
   "websiteUrl": "https://temiskamingshores.ca/en/resident/Transit.aspx",
   "dataLicense": {
     "url": "none",

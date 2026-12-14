@@ -1,6 +1,7 @@
 {
   "slug": "mason-transit",
   "officialName": "Mason Transit Authority",
+  "displayArea": "Mason County",
   "websiteUrl": "https://www.masontransit.org/",
   "dataLicense": {
     "url": "https://www.masontransit.org/",

@@ -25,41 +25,51 @@ export function lineCoords(geometry: GeoJSON.Geometry | null | undefined): LonLa
   return geometry.coordinates as LonLat[];
 }
 
-function centroid(coords: LonLat[]): LonLat | null {
-  if (coords.length === 0) return null;
-  let lon = 0;
-  let lat = 0;
-  for (const [x, y] of coords) {
-    lon += x;
-    lat += y;
+/**
+ * CIV-5438 (Atlas-Internal#1623; accuracy first): the mean of points, each weighted by its pattern's trips (departuresInDay), so a
+ * branch with a few trips doesn't pull a direction's end as far as its main pattern: GO Lakeshore West read "Southbound" on Sundays,
+ * when 4 Niagara Falls trips joined, and "Westbound" on weekdays. Equal weights where no trip counts are known.
+ */
+function centroid(points: ReadonlyArray<{ at: LonLat; trips: number }>): LonLat | null {
+  if (points.length === 0) return null;
+  const weighted = points.every(p => p.trips > 0);
+  let lon = 0, lat = 0, total = 0;
+  for (const { at: [x, y], trips } of points) {
+    const w = weighted ? trips : 1;
+    lon += x * w; lat += y * w; total += w;
   }
-  return [lon / coords.length, lat / coords.length];
+  return [lon / total, lat / total];
 }
+
+const tripsOf = (f: GeoJSON.Feature): number => {
+  const n = Number((f.properties as { departuresInDay?: unknown } | null)?.departuresInDay);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
 
 function groupFeatures(features: GeoJSON.Feature[], dirId: number): GeoJSON.Feature[] {
   return features.filter(f => (f.properties as { directionId?: number })?.directionId === dirId);
 }
 
-/** Mean shape endpoint (headsign side in GTFS vertex order). */
+/** Mean shape endpoint (headsign side in GTFS vertex order), weighted by trips (CIV-5438). */
 export function directionGroupMeanEnd(features: GeoJSON.Feature[], dirId: number): LonLat | null {
-  const ends: LonLat[] = [];
+  const ends: Array<{ at: LonLat; trips: number }> = [];
   for (const f of groupFeatures(features, dirId)) {
     const coords = lineCoords(f.geometry);
     if (coords.length < 2) continue;
-    ends.push(coords[coords.length - 1]);
+    ends.push({ at: coords[coords.length - 1], trips: tripsOf(f) });
   }
-  return ends.length === 0 ? null : centroid(ends);
+  return centroid(ends);
 }
 
-/** Service bearing for a direction_id group: mean shape start → mean shape end. */
+/** Service bearing for a direction_id group: mean shape start → mean shape end, weighted by trips (CIV-5438). */
 export function directionGroupBearing(features: GeoJSON.Feature[], dirId: number): number | null {
-  const starts: LonLat[] = [];
-  const ends: LonLat[] = [];
+  const starts: Array<{ at: LonLat; trips: number }> = [];
+  const ends: Array<{ at: LonLat; trips: number }> = [];
   for (const f of groupFeatures(features, dirId)) {
     const coords = lineCoords(f.geometry);
     if (coords.length < 2) continue;
-    starts.push(coords[0]);
-    ends.push(coords[coords.length - 1]);
+    starts.push({ at: coords[0], trips: tripsOf(f) });
+    ends.push({ at: coords[coords.length - 1], trips: tripsOf(f) });
   }
   if (starts.length === 0) return null;
   const start = centroid(starts)!;

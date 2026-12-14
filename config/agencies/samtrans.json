@@ -1,6 +1,7 @@
 {
   "slug": "samtrans",
   "officialName": "San Mateo County Transit District",
+  "displayArea": "San Mateo County",
   "commonName": "samTrans",
   "websiteUrl": "http://www.samtrans.com",
   "dataLicense": {

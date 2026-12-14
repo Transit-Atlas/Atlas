@@ -1,6 +1,7 @@
 {
   "slug": "whitehorse",
   "officialName": "Whitehorse Transit",
+  "displayArea": "Whitehorse",
   "websiteUrl": "https://whitehorse.transloc.com",
   "dataLicense": {
     "url": "https://data.whitehorse.ca/",

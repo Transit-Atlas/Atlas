@@ -1,6 +1,7 @@
 {
   "slug": "start-bus",
   "officialName": "Southern Teton Area Rapid Transit",
+  "displayArea": "Jackson Hole",
   "commonName": "START Bus",
   "websiteUrl": "https://www.jacksonwy.gov/363",
   "dataLicense": {

@@ -1,6 +1,7 @@
 {
   "slug": "jackson-tn",
   "officialName": "Jackson Transit Authority",
+  "displayArea": "Jackson, TN",
   "nameQualifier": "Tennessee",
   "websiteUrl": "https://www.ridejta.com/",
   "dataLicense": {

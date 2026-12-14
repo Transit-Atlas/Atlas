@@ -1,6 +1,7 @@
 {
   "slug": "cincinnatimetro",
   "officialName": "Cincinnati Metro",
+  "displayArea": "Cincinnati",
   "nameQualifier": "SORTA",
   "websiteUrl": "http://www.go-metro.com",
   "center": [

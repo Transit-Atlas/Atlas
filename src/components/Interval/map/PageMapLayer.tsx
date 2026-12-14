@@ -1,10 +1,10 @@
-import { FALLBACK_GREY, MAP_HALO, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../../../../shared/rules/colours';
+import { MAP_HALO, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../../../../shared/rules/colours';
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { FloatingMapCard, type MapCardAt } from '../../../apps/live/components/MapCard';
 import { pageMapHitPriority, topMapHit } from './mapHitTargets';
 import { stopDotPaint } from './stopStyle';
-import { SELECTED_ROUTE_GLOW_WIDTH_PX, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, selectedRouteFade } from './routeStyle';
+import { SELECTED_ROUTE_GLOW_WIDTH_PX, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, selectedRouteFade, cssVarColour } from './routeStyle';
 import { MAP_STEP_LIMITS, mapStep, type MapMeasure, type RouteMapModel } from '../../../apps/live/components/routeMapModel';
 import { frameRoute, routeFramePadding } from './routeFraming';
 import { FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
@@ -25,13 +25,12 @@ const DASHED_LINE: [number, number] = [1.5, 1.5];
 
 const EMPTY_MODEL: RouteMapModel = { directionId: 0, segments: [], stops: [] };
 
-const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || FALLBACK_GREY;
 /** A line's colour: a `var(--token)` is read from the page, anything else is used as given. */
-const lineColor = (c: string) => { const m = c.match(/^var\((--[^)]+)\)$/); return m ? css(m[1]) : c; };
+const lineColor = (c: string) => { const m = c.match(/^var\((--[^)]+)\)$/); return m ? cssVarColour(m[1]) : c; };
 /** The colour of a step: delay colours for the time-based measures, the bunching purples for bunching, grey when not measured. */
 function stepColor(measure: MapMeasure, step: 0 | 1 | 2 | null): string {
-  if (step == null) return css('--strip-delay-0');
-  return css(`--strip-${measure === 'bunching' ? 'bunching' : 'delay'}-${step}`);
+  if (step == null) return cssVarColour('--strip-delay-0');
+  return cssVarColour(`--strip-${measure === 'bunching' ? 'bunching' : 'delay'}-${step}`);
 }
 
 /** The ring round the picked stop: the --text-primary token's colour for the theme (CIV-4868). */
