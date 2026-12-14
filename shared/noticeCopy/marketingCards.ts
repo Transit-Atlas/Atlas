@@ -38,7 +38,10 @@ const LIVE_AGENCIES = `for the agencies ${PRODUCT_NAMES.live} records`;
 const LIVE_RAN = 'where vehicles ran late or close together';
 export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
 const SCHEDULES_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
-export const aboutHeadline = (live: boolean): string => live ? `See how often every route is scheduled to run and, ${LIVE_RAN_CLAUSE}.` : SCHEDULES_HEADLINE;
+// CIV-5753: Ryan vetoed the Live headline ("LMFAO OMFG "and for the agenvcies atlas live records"": it wrapped to 9 lines
+// on a phone). The headline is the one from before 5753 until he picks a short one (Waiting on Ryan); Live's scope stays in
+// the line under it (aboutIntro).
+export const aboutHeadline = (_live: boolean): string => SCHEDULES_HEADLINE;
 export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
 /** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
 export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;
