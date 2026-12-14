@@ -16,6 +16,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 - **Atlas Studio's AI tools can list the routes still running after a time**: "which routes run past 1:30 AM" used to match every route, because the only filter tested each route's first trip.
 
+- **Agencies whose schedule is renewed about a month ahead show no fixed end date**: NCSU Wolfline and similar campus systems read "valid through December 31, 2027", a placeholder their feeds publish beside an end date that moves forward each month.
 - **Problem reports say "no end date" for schedules without one**: a card's report gave Petaluma's schedule as running to 2099-12-31, a placeholder the rest of Atlas already treats as no end date.
 
 - **Atlas Studio's AI tools say when a route has no figure for the part of the day asked**: TTC 510's late-evening bunching came back empty with no reason; it now names the parts of the day that have figures.

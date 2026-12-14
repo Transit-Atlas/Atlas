@@ -6,7 +6,7 @@ import { trimRedundantCity } from '../../shared/agencyPages';
 import { countryForRegion } from '../../shared/regionCountry';
 import { agencyNames } from '../../shared/agencyName';
 
-export type CatalogAgency = AgencyPageIdentity & SupplementalFeedExpiryEntry & { lastRefreshedAt?: string | null; listingEndedOn?: string | null; displayArea?: string; timezone?: string | null; noFeedEnd?: boolean; timetableChangedAt?: string | null };
+export type CatalogAgency = AgencyPageIdentity & SupplementalFeedExpiryEntry & { lastRefreshedAt?: string | null; listingEndedOn?: string | null; displayArea?: string; timezone?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null };
 
 /** The agency's own config file: the source for its short name, label place and primary area. */
 function readConfig(slug: string): { shortName?: string; labelPlace?: string; displayArea?: string; parentAgency?: string; pageSlug?: string; pageTitleQualifier?: string } {
@@ -63,6 +63,7 @@ export function identityFor(a: CatalogAgency) {
     ...(a.listingEndedOn ? { listingEndedOn: a.listingEndedOn } : {}),
     // CIV-3115: no end date given, and when the timetable last changed.
     ...(a.noFeedEnd ? { noFeedEnd: true } : {}),
+    ...(a.noFeedEnd && a.noFeedEndRolling ? { noFeedEndRolling: true } : {}),
     ...(a.timetableChangedAt ? { timetableChangedAt: a.timetableChangedAt } : {}),
   };
 }

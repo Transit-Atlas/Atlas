@@ -28,23 +28,29 @@ export const timetableStaleLine = (monthYearText: string) => `The agency hasn’
 // CIV-3115 (Ryan's exact text, 2026-11-27): the MCP's "schedule valid through" for a feed with no end date, with the same
 // warning as the page once its timetable hasn't changed for TIMETABLE_STALE_MONTHS.
 export const NO_END_DATE_SHORT = 'no end date';
+// CIV-5548 (Ryan picked 1, 2026-12-14; Editorial's words): a feed whose end date rolls about a month ahead of a blanket-year
+// calendar (noFeedEndRolling) has no fixed end either; the plain lines above stay for feeds that give none at all.
+export const ROLLING_END_LEAD = 'Based on the agency’s published schedule, which has no fixed end date. The agency keeps it published about a month ahead.';
+export const ROLLING_END_SHORT = 'no fixed end date, renewed about a month ahead';
+/** CIV-5548: the short "no end date" words for an agency, by the kind of no end date it has. */
+export const noEndDateShort = (a: { noFeedEndRolling?: boolean }) => a.noFeedEndRolling ? ROLLING_END_SHORT : NO_END_DATE_SHORT;
 /**
  * CIV-5569: the schedule end a card's report sends ("Schedule covers until"): the earliest feed's end, or "no end date" when
  * that end is a placeholder (givesNoEndDate, CIV-3115/CIV-5281). The cards read earliestFeedExpiry as it stands, so
  * Petaluma's report said 2099-12-31.
  */
-export function scheduleCoversUntilText(a: SupplementalFeedExpiryEntry & { noFeedEnd?: boolean; timezone?: string | null }, todayYmd: string = agencyTodayYmd(a)): string {
+export function scheduleCoversUntilText(a: SupplementalFeedExpiryEntry & { noFeedEnd?: boolean; noFeedEndRolling?: boolean; timezone?: string | null }, todayYmd: string = agencyTodayYmd(a)): string {
   const end = earliestFeedExpiry(a);
-  if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end }, todayYmd)) return NO_END_DATE_SHORT;
+  if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end }, todayYmd)) return noEndDateShort(a);
   return isoDate(end) ?? 'unknown';
 }
 
-export function noEndDateValidThrough(a: { timetableChangedAt?: string | null }, todayYmd: string): string {
+export function noEndDateValidThrough(a: { timetableChangedAt?: string | null; noFeedEndRolling?: boolean }, todayYmd: string): string {
   const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
-  return changed ? `${NO_END_DATE_SHORT}; ${timetableStaleLine(changed).replace(/^The /, 'the ').replace(/\.$/, '')}` : NO_END_DATE_SHORT;
+  return changed ? `${noEndDateShort(a)}; ${timetableStaleLine(changed).replace(/^The /, 'the ').replace(/\.$/, '')}` : noEndDateShort(a);
 }
 
-export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'timetableChangedAt'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
+export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'noFeedEndRolling' | 'timetableChangedAt'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
   const published = shortDate(a.lastRefreshedAt);
   const release = shortDate(releaseDate);
   const listingEnded = shortDate(a.listingEndedOn);
@@ -53,7 +59,7 @@ export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | '
     const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
     const datesClause = listingEnded ? listingEndedNotice(listingEnded, listingEndHasPassed(a.listingEndedOn!, todayYmd))
       : published ? `This schedule was added on ${published}.` : '';
-    return [NO_END_DATE_LEAD, changed ? timetableStaleLine(changed) : '', datesClause, release ? `This page was last updated ${release}.` : ''].filter(Boolean).join(' ');
+    return [a.noFeedEndRolling ? ROLLING_END_LEAD : NO_END_DATE_LEAD, changed ? timetableStaleLine(changed) : '', datesClause, release ? `This page was last updated ${release}.` : ''].filter(Boolean).join(' ');
   }
   const through = shortDate(a.validThrough);
   // The map's rule (isAgencyFeedExpired): ended from the day after the last day, in the agency's own date.
