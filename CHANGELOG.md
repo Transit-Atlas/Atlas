@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 
+- **Agencies whose schedule is renewed about a month ahead show no fixed end date**: NCSU Wolfline and similar campus systems read "valid through December 31, 2027", a placeholder their feeds publish beside an end date that moves forward each month.
 - **Problem reports say "no end date" for schedules without one**: a card's report gave Petaluma's schedule as running to 2099-12-31, a placeholder the rest of Atlas already treats as no end date.
 - **Atlas Studio's AI tools say when two things asked for conflict**: asking for "now" on a Saturday, or a time window from now to 10 AM, quietly dropped one of them; the answer now says what it used.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.

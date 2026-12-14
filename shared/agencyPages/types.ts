@@ -91,6 +91,8 @@ export interface AgencyPageSummary extends AgencyPageIdentity {
   listingEndedOn?: string | null;
   /** CIV-3115: the feed gives no real end date (validThrough is then only the placeholder cap, never shown). */
   noFeedEnd?: boolean;
+  /** CIV-5548: the no end date is a feed_info end rolling ahead of a blanket-year calendar (its own wording). */
+  noFeedEndRolling?: boolean;
   /** CIV-3115: when the agency's timetable last changed, yyyymmdd. */
   timetableChangedAt?: string | null;
   /** Whether the release has Saturday / Sunday service for this agency (published day types). */

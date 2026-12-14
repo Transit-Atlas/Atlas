@@ -43,6 +43,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   lastFeedExpiry?: string | null;
   /** CIV-3115: the feed gives no real end date (lastFeedExpiry is then only the placeholder cap). */
   noFeedEnd?: boolean;
+  /** CIV-5548: the no end date is a feed_info end rolling ahead of a blanket-year calendar (its own wording). */
+  noFeedEndRolling?: boolean;
   /** CIV-3115: when the agency's timetable last changed (YYYYMMDD). */
   timetableChangedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */

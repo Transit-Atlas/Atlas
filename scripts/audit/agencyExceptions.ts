@@ -78,6 +78,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */
 export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
+  'noFeedEndRolling', // CIV-5548: which kind of noFeedEnd (the exception itself), for the wording
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
   'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
