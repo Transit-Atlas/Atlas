@@ -7,7 +7,7 @@ import { FEATURES } from './rules/flags.ts';
  * Shared configuration constants
  */
 
-import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from './rules/paths.ts';
+import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, STRETCHES_SUFFIX, agencyStretchesKey } from './rules/paths.ts';
 import { TIER_COLOURS } from './rules/colours.ts';
 // The bucket origins are in shared/rules/paths.ts (rules audit, move 6). The beta bucket holds staged artifacts used by
 // beta-only agencies while a country rollout is being validated.
@@ -63,11 +63,13 @@ export function getAgencyArtifactUrls(slug: string, options?: { previewOnly?: bo
     sectionsUrl: `${base}/atlas/${slug}-sections.json`,
     /** CIV-4437: each row's per-stop first / last / count, fetched when a stop card opens (shared/stopEdges.ts). */
     stopEdgesUrl: `${base}/atlas/${slug}-stop-edges.json`,
+    /** CIV-1092: the "Combine shared stretches" lines, every day type (pipeline/combinedStretches.ts). */
+    stretchesUrl: `${base}/${agencyStretchesKey(slug)}`,
     livePollingUrl: `${base}/atlas/live-polling/${slug}.json`,
   };
 }
 
-export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' | '-stop-edges' = '') {
+export function getAgencyDataUrl(slug: string, variant: '' | '-stops' | '-corridors' | '-trips' | '-sections' | '-stop-edges' | typeof STRETCHES_SUFFIX = '') {
   return `${R2_PUBLIC_URL}/atlas/${slug}${variant}.json`;
 }
 

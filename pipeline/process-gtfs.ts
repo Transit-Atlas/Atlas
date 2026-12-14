@@ -56,6 +56,7 @@ import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
 import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 console.log(LOADED_ENV_FILE === DRY_RUN_ENV_LABEL
   ? `  env: ${DRY_RUN_ENV_LABEL}`
@@ -199,7 +200,7 @@ async function main() {
   // Supplemental feeds (e.g. a separate rail zip) always come from the agency's
   // configured URLs; any failure aborts rather than publishing a main-only artifact.
   const supplementalFeeds = await loadSupplementalFeeds(agencyConfig, downloadToBuffer);
-  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, featureCount, center: computedCenter, timezone, livePollingSidecar, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
+  const { geojson, corridorsGeojson, stopsJson, tripsJson, stopsMetaJson, timetableJson, sectionsJson, stopEdgesJson, stretchesJson, featureCount, center: computedCenter, timezone, livePollingSidecar, feedExpiry: feedInfoExpiry, calendarExpiry, calendarOnlyEnd, listingEnd, feedVersion, shapeAnomalies, feedQuality, supplementalFeatureCounts } = await processAgencyFeeds(buf, supplementalFeeds, agencyConfig, { manualBaseFare, force, fileDate: pipelineRunDateYmd() }, msg => {
     process.stdout.write(`  ${msg.padEnd(60, ' ')}\r`);
   });
   for (const supp of supplementalFeatureCounts) {
@@ -239,6 +240,7 @@ async function main() {
       [`${slug}-sections.json`]: sectionsJson,
       [`${slug}-stop-edges.json`]: stopEdgesJson,
       [`${slug}-timetable.json`]: timetableJson,
+      [`${slug}${STRETCHES_SUFFIX}.json`]: stretchesJson,
     };
     if (livePollingSidecar) {
       files[`live-polling-${slug}.json`] = JSON.stringify(livePollingSidecar, null, 2);
@@ -265,6 +267,7 @@ async function main() {
   const uploads = agencyUploadList(slug, {
     '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
+    [STRETCHES_SUFFIX]: stretchesJson,
   }, livePollingSidecar).map(([key, body]) => r2Put(key, body));
   const [url] = await Promise.all(uploads);
   console.log(`  Uploaded → ${url}`);

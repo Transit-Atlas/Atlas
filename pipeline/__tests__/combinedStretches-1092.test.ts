@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { findCombinedStretches, stretchFeatures } from '../combinedStretches';
+import { agencyStretches, findCombinedStretches, stretchFeatures } from '../combinedStretches';
+import { AGENCY_ARTIFACT_SUFFIXES, agencyUploadList } from '../runArtifacts';
+import { STRETCHES_SUFFIX, agencyStretchesKey } from '../../shared/rules/paths';
 import { DAY_BIT, type Timetable } from '../../shared/timetable';
 
 // CIV-1092: shared stretches read with the MCP's combined_frequency reading (CIV-5146: only same-minute trips are one).
@@ -70,5 +72,26 @@ describe('stretchFeatures', () => {
     expect(f.geometry.coordinates[0]).toEqual([0, 0]);
     expect(f.properties.waits).toMatchObject({ midday: 10 });
     expect(stretchFeatures([s], [{ ...line, properties: { ...line.properties, stopOrder: ['A', 'X', 'Y', 'Z'] } }], 'Weekday', id => id)).toHaveLength(0);
+  });
+});
+
+describe('the stretches file an agency publishes (CIV-1092)', () => {
+  const t = timetable([...every(0, [0, 1, 2, 3], MIDDAY, 20, 18), ...every(1, [0, 1, 2, 3], MIDDAY + 10, 20, 18)]);
+  const line = { geometry: { type: 'LineString', coordinates: [[0, 0], [1, 0], [2, 0], [3, 0]] }, properties: { routeId: 'r0', day: 'Weekday', stopOrder: ['A', 'B', 'C', 'D'], stopPositions: [0, 1 / 3, 2 / 3, 1] } };
+
+  it('is one FeatureCollection of the agency\'s stretch lines, each marked with its day type', () => {
+    const file = agencyStretches(t, [line]);
+    expect(file.type).toBe('FeatureCollection');
+    expect(file.features.length).toBeGreaterThan(0);
+    expect(file.features.every(f => f.properties.day === 'Weekday' && f.properties.isCorridor === true)).toBe(true);
+  });
+
+  it('is written for the agency under the new key, never the retired corridors key', () => {
+    expect(agencyStretchesKey('ttc')).toBe('atlas/ttc-stretches.json');
+    expect(AGENCY_ARTIFACT_SUFFIXES).toContain(STRETCHES_SUFFIX);
+    const files = Object.fromEntries(AGENCY_ARTIFACT_SUFFIXES.map(suffix => [suffix, `body${suffix}`])) as Parameters<typeof agencyUploadList>[1];
+    const list = Object.fromEntries(agencyUploadList('ttc', files, null, {}));
+    expect(list['atlas/ttc-stretches.json']).toBe('body-stretches');
+    expect(list['atlas/ttc-corridors.json']).toBe('body-corridors');
   });
 });

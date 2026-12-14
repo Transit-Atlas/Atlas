@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live's agency card reads like an agency card, and says each thing once**: the agency's name tops it as on the map, its time of day and late limit appear once, and every weekly figure is a table row, with no clipped column.
 - **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
+- **"Combine shared stretches" is a Settings switch on the map**: where several routes run the same street, it colours the street by their combined service, so a planner sees the real wait there; it shows only where an agency in view has the data, and starts off.
 - **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.
 - **Live's route card shows each destination like Studio does**: buses, the gap now and the timetable's gap on each destination's row, in place of the Vehicles / Longest gap / Shortest gap grid.
 - **Studio Live's route card is shorter**: trips not seen show as a bar per hour only when some were missed, unchanged weeks fold into one line, the left-out days say why, and the fine print moved behind Learn more.
