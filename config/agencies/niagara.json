@@ -85,15 +85,5 @@
   "lastTimetableKey": "d86a1338e5147a8b",
   "timetableChangedAt": "20261129",
   "lastRawArchiveKey": "20270102-b1e128dafd93cb4f",
-  "lastFeedContentKey": "12593cdf27a3409c",
-  "joinSplitTripRoutes": [
-    "115"
-  ],
-  "exceptionNotes": {
-    "joinSplitTripRoutes": {
-      "reason": "The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign \"Morrison/Dorchester - Bus Terminal\"), then on to Niagara Falls Bus Terminal (\"Bus Terminal\"), same block, 0 minutes apart (162 halves on the December 2026 feed; 27 stand-alone Victoria/Queen-to-terminal trips stay as they are; the joined run takes the last half's headsign, so the direction is one row, CIV-5205), so the 115's rows stopped at Victoria/Queen.",
-      "issue": "CIV-5114",
-      "date": "2026-12-12"
-    }
-  }
+  "lastFeedContentKey": "12593cdf27a3409c"
 }
